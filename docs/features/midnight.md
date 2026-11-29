@@ -87,6 +87,26 @@ Owner 2026-11-30, after playing the live game: "ไม่ค่อยเข้�
 - `scripts/midnight-rules-check.cjs`: decks, deal, two passes, 📡, 👁, knowledge, reveal, starter, partners, final, 3000 bot games.
 - `scripts/midnight-qa.cjs`: the real page — tile + menu, tour + voice files, lobby, only your card shows, tags, must swap, 📡, 👁, reveal, result, `game_plays`, 7 seats on 320 × 568 and 360 × 640 without scrolling.
 
+## 🌐 Friends — the room referee (functions only)
+
+Owner 2026-11-30: "ห้องเล่นกับเพื่อนของ Midnight Market (3–7 คน เติมบอทให้ครบ 4)". Live rooms only, as 🪞 and 🪨.
+
+- `functions/room-midnight.js` — game `midnight` in the `roomAct` callable (`functions/room-act.js` lists it). `functions/midnight-rules.js` is a copy of `public/midnight-rules.js`; the check fails when they differ.
+- **Seats**: 3–7 people (`MIN_PEOPLE`), 🤖 fill the table up to 4 (`MIN_SEATS`) so the ring of buddies stays a secret; a 🤖 plays at 🥄🥄.
+- **Who sees what**
+
+  | Doc | Holds | Read by |
+  |---|---|---|
+  | `rooms/{id}` `.g` | the queue (`first`, `pass`, `ti`), `log` (who swapped with what, `bonus`, `auto`), totals, 👁 left; at 📊 also `at` + `res`; at the end `partner` + `final` | the players |
+  | `rooms/{id}/secret/deal` | every card (`at`), what each seat knows (`know`), the ring (`partner`), the dice (`rs`) | nobody |
+  | `rooms/{id}/hand/{login}` | `seat`, `card`, `know` (cards I held or looked at), `partner` (my buddy's seat), `peek`, `heist` | that player |
+
+- **Actions**: `create` · `join {code}` · `cancel` (host, lobby) · `start` (host, 3+ people) · `swap {to}` · `peek {key}` (my turn, a Buyer slot or the Bin, once; the clock does not restart) · `next` (host, at 📊) · `claim` (anyone, after the deadline) · `resign`.
+- **Clock**: 45 s a swap; after it a `claim` swaps for the seat in turn — the Bin; holding a 📡 (players only) a player at random — and the log entry carries `auto`. 30 s at 📊, then a `claim` goes on without the host.
+- 🏳 `resign` turns the seat into a 🤖; the last person leaving ends the room (`result.reason: 'left'`).
+- No Firestore rules change (`rooms`, `secret`, `hand` are already covered). **Deploy by hand**: `firebase deploy --only functions:roomAct`.
+- QA: `scripts/room-midnight-check.cjs` (the referee on an in-memory Firestore; 300 rooms played by the clock alone).
+
 ## Next
 
-- PR 2: 🌐 Friends — `functions/room-midnight.js` on `roomAct`, hands in `rooms/{id}/hand/{uid}`, 45 s a swap.
+- The 🌐 Friends screens (`public/midnight-online.js`): room code, 📤 invite, the table fed by the room.
