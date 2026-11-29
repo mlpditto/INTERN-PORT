@@ -149,12 +149,12 @@
 
     var root = null, cur = 0, timer = 0, lastFocus = null;
     // ---- 🔊 voice (V101.343) ----
-    var VOICE_V = 'V101.343', au = null, voiceBlocked = false;
+    var VOICE_V = 'V101.343', au = null, voiceBlocked = false, listen = false;   // V101.411 listen: the tour reads only after 🔈 Listen (owner: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"); the first-turn hints keep the game's 🔊
     function voiceOn() { return window.CKSound ? CKSound.on() : get('cerealSound') !== 'off'; }
     function stopVoice() { if (au) { au.onended = null; try { au.pause(); } catch (_) { /* not started */ } } }
     function playVoice() {
         stopVoice();
-        if (!voiceOn() || !root) return;
+        if (!listen || !root) return;
         if (!au) { try { au = new Audio(); } catch (_) { return; } au.preload = 'auto'; }
         au.src = 'cereal-voice/s' + (cur + 1) + '.mp3?v=' + VOICE_V;
         au.onended = function () { if (root && autoOn() && !SCENES[cur].last) { clearTimeout(timer); timer = setTimeout(function () { go(1); }, 800); } };
@@ -165,18 +165,18 @@
     }
     function paintVoice() {
         var b = root && root.querySelector('.ct-voice'); if (!b) return;
-        var on = voiceOn();
-        b.textContent = on ? '🔊' : '🔇'; b.setAttribute('aria-pressed', String(on));
+        var on = listen;
+        b.textContent = on ? '⏹ Stop' : '🔈 Listen'; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Stop the voice' : 'Listen'); b.title = on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기';
         b.classList.toggle('wait', on && voiceBlocked);
     }
     function style() { if (!document.getElementById('ct-style')) { var st = document.createElement('style'); st.id = 'ct-style'; st.textContent = css; document.head.appendChild(st); } }
     function dots(n) { var h = '<div class="dots" aria-hidden="true">'; for (var i = 1; i <= 8; i++) h += '<i class="' + (i === n ? 'on' : '') + '"></i>'; return h + '</div>'; }
     function autoOn() { return get(AUTO) === '1'; }
-    function arm() { clearTimeout(timer); timer = 0; if (root && autoOn() && !SCENES[cur].last && !(voiceOn() && au && !voiceBlocked && !au.error)) timer = setTimeout(function () { go(1); }, INTERVAL); }   // a clip that plays turns the card at its end; refused / failed → the 6 s timer
+    function arm() { clearTimeout(timer); timer = 0; if (root && autoOn() && !SCENES[cur].last && !(listen && au && !voiceBlocked && !au.error)) timer = setTimeout(function () { go(1); }, INTERVAL); }   // a clip that plays turns the card at its end; refused / failed → the 6 s timer
     function render() {
         var sc = SCENES[cur];
         root.innerHTML = '<div class="ct"><div class="ct-top"><h3>🥣 How to play</h3><span class="ct-pill">' + (sc.last ? '🏁' : (cur + 1) + ' / 8') + '</span>'
-            + '<button type="button" class="ct-voice" data-ct="voice" aria-label="Voice" title="เสียงบรรยาย · voice">🔊</button>'
+            + '<button type="button" class="ct-voice" data-ct="voice" aria-label="Listen" aria-pressed="false" title="ฟังเสียงบรรยาย · 음성 듣기" style="width:auto;min-width:0;height:auto;min-height:0;font-size:.78em;font-weight:800;line-height:1.2;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:inherit;opacity:.85">🔈 Listen</button>'
             + '<button type="button" class="ct-x" data-ct="skip" title="ปิด · กด ? ใน lobby ดูซ้ำได้" aria-label="ปิด">✕</button></div>'
             + '<div style="position:relative">' + board(sc.ex, sc.det) + (sc.finger ? '<span class="ct-fing" aria-hidden="true">👆</span>' : '') + '</div>'
             + '<div class="ct-wid">' + (sc.wid || '') + '</div>'
@@ -211,7 +211,7 @@
     function open() {
         if (root) return;
         set(SEEN, '1'); style();
-        lastFocus = document.activeElement; cur = 0;
+        lastFocus = document.activeElement; cur = 0; listen = false;
         root = document.createElement('div'); root.id = 'cerealTour'; root.className = 'lang-no-toggle';   // lang-toggle.js would wrap the Thai in .lang-th and hide it in EN mode
         root.addEventListener('click', function (e) {
             var b = e.target.closest('[data-ct]'); if (!b) return;
@@ -220,9 +220,9 @@
             else if (a === 'bot-killer' || a === 'bot-detective') { close(); var me = a.slice(4); CK.tab('local'); CK.vs('bot'); CK.level(me, 1); CK.start(); }
             else if (a === 'auto') { set(AUTO, autoOn() ? '0' : '1'); arm(); var ab = root.querySelector('[data-ct="auto"]'); if (ab) ab.setAttribute('aria-pressed', autoOn() ? 'true' : 'false'); }   // V101.343: no re-render, the clip keeps playing
             else if (a === 'voice') {
-                if (voiceOn() && voiceBlocked) { playVoice(); return; }   // the first tap that the phone allows
-                if (window.CKSound) CKSound.toggle(); else set('cerealSound', voiceOn() ? 'off' : 'on');
-                if (voiceOn()) playVoice(); else { stopVoice(); paintVoice(); }
+                if (listen && voiceBlocked) { playVoice(); return; }   // the first tap that the phone allows
+                listen = !listen;
+                if (listen) playVoice(); else { stopVoice(); paintVoice(); }
                 arm();
             }
             else go(a === 'back' ? -1 : 1);

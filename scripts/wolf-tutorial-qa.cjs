@@ -40,6 +40,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   assert.equal(new Set(navTop).size, 1, 'fixed height: ถัดไป ▸ does not move between scenes ' + navTop);
   assert.deepEqual(popDark, [false, true, false, false, false, false], 'the night scene darkens the whole popup');
   await page.evaluate(() => WWTour.go(0));
+  // V101.411 (owner: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): silent until 🔈 Listen; then every scene reads itself
+  const ear = () => page.$eval('#wt-snd', (b) => [b.textContent, b.getAttribute('aria-pressed'), /[\u0E00-\u0E7F]/.test(b.title) && /[\uAC00-\uD7AF]/.test(b.title)]);
+  assert.deepEqual(voice, [], 'the tour opened and walked its six scenes without a clip'); assert.deepEqual(await ear(), ['🔈 Listen', 'false', true]);
+  await page.click('#wt-snd'); assert.deepEqual(await ear(), ['⏹ Stop', 'true', true]);
+  for (let i = 0; i < 30 && !voice.includes('s1'); i++) await page.waitForTimeout(100);
+  assert.deepEqual(voice, ['s1'], '🔈 Listen reads the scene it is on');
   const scenes = [];
   for (let i = 0; i < 6; i++) {
     scenes.push(await page.evaluate(() => ({ t: document.querySelector('#wolfTour .wt-top h3').innerText, dark: document.getElementById('wolfTour').classList.contains('dark'), dot: [...document.querySelectorAll('#wolfTour .wt-dots .wt-dot')].findIndex((d) => d.classList.contains('on')), say: document.getElementById('wt-say').innerText })));
@@ -122,8 +128,11 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.click('#ww-snd');
   assert.equal(await page.textContent('#ww-snd'), '🔇'); assert.equal(await page.evaluate(() => localStorage.getItem('wolfSound')), 'off');
   const v0 = voice.length;
-  await page.evaluate(() => WWTour.open()); assert.equal(await page.textContent('#wt-snd'), '🔇', 'the tour shows the same switch'); await page.evaluate(() => WWTour.close());
-  assert.equal(voice.length, v0, '🔇: the tour reads nothing');
+  await page.evaluate(() => WWTour.open()); assert.equal(await page.textContent('#wt-snd'), '🔈 Listen', 'a new tour is silent again, whatever the game\'s 🔊 says');
+  assert.equal(voice.length, v0, 'the tour reads nothing by itself');
+  await page.click('#wt-snd'); for (let i = 0; i < 30 && voice.length === v0; i++) await page.waitForTimeout(100);
+  assert.equal(voice[v0], 's1', '🔈 Listen reads even with the game on 🔇: it was asked for'); assert.equal(await page.evaluate(() => localStorage.getItem('wolfSound')), 'off', 'the game\'s switch is not touched');
+  await page.evaluate(() => WWTour.close());
   // finish a game with 🔇: cues log, no new AudioContext
   const made = await page.evaluate(() => window.__acMade);
   for (let step = 0; step < 80 && await page.evaluate(() => WW._game().phase !== 'over'); step++) {

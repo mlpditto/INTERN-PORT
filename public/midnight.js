@@ -47,11 +47,12 @@
     }
 
     // ---- ❓ the tour: the rules only, one page; the voice reads the 5 lines one after another and frames the one it is on -------
-    function vOn() { return get('mmVoice') !== 'off'; }
+    /* V101.411 the tour is silent until asked (owner 2026-11-29: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): 🔈 Listen reads it, ⏹ Stop stops it; nothing is remembered */
+    function ear(on) { return '<button type="button" class="mm-x" id="mm-voice" onclick="MM.voice()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '" style="width:auto;min-width:0;height:auto;min-height:0;font-size:.78em;font-weight:800;line-height:1.2;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:inherit;opacity:.85">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>'; }
     function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; } tread = -1; }
-    function mark(i) { tread = i; var r = document.querySelectorAll('#mm-tour .mm-rule'); for (var k = 0; k < r.length; k++) r[k].classList.toggle('now', k === i); }
+    function mark(i) { tread = i; var r = document.querySelectorAll('#mm-tour .mm-rule'); for (var k = 0; k < r.length; k++) r[k].classList.toggle('now', k === i); var b = document.getElementById('mm-voice'); if (b) b.outerHTML = ear(i >= 0); }
     function say(i) {   // reads line i, then the next one, to the end
-        hush(); if (!vOn()) return mark(-1);
+        hush();
         try {
             var x = aud = new Audio('midnight-voice/t' + (i + 1) + '.mp3'); mark(i);
             x.onended = function () { if (aud !== x) return; aud = null; if (tour >= 0 && i < TOUR.length - 1) say(i + 1); else mark(-1); };
@@ -67,7 +68,7 @@
     ];
     function tourHtml() {
         return '<div class="mm mm-tour" id="mm-tour"><div class="mm-top"><h3>❓ How to play</h3>'
-            + '<button type="button" class="mm-x" id="mm-voice" onclick="MM.voice()" aria-label="Voice" aria-pressed="' + vOn() + '">' + (vOn() ? '🔊' : '🔇') + '</button>'
+            + ear(tread >= 0)
             + '<button type="button" class="mm-x" onclick="MM.tourEnd()" aria-label="Close the tour">✕</button></div>'
             + '<ol class="mm-rules" id="mm-tcap">' + TOUR.map(function (s, i) { return '<li class="mm-rule' + (i === tread ? ' now' : '') + '"><i aria-hidden="true">' + (i + 1) + '</i><div><b>' + s[1] + '</b><small>' + s[0] + '</small></div></li>'; }).join('') + '</ol>'
             + '<button type="button" class="mm-go" id="mm-tnext" onclick="MM.tourEnd()">▸ Start</button></div>';
@@ -301,9 +302,9 @@
     window.MM = {
         open: function () { stop(); g = null; if (!get('mmTourSeen')) return MM.tour(); render(); },
         online: function (v) { stop(); multi = !!v; g = null; if (!multi && window.MMOnline) MMOnline.close(); render(); },   // V101.404 🤖 │ 🌐
-        tour: function () { stop(); tour = 0; render(); say(0); },
+        tour: function () { stop(); tour = 0; render(); },
         tourEnd: function () { hush(); tour = -1; put('mmTourSeen', '1'); render(); run(); },
-        voice: function () { put('mmVoice', vOn() ? 'off' : 'on'); if (vOn() && tour >= 0) say(0); else hush(); render(); },
+        voice: function () { if (tour < 0) return; if (tread >= 0) { hush(); render(); } else say(0); },   // V101.411 🔈 Listen / ⏹ Stop
         sound: function () { put('mmSound', sndOn() ? 'off' : 'on'); var x = document.getElementById('mm-snd'); if (x) { x.textContent = sndOn() ? '🔊' : '🔇'; x.setAttribute('aria-pressed', sndOn()); } },
         set: function (k, v) { if (k === 'n' && v >= 4 && v <= 7) { cfg.n = v; put('mmSeats', String(v)); } if (k === 'lv' && v >= 1 && v <= 3) { cfg.lv = v; put('mmLevel', String(v)); } render(); },
         lobby: function () { stop(); g = null; render(); },
