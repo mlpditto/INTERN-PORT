@@ -42,19 +42,27 @@
             + '#spModal .spo .sp-pic svg{max-height:calc(100dvh - 296px)}#spModal .spo .sp-gone svg{max-height:calc(100dvh - 322px)}#spModal .spo .sp-small svg{max-height:30dvh}';   /* the faces row and 🏳 take about 100 px of the timed steps */
         document.head.appendChild(s);
     }
+    // V101.408: no sign-in → the list says so and looks again RETRY_MS later, as long as it is still on screen. It used to ask again
+    // inside its own redraw: a page with no sign-in at all asked without end and froze.
+    var RETRY_MS = 5000;
+    function listed() { var el = document.getElementById('spo-code'); return !!el && el.getClientRects().length > 0; }
+    function failed(m) {
+        st.err = m; st.tried = false; st.failAt = Date.now(); rr();
+        clearTimeout(st.again); st.again = setTimeout(function () { if (listed()) start(); }, RETRY_MS + 20);
+    }
     function start() {
-        if (st.unList || st.tried) return;
+        if (st.unList || st.tried || Date.now() - (st.failAt || 0) < RETRY_MS) return;
         st.tried = true;
         Promise.resolve(typeof ensureFirebaseAuthReady === 'function' ? ensureFirebaseAuthReady(10000) : null).then(function () {
             var u = window.firebase && firebase.auth && firebase.auth().currentUser; st.uid = u && u.uid;
-            if (!st.uid || typeof db === 'undefined') { st.err = 'Open in LINE to play with friends'; st.tried = false; return rr(); }
-            st.unList = db.collection('rooms').where('authUids', 'array-contains', st.uid).onSnapshot(function (s) {
+            if (!st.uid || typeof db === 'undefined') return failed('Open in LINE to play with friends');
+            st.err = ''; st.unList = db.collection('rooms').where('authUids', 'array-contains', st.uid).onSnapshot(function (s) {
                 st.list = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (x) { return x.game === 'spot'; });
                 if (st.pending) { var c = st.pending; st.pending = null; SPOnline.join(c); }
                 rr();
             }, function () { st.err = 'Could not load rooms'; rr(); });
             rr();
-        }).catch(function () { st.err = 'Open in LINE to play with friends'; st.tried = false; rr(); });
+        }).catch(function () { failed('Open in LINE to play with friends'); });
     }
     function busy(p) { st.busy = true; st.msg = ''; rr(); return p.then(function (x) { st.busy = false; rr(); return x; }, function (e) { st.busy = false; st.msg = msg(e); rr(); return null; }); }
     function note() { return st.msg ? '<div class="' + (/^📋/.test(st.msg) ? 'sp-note' : 'spo-err') + '" id="spo-msg">' + esc(st.msg) + '</div>' : ''; }

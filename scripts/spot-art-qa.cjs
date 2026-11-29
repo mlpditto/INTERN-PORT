@@ -95,7 +95,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.evaluate(() => { spotOpen(); SP.cat('shelf'); SP.start(); });
   await page.waitForSelector('#sp-ready');
   assert.deepEqual(await page.evaluate(() => { const g = SP._g(), c = g.rounds[0]; return [g.cat, c.kind, document.querySelector('#spModal .sp-pic svg').classList.contains('sp-art'), document.querySelector('#spModal .sp-top h3').textContent, document.querySelectorAll('#spModal .sp-pic svg image').length]; }), ['shelf', '', false, '🪞 Round 1/3', 0]);
-  await page.evaluate(() => { window.ensureFirebaseAuthReady = () => new Promise(() => {}); SP.lobby(); SP.cat('art'); SP.online(1); });   // this page has no database: the rooms list keeps waiting for the sign-in instead of asking again and again
+  await page.evaluate(() => { SP.lobby(); SP.cat('art'); SP.online(1); });   // this page has no database (V101.408: the rooms list no longer asks for the sign-in without end)
   assert.equal(await page.$('#sp-cat'), null, 'with friends: no scene rail'); assert.match(await page.$eval('#sp-lv2', (b) => b.title), /^13 items · 6 changes$/, 'rooms stay on the shelf');
   await page.evaluate(() => SP.online(0)); assert.deepEqual(await cats(), ['💊 Shelf', '🖼 Art*']);
 
