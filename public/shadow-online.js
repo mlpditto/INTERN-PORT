@@ -33,13 +33,21 @@
     }
 
     // ---- my rooms (live list) ---------------------------------------------------------------------------------------------------
+    // V101.408: no sign-in → the list says so and looks again RETRY_MS later, as long as it is still on screen. It used to ask again
+    // inside its own redraw: a page with no sign-in at all asked without end and froze.
+    var RETRY_MS = 5000;
+    function listed() { var el = document.getElementById('bwo-code'); return !!el && el.getClientRects().length > 0; }
+    function failed(m) {
+        st.err = m; st.tried = false; st.failAt = Date.now(); rr();
+        clearTimeout(st.again); st.again = setTimeout(function () { if (listed()) start(); }, RETRY_MS + 20);
+    }
     function start() {
-        if (st.unList || st.tried) return;
+        if (st.unList || st.tried || Date.now() - (st.failAt || 0) < RETRY_MS) return;
         st.tried = true;
         Promise.resolve(typeof ensureFirebaseAuthReady === 'function' ? ensureFirebaseAuthReady(10000) : null).then(function () {
             var u = window.firebase && firebase.auth && firebase.auth().currentUser; st.uid = u && u.uid;
-            if (!st.uid || typeof db === 'undefined') { st.err = 'ต้องเปิดจาก LINE เพื่อเล่นกับเพื่อน'; st.tried = false; return rr(); }
-            st.unList = db.collection('rooms').where('authUids', 'array-contains', st.uid).onSnapshot(function (s) {
+            if (!st.uid || typeof db === 'undefined') return failed('ต้องเปิดจาก LINE เพื่อเล่นกับเพื่อน');
+            st.err = ''; st.unList = db.collection('rooms').where('authUids', 'array-contains', st.uid).onSnapshot(function (s) {
                 st.list = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (x) { return x.game === 'bw'; });
                 st.listed = true;
                 // 🔢 my live room just filled → straight into the game
@@ -48,7 +56,7 @@
                 rr();
             }, function () { st.err = 'โหลดห้องไม่ได้'; rr(); });
             rr();
-        }).catch(function () { st.err = 'ต้องเปิดจาก LINE เพื่อเล่นกับเพื่อน'; st.tried = false; rr(); });
+        }).catch(function () { failed('ต้องเปิดจาก LINE เพื่อเล่นกับเพื่อน'); });
     }
     function mine(live) { return st.list.filter(function (x) { return !!x.live === live; }); }
     function myTurn(x) { return x.status === 'playing' && x.turn === seatOf(x); }
