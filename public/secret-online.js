@@ -107,6 +107,7 @@
         }
         if (!hd) return '<div class="sn"><div class="sn-note">Loading…</div></div>';
         if (g.status === 'done') return endHtml(g, X);
+        timed(g);
         var others = g.order.filter(function (u) { return u !== st.uid; });
         if (!st.to || st.to === st.uid || g.out[st.to]) st.to = others.filter(function (u) { return !g.out[u]; })[0] || others[0];
         var myT = g.turn === st.uid, L = liveFor(st.to), last = g.log[g.log.length - 1];
@@ -140,11 +141,16 @@
         if (L.k === 'left') return '🏳 ' + name(g, L.to) + ' left';
         return '';
     }
+    /** V101.409 🎮 the room tells game-log.js about the game while it is played, n = the turns I have taken so far. game-log.js writes a
+        game_plays doc only for a game it saw being played; the room used to tell it only the end, so nothing was written and the
+        admin's 🎮 Games showed no room games. */
+    function moves(g) { return (g.log || []).filter(function (L) { return (L.k === 'ask' || L.k === 'guess') && L.by === st.uid; }).length; }
+    function timed(g) { if (window.GameLog && !st.logged[st.open]) { try { GameLog.see('secret', { id: st.open, n: moves(g), done: false, mode: g.live ? 'live' : 'online', win: null, score: '', res: [] }); } catch (e) { } } }
     function endHtml(g, X) {
         var r = g.result || {}, won = (r.winners || []).indexOf(st.uid) >= 0;
         if (!st.logged[st.open] && window.GameLog && r.reason !== 'cancelled') {
             st.logged[st.open] = 1;
-            try { GameLog.see('secret', { id: st.open, n: 1, done: true, mode: g.live ? 'live' : 'online', win: won ? 'w' : 'l', score: String(g.score[st.uid] || 0), res: [] }); } catch (e) { }
+            try { GameLog.see('secret', { id: st.open, n: Math.max(1, moves(g)), done: true, mode: g.live ? 'live' : 'online', win: won ? 'w' : 'l', score: String(g.score[st.uid] || 0), res: [] }); } catch (e) { }
         }
         if (r.reason === 'cancelled') return '<div class="sn"><div class="sn-top"><h3>🔢 Room closed</h3>' + X + '</div><button type="button" class="sn-go" onclick="SNOnline.leave()">⬅ Rooms</button></div>';
         return '<div class="sn"><div class="sn-top"><h3>🔢 Game over</h3>' + X + '</div>'

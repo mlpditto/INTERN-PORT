@@ -7,6 +7,8 @@ Owner 2026-11-25: "เก็บ stat ให้ ADMIN ทราบว่าแต
 A round = ไพ่เงา: until ▸ ลง · นับไว: a question · Cereal: a day (online: includes waiting for the others) · หมาป่า: a night + a day.
 The clock only moves between taps and renders; a gap of more than 3 minutes (popup closed, phone away, app in the background) counts as 3 minutes. A game left unfinished, or played while not signed in, writes nothing. A saved game resumed after a reload is timed from where it was picked up (`from`).
 
+**Rooms (🌐 Friends)**: `GameLog` writes a game only when it saw it being played, so a room must call `GameLog.see(…, done: false)` while the game runs, not only at the end. ⚫ and 🌙 did; 🔢 Secret number, 🪨 Carry 13 and 🪞 Memory Fracture told it only the end, so their room games were never written and the admin saw none (fixed V101.409 in `secret-online.js`, `rock13-online.js`, `spot-online.js`; room games played before that are not in `game_plays`). A round in a room = 🪨 🪞 a round of the game · 🔢 a turn I took (waiting for the others included). mode `live` (🔢 with 1 h turns: `online`). Only a phone that has the room open when it ends writes its doc. QA: the `*-online-qa.cjs` of the three games assert the written doc.
+
 **Admin side** (`public/game-admin.js`, V102.704): a card `#gt-admin` under the 🥣 Cereal line on the Dashboard. There is one chip per game that has plays. The table shows one row per person, slowest first:
 - 🎮 games played
 - ⌛ average seconds per round. 🐢 means much slower than the median of the others, ⚡ much faster (only with 3+ people).
