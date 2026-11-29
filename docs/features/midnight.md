@@ -1,4 +1,4 @@
-# 🌙 Midnight Market · practice (V101.402)
+# 🌙 Midnight Market · practice (V101.402 · clear table V101.403)
 
 Owner 2026-11-29. Plan: `docs/VAULT-SWAP-PLAN.md` (OneDrive copy, untracked; draft name "Vault Swap"). It borrows a game-show mechanic (swap face-down cards, guess what the buyer wants, a secret partner) but uses our own name, a heist-film mood and our own drawings — no name, character or picture from a show or a film.
 
@@ -48,6 +48,19 @@ Ours, not from the show (the agent's drafts, the owner may change them): the dec
 - **📊 Reveal**: Fence + Bin turned, one row per seat (best first): note (`🖼 ×2`, `no buyer`, `+3 📡`, `starts next`), the card, the points.
 - **Result**: the ranking, each row `total × partner's total = final`; ↻ Again.
 - **❓ Tour**: one page, 5 lines (English, the Thai line the voice reads under it), read aloud line after line; rules only, no tactics.
+
+## V101.403 · the clear table (owner pick E1)
+
+Owner 2026-11-30, after playing the live game: "ไม่ค่อยเข้าใจความหมาย · ไม่มีตัวแสดงเวลานับให้ตัดสินใจ · ควรแสดงให้ทราบว่าใครเป็น buddy", then "ใช้ You · ปรับสีให้ต่างจากคนอื่น แต่ให้สีเชื่อมกับ Buddy". Options A–D and E1–E3 were drawn on the real screens (`mock-midnight-clarity/`, `mock-midnight-clarity2/` in the agent workspace); the owner picked **E1, no confirm sheet, 45 s, auto swap at time out**.
+
+- **Colours**: YOU = teal `#0d9488`, solid — the "You" pill in the queue, the ring and the YOU caption of your card, your rows. Your 🤝 buddy = the same hue as an outline — its card (with a 🤝 corner), its name, its rows. Everyone else stays neutral; gold is still "the card you tapped".
+- **Words**: seat 0 is always "You". "Buddy" replaces "secret partner". 💼 BUYER WANTS / BUYER BOUGHT replaces 🕴 FENCE BUYS (the 🕴 glyph was unreadable on some phones); the Thai hover and the voice still say นายหน้า. The 🗑 BIN is dashed red.
+- **The turn box** (under the table): `Your turn · swap n of 2` + the seconds and a bar, or `<name> is choosing…`; the small line is the last swap as a sentence (`Tul swapped with Buyer 3`, `Mint took your card`).
+- **The sum** `You ⭐ a × 🤝 buddy ⭐ b = a·b`: beside your card, under the reveal (`so far`), on top of the result. The result's big line is your place (`#3 of 7 · 🏆 Nan`, or `🏆 You win`).
+- **The clock**: 45 s for each of your swaps (bots answer in under a second). ❓ pauses it. At 0: the card you tapped is swapped; nothing tapped → the Bin; a 📡 in your hand (players only) → a player at random. The lobby says `⏱ 45 s a swap · time out = auto swap` before the game. The box then shows `⏱ You swapped with …`.
+- Small phones: under 360 px the queue faces shrink; under 620 px tall the table tightens. 7 seats fit 320 × 568 without scrolling.
+- Not done (owner agreed): the confirm sheet (tap → ⇄ Swap is the confirmation), the steps rail.
+- Still open: the balance of the deck (a simulation table was sent; the owner picks).
 
 ## 🤖
 

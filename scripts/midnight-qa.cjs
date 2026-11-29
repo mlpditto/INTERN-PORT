@@ -1,11 +1,15 @@
-// V101.402 🌙 Midnight Market · practice (owner 2026-11-29, docs/VAULT-SWAP-PLAN.md PR 1, screen pick A = the dark table) on the REAL
+// V101.402 / V101.403 🌙 Midnight Market · practice (owner 2026-11-29, docs/VAULT-SWAP-PLAN.md PR 1, screen pick A = the dark table) on the REAL
 // index.html, 390×844. Proves: the 8th tile (2 rows of 4) and the PC 🎮 menu open it, English first with a Thai + Korean hover; the
 // first open shows the ONE-page tour of the rules (5 lines, no tactics) read aloud line after line (midnight-voice/t1…t5, files
 // present); 👥 4–7 and 🤖 🥄 1–3 are remembered; on the table only YOUR card shows its face — every other card is face down and a
 // tag appears only on a card you know (👁 or one you held); the bots swap by the clock; on your turn you MUST swap (no skip): tap a
-// card → ⇄ Swap with …; 👁 once a game on a 🕴 / 🗑 card; holding a 📡 only players can be tapped; ➡ 1 then ⬅ 2, two swaps each;
+// card → ⇄ Swap with …; 👁 once a game on a 💼 / 🗑 card; holding a 📡 only players can be tapped; ➡ 1 then ⬅ 2, two swaps each;
 // 📊 the reveal lists everyone with the rules' points; 3 heists end with final = total × partner's total and game_plays game
 // 'midnight' mode '<seats>p-l<level>'; 7 seats fit 320 × 568 and 360 × 640 without scrolling.
+// V101.403 the clear table (owner pick E1): "You" in my colour in the queue, on my card and my rows; my 🤝 buddy in the same hue
+// (card, name, rows); the turn box says "Your turn · swap n of 2" with the seconds, or "<name> is choosing…", and the last swap as a
+// sentence; You ⭐ × 🤝 buddy ⭐ = final on the table, under the reveal and on the result; 💼 BUYER WANTS + a dashed 🗑 BIN; the 45 s
+// clock: the lobby announces it, ❓ pauses it, time out swaps the tapped card — nothing tapped → the Bin, a 📡 in hand → a player.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -55,7 +59,7 @@ assert.ok(/'spot', 'midnight'\]/.test(fs.readFileSync(path.resolve('firestore.ru
   let t = await one();
   assert.deepEqual({ rules: t.rules, now: t.now, start: t.start, head: t.head, th: t.th }, { rules: 5, now: 0, start: '▸ Start', head: '❓ How to play', th: true });
   assert.ok(await fit(), 'the tour fits 390 × 844 without scrolling');
-  assert.ok(t.en.every((x) => /^[\x20-\x7E·×→➡⬅🕴🗑📡👁🤝−]+$/u.test(x)), 'the bold line is English ' + JSON.stringify(t.en));
+  assert.ok(t.en.every((x) => /^[\x20-\x7E·×→➡⬅💼🗑📡👁🤝−]+$/u.test(x)), 'the bold line is English ' + JSON.stringify(t.en));
   assert.ok(!(await page.textContent('#mm-tcap')).match(/เคล็ด|กับดัก|ควร|ทริค|เทคนิค|tip|should|best to/i), 'the tour teaches rules only, no tactics');
   for (let i = 1; i < 5; i++) { await page.evaluate(() => { window.__aud.paused = true; window.__aud.onended(); }); assert.equal((await one()).now, i, 'the end of line ' + i + ' starts line ' + (i + 1)); }
   await page.evaluate(() => { window.__aud.paused = true; window.__aud.onended(); }); assert.equal((await one()).now, -1);
@@ -64,10 +68,11 @@ assert.ok(/'spot', 'midnight'\]/.test(fs.readFileSync(path.resolve('firestore.ru
 
   // the lobby: 👥 4–7 and 🤖 🥄 1–3, remembered
   assert.deepEqual(await page.$$eval('#mmModal .mm-grp button', (b) => b.map((x) => x.id)), ['mm-n4', 'mm-n5', 'mm-n6', 'mm-n7', 'mm-lv1', 'mm-lv2', 'mm-lv3']);
-  assert.equal(await page.$eval('#mmModal .mm-note', (e) => /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title) && /^[\x20-\x7E⇄→🕴·]+$/u.test(e.textContent)), true, 'the rules line: English, Thai + Korean on hover');
+  assert.equal(await page.$eval('#mmModal .mm-note', (e) => /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title) && /^[\x20-\x7E⇄→💼·]+$/u.test(e.textContent)), true, 'the rules line: English, Thai + Korean on hover');
+  assert.deepEqual(await page.$eval('#mm-clock', (e) => [e.textContent, /[\u0E00-\u0E7F]/.test(e.title) && /[\uAC00-\uD7AF]/.test(e.title)]), ['⏱ 45 s a swap · time out = auto swap', true], 'the lobby announces the clock before the game');
   await page.click('#mm-n6'); await page.click('#mm-lv2');
   assert.deepEqual(await page.evaluate(() => [localStorage.getItem('mmSeats'), localStorage.getItem('mmLevel'), document.getElementById('mm-n6').getAttribute('aria-pressed'), document.getElementById('mm-n5').getAttribute('aria-pressed')]), ['6', '2', 'true', 'false']);
-  await page.evaluate(() => MM._step(15)); await page.click('#mm-start');
+  await page.evaluate(() => { MM._step(15); MM._clock(45, 1e7); }); await page.click('#mm-start');   // the clock ticks only when this test says so
 
   // the table: my card face up, everyone else face down, 3 + 1 on the table, a partner, one peek
   let g = await G();
@@ -84,8 +89,8 @@ assert.ok(/'spot', 'midnight'\]/.test(fs.readFileSync(path.resolve('firestore.ru
   const known = (gg) => Object.keys(gg.know[0]).filter((k) => k !== 'p0').map((k) => k + '=' + KIND[gg.know[0][k].k] + num(gg.know[0][k].n)).sort();
   assert.deepEqual(await tags(), known(g), 'a tag only on a card I know');
   assert.equal(await page.$$eval('#mmModal .mm-felt .mm-card.back', (c) => c.filter((x) => /Jewels|Gold|Art|Cash|Tracker/.test(x.getAttribute('aria-label'))).length), known(g).length, 'no hidden card leaks into the page');
-  assert.equal(await page.textContent('#mm-mate'), '🤝  ' + g.players[g.partner[0]].name); assert.notEqual(g.partner[0], 0);
-  assert.equal(await page.textContent('#mm-peek'), '👁 Peek · 1'); assert.equal(await page.textContent('#mm-total'), '⭐ 0');
+  assert.equal(await page.textContent('#mm-mate'), '🤝 ' + g.players[g.partner[0]].name + ' ⭐ 0'); assert.notEqual(g.partner[0], 0);
+  assert.equal(await page.textContent('#mm-peek'), '👁 Peek · 1'); assert.equal(await page.textContent('#mm-total'), 'You ⭐ 0');
   assert.match(await page.textContent('#mm-pass'), g.pass === 1 ? /➡ 1/ : /⬅ 2/);
   assert.equal(await page.$$eval('#mm-strip .w', (w) => w.length), 6); assert.equal(await page.$$eval('#mm-strip .w.on', (w) => w.length), 1);
 
@@ -118,8 +123,8 @@ assert.ok(/'spot', 'midnight'\]/.test(fs.readFileSync(path.resolve('firestore.ru
     assert.equal(g.pass, 2, 'my next turn is in pass 2'); assert.match(await page.textContent('#mm-pass'), /⬅ 2/);
     assert.deepEqual(await tags(), known(g), 'the tags follow what I know after the bots swapped');
     assert.equal(await page.$eval('#mm-mine .mm-card.up', (c) => c.textContent), KIND[g.at.p0.k] + num(g.at.p0.n));
-    assert.ok((await page.textContent('#mm-ev')).startsWith('⇄ '), 'the last swap is named');
-    assert.equal(await page.$$eval('#mmModal .mm-seat small', (s) => s.filter((x) => x.textContent.startsWith('⇄ ')).length), 5, 'under each name: what that seat swapped with');
+    assert.match(await page.textContent('#mm-ev'), /^(⏱ )?\w+ (swapped with (the Bin|Buyer [123]|\w+)|took your card)/, 'the last swap is a sentence');
+    assert.equal(await page.$$eval('#mmModal .mm-seat small', (s) => s.filter((x) => x.textContent.startsWith('↔ ')).length), 5, 'under each name: what that seat swapped with');
   }
   assert.ok(Object.keys(before.at).length === 10 && Object.keys(g.at).length === 10);
 
@@ -137,7 +142,7 @@ assert.ok(/'spot', 'midnight'\]/.test(fs.readFileSync(path.resolve('firestore.ru
     assert.deepEqual(g.log.slice(6).map((l) => l.by), g.log.slice(0, 6).map((l) => l.by).reverse(), '⬅ pass 2 runs backwards');
     g.res.forEach((r, s) => { const m = r.card.k === 'T' ? 0 : ['f0', 'f1', 'f2'].filter((f) => g.at[f].k === r.card.k).length; assert.equal(r.pts, r.card.k === 'T' ? r.card.n : r.card.n * m); totals[s] += r.pts + r.bonus; });
     assert.deepEqual(g.players.map((p) => p.total), totals);
-    const rows = await page.$$eval('#mm-res .mm-row', (r) => r.map((x) => x.querySelector('.nm').firstChild.textContent.trim() + ':' + x.querySelector('.mm-card').textContent + ':' + x.querySelector('b.p').textContent));
+    const rows = await page.$$eval('#mm-res .mm-row', (r) => r.map((x) => x.querySelector('.nm').firstChild.textContent.trim().replace('🤝 ', '') + ':' + x.querySelector('.mm-card').textContent + ':' + x.querySelector('b.p').textContent));
     assert.deepEqual(rows.slice().sort(), g.players.map((p, s) => p.name + ':' + KIND[g.res[s].card.k] + num(g.res[s].card.n) + ':' + (g.res[s].sum > 0 ? '+' : '') + num(g.res[s].sum)).sort(), 'heist ' + h + ': the reveal');
     assert.equal(await page.$$eval('#mmModal .mm-felt .mm-card.up', (c) => c.length), 4, 'the Fence and the Bin are turned');
     assert.equal(await page.textContent('#mm-next'), h < 3 ? '▸ Heist ' + (h + 1) : '▸ Result');
@@ -149,10 +154,54 @@ assert.ok(/'spot', 'midnight'\]/.test(fs.readFileSync(path.resolve('firestore.ru
   assert.ok(await page.isVisible('#mm-final')); g = await G();
   assert.deepEqual(g.final, g.players.map((p, s) => p.total * g.players[g.partner[s]].total));
   const rk = await page.evaluate(() => MidnightRules.ranking(MM._g()));
-  assert.deepEqual(await page.$$eval('#mm-rank .mm-row', (r) => r.map((x) => x.querySelector('.nm').textContent + '=' + x.querySelector('b.p').textContent)), rk.map((s) => g.players[s].name + '=' + num(g.final[s])));
-  assert.equal(await page.textContent('#mm-final'), (rk[0] === 0 ? '🏆 ' : '') + g.players[rk[0]].name + ' · ' + num(g.final[rk[0]]));
+  assert.deepEqual(await page.$$eval('#mm-rank .mm-row', (r) => r.map((x) => x.querySelector('.nm').textContent.replace('🤝 ', '') + '=' + x.querySelector('b.p').textContent)), rk.map((s) => g.players[s].name + '=' + num(g.final[s])));
+  assert.equal(await page.textContent('#mm-final'), rk[0] === 0 ? '🏆 You win' : '#' + (rk.indexOf(0) + 1) + ' of 6 · 🏆 ' + g.players[rk[0]].name);
+  assert.equal(await page.textContent('#mm-sum'), 'You ⭐ ' + num(g.players[0].total) + '×🤝 ' + g.players[g.partner[0]].name + ' ⭐ ' + num(g.players[g.partner[0]].total) + '=' + num(g.final[0]), 'the result opens with my sum');
+  assert.deepEqual(await page.$$eval('#mm-rank .mm-row', (r) => [r.filter((x) => x.classList.contains('me')).map((x) => x.querySelector('.mm-you').textContent), r.filter((x) => x.classList.contains('bud')).map((x) => x.querySelector('.mm-bud').textContent)]), [['You'], ['🤝 ' + g.players[g.partner[0]].name]], 'the ranking marks me and my buddy');
   const last = await page.evaluate(() => window.__logs[window.__logs.length - 1]);
   assert.deepEqual({ g: last.g, mode: last.mode, done: last.done, n: last.n, score: last.score, res: last.res.length, win: last.win }, { g: 'midnight', mode: '6p-l2', done: true, n: 3, score: String(g.final[0]), res: 3, win: rk[0] === 0 ? 'w' : 'l' });
+
+  // ---- V101.403 the clear table -------------------------------------------------------------------------------------------
+  // a bot starts (not the seat before me, so my turn is not the last of the pass): the box says who is choosing
+  let wait = null;
+  for (let seed = 31; ; seed++) {
+    wait = await page.evaluate((sd) => { MM.lobby(); MM.set('n', 5); MM.start(sd); const g = MM._g(), e = document.getElementById('mm-guide'); return { first: g.first, cls: e.className, b: e.querySelector('b').textContent, name: g.players[g.first].name }; }, seed);
+    if (wait.first < 2) continue;
+    await myTurn(); if (await page.evaluate(() => MM._g().at.p0.k !== 'T')) break;
+  }
+  assert.deepEqual([wait.cls, wait.b], ['mm-guide wait', wait.name + ' is choosing…'], 'a bot\'s turn: "<name> is choosing…"');
+  g = await G(); const bud = g.partner[0], budName = g.players[bud].name;
+  // my turn: the box, the seconds, You + buddy in one hue, the sum, 💼 + the dashed 🗑
+  assert.deepEqual(await page.evaluate(() => { const e = document.getElementById('mm-guide'); return [e.className, e.querySelector('b').textContent, document.getElementById('mm-sec').textContent, /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title), MM._left()]; }), ['mm-guide', 'Your turn · swap 1 of 2', '45', true, 45]);
+  assert.deepEqual(await page.$$eval('#mm-strip .w.me', (w) => w.map((x) => x.querySelector('b').textContent)), ['You'], 'the queue: my face is the "You" pill');
+  assert.deepEqual(await page.evaluate((b) => { const st = document.getElementById('mm-seat-' + b), all = [...document.querySelectorAll('#mmModal .mm-seat.bud')]; return [all.length, st.classList.contains('bud'), st.querySelectorAll('.mm-hand').length, /your buddy/.test(st.querySelector('.mm-card').getAttribute('aria-label')), st.querySelector('.nm').textContent]; }, bud), [1, true, 1, true, budName], 'my buddy\'s seat is the only marked one');
+  assert.equal(await page.textContent('#mm-sum'), 'You ⭐ 0×🤝 ' + budName + ' ⭐ 0=0'); assert.equal(await page.textContent('#mm-mine .mm-cap'), 'YOU');
+  const hue = await page.evaluate(() => { const c = (sel, p) => getComputedStyle(document.querySelector(sel))[p]; return { you: c('#mm-total', 'backgroundColor'), pill: c('#mm-strip .w.me', 'backgroundColor'), ring: c('#mm-mine .mm-card', 'boxShadow'), bud: c('#mm-mate', 'borderTopColor'), budBg: c('#mm-mate', 'backgroundColor'), other: c('#mm-strip .w:not(.me)', 'backgroundColor') }; });
+  assert.equal(hue.you, 'rgb(13, 148, 136)'); assert.equal(hue.pill, hue.you); assert.ok(hue.ring.includes('rgb(13, 148, 136)'), 'my card wears my colour');
+  assert.equal(hue.bud, hue.you, 'my buddy: the same hue, as an outline'); assert.notEqual(hue.budBg, hue.you); assert.notEqual(hue.other, hue.you, 'nobody else has my colour');
+  assert.deepEqual(await page.$$eval('#mmModal .mm-fence .mm-lab', (l) => l.map((x) => x.textContent)), ['💼 BUYER WANTS', '🗑 BIN']);
+  assert.equal(await page.$eval('#mmModal .mm-fence .bin .mm-card', (c) => getComputedStyle(c).borderTopStyle), 'dashed', 'the Bin looks different');
+  assert.ok(!(await page.$eval('#mm-body', (e) => e.textContent)).includes('🕴'), 'the unreadable 🕴 is gone');
+  // the clock: 44 s do nothing; ❓ pauses it; at 0 with nothing tapped → the Bin, and the box says so
+  assert.deepEqual(await page.evaluate(() => { for (let i = 0; i < 44; i++) MM._second(); const e = document.getElementById('mm-sec'); return [e.textContent, e.className, document.getElementById('mm-bar').style.width, MM._g().log.filter((l) => l.by === 0).length]; }), ['1', 'mm-sec low', '2%', 0]);
+  assert.equal(await page.evaluate(() => { MM.tour(); MM._second(); MM._second(); const l = MM._left(); MM.tourEnd(); return l; }), 1, '❓ pauses the clock');
+  let out = await page.evaluate(() => { MM._second(); const g = MM._g(), l = g.log[g.log.length - 1], e = document.getElementById('mm-guide'); return { by: l.by, to: l.to, cls: e.className, say: document.getElementById('mm-ev').textContent }; });
+  assert.deepEqual(out, { by: 0, to: 'b', cls: 'mm-guide wait', say: '⏱ You swapped with the Bin' }, 'time out, nothing tapped: the Bin');
+  // my next turn starts at 45 again; a tapped card is the one that is swapped at time out
+  await myTurn(); assert.equal(await page.evaluate(() => MM._left()), 45); assert.equal(await page.textContent('#mm-guide b'), 'Your turn · swap 2 of 2');
+  const tapped = 'p' + (bud === 1 ? 2 : 1);
+  await page.click('#mm-s-' + tapped);
+  out = await page.evaluate(() => { for (let i = 0; i < 45; i++) MM._second(); const g = MM._g(), mine = g.log.filter((l) => l.by === 0); return mine[mine.length - 1].to; });
+  assert.equal(out, tapped, 'time out with a card tapped: that card');
+  // 📊 the reveal: my row, my buddy's row, the sum so far
+  await page.waitForSelector('#mm-next'); g = await G();
+  assert.deepEqual(await page.$$eval('#mmModal .mm-fence .mm-lab', (l) => l.map((x) => x.textContent)), ['💼 BUYER BOUGHT', '🗑 BIN']);
+  assert.deepEqual(await page.$$eval('#mm-res .mm-row', (r) => [r.filter((x) => x.classList.contains('me')).map((x) => x.querySelector('.mm-you').textContent), r.filter((x) => x.classList.contains('bud')).map((x) => x.querySelector('.mm-bud').textContent)]), [['You'], ['🤝 ' + budName]]);
+  assert.equal(await page.textContent('#mm-sum'), 'You ⭐ ' + num(g.players[0].total) + '×🤝 ' + budName + ' ⭐ ' + num(g.players[bud].total) + '=' + num(g.players[0].total * g.players[bud].total) + 'so far');
+  // a 📡 in my hand at time out: a player (the Bin is not allowed)
+  await page.click('#mm-next'); await myTurn();
+  out = await page.evaluate(() => { const g = MM._g(); g.at.p0 = { k: 'T', n: -6 }; g.know[0].p0 = g.at.p0; MM._render(); for (let i = 0; i < 45; i++) MM._second(); const mine = g.log.filter((l) => l.by === 0); return mine[mine.length - 1].to; });
+  assert.match(out, /^p[1-4]$/, 'time out holding a 📡: a player');
 
   // small phones, 7 seats: the table, the reveal and the end fit without scrolling
   for (const [w, h] of [[320, 568], [360, 640]]) {
@@ -160,6 +209,8 @@ assert.ok(/'spot', 'midnight'\]/.test(fs.readFileSync(path.resolve('firestore.ru
     await page.evaluate(() => { MM.lobby(); MM.set('n', 7); MM.start(77); });
     await myTurn(); assert.ok(await fit(), w + ' × ' + h + ', 7 seats: the table fits');
     assert.ok(await page.$$eval('#mmModal .mm-seat .mm-card', (c) => c.every((x) => x.getBoundingClientRect().width >= 30)), w + ' px: the cards stay big enough to tap');
+    assert.ok(await page.$eval('#mm-strip', (e) => [...e.querySelectorAll('.w')].every((x) => x.getBoundingClientRect().right <= e.getBoundingClientRect().right + 1)), w + ' px: the whole queue shows');
+    assert.ok(await page.$$eval('#mmModal .mm-seat .nm', (n) => n.every((x) => x.scrollWidth <= x.clientWidth + 1 || x.parentElement.classList.contains('bud'))), w + ' px: no name is cut');
     for (let i = 0; i < 4; i++) { await myTurn(); if ((await page.evaluate(() => MM._g().phase)) !== 'swap') break; const k = await page.evaluate(() => MidnightRules.targets(MM._g(), 0)[0]); await page.click('#mm-s-' + k); assert.ok(await fit()); await page.click('#mm-swap'); }
     await page.waitForSelector('#mm-next'); assert.ok(await fit(), w + ' × ' + h + ', 7 seats: the reveal fits');
     await page.evaluate(() => { const g = MM._g(); g.heist = 3; MM.next(); }); assert.ok(await page.isVisible('#mm-final')); assert.ok(await fit(), w + ' × ' + h + ', 7 seats: the end fits');
@@ -170,5 +221,5 @@ assert.ok(/'spot', 'midnight'\]/.test(fs.readFileSync(path.resolve('firestore.ru
   assert.equal(await page.$eval('#mmModal', (m) => m.style.display), 'none');
   assert.deepEqual(errors, []);
   await browser.close();
-  console.log('midnight-qa: OK — 8th tile (2 × 4) + PC menu, EN first, TH + KR hover; one-page tour (5 lines, rules only) read t1…t5; 👥 4–7 · 🥄 1–3 kept; only my card shows, tags only on what I know; must swap (no skip); 📡 players only; 👁 once, 🕴 / 🗑 only; ➡ 1 then ⬅ 2, two swaps each; reveal = the rules; final = total × partner; game_plays midnight 6p-l2; 7 seats fit 320 × 568 and 360 × 640');
+  console.log('midnight-qa: OK — 8th tile (2 × 4) + PC menu, EN first, TH + KR hover; one-page tour (5 lines, rules only) read t1…t5; 👥 4–7 · 🥄 1–3 kept; only my card shows, tags only on what I know; must swap (no skip); 📡 players only; 👁 once, 💼 / 🗑 only; ➡ 1 then ⬅ 2, two swaps each; reveal = the rules; final = total × partner; game_plays midnight 6p-l2; 7 seats fit 320 × 568 and 360 × 640; V101.403 You + buddy in one hue, the turn box + 45 s clock (❓ pauses; time out: the tapped card / the Bin / a player with a 📡), the sum on table · reveal · result, 💼 + dashed 🗑');
 })().catch((e) => { console.error(e); process.exit(1); });
