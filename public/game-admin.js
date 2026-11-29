@@ -86,7 +86,100 @@
         allAt = Date.now();
         db.collection('game_plays').get().then(function (s) { all = s.docs.map(function (d) { return d.data(); }); render(); }, function () { all = all || []; render(); });
     }
-    window.gameAdmin = { refresh: refresh, rows: rows, pick: function (g) { pick = g; render(); }, _set: function (l) { plays = l || []; render(); },
+
+    // ---- V102.717 🎮 Games tab in the per-user Insight popup (owner 2026-11-30 "แต่ละเกมควรแสดง Stat ของ user ให้ ADMIN ทราบด้วย", pick
+    // "mixed" = B cards + C days grid, mock-admin-games/): #insight-games-view. One query per person (game_plays userId == id, kept
+    // 5 min): 7d │ 30d │ All; four totals (games, time, wins, plays most); a card per game played — plays, the last game's bars,
+    // 🏆 wins + a bar (🧊: ✓ right), ⌛ seconds per round with 🐢 / ⚡ against the others of the last 7 days (the Dashboard's read,
+    // 3+ people), the best result, the last time; then the days played over the last 14 days, a row per game.
+    var uCache = {}, uId = null, uWin = 30;
+    var UNIT = { count: 'question', bw: 'turn', secret: '🎫', secretOn: 'game', rock13: 'round', spot: 'round', midnight: 'heist', cereal: 'day', wolf: 'day' };
+    function dur(s) { s = Math.round(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + ' h ' + ('0' + m).slice(-2) + ' m' : m ? m + ' m ' + ('0' + s % 60).slice(-2) + ' s' : s + ' s'; }
+    function day0(ms) { var d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+    function ago(ms, now) { var d = Math.round((day0(now) - day0(ms)) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 14 ? d + ' d ago' : Math.floor(d / 7) + ' wk ago'; }
+    /** the best result of one game, as text ('—' when the game has no score to compare) */
+    function best(game, ps) {
+        var num = function (p) { return parseFloat(p.score); }, ok = ps.filter(function (p) { return p.score != null && p.score !== '' && !isNaN(num(p)); });
+        var pick = function (cmp) { return ok.length ? ok.slice().sort(cmp)[0] : null; }, b;
+        if (game === 'count') {
+            var full = ps.filter(function (p) { var x = String(p.score).split('/'); return x.length === 2 && x[0] === x[1]; }).sort(function (x, y) { return (x.sec || 0) - (y.sec || 0); });
+            if (full.length) return '⏱ ' + fmt(full[0].sec || 0) + ' · ' + full[0].score;
+            b = pick(function (x, y) { return num(y) - num(x); }); return b ? '✓ ' + b.score : '—';
+        }
+        if (game === 'bw') { var d = function (p) { var x = String(p.score).split(':'); return (+x[0] || 0) - (+x[1] || 0); }; b = ps.filter(function (p) { return /^\d+:\d+$/.test(String(p.score)); }).sort(function (x, y) { return d(y) - d(x); })[0]; return b ? String(b.score).replace(':', ' : ') : '—'; }
+        if (game === 'secret') { b = pick(function (x, y) { return num(x) - num(y); }); return b ? '🎫 ' + num(b) : '—'; }
+        if (game === 'rock13') { b = pick(function (x, y) { return num(x) - num(y); }); return b ? '🪨 ' + num(b) : '—'; }
+        if (game === 'spot' || game === 'midnight' || game === 'secretOn') { b = pick(function (x, y) { return num(y) - num(x); }); return b ? '⭐ ' + String(num(b)).replace('-', '−') : '—'; }
+        return '—';
+    }
+    /** one person's numbers: list = their game_plays, days = 7 | 30 | 0 (all), others = everyone's plays of the last 7 days (for 🐢 / ⚡) */
+    function userStats(list, userId, days, now, others) {
+        var from = days ? now - days * 864e5 : 0, src = (list || []).filter(function (p) { return (+p.endedAt || 0) >= from && p.rounds && p.rounds.length; });
+        var out = { total: src.length, sec: 0, wins: 0, decided: 0, most: null, games: [] }, d14 = day0(now) - 13 * 864e5;
+        src.forEach(function (p) { out.sec += +p.sec || 0; if (p.win === 'w') out.wins++; if (p.win === 'w' || p.win === 'l' || p.win === 'd') out.decided++; });
+        GAMES.forEach(function (G) {
+            var ps = src.filter(function (p) { return is(p, G[0]); }).sort(function (a, b) { return (b.endedAt || 0) - (a.endedAt || 0); }); if (!ps.length) return;
+            var all = []; ps.forEach(function (p) { all = all.concat(p.rounds); });
+            var r = { key: G[0], icon: G[1], name: G[2], tip: G[3] || '', n: ps.length, wins: ps.filter(function (p) { return p.win === 'w'; }).length, decided: ps.filter(function (p) { return p.win === 'w' || p.win === 'l' || p.win === 'd'; }).length,
+                per: avg(all), unit: UNIT[G[0]] || 'round', best: best(G[0], ps), last: ps[0].endedAt || 0, lastRounds: ps[0].rounds, flag: '', days: [] };
+            if (G[0] === 'count') r.right = avg(ps.map(function (p) { return +(String(p.score).split('/')[0]) || 0; }));
+            var oth = rows(others || [], G[0]).filter(function (x) { return x.userId !== userId; }).map(function (x) { return x.perRound; });
+            if (oth.length >= 2) { var mid = median(oth); r.flag = r.per >= mid * 1.5 ? 'slow' : r.per <= mid * 0.6 ? 'fast' : ''; }
+            for (var i = 0; i < 14; i++) { var a = d14 + i * 864e5; r.days.push((list || []).filter(function (p) { return is(p, G[0]) && p.rounds && p.rounds.length && day0(+p.endedAt || 0) === a; }).length); }
+            out.games.push(r);
+        });
+        out.games.sort(function (a, b) { return b.n - a.n || b.last - a.last; });
+        out.most = out.games[0] || null;
+        return out;
+    }
+    var UCSS = '#insight-games-view{font-size:.92em;color:#0f172a}#insight-games-view .gu-bar{display:flex;gap:6px;align-items:center;margin-bottom:12px;flex-wrap:wrap}#insight-games-view .gu-k{font-size:.75em;font-weight:800;color:#94a3b8;letter-spacing:.05em}'
+        + '#insight-games-view .gu-pill{width:auto;margin:0;min-height:34px;border:1px solid #cbd5e1;border-radius:999px;padding:4px 14px;font-weight:800;font-size:.85em;background:#fff;color:#0f172a;cursor:pointer;box-shadow:none;font-family:inherit}#insight-games-view .gu-pill.on{background:#0f172a;color:#fff;border-color:#0f172a}'
+        + '#insight-games-view .gu-sum{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}#insight-games-view .gu-sum div{flex:1;min-width:150px;background:linear-gradient(#f8fafc,#fff);border:1px solid #f1f5f9;border-radius:14px;padding:12px 14px;text-align:center}'
+        + '#insight-games-view .gu-sum small{display:block;color:#64748b;font-weight:600}#insight-games-view .gu-sum b{font-size:1.5em}#insight-games-view .gu-sum b small{display:inline;font-size:.6em}'
+        + '#insight-games-view .gu-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:16px}#insight-games-view .gu-card{border:1px solid #e2e8f0;border-radius:16px;padding:12px 14px;background:#fff;display:flex;flex-direction:column;gap:6px}'
+        + '#insight-games-view .gu-card h4{margin:0;font-size:1em;display:flex;align-items:center;gap:6px}#insight-games-view .gu-card h4 span{font-size:1.4em}#insight-games-view .gu-big{display:flex;justify-content:space-between;align-items:flex-end}#insight-games-view .gu-big b{font-size:1.7em;line-height:1}'
+        + '#insight-games-view .gu-row{display:flex;justify-content:space-between;gap:8px;color:#475569;font-size:.86em;white-space:nowrap}#insight-games-view .gu-row b{color:#0f172a}#insight-games-view .gu-win{height:6px;border-radius:999px;background:#e2e8f0;overflow:hidden}#insight-games-view .gu-win i{display:block;height:100%;background:#16a34a}'
+        + '#insight-games-view .gu-sp{display:inline-flex;align-items:flex-end;gap:2px;height:22px}#insight-games-view .gu-sp i{width:6px;background:#93c5fd;border-radius:2px 2px 0 0}#insight-games-view .gu-sp i.hi{background:#f97316}'
+        + '#insight-games-view .gu-h{font-weight:800;margin-bottom:6px}#insight-games-view .gu-h small{color:#64748b;font-weight:600}#insight-games-view .gu-days{display:grid;grid-template-columns:170px repeat(14,1fr);gap:3px;align-items:center;font-size:.8em;margin-bottom:10px}'
+        + '#insight-games-view .gu-days .d{height:20px;border-radius:5px;background:#f1f5f9}#insight-games-view .gu-days .d.p1{background:#bfdbfe}#insight-games-view .gu-days .d.p2{background:#60a5fa}#insight-games-view .gu-days .d.p3{background:#2563eb}#insight-games-view .gu-days .h{color:#94a3b8;text-align:center;font-weight:700}'
+        + '#insight-games-view .gu-days .g{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#insight-games-view .gu-note{color:#64748b;font-size:.8em}'
+        + '@media (max-width:700px){#insight-games-view .gu-days{grid-template-columns:34px repeat(14,1fr)}#insight-games-view .gu-days .g b{display:none}}';
+    function userHtml(st, now) {
+        var pills = '<div class="gu-bar" role="group" aria-label="Window"><span class="gu-k">WINDOW</span>' + [[7, '7d'], [30, '30d'], [0, 'All']].map(function (w) { return '<button type="button" class="gu-pill' + (uWin === w[0] ? ' on' : '') + '" aria-pressed="' + (uWin === w[0]) + '" onclick="gameAdmin.userWin(' + w[0] + ')">' + w[1] + '</button>'; }).join('') + '</div>';
+        if (!st.total) return pills + '<div class="gu-note" id="gu-empty">No finished game in this window. Games are counted from 2026-11-25, and only when played to the end while signed in.</div>';
+        var pct = function (a, b) { return b ? Math.round(100 * a / b) : 0; };
+        var sum = '<div class="gu-sum" id="gu-sum"><div><small>Games played</small><b>' + st.total + '</b></div><div><small>Time in games</small><b>' + dur(st.sec) + '</b></div>'
+            + '<div><small>Wins</small><b style="color:#16a34a">' + st.wins + '/' + st.decided + ' <small style="color:#64748b">(' + pct(st.wins, st.decided) + '%)</small></b></div>'
+            + '<div><small>Plays most</small><b>' + st.most.icon + ' <small>' + esc(st.most.name) + '</small></b></div></div>';
+        var sp = function (r) { var mx = Math.max.apply(null, r.concat([1])), hi = r.indexOf(mx); return '<span class="gu-sp" title="' + r.map(fmt).join(' · ') + ' s">' + r.map(function (s, i) { return '<i' + (i === hi ? ' class="hi"' : '') + ' style="height:' + Math.max(15, Math.round(s / mx * 100)) + '%"></i>'; }).join('') + '</span>'; };
+        var cards = '<div class="gu-cards" id="gu-cards">' + st.games.map(function (g) {
+            return '<div class="gu-card" data-game="' + g.key + '"' + (g.tip ? ' title="' + g.tip + '"' : '') + '><h4><span>' + g.icon + '</span>' + esc(g.name) + '</h4>'
+                + '<div class="gu-big"><span><b>' + g.n + '</b> <small style="color:#64748b">play' + (g.n === 1 ? '' : 's') + '</small></span>' + sp(g.lastRounds) + '</div>'
+                + (g.key === 'count' ? '<div class="gu-row"><span>✓ right</span><b>' + g.right.toFixed(1) + '/5</b></div>'
+                    : g.decided ? '<div class="gu-win"><i style="width:' + pct(g.wins, g.decided) + '%"></i></div><div class="gu-row"><span>🏆 wins</span><b>' + g.wins + '/' + g.decided + ' · ' + pct(g.wins, g.decided) + '%</b></div>' : '<div class="gu-row"><span>🏆 wins</span><b>—</b></div>')
+                + '<div class="gu-row"><span>⌛ / ' + g.unit + '</span><b>' + fmt(g.per) + ' s' + (g.flag === 'slow' ? ' 🐢' : g.flag === 'fast' ? ' ⚡' : '') + '</b></div>'
+                + '<div class="gu-row"><span>Best</span><b>' + g.best + '</b></div><div class="gu-row"><span>Last</span><span>' + ago(g.last, now) + '</span></div></div>';
+        }).join('') + '</div>';
+        var d0 = day0(now) - 13 * 864e5, head = ''; for (var i = 0; i < 14; i++) head += '<span class="h">' + new Date(d0 + i * 864e5).getDate() + '</span>';
+        var days = '<div class="gu-h">Days played · last 14 days <small>(darker = more games that day)</small></div><div class="gu-days" id="gu-days"><span></span>' + head
+            + st.games.map(function (g) { return '<span class="g">' + g.icon + ' <b>' + esc(g.name) + '</b></span>' + g.days.map(function (n) { return '<span class="d' + (n ? ' p' + Math.min(3, n) : '') + '"' + (n ? ' title="' + n + '"' : '') + '></span>'; }).join(''); }).join('') + '</div>';
+        return pills + sum + cards + days + '<div class="gu-note">🐢 much slower than the other interns in that game (last 7 days) · ⚡ much faster · 🟧 the longest round of the last game</div>';
+    }
+    function userRender() {
+        var host = document.getElementById('insight-games-view'); if (!host || !uId) return;
+        if (!document.getElementById('gu-css')) { var s = document.createElement('style'); s.id = 'gu-css'; s.textContent = UCSS; document.head.appendChild(s); }
+        var c = uCache[uId];
+        host.innerHTML = !c ? '<div class="gu-note">Loading…</div>' : c.fail ? '<div class="gu-note" id="gu-fail">Could not read the games. Try again in a moment.</div>' : userHtml(userStats(c.list, uId, uWin, Date.now(), plays), Date.now());
+    }
+    function user(id) {   // the tab was opened for this person
+        uId = id; userRender();
+        var c = uCache[id]; if (!id || typeof db === 'undefined' || (c && !c.fail && Date.now() - c.at < 5 * 60000)) return;
+        db.collection('game_plays').where('userId', '==', id).get()
+            .then(function (s) { uCache[id] = { at: Date.now(), list: s.docs.map(function (d) { return d.data(); }) }; if (uId === id) userRender(); },
+                function () { uCache[id] = { at: 0, fail: true, list: [] }; if (uId === id) userRender(); });
+    }
+    window.gameAdmin = { user: user, userStats: userStats, userWin: function (d) { uWin = d === 7 ? 7 : d === 30 ? 30 : 0; userRender(); }, _userSet: function (id, l) { uCache[id] = { at: Date.now(), list: l || [] }; uId = id; userRender(); },
+        refresh: refresh, rows: rows, pick: function (g) { pick = g; render(); }, _set: function (l) { plays = l || []; render(); },
         view: function (v) { view = v === 'rank' ? 'rank' : 'time'; if (view === 'rank' && per === 'all') loadAll(); else render(); },
         per: function (k) { per = k === 'all' ? 'all' : 'week'; if (per === 'all') loadAll(); else render(); },
         _setAll: function (l) { all = l || []; allAt = Date.now(); render(); } };
