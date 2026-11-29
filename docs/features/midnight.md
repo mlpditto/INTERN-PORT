@@ -107,6 +107,19 @@ Owner 2026-11-30: "ห้องเล่นกับเพื่อนของ 
 - No Firestore rules change (`rooms`, `secret`, `hand` are already covered). **Deploy by hand**: `firebase deploy --only functions:roomAct`.
 - QA: `scripts/room-midnight-check.cjs` (the referee on an in-memory Firestore; 300 rooms played by the clock alone).
 
+## 🌐 Friends — the screens (V101.404)
+
+- Lobby: `🤖 Practice │ 🌐 Friends` (`MM.online`). Friends shows `👥 3–7 · 🤖 fill to 4 · ⏱ 45 s a swap`, my rooms, `＋ New room · ⚡ live`, and a box for a 4-digit code.
+- Waiting room: the code, who is in, 📤 Invite (LINE share target, else the system share sheet, else the clipboard; the link is `?mm=<code>`), `▸ Start · needs 3` for the host, ✕ Close room.
+- `public/midnight-online.js` (`window.MMOnline`) listens to `rooms/{id}` and `rooms/{id}/hand/{login}` and gives `midnight.js` **the game as I may see it, turned so that my seat is seat 0** (`MMOnline.view()` → `{ g, ui }`). The table, the reveal and the result are therefore the same code and look as practice: You + buddy colours, the turn box, the sum.
+  - Faces come from the room (`px` pixel face, else the LINE picture, else the initial; 🤖 for a bot).
+  - Taps go to the room: `swap` (the key is turned back to the room's seats), `peek`, `next`.
+  - The seconds are the room's deadline, on every phone (also in `<name> is choosing…` and at 📊 for the players who wait on the host).
+  - Time out: my phone sends the card I tapped; with nothing tapped it asks the room to swap (the Bin). A waiting phone asks the same 1.5 s + 0.7 s × its seat later, so a closed phone never stops the table.
+  - Top bar in a game: 🏳 leaves (a 🤖 takes the seat), ✕ goes back to the rooms (the game goes on). A finished room ends with ⬅ Rooms.
+- `game_plays`: game `midnight`, mode `live`; the clock for the admin runs from the first screen of the room, one doc at the end.
+- QA: `scripts/midnight-online-qa.cjs` — three phones through the real referee on an in-memory Firestore (`MM_SHOTS=<dir>` saves proof pictures).
+
 ## Next
 
-- The 🌐 Friends screens (`public/midnight-online.js`): room code, 📤 invite, the table fed by the room.
+- 💎 bets or a 🏆 board for the rooms, if wanted.
