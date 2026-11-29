@@ -61,13 +61,14 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 5000 });
 
   // the rail and 🌐 ชวน
   await A.evaluate(() => bwOpen());
-  assert.deepEqual(await A.$$eval('[aria-label="Who"] button', (b) => b.map((x) => x.textContent)), ['🤖 บอท', '📱 2 คน', '🌐 เพื่อน', '🔢 ห้องสด']);
+  assert.deepEqual(await A.$$eval('[aria-label="Who"] button', (b) => b.map((x) => x.textContent)), ['🤖 Bot', '📱 2 players', '🌐 Friends']);   // V101.410 layout A: the live room is inside 🌐
   await A.click('#bw-who-online');
   await until(A, () => !!document.getElementById('bwo-new'));
+  assert.deepEqual(await A.$$eval('#bw-how button', (b) => b.map((x) => x.textContent + (x.classList.contains('on') ? '*' : ''))), ['⏱️ A turn each*', '⚡ Live · 30 s']);
   await A.click('#bwo-new');
   await until(A, () => !!window.__clip && !!document.getElementById('bwo-open'));
   const clip = await A.evaluate(() => window.__clip), code = clip.match(/\?bw=(\d{4})/)[1];
-  assert.match(clip, /มายด์ ชวนดวลไพ่เงา · รหัส \d{4}/); assert.match(await text(A, '#bwo-open'), new RegExp('🔑 ' + code + ' ?รอเพื่อน…'));
+  assert.match(clip, /มายด์ ชวนดวลไพ่เงา · รหัส \d{4}/); assert.match(await text(A, '#bwo-open'), new RegExp('🔑 ' + code + ' ?Waiting for a friend…'));
 
   // the friend joins by the code → both in the game
   await B.evaluate(() => { bwOpen(); BW.who('online'); });

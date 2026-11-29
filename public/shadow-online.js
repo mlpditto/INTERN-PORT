@@ -14,8 +14,8 @@
     function call(data) { return Promise.resolve(window.ensureAuthLink && ensureAuthLink()).then(function () { return firebase.functions().httpsCallable('roomAct')(Object.assign({ game: 'bw' }, data)); }).then(function (r) { return r.data || {}; }); }   // V101.383 link this sign-in first
     function msg(e) {
         var c = e && e.details && e.details.code;
-        return { 'no-room': 'ไม่พบห้องที่เปิดอยู่ด้วยรหัสนี้', 'own-room': 'นี่คือห้องของคุณเอง', started: 'เกมเริ่มไปแล้ว', 'not-your-turn': 'ยังไม่ถึงตาคุณ', early: 'เขายังมีเวลา', 'no-tile': 'ไพ่ใบนี้ใช้ไปแล้ว' }[c]
-            || (e && e.code === 'permission-denied' ? 'เปิดแอปจาก LINE ก่อน' : 'ส่งไม่สำเร็จ ลองอีกครั้ง');
+        return { 'no-room': 'No open room with that code', 'own-room': 'This is your own room', started: 'Already started', 'not-your-turn': 'Not your turn', early: 'They still have time', 'no-tile': 'That tile is used' }[c]
+            || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
     }
     function seatOf(g) { return !g || !g.players ? null : g.players.a && g.players.a.authUid === st.uid ? 'a' : g.players.b && g.players.b.authUid === st.uid ? 'b' : null; }
     function oth(s) { return s === 'a' ? 'b' : 'a'; }
@@ -46,7 +46,7 @@
         st.tried = true;
         Promise.resolve(typeof ensureFirebaseAuthReady === 'function' ? ensureFirebaseAuthReady(10000) : null).then(function () {
             var u = window.firebase && firebase.auth && firebase.auth().currentUser; st.uid = u && u.uid;
-            if (!st.uid || typeof db === 'undefined') return failed('ต้องเปิดจาก LINE เพื่อเล่นกับเพื่อน');
+            if (!st.uid || typeof db === 'undefined') return failed('Open in LINE to play with friends');
             st.err = ''; st.unList = db.collection('rooms').where('authUids', 'array-contains', st.uid).onSnapshot(function (s) {
                 st.list = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (x) { return x.game === 'bw'; });
                 st.listed = true;
@@ -54,16 +54,16 @@
                 if (st.waitLive) { var w = st.list.filter(function (x) { return x.id === st.waitLive && x.status === 'playing'; })[0]; if (w) { st.waitLive = null; return BWOnline.open(w.id); } }
                 if (st.pending) { var c = st.pending; st.pending = null; BWOnline.join(c); }
                 rr();
-            }, function () { st.err = 'โหลดห้องไม่ได้'; rr(); });
+            }, function () { st.err = 'Could not load rooms'; rr(); });
             rr();
-        }).catch(function () { failed('ต้องเปิดจาก LINE เพื่อเล่นกับเพื่อน'); });
+        }).catch(function () { failed('Open in LINE to play with friends'); });
     }
     function mine(live) { return st.list.filter(function (x) { return !!x.live === live; }); }
     function myTurn(x) { return x.status === 'playing' && x.turn === seatOf(x); }
     function openRoom(live) { return mine(live).filter(function (x) { return x.status === 'lobby'; })[0] || null; }
 
     function joinRow() {
-        return '<div class="bwo-join"><input id="bwo-code" inputmode="numeric" maxlength="4" placeholder="ใส่รหัสห้อง" aria-label="Room code"><button type="button" class="bw-go" id="bwo-join" onclick="BWOnline.join()"' + (st.busy ? ' disabled' : '') + '>เข้า</button></div>';
+        return '<div class="bwo-join"><input id="bwo-code" inputmode="numeric" maxlength="4" placeholder="Room code" aria-label="Room code" title="รหัสห้อง 4 หลัก · 방 코드 4자리"><button type="button" class="bw-go" id="bwo-join" onclick="BWOnline.join()"' + (st.busy ? ' disabled' : '') + ' title="เข้าห้อง · 입장">Join</button></div>';
     }
     function lobbyHtml(live) {
         css(); start();
@@ -72,19 +72,19 @@
         if (!live) {
             mine(false).filter(function (x) { return x.status === 'playing'; }).sort(function (a, b) { return (myTurn(b) - myTurn(a)) || (b.updatedAt - a.updatedAt); }).forEach(function (x) {
                 var me = seatOf(x), o = x.players[oth(me)];
-                h += '<button type="button" class="bwo-row" data-room="' + x.id + '" onclick="BWOnline.open(\'' + x.id + '\')">' + face(o, 26) + '<span>' + esc(o.name) + '<small>ตา ' + Math.min(9, x.hist.length + 1) + '/9 · คุณ ' + x.sc[me] + ' : ' + x.sc[oth(me)] + '</small></span>'
-                    + (myTurn(x) ? '<b class="go">▶ ตาคุณ</b>' : '<span class="wait">⏳ รอเขา</span>') + '</button>';
+                h += '<button type="button" class="bwo-row" data-room="' + x.id + '" onclick="BWOnline.open(\'' + x.id + '\')">' + face(o, 26) + '<span>' + esc(o.name) + '<small>turn ' + Math.min(9, x.hist.length + 1) + '/9 · you ' + x.sc[me] + ' : ' + x.sc[oth(me)] + '</small></span>'
+                    + (myTurn(x) ? '<b class="go" title="ตาคุณ · 내 차례">▶ Your turn</b>' : '<span class="wait" title="รอเขา · 상대 차례">⏳ Waiting</span>') + '</button>';
             });
-            if (open) h += '<div class="bwo-row" id="bwo-open">🔑 ' + open.code + '<span class="wait">รอเพื่อน…</span><button type="button" class="bw-snd" onclick="BWOnline.invite(\'' + open.id + '\')" aria-label="Invite again in LINE">📤</button><button type="button" class="bw-snd" onclick="BWOnline.cancel(\'' + open.id + '\')" aria-label="Close the room">✕</button></div>';
-            h += '<div class="bw-note">ตาละครั้ง · ถึงตาเพื่อน กด 📤 สะกิด</div>' + joinRow()
-                + '<button type="button" class="bw-go" id="bwo-new" onclick="BWOnline.create(false)"' + (st.busy ? ' disabled' : '') + '>📤 ชวนเพื่อนใน LINE</button>';
+            if (open) h += '<div class="bwo-row" id="bwo-open">🔑 ' + open.code + '<span class="wait" title="รอเพื่อน · 친구를 기다리는 중">Waiting for a friend…</span><button type="button" class="bw-snd" onclick="BWOnline.invite(\'' + open.id + '\')" aria-label="Invite again in LINE">📤</button><button type="button" class="bw-snd" onclick="BWOnline.cancel(\'' + open.id + '\')" aria-label="Close the room">✕</button></div>';
+            h += joinRow()   // V101.410 the ⏱ A turn each rail says it
+                + '<button type="button" class="bw-go" id="bwo-new" onclick="BWOnline.create(false)"' + (st.busy ? ' disabled' : '') + ' title="ชวนเพื่อนใน LINE · LINE으로 친구 초대">📤 Invite in LINE</button>';
             return h;
         }
         if (open) {
-            h += '<div class="bw-note">รหัสห้อง · บอกเพื่อน</div><div class="bwo-code" id="bwo-livecode">' + open.code.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>'
-                + '<div class="bwo-row">' + face(open.players.a) + esc(open.players.a.name) + ' ✓<span class="wait">รอเพื่อน…</span><button type="button" class="bw-snd" onclick="BWOnline.cancel(\'' + open.id + '\')" aria-label="Close the room">✕</button></div>';
+            h += '<div class="bw-note" title="รหัสห้อง · บอกเพื่อน&#10;방 코드 · 친구에게 알려 주세요">Room code · tell your friend</div><div class="bwo-code" id="bwo-livecode">' + open.code.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>'
+                + '<div class="bwo-row">' + face(open.players.a) + esc(open.players.a.name) + ' ✓<span class="wait" title="รอเพื่อน · 친구를 기다리는 중">Waiting for a friend…</span><button type="button" class="bw-snd" onclick="BWOnline.cancel(\'' + open.id + '\')" aria-label="Close the room">✕</button></div>';
             st.waitLive = open.id;
-        } else h += '<div class="bw-note">เล่นพร้อมกัน · ตาละ 30 วิ</div><button type="button" class="bw-go" id="bwo-live" onclick="BWOnline.create(true)"' + (st.busy ? ' disabled' : '') + '>＋ เปิดห้องสด</button>';
+        } else h += '<button type="button" class="bw-go" id="bwo-live" onclick="BWOnline.create(true)"' + (st.busy ? ' disabled' : '') + ' title="เปิดห้องสด · 실시간 방 만들기">＋ New live room</button>';
         return h + joinRow();
     }
 
@@ -177,14 +177,14 @@
         },
         join: function (code) {
             var el = document.getElementById('bwo-code'); code = String(code || (el && el.value) || '').replace(/\D/g, '');
-            if (code.length !== 4) { st.msg = 'ใส่รหัส 4 หลัก'; return rr(); }
+            if (code.length !== 4) { st.msg = 'Enter the 4-digit code'; return rr(); }
             if (!st.uid) { st.pending = code; start(); return; }
             return busy(call({ action: 'join', code: code })).then(function (r) { if (r && r.roomId) BWOnline.open(r.roomId); });
         },
         cancel: function (id) { st.waitLive = null; return busy(call({ action: 'cancel', roomId: id })); },
         open: function (id) {
             BWOnline.close(); st.open = id; st.sel = null; st.msg = ''; st.room = null; st.hand = null;
-            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) { st.room = s.exists ? s.data() : null; if (st.room && st.room.status === 'playing' && st.room.turn !== seatOf(st.room)) st.sel = null; rr(); if (window.GameLog && st.room && st.room.status === 'playing') { try { GameLog.see('bw', { id: id, n: st.room.hist.length, done: false, mode: st.room.live ? 'live' : 'online', win: null, score: '', res: [] }); } catch (e) { } } }, function () { st.msg = 'โหลดห้องไม่ได้'; rr(); });
+            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) { st.room = s.exists ? s.data() : null; if (st.room && st.room.status === 'playing' && st.room.turn !== seatOf(st.room)) st.sel = null; rr(); if (window.GameLog && st.room && st.room.status === 'playing') { try { GameLog.see('bw', { id: id, n: st.room.hist.length, done: false, mode: st.room.live ? 'live' : 'online', win: null, score: '', res: [] }); } catch (e) { } } }, function () { st.msg = 'Could not load the room'; rr(); });
             st.unHand = db.collection('rooms').doc(id).collection('hand').doc(st.uid).onSnapshot(function (s) { st.hand = s.exists ? s.data() : null; rr(); }, function () { });
             liveTick(); rr();
         },

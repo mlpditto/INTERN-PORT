@@ -45,7 +45,7 @@
 
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function nm(id) { return id === g.me && window.PixelAvatar && PixelAvatar.name ? PixelAvatar.name() : g.names[id]; }   // V101.399 your seat = your name (the pixel sheet's Name)
-    function face(id) { if (id === g.me && window.PixelAvatar) { var px = PixelAvatar.mine(); if (px) return PixelAvatar.face(px, 26, ''); } return g.faces[id]; }   // V101.399 your seat = your pixel
+    function face(id) { if (id === g.me && window.PixelAvatar) { var px = PixelAvatar.mine(); if (px) return PixelAvatar.face(px, 26, ''); if (PixelAvatar.line && PixelAvatar.line()) return PixelAvatar.myFace(26, ''); } return g.faces[id]; }   // V101.399 your seat = your pixel
     function alive() { return g.ids.filter(function (id) { return g.st.alive[id]; }); }
     function myRole() { return g.st.roles[g.me]; }
     function meAlive() { return !!g.st.alive[g.me]; }
