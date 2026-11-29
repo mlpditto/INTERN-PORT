@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.405)</title>
+    <title>Internship Portfolio (V101.406)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -7932,7 +7932,9 @@
             const kicker = document.getElementById('ach-unlock-kicker');
             kicker.textContent = '⬆️ LEVEL UP'; kicker.style.color = ct === '#fde68a' ? '#7c3aed' : ct;
             document.getElementById('ach-unlock-title').textContent = a.name || ('LV.' + a.lv);
-            document.getElementById('ach-unlock-desc').innerHTML = 'A new card look is yours <span class="lang-th">การ์ดโปรไฟล์ของคุณเปลี่ยนแล้ว</span> <span class="lang-kr">새 프로필 카드가 열렸어요</span>';
+            const glOpens = window.GameLock ? GameLock.opens(a.lv) : '';   // V101.406: the games this LV opens
+            document.getElementById('ach-unlock-desc').innerHTML = (glOpens ? '<b id="ach-unlock-games" class="lang-no-toggle" title="เกมที่ปลดล็อก&#10;열린 게임" style="display:block;margin-bottom:4px;">🔓 ' + glOpens + '</b>' : '')
+                + 'A new card look is yours <span class="lang-th">การ์ดโปรไฟล์ของคุณเปลี่ยนแล้ว</span> <span class="lang-kr">새 프로필 카드가 열렸어요</span>';
             document.getElementById('ach-unlock-pips').innerHTML = '';
             document.getElementById('ach-unlock-confetti').innerHTML = '';
             const badge = document.getElementById('ach-unlock-badge');
@@ -16419,7 +16421,7 @@
                 rankEl.title = crewRank + (nextRank.required > 0 ? ' · ' + (Math.round(nextRank.required * 100) / 100) + ' pts to ' + nextRank.label.replace(/^Lv\./, 'LV.') : '');
                 const lvCard = document.getElementById('section-profile-combined');
                 if (lvCard) lvCard.className = lvCard.className.split(/\s+/).filter(c => c && !/^lv(-\d+)?$/.test(c)).concat(['lv', 'lv-' + lvN]).join(' ');
-                lvNow = lvN; if (typeof lvWaveSync === 'function') lvWaveSync(); if (window.nikaAsk) nikaAsk.icon();   // V101.308: LV.5+ = the new Nika picture   // V101.285: the LV chip = 🌊 theme switch from LV.4
+                lvNow = lvN; if (window.GameLock) GameLock.refresh();   /* V101.406 🔒 games by LV */ if (typeof lvWaveSync === 'function') lvWaveSync(); if (window.nikaAsk) nikaAsk.icon();   // V101.308: LV.5+ = the new Nika picture   // V101.285: the LV chip = 🌊 theme switch from LV.4
                 if (typeof lvCheckLevelUp === 'function') { try { lvCheckLevelUp(lvN, crewRank); } catch (e) { console.warn('LEVEL UP check failed:', e && e.message); } }
             }
             if (certificateEl) {
@@ -28653,6 +28655,7 @@ async function archiveDoneCard(cardId) {
 <script src="midnight-rules.js?v=V101.403" defer></script>
 <script src="midnight.js?v=V101.404" defer></script>
 <script src="midnight-online.js?v=V101.404" defer></script>
+<script src="game-lock.js?v=V101.406" defer></script>
 <script src="tester-join.js?v=V101.384" defer></script>
 <script src="intern-guide.js?v=V101.136" defer></script>
 <script src="complete-moments.js?v=V101.212" defer></script>
