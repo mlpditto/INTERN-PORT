@@ -1,6 +1,6 @@
-/* V101.402 🌙 Midnight Market — the rules, pure (owner 2026-11-29, docs/VAULT-SWAP-PLAN.md PR 1: a game-show mechanic of swapping
-   face-down cards, our own name, heist mood and drawings). 4–7 seats. The deck is seats + 4 cards: loot of 4 kinds 💎 Jewels ·
-   🪙 Gold · 🖼 Art · 💵 Cash with a number, and 📡 Trackers with a minus number. 3 heists. A heist: one card each, face down (you see
+/* V101.402 · deck V101.403 🌙 Midnight Market — the rules, pure (owner 2026-11-29, docs/VAULT-SWAP-PLAN.md PR 1: a game-show mechanic of swapping
+   face-down cards, our own name, heist mood and drawings). 4–7 seats. The deck is seats + 4 cards: loot of 3 kinds 💎 Jewels ·
+   🪙 Gold · 🖼 Art with a number, and 📡 Trackers with a minus number. 3 heists. A heist: one card each, face down (you see
    yours), 3 cards to the 🕴 Fence, 1 to the 🗑 Bin. Everyone MUST swap twice: ➡ pass 1 clockwise from the starter, ⬅ pass 2 the other
    way round. You swap your card with another player's, a Fence slot or the Bin; all see who swapped with what, never the faces.
    Holding a 📡 you may only swap with a player; when somebody takes a 📡 from you on their turn you get +3 at once. 👁 once a game,
@@ -9,17 +9,20 @@
    seat). 🤝 Before the game every seat gets a secret partner, one ring through all seats: you know yours, not who has you.
    Final = your total × your partner's total. Most wins; a tie goes to the higher own total.
    The file keeps what each seat can know (g.know) from the public swaps: the page shows you yours, the bots play on theirs.
-   The same file runs on the page (window.MidnightRules) and later in functions/ (the room referee). */
+   The same file runs on the page (window.MidnightRules) and later in functions/ (the room referee).
+   V101.403 deck C (owner pick 2026-11-30, from 8000 bot games a deck): the first deck (4 kinds, 📡 −6 −4, a −5 at 4 seats) left the
+   winner at 0 or less in 9 % of the games and 42 % of the players with a minus final. Now 3 kinds (💵 Cash is gone, so a card
+   meets the Buyer more often) and 📡 −3 −2: 2 % and 23 %. The final stays own total × buddy's total (owner). */
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.MidnightRules = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var KINDS = ['J', 'G', 'A', 'C'], HEISTS = 3, MIN = 4, MAX = 7, FENCE = 3, BONUS = 3;
+    var KINDS = ['J', 'G', 'A'], HEISTS = 3, MIN = 4, MAX = 7, FENCE = 3, BONUS = 3;
     var DECKS = {
-        4: 'J6 G4 G5 A2 A3 C1 C2 T-5',
-        5: 'J6 G4 G5 A2 A3 C1 C2 T-6 T-4',
-        6: 'J5 J6 G4 G5 A2 A3 C1 C2 T-6 T-4',
-        7: 'J5 J6 G4 G5 A2 A3 A4 C1 C2 T-6 T-4'
+        4: 'J5 J6 G3 G4 A1 A2 A3 T-3',
+        5: 'J5 J6 G3 G4 A1 A2 A3 T-3 T-2',
+        6: 'J5 J6 G3 G4 G5 A1 A2 A3 T-3 T-2',
+        7: 'J5 J6 G3 G4 G5 A1 A2 A3 A4 T-3 T-2'
     };
     function deck(n) { return DECKS[n].split(' ').map(function (s) { return { k: s.charAt(0), n: +s.slice(1) }; }); }
     function rand(g) {   // mulberry32; the state is one number in g.rs, so a game can be stored and go on

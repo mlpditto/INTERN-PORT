@@ -17,7 +17,8 @@ function set(g, hands, fence, bin) {
 for (let n = 4; n <= 7; n++) {
     const d = R.deck(n); assert.equal(d.length, n + 4, n + ' seats: seats + 4 cards');
     assert.equal(new Set(d.map(key)).size, d.length, 'every card is one of a kind');
-    assert.deepEqual([...new Set(d.map((c) => c.k))].sort(), ['A', 'C', 'G', 'J', 'T']);
+    assert.deepEqual([...new Set(d.map((c) => c.k))].sort(), ['A', 'G', 'J', 'T'], 'V101.403 deck C: 3 kinds of loot + 📡');
+    assert.deepEqual(d.filter((c) => c.k === 'T').map((c) => c.n), n === 4 ? [-3] : [-3, -2], 'V101.403 deck C: 📡 −3 −2');
     assert.ok(d.filter((c) => c.k === 'T').every((c) => c.n < 0) && d.filter((c) => c.k !== 'T').every((c) => c.n > 0), '📡 minus, loot plus');
     assert.equal(d.filter((c) => c.k === 'T').length, n === 4 ? 1 : 2);
 }
@@ -109,4 +110,4 @@ for (let i = 0; i < 3000; i++) {
 const line = Object.keys(stat).map((n) => n + ' seats: ' + (stat[n].pts / stat[n].cards).toFixed(2) + ' pts/heist, ' + Math.round(100 * stat[n].zero / stat[n].cards) + '% zero, mixed 🥄 ' + [1, 2, 3].map((l) => (stat[n].lv[l] / Math.max(1, stat[n].lvN[l])).toFixed(1)).join(' / ')).join(' · ');
 const all = [1, 2, 3].map((l) => Object.keys(stat).reduce((a, n) => a + stat[n].lv[l], 0) / Object.keys(stat).reduce((a, n) => a + stat[n].lvN[l], 0));
 assert.ok(all[2] > all[0] && all[1] > all[0], 'a thinking bot scores more than a random one: ' + all.map((x) => x.toFixed(2)).join(' / '));
-console.log('midnight-rules-check: OK — decks seats + 4; ➡ then ⬅, two swaps each; 📡 players only, +3 when taken; 👁 once; knowledge follows the swaps; number × Fence kind; ring of partners, final = own × partner; 3000 bot games end. ' + line);
+console.log('midnight-rules-check: OK — decks seats + 4 (deck C: 3 kinds, 📡 −3 −2); ➡ then ⬅, two swaps each; 📡 players only, +3 when taken; 👁 once; knowledge follows the swaps; number × Fence kind; ring of partners, final = own × partner; 3000 bot games end. ' + line);

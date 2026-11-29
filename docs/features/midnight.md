@@ -20,12 +20,14 @@ Files:
 
 - 4–7 seats (you + 3–6 🤖). The deck is **seats + 4** cards:
 
-  | Seats | 💎 Jewels | 🪙 Gold | 🖼 Art | 💵 Cash | 📡 Tracker |
-  |---|---|---|---|---|---|
-  | 4 | 6 | 4 5 | 2 3 | 1 2 | −5 |
-  | 5 | 6 | 4 5 | 2 3 | 1 2 | −6 −4 |
-  | 6 | 5 6 | 4 5 | 2 3 | 1 2 | −6 −4 |
-  | 7 | 5 6 | 4 5 | 2 3 4 | 1 2 | −6 −4 |
+  | Seats | 💎 Jewels | 🪙 Gold | 🖼 Art | 📡 Tracker |
+  |---|---|---|---|---|
+  | 4 | 5 6 | 3 4 | 1 2 3 | −3 |
+  | 5 | 5 6 | 3 4 | 1 2 3 | −3 −2 |
+  | 6 | 5 6 | 3 4 5 | 1 2 3 | −3 −2 |
+  | 7 | 5 6 | 3 4 5 | 1 2 3 4 | −3 −2 |
+
+  Deck C, V101.403 (owner pick 2026-11-30). The first deck had 4 kinds (💵 Cash 1 2) and 📡 −6 −4 (−5 at 4 seats).
 
 - 3 heists. A heist: one card each, face down (you see yours); 3 cards at the 🕴 Fence; 1 in the 🗑 Bin.
 - Everyone **must swap twice**: ➡ pass 1 clockwise from the starter, ⬅ pass 2 the other way round.
@@ -60,7 +62,16 @@ Owner 2026-11-30, after playing the live game: "ไม่ค่อยเข้�
 - **The clock**: 45 s for each of your swaps (bots answer in under a second). ❓ pauses it. At 0: the card you tapped is swapped; nothing tapped → the Bin; a 📡 in your hand (players only) → a player at random. The lobby says `⏱ 45 s a swap · time out = auto swap` before the game. The box then shows `⏱ You swapped with …`.
 - Small phones: under 360 px the queue faces shrink; under 620 px tall the table tightens. 7 seats fit 320 × 568 without scrolling.
 - Not done (owner agreed): the confirm sheet (tap → ⇄ Swap is the confirmation), the steps rail.
-- Still open: the balance of the deck (a simulation table was sent; the owner picks).
+- **Balance (same release)**: the owner's result screen showed a winner with 0 and almost everyone else below zero. 8000 mixed-level bot games a deck, final = own × buddy:
+
+  | Deck | Avg total a player | Winner ≤ 0 | Players with a minus final |
+  |---|---|---|---|
+  | first: 4 kinds, 📡 −6 −4 | 0.8 | 9 % | 42 % |
+  | B: 4 kinds, 📡 −3 −2 | 3.0 | 7 % | 30 % |
+  | **C: 3 kinds, 📡 −3 −2** | 5.2 | 2 % | 23 % |
+  | D: 3 kinds, one 📡 −3 | 6.7 | 2 % | 14 % |
+
+  Owner: deck **C**, the final stays own × buddy. Kept in reserve if the game still feels gloomy: "the buddy only lifts" (own > 0 → own × max(1, buddy), else own): winner ≤ 0 in 0 %, minus finals 14 %. A floor at 0 was turned down (37 % of the players end on 0).
 
 ## 🤖
 

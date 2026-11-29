@@ -23,7 +23,7 @@
     function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
     var a = +get('mmSeats'), b = +get('mmLevel'); if (a >= 4 && a <= 7) cfg.n = a; if (b >= 1 && b <= 3) cfg.lv = b;
     var BOTS = [['Mint', '1320211'], ['Poom', '0102031'], ['Fern', '3211102'], ['Bank', '1111111'], ['Nan', '0000000'], ['Tul', '2412034']];   // 🤖 names + pixel faces
-    var KIND = { J: ['💎', '#38bdf8', '#082f49', 'Jewels'], G: ['🪙', '#facc15', '#422006', 'Gold'], A: ['🖼', '#f472b6', '#500724', 'Art'], C: ['💵', '#4ade80', '#052e16', 'Cash'], T: ['📡', '#7f1d1d', '#fff', 'Tracker'] };
+    var KIND = { J: ['💎', '#38bdf8', '#082f49', 'Jewels'], G: ['🪙', '#facc15', '#422006', 'Gold'], A: ['🖼', '#f472b6', '#500724', 'Art'], T: ['📡', '#7f1d1d', '#fff', 'Tracker'] };
     function num(n) { return n < 0 ? '−' + (-n) : String(n); }
 
     // ---- sound: short cues made in the phone (no files) ----------------------------------------------------------------------
