@@ -7,14 +7,24 @@
    tactics (owner: every game gets a voiced tutorial of the rules).
    game_plays: game 'spot', mode 'l1' | 'l2' | 'l3', score = the points, win 'w' when the points reach the number of changes.
    V101.401 🤖 Practice │ 🌐 Friends: the rooms are spot-online.js (SPOnline), drawn inside this popup; mode 'live' there.
-   window.SP, window.spotOpen. */
+   window.SP, window.spotOpen.
+   V101.407 💊 Shelf │ 🖼 Art (owner 2026-11-30: a category of famous pictures whose copyright has run out; the three drafts of
+   mock-art/ one a round, by difficulty): in practice a second rail picks the scenes. Art = round 1 🖼 a gallery wall, round 2
+   🏺 old pharmacy jars, round 3 🧩 one painting cut into tiles (spot-art.js makes and draws them; SpotScene.score judges them,
+   the rail, the bets and the clocks are the same). The pictures load first, then the 60 s start. mode 'art-l<level>'.
+   Rooms stay on the shelf for now. */
 (function () {
     'use strict';
     var NAME = 'Memory Fracture', S = function () { return window.SpotScene; };
-    var g = null, tour = -1, aud = null, tread = -1, tick = null, STEP = 1000, level = 1, multi = false;
+    var g = null, tour = -1, aud = null, tread = -1, tick = null, STEP = 1000, LOADMAX = 4000, level = 1, multi = false, cat = 'shelf';
+    function A() { return window.SpotArt; }
     function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
     var lv = +get('spotLevel'); if (lv >= 1 && lv <= 3) level = lv;
+    if (get('spotCat') === 'art') cat = 'art';
+    function art() { return cat === 'art' && !multi && !!A(); }
+    /** the picture of a round: the shelf, or an art scene */
+    function drawSc(c, which, marks) { return c.kind ? A().draw(c.sc, which, marks) : S().draw(c.sc, which, marks); }
     function fmt(n) { return String(Math.round(n * 10) / 10); }
 
     // ---- sound: short cues made in the phone (no files) ----------------------------------------------------------------------
@@ -81,19 +91,22 @@
         // V101.401 🤖 Practice │ 🌐 Friends (spot-online.js, rooms through roomAct). With friends the 🥄 row is the host's pick for a new room.
         var M = multi && window.SPOnline;
         var mode = window.SPOnline ? '<div class="sp-mode" role="group" aria-label="Mode">' + [[0, '🤖 Practice'], [1, '🌐 Friends']].map(function (k) { var on = !!k[0] === multi; return '<button type="button" id="sp-mode-' + k[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" onclick="SP.online(' + k[0] + ')">' + k[1] + '</button>'; }).join('') + '</div>' : '';
-        var lv = '<div class="sp-lv' + (M ? ' row' : '') + '" role="group" aria-label="Level">' + [1, 2, 3].map(function (n) { var L = S().LEVELS[n], what = L.items + ' items · ' + L.diffs + ' changes'; return '<button type="button" id="sp-lv' + n + '" class="' + (level === n ? 'on' : '') + '" aria-pressed="' + (level === n) + '" title="' + what + '" aria-label="Level ' + n + ' · ' + what + '" onclick="SP.level(' + n + ')">' + '🥄'.repeat(n) + (M ? '' : '<small>' + what + '</small>') + '</button>'; }).join('') + '</div>';
+        var lv = '<div class="sp-lv' + (M ? ' row' : '') + '" role="group" aria-label="Level">' + [1, 2, 3].map(function (n) { var L = S().LEVELS[n], what = art() ? A().LEVELS.wall[n].diffs + ' changes a round' : L.items + ' items · ' + L.diffs + ' changes'; return '<button type="button" id="sp-lv' + n + '" class="' + (level === n ? 'on' : '') + '" aria-pressed="' + (level === n) + '" title="' + what + '" aria-label="Level ' + n + ' · ' + what + '" onclick="SP.level(' + n + ')">' + '🥄'.repeat(n) + (M ? '' : '<small>' + what + '</small>') + '</button>'; }).join('') + '</div>';
         if (M) return '<div class="sp">' + top('🪞 ' + NAME) + mode + lv + SPOnline.lobbyHtml() + '</div>';
-        return '<div class="sp">' + top('🪞 ' + NAME) + mode
-            + '<div class="sp-note" title="👀 จำชั้นยา → 🔍 หาช่องที่เปลี่ยน · 3 รอบ&#10;👀 선반을 기억하고 → 🔍 바뀐 칸 찾기 · 3라운드">👀 remember → 🔍 spot the changes · 3 rounds</div>'
+        var cats = A() ? '<div class="sp-mode" id="sp-cat" role="group" aria-label="Scenes">' + [['shelf', '💊 Shelf', 'ชั้นยา · 약장'], ['art', '🖼 Art', 'ภาพดัง · 명화']].map(function (k) { var on = (cat === 'art') === (k[0] === 'art'); return '<button type="button" id="sp-cat-' + k[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" title="' + k[2] + '" onclick="SP.cat(\'' + k[0] + '\')">' + k[1] + '</button>'; }).join('') + '</div>' : '';
+        return '<div class="sp">' + top('🪞 ' + NAME) + mode + cats
+            + (art() ? '<div class="sp-note" id="sp-artnote" title="รอบ 1 ผนังภาพดัง → รอบ 2 โถยาโบราณ → รอบ 3 ภาพเดียวแบ่งช่อง · จำ แล้วหาจุดที่เปลี่ยน&#10;1라운드 명화 벽 → 2라운드 옛 약병 → 3라운드 조각난 그림 · 기억하고 바뀐 곳 찾기">🖼 wall → 🏺 jars → 🧩 one painting · 3 rounds</div>'
+                : '<div class="sp-note" title="👀 จำชั้นยา → 🔍 หาช่องที่เปลี่ยน · 3 รอบ&#10;👀 선반을 기억하고 → 🔍 바뀐 칸 찾기 · 3라운드">👀 remember → 🔍 spot the changes · 3 rounds</div>')
             + lv + '<button type="button" class="sp-go" id="sp-start" onclick="SP.start()">▸ Start</button></div>';
     }
     function playHtml() {
-        var c = cur(), head = top('🪞 Round ' + g.round + '/' + S().ROUNDS, '<span class="sp-pill" id="sp-gem">💎 ' + g.gem + '</span>'), h = '<div class="sp">' + head;
-        if (g.phase === 'look') return h + rail(0, g.left) + '<div class="sp-pic">' + S().draw(c.sc, 'orig') + '</div><button type="button" class="sp-go alt" id="sp-ready" onclick="SP.ready()">▸ Ready</button></div>';
-        if (g.phase === 'bet') return h + rail(1, g.left) + '<div class="sp-pic sp-gone" aria-hidden="true">' + S().draw(c.sc, 'orig') + '<span>🫥</span></div>' + bets(-1, g.gem) + '</div>';
+        var c = cur(), head = top((c.kind ? A().ICON[c.kind] : '🪞') + ' Round ' + g.round + '/' + S().ROUNDS, '<span class="sp-pill" id="sp-gem">💎 ' + g.gem + '</span>'), h = '<div class="sp">' + head;
+        if (g.phase === 'load') return h + rail(0) + '<div class="sp-note" id="sp-load">🖼 …</div></div>';   // the pictures first; the 60 s start when they are in
+        if (g.phase === 'look') return h + rail(0, g.left) + '<div class="sp-pic">' + drawSc(c, 'orig') + '</div><button type="button" class="sp-go alt" id="sp-ready" onclick="SP.ready()">▸ Ready</button></div>';
+        if (g.phase === 'bet') return h + rail(1, g.left) + '<div class="sp-pic sp-gone" aria-hidden="true">' + drawSc(c, 'orig') + '<span>🫥</span></div>' + bets(-1, g.gem) + '</div>';
         if (g.phase === 'find') {
             var dots = ''; for (var i = 0; i < maxTaps(); i++) dots += '<i class="' + (i < c.taps.length ? 'u' : '') + '"></i>';
-            return h + rail(2, g.left) + '<div class="sp-pic" id="sp-find" onclick="SP.hit(event)">' + S().draw(c.sc, 'changed', c.taps.map(function (k) { return { k: k, t: 'tap' }; })) + '</div>'
+            return h + rail(2, g.left) + '<div class="sp-pic" id="sp-find" onclick="SP.hit(event)">' + drawSc(c, 'changed', c.taps.map(function (k) { return { k: k, t: 'tap' }; })) + '</div>'
                 + '<div class="sp-row"><div class="sp-taps" id="sp-taps" aria-label="Taps">' + dots + '</div><button type="button" class="sp-go" id="sp-done" onclick="SP.done()">✓ Done</button></div></div>';
         }
         // 📊 show
@@ -102,7 +115,7 @@
         r.wrong.forEach(function (k) { marks.push({ k: k, t: 'no' }); });
         var list = c.sc.diffs.map(function (d, i) { return '<div class="' + (r.found[i] ? 'ok' : '') + '"><span>' + (r.found[i] ? '✅' : '◌') + '</span>' + d.say + '</div>'; }).join('');
         var line = '✅ ' + r.n + (r.wrong.length ? ' ❌ ' + r.wrong.length : '') + (c.bet !== 1 ? ' → ' + r.raw + ' × ' + c.bet : '') + ' = ' + fmt(r.pts) + (r.gem ? ' · 💎 ' + (r.gem > 0 ? '+' : '−') + Math.abs(r.gem) : '');
-        return h + rail(3) + '<div class="sp-pic sp-small">' + S().draw(c.sc, 'changed', marks) + '</div><div class="sp-list" id="sp-list">' + list + '</div>'
+        return h + rail(3) + '<div class="sp-pic sp-small">' + drawSc(c, 'changed', marks) + '</div><div class="sp-list" id="sp-list">' + list + '</div>'
             + '<div class="sp-sum" id="sp-sum">' + line + '</div><button type="button" class="sp-go" id="sp-next" onclick="SP.next()">' + (g.round < S().ROUNDS ? '▸ Round ' + (g.round + 1) : '▸ Result') + '</button></div>';
     }
     function target() { return g.rounds.reduce(function (a, c) { return a + c.sc.diffs.length; }, 0); }
@@ -160,7 +173,7 @@
         m.style.display = 'flex';
         if (g && tour < 0 && window.GameLog && !(window.SPOnline && SPOnline.active())) {
             var end = g.phase === 'end', done = g.rounds.filter(function (c) { return c.res; });
-            GameLog.see('spot', { id: g.id, n: done.length, done: end, mode: 'l' + g.level, win: end ? (g.pts >= target() ? 'w' : 'l') : null, score: fmt(g.pts), res: done.map(function (c) { return c.res.n + '/' + c.sc.diffs.length; }) });
+            GameLog.see('spot', { id: g.id, n: done.length, done: end, mode: (g.cat === 'art' ? 'art-l' : 'l') + g.level, win: end ? (g.pts >= target() ? 'w' : 'l') : null, score: fmt(g.pts), res: done.map(function (c) { return c.res.n + '/' + c.sc.diffs.length; }) });
         }
     }
 
@@ -180,8 +193,15 @@
     function toBet() { cue('gone'); phase('bet', S().BET); }
     function newRound() {
         var seed = Math.floor(Math.random() * 2147483647);
-        g.rounds.push({ seed: seed, sc: S().make(g.level, seed), bet: 1, taps: [], res: null });
-        phase('look', S().LOOK);
+        var kind = g.cat === 'art' ? A().ORDER[(g.round - 1) % A().ORDER.length] : '';
+        var c = { seed: seed, kind: kind, sc: kind ? A().make(kind, g.level, seed) : S().make(g.level, seed), bet: 1, taps: [], res: null };
+        g.rounds.push(c);
+        if (!kind) return phase('look', S().LOOK);
+        // 🖼 the pictures first (4 s at most), so the 60 s are spent looking and not loading
+        stop(); g.phase = 'load'; render();
+        var list = A().images(c.sc), left = list.length, go = function () { if (!g || g.phase !== 'load' || cur() !== c) return; phase('look', S().LOOK); };
+        list.forEach(function (u) { var im = new Image(); im.onload = im.onerror = function () { if (--left <= 0) go(); }; im.src = u; });
+        setTimeout(go, LOADMAX);
     }
 
     window.SP = {
@@ -191,9 +211,10 @@
         voice: function () { put('spotVoice', vOn() ? 'off' : 'on'); if (vOn() && tour >= 0) say(0); else hush(); render(); },
         sound: function () { put('spotSound', sndOn() ? 'off' : 'on'); var b = document.getElementById('sp-snd'); if (b) { b.textContent = sndOn() ? '🔊' : '🔇'; b.setAttribute('aria-pressed', sndOn()); } },
         level: function (n) { if (n >= 1 && n <= 3) { level = n; put('spotLevel', String(n)); render(); } },
+        cat: function (v) { cat = v === 'art' ? 'art' : 'shelf'; put('spotCat', cat); stop(); g = null; render(); },   // V101.407 💊 │ 🖼
         lobby: function () { stop(); g = null; render(); },
         online: function (v) { stop(); multi = !!v; g = null; if (!multi && window.SPOnline) SPOnline.close(); render(); },   // V101.401 🤖 │ 🌐
-        start: function () { stop(); g = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), level: level, round: 1, gem: 3, pts: 0, rounds: [] }; cue('go'); newRound(); },
+        start: function () { stop(); g = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), level: level, cat: art() ? 'art' : 'shelf', round: 1, gem: 3, pts: 0, rounds: [] }; cue('go'); newRound(); },
         ready: function () { if (g && g.phase === 'look') toBet(); },
         bet: function (b) { if (!g || g.phase !== 'bet' || !(b in S().BETS) || S().BETS[b] > g.gem) return; cur().bet = +b; cue('go'); phase('find', S().FIND); },
         hit: function (e) { var c = e && e.target && e.target.closest && e.target.closest('.sp-cell'); if (c) SP.tap(+c.getAttribute('data-k')); },
@@ -209,7 +230,7 @@
             cue(c.res.n ? 'ok' : 'no'); phase('show', 0);
         },
         next: function () { if (!g || g.phase !== 'show') return; if (g.round < S().ROUNDS) { g.round++; newRound(); } else phase('end', 0); },
-        close: function () { stop(); hush(); tour = -1; if (window.SPOnline) SPOnline.close(); var m = document.getElementById('spModal'); if (m) m.style.display = 'none'; },
+        close: function () { stop(); hush(); tour = -1; if (g && g.phase === 'load') g = null; if (window.SPOnline) SPOnline.close(); var m = document.getElementById('spModal'); if (m) m.style.display = 'none'; },
         // for scripts/spot-qa.cjs
         _g: function () { return g; }, _step: function (ms) { STEP = ms; }, _render: function () { render(); },
         _ui: { rail: rail, cue: cue, level: function () { return level; } }   // for spot-online.js

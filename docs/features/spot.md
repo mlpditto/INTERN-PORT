@@ -92,3 +92,62 @@ Owner 2026-11-28: "เล่นกับเพื่อนพร้อมเด�
 - `scripts/games-row-qa.cjs`, `rock13-qa.cjs`, `secret-qa.cjs`: the row has 7 tiles.
 - `scripts/spot-online-qa.cjs`: three phones on the real page through the real referee — the rail and the 🥄 row, room code, 📤 `?spot=`, join by code and by deep link, host starts; 👀 the same shelf, ✓ faces, all Ready moves on; 🎲 my bet only on my phone; 🔍 taps toggle / cap, 🔒 Sent; 📊 the same ranking everywhere, my marks, host ▸; the clock alone moves the room on and late taps go by themselves; 3 rounds → the same winner, logged `live`; 🏳; 360 × 640 🥄🥄🥄 fits; 320 px. `SPOT_SHOTS=<dir>` saves proof pictures.
 - `scripts/room-spot-check.cjs` (node, in-memory Firestore): the scene copy matches; the rank 💎 table; create / join / start; what the room shows in each step and what stays secret; bets and answers validated and hidden; the scoring and 💎; host ▸ and the 30 s; the clocks and `claim`; 3 rounds to the final rank; 🏳; cancel.
+
+## 🖼 Art category (V101.407)
+
+Owner 2026-11-30: "อยากเพิ่มหมวดภาพที่มีชื่อเสียงด้วยที่หมดลิขสิทธิ์ไปแล้ว". Three formats were drawn in the real popup (`mock-art/` in the agent workspace); the owner liked all three and picked **one a round, by difficulty: A wall → C jars → B one painting**.
+
+- Lobby (practice only): a second rail `💊 Shelf │ 🖼 Art`, kept as `spotCat`. The shelf is the default and plays as before. Rooms stay on the shelf for now (the referee makes shelves only).
+- `public/spot-art.js` (`window.SpotArt`, node `require`): pure and seeded like `spot-scene.js`, the same scene shape, so `SpotScene.score` judges it and the rail, the bets and the clocks are untouched.
+
+  | Round | Scene | 🥄 / 🥄🥄 / 🥄🥄🥄 | What can change |
+  |---|---|---|---|
+  | 1 🖼 | a gallery wall: paintings in frames, artist + date under each | 3×3 · 8 works · 4 changes / 4×3 · 11 · 6 / 4×4 · 14 · 8 | 🔀 two swap · ➖ gone · ➕ added · ↔ mirrored · 🖼 frame gold ↔ dark · 🏷 the date (from 🥄🥄) |
+  | 2 🏺 | pharmacy jars (albarelli) on the shelf, the date on a tag | the same grids | 🔀 · ➖ · ➕ · 🔄 a different jar · 🏷 the date (from 🥄🥄) |
+  | 3 🧩 | one painting cut into tiles | 3×4 · 4 / 4×5 · 6 / 5×6 · 8 | 🎨 a tile in negative · 🔃 upside down · 🔀 two tiles swap · ↔ mirrored (from 🥄🥄) |
+
+- Fair changes: a wall only mirrors works marked as clearly not symmetric; twin jars never swap with each other; a re-dated label keeps its wording and moves 10–60 years; in the tile round a mirror or a half-turn only lands on tiles where it shows and swapped tiles differ in colour (the `TILE` facts in `spot-art.js` were measured once from the pictures).
+- The pictures of a round load first (4 s at most), then the 60 s start.
+- `game_plays`: game `spot`, mode `art-l<level>`.
+- Not done: the voiced ❓ tour still speaks of the shelf (the rules are the same); art in rooms.
+
+### The pictures
+
+`public/spot-art/*.jpg` — 32 small copies (≤ 520 px wide for paintings, 300 px tall for jars, about 0.9 MB in all) of images from **The Metropolitan Museum of Art's Open Access** collection. Every object below is marked public domain in the museum's API (`isPublicDomain: true`, checked 2026-11-30); the museum releases those images under CC0. The link is the object's page.
+
+| File | Title | Artist / culture | Date (museum) | Object |
+|---|---|---|---|---|
+| `vermeer.jpg` | Young Woman with a Water Pitcher | Johannes Vermeer | ca. 1662 | [437881](https://www.metmuseum.org/art/collection/search/437881) |
+| `wave.jpg` | Under the Wave off Kanagawa | Katsushika Hokusai | ca. 1830–32 | [45434](https://www.metmuseum.org/art/collection/search/45434) |
+| `vangogh.jpg` | Self-Portrait with a Straw Hat | Vincent van Gogh | 1887 | [436532](https://www.metmuseum.org/art/collection/search/436532) |
+| `harvest.jpg` | The Harvesters | Pieter Bruegel the Elder | 1565 | [435809](https://www.metmuseum.org/art/collection/search/435809) |
+| `degas.jpg` | The Dance Class | Edgar Degas | 1874 | [438817](https://www.metmuseum.org/art/collection/search/438817) |
+| `rembrandt.jpg` | Self-Portrait | Rembrandt | 1660 | [437397](https://www.metmuseum.org/art/collection/search/437397) |
+| `wheat.jpg` | Wheat Field with Cypresses | Vincent van Gogh | 1889 | [436535](https://www.metmuseum.org/art/collection/search/436535) |
+| `klimt.jpg` | Mäda Primavesi | Gustav Klimt | 1912–13 | [436819](https://www.metmuseum.org/art/collection/search/436819) |
+| `socrates.jpg` | The Death of Socrates | Jacques Louis David | 1787 | [436105](https://www.metmuseum.org/art/collection/search/436105) |
+| `toledo.jpg` | View of Toledo | El Greco | ca. 1599–1600 | [436575](https://www.metmuseum.org/art/collection/search/436575) |
+| `cezanne.jpg` | The Card Players | Paul Cézanne | 1890–92 | [435868](https://www.metmuseum.org/art/collection/search/435868) |
+| `irises.jpg` | Irises | Vincent van Gogh | 1890 | [436528](https://www.metmuseum.org/art/collection/search/436528) |
+| `delaware.jpg` | Washington Crossing the Delaware | Emanuel Leutze | 1851 | [11417](https://www.metmuseum.org/art/collection/search/11417) |
+| `cypress.jpg` | Cypresses | Vincent van Gogh | 1889 | [437980](https://www.metmuseum.org/art/collection/search/437980) |
+| `memling.jpg` | The Annunciation | Hans Memling | 1480–89 | [459055](https://www.metmuseum.org/art/collection/search/459055) |
+| `seurat.jpg` | Circus Sideshow | Georges Seurat | 1887–88 | [437654](https://www.metmuseum.org/art/collection/search/437654) |
+| `jar1.jpg` | Pharmacy jar (albarello) | — | ca. 1500–1510 | [204514](https://www.metmuseum.org/art/collection/search/204514) |
+| `jar2.jpg` | Pharmacy jar (albarello) | Giacomo Mancini, "El Frate" | dated 1573 | [188532](https://www.metmuseum.org/art/collection/search/188532) |
+| `jar3.jpg` | Pharmacy jar (albarello) | — | ca. 1475–1500 | [199720](https://www.metmuseum.org/art/collection/search/199720) |
+| `jar4.jpg` | Pharmacy jar (albarello) | — | ca. 1475–1500 | [199721](https://www.metmuseum.org/art/collection/search/199721) |
+| `jar5.jpg` | Pharmacy jar (albarello) | Masséot Abaquesne | ca. 1545 | [194303](https://www.metmuseum.org/art/collection/search/194303) |
+| `jar6.jpg` | Pharmacy jar (albarello) | Masséot Abaquesne | probably ca. 1542 | [194293](https://www.metmuseum.org/art/collection/search/194293) |
+| `jar7.jpg` | Pharmacy jar (albarello) | — | ca. 1530–60 | [198777](https://www.metmuseum.org/art/collection/search/198777) |
+| `jar8.jpg` | Pharmacy jar (albarello) | — | ca. 1530–60 | [198778](https://www.metmuseum.org/art/collection/search/198778) |
+| `jar9.jpg` | Storage Jar (Albarello) | — | ca. 1505–10 | [199745](https://www.metmuseum.org/art/collection/search/199745) |
+| `jar10.jpg` | Storage jar (albarello) | — | ca. 1500 | [194608](https://www.metmuseum.org/art/collection/search/194608) |
+| `jar11.jpg` | Storage jar (albarello) | — | ca. 1480–1500 | [199730](https://www.metmuseum.org/art/collection/search/199730) |
+| `jar12.jpg` | Storage or pharmacy jar | — | ca. 1500–1520 | [198939](https://www.metmuseum.org/art/collection/search/198939) |
+| `jar13.jpg` | Storage jar (albarello) for mostarda | — | dated 1543 | [198941](https://www.metmuseum.org/art/collection/search/198941) |
+| `jar14.jpg` | Pharmacy jar (albarello) | — | 18th–19th century | [187340](https://www.metmuseum.org/art/collection/search/187340) |
+| `jar15.jpg` | Pharmacy Jar | Spanish | 1400–1450 | [463086](https://www.metmuseum.org/art/collection/search/463086) |
+| `jar16.jpg` | Pharmacy Jar | Italian | 1400s | [468158](https://www.metmuseum.org/art/collection/search/468158) |
+
+QA: `scripts/spot-art-check.cjs` (pure: 9 level tables × 400 seeds, the fairness rules, the files) · `scripts/spot-art-qa.cjs` (the real page).
