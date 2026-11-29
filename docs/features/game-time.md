@@ -25,6 +25,20 @@ Owner 2026-11-26: "แต่ละเกม ให้เก็บคะแนน
 - **Admin** (`game-admin.js`): ⏱ เวลา │ 🏆 อันดับ on the 🎮 card. It lists every player of the chosen game, best first, including players with 0 wins. ตลอดกาล reads all of `game_plays` once (5 min).
 - **Deploy**: `firebase deploy --only functions:gameTop` (no rules change).
 
+## 🎮 Games tab for one person (V102.717)
+
+Owner 2026-11-30: "แต่ละเกมควรแสดง Stat ของ user ให้ ADMIN ทราบด้วย" (the screenshot was the per-user Insight popup `#lbChartModal`). Three layouts were drawn in the real popup (`mock-admin-games/` in the agent workspace); the owner picked **mixed**: the cards of B plus the days grid of C.
+
+- A 6th tab **🎮 Games** after 🏅 Badges; `switchInsightTab('games')` calls `gameAdmin.user(userId)`. The tab bar now wraps, so the tab is reachable on a narrow screen.
+- One read per person: `game_plays` where `userId == id`, kept 5 minutes. `7d │ 30d │ All` only filters what was read (30d is the default).
+- **Totals**: games played · time in games · wins / games that have a winner (🧊 has none) · the game played most.
+- **A card per game played**, most played first: plays, the last game's bars (🟧 = its longest round), 🏆 wins with a bar (🧊: ✓ right on average), ⌛ seconds per round with 🐢 / ⚡ against the other interns in the Dashboard's 7-day read (3+ people in that game), the best result, the last time played.
+- **Best** per game: 🧊 the fastest game with every answer right (else the most right) · ⚫ the widest margin · 🔢 the fewest 🎫 · 🪨 the fewest stones · 🪞 🌙 🔢🌐 the highest score · 🥣 🐺 none.
+- **Days played**: the last 14 days, a row per game, darker = more games that day.
+- An empty window and a failed read say so (a failed read is tried again on the next open).
+- Limits: plays are logged since V101.370 (2026-11-25), only for games played to the end while signed in.
+- QA: `scripts/game-admin-user-qa.cjs`.
+
 ## QA
 
 - `scripts/game-log-qa.cjs`: real index.html with a fake clock and a fake Firestore. Covers seconds per round for all 4 games, the 3-min cap, one doc per game, closed half-way = none, not signed in = none.
