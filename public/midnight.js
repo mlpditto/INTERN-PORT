@@ -14,11 +14,15 @@
    the table — "Your turn · swap 1 of 2" with a 45 s countdown and bar, or "<name> is choosing…" — with the last swap as a
    sentence; the sum You ⭐ × 🤝 buddy ⭐ = final beside your card, under the reveal and on top of the result; 💼 BUYER WANTS
    (the 🕴 glyph was unreadable on some phones) and a dashed red 🗑 BIN. Time out: the card you tapped is swapped; nothing tapped
-   → the Bin (a 📡 in hand → a player at random). The lobby says so before the game. */
+   → the Bin (a 📡 in hand → a player at random). The lobby says so before the game.
+   V101.404 🤖 Practice │ 🌐 Friends: the rooms are midnight-online.js (MMOnline). A room hands this file the game as I may see it,
+   turned so that my seat is seat 0 (MMOnline.view() → { g, ui }), and the same table / reveal / result are drawn; taps go to
+   the room (swap, peek, next) and the room's clock replaces the local one. mode 'live' there. */
 (function () {
     'use strict';
     var NAME = 'Midnight Market', R = function () { return window.MidnightRules; };
-    var g = null, ui = null, tour = -1, aud = null, tread = -1, timer = null, clock = null, STEP = 900, TICK = 1000, TURN = 45, cfg = { n: 5, lv: 2 };
+    var g = null, ui = null, tour = -1, aud = null, tread = -1, timer = null, clock = null, STEP = 900, TICK = 1000, TURN = 45, cfg = { n: 5, lv: 2 }, multi = false;
+    function net() { return window.MMOnline && MMOnline.active() ? MMOnline : null; }   // a 🌐 room is open
     function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
     var a = +get('mmSeats'), b = +get('mmLevel'); if (a >= 4 && a <= 7) cfg.n = a; if (b >= 1 && b <= 3) cfg.lv = b;
@@ -73,10 +77,15 @@
     var X = '<button type="button" class="mm-x" onclick="MM.close()" aria-label="Close">✕</button>';
     var HQ = '<button type="button" class="mm-x" id="mm-help" onclick="MM.tour()" aria-label="How to play" title="How to play">❓</button>';
     function SND() { return '<button type="button" class="mm-x" id="mm-snd" onclick="MM.sound()" aria-label="Sound" aria-pressed="' + sndOn() + '">' + (sndOn() ? '🔊' : '🔇') + '</button>'; }
-    function top(title, extra) { return '<div class="mm-top"><h3>' + title + '</h3>' + (extra || '') + SND() + HQ + X + '</div>'; }
+    function top(title, extra) {
+        var N = net(), on = N && N.playing();
+        return '<div class="mm-top"><h3>' + title + '</h3>' + (extra || '') + (on ? '<button type="button" class="mm-x" id="mm-resign" onclick="MMOnline.resign()" aria-label="Leave the game" title="Leave the game · a 🤖 takes your seat">🏳</button>' : '') + SND() + HQ
+            + (N ? '<button type="button" class="mm-x" id="mm-back" onclick="MMOnline.leave()" aria-label="Back to the rooms">✕</button>' : X) + '</div>';
+    }
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function nm(s) { return s === 0 ? 'You' : esc(g.players[s].name); }
     function av(s, sz) {
+        var N = net(); if (N) return N.face(s, sz);
         var PA = window.PixelAvatar, code = s === 0 ? (PA && PA.mine()) : BOTS[s - 1][1], f = PA && code ? PA.face(code, sz, 'mm-av') : '';
         return f || '<span class="mm-av" style="width:' + sz + 'px;height:' + sz + 'px">' + nm(s).charAt(0) + '</span>';
     }
@@ -104,7 +113,7 @@
     function lastSay() {
         var l = g.log[g.log.length - 1]; if (!l) return '';
         var t = l.to === 'p0' ? nm(l.by) + ' took your card' : nm(l.by) + ' swapped with ' + (l.to === 'b' ? 'the Bin' : l.to.charAt(0) === 'f' ? 'Buyer ' + (+l.to.slice(1) + 1) : nm(+l.to.slice(1)));
-        return (ui.auto === g.log.length && l.by === 0 ? '⏱ ' : '') + t + (l.bonus >= 0 ? ' · 📡 ' + nm(l.bonus) + ' +3' : '');
+        return (l.auto || (ui.auto === g.log.length && l.by === 0) ? '⏱ ' : '') + t + (l.bonus >= 0 ? ' · 📡 ' + nm(l.bonus) + ' +3' : '');
     }
     /** You ⭐ × 🤝 buddy ⭐ = final, as it stands now */
     function sumLine(word) {
@@ -115,7 +124,7 @@
     /** the turn box: whose turn, what to do, the seconds left */
     function guide() {
         var t = R().turn(g), say = lastSay();
-        if (t !== 0) return '<div class="mm-guide wait" id="mm-guide" aria-live="polite"><div><b>' + nm(t) + ' is choosing…</b><small id="mm-ev">' + (say || '&nbsp;') + '</small></div></div>';
+        if (t !== 0) return '<div class="mm-guide wait" id="mm-guide" aria-live="polite"><div><b>' + nm(t) + ' is choosing…</b><small id="mm-ev">' + (say || '&nbsp;') + '</small></div>' + (net() ? '<span class="mm-sec wait" id="mm-sec">' + ui.left + '</span>' : '') + '</div>';
         return '<div class="mm-guide" id="mm-guide" aria-live="polite" title="ตาคุณ · สลับครั้งที่ ' + g.pass + ' จาก 2 · แตะไพ่แล้วกด ⇄ Swap · หมดเวลาระบบสลับให้&#10;내 차례 · 교환 ' + g.pass + '/2 · 카드를 누르고 ⇄ Swap · 시간이 끝나면 자동 교환">'
             + '<div><b>Your turn · swap ' + g.pass + ' of 2</b><small id="mm-ev">' + (ui.peek ? '👁 Tap a 💼 / 🗑 card to look' : say || 'Tap a card, then ⇄ Swap') + '</small></div>'
             + '<span class="mm-sec' + (ui.left <= 5 ? ' low' : '') + '" id="mm-sec">' + ui.left + '</span><i class="mm-bar"><i id="mm-bar" style="width:' + Math.round(100 * ui.left / TURN) + '%"></i></i></div>';
@@ -129,10 +138,13 @@
     function lobbyHtml() {
         var seats = '<span class="mm-grp" role="group" aria-label="Players"><span class="mm-lbl" title="Players">👥</span>' + [4, 5, 6, 7].map(function (n) { return '<button type="button" id="mm-n' + n + '" class="' + (cfg.n === n ? 'on' : '') + '" aria-pressed="' + (cfg.n === n) + '" title="You + 🤖 ' + (n - 1) + '" onclick="MM.set(\'n\',' + n + ')">' + n + '</button>'; }).join('') + '</span>';
         var lv = '<span class="mm-grp" role="group" aria-label="Bot level"><span class="mm-lbl" title="Bot level">🤖</span>' + [1, 2, 3].map(function (n) { return '<button type="button" id="mm-lv' + n + '" class="' + (cfg.lv === n ? 'on' : '') + '" aria-pressed="' + (cfg.lv === n) + '" title="Level ' + n + '" onclick="MM.set(\'lv\',' + n + ')">' + '🥄'.repeat(n) + '</button>'; }).join('') + '</span>';
-        return '<div class="mm">' + top('🌙 ' + NAME)
+        var mode = window.MMOnline ? '<div class="mm-mode" role="group" aria-label="Mode">' + [[0, '🤖 Practice'], [1, '🌐 Friends']].map(function (k) { var on = !!k[0] === multi; return '<button type="button" id="mm-mode-' + k[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" onclick="MM.online(' + k[0] + ')">' + k[1] + '</button>'; }).join('') + '</div>' : '';
+        var head = '<div class="mm">' + top('🌙 ' + NAME)
             + '<div class="mm-note" title="⇄ สลับไพ่คว่ำ 2 ครั้ง → ให้ตรงกับที่ 💼 นายหน้ารับซื้อ · 3 รอบ&#10;⇄ 카드를 두 번 바꾸고 → 💼 장물아비가 사는 것과 맞추기 · 3라운드">⇄ swap twice → match the 💼 Buyer · 3 heists</div>'
+            + mode;
+        if (multi && window.MMOnline) return head + '<div class="mm-note" id="mm-key" title="3–7 คน · ไม่ครบ 4 เติม 🤖 · สลับแต่ละครั้งมีเวลา ' + TURN + ' วินาที&#10;3–7명 · 4명이 안 되면 🤖 · 교환마다 ' + TURN + '초">👥 3–7 · 🤖 fill to 4 · ⏱ ' + TURN + ' s a swap</div>' + MMOnline.lobbyHtml() + '</div>';
+        return head + '<div class="mm-rail">' + seats + lv + '</div>'
             + '<div class="mm-note" id="mm-clock" title="สลับแต่ละครั้งมีเวลา ' + TURN + ' วินาที · หมดเวลาระบบสลับให้: ไพ่ที่แตะไว้ ถ้ายังไม่ได้แตะคือถัง&#10;교환마다 ' + TURN + '초 · 시간이 끝나면 자동 교환: 고른 카드, 없으면 휴지통">⏱ ' + TURN + ' s a swap · time out = auto swap</div>'
-            + '<div class="mm-rail">' + seats + lv + '</div>'
             + '<button type="button" class="mm-go" id="mm-start" onclick="MM.start()">▸ Start</button></div>';
     }
     function playHtml() {
@@ -140,11 +152,11 @@
         for (i = 1; i < g.n; i++) others.push(i);
         var go = !my ? '<button type="button" class="mm-go wait" id="mm-swap" disabled>… ' + nm(t) + '</button>'
             : ui.peek ? '<button type="button" class="mm-go alt" id="mm-swap" onclick="MM.peek()">👁 Tap a 💼 / 🗑 card · ✕</button>'
-            : '<button type="button" class="mm-go" id="mm-swap"' + (ui.sel ? '' : ' disabled') + ' onclick="MM.swap()">' + (ui.sel ? '⇄ Swap with ' + lab(ui.sel) : '👆 Tap a card') + '</button>';
+            : '<button type="button" class="mm-go" id="mm-swap"' + (ui.sel && !ui.busy ? '' : ' disabled') + ' onclick="MM.swap()">' + (ui.sel ? '⇄ Swap with ' + lab(ui.sel) : '👆 Tap a card') + '</button>';
         return '<div class="mm mm-play">' + top('🌙 Heist ' + g.heist + '/' + g.heists) + strip()
             + '<div class="mm-felt">' + fence(false) + '<div class="mm-seats" style="grid-template-columns:repeat(' + others.length + ',minmax(0,1fr))">'
             + others.map(function (s) { var note = moved(s), bud = s === mate; return '<div class="mm-seat' + (t === s ? ' turn' : '') + (bud ? ' bud' : '') + '" id="mm-seat-' + s + '">' + slot('p' + s, av(s, 18), bud) + '<span class="nm">' + nm(s) + '</span><small class="' + (note === '↔ You' ? 'y' : '') + '">' + note + '</small></div>'; }).join('') + '</div></div>'
-            + guide()
+            + guide() + (ui.msg ? '<div class="mm-err" id="mm-msg">' + esc(ui.msg) + '</div>' : '')
             + '<div class="mm-me"><span id="mm-mine" class="mm-mine' + (ui.hit && (ui.hit[0] === 'p0' || ui.hit[1] === 'p0') ? ' hit' : '') + '"><span class="mm-cap">YOU</span>' + face(mine, 'big') + '</span><div class="t">' + sumLine()
             + '<button type="button" class="mm-chip' + (ui.peek ? ' on' : '') + '" id="mm-peek"' + (my && g.players[0].peek > 0 ? '' : ' disabled') + ' onclick="MM.peek()" title="Look at one 💼 / 🗑 card · once a game&#10;แอบดูไพ่ของนายหน้าหรือถัง 1 ใบ · เกมละ 1 ครั้ง&#10;💼 / 🗑 카드 한 장 보기 · 게임당 1번" aria-pressed="' + !!ui.peek + '">👁 Peek · ' + g.players[0].peek + '</button>'
             + '</div></div>' + go + '</div>';
@@ -159,7 +171,8 @@
                 var note = bits.join(' · ');
                 return '<div class="mm-row' + (s === 0 ? ' me' : s === g.partner[0] ? ' bud' : '') + '">' + av(s, 24) + '<span class="nm">' + who(s) + (g.heist > 1 ? ' <small>⭐ ' + num(g.players[s].total) + '</small>' : '') + '</span><small>' + note + '</small>' + face(c, 'sm') + '<b class="p ' + (r.sum > 0 ? 'g' : r.sum < 0 ? 'r' : '') + '">' + (r.sum > 0 ? '+' : '') + num(r.sum) + '</b></div>';
             }).join('') + '</div>'
-            + sumLine('so far') + '<button type="button" class="mm-go" id="mm-next" onclick="MM.next()">' + (g.heist < g.heists ? '▸ Heist ' + (g.heist + 1) : '▸ Result') + '</button></div>';
+            + sumLine('so far') + (net() && !net().host() ? '<button type="button" class="mm-go wait" id="mm-next" disabled>⏳ Host · <span id="mm-sec">' + ui.left + '</span></button></div>'
+                : '<button type="button" class="mm-go" id="mm-next"' + (ui.busy ? ' disabled' : '') + ' onclick="MM.next()">' + (g.heist < g.heists ? '▸ Heist ' + (g.heist + 1) : '▸ Result') + '</button></div>');
     }
     /** a name in a row: You in my colour, my buddy outlined */
     function who(s) { return s === 0 ? '<span class="mm-you">You</span>' : s === g.partner[0] ? '<span class="mm-bud">🤝 ' + nm(s) + '</span>' : nm(s); }
@@ -172,7 +185,8 @@
                 var b = g.partner[s], f = g.final[s];
                 return '<div class="mm-row' + (s === 0 ? ' me' : s === g.partner[0] ? ' bud' : '') + '"><b class="rk">' + (medal[i] || i + 1) + '</b>' + av(s, 24) + '<span class="nm">' + who(s) + '</span><small>' + num(g.players[s].total) + ' × ' + av(b, 16) + ' ' + num(g.players[b].total) + '</small><b class="p ' + (f > 0 ? 'g' : f < 0 ? 'r' : '') + '">' + num(f) + '</b></div>';
             }).join('') + '</div>'
-            + '<button type="button" class="mm-go" id="mm-again" onclick="MM.start()">↻ Again</button><button type="button" class="mm-x" style="align-self:center" onclick="MM.lobby()">⬅ Players</button></div>';
+            + (net() ? '<button type="button" class="mm-go" id="mm-rooms" onclick="MMOnline.leave()">⬅ Rooms</button></div>'
+                : '<button type="button" class="mm-go" id="mm-again" onclick="MM.start()">↻ Again</button><button type="button" class="mm-x" style="align-self:center" onclick="MM.lobby()">⬅ Players</button></div>');
     }
 
     var CSS = '#mmModal .modal-content{max-width:440px;padding:12px;border-radius:20px;background:#fffdf8;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}'
@@ -208,6 +222,8 @@
         + '#mmModal .mm-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mmModal .mm-row small{color:#64748b;font-weight:800;white-space:nowrap;display:inline-flex;align-items:center;gap:3px}'
         + '#mmModal .mm-row .nm small{display:inline;font-size:.85em}#mmModal .mm-row b.p{min-width:34px;text-align:right}#mmModal .mm-row b.p.g{color:#15803d}#mmModal .mm-row b.p.r{color:#b91c1c}#mmModal .mm-row b.rk{min-width:20px;text-align:center}'
         + '#mmModal .mm-big{font-size:1.5em;font-weight:900;text-align:center}'
+        + '#mmModal .mm-mode{display:flex;gap:6px;justify-content:center}#mmModal .mm-mode button{border:1px solid #cbd5e1;border-radius:999px;padding:6px 12px;font-size:.85em;font-weight:800;color:#0f172a;background:#fff;min-height:36px}#mmModal .mm-mode .on{background:#0f172a;border-color:#0f172a;color:#facc15}'
+        + '#mmModal .mm-err{color:#b91c1c;font-weight:800;text-align:center;font-size:.85em}#mmModal .mm-sec.wait{color:#64748b}'
         /* V101.403 you (teal, solid) + your buddy (the same hue, outlined), the turn box, the sum, 💼 / dashed 🗑 */
         + '#mmModal .mm-you{background:#0d9488;color:#fff;border-radius:999px;padding:2px 8px;font-weight:900;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}'
         + '#mmModal .mm-bud{color:#0f766e;border:2px solid #0d9488;border-radius:999px;padding:0 6px;font-weight:900;background:#f0fdfa;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}'
@@ -243,10 +259,11 @@
         return m;
     }
     function render() {
-        var m = root();
-        document.getElementById('mm-body').innerHTML = tour >= 0 ? tourHtml() : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : playHtml();
+        var m = root(), N = tour < 0 ? net() : null, v = N ? N.view() : null;
+        if (v && !v.html) { g = v.g; ui = v.ui; }
+        document.getElementById('mm-body').innerHTML = tour >= 0 ? tourHtml() : v && v.html ? v.html : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : playHtml();
         m.style.display = 'flex';
-        if (g && tour < 0 && window.GameLog) {
+        if (g && tour < 0 && !N && window.GameLog) {
             var end = g.phase === 'end';
             GameLog.see('midnight', { id: ui.id, n: ui.hist.length, done: end, mode: g.n + 'p-l' + cfg.lv, win: end ? (R().ranking(g)[0] === 0 ? 'w' : 'l') : null, score: end ? String(g.final[0]) : '', res: ui.hist });
         }
@@ -261,7 +278,7 @@
     }
     // my turn: TURN seconds, one tick a second; only the number and the bar change between renders
     function second() {
-        if (!g || tour >= 0 || g.phase !== 'swap' || R().turn(g) !== 0) return;
+        if (!g || tour >= 0 || net() || g.phase !== 'swap' || R().turn(g) !== 0) return;
         ui.left--;
         var e = document.getElementById('mm-sec'), b = document.getElementById('mm-bar');
         if (e) { e.textContent = ui.left; e.classList.toggle('low', ui.left <= 5); } if (b) b.style.width = Math.round(100 * ui.left / TURN) + '%';
@@ -271,7 +288,7 @@
         stop(); R().swap(g, 0, to); ui.auto = g.log.length; cue('no'); after();
     }
     function run() {
-        stop(); if (!g || tour >= 0 || g.phase !== 'swap') return;
+        stop(); if (!g || tour >= 0 || net() || g.phase !== 'swap') return;
         var s = R().turn(g); if (s === 0) { clock = setInterval(second, TICK); return; }
         timer = setTimeout(function () {
             timer = null; if (!g || g.phase !== 'swap' || R().turn(g) !== s) return;
@@ -283,6 +300,7 @@
 
     window.MM = {
         open: function () { stop(); g = null; if (!get('mmTourSeen')) return MM.tour(); render(); },
+        online: function (v) { stop(); multi = !!v; g = null; if (!multi && window.MMOnline) MMOnline.close(); render(); },   // V101.404 🤖 │ 🌐
         tour: function () { stop(); tour = 0; render(); say(0); },
         tourEnd: function () { hush(); tour = -1; put('mmTourSeen', '1'); render(); run(); },
         voice: function () { put('mmVoice', vOn() ? 'off' : 'on'); if (vOn() && tour >= 0) say(0); else hush(); render(); },
@@ -299,14 +317,16 @@
         },
         pick: function (key) {
             if (!g || g.phase !== 'swap' || R().turn(g) !== 0) return;
-            if (ui.peek) { if (!R().peek(g, 0, key)) return; ui.peek = false; cue('peek'); return render(); }
+            var N = net();
+            if (ui.peek) { if (N) { if (!R().canPeek(g, 0, key)) return; ui.peek = false; return N.peek(key); } if (!R().peek(g, 0, key)) return; ui.peek = false; cue('peek'); return render(); }
             if (R().targets(g, 0).indexOf(key) < 0) return;
             ui.sel = ui.sel === key ? null : key; render();
         },
         peek: function () { if (!g || R().turn(g) !== 0 || g.players[0].peek < 1) return; ui.peek = !ui.peek; ui.sel = null; render(); },
-        swap: function () { if (!g || !ui.sel || R().turn(g) !== 0) return; if (!R().swap(g, 0, ui.sel)) return cue('no'); cue('swap'); after(); },
-        next: function () { if (!g || g.phase !== 'show') return; R().next(g); ui.hit = null; ui.left = TURN; render(); run(); },
-        close: function () { stop(); hush(); tour = -1; var m = document.getElementById('mmModal'); if (m) m.style.display = 'none'; },
+        swap: function () { if (!g || !ui.sel || R().turn(g) !== 0) return; var N = net(); if (N) return N.swap(ui.sel); if (!R().swap(g, 0, ui.sel)) return cue('no'); cue('swap'); after(); },
+        next: function () { if (!g || g.phase !== 'show') return; var N = net(); if (N) return N.next(); R().next(g); ui.hit = null; ui.left = TURN; render(); run(); },
+        close: function () { stop(); hush(); tour = -1; if (window.MMOnline) MMOnline.close(); var m = document.getElementById('mmModal'); if (m) m.style.display = 'none'; },
+        _net: { cue: function (k) { cue(k); }, render: function () { render(); }, reset: function () { stop(); g = null; }, TURN: function () { return TURN; } },   // for midnight-online.js
         // for scripts/midnight-qa.cjs
         _g: function () { return g; }, _step: function (ms) { STEP = ms; }, _render: function () { render(); }, _clock: function (sec, ms) { TURN = sec; if (ms != null) TICK = ms; if (ui) ui.left = sec; }, _second: function () { second(); }, _left: function () { return ui ? ui.left : -1; }
     };
