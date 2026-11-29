@@ -1,22 +1,29 @@
 /* V101.402 🌙 Midnight Market · practice with 🤖 (owner 2026-11-29, docs/VAULT-SWAP-PLAN.md PR 1; screen pick A = the dark table,
    mock-vault/vault-swap-mockups.png; a game-show mechanic with our own name, heist mood and drawings). You + 3–6 bots, 🥄 1–3.
-   A heist: your card shows below, everyone else's is face down on the table with the 🕴 Fence (3) and the 🗑 Bin (1). The strip on
-   top is the queue: ➡ pass 1, ⬅ pass 2. On your turn: tap a card, then ⇄ Swap (you must); 👁 then a Fence / Bin card looks at it
+   A heist: your card shows below, everyone else's is face down on the table with the 💼 Buyer (3) and the 🗑 Bin (1). The strip on
+   top is the queue: ➡ pass 1, ⬅ pass 2. On your turn: tap a card, then ⇄ Swap (you must); 👁 then a Buyer / Bin card looks at it
    once a game. A card you know where it is (you held it, or looked) carries a small tag. Under a name: what that seat swapped with.
    📊 after the two passes all cards turn; after 3 heists the partners show and final = total × partner's total.
    Rules in midnight-rules.js. A ❓ tour of the rules only, ONE page (5 lines, English first), read aloud in Thai line after line
    (midnight-voice/t1…t5.mp3) — no tactics (owner: every game gets a voiced tutorial of the rules).
    game_plays: game 'midnight', mode '<seats>p-l<level>', score = the final, win 'w' when you rank first.
-   window.MM, window.midnightOpen. */
+   window.MM, window.midnightOpen.
+   V101.403 (owner 2026-11-30: "ไม่ค่อยเข้าใจความหมาย · ไม่มีตัวแสดงเวลานับให้ตัดสินใจ · ควรแสดงให้ทราบว่าใครเป็น buddy · ใช้ You · สีต่างจากคนอื่น
+   แต่เชื่อมกับ Buddy", pick E1, mock-midnight-clarity2/midnight-round2.png): one colour for YOU (teal, solid: the "You" pill in
+   the queue, the ring of your card, your rows) and the same hue outlined for your 🤝 buddy (card, name, rows); a turn box under
+   the table — "Your turn · swap 1 of 2" with a 45 s countdown and bar, or "<name> is choosing…" — with the last swap as a
+   sentence; the sum You ⭐ × 🤝 buddy ⭐ = final beside your card, under the reveal and on top of the result; 💼 BUYER WANTS
+   (the 🕴 glyph was unreadable on some phones) and a dashed red 🗑 BIN. Time out: the card you tapped is swapped; nothing tapped
+   → the Bin (a 📡 in hand → a player at random). The lobby says so before the game. */
 (function () {
     'use strict';
     var NAME = 'Midnight Market', R = function () { return window.MidnightRules; };
-    var g = null, ui = null, tour = -1, aud = null, tread = -1, timer = null, STEP = 900, cfg = { n: 5, lv: 2 };
+    var g = null, ui = null, tour = -1, aud = null, tread = -1, timer = null, clock = null, STEP = 900, TICK = 1000, TURN = 45, cfg = { n: 5, lv: 2 };
     function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
     var a = +get('mmSeats'), b = +get('mmLevel'); if (a >= 4 && a <= 7) cfg.n = a; if (b >= 1 && b <= 3) cfg.lv = b;
     var BOTS = [['Mint', '1320211'], ['Poom', '0102031'], ['Fern', '3211102'], ['Bank', '1111111'], ['Nan', '0000000'], ['Tul', '2412034']];   // 🤖 names + pixel faces
-    var KIND = { J: ['💎', '#38bdf8', '#082f49', 'Jewels'], G: ['🪙', '#facc15', '#422006', 'Gold'], A: ['🖼', '#f472b6', '#500724', 'Art'], C: ['💵', '#4ade80', '#052e16', 'Cash'], T: ['📡', '#7f1d1d', '#fff', 'Tracker'] };
+    var KIND = { J: ['💎', '#38bdf8', '#082f49', 'Jewels'], G: ['🪙', '#facc15', '#422006', 'Gold'], A: ['🖼', '#f472b6', '#500724', 'Art'], T: ['📡', '#7f1d1d', '#fff', 'Tracker'] };
     function num(n) { return n < 0 ? '−' + (-n) : String(n); }
 
     // ---- sound: short cues made in the phone (no files) ----------------------------------------------------------------------
@@ -26,7 +33,7 @@
         if (!sndOn()) return;
         try {
             ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-            var P = { swap: [[420, .05], [620, .07]], mine: [[520, .06], [780, .1]], peek: [[900, .05], [1200, .08]], no: [[180, .18]], show: [[523, .08], [659, .08], [784, .14]], bonus: [[880, .08], [1320, .12]] }[k] || [], t = ac.currentTime;
+            var P = { swap: [[420, .05], [620, .07]], mine: [[520, .06], [780, .1]], peek: [[900, .05], [1200, .08]], no: [[180, .18]], show: [[523, .08], [659, .08], [784, .14]], tick: [[1000, .03]], bonus: [[880, .08], [1320, .12]] }[k] || [], t = ac.currentTime;
             P.forEach(function (p) {
                 var o = ac.createOscillator(), v = ac.createGain(); o.type = k === 'no' ? 'square' : 'sine'; o.frequency.value = p[0];
                 v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.1, t + .01); v.gain.exponentialRampToValueAtTime(.0001, t + p[1]);
@@ -48,11 +55,11 @@
         } catch (e) { aud = null; mark(-1); }
     }
     var TOUR = [   // [Thai line (what the voice reads), English line]
-        ['🃏 ทุกคนได้ไพ่คว่ำคนละ 1 ใบ เห็นเฉพาะของตัวเอง · อีก 3 ใบอยู่ที่นายหน้า · 1 ใบอยู่ในถัง', 'One hidden card each · 3 at the 🕴 Fence · 1 in the 🗑 Bin.'],
+        ['🃏 ทุกคนได้ไพ่คว่ำคนละ 1 ใบ เห็นเฉพาะของตัวเอง · อีก 3 ใบอยู่ที่นายหน้า · 1 ใบอยู่ในถัง', 'One hidden card each · 3 at the 💼 Buyer · 1 in the 🗑 Bin.'],
         ['⇄ ทุกคนต้องสลับไพ่ 2 ครั้งต่อรอบ · ครั้งแรกเรียงตามคิว ครั้งที่สองย้อนคิว · สลับกับเพื่อน นายหน้า หรือถังก็ได้', 'Everyone must swap twice: ➡ in turn, then ⬅ backwards.'],
-        ['📊 จบรอบเปิดไพ่ทั้งหมด · ไพ่ชนิดเดียวกับที่นายหน้ามี ได้แต้มตามเลข คูณจำนวนใบของชนิดนั้น · ไม่ตรงได้ศูนย์', 'Your loot scores its number × the Fence cards of its kind.'],
+        ['📊 จบรอบเปิดไพ่ทั้งหมด · ไพ่ชนิดเดียวกับที่นายหน้ามี ได้แต้มตามเลข คูณจำนวนใบของชนิดนั้น · ไม่ตรงได้ศูนย์', 'Your loot scores its number × the Buyer\'s cards of its kind.'],
         ['📡 เครื่องติดตามแต้มติดลบ · ถืออยู่ต้องสลับกับผู้เล่นเท่านั้น · ถ้ามีคนมาสลับเอาไป เราได้บวก 3 · 👁 แอบดูไพ่นายหน้าหรือถังได้ 1 ครั้งต่อเกม', '📡 Tracker: minus, players only; taken from you = +3 · 👁 one peek.'],
-        ['🤝 ทุกคนมีคู่หูลับ 1 คน · เล่น 3 รอบ · แต้มสุดท้ายเท่ากับแต้มรวมของเรา คูณแต้มรวมของคู่หู · มากที่สุดชนะ', '🤝 Final = your total × your secret partner\'s · 3 heists.']
+        ['🤝 ทุกคนมีคู่หูลับ 1 คน · เล่น 3 รอบ · แต้มสุดท้ายเท่ากับแต้มรวมของเรา คูณแต้มรวมของคู่หู · มากที่สุดชนะ', '🤝 Final = your total × your buddy\'s · 3 heists.']
     ];
     function tourHtml() {
         return '<div class="mm mm-tour" id="mm-tour"><div class="mm-top"><h3>❓ How to play</h3>'
@@ -68,7 +75,7 @@
     function SND() { return '<button type="button" class="mm-x" id="mm-snd" onclick="MM.sound()" aria-label="Sound" aria-pressed="' + sndOn() + '">' + (sndOn() ? '🔊' : '🔇') + '</button>'; }
     function top(title, extra) { return '<div class="mm-top"><h3>' + title + '</h3>' + (extra || '') + SND() + HQ + X + '</div>'; }
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-    function nm(s) { return esc(g.players[s].name); }
+    function nm(s) { return s === 0 ? 'You' : esc(g.players[s].name); }
     function av(s, sz) {
         var PA = window.PixelAvatar, code = s === 0 ? (PA && PA.mine()) : BOTS[s - 1][1], f = PA && code ? PA.face(code, sz, 'mm-av') : '';
         return f || '<span class="mm-av" style="width:' + sz + 'px;height:' + sz + 'px">' + nm(s).charAt(0) + '</span>';
@@ -76,26 +83,46 @@
     var DIAL = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="#facc15" stroke-width="2.5"/><circle cx="20" cy="20" r="4" fill="#facc15"/>'
         + [0, 45, 90, 135, 180, 225, 270, 315].map(function (d) { return '<line x1="20" y1="7" x2="20" y2="11" stroke="#facc15" stroke-width="2" transform="rotate(' + d + ' 20 20)"/>'; }).join('')
         + '<line x1="20" y1="20" x2="27" y2="13" stroke="#facc15" stroke-width="2.5" stroke-linecap="round"/></svg>';
-    function lab(key) { return key === 'b' ? '🗑' : key.charAt(0) === 'f' ? '🕴' + (+key.slice(1) + 1) : nm(+key.slice(1)); }
-    function say1(key) { return key === 'b' ? 'the Bin' : key.charAt(0) === 'f' ? 'Fence slot ' + (+key.slice(1) + 1) : nm(+key.slice(1)); }
+    function lab(key) { return key === 'b' ? '🗑' : key.charAt(0) === 'f' ? '💼' + (+key.slice(1) + 1) : nm(+key.slice(1)); }
+    function say1(key) { return key === 'b' ? 'the Bin' : key.charAt(0) === 'f' ? 'Buyer slot ' + (+key.slice(1) + 1) : nm(+key.slice(1)); }
     /** a card on the table: face down for you, with a tag when you know it */
-    function slot(key, badge) {
+    function slot(key, badge, bud) {
         var my = R().turn(g) === 0, ok = my && (ui.peek ? R().canPeek(g, 0, key) : R().targets(g, 0).indexOf(key) >= 0), k = g.know[0][key];
         var hit = ui.hit && (ui.hit[0] === key || ui.hit[1] === key);
         return '<button type="button" class="mm-card back' + (ui.sel === key ? ' sel' : '') + (hit ? ' hit' : '') + (my && !ok ? ' off' : '') + '" id="mm-s-' + key + '"' + (ok ? '' : ' disabled')
-            + ' onclick="MM.pick(\'' + key + '\')" aria-label="' + say1(key) + (k ? ' · ' + KIND[k.k][3] + ' ' + num(k.n) : '') + '" aria-pressed="' + (ui.sel === key) + '">' + DIAL
-            + (k ? '<i class="mm-kn" style="background:' + KIND[k.k][1] + ';color:' + KIND[k.k][2] + '">' + KIND[k.k][0] + num(k.n) + '</i>' : '') + (badge ? '<span class="fc">' + badge + '</span>' : '') + '</button>';
+            + ' onclick="MM.pick(\'' + key + '\')" aria-label="' + say1(key) + (bud ? ' · your buddy' : '') + (k ? ' · ' + KIND[k.k][3] + ' ' + num(k.n) : '') + '" aria-pressed="' + (ui.sel === key) + '">' + DIAL
+            + (k ? '<i class="mm-kn" style="background:' + KIND[k.k][1] + ';color:' + KIND[k.k][2] + '">' + KIND[k.k][0] + num(k.n) + '</i>' : '') + (badge ? '<span class="fc">' + badge + '</span>' : '') + (bud ? '<i class="mm-hand" aria-hidden="true">🤝</i>' : '') + '</button>';
     }
     function face(c, cls) { return '<span class="mm-card up ' + (cls || '') + '" style="background:' + KIND[c.k][1] + ';color:' + KIND[c.k][2] + '" title="' + KIND[c.k][3] + '"><em>' + KIND[c.k][0] + '</em><b>' + num(c.n) + '</b></span>'; }
     function strip() {
         var q = R().queue(g);
         return '<div class="mm-strip" id="mm-strip"><span id="mm-pass" title="' + (g.pass === 1 ? 'Swap 1 · in turn' : 'Swap 2 · backwards') + '">' + (g.pass === 1 ? '➡ 1' : '⬅ 2') + '</span><span class="q">'
-            + q.map(function (s, i) { return '<span class="w' + (i === g.ti ? ' on' : i < g.ti ? ' dn' : '') + '" title="' + nm(s) + '">' + av(s, 22) + '</span>'; }).join('') + '</span></div>';
+            + q.map(function (s, i) { return '<span class="w' + (s === 0 ? ' me' : '') + (i === g.ti ? ' on' : i < g.ti ? ' dn' : '') + '" title="' + nm(s) + '">' + av(s, 22) + (s === 0 ? '<b>You</b>' : '') + '</span>'; }).join('') + '</span></div>';
     }
-    function moved(s) { for (var i = g.log.length - 1; i >= 0; i--) if (g.log[i].by === s) return '⇄ ' + lab(g.log[i].to); return ''; }
+    function moved(s) { for (var i = g.log.length - 1; i >= 0; i--) if (g.log[i].by === s) return '↔ ' + lab(g.log[i].to); return ''; }
+    /** the last swap as a sentence */
+    function lastSay() {
+        var l = g.log[g.log.length - 1]; if (!l) return '';
+        var t = l.to === 'p0' ? nm(l.by) + ' took your card' : nm(l.by) + ' swapped with ' + (l.to === 'b' ? 'the Bin' : l.to.charAt(0) === 'f' ? 'Buyer ' + (+l.to.slice(1) + 1) : nm(+l.to.slice(1)));
+        return (ui.auto === g.log.length && l.by === 0 ? '⏱ ' : '') + t + (l.bonus >= 0 ? ' · 📡 ' + nm(l.bonus) + ' +3' : '');
+    }
+    /** You ⭐ × 🤝 buddy ⭐ = final, as it stands now */
+    function sumLine(word) {
+        var m = g.partner[0], x = g.players[0].total, y = g.players[m].total;
+        return '<div class="mm-sum" id="mm-sum" title="Final = your total × your buddy\'s total&#10;แต้มสุดท้าย = แต้มรวมของคุณ × แต้มรวมของบัดดี้&#10;최종 점수 = 내 합계 × 버디 합계">'
+            + '<span class="mm-you" id="mm-total">You ⭐ ' + num(x) + '</span><span class="op">×</span><span class="mm-bud" id="mm-mate">🤝 ' + nm(m) + ' ⭐ ' + num(y) + '</span><span class="op">=</span><span class="eq" id="mm-now">' + num(x * y) + '</span>' + (word ? '<span class="op">' + word + '</span>' : '') + '</div>';
+    }
+    /** the turn box: whose turn, what to do, the seconds left */
+    function guide() {
+        var t = R().turn(g), say = lastSay();
+        if (t !== 0) return '<div class="mm-guide wait" id="mm-guide" aria-live="polite"><div><b>' + nm(t) + ' is choosing…</b><small id="mm-ev">' + (say || '&nbsp;') + '</small></div></div>';
+        return '<div class="mm-guide" id="mm-guide" aria-live="polite" title="ตาคุณ · สลับครั้งที่ ' + g.pass + ' จาก 2 · แตะไพ่แล้วกด ⇄ Swap · หมดเวลาระบบสลับให้&#10;내 차례 · 교환 ' + g.pass + '/2 · 카드를 누르고 ⇄ Swap · 시간이 끝나면 자동 교환">'
+            + '<div><b>Your turn · swap ' + g.pass + ' of 2</b><small id="mm-ev">' + (ui.peek ? '👁 Tap a 💼 / 🗑 card to look' : say || 'Tap a card, then ⇄ Swap') + '</small></div>'
+            + '<span class="mm-sec' + (ui.left <= 5 ? ' low' : '') + '" id="mm-sec">' + ui.left + '</span><i class="mm-bar"><i id="mm-bar" style="width:' + Math.round(100 * ui.left / TURN) + '%"></i></i></div>';
+    }
     function fence(open) {
-        return '<div class="mm-fence"><div class="grp"><span class="mm-lab">🕴 FENCE BUYS</span><div>' + [0, 1, 2].map(function (i) { return open ? face(g.at['f' + i]) : slot('f' + i); }).join('') + '</div></div>'
-            + '<span class="sep"></span><div class="grp"><span class="mm-lab">🗑 BIN</span><div>' + (open ? face(g.at.b) : slot('b')) + '</div></div></div>';
+        return '<div class="mm-fence"><div class="grp"><span class="mm-lab">💼 ' + (open ? 'BUYER BOUGHT' : 'BUYER WANTS') + '</span><div>' + [0, 1, 2].map(function (i) { return open ? face(g.at['f' + i]) : slot('f' + i); }).join('') + '</div></div>'
+            + '<span class="sep"></span><div class="grp bin"><span class="mm-lab">🗑 BIN</span><div>' + (open ? face(g.at.b) : slot('b')) + '</div></div></div>';
     }
 
     // ---- screens ---------------------------------------------------------------------------------------------------------------
@@ -103,24 +130,23 @@
         var seats = '<span class="mm-grp" role="group" aria-label="Players"><span class="mm-lbl" title="Players">👥</span>' + [4, 5, 6, 7].map(function (n) { return '<button type="button" id="mm-n' + n + '" class="' + (cfg.n === n ? 'on' : '') + '" aria-pressed="' + (cfg.n === n) + '" title="You + 🤖 ' + (n - 1) + '" onclick="MM.set(\'n\',' + n + ')">' + n + '</button>'; }).join('') + '</span>';
         var lv = '<span class="mm-grp" role="group" aria-label="Bot level"><span class="mm-lbl" title="Bot level">🤖</span>' + [1, 2, 3].map(function (n) { return '<button type="button" id="mm-lv' + n + '" class="' + (cfg.lv === n ? 'on' : '') + '" aria-pressed="' + (cfg.lv === n) + '" title="Level ' + n + '" onclick="MM.set(\'lv\',' + n + ')">' + '🥄'.repeat(n) + '</button>'; }).join('') + '</span>';
         return '<div class="mm">' + top('🌙 ' + NAME)
-            + '<div class="mm-note" title="⇄ สลับไพ่คว่ำ 2 ครั้ง → ให้ตรงกับที่ 🕴 นายหน้ารับซื้อ · 3 รอบ&#10;⇄ 카드를 두 번 바꾸고 → 🕴 장물아비가 사는 것과 맞추기 · 3라운드">⇄ swap twice → match the 🕴 Fence · 3 heists</div>'
+            + '<div class="mm-note" title="⇄ สลับไพ่คว่ำ 2 ครั้ง → ให้ตรงกับที่ 💼 นายหน้ารับซื้อ · 3 รอบ&#10;⇄ 카드를 두 번 바꾸고 → 💼 장물아비가 사는 것과 맞추기 · 3라운드">⇄ swap twice → match the 💼 Buyer · 3 heists</div>'
+            + '<div class="mm-note" id="mm-clock" title="สลับแต่ละครั้งมีเวลา ' + TURN + ' วินาที · หมดเวลาระบบสลับให้: ไพ่ที่แตะไว้ ถ้ายังไม่ได้แตะคือถัง&#10;교환마다 ' + TURN + '초 · 시간이 끝나면 자동 교환: 고른 카드, 없으면 휴지통">⏱ ' + TURN + ' s a swap · time out = auto swap</div>'
             + '<div class="mm-rail">' + seats + lv + '</div>'
             + '<button type="button" class="mm-go" id="mm-start" onclick="MM.start()">▸ Start</button></div>';
     }
     function playHtml() {
-        var my = R().turn(g) === 0, t = R().turn(g), others = [], i, mine = g.at.p0, last = g.log[g.log.length - 1];
+        var t = R().turn(g), my = t === 0, others = [], i, mine = g.at.p0, mate = g.partner[0];
         for (i = 1; i < g.n; i++) others.push(i);
-        var ev = !last ? '' : '⇄ ' + nm(last.by) + ' ↔ ' + lab(last.to) + (last.bonus >= 0 ? ' · 📡 ' + nm(last.bonus) + ' +3' : '');
         var go = !my ? '<button type="button" class="mm-go wait" id="mm-swap" disabled>… ' + nm(t) + '</button>'
-            : ui.peek ? '<button type="button" class="mm-go alt" id="mm-swap" onclick="MM.peek()">👁 Tap a 🕴 / 🗑 card · ✕</button>'
+            : ui.peek ? '<button type="button" class="mm-go alt" id="mm-swap" onclick="MM.peek()">👁 Tap a 💼 / 🗑 card · ✕</button>'
             : '<button type="button" class="mm-go" id="mm-swap"' + (ui.sel ? '' : ' disabled') + ' onclick="MM.swap()">' + (ui.sel ? '⇄ Swap with ' + lab(ui.sel) : '👆 Tap a card') + '</button>';
-        return '<div class="mm">' + top('🌙 Heist ' + g.heist + '/' + g.heists) + strip()
+        return '<div class="mm mm-play">' + top('🌙 Heist ' + g.heist + '/' + g.heists) + strip()
             + '<div class="mm-felt">' + fence(false) + '<div class="mm-seats" style="grid-template-columns:repeat(' + others.length + ',minmax(0,1fr))">'
-            + others.map(function (s) { return '<div class="mm-seat' + (t === s ? ' turn' : '') + '" id="mm-seat-' + s + '">' + slot('p' + s, av(s, 18)) + '<span class="nm">' + nm(s) + '</span><small>' + moved(s) + '</small></div>'; }).join('') + '</div></div>'
-            + '<div class="mm-ev" id="mm-ev" aria-live="polite">' + (ev || '&nbsp;') + '</div>'
-            + '<div class="mm-me"><span id="mm-mine" class="' + (ui.hit && (ui.hit[0] === 'p0' || ui.hit[1] === 'p0') ? 'hit' : '') + '">' + face(mine, 'big') + '</span><div class="t">'
-            + '<span class="mm-chip" id="mm-total" title="Your total">⭐ ' + num(g.players[0].total) + '</span><span class="mm-chip" id="mm-mate" title="Your secret partner · final = your total × theirs&#10;คู่หูลับของคุณ · แต้มสุดท้าย = แต้มรวมของคุณ × ของคู่หู&#10;비밀 파트너 · 최종 점수 = 내 합계 × 파트너 합계">🤝 ' + av(g.partner[0], 18) + ' ' + nm(g.partner[0]) + '</span>'
-            + '<button type="button" class="mm-chip' + (ui.peek ? ' on' : '') + '" id="mm-peek"' + (my && g.players[0].peek > 0 ? '' : ' disabled') + ' onclick="MM.peek()" title="Look at one 🕴 / 🗑 card · once a game&#10;แอบดูไพ่ของนายหน้าหรือถัง 1 ใบ · เกมละ 1 ครั้ง&#10;🕴 / 🗑 카드 한 장 보기 · 게임당 1번" aria-pressed="' + !!ui.peek + '">👁 Peek · ' + g.players[0].peek + '</button>'
+            + others.map(function (s) { var note = moved(s), bud = s === mate; return '<div class="mm-seat' + (t === s ? ' turn' : '') + (bud ? ' bud' : '') + '" id="mm-seat-' + s + '">' + slot('p' + s, av(s, 18), bud) + '<span class="nm">' + nm(s) + '</span><small class="' + (note === '↔ You' ? 'y' : '') + '">' + note + '</small></div>'; }).join('') + '</div></div>'
+            + guide()
+            + '<div class="mm-me"><span id="mm-mine" class="mm-mine' + (ui.hit && (ui.hit[0] === 'p0' || ui.hit[1] === 'p0') ? ' hit' : '') + '"><span class="mm-cap">YOU</span>' + face(mine, 'big') + '</span><div class="t">' + sumLine()
+            + '<button type="button" class="mm-chip' + (ui.peek ? ' on' : '') + '" id="mm-peek"' + (my && g.players[0].peek > 0 ? '' : ' disabled') + ' onclick="MM.peek()" title="Look at one 💼 / 🗑 card · once a game&#10;แอบดูไพ่ของนายหน้าหรือถัง 1 ใบ · เกมละ 1 ครั้ง&#10;💼 / 🗑 카드 한 장 보기 · 게임당 1번" aria-pressed="' + !!ui.peek + '">👁 Peek · ' + g.players[0].peek + '</button>'
             + '</div></div>' + go + '</div>';
     }
     function showHtml() {
@@ -131,17 +157,20 @@
                 if (c.k !== 'T') bits.push(r.mult ? KIND[c.k][0] + ' ×' + r.mult : 'no buyer'); else if (g.heist < g.heists && g.next === s) bits.push('starts next');
                 if (r.bonus) { if (c.k !== 'T' && !r.mult) bits.pop(); bits.push('+' + r.bonus + ' 📡'); }
                 var note = bits.join(' · ');
-                return '<div class="mm-row' + (s === 0 ? ' me' : '') + '">' + av(s, 24) + '<span class="nm">' + nm(s) + (g.heist > 1 ? ' <small>⭐ ' + num(g.players[s].total) + '</small>' : '') + '</span><small>' + note + '</small>' + face(c, 'sm') + '<b class="p ' + (r.sum > 0 ? 'g' : r.sum < 0 ? 'r' : '') + '">' + (r.sum > 0 ? '+' : '') + num(r.sum) + '</b></div>';
+                return '<div class="mm-row' + (s === 0 ? ' me' : s === g.partner[0] ? ' bud' : '') + '">' + av(s, 24) + '<span class="nm">' + who(s) + (g.heist > 1 ? ' <small>⭐ ' + num(g.players[s].total) + '</small>' : '') + '</span><small>' + note + '</small>' + face(c, 'sm') + '<b class="p ' + (r.sum > 0 ? 'g' : r.sum < 0 ? 'r' : '') + '">' + (r.sum > 0 ? '+' : '') + num(r.sum) + '</b></div>';
             }).join('') + '</div>'
-            + '<button type="button" class="mm-go" id="mm-next" onclick="MM.next()">' + (g.heist < g.heists ? '▸ Heist ' + (g.heist + 1) : '▸ Result') + '</button></div>';
+            + sumLine('so far') + '<button type="button" class="mm-go" id="mm-next" onclick="MM.next()">' + (g.heist < g.heists ? '▸ Heist ' + (g.heist + 1) : '▸ Result') + '</button></div>';
     }
+    /** a name in a row: You in my colour, my buddy outlined */
+    function who(s) { return s === 0 ? '<span class="mm-you">You</span>' : s === g.partner[0] ? '<span class="mm-bud">🤝 ' + nm(s) + '</span>' : nm(s); }
     function endHtml() {
-        var rk = R().ranking(g), medal = ['🥇', '🥈', '🥉'];
-        return '<div class="mm">' + top('🌙 Result') + '<div class="mm-big" id="mm-final">' + (rk[0] === 0 ? '🏆 ' : '') + nm(rk[0]) + ' · ' + num(g.final[rk[0]]) + '</div>'
-            + '<div class="mm-note">🤝 final = total × secret partner\'s total</div>'
+        var rk = R().ranking(g), medal = ['🥇', '🥈', '🥉'], place = rk.indexOf(0) + 1;
+        return '<div class="mm mm-end">' + top('🌙 Result') + sumLine()
+            + '<div class="mm-big" id="mm-final">' + (place === 1 ? '🏆 You win' : '#' + place + ' of ' + g.n + ' · 🏆 ' + nm(rk[0])) + '</div>'
+            + '<div class="mm-note">final = your total × your buddy\'s total</div>'
             + '<div class="mm-rows" id="mm-rank">' + rk.map(function (s, i) {
-                var p = g.partner[s], f = g.final[s];
-                return '<div class="mm-row' + (s === 0 ? ' me' : '') + '"><b class="rk">' + (medal[i] || i + 1) + '</b>' + av(s, 24) + '<span class="nm">' + nm(s) + '</span><small>' + num(g.players[s].total) + ' × ' + av(p, 16) + ' ' + num(g.players[p].total) + '</small><b class="p ' + (f > 0 ? 'g' : f < 0 ? 'r' : '') + '">' + num(f) + '</b></div>';
+                var b = g.partner[s], f = g.final[s];
+                return '<div class="mm-row' + (s === 0 ? ' me' : s === g.partner[0] ? ' bud' : '') + '"><b class="rk">' + (medal[i] || i + 1) + '</b>' + av(s, 24) + '<span class="nm">' + who(s) + '</span><small>' + num(g.players[s].total) + ' × ' + av(b, 16) + ' ' + num(g.players[b].total) + '</small><b class="p ' + (f > 0 ? 'g' : f < 0 ? 'r' : '') + '">' + num(f) + '</b></div>';
             }).join('') + '</div>'
             + '<button type="button" class="mm-go" id="mm-again" onclick="MM.start()">↻ Again</button><button type="button" class="mm-x" style="align-self:center" onclick="MM.lobby()">⬅ Players</button></div>';
     }
@@ -167,7 +196,7 @@
         + '#mmModal .mm-seat.turn{background:#1e293b;box-shadow:0 0 0 1px #f59e0b}#mmModal .mm-seat .nm{margin-top:8px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#mmModal .mm-card .fc{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);display:inline-flex;border:2px solid #0f172a;border-radius:50%}'
         + '#mmModal .mm-seat small{font-size:.92em;color:#fbbf24;min-height:1.3em;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'
         + '#mmModal .mm-ev{font-size:.8em;font-weight:800;color:#475569;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-        + '#mmModal .mm-me{display:flex;gap:10px;align-items:center}#mmModal .mm-me .t{flex:1;display:flex;flex-wrap:wrap;gap:6px;min-width:0}'
+        + '#mmModal .mm-me{display:flex;gap:10px;align-items:center}#mmModal .mm-me .t{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}'
         + '#mmModal .mm-chip{border:1px solid #e2e8f0;border-radius:999px;padding:4px 10px;font-size:.84em;font-weight:900;background:#fff;color:#0f172a;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;min-height:32px}'
         + '#mmModal button.mm-chip{min-height:36px}#mmModal .mm-chip.on{border-color:#f59e0b;background:#fffbeb}#mmModal .mm-chip:disabled{opacity:.4;cursor:default}'
         + '#mmModal .mm-go{background:#0f172a;color:#facc15;border:0;border-radius:14px;padding:11px 16px;font-weight:900;font-size:1.05em;min-height:48px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
@@ -175,10 +204,26 @@
         + '#mmModal .mm-note{font-size:.82em;color:#64748b;text-align:center;font-weight:700}'
         + '#mmModal .mm-rail{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#mmModal .mm-grp{display:inline-flex;align-items:center;gap:4px}#mmModal .mm-lbl{font-size:1.05em}'
         + '#mmModal .mm-grp button{border:2px solid #e2e8f0;border-radius:12px;background:#fff;min-width:40px;min-height:40px;padding:4px 8px;font-weight:900;font-size:.95em;color:#0f172a}#mmModal .mm-grp button.on{border-color:#0f172a;background:#fef9c3}'
-        + '#mmModal .mm-rows{display:flex;flex-direction:column;gap:4px}#mmModal .mm-row{display:flex;align-items:center;gap:8px;padding:5px 9px;border-radius:12px;background:#f8fafc;font-size:.88em;font-weight:800;text-align:left}#mmModal .mm-row.me{background:#eef2ff}'
+        + '#mmModal .mm-rows{display:flex;flex-direction:column;gap:4px}#mmModal .mm-row{display:flex;align-items:center;gap:8px;padding:5px 9px;border-radius:12px;background:#f8fafc;font-size:.88em;font-weight:800;text-align:left}#mmModal .mm-row.me{background:#ccfbf1;box-shadow:inset 4px 0 0 #0d9488}#mmModal .mm-row.bud{background:#f0fdfa;box-shadow:inset 0 0 0 2px #5eead4}'
         + '#mmModal .mm-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mmModal .mm-row small{color:#64748b;font-weight:800;white-space:nowrap;display:inline-flex;align-items:center;gap:3px}'
         + '#mmModal .mm-row .nm small{display:inline;font-size:.85em}#mmModal .mm-row b.p{min-width:34px;text-align:right}#mmModal .mm-row b.p.g{color:#15803d}#mmModal .mm-row b.p.r{color:#b91c1c}#mmModal .mm-row b.rk{min-width:20px;text-align:center}'
         + '#mmModal .mm-big{font-size:1.5em;font-weight:900;text-align:center}'
+        /* V101.403 you (teal, solid) + your buddy (the same hue, outlined), the turn box, the sum, 💼 / dashed 🗑 */
+        + '#mmModal .mm-you{background:#0d9488;color:#fff;border-radius:999px;padding:2px 8px;font-weight:900;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}'
+        + '#mmModal .mm-bud{color:#0f766e;border:2px solid #0d9488;border-radius:999px;padding:0 6px;font-weight:900;background:#f0fdfa;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}'
+        + '#mmModal .mm-strip .w.me{border-color:#0d9488;background:#0d9488;border-radius:999px;padding:2px 8px 2px 2px;align-items:center;gap:4px;color:#fff;font-size:.86em}#mmModal .mm-strip .w.me.on{box-shadow:0 0 0 3px #fcd34d}#mmModal .mm-strip .w.me.dn{opacity:.55}'
+        + '#mmModal .mm-seat.bud .mm-card{border-color:#5eead4;box-shadow:0 0 0 2px rgba(94,234,212,.35)}#mmModal .mm-seat.bud .mm-card.hit{border-color:#38bdf8}#mmModal .mm-seat.bud .mm-card.sel{border-color:#facc15;box-shadow:0 0 0 3px rgba(250,204,21,.45)}'
+        + '#mmModal .mm-seat.bud .nm{color:#042f2e;background:#5eead4;border-radius:999px;padding:0 4px;line-height:1.45;font-weight:900;overflow:visible;max-width:none}#mmModal .mm-seat small.y{color:#5eead4}'
+        + '#mmModal .mm-hand{position:absolute;left:-6px;top:-8px;font-style:normal;font-size:11px;line-height:1.35;background:#5eead4;border-radius:999px;padding:0 4px;border:1px solid #0f172a}'
+        + '#mmModal .mm-fence .bin .mm-lab{color:#fca5a5}#mmModal .mm-fence .bin .mm-card.back{border-style:dashed;border-color:#f87171}#mmModal .mm-fence .bin .mm-card.back.sel{border-style:solid;border-color:#facc15}#mmModal .mm-fence .bin .mm-card.up{outline:2px dashed #f87171;outline-offset:-2px}'
+        + '#mmModal .mm-guide{position:relative;display:flex;align-items:center;gap:8px;border-radius:12px;padding:6px 10px 9px;overflow:hidden;text-align:left;background:#f0fdfa;border:2px solid #0d9488}#mmModal .mm-guide.wait{background:#f8fafc;border:1px solid #e2e8f0;padding:6px 10px}'
+        + '#mmModal .mm-guide>div{flex:1;min-width:0}#mmModal .mm-guide b{display:block;font-size:.95em;color:#115e59}#mmModal .mm-guide.wait b{color:#334155}#mmModal .mm-guide small{display:block;font-size:.74em;font-weight:700;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+        + '#mmModal .mm-sec{font-weight:900;font-size:1.25em;color:#b45309;font-variant-numeric:tabular-nums}#mmModal .mm-sec.low{color:#dc2626}#mmModal .mm-bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:#fde68a}#mmModal .mm-bar i{display:block;height:100%;background:#f59e0b}'
+        + '#mmModal .mm-sum{display:flex;align-items:center;gap:4px;font-size:.78em;font-weight:900;flex-wrap:wrap}#mmModal .mm>.mm-sum{justify-content:center}#mmModal .mm-sum .mm-you,#mmModal .mm-sum .mm-bud{min-height:26px}'
+        + '#mmModal .mm-sum .eq{background:#0f172a;color:#facc15;border-radius:10px;padding:2px 8px;min-height:26px;display:inline-flex;align-items:center}#mmModal .mm-sum .op{color:#64748b}'
+        + '#mmModal .mm-mine{display:flex;flex-direction:column;align-items:center;gap:2px}#mmModal .mm-mine .mm-card{box-shadow:0 0 0 3px #0d9488}#mmModal .mm-cap{font-size:.66em;font-weight:900;color:#0f766e;letter-spacing:.04em}'
+        + '@media (max-width:359px){#mmModal .mm-strip{gap:4px}#mmModal .mm-strip .q{gap:2px}#mmModal .mm-strip .w{padding:1px;border-width:1px}#mmModal .mm-strip .w .mm-av{width:18px!important;height:18px!important}#mmModal .mm-strip .w .mm-av svg{width:16px;height:16px}#mmModal .mm-strip .w.me{padding:1px 6px 1px 1px}}'
+        + '@media (max-height:620px){#mmModal .mm-play{gap:6px}#mmModal .mm-play .mm-felt{padding:8px 8px 6px;gap:8px}#mmModal .mm-play .mm-card.big{width:48px}#mmModal .mm-play .mm-card.big em{font-size:21px}#mmModal .mm-play .mm-card.big b{font-size:19px}#mmModal .mm-play .mm-go{min-height:44px;padding:8px 16px}#mmModal .mm-play .mm-guide{padding:4px 10px 7px}#mmModal .mm-play button.mm-chip{min-height:30px;padding:2px 10px}}'
         + '@media (max-height:700px){#mmModal .mm-show{gap:6px}#mmModal .mm-show .mm-felt{padding:7px 8px}#mmModal .mm-show .mm-fence .mm-card{width:32px;border-radius:7px}#mmModal .mm-show .mm-fence .mm-card em{font-size:14px}#mmModal .mm-show .mm-fence .mm-card b{font-size:13px}'
         + '#mmModal .mm-show .mm-rows{gap:3px}#mmModal .mm-show .mm-row{padding:2px 9px}#mmModal .mm-show .mm-row .mm-card{width:25px;border-radius:6px}#mmModal .mm-show .mm-row .mm-card em{font-size:11px}#mmModal .mm-show .mm-row .mm-card b{font-size:11px}#mmModal .mm-show .mm-go{min-height:44px;padding:8px 16px}}'
         + '#mmModal .mm-rules{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}#mmModal .mm-rule{display:flex;gap:10px;align-items:center;text-align:left;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:5px 10px}'
@@ -208,15 +253,26 @@
     }
 
     // ---- the table: bots swap one by one with a short pause, then it is your turn ----------------------------------------------
-    function stop() { clearTimeout(timer); timer = null; }
+    function stop() { clearTimeout(timer); timer = null; clearInterval(clock); clock = null; }
     function after() {   // a swap was made
         var l = g.log[g.log.length - 1]; if (l) ui.hit = ['p' + l.by, l.to];
         if (g.phase === 'show') { ui.hist.push(String(g.res[0].sum)); ui.hit = null; cue('show'); }
-        ui.sel = null; ui.peek = false; render(); run();
+        ui.sel = null; ui.peek = false; if (g.phase === 'swap' && R().turn(g) === 0) ui.left = TURN; render(); run();
+    }
+    // my turn: TURN seconds, one tick a second; only the number and the bar change between renders
+    function second() {
+        if (!g || tour >= 0 || g.phase !== 'swap' || R().turn(g) !== 0) return;
+        ui.left--;
+        var e = document.getElementById('mm-sec'), b = document.getElementById('mm-bar');
+        if (e) { e.textContent = ui.left; e.classList.toggle('low', ui.left <= 5); } if (b) b.style.width = Math.round(100 * ui.left / TURN) + '%';
+        if (ui.left > 0) { if (ui.left <= 5) cue('tick'); return; }
+        // time out: the card I tapped; nothing tapped → the Bin; a 📡 in my hand (players only) → a player at random
+        var T = R().targets(g, 0), to = ui.sel && T.indexOf(ui.sel) >= 0 ? ui.sel : T.indexOf('b') >= 0 ? 'b' : T[Math.floor(Math.random() * T.length)];
+        stop(); R().swap(g, 0, to); ui.auto = g.log.length; cue('no'); after();
     }
     function run() {
         stop(); if (!g || tour >= 0 || g.phase !== 'swap') return;
-        var s = R().turn(g); if (s === 0) return;
+        var s = R().turn(g); if (s === 0) { clock = setInterval(second, TICK); return; }
         timer = setTimeout(function () {
             timer = null; if (!g || g.phase !== 'swap' || R().turn(g) !== s) return;
             var m = R().botMove(g, s); if (m.peek) R().peek(g, s, m.peek);
@@ -238,7 +294,7 @@
             var PA = window.PixelAvatar, ps = [{ id: 'me', name: (PA && PA.nameOf && PA.nameOf()) || 'You' }];
             for (var i = 1; i < cfg.n; i++) ps.push({ id: 'bot' + i, name: BOTS[i - 1][0], bot: true, level: cfg.lv });
             g = R().create(ps, seed || Math.floor(Math.random() * 2147483647) + 1);
-            ui = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), sel: null, peek: false, hit: null, hist: [] };
+            ui = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), sel: null, peek: false, hit: null, hist: [], left: TURN, auto: -1 };
             render(); run();
         },
         pick: function (key) {
@@ -249,10 +305,10 @@
         },
         peek: function () { if (!g || R().turn(g) !== 0 || g.players[0].peek < 1) return; ui.peek = !ui.peek; ui.sel = null; render(); },
         swap: function () { if (!g || !ui.sel || R().turn(g) !== 0) return; if (!R().swap(g, 0, ui.sel)) return cue('no'); cue('swap'); after(); },
-        next: function () { if (!g || g.phase !== 'show') return; R().next(g); ui.hit = null; render(); run(); },
+        next: function () { if (!g || g.phase !== 'show') return; R().next(g); ui.hit = null; ui.left = TURN; render(); run(); },
         close: function () { stop(); hush(); tour = -1; var m = document.getElementById('mmModal'); if (m) m.style.display = 'none'; },
         // for scripts/midnight-qa.cjs
-        _g: function () { return g; }, _step: function (ms) { STEP = ms; }, _render: function () { render(); }
+        _g: function () { return g; }, _step: function (ms) { STEP = ms; }, _render: function () { render(); }, _clock: function (sec, ms) { TURN = sec; if (ms != null) TICK = ms; if (ui) ui.left = sec; }, _second: function () { second(); }, _left: function () { return ui ? ui.left : -1; }
     };
     window.midnightOpen = function () { MM.open(); };
 })();
