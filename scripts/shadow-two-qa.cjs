@@ -25,10 +25,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
   // lobby
   await page.evaluate(() => bwOpen());
-  assert.deepEqual(await page.$$eval('[aria-label="Who"] button', (b) => b.map((x) => x.textContent + (x.classList.contains('on') ? '*' : ''))), ['🤖 บอท*', '📱 2 คน', '🌐 เพื่อน', '🔢 ห้องสด']);
+  assert.deepEqual(await page.$$eval('[aria-label="Who"] button', (b) => b.map((x) => x.textContent + (x.classList.contains('on') ? '*' : ''))), ['🤖 Bot*', '📱 2 players', '🌐 Friends']);   // V101.410 layout A: one rail, English
   assert.ok(await page.$('#bw-lv2'), 'levels with the bot');
   await page.click('#bw-who-two');
-  assert.equal(await page.$('#bw-lv2'), null, 'no levels for 2 คน'); assert.match(await page.textContent('#bw-two-note'), /ส่งเครื่องให้กัน/);
+  assert.equal(await page.$('#bw-lv2'), null, 'no levels for 2 คน'); assert.match(await page.textContent('#bw-two-note'), /Pass the phone each turn/);
 
   // a full game by taps, checking the cover and what is on the page
   await page.click('#bw-start');

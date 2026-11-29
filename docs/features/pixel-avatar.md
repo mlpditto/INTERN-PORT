@@ -42,6 +42,8 @@ The style is our own: 16 × 16 pixels, head and shoulders only, made for small r
 
 **V101.399 Name** (owner pick A, mockup-wolf-me-seat/): the sheet has a Name field above the rails — `users.nickName` (falls back to firstName → displayName → `pxName` in localStorage → You), written only when changed; `PixelAvatar.name()` returns it and every lobby row / title-row tooltip uses it. 🐺 Werewolf: the lobby header carries `faceBtn` + `readyLine`, and seat 1 shows your pixel + this name (`face()` / `nm()` in wolf.js; the bots address you by it).
 
+**V101.410 🧑‍🎨 Pixel │ 🖼 LINE photo** (owner 2026-11-29: "ให้ user เลือกภาพจาก LINE PROFILE แทน Pixel ได้ หากต้องการ"): when the intern has a LINE photo (`users.pictureUrl`, https, not the placeholder) the ✏️ sheet has the switch on top, Pixel first. 🖼 shows the photo instead of the rails; 💾 writes `face: 'line'`, `pixel: ''` and the pixel set aside in `pixelKeep`. With no pixel the rooms (`roomAct` `me()`) and the Top 3 (`gameTop`) already hand on the LINE photo, so **the server is not changed and nothing is deployed**; a room copies the face when it is made or joined, so rooms already open keep the old face. Back to 🧑‍🎨 writes `face: 'pixel'` and puts the same pixel back. `PixelAvatar.line()` / `photo()` / `myFace(sz, cls)`; the lobby row, the title-row face and my 🐺 seat draw `myFace`. A photo that is gone brings the pixel back by itself; before the user doc loads the phone remembers the pick (`pxFace`). QA: `scripts/face-line-qa.cjs`.
+
 ## QA
 
 `scripts/pixel-avatar-qa.cjs` checks:
