@@ -124,6 +124,7 @@
         if (!g.g) return '<div class="r13"><div class="r13-note">Loading…</div></div>';
         if (g.status === 'done') return endHtml(g, X);
         var G = g.g, me = seatOf(g, st.uid), turn = G.phase === 'place' ? R().turn(G) : -1, mine = waitsOnMe(g), late = g.turnDeadline && Date.now() > g.turnDeadline;
+        if (me >= 0) timed(G.round - 1);
         var head = G.phase === 'submit' ? (mine ? '👉 Pick in secret' : 'Waiting for ' + G.players.filter(function (p, s) { return !G.sent[s]; }).length)
             : mine ? '👉 Your turn' : name(g, g.order[turn]) + '\'s turn';
         var h = '<div class="r13"><div class="r13-top"><h3 id="r13o-turn"' + (mine ? ' class="r13o-mine"' : '') + '>' + head + '</h3>'
@@ -154,6 +155,10 @@
             return '<button type="button" class="r13-chip' + (on ? ' on' : '') + '" data-chip="' + x[0] + '"' + (x[1] ? ' onclick="R13Online.chip(\'' + x[0] + '\')"' : ' disabled') + '>' + CH[x[0]] + '</button>';
         }).join('') + '</div><button type="button" class="r13-go" id="r13o-send" onclick="R13Online.send()"' + (ok && !st.busy ? '' : ' disabled') + '>▸ Send' + (ok ? ' ' + k.card + ' · ' + CH[k.chip] : '') + '</button>';
     }
+    /** V101.409 🎮 the room tells game-log.js about the game while it is played, n = rounds finished so far. game-log.js writes a
+        game_plays doc only for a game it saw being played; the room used to tell it only the end, so nothing was written and the
+        admin's 🎮 Games showed no room games. */
+    function timed(n) { if (window.GameLog && !st.logged[st.open]) { try { GameLog.see('rock13', { id: st.open, n: n, done: false, mode: 'live', win: null, score: '', res: [] }); } catch (e) { } } }
     function endHtml(g, X) {
         var r = g.result || {};
         if (r.reason === 'cancelled') return '<div class="r13"><div class="r13-top"><h3>🪨 Room closed</h3>' + X + '</div><button type="button" class="r13-go" onclick="R13Online.leave()">⬅ Rooms</button></div>';

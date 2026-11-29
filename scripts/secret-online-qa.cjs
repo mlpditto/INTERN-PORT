@@ -34,12 +34,12 @@ async function phone(browser, auth) {
   await page.exposeFunction('__list', (col, uid) => [...store.keys()].filter((k) => k.startsWith(col + '/') && !k.slice(col.length + 1).includes('/') && (store.get(k).authUids || []).includes(uid)).map((k) => Object.assign({ __id: k.split('/').pop() }, clone(store.get(k)))));
   await page.addInitScript((auth) => {
     for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
-    window.__clip = null; window.__logs = [];
+    window.__clip = null; window.__logs = []; window.__plays = [];
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } }, configurable: true });
     const poll = (get, cb) => { let last = '@'; const f = async () => { const v = await get(); const j = JSON.stringify(v); if (j !== last) { last = j; cb(v); } }; f(); const t = setInterval(f, 120); return () => clearInterval(t); };
     const docApi = (p) => ({ onSnapshot: (cb) => poll(() => window.__doc(p), (v) => cb({ exists: !!v, data: () => v })), collection: (n) => ({ doc: (id) => docApi(p + '/' + n + '/' + id) }) });
-    const fake = { collection: (c) => ({ doc: (id) => docApi(c + '/' + id), where: (f, op, uid) => ({ onSnapshot: (cb) => poll(() => window.__list(c, uid), (v) => cb({ docs: v.map((x) => ({ id: x.__id, data: () => x })) })) }), add: () => Promise.resolve() }) };
+    const fake = { collection: (c) => ({ doc: (id) => docApi(c + '/' + id), where: (f, op, uid) => ({ onSnapshot: (cb) => poll(() => window.__list(c, uid), (v) => cb({ docs: v.map((x) => ({ id: x.__id, data: () => x })) })) }), add: (d) => { if (c === 'game_plays') window.__plays.push(JSON.parse(JSON.stringify(d))); return Promise.resolve(); } }) };
     window.firebase = { auth: () => ({ currentUser: { uid: auth }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }),
       functions: () => ({ httpsCallable: (name) => (d) => (name === 'roomAct' ? window.__roomAct(d).then((r) => { if (r.err) { const e = new Error(r.err.message); e.code = r.err.code; e.details = r.err.details; throw e; } return { data: r.ok }; }) : Promise.reject(new Error('off'))) }),
       firestore: Object.assign(() => fake, { FieldValue: { serverTimestamp: () => 0 } }) };
@@ -47,7 +47,7 @@ async function phone(browser, auth) {
   }, auth);
   await page.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
   await page.goto(pathToFileURL(path.resolve('public/index.html')).href, { waitUntil: 'load' });
-  await page.evaluate(() => { document.getElementById('main-app').style.setProperty('display', 'block', 'important'); const ov = document.getElementById('loading-overlay'); if (ov) ov.style.setProperty('display', 'none', 'important'); window.db = window.db || firebase.firestore();
+  await page.evaluate(() => { document.getElementById('main-app').style.setProperty('display', 'block', 'important'); const ov = document.getElementById('loading-overlay'); if (ov) ov.style.setProperty('display', 'none', 'important'); window.db = window.db || firebase.firestore(); userId = 'U-' + firebase.auth().currentUser.uid;   // signed in: game-log.js writes game_plays (V101.409)
     const s = GameLog.see; GameLog.see = function (g, x) { if (x && x.done) window.__logs.push({ g, mode: x.mode, win: x.win, score: x.score }); return s.apply(this, arguments); }; });
   return page;
 }
@@ -135,6 +135,9 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 5000 });
   assert.equal(new Set(norm).size, 1, 'the same winner on every phone: ' + finals);
   for (const [u] of Object.entries(P)) assert.match(await text(A, '#sno-rank'), new RegExp('🔒 ' + nums[u]), 'every number revealed');
   const logs = await Promise.all([A, B, C].map((X) => X.evaluate(() => window.__logs.filter((x) => x.g === 'secret'))));
+  const plays = await Promise.all([A, B, C].map((X) => X.evaluate(() => window.__plays))), fin = store.get(rk);
+  plays.forEach((p, i) => { assert.equal(p.length, 1, 'V101.409 the room game is written to game_plays: one doc'); const d = p[0], turns = fin.log.filter((L) => (L.k === 'ask' || L.k === 'guess') && L.by === d.authUid).length;
+    assert.deepEqual([d.game, d.mode, d.win, d.rounds.length, d.from, d.userId], ['secret', 'online', logs[i][0].win, Math.max(1, turns), 0, 'U-' + d.authUid], 'a time for each turn I took'); });
   logs.forEach((l) => assert.equal(l[0].mode, 'online')); assert.ok(logs.some((l) => l[0].win === 'w'));
 
   // ⚡ 60 วิ: a late turn is skipped by a waiting phone

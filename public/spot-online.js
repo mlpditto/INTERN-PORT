@@ -115,6 +115,7 @@
         if (g.status === 'done') return endHtml(g, X);
         if (!g.g) return '<div class="sp"><div class="sp-note">Loading…</div></div>';
         var G = g.g, me = seatOf(g, st.uid), sc = { cols: G.cols, rows: G.rows, orig: G.orig || [], changed: G.changed || [], diffs: G.diffs || [] }, k = STEPS.indexOf(G.phase);
+        if (me >= 0) timed(G.round - 1);
         var h = '<div class="sp spo">' + head(g) + U().rail(k, left()) + rowHtml(g), bye = '<button type="button" class="sp-x" id="spo-resign" style="align-self:center;font-size:.8em" onclick="SPOnline.resign()">🏳 Leave game</button>';
         var hd = st.hand && st.hand.round === G.round ? st.hand : null, out = me < 0 || G.out[me];
         if (G.phase === 'look') {
@@ -151,6 +152,10 @@
         return h + '<div class="sp-pic sp-small">' + S().draw(sc, 'changed', marks) + '</div><div class="spo-rank" id="spo-rank">' + rank + '</div><div class="sp-list" id="spo-list">' + list + '</div>' + note()
             + (host2 ? '<button type="button" class="sp-go" id="spo-next" onclick="SPOnline.next()"' + (st.busy ? ' disabled' : '') + '>' + (G.round < G.rounds ? '▸ Round ' + (G.round + 1) : '▸ Result') + '</button>' : '<div class="sp-note" id="spo-wait">⏳ ' + (G.round < G.rounds ? 'Round ' + (G.round + 1) : 'The result') + ' comes next</div>') + bye + '</div>';
     }
+    /** V101.409 🎮 the room tells game-log.js about the game while it is played, n = rounds finished so far. game-log.js writes a
+        game_plays doc only for a game it saw being played; the room used to tell it only the end, so nothing was written and the
+        admin's 🎮 Games showed no room games. */
+    function timed(n) { if (window.GameLog && !st.logged[st.open]) { try { GameLog.see('spot', { id: st.open, n: n, done: false, mode: 'live', win: null, score: '', res: [] }); } catch (e) { } } }
     function endHtml(g, X) {
         var r = g.result || {};
         if (r.reason === 'cancelled') return '<div class="sp"><div class="sp-top"><h3>🪞 Room closed</h3>' + X + '</div><button type="button" class="sp-go" onclick="SPOnline.leave()">⬅ Rooms</button></div>';
