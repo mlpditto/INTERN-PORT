@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.404)</title>
+    <title>Internship Portfolio (V101.405)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -4030,6 +4030,22 @@
                 #u-games-menu .btn-sm { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; margin: 0; padding: 8px 10px; border: 0; border-radius: 10px; background: none; box-shadow: none; font-size: 14px; font-weight: 800; color: #0f172a; cursor: pointer; text-align: left; }
                 #u-games-menu .btn-sm span { font-size: 20px; line-height: 1; width: 24px; text-align: center; } #u-games-menu .btn-sm small { margin-left: auto; color: #94a3b8; font-weight: 600; font-size: 12px; }
                 #u-games-menu .btn-sm:hover, #u-games-menu .btn-sm:focus-visible { background: #f5f3ff; outline: none; }
+                /* V101.405 🎮 Games section on PC (pick B) */
+                #section-games { display: none; margin-top: 20px; }
+                #section-games .gs-key { margin-left: auto; font-size: 12px; font-weight: 700; color: #64748b; white-space: nowrap; }
+                #section-games .gs-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 14px 16px 16px; }
+                #section-games .gs-tile { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-width: 0; min-height: 68px; margin: 0; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; box-shadow: 0 2px 6px rgba(15, 23, 42, .08); color: #0f172a; font-family: inherit; text-align: left; cursor: pointer; transition: transform .1s, border-color .1s, box-shadow .1s; }
+                #section-games .gs-tile .e { font-size: 32px; line-height: 1; flex: none; }
+                #section-games .gs-tile .t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+                #section-games .gs-tile b { font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                #section-games .gs-tile small { font-size: 12px; font-weight: 600; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                #section-games .gs-tile .n { position: absolute; right: 9px; top: 7px; font-style: normal; font-size: 12px; line-height: 1; }
+                #section-games .gs-tile:hover { border-color: #a78bfa; box-shadow: 0 6px 14px rgba(124, 58, 237, .18); transform: translateY(-1px); }
+                #section-games .gs-tile:active { transform: scale(.98); }
+                #section-games .gs-tile:focus-visible, #games-section-header:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
+                @media (prefers-reduced-motion: reduce) { #section-games .gs-tile { transition: none; } #section-games .gs-tile:hover { transform: none; } }
+                @media (min-width: 768px) { #section-games { display: block; } }
+                @media (min-width: 768px) and (max-width: 1023px) { #section-games .gs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
                 #u-games-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 14px 0 0; }   /* V101.402: 8 games = 2 rows of 4 (owner pick A) */   /* V101.368 pick B: the games under History (phones) */
                 #u-games-row .u-game { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 56px; margin: 0; padding: 8px 0; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; box-shadow: 0 2px 6px rgba(15, 23, 42, .08); cursor: pointer; transition: transform .1s; }
                 #u-games-row .u-game span { font-size: 22px; line-height: 1.1; } #u-games-row .u-game small { font-size: clamp(8.5px, 2.6vw, 11px); font-weight: 700; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
@@ -5635,6 +5651,45 @@
                  7.4:1 there.
                  V101.178: only the version shows, small, on the ＋ tab's row (the 50px spacer and 30px margin above it are gone);
                  the app name stays in the DOM, hidden, because cafe-content.js swaps it. -->
+            <!-- V101.405 🎮 Games on PC (owner 2026-11-30: "ลองออกแบบ UI สำหรับเกมให้เข้าได้ง่ายและสะดวกมากขึ้นเมื่อเปิดใน browser บน PC", pick B =
+                 a bar like Mission / History, mock-pc-games/): a card under History with the 8 games as wide tiles — emoji, name, what it
+                 is, 🌐 on the games that have rooms; same handlers as the phone row. Open by default (the point is to see the games); the
+                 header folds it and this device remembers (gamesSectionOpen). It is not one of the accordions that close each other.
+                 PC only (≥ 768 px): phones keep #u-games-row. The 🎮 circle in the header stays. -->
+            <div id="section-games" class="lang-no-toggle">
+                <div class="card" style="padding: 0; overflow: hidden; border: 1px solid #e0e0e0; border-top: 5px solid #7c3aed;">
+                    <div class="gl-minimal-header" id="games-section-header" onclick="toggleGamesSection()" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleGamesSection(); }" role="button" tabindex="0" aria-expanded="true" aria-controls="games-section-content" title="เกม&#10;게임"
+                        style="padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; background: #faf5ff;">
+                        <h4 style="margin: 0; font-size: 1.1em; color: #6d28d9;"><i class="fa-solid fa-gamepad"></i> Games</h4>
+                        <span class="gs-key" title="🌐 = เล่นกับเพื่อนได้&#10;🌐 = 친구와 플레이">🌐 with friends</span>
+                        <i id="games-section-icon" class="fa-solid fa-chevron-down" style="color: #6d28d9; transition: 0.3s; font-size: 0.9em; transform: rotate(180deg);"></i>
+                    </div>
+                    <div id="games-section-content" style="border-top: 1px solid #f0f0f0; background: #fff;">
+                        <div class="gs-grid" role="group" aria-label="Games">
+                        <button type="button" class="gs-tile" id="gs-cereal" onclick="cerealOpen()" title="Cereal Killer · เกมนักสืบ 2 คน&#10;Cereal Killer · 2인 추리 게임&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이" aria-label="Cereal Killer game · with friends"><span class="e" aria-hidden="true">🥣</span><span class="t"><b>Cereal</b><small>2-player detective</small></span><i class="n" aria-hidden="true">🌐</i></button>
+                        <button type="button" class="gs-tile" id="gs-wolf" onclick="wolfOpen()" title="มนุษย์หมาป่า · เล่นกับบอท&#10;늑대인간 · 봇과 대결" aria-label="Werewolf game"><span class="e" aria-hidden="true">🐺</span><span class="t"><b>Werewolf</b><small>vs bots</small></span></button>
+                        <button type="button" class="gs-tile" id="gs-count" onclick="countOpen()" title="นับไว · นับสี่เหลี่ยม นับลูกบาศก์&#10;빨리 세기 · 사각형과 큐브" aria-label="Count Fast game"><span class="e" aria-hidden="true">🧊</span><span class="t"><b>Count Fast</b><small>count shapes</small></span></button>
+                        <button type="button" class="gs-tile" id="gs-bw" onclick="bwOpen()" title="ไพ่เงา · ดวลเลขลับกับบอท&#10;그림자 패 · 봇과 숫자 대결&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이" aria-label="Shadow tiles game · with friends"><span class="e" aria-hidden="true">⚫</span><span class="t"><b>Shadow tiles</b><small>number duel</small></span><i class="n" aria-hidden="true">🌐</i></button>
+                        <button type="button" class="gs-tile" id="gs-sn" onclick="secretOpen()" title="เลขลับ · ทายเลขของบอท 1–100&#10;비밀 숫자 · 봇의 1–100 맞히기&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이" aria-label="Secret number game · with friends"><span class="e" aria-hidden="true">🔢</span><span class="t"><b>Secret number</b><small>guess 1–100</small></span><i class="n" aria-hidden="true">🌐</i></button>
+                        <button type="button" class="gs-tile" id="gs-r13" onclick="rock13Open()" title="Carry 13 · ห้ามแบกถึง 13&#10;돌 나르기 13 · 13을 넘기지 마세요&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이" aria-label="Carry 13 game · with friends"><span class="e" aria-hidden="true">🪨</span><span class="t"><b>Carry 13</b><small>stay under 13</small></span><i class="n" aria-hidden="true">🌐</i></button>
+                        <button type="button" class="gs-tile" id="gs-spot" onclick="spotOpen()" title="Memory Fracture · จำชั้นยา หาจุดที่เปลี่ยน&#10;Memory Fracture · 선반을 기억하고 바뀐 곳 찾기&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이" aria-label="Memory Fracture game · with friends"><span class="e" aria-hidden="true">🪞</span><span class="t"><b>Memory Fracture</b><small>spot changes</small></span><i class="n" aria-hidden="true">🌐</i></button>
+                        <button type="button" class="gs-tile" id="gs-mm" onclick="midnightOpen()" title="Midnight Market · สลับไพ่คว่ำให้ตรงใจนายหน้า&#10;미드나잇 마켓 · 카드를 바꿔 장물아비와 맞추기&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이" aria-label="Midnight Market game · with friends"><span class="e" aria-hidden="true">🌙</span><span class="t"><b>Midnight Market</b><small>swap &amp; match</small></span><i class="n" aria-hidden="true">🌐</i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <script>
+                function toggleGamesSection(force) {
+                    var c = document.getElementById('games-section-content'), i = document.getElementById('games-section-icon'), h = document.getElementById('games-section-header');
+                    if (!c) return;
+                    var open = force != null ? !!force : c.style.display === 'none';
+                    c.style.display = open ? 'block' : 'none';
+                    if (i) i.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)';
+                    if (h) h.setAttribute('aria-expanded', String(open));
+                    if (force == null) { try { localStorage.setItem('gamesSectionOpen', open ? '1' : '0'); } catch (e) { /* blocked */ } }
+                }
+                try { if (localStorage.getItem('gamesSectionOpen') === '0') toggleGamesSection(false); } catch (e) { /* blocked */ }
+            </script>
             <!-- V101.368 (owner: "ในจอเล็ก ให้ย้ายปุ่มเกมไปอยู่ด้านล่าง", pick B, mockup-games-row/): the 4 games — moved here from the Schedule
                  goals row, where they overflowed over Quiz ▶ — one row of short cards with names under History; same ids and handlers.
                  Phones only: at ≥ 768 px the header rail has them (the #u-*-chip rules) and this row hides. -->

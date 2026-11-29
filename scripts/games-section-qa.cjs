@@ -1,0 +1,67 @@
+// V101.405 🎮 Games section on PC (owner 2026-11-30: games easier to reach in a PC browser, pick B = a bar like Mission / History,
+// mock-pc-games/) on the REAL index.html. PC 1280: the section shows under History and above the version, open; 8 wide tiles in
+// 2 rows of 4 — emoji, English name, what it is — with the same handlers as the phone row, a Thai + Korean hover, 🌐 on the 6
+// games that have rooms; nothing is cut; every tile opens its game; the header folds / unfolds it (mouse and keyboard), says so to
+// screen readers, and this device remembers the fold after a reload; it is not closed by opening another section. 900 px: 2 tiles
+// a row. Phone 390: the section is hidden and the phone row stays; the header 🎮 menu still holds the 8 games on PC.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'bwTourSeen', 'countTourSeen', 'snTourSeen', 'r13TourSeen', 'spotTourSeen', 'mmTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all'); localStorage.setItem('cerealCoachSeen', 'all');
+    window.firebase = { auth: () => ({ currentUser: { uid: 'u1' }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }), functions: () => ({ httpsCallable: () => () => Promise.resolve({ data: {} }) }), firestore: Object.assign(() => ({}), { FieldValue: { serverTimestamp: () => 0 } }) };
+  });
+  await page.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+  const open = async () => { await page.goto(pathToFileURL(path.resolve('public/index.html')).href, { waitUntil: 'load' }); await page.evaluate(() => { document.getElementById('main-app').style.setProperty('display', 'block', 'important'); const ov = document.getElementById('loading-overlay'); if (ov) ov.style.setProperty('display', 'none', 'important'); }); };
+  await open();
+  const read = () => page.evaluate(() => {
+    const sec = document.getElementById('section-games'), hist = document.getElementById('section-general-work'), foot = document.getElementById('intern-footer-line'), head = document.getElementById('games-section-header'), content = document.getElementById('games-section-content');
+    const ts = [...sec.querySelectorAll('.gs-tile')], tops = ts.map((t) => Math.round(t.getBoundingClientRect().top));
+    return { shown: getComputedStyle(sec).display, open: getComputedStyle(content).display !== 'none', expanded: head.getAttribute('aria-expanded'), title: sec.querySelector('h4').textContent.trim(), key: sec.querySelector('.gs-key').textContent, noToggle: sec.classList.contains('lang-no-toggle'),
+      afterHistory: !!(hist.compareDocumentPosition(sec) & Node.DOCUMENT_POSITION_FOLLOWING) && sec.getBoundingClientRect().top >= hist.getBoundingClientRect().bottom, beforeFooter: sec.getBoundingClientRect().bottom <= foot.getBoundingClientRect().top + 1,
+      ids: ts.map((t) => t.id), on: ts.map((t) => t.getAttribute('onclick')), text: ts.map((t) => t.querySelector('b').textContent + ' · ' + t.querySelector('small').textContent), net: ts.filter((t) => t.querySelector('.n')).map((t) => t.id), aria: ts.map((t) => t.getAttribute('aria-label')),
+      tips: ts.map((t) => /[฀-๿]/.test(t.title) && /[가-힯]/.test(t.title)), rows: [...new Set(tops)].map((y) => tops.filter((x) => x === y).length), minH: Math.min(...ts.map((t) => t.getBoundingClientRect().height)),
+      cut: ts.filter((t) => [...t.querySelectorAll('b,small')].some((e) => e.scrollWidth > e.clientWidth + 1)).map((t) => t.id), sideways: document.documentElement.scrollWidth > innerWidth };
+  });
+  let v = await read();
+  assert.deepEqual({ shown: v.shown, open: v.open, expanded: v.expanded, title: v.title, key: v.key, noToggle: v.noToggle }, { shown: 'block', open: true, expanded: 'true', title: 'Games', key: '🌐 with friends', noToggle: true }, 'PC: the 🎮 Games section, open');
+  assert.ok(v.afterHistory && v.beforeFooter, 'under History, above the version');
+  assert.deepEqual(v.ids, ['gs-cereal', 'gs-wolf', 'gs-count', 'gs-bw', 'gs-sn', 'gs-r13', 'gs-spot', 'gs-mm']);
+  assert.deepEqual(v.on, ['cerealOpen()', 'wolfOpen()', 'countOpen()', 'bwOpen()', 'secretOpen()', 'rock13Open()', 'spotOpen()', 'midnightOpen()'], 'the same handlers as the phone row');
+  assert.deepEqual(v.text, ['Cereal · 2-player detective', 'Werewolf · vs bots', 'Count Fast · count shapes', 'Shadow tiles · number duel', 'Secret number · guess 1–100', 'Carry 13 · stay under 13', 'Memory Fracture · spot changes', 'Midnight Market · swap & match'], 'English name + what it is');
+  assert.deepEqual(v.net, ['gs-cereal', 'gs-bw', 'gs-sn', 'gs-r13', 'gs-spot', 'gs-mm'], '🌐 on the games that have rooms');
+  assert.deepEqual(v.aria, ['Cereal Killer game · with friends', 'Werewolf game', 'Count Fast game', 'Shadow tiles game · with friends', 'Secret number game · with friends', 'Carry 13 game · with friends', 'Memory Fracture game · with friends', 'Midnight Market game · with friends']);
+  assert.ok(v.tips.every(Boolean), 'hover: Thai + Korean on every tile');
+  assert.deepEqual(v.rows, [4, 4], '2 rows of 4'); assert.ok(v.minH >= 60, 'tiles are tall enough to click'); assert.deepEqual(v.cut, [], 'nothing is cut'); assert.equal(v.sideways, false);
+  assert.deepEqual(await page.$$eval('#u-games-row .u-game, #section-games .gs-tile', (b) => b.map((x) => x.getAttribute('onclick'))).then((a) => [a.slice(0, 8), a.slice(8)].map((x) => x.join())), [v.on.join(), v.on.join()], 'the section and the phone row list the same games in the same order');
+  // every tile opens its game
+  for (const [id, modal] of [['gs-cereal', 'cerealModal'], ['gs-wolf', 'wolfModal'], ['gs-count', 'countModal'], ['gs-bw', 'bwModal'], ['gs-sn', 'snModal'], ['gs-r13', 'r13Modal'], ['gs-spot', 'spModal'], ['gs-mm', 'mmModal']]) {
+    await page.click('#' + id);
+    assert.equal(await page.$eval('#' + modal, (m) => getComputedStyle(m).display), 'flex', id + ' opens ' + modal);
+    await page.evaluate((m) => { document.getElementById(m).style.display = 'none'; }, modal);
+  }
+  // fold / unfold: mouse, keyboard, remembered on this device; another section does not close it
+  await page.click('#games-section-header'); v = await read();
+  assert.deepEqual([v.open, v.expanded, await page.evaluate(() => localStorage.getItem('gamesSectionOpen'))], [false, 'false', '0'], 'a click folds it');
+  await open(); v = await read(); assert.deepEqual([v.shown, v.open, v.expanded], ['block', false, 'false'], 'folded after a reload');
+  await page.focus('#games-section-header'); await page.keyboard.press('Enter'); v = await read();
+  assert.deepEqual([v.open, v.expanded, await page.evaluate(() => localStorage.getItem('gamesSectionOpen'))], [true, 'true', '1'], 'Enter unfolds it');
+  await page.keyboard.press(' '); assert.equal((await read()).open, false, 'Space folds it'); await page.keyboard.press(' '); assert.equal((await read()).open, true);
+  await page.evaluate(() => toggleWorkSection()); assert.equal((await read()).open, true, 'opening History leaves the games open'); await page.evaluate(() => toggleWorkSection());
+  // the header 🎮 menu still holds the 8 games
+  await page.click('#u-games-chip'); assert.equal(await page.$$eval('#u-games-menu .btn-sm', (b) => b.filter((x) => x.offsetParent).length), 8); await page.keyboard.press('Escape');
+  // 900 px: 2 a row, nothing cut; phone: hidden, the phone row stays
+  await page.setViewportSize({ width: 900, height: 800 }); v = await read();
+  assert.deepEqual(v.rows, [2, 2, 2, 2], '900 px: 2 tiles a row'); assert.deepEqual(v.cut, []); assert.equal(v.sideways, false);
+  await page.setViewportSize({ width: 390, height: 844 }); v = await read();
+  assert.equal(v.shown, 'none', 'phone: the section hides'); assert.equal(await page.$eval('#u-games-row', (r) => getComputedStyle(r).display), 'grid', 'phone: the games row stays');
+  assert.deepEqual(errors, []);
+  await browser.close();
+  console.log('games-section-qa: OK — PC: 🎮 Games under History, open, 8 tiles 4 × 2 (name + what it is, 🌐 on 6, TH + KR hover, nothing cut), same handlers, each opens its game; fold by click / Enter / Space, remembered, not closed by other sections; 🎮 menu kept; 900 px 2 a row; phone: hidden, row stays');
+})().catch((e) => { console.error(e); process.exit(1); });
