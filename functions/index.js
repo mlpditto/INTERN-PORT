@@ -373,7 +373,7 @@ exports.gameTop = onCall({ timeoutSeconds: 30 }, async (request) => {
     if (!gameTopCache || now - gameTopCache.at > 120000) {
         const db = admin.firestore();
         const [ps, us] = await Promise.all([
-            db.collection('game_plays').select('userId', 'game', 'win', 'score', 'sec', 'endedAt').get(),
+            db.collection('game_plays').select('userId', 'game', 'mode', 'win', 'score', 'sec', 'endedAt').get(),   // V101.414 + mode: 🧊 🔢 🔢🌐 💰 rank by it (without it those boards were empty)
             db.collection('users').select('nickName', 'firstName', 'displayName', 'pictureUrl', 'pixel', 'isIgnored').get(),
         ]);
         const users = new Map(us.docs.map((d) => [d.id, d.data()]));

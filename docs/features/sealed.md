@@ -45,6 +45,10 @@ Files:
 
 `game_plays` game `sealed` (firestore.rules lets it in — **deploy rules**), mode `<seats>p-l<level>`, 8 rounds (seconds each), score = my final ⭐, win `w` when I am first (a shared first counts), res per round `w<bid>` / `t<bid>` / `<bid>`. Admin 🎮 Games: the 💰 chip (V102.718), unit "round", best = most ⭐.
 
+## 🏆 Top 3 (V101.414)
+
+Owner 2026-11-30. The 🏆 line in the lobby (both 🤖 and 🌐): **games won against 🧠 Hard bots (mode `<n>p-l3`) or in a 🌐 room (mode `live`)**; Easy / Medium wins do not count; a shared first place counts. `game-top-rank.js` board `sealed`; the gameTop callable now reads `mode` (before, the 🧊 🔢 🔢🌐 boards were always empty because it did not).
+
 ## Not yet
 
 - 🌐 Friends rooms (the room referee + screens) — next PRs.

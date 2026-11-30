@@ -14,6 +14,15 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 // ---- the ranking (node) ----
 assert.equal(fs.readFileSync('functions/game-top-rank.js', 'utf8').replace(/\r\n/g, '\n'), fs.readFileSync('public/game-top-rank.js', 'utf8').replace(/\r\n/g, '\n'), 'one file in two places');
 const R = require(path.resolve('functions/game-top-rank.js'));
+// V101.414 the gameTop callable must read `mode`: 🧊 (l3), 🔢 (h4), 🔢🌐 (online | live) and 💰 rank by it — without it those boards stayed empty
+assert.match(fs.readFileSync('functions/index.js', 'utf8'), /collection\('game_plays'\)\.select\([^)]*'mode'[^)]*\)/, 'gameTop selects mode');
+{   // V101.414 💰 Sealed Bid: games won vs 🧠 Hard (mode '<n>p-l3') or in a 🌐 room (mode 'live'); Easy / Medium wins and losses do not count
+  const W = Date.UTC(2026, 10, 23) - 7 * 3600e3;
+  const S = [{ userId: 'a', game: 'sealed', mode: '4p-l3', win: 'w', endedAt: W + 5 }, { userId: 'b', game: 'sealed', mode: 'live', win: 'w', endedAt: W + 3 },
+    { userId: 'b', game: 'sealed', mode: '4p-l2', win: 'w', endedAt: W + 4 }, { userId: 'c', game: 'sealed', mode: '3p-l1', win: 'w', endedAt: W + 1 }, { userId: 'a', game: 'sealed', mode: '6p-l3', win: 'l', endedAt: W + 6 }];
+  assert.ok(R.GAMES.includes('sealed'));
+  assert.deepEqual(R.rank(S, W + 100).boards.sealed.week.map((x) => x.userId + x.v), ['b1', 'a1'], '💰: Hard + rooms only, the tie to who got there first');
+}
 const MON = Date.UTC(2026, 10, 23) - 7 * 3600e3;   // Mon 23 Nov 2026 00:00 Bangkok
 assert.equal(R.weekStart(MON), MON); assert.equal(R.weekStart(MON + 6 * 864e5 + 86399e3), MON, 'Sunday 23:59 is the same week');
 assert.equal(R.weekStart(MON - 1), MON - 7 * 864e5, 'Sunday night before = the week before');

@@ -2,12 +2,14 @@
    จะทราบทั้งหมด"; picks: count wins · this week + all time · line B, mockup-game-top3/). Ranks game_plays (game-log.js writes one
    per finished game): 🥣 🐺 ⚫⚪ 🪨 (V101.382) = games won (win 'w'); 🔢 เลขลับ (V101.378) = the fewest 🎫 of a 🧠 (mode h4) game; 🔢🌐 'secretOn' (V101.381, owner "Yes, add a board") = เลขลับ หลายคน games won (mode online | live), its own board; 🧊 นับไว = the best total seconds of a 🥄🥄🥄 (mode ' l3') game with all 5 right. A tie goes to
    who got there first. The week starts Monday 00:00 Bangkok. Pure; the same file runs in the gameTop callable (functions/) and on
-   the admin page (public/, window.GameTopRank) — scripts/game-top-qa.cjs checks the two copies are the same. */
+   the admin page (public/, window.GameTopRank) — scripts/game-top-qa.cjs checks the two copies are the same.
+   V101.414 💰 Sealed Bid (owner 2026-11-30 "จะมีกระดาน 🏆 Top 3 ของตัวเอง") = games won against 🧠 Hard bots (mode '<n>p-l3') or in a 🌐 room
+   (mode 'live'); a shared first place counts as a win. */
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.GameTopRank = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var GAMES = ['cereal', 'wolf', 'count', 'bw', 'secret', 'secretOn', 'rock13'], BKK = 7 * 3600e3;
+    var GAMES = ['cereal', 'wolf', 'count', 'bw', 'secret', 'secretOn', 'rock13', 'sealed'], BKK = 7 * 3600e3;
 
     /** Monday 00:00 Bangkok of the week holding `now`, as epoch ms */
     function weekStart(now) {
@@ -24,6 +26,7 @@
             var s = String(p.score || '').split('/'), right = +s[0], of = +s[1];
             return right > 0 && right === of && p.sec > 0 && / l3\b/.test(String(p.mode || '')) ? p.sec : null;   // ยาก only (owner pick)
         }
+        if (p.game === 'sealed') { var md = String(p.mode || ''); return p.win === 'w' && (/p-l3$/.test(md) || md === 'live') ? 1 : null; }   // 💰 🧠 Hard or a room
         if (p.game === 'secret') { var t = +p.score; return p.win === 'w' && t > 0 && String(p.mode || '') === 'h4' ? t : null; }   // 🧠 only
         return p.win === 'w' ? 1 : null;
     }
