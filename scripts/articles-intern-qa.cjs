@@ -142,9 +142,13 @@ assert.deepEqual([p.thFirst, p.pills], ['th', ['🩺 Acute porphyria', '💊 Dru
       internArticles.close('ok'); await wait(20);
       window.myUserDoc.articlePopDay = '2000-01-01'; internArticles._later(); out.afterRead = !!document.getElementById('art-sheet');
       // the quiz link: opens the quiz, +1 Beri once
-      const before = txs.length;
-      await internArticles._award('a1'); await internArticles._award('a1');
-      out.beri = txs.slice(before).map(t => t[0] + ':' + JSON.stringify(t[1].beri || t[1].source + '/' + t[1].amount + '/' + t[1].refId));
+      // V101.415 🪙 award-server: the page asks awardAct('articleQuiz'); the server pays once (beri_ledger article_quiz__{article}_{user}, scripts/award-act-check.cjs)
+      const asked = [], paid = {}, before = txs.length, toastFn = window.showToast, toasts = [];
+      window.awardAct = async (kind, d) => { asked.push(kind + ':' + d.articleId); const first = !paid[d.articleId]; paid[d.articleId] = true; return { status: first ? 'awarded' : 'already' }; };
+      window.showToast = m => toasts.push(m);
+      out.beriOk = [await internArticles._award('a1'), await internArticles._award('a1')];
+      window.showToast = toastFn;
+      out.beri = { asked: asked.slice(), toasts: toasts.slice(), wrote: txs.length - before };
       // History: the row, its pill, the 📰 chip, read in place
       const c = document.getElementById('work-section-content'); if (c && c.style.display === 'none' && typeof toggleWorkSection === 'function') toggleWorkSection();
       try { switchWorkTab('history'); } catch (e) {}
@@ -199,7 +203,7 @@ assert.deepEqual([p.thFirst, p.pills], ['th', ['🩺 Acute porphyria', '💊 Dru
     assert.deepEqual(r.esc, [false, false, 'x', 1], 'Esc closes it as "closed without reading", and gives the feedback reminder its turn');
     assert.equal(r.sameDay, false, 'not again the same day'); assert.equal(r.nextDay, true, 'unread → back on the next day');
     assert.deepEqual(r.got, ['ok', true], '✓ Got it = read, and 💬 Any Q? takes its place'); assert.equal(r.afterRead, false, 'a read article never pops up again');
-    assert.deepEqual(r.beri, ['users/U1:{"inc":1}', 'beri_ledger/article_quiz__a1_U1:"article_quiz/1/a1_U1"'], '+1 Beri with a ledger row, only once: ' + JSON.stringify(r.beri));
+    assert.deepEqual([r.beri, r.beriOk], [{ asked: ['articleQuiz:a1', 'articleQuiz:a1'], toasts: ['🪙 +1 Beri'], wrote: 0 }, [true, false]], '+1 Beri asked of the server, toasted only once, nothing written by the page: ' + JSON.stringify(r.beri));
     assert.ok(r.hist, 'the article is a History row');
     assert.deepEqual(r.hist, ['3 inhaler mistakes we see every week', 'art-closed', false, true], 'History row: title, the icon disc carries the state (closed), no 🗑 menu, a 📰 chip');
     assert.deepEqual(r.histRead, ['true', 'art-read', 'hist', true, 4], 'opening the row reads it in place (disc → green ring, act hist, body + 🩺/💊/quiz/Codex links)');

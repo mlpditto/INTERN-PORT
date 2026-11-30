@@ -217,18 +217,20 @@ fin.finState.month = '2026-09';   // finOpen() normally sets this; the mutators 
         (index.match(/finAwardBeri\(/g) || []).length, 2);   // the definition + the one call in finAdd
     check('10d. the award never blocks the entry (called after finSave/finRender)',
         /finSave\(data\); finRender\(\);\s*\n\s*finAwardBeri\(exp\);/.test(index), true);
-    check('10e. the ledger row is the dedupe record, read inside the transaction',
-        /if \(\(await tx\.get\(bl\.ref\)\)\.exists\) return/.test(award), true);
-    check('10f. deterministic refId so the other device cannot re-credit', /refId: `\$\{exp\.id\}_\$\{userId\}`/.test(award), true);
+    // V101.415 🪙 award-server: the credit itself is functions/award-act.js ('finExpense'); dedupe / cap / ledger run in scripts/award-act-check.cjs
+    const srv = read('functions/award-act.js'), srvFin = srv.slice(srv.indexOf("if (k === 'finExpense')"), srv.indexOf("if (k === 'checkin')"));
+    check('10e. the ledger row is the dedupe record, read inside the transaction (server)',
+        /const done = await tx\.get\(bl\.ref\)/.test(srvFin) && /if \(done\.exists\) return \{ credited: false, atCap: false/.test(srvFin) && /awardAct\('finExpense', \{ expenseId: exp\.id/.test(award), true);
+    check('10f. deterministic refId so the other device cannot re-credit', /beriLedger\('fin_expense', expenseId \+ '_' \+ uid/.test(srvFin), true);
     check('10g. FIN caps on its own finAmount, leaving the Explore amount alone',
-        /finAmount/.test(award) && !/\bamount:/.test(award.replace(/amount: 1,/, '')), true);
+        /finAmount/.test(srvFin) && !/increment|runTransaction/.test(award), true);
     check('10h. the Explore link cap still reads its own field', /REVIEW_LINK_DAILY_BERI_CAP/.test(index) && !/finAmount/.test(index.slice(index.indexOf('async function explOpenLink'), index.indexOf('// ==================================================================='))), true);
     check('10i. admin can label the new ledger source', /fin_expense: '💰 FIN entry'/.test(read('public/admin.html')), true);
     // V100.97: three outcomes, so "capped" is distinguishable from "nothing happened".
     check('10j. hitting the cap says so on the earning entry', /\+1 Beri · \$\{FIN_DAILY_BERI_CAP\}\/day cap reached/.test(award), true);
     check('10k. entries past the cap say why they earned nothing', /Daily cap of \$\{FIN_DAILY_BERI_CAP\} Beri reached · resets tomorrow/.test(award), true);
     check('10l. an already-credited expense stays silent (it is a sync artifact)',
-        /\{ credited: false, atCap: false \}/.test(award), true);
+        /credited: false, atCap: false, status: 'already'/.test(srvFin) && /else if \(res\.atCap\)/.test(award), true);
 
     // ---- 11. wiring + rules (static) ----
     check('11a. rules grant fin/{id} to the owner only, no admin branch',

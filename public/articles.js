@@ -156,19 +156,12 @@
     }
 
     // ---- +1 Beri for opening the linked quiz (once per article; the deterministic ledger id is the dedupe)
+    // V101.415 🪙 award-server ('articleQuiz'): the server writes users.beri +1 and beri_ledger article_quiz__{article}_{user} (title read from the article)
     function awardQuizBeri(articleId) {
-        if (blocked() || typeof beriLedgerEntry !== 'function' || !window.db) return Promise.resolve(false);
+        if (blocked() || typeof window.awardAct !== 'function') return Promise.resolve(false);
         if (typeof requireRegistered === 'function' && !requireRegistered()) return Promise.resolve(false);
-        var a = find(articleId), bl = beriLedgerEntry({ userId: uid(), amount: 1, source: 'article_quiz', refId: articleId + '_' + uid(), note: '📰 ' + ((a && textOf(a, 'en').title) || articleId) });
-        var userRef = window.db.collection('users').doc(uid());
-        return window.db.runTransaction(function (tx) {
-            return tx.get(bl.ref).then(function (snap) {
-                if (snap.exists) return false;
-                tx.set(userRef, { beri: firebase.firestore.FieldValue.increment(1) }, { merge: true });
-                tx.set(bl.ref, bl.data);
-                return true;
-            });
-        }).then(function (ok) { if (ok && typeof showToast === 'function') showToast('🪙 +1 Beri'); return ok; })
+        return window.awardAct('articleQuiz', { articleId: articleId })
+            .then(function (r) { var ok = !!r && r.status === 'awarded'; if (ok && typeof showToast === 'function') showToast('🪙 +1 Beri'); return ok; })
             .catch(function (e) { console.warn('articles beri:', e && e.message); return false; });
     }
 
@@ -737,18 +730,11 @@
         var had = sharedOf(m.articleSeen[id]);
         m.articleSeen[id] = Object.assign({}, m.articleSeen[id], { shared: had.indexOf(where) >= 0 ? had : had.concat(where) });   // keeps `at` (the read time)
         document.querySelectorAll('.art-hist[data-art="' + id.replace(/"/g, '') + '"] .art-sh [data-sh="' + where + '"]').forEach(function (e) { e.classList.add('on'); });   // only the icon tapped
-        if (blocked() || !window.db || !window.myRegistered) return Promise.resolve(false);
-        var ref = window.db.collection('users').doc(uid());
-        return window.db.runTransaction(function (tx) {
-            return tx.get(ref).then(function (snap) {
-                var had = sharedOf((((snap.exists && snap.data()) || {}).articleSeen || {})[id]), w = {};
-                w[id] = { shared: had.indexOf(where) >= 0 ? had : had.concat(where), sharedAt: firebase.firestore.FieldValue.serverTimestamp() };
-                var f = { articleSeen: w };
-                if (!had.length) f.score = firebase.firestore.FieldValue.increment(0.1);   // once per article
-                tx.set(ref, f, { merge: true });
-                return !had.length;
-            });
-        }).catch(function (e) { console.warn('articles share:', e && e.message); return false; });
+        if (blocked() || typeof window.awardAct !== 'function' || !window.myRegistered) return Promise.resolve(false);
+        // V101.415 🪙 award-server ('articleShare'): the server records articleSeen[id].shared / sharedAt and adds +0.1 on the article's first share
+        return window.awardAct('articleShare', { articleId: id, where: where })
+            .then(function (r) { return !!(r && r.awarded); })
+            .catch(function (e) { console.warn('articles share:', e && e.message); return false; });
     }
     function share(id, where) {
         var a = find(id); if (!a) return Promise.resolve(false);

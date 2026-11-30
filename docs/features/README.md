@@ -27,6 +27,7 @@ Walk the areas top to bottom for a broad regression: intern surfaces first, then
 - [cases-submit](cases-submit.md): The intern ＋ launcher (Submit New), case / product / event forms, My Cases rows, and the admin e-mail on a new case.
 - [explore-shops](explore-shops.md): Explore tiles, the Open tooltip, the review sheet, and the admin Explore Links cards with logo / category tools.
 - [beri-shop](beri-shop.md): The intern Beri shop and the admin Beri Reward / "A Shop for Killers" panels.
+- [award-server](award-server.md): 🪙 every intern point / Beri award goes through the `awardAct` callable — the server computes amount, caps, windows, ledger (V101.415, round 1; rules lock = round 2).
 - [flood-watch](flood-watch.md): Open-Meteo / canal-gauge flood alerts: the intern popup, the profile river strip, the 10 km summary, district tables and tiers in functions.
 - [cereal-killer](cereal-killer.md): The 🥣 Cereal Killer deduction game: board + engine, the pass-and-play game from Schedule ▸ 🥣 (lobby, killer / hand-off / detective turns, reveal).
 - [werewolf](werewolf.md): The 🐺 Werewolf party game — solo vs 🤖 on LIFF (V101.353); Telegram bot @NikaWerewolf_bot live (Phases 0–3).

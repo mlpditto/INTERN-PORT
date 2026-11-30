@@ -2911,6 +2911,12 @@ exports.roomAct = onCall({ timeoutSeconds: 30 }, async (request) => {
     return require('./room-act').handle(request, { db: admin.firestore(), HttpsError, now: Date.now(), rand: Math.random });
 });
 
+// 🪙 Point awards on the server (owner 2026-11-30, round 1): the intern page asks, this decides the amount / caps / Bangkok date and writes
+// users.score / .beri with its ledger doc. One callable, `awardAct({ kind, ...ids })` — see functions/award-act.js, docs/features/award-server.md.
+exports.awardAct = onCall({ timeoutSeconds: 30 }, async (request) => {
+    return require('./award-act').handle(request, { db: admin.firestore(), HttpsError, now: Date.now(), FieldValue: admin.firestore.FieldValue, Timestamp: admin.firestore.Timestamp });
+});
+
 // 🧪 Tester codes (owner 2026-11-27, pick B + C): a group code / LINE link → a minimal tester account, see functions/tester-claim.js.
 exports.claimTester = onCall({ timeoutSeconds: 30 }, async (request) => {
     return require('./tester-claim').handle(request, { db: admin.firestore(), HttpsError, now: Date.now(), FieldValue: admin.firestore.FieldValue });

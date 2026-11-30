@@ -40,6 +40,15 @@ const D = 864e5;
           set: (ref, v) => { sets.push(JSON.parse(JSON.stringify(v))); for (const [k, x] of Object.entries(v.articleSeen || {})) { store.articleSeen = store.articleSeen || {}; store.articleSeen[k] = Object.assign({}, store.articleSeen[k], x); } }
         })
       };
+      // V101.415 🪙 award-server: the page asks awardAct('articleShare'); this stands in for functions/award-act.js (the same write: articleSeen[id].shared /
+      // sharedAt, +0.1 on the first share — the real handler is run in scripts/award-act-check.cjs) and records it in `sets` as before
+      const asked = [];
+      window.awardAct = async (kind, d) => {
+        asked.push(kind + ':' + d.articleId + ':' + d.where);
+        return window.__fake.runTransaction(async tx => { const u = (await tx.get()).data(), had = ((u.articleSeen || {})[d.articleId] || {}).shared || [];
+          const f = { articleSeen: { [d.articleId]: { shared: had.indexOf(d.where) >= 0 ? had : had.concat(d.where), sharedAt: 'TS' } } }; if (!had.length) f.score = { inc: 0.1 };
+          tx.set(null, f); return { status: had.length ? 'already' : 'awarded', awarded: !had.length }; });
+      };
       const opened = []; window.open = (u) => { opened.push(u); return null; };
       userId = 'U1'; window.myRegistered = true;
       window.myUserDoc = { id: 'U1', group: 'EXTERN', division: 'RSU', startDate: '2026-09-01', articleSeen: { a: { act: 'ok', at: now - 60000 }, b: { act: 'ok', at: now - 120000 } } };
@@ -89,6 +98,7 @@ const D = 864e5;
       window.myRegistered = false; internArticles._S.list.push(art('c')); window.myUserDoc.articleSeen.c = { act: 'ok', at: now };
       delete window.liff; await internArticles.share('c', 'line');
       out.unreg = sets.length;
+      out.asked = asked;
       return out;
     }, { D });
     assert.equal(o.flagClosed, 'none', 'the pill shows only on an open row');
@@ -116,6 +126,7 @@ const D = 864e5;
     assert.equal(o.picked[2], 1);
     assert.equal(o.redraw, 'line,fb', 'still blue after History re-draws');
     assert.equal(o.unreg, 3, 'not registered: nothing written');
+    assert.deepEqual(o.asked, ['articleShare:a:line', 'articleShare:a:fb', 'articleShare:b:line'], 'each real share asks the server once; a cancelled picker / 📋 / not registered never asks');
     assert.deepEqual(errors, []);
     console.log('PASS: History article — pill after the title; · 📤 LINE f on the Source line; +0.1 once per article; only the tapped icon turns wave blue; FB only with a link; cancelled picker = no share');
   } finally { await browser.close(); }
