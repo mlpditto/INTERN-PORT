@@ -5,12 +5,21 @@
 // end tune (with reduced motion: the end tune only); 🔇 silences everything and is kept on the phone (shadowSound = 'off'); 🔊/🔇 is in
 // every header and the header fits 320 px.
 const assert = require('node:assert/strict');
+/** wait until localStorage key = val is stored for the whole file:// origin (a second page of the context reads it), before a reload
+    reads it: Chrome hands the write to the browser a moment later, and a page loaded right away read the old value (null) on the runner */
+async function stored(ctx, key, val) {
+  const p = await ctx.newPage();
+  await p.goto(require('node:url').pathToFileURL(require('node:path').resolve('public/v91.html')).href);
+  await p.waitForFunction(([k, v]) => localStorage.getItem(k) === v, [key, val], { timeout: 10000 });
+  await p.close();
+}
+
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 async function open(browser, motion) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: motion ? 'no-preference' : 'reduce' });
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: motion ? 'no-preference' : 'reduce' })).newPage();   // its own context: stored() opens a second page in it
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
     for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'bwTourSeen', 'countTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
@@ -71,6 +80,7 @@ const playGame = (page, level, still) => page.evaluate(([level, still]) => {
   const k0 = await page.evaluate(() => window.BWSound.log.length);
   await playGame(page, 2, true);
   assert.equal(await page.evaluate(() => window.BWSound.log.length), k0, '🔇 plays nothing');
+  await stored(page.context(), 'shadowSound', 'off');
   await page.reload(); await page.evaluate(() => bwOpen());
   assert.equal(await page.textContent('#bw-snd'), '🔇', '🔇 kept after a reload · after the reload shadowSound = ' + JSON.stringify(await page.evaluate(() => localStorage.getItem('shadowSound'))));   // the value read back tells a lost write from a misread one (this failed now and then on the runner)
   await page.click('#bw-snd'); assert.equal(await page.textContent('#bw-snd'), '🔊');
