@@ -101,11 +101,12 @@
     // ---- ❓ the tour: the rules only, never the tactics. ONE page (V101.396, owner pick B, mock-carry13-tour/): the 5 rules as
     //      lines, the carriers picture under line 1, read aloud one after another (t1…t5); the line being read is framed --------
     var tour = -1, aud = null, tread = -1;
-    function vOn() { return get('r13Voice') !== 'off'; }
+    /* V101.411 the tour is silent until asked (owner 2026-11-29: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): 🔈 Listen reads it, ⏹ Stop stops it; nothing is remembered */
+    function ear(on) { return '<button type="button" class="r13-x" id="r13-voice" onclick="R13.voice()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '" style="width:auto;min-width:0;height:auto;min-height:0;font-size:.78em;font-weight:800;line-height:1.2;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:inherit;opacity:.85">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>'; }
     function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; } tread = -1; }
-    function mark(i) { tread = i; var r = document.querySelectorAll('#r13-tour .r13-rule'); for (var k = 0; k < r.length; k++) r[k].classList.toggle('now', k === i); }
+    function mark(i) { tread = i; var r = document.querySelectorAll('#r13-tour .r13-rule'); for (var k = 0; k < r.length; k++) r[k].classList.toggle('now', k === i); var b = document.getElementById('r13-voice'); if (b) b.outerHTML = ear(i >= 0); }
     function say(i) {   // reads line i, then the next one, to the end
-        hush(); if (!vOn()) return mark(-1);
+        hush();
         try {
             var a = aud = new Audio('rock13-voice/t' + (i + 1) + '.mp3'); mark(i);
             a.onended = function () { if (aud !== a) return; aud = null; if (tour >= 0 && i < TOUR.length - 1) say(i + 1); else mark(-1); };
@@ -122,7 +123,7 @@
     ];
     function tourHtml() {
         return '<div class="r13 r13-tour" id="r13-tour"><div class="r13-top"><h3>❓ How to play</h3>'
-            + '<button type="button" class="r13-x" id="r13-voice" onclick="R13.voice()" aria-label="Sound" aria-pressed="' + vOn() + '">' + (vOn() ? '🔊' : '🔇') + '</button>'
+            + ear(tread >= 0)
             + '<button type="button" class="r13-x" onclick="R13.tourEnd()" aria-label="Close the tour">✕</button></div>'
             + '<ol class="r13-rules" id="r13-tcap">' + TOUR.map(function (s, i) { return '<li class="r13-rule' + (i === tread ? ' now' : '') + '"><i aria-hidden="true">' + (i + 1) + '</i><div><b>' + s[1] + '</b><small>' + s[0] + '</small>' + (s[2] ? '<div class="r13-pic" aria-hidden="true">' + s[2]() + '</div>' : '') + '</div></li>'; }).join('') + '</ol>'   // English first; the small Thai line is what the voice reads
             + '<button type="button" class="r13-go" id="r13-tnext" onclick="R13.tourEnd()">▸ Start</button></div>';
@@ -276,9 +277,9 @@
 
     window.R13 = {
         open: function () { g = null; news = ''; if (!get('r13TourSeen')) return R13.tour(); render(); },
-        tour: function () { tour = 0; render(); say(0); },
+        tour: function () { tour = 0; render(); },
         tourEnd: function () { hush(); tour = -1; put('r13TourSeen', '1'); render(); },
-        voice: function () { put('r13Voice', vOn() ? 'off' : 'on'); if (vOn() && tour >= 0) say(0); else hush(); render(); },
+        voice: function () { if (tour < 0) return; if (tread >= 0) { hush(); render(); } else say(0); },   // V101.411 🔈 Listen / ⏹ Stop
         set: function (k, v) { if (k === 'n' && v >= 3 && v <= 7) cfg.n = v; if (k === 'rounds') cfg.rounds = v === 7 ? 7 : 14; put('r13Cfg', JSON.stringify(cfg)); render(); },
         lobby: function () { clearTimeout(timer); g = null; news = ''; render(); },
         start: function () {

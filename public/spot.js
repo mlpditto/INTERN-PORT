@@ -44,11 +44,12 @@
     }
 
     // ---- ❓ the tour: the rules only, one page; the voice reads the 5 lines one after another and frames the one it is on -------
-    function vOn() { return get('spotVoice') !== 'off'; }
+    /* V101.411 the tour is silent until asked (owner 2026-11-29: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): 🔈 Listen reads it, ⏹ Stop stops it; nothing is remembered */
+    function ear(on) { return '<button type="button" class="sp-x" id="sp-voice" onclick="SP.voice()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '" style="width:auto;min-width:0;height:auto;min-height:0;font-size:.78em;font-weight:800;line-height:1.2;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:inherit;opacity:.85">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>'; }
     function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; } tread = -1; }
-    function mark(i) { tread = i; var r = document.querySelectorAll('#sp-tour .sp-rule'); for (var k = 0; k < r.length; k++) r[k].classList.toggle('now', k === i); }
+    function mark(i) { tread = i; var r = document.querySelectorAll('#sp-tour .sp-rule'); for (var k = 0; k < r.length; k++) r[k].classList.toggle('now', k === i); var b = document.getElementById('sp-voice'); if (b) b.outerHTML = ear(i >= 0); }
     function say(i) {   // reads line i, then the next one, to the end
-        hush(); if (!vOn()) return mark(-1);
+        hush();
         try {
             var a = aud = new Audio('spot-voice/t' + (i + 1) + '.mp3'); mark(i);
             a.onended = function () { if (aud !== a) return; aud = null; if (tour >= 0 && i < TOUR.length - 1) say(i + 1); else mark(-1); };
@@ -64,7 +65,7 @@
     ];
     function tourHtml() {
         return '<div class="sp sp-tour" id="sp-tour"><div class="sp-top"><h3>❓ How to play</h3>'
-            + '<button type="button" class="sp-x" id="sp-voice" onclick="SP.voice()" aria-label="Voice" aria-pressed="' + vOn() + '">' + (vOn() ? '🔊' : '🔇') + '</button>'
+            + ear(tread >= 0)
             + '<button type="button" class="sp-x" onclick="SP.tourEnd()" aria-label="Close the tour">✕</button></div>'
             + '<ol class="sp-rules" id="sp-tcap">' + TOUR.map(function (s, i) { return '<li class="sp-rule' + (i === tread ? ' now' : '') + '"><i aria-hidden="true">' + (i + 1) + '</i><div><b>' + s[1] + '</b><small>' + s[0] + '</small></div></li>'; }).join('') + '</ol>'
             + '<button type="button" class="sp-go" id="sp-tnext" onclick="SP.tourEnd()">▸ Start</button></div>';
@@ -206,9 +207,9 @@
 
     window.SP = {
         open: function () { stop(); g = null; if (!get('spotTourSeen')) return SP.tour(); render(); },
-        tour: function () { stop(); tour = 0; render(); say(0); },
+        tour: function () { stop(); tour = 0; render(); },
         tourEnd: function () { hush(); tour = -1; put('spotTourSeen', '1'); g = null; render(); },
-        voice: function () { put('spotVoice', vOn() ? 'off' : 'on'); if (vOn() && tour >= 0) say(0); else hush(); render(); },
+        voice: function () { if (tour < 0) return; if (tread >= 0) { hush(); render(); } else say(0); },   // V101.411 🔈 Listen / ⏹ Stop
         sound: function () { put('spotSound', sndOn() ? 'off' : 'on'); var b = document.getElementById('sp-snd'); if (b) { b.textContent = sndOn() ? '🔊' : '🔇'; b.setAttribute('aria-pressed', sndOn()); } },
         level: function (n) { if (n >= 1 && n <= 3) { level = n; put('spotLevel', String(n)); render(); } },
         cat: function (v) { cat = v === 'art' ? 'art' : 'shelf'; put('spotCat', cat); stop(); g = null; render(); },   // V101.407 💊 │ 🖼

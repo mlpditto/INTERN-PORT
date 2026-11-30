@@ -65,6 +65,12 @@ for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/spot-v
   assert.ok(await page.isVisible('#sp-tour'), 'first open = the tour');
   // one page: 5 lines (English, the Thai line the voice reads under it), ▸ Start, no paging, no scrolling at 390 × 844
   const one = () => page.evaluate(() => { const c = document.querySelector('#spModal .modal-content'), r = c.getBoundingClientRect(), rs = [...document.querySelectorAll('#sp-tour .sp-rule')]; return { rules: rs.length, now: rs.findIndex((x) => x.classList.contains('now')), paging: !!document.querySelector('#sp-tour .sp-dots, #sp-tour .sp-skip, #sp-tour .sp-pill'), start: document.getElementById('sp-tnext').textContent, head: document.querySelector('#sp-tour h3').textContent, fits: r.top >= 0 && r.bottom <= innerHeight && c.scrollHeight <= c.clientHeight + 1, h: Math.round(r.height), gap: Math.round(document.getElementById('sp-tnext').getBoundingClientRect().top - rs[rs.length - 1].getBoundingClientRect().bottom), en: rs.map((x) => x.querySelector(':scope > div > b').textContent) }; });
+  // V101.411 (owner: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): silent until 🔈 Listen; then the lines are read one after another
+  const ear = () => page.$eval('#sp-voice', (b) => [b.textContent, b.getAttribute('aria-pressed'), /[\u0E00-\u0E7F]/.test(b.title) && /[\uAC00-\uD7AF]/.test(b.title)]);
+  assert.deepEqual(await page.evaluate(() => [window.__played.length, document.querySelectorAll('#sp-tour .sp-rule.now').length]), [0, 0], 'the tour opens silent, no line framed');
+  assert.deepEqual(await ear(), ['🔈 Listen', 'false', true], '🔈 Listen, Thai + Korean on hover');
+  await page.click('#sp-voice');
+  assert.deepEqual(await ear(), ['⏹ Stop', 'true', true]); assert.deepEqual(await page.evaluate(() => window.__played), ['spot-voice/t1.mp3'], '🔈 Listen reads from line 1');
   let t = await one();
   assert.deepEqual({ rules: t.rules, now: t.now, paging: t.paging, start: t.start, head: t.head, fits: t.fits }, { rules: 5, now: 0, paging: false, start: '▸ Start', head: '❓ How to play', fits: true }, 'one page: 5 lines, line 1 framed while it is read, ▸ Start, no scrolling ' + JSON.stringify(t));
   assert.ok(t.gap >= 0 && t.gap <= 16 && t.h < 600, 'no empty block: ▸ Start sits right under line 5 ' + JSON.stringify({ gap: t.gap, h: t.h }));
@@ -76,8 +82,8 @@ for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/spot-v
   await page.click('#sp-tnext');
   assert.ok(await page.isVisible('#sp-start')); assert.equal(await page.evaluate(() => localStorage.getItem('spotTourSeen')), '1');
   assert.equal(await page.textContent('#spModal .sp-note'), '👀 remember → 🔍 spot the changes · 3 rounds', 'the lobby line is English');
-  await page.click('#sp-help'); assert.equal((await one()).now, 0, '❓ replays from line 1'); await page.click('#sp-voice'); assert.equal(await page.evaluate(() => localStorage.getItem('spotVoice')), 'off'); assert.equal((await one()).now, -1, '🔇: no line framed');
-  await page.evaluate(() => { window.__played = []; }); await page.click('#sp-tnext'); await page.click('#sp-help'); assert.deepEqual(await page.evaluate(() => window.__played), [], '🔇 stays quiet');
+  await page.click('#sp-help'); assert.equal((await one()).now, -1, '❓ opens silent again'); await page.click('#sp-voice'); assert.equal((await one()).now, 0, '🔈 Listen reads from line 1'); await page.click('#sp-voice'); assert.deepEqual(await ear(), ['🔈 Listen', 'false', true]); assert.equal(await page.evaluate(() => localStorage.getItem('spotVoice')), null, 'nothing is remembered'); assert.equal((await one()).now, -1, '⏹ Stop: no line framed');
+  await page.evaluate(() => { window.__played = []; }); await page.click('#sp-tnext'); await page.click('#sp-help'); assert.deepEqual(await page.evaluate(() => window.__played), [], '❓ opens silent');
   await page.setViewportSize({ width: 320, height: 568 });
   assert.ok(await page.evaluate(() => { const b = document.getElementById('sp-tnext').getBoundingClientRect(), c = document.querySelector('#spModal .modal-content').getBoundingClientRect(); return b.top >= c.top && b.bottom <= c.bottom + 1 && b.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth; }), '320 × 568: the lines scroll, ▸ Start stays in sight');
   await page.setViewportSize({ width: 390, height: 844 });

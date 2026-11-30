@@ -33,11 +33,12 @@
     function botSays() { if (g && !g.end && g.lead === 'bot' && g.botTile != null) { S('think'); S(col(g.botTile), 0.45); } }   // the colour only
     var CE = { b: '⚫', w: '⚪' };
     // ---- V101.374 ❓ the tour: 4 scenes, each with its Thai clip ----------------------------------------------------------------------
-    var tour = -1, aud = null;
+    var tour = -1, aud = null, listen = false;
     function seen() { try { return !!localStorage.getItem('bwTourSeen'); } catch (e) { return true; } }
-    function vOn() { return !window.BWSound || BWSound.on(); }
+    /* V101.411 the tour is silent until asked (owner 2026-11-29: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): 🔈 Listen reads it, ⏹ Stop stops it; nothing is remembered */
+    function ear(on) { return '<button type="button" class="bw-x" id="bw-listen" onclick="BW.listen()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '" style="width:auto;min-width:0;height:auto;min-height:0;font-size:.78em;font-weight:800;line-height:1.2;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:inherit;opacity:.85">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>'; }
     function hush() { if (aud) { try { aud.pause(); } catch (e) { } aud = null; } }
-    function say(i) { hush(); if (!vOn()) return; try { aud = new Audio('shadow-voice/t' + (i + 1) + '.mp3'); var p = aud.play(); if (p && p.catch) p.catch(function () { /* the phone wants a tap first */ }); } catch (e) { aud = null; } }
+    function say(i) { hush(); try { aud = new Audio('shadow-voice/t' + (i + 1) + '.mp3'); var p = aud.play(); if (p && p.catch) p.catch(function () { /* the phone wants a tap first */ }); } catch (e) { aud = null; } }
     function tourHtml() {
         var i = tour, fig, cap, en;
         if (i === 0) { cap = 'คุณมีไพ่ 0–8 ใช้ได้ใบละครั้ง<br>เลขคู่ ⚫ · เลขคี่ ⚪'; en = 'Tiles 0–8, once each. Even ⚫, odd ⚪.';
@@ -48,7 +49,7 @@
             fig = '<div class="bw-table"><div class="bw-pair"><div>' + t(6, 'huge') + '<small>คุณ</small></div><div>' + t(3, 'huge') + '<small>🤖</small></div></div><div class="bw-res win">' + RW.win + '</div></div>'; }
         else { cap = '📓 จดให้ว่า 🤖 เหลือ ⚫ กี่ใบ ⚪ กี่ใบ<br>🥄 ง่าย · 🥄🥄 กลาง · 🥄🥄🥄 🧠 จำเอง'; en = 'The notebook counts 🤖 colours left · pick a level.';
             fig = '<div class="bw-bar" aria-hidden="true">📓 1 ตา<span>🤖 เหลือ ⚫ 5 · ⚪ 3</span></div>'; }
-        return '<div class="bw bw-tour" id="bw-tour"><div class="bw-top"><h3>❓ วิธีเล่น</h3><span class="bw-pill">' + (i + 1) + '/4</span>' + snd()
+        return '<div class="bw bw-tour" id="bw-tour"><div class="bw-top"><h3>❓ วิธีเล่น</h3><span class="bw-pill">' + (i + 1) + '/4</span>' + ear(listen)
             + '<button type="button" class="bw-x" onclick="BW.tourEnd()" aria-label="Close the tour">✕</button></div>'
             + '<div class="bw-say" id="bw-tcap">' + cap + '<small>' + en + '</small></div>' + fig
             + '<div class="bw-tnav"><button type="button" class="bw-tskip" onclick="BW.tourEnd()">ข้าม</button><div class="bw-tdots">' + [0, 1, 2, 3].map(function (n) { return '<i class="' + (n === i ? 'on' : '') + '"></i>'; }).join('') + '</div>'
@@ -322,13 +323,14 @@
 
     window.BW = {
         open: function () { g = null; toast = null; if (!seen()) return BW.tour(); render(); },
-        tour: function () { tour = 0; render(); say(0); },   // V101.374 ❓
-        tourNext: function () { if (tour < 0) return; if (tour < 3) { tour++; render(); say(tour); } else BW.tourEnd(); },
-        tourEnd: function () { hush(); tour = -1; try { localStorage.setItem('bwTourSeen', '1'); } catch (e) { } render(); },
+        tour: function () { tour = 0; listen = false; render(); },   // V101.374 ❓ · V101.411 silent until 🔈 Listen
+        tourNext: function () { if (tour < 0) return; if (tour < 3) { tour++; render(); if (listen) say(tour); } else BW.tourEnd(); },
+        listen: function () { if (tour < 0) return; listen = !listen; if (listen) say(tour); else hush(); render(); },   // V101.411 🔈 Listen / ⏹ Stop: this scene and the next ones
+        tourEnd: function () { hush(); listen = false; tour = -1; try { localStorage.setItem('bwTourSeen', '1'); } catch (e) { } render(); },
         lobby: function () { clearInterval(revT); g = null; nb = false; render(); },
         nb: function () { nb = !nb; render(); },
         showAll: function () { if (g && g.end && shown < g.hist.length) { clearInterval(revT); shown = g.hist.length; S(endKey()); render(); } },
-        sound: function () { if (window.BWSound && BWSound.toggle()) S('pick'); if (tour >= 0) { if (vOn()) say(tour); else hush(); } render(); },
+        sound: function () { if (window.BWSound && BWSound.toggle()) S('pick'); render(); },
         share: function () {   // V101.366: a Flex card via shareTargetPicker → the OS share sheet → the clipboard (as Cereal)
             if (!g || !g.end) return;
             var r = g.sc.me > g.sc.bot ? 'win' : g.sc.me < g.sc.bot ? 'lose' : 'draw', head = (r === 'win' ? '🏆 ชนะ ' : r === 'lose' ? '😞 แพ้ ' : '🤝 เสมอ ') + g.sc.me + ' : ' + g.sc.bot;

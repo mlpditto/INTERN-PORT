@@ -56,6 +56,12 @@ assert.ok(/'spot', 'midnight'\]/.test(fs.readFileSync(path.resolve('firestore.ru
   await page.click('#sch-mm-btn');
   assert.ok(await page.isVisible('#mm-tour'), 'first open = the tour');
   const one = () => page.evaluate(() => { const rs = [...document.querySelectorAll('#mm-tour .mm-rule')]; return { rules: rs.length, now: rs.findIndex((x) => x.classList.contains('now')), start: document.getElementById('mm-tnext').textContent, head: document.querySelector('#mm-tour h3').textContent, en: rs.map((x) => x.querySelector('b').textContent), th: rs.every((x) => /[฀-๿]/.test(x.querySelector('small').textContent)) }; });
+  // V101.411 (owner: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): silent until 🔈 Listen; then the lines are read one after another
+  const ear = () => page.$eval('#mm-voice', (b) => [b.textContent, b.getAttribute('aria-pressed'), /[\u0E00-\u0E7F]/.test(b.title) && /[\uAC00-\uD7AF]/.test(b.title)]);
+  assert.deepEqual(await page.evaluate(() => [window.__played.length, document.querySelectorAll('#mm-tour .mm-rule.now').length]), [0, 0], 'the tour opens silent, no line framed');
+  assert.deepEqual(await ear(), ['🔈 Listen', 'false', true], '🔈 Listen, Thai + Korean on hover');
+  await page.click('#mm-voice');
+  assert.deepEqual(await ear(), ['⏹ Stop', 'true', true]); assert.deepEqual(await page.evaluate(() => window.__played), ['midnight-voice/t1.mp3'], '🔈 Listen reads from line 1');
   let t = await one();
   assert.deepEqual({ rules: t.rules, now: t.now, start: t.start, head: t.head, th: t.th }, { rules: 5, now: 0, start: '▸ Start', head: '❓ How to play', th: true });
   assert.ok(await fit(), 'the tour fits 390 × 844 without scrolling');

@@ -36,8 +36,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     const v = () => page.evaluate(() => { const b = document.querySelector('#cerealTour .ct-voice'); return { plays: window.__plays.slice(), chip: b && b.textContent, wait: b && b.classList.contains('wait'), pressed: b && b.getAttribute('aria-pressed') }; });
 
     let s = await v();
-    assert.deepEqual(s.plays, ['cereal-voice/s1.mp3'], 'card 1 tries its clip when the tour opens');
-    assert.equal(s.chip, '🔊'); assert.equal(s.wait, true, 'refused (no tap yet): the 🔊 chip pulses');
+    // V101.411 (owner: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): silent until 🔈 Listen
+    assert.deepEqual(s.plays, [], 'the tour opens silent'); assert.equal(s.chip, '🔈 Listen'); assert.equal(s.pressed, 'false'); assert.equal(s.wait, false);
+    assert.ok(await page.$eval('#cerealTour .ct-voice', (b) => /[\u0E00-\u0E7F]/.test(b.title) && /[\uAC00-\uD7AF]/.test(b.title)), 'Thai + Korean on hover');
+    await page.click('#cerealTour .ct-voice');
+    s = await v();
+    assert.deepEqual(s.plays, ['cereal-voice/s1.mp3'], '🔈 Listen reads card 1'); assert.equal(s.chip, '⏹ Stop'); assert.equal(s.pressed, 'true'); assert.equal(s.wait, true, 'refused by the phone: the chip pulses');
     await page.click('#cerealTour .ct-voice');
     s = await v();
     assert.deepEqual(s.plays, ['cereal-voice/s1.mp3', 'cereal-voice/s1.mp3'], 'a tap on the pulsing chip plays card 1');
@@ -52,19 +56,19 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(await page.evaluate(() => !!document.getElementById('cerealTour')), false);
     assert.equal(await page.evaluate(() => CKTour._voice().src.includes('s9.mp3') && window.__pauses > 0), true, 'ปิด stops the clip');
 
-    // 🔇: the game's sound switch; nothing plays on the next card; 🔊 again plays this card
+    // a new tour is silent again; nothing is remembered and the game's own sound switch is not touched; 🔈 reads the card it is on
     await page.evaluate(() => CKTour.open());
     await page.waitForSelector('#cerealTour .ct-voice');
     const n0 = (await v()).plays.length;
-    await page.click('#cerealTour .ct-voice');
     s = await v();
-    assert.equal(s.chip, '🔇'); assert.equal(s.pressed, 'false');
-    assert.equal(await page.evaluate(() => localStorage.getItem('cerealSound')), 'off', 'the same switch as the game header');
+    assert.equal(s.chip, '🔈 Listen', 'a new tour opens silent'); assert.equal(s.pressed, 'false');
+    assert.equal(await page.evaluate(() => localStorage.getItem('cerealSound')), null, 'the game\'s sound switch is not touched');
     await page.click('#cerealTour [data-ct="next"]');
-    assert.equal((await v()).plays.length, n0, '🔇: no clip on the next card');
+    assert.equal((await v()).plays.length, n0, 'not listening: no clip on the next card');
     await page.click('#cerealTour .ct-voice');
     s = await v();
-    assert.equal(s.chip, '🔊'); assert.equal(s.plays[s.plays.length - 1], 'cereal-voice/s2.mp3', '🔊 again plays this card');
+    assert.equal(s.chip, '⏹ Stop'); assert.equal(s.plays[s.plays.length - 1], 'cereal-voice/s2.mp3', '🔈 Listen reads this card');
+    await page.click('#cerealTour .ct-voice'); assert.equal((await v()).chip, '🔈 Listen', '⏹ Stop'); await page.click('#cerealTour .ct-voice');
 
     // ▶ auto with 🔊: the clip's end turns the card (not the 6 s timer)
     await page.click('#cerealTour [data-ct="auto"]');
@@ -91,6 +95,6 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     const nC = (await v()).plays.length; await page.evaluate(() => CKTour.coach('home'));
     assert.equal((await v()).plays.length, nC, '🔇: hints stay silent');
     assert.deepEqual(errors, []);
-    console.log('cereal-voice-qa: OK — 11 coach clips (8 + Lola 3) play with their hint, stop when it closes, silent on 🔇; — 9 clips (< 150 KB, MP3), card n plays s<n>, refused play → pulsing 🔊 → tap plays, ปิด stops, 🔇 = game switch (cerealSound off, silent), ▶ auto turns on the clip end');
+    console.log('cereal-voice-qa: OK — 11 coach clips (8 + Lola 3) play with their hint, stop when it closes, silent on 🔇; — 9 clips (< 150 KB, MP3), silent until 🔈 Listen, then card n plays s<n>; refused play → pulsing chip → tap plays; ⏹ Stop / ปิด stop; nothing remembered, the game switch untouched; ▶ auto turns on the clip end');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

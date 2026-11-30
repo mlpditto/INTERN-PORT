@@ -26,13 +26,16 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.evaluate(() => { document.getElementById('main-app').style.setProperty('display', 'block', 'important'); const ov = document.getElementById('loading-overlay'); if (ov) ov.style.setProperty('display', 'none', 'important'); });
   const played = () => page.evaluate(() => window.__played.slice());
 
-  // first open → the tour, scene 1 read aloud
+  // first open → the tour, silent (V101.411, owner: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"); 🔈 Listen reads this scene and the next ones
   await page.evaluate(() => bwOpen());
   assert.ok(await page.$('#bw-tour'), 'first open = the tour'); assert.equal(await page.$('#bw-start'), null, 'not the lobby');
   assert.match(await page.textContent('#bw-tcap'), /^คุณมีไพ่ 0–8/);
   assert.equal(await page.$$eval('#bw-tour .bw-hand button', (b) => b.length), 9, 'scene 1 shows the 3×3 hand');
-  assert.deepEqual(await played(), ['shadow-voice/t1.mp3']);
-  // ถัดไป ▸ fixed; each scene its clip
+  assert.deepEqual(await played(), [], 'the tour opens silent');
+  const ear = () => page.$eval('#bw-listen', (b) => [b.textContent, b.getAttribute('aria-pressed'), /[\u0E00-\u0E7F]/.test(b.title) && /[\uAC00-\uD7AF]/.test(b.title)]);
+  assert.deepEqual(await ear(), ['🔈 Listen', 'false', true]); assert.equal(await page.$('#bw-tour #bw-snd'), null, 'the game\'s 🔊 is not the tour\'s button');
+  await page.click('#bw-listen'); assert.deepEqual(await ear(), ['⏹ Stop', 'true', true]); assert.deepEqual(await played(), ['shadow-voice/t1.mp3'], '🔈 Listen reads the scene');
+  // ถัดไป ▸ fixed; listening: each scene its clip
   const tops = [], caps = [];
   for (let i = 0; i < 4; i++) {
     tops.push(await page.$eval('#bw-tnext', (b) => Math.round(b.getBoundingClientRect().top)));
@@ -48,16 +51,18 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   assert.equal(await page.evaluate(() => localStorage.getItem('bwTourSeen')), '1');
   await page.evaluate(() => { BW.close(); bwOpen(); });
   assert.ok(await page.isVisible('#bw-start'), 'never opens by itself again');
-  // ❓ replays; 🔇 stops the voice, kept, nothing plays while muted
+  // ❓ opens silent again; 🔈 reads, ⏹ stops, nothing is remembered; after ⏹ the next scene is silent, 🔈 reads the scene it is on
   await page.evaluate(() => { window.__played = []; }); await page.click('#bw-help');
-  assert.ok(await page.$('#bw-tour')); assert.deepEqual(await played(), ['shadow-voice/t1.mp3'], '❓ replays with the voice');
-  await page.click('#bw-snd');
-  assert.equal(await page.evaluate(() => localStorage.getItem('shadowSound')), 'off'); assert.equal((await played()).slice(-1)[0], 'stop', '🔇 stops it');
+  assert.ok(await page.$('#bw-tour')); assert.deepEqual(await played(), [], '❓ opens silent again'); assert.deepEqual(await ear(), ['🔈 Listen', 'false', true]);
+  await page.click('#bw-listen'); assert.deepEqual(await played(), ['shadow-voice/t1.mp3']);
+  await page.click('#bw-listen');
+  assert.equal((await played()).slice(-1)[0], 'stop', '⏹ stops it'); assert.deepEqual(await ear(), ['🔈 Listen', 'false', true]); assert.equal(await page.evaluate(() => localStorage.getItem('shadowSound')), null, 'the game\'s sound switch is not touched');
   await page.evaluate(() => { window.__played = []; }); await page.click('#bw-tnext');
-  assert.deepEqual(await played(), [], 'muted: no clip');
-  await page.click('#bw-snd'); assert.deepEqual(await played(), ['shadow-voice/t2.mp3'], '🔊 again reads the scene it is on');
+  assert.deepEqual(await played(), [], 'after ⏹ the next scene is silent');
+  await page.click('#bw-listen'); assert.deepEqual(await played(), ['shadow-voice/t2.mp3'], '🔈 reads the scene it is on');
   await page.click('.bw-tskip'); assert.deepEqual((await played()).slice(-1), ['stop'], 'ข้าม stops it'); assert.ok(await page.isVisible('#bw-start'));
-  await page.evaluate(() => { BW.tour(); window.__played = []; BW.close(); });
+  await page.evaluate(() => { window.__played = []; BW.tour(); }); assert.deepEqual(await played(), [], 'a new tour is silent after one that was listened to');
+  await page.evaluate(() => { BW.listen(); window.__played = []; BW.close(); });
   assert.deepEqual(await played(), ['stop'], 'closing the popup stops it');
   // 320 px
   await page.setViewportSize({ width: 320, height: 640 }); await page.evaluate(() => { bwOpen(); BW.tour(); });
