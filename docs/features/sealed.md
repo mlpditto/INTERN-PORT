@@ -1,4 +1,4 @@
-# 💰 Sealed Bid · practice with bots (rules V101.412 PR #2521 · screens V101.412)
+# 💰 Sealed Bid · practice with bots (V101.412) · 🌐 Friends rooms (V101.413)
 
 Owner 2026-11-30: "อยากได้เกมที่มีใน Survival Game Show ของเกาหลี" → a game-show style **sealed-bid auction** with our own name, rules and drawings (no show's name, rules or pictures). Plan: `docs/NEXT-GAMES-PLAN.md` §8 (OneDrive copy, untracked).
 
