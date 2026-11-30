@@ -66,7 +66,7 @@ async function open(browser, authUid) {
 }
 const cell = id => `#cerealModal .ck-cell[data-id="${id}"]`;
 const txt = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; }, sel);
-const until = (page, fn, arg, msg) => page.waitForFunction(fn, arg, { timeout: 5000 }).catch(() => { throw new Error('timed out: ' + msg); });
+const until = (page, fn, arg, msg) => page.waitForFunction(fn, arg, { timeout: 20000 })   // 5 s timed out on a loaded runner.catch(() => { throw new Error('timed out: ' + msg); });
 
 (async () => {
     const browser = await chromium.launch({ headless: true });
