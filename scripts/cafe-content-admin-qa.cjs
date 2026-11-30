@@ -43,7 +43,7 @@ const db = { app: { auth: () => ({ currentUser: {}, onAuthStateChanged: cb => cb
 (async () => {
     const browser = await chromium.launch();
     try {
-        const page = await browser.newPage({ viewport: { width: 700, height: 900 } });
+        const page = await browser.newPage({ viewport: { width: 700, height: 900 }, timezoneId: 'Asia/Bangkok' });   // as the admins: the List filters use the device's month, the calendar Bangkok's — a UTC runner split them in the first 7 h of a month
         const errs = []; page.on('pageerror', e => errs.push(e.message));
         await page.setContent(harness);
         await page.waitForSelector('#dashboard-work details.lr-admin');
