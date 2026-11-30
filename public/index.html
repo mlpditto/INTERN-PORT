@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.414)</title>
+    <title>Internship Portfolio (V101.415)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -9489,27 +9489,11 @@
         // V101.292 (owner): 0.1 to the score for each Persona field that holds something, not said on screen; emptying a field takes its 0.1 back.
         // Health is not paid for (owner pick). Read from the saved doc (the period goes through saveMyDates and may not change), so the score
         // follows what is really stored. users.infoPts = { field: true } is what has been paid; admin Recalculate Score adds it back.
-        const INFO_POINT_FIELDS = ['firstName', 'lastName', 'nickName', 'nationality', 'birthday', 'birthPlace',
-            'firstNameEn', 'middleNameEn', 'lastNameEn', 'institute', 'workplace', 'studentId',
-            'phone', 'email', 'addressIdCard', 'address', 'refName1', 'refPhone1', 'refName2', 'refPhone2',
-            'startDate', 'endDate', 'socials.facebook', 'socials.line', 'socials.instagram', 'socials.tiktok', 'socials.duolingo'];
-        function infoPointsDelta(doc) {
-            const had = (doc && doc.infoPts) || {}, now = {};
-            INFO_POINT_FIELDS.forEach(k => { const v = k.split('.').reduce((o, p) => (o && o[p] != null ? o[p] : ''), doc || {}); if (String(v).trim()) now[k] = true; });
-            const add = Object.keys(now).filter(k => !had[k]).length, drop = Object.keys(had).filter(k => !now[k]).length;
-            return { now, add, drop };
-        }
+        // V101.415: the 27 counted fields (INFO_POINT_FIELDS) and the diff (infoPointsDelta) live on the server now — functions/award-act.js.
         async function infoFieldPoints() {
             if (!window.myRegistered || !userId || !window.db) return;   // no CODE, no earning (the rules would refuse the score)
-            const ref = db.collection('users').doc(userId);
-            try {
-                await db.runTransaction(async tx => {
-                    const snap = await tx.get(ref); if (!snap.exists) return;
-                    const d = infoPointsDelta(snap.data());
-                    if (!d.add && !d.drop) return;
-                    tx.update(ref, { infoPts: d.now, score: firebase.firestore.FieldValue.increment(Math.round(d.add - d.drop) / 10) });
-                });
-            } catch (e) { console.warn('info points:', e && e.message); }
+            // V101.415 🪙 award-server: the server reads the saved doc, diffs it against users.infoPts and moves the score (functions/award-act.js 'info')
+            try { await awardAct('info'); } catch (e) { console.warn('info points:', e && e.message); }
         }
         async function savePersonalInfo() {
             if (!validatePersonalCards()) return;
@@ -9830,10 +9814,8 @@
                     userData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
                     await userRef.set(userData);
                 } else {
-                    await userRef.set({
-                        ...userData,
-                        score: Number.isFinite(parseFloat(existingUser.score)) ? parseFloat(existingUser.score) : (existingUser.score || 0)
-                    }, { merge: true });
+                    // V101.415 🪙 award-server: an existing doc keeps its score untouched (only the server moves it); a brand-new doc above still starts at score 0
+                    await userRef.set(userData, { merge: true });
                 }
 
                 // Mark pre_user as claimed
@@ -11331,24 +11313,18 @@
             }
         }
 
-        // V96.71: one beri_ledger row per Beri movement, written in the same
-        // transaction / batch as the users/{uid}.beri change (see firestore.rules
-        // 35e). Deterministic id `${source}__${refId}` dedupes live writes against
-        // the one-time backfill. Mirrors beriLedgerEntry() in admin.html.
-        function beriLedgerEntry(opts) {
-            const refId = String(opts.refId || '');
-            const ref = db.collection('beri_ledger').doc(`${opts.source}__${refId}`);
-            const data = {
-                userId: opts.userId,
-                amount: Number(opts.amount) || 0,
-                source: opts.source,
-                refId,
-                note: opts.note || '',
-                createdByUid: opts.createdByUid || null,
-                timestamp: firebase.firestore.FieldValue.serverTimestamp()
-            };
-            return { ref, data };
+        // V101.415 🪙 award-server (owner 2026-11-30): this page no longer writes users.score / .beri or an award ledger doc
+        // (checkin_logs award rows, beri_ledger, beri_daily, daily_bonus_quiz). It ASKS the awardAct callable
+        // (functions/award-act.js), which computes the amount, the caps, the Bangkok date and the once-per-item rule on the
+        // server and writes the balance + its ledger doc (the same ids as before, `${source}__${refId}` for beri_ledger).
+        // → a Promise of the server's answer ({ status, amount, … }); rejects on a network / refused call — callers catch it so
+        // the intern's own action (a submit, a link opening) never fails because of the award. docs/features/award-server.md
+        function awardAct(kind, data) {
+            return Promise.resolve(window.ensureAuthLink && ensureAuthLink())
+                .then(() => firebase.functions().httpsCallable('awardAct')(Object.assign({}, data || {}, { kind })))
+                .then(r => (r && r.data) || {});
         }
+        window.awardAct = awardAct;
 
         // Never blocks the link — opens immediately regardless of whether the Beri
         // credit succeeds (same "never block the download" rule as qzLogMaterialClick).
@@ -11359,53 +11335,10 @@
             window.open(link.url, '_blank', 'noopener,noreferrer');
             if (reviewLinkClicksCache[linkId]) return; // already credited — nothing more to do
             try {
-                const clickRef = db.collection('review_link_clicks').doc(`${linkId}_${userId}`);
-                const dateKey = getBangkokDateTimeParts().dateKey;
-                const dailyRef = db.collection('beri_daily').doc(`${userId}_${dateKey}`);
-                const userRef = db.collection('users').doc(userId);
-                const linkRef = db.collection('review_links').doc(linkId);
-                await db.runTransaction(async tx => {
-                    const clickSnap = await tx.get(clickRef);
-                    if (clickSnap.exists) return; // race: another tab already credited it
-                    // Shrinking shop reward: read the CURRENT beriReward from the doc
-                    // itself, not the (possibly stale) local cache, so two people
-                    // opening the same link near-simultaneously each get the true
-                    // value at their turn rather than both reading the same starting
-                    // number. Each new person to earn credit drops it by 1, floor 1 —
-                    // the first opener gets the most, later openers get less.
-                    const linkSnap = await tx.get(linkRef);
-                    if (!linkSnap.exists) return;
-                    const reward = parseInt(linkSnap.data().beriReward, 10) || 0;
-                    const dailySnap = await tx.get(dailyRef);
-                    const earnedToday = (dailySnap.exists && dailySnap.data().amount) || 0;
-                    // All-or-nothing: skip entirely once today's cap would be exceeded,
-                    // rather than a confusing partial credit. No doc is written in that
-                    // case, so the same link can still earn full Beri on a later day.
-                    if (reward <= 0 || earnedToday + reward > REVIEW_LINK_DAILY_BERI_CAP) return;
-                    tx.set(clickRef, {
-                        linkId, userId,
-                        displayName: (userProfile && userProfile.displayName) || '',
-                        beriAwarded: reward,
-                        timestamp: firebase.firestore.FieldValue.serverTimestamp()
-                    });
-                    tx.set(dailyRef, {
-                        userId, dateKey,
-                        amount: firebase.firestore.FieldValue.increment(reward),
-                        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-                    }, { merge: true });
-                    tx.set(userRef, {
-                        beri: firebase.firestore.FieldValue.increment(reward)
-                    }, { merge: true });
-                    const bl = beriLedgerEntry({
-                        userId, amount: reward, source: 'explore_link',
-                        refId: `${linkId}_${userId}`,
-                        note: `Explore: ${link.title || linkId}`
-                    });
-                    tx.set(bl.ref, bl.data);
-                    if (reward > 1) {
-                        tx.set(linkRef, { beriReward: reward - 1 }, { merge: true });
-                    }
-                });
+                // V101.415 🪙 award-server ('exploreLink'): the server reads the link's CURRENT beriReward (the first opener gets the most,
+                // each new earner drops it by 1, floor 1), skips the credit whole once today's REVIEW_LINK_DAILY_BERI_CAP would pass, and
+                // writes review_link_clicks/{link}_{user} + beri_daily.amount + users.beri + beri_ledger explore_link__{link}_{user}.
+                await awardAct('exploreLink', { linkId });
             } catch (e) {
                 console.error('Explore link Beri credit error:', e); // best-effort — link already opened
             }
@@ -11679,37 +11612,10 @@
             if (!reward) return;
             if (!confirm(`Redeem "${reward.name}" for ${reward.beriCost} Beri?`)) return;
             try {
-                const rewardRef = db.collection('beri_rewards').doc(rewardId);
-                const userRef = db.collection('users').doc(userId);
-                const redemptionRef = db.collection('beri_redemptions').doc();
-                await db.runTransaction(async tx => {
-                    const rewardSnap = await tx.get(rewardRef);
-                    if (!rewardSnap.exists) throw new Error('No longer available · ของรางวัลนี้ไม่มีแล้ว');
-                    const rd = rewardSnap.data();
-                    if (rd.isActive === false) throw new Error('No longer active · ของรางวัลนี้ปิดใช้งานแล้ว');
-                    if (rd.stock != null && rd.stock <= 0) throw new Error('Out of stock · ของรางวัลหมดแล้ว');
-                    const userSnap = await tx.get(userRef);
-                    const currentBeri = parseInt((userSnap.exists && userSnap.data().beri) || 0, 10);
-                    const cost = parseInt(rd.beriCost, 10) || 0;
-                    if (currentBeri < cost) throw new Error('Beri ไม่พอ · Not enough Beri');
-                    tx.set(redemptionRef, {
-                        userId,
-                        displayName: (userProfile && userProfile.displayName) || '',
-                        rewardId, rewardName: rd.name || '', beriCost: cost,
-                        status: 'requesting',
-                        requestedAt: firebase.firestore.FieldValue.serverTimestamp()
-                    });
-                    tx.set(userRef, { beri: firebase.firestore.FieldValue.increment(-cost) }, { merge: true });
-                    const bl = beriLedgerEntry({
-                        userId, amount: -cost, source: 'shop_redeem',
-                        refId: redemptionRef.id,
-                        note: `Shop: ${rd.name || rewardId}`
-                    });
-                    tx.set(bl.ref, bl.data);
-                    if (rd.stock != null) {
-                        tx.update(rewardRef, { stock: firebase.firestore.FieldValue.increment(-1) });
-                    }
-                });
+                // V101.415 🪙 award-server ('shopRedeem'): the server re-reads the balance, the stock and the shop lock inside one
+                // transaction and writes beri_redemptions + users.beri −cost + beri_ledger shop_redeem__{redemption} + stock −1.
+                // A refusal comes back as the callable's message ("Out of stock · …", "Beri ไม่พอ · Not enough Beri").
+                await awardAct('shopRedeem', { rewardId });
                 alert('Redeemed! Waiting for an admin to hand it over.');
             } catch (e) {
                 alert('Redeem failed: ' + e.message);
@@ -15040,51 +14946,31 @@
             const q = currentQuiz.questions[currentStep], n = (q.options || []).length, a = window.RankQuiz.parse(userAnswers[currentStep], n, 'tier'), pick = rankTierPick[rkKey()] || [];
             const tiers = Array.from({ length: n }, (_, i) => pick[i]);
             if (!a.locked || !tiers.every(x => x === 0 || x === 1 || x === 2)) return;
-            userAnswers[currentStep] = [a.typed, tiers.join(',')]; rankSave(); renderQuizStep(true);
-            if (window.RankQuiz.score(q, userAnswers[currentStep]).matched === 'auto') rankAwardBeri(currentStep);
+            userAnswers[currentStep] = [a.typed, tiers.join(',')]; rankSave(); renderQuizStep(true);   // V101.415: Beri is paid by the server after Submit (rankAwardBeri)
         }
         function rankLockOrder() {
             const q = currentQuiz.questions[currentStep], pick = rankPick[rkKey()] || [], a = window.RankQuiz.parse(userAnswers[currentStep], (q.options || []).length);
             if (pick.length !== (q.options || []).length || !a.locked) return;
-            userAnswers[currentStep] = [a.typed, pick.join(',')]; rankSave(); renderQuizStep(true);
-            if (window.RankQuiz.score(q, userAnswers[currentStep]).matched === 'auto') rankAwardBeri(currentStep);
+            userAnswers[currentStep] = [a.typed, pick.join(',')]; rankSave(); renderQuizStep(true);   // V101.415: Beri is paid by the server after Submit (rankAwardBeri)
         }
         function rankSelfMatch(i) {
             const q = currentQuiz.questions[currentStep], a = window.RankQuiz.parse(userAnswers[currentStep], (q.options || []).length, q.mode), locked = a.order || a.tiers;
             if (!locked) return;
-            userAnswers[currentStep] = [a.typed, locked.join(','), 'm:' + (i < 0 ? '-' : i)]; rankSave(); renderQuizStep(true);
-            rankAwardBeri(currentStep);
+            userAnswers[currentStep] = [a.typed, locked.join(','), 'm:' + (i < 0 ? '-' : i)]; rankSave(); renderQuizStep(true);   // V101.415: Beri after Submit (rankAwardBeri)
         }
         // ===== V101.223: Beri for a Rank question — ★4 = +1, ★5 = +2; first attempt only; at most RANK_DAILY_BERI_CAP a Bangkok day =====
-        // Same shape as finAwardBeri: the beri_ledger row IS the dedupe record (id quiz_rank__<quiz>_<user>_<question>, so a retake or a second device never pays twice),
-        // the day's total rides in the shared beri_daily doc under its own counter (rankAmount), and the credit is skipped (not trimmed) once it would pass the cap.
-        // Paid when the question is settled: typed answer matched, or the self-match tapped; a question left unsettled is paid at submit with what it has.
+        // V101.415 🪙 award-server ('quizRank'): paid once the attempt is SAVED (submitQuiz, after quiz_attempts is written). The server grades every
+        // Rank question of that attempt itself (functions/rank-quiz.js = this rank-quiz.js) against the quiz's own key, pays once per quiz/question
+        // (beri_ledger quiz_rank__<quiz>_<user>_<question>, so a retake or a second device never pays twice), keeps the day's total in beri_daily.rankAmount
+        // and skips (not trims) a credit that would pass the cap. A real quiz shows nothing per question before Submit; practice mode / a poll never pays.
         const RANK_BERI = { 4: 1, 5: 2 }, RANK_DAILY_BERI_CAP = 50, rankBeri = {};
-        async function rankAwardBeri(step, quiet) {
-            const q = currentQuiz && currentQuiz.questions && currentQuiz.questions[step];
-            if (!q || q.type !== 'rank' || !window.RankQuiz || isPracticeMode || currentQuiz.isPoll === true || !userId || window.myRegistered === false) return;
-            if (!quiet && rankDeferred()) return;   // V101.231: a real quiz pays at Submit (rankAwardBeri(i, true) in submitQuiz) — not while the answers are hidden
-            const s = window.RankQuiz.score(q, userAnswers[step]), amount = RANK_BERI[s.stars] || 0, key = currentQuiz.id + ':' + step;
-            if (!amount || s.phase !== 'reveal' || rankBeri[key]) return;
-            rankBeri[key] = { state: 'pending' };
-            const quizId = currentQuiz.id;
-            try {
-                const dateKey = getBangkokDateTimeParts().dateKey;
-                const bl = beriLedgerEntry({ userId, amount, source: 'quiz_rank', refId: quizId + '_' + userId + '_' + step, note: 'Rank: ' + (currentQuiz.shortTitle || currentQuiz.title || quizId) + ' Q' + (step + 1) });
-                const dailyRef = window.db.collection('beri_daily').doc(userId + '_' + dateKey), userRef = window.db.collection('users').doc(userId);
-                rankBeri[key] = await window.db.runTransaction(async tx => {
-                    if ((await tx.get(bl.ref)).exists) return { state: 'done' };
-                    const dailySnap = await tx.get(dailyRef);
-                    const earned = (dailySnap.exists && dailySnap.data().rankAmount) || 0;
-                    if (earned + amount > RANK_DAILY_BERI_CAP) return { state: 'cap' };
-                    tx.set(dailyRef, { userId, dateKey, rankAmount: firebase.firestore.FieldValue.increment(amount), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
-                    tx.set(userRef, { beri: firebase.firestore.FieldValue.increment(amount) }, { merge: true });
-                    tx.set(bl.ref, bl.data);
-                    return { state: 'ok', amount };
-                });
-            } catch (e) { delete rankBeri[key]; console.warn('Rank Beri credit failed:', e && (e.code || e.message)); return; }   // the answer is saved either way
-            if (rankBeri[key].state === 'ok' && typeof showToast === 'function') showToast('🪙 +' + amount + ' Beri');
-            if (!quiet && currentQuiz && currentQuiz.id === quizId && currentStep === step && !isSubmittingQuiz) renderQuizStep(true);
+        async function rankAwardBeri(quizId) {
+            if (!quizId || isPracticeMode || !userId || window.myRegistered === false) return;
+            let r;
+            try { r = await awardAct('quizRank', { quizId }); } catch (e) { console.warn('Rank Beri credit failed:', e && (e.code || e.message)); return; }   // the answer is saved either way
+            (r.results || []).forEach(x => { rankBeri[quizId + ':' + x.step] = { state: x.state, amount: x.amount }; });
+            if (r.total > 0 && typeof showToast === 'function') showToast('🪙 +' + r.total + ' Beri');
+            return r;
         }
 
 
@@ -15700,7 +15586,6 @@
                     }
                 });
 
-                if (!isPracticeMode && currentQuiz.isPoll !== true) currentQuiz.questions.forEach((q, i) => { if (q.type === 'rank') rankAwardBeri(i, true); });   // V101.223: unsettled Rank questions pay with what they have
                 // V96.79: show what they will actually be credited, penalty included.
                 const pointsAwarded = computeQuizScore(correctCount, totalQ, currentQuiz.totalPoints)
                                     * currentQuizMultiplier;
@@ -15739,6 +15624,8 @@
                 }
 
                 await Promise.all(tasks);
+                // V101.223 / V101.415: Rank Beri — the server grades the saved attempt (not awaited; a failure only logs)
+                if (!isPracticeMode && !isPoll && currentQuiz.questions.some(q => q && q.type === 'rank')) rankAwardBeri(currentQuiz.id);
                 const morningBonusPromise = tryClaimMorningQuizBonus({
                     quiz: currentQuiz,
                     isPoll,
@@ -19139,21 +19026,12 @@
         }
         // ────────────────────────────────────────────────────────────────────
 
-        async function awardProductSubmitBonus(productName) {
-            if (!userId) return;
+        // V101.415 🪙 award-server ('productSubmit'): +PRODUCT_SUBMIT_AUTO_BONUS once per product doc (checkin_logs/product_submit_bonus_{productId}),
+        // only for the caller's own listing made in the last 24 h — the server reads the name from the listing itself.
+        async function awardProductSubmitBonus(productId) {
+            if (!userId || !productId) return;
             try {
-                const b = db.batch();
-                b.update(db.collection('users').doc(userId), {
-                    score: firebase.firestore.FieldValue.increment(PRODUCT_SUBMIT_AUTO_BONUS)
-                });
-                b.set(db.collection('checkin_logs').doc(), {
-                    userId,
-                    type: 'product_submit_bonus',
-                    amount: PRODUCT_SUBMIT_AUTO_BONUS,
-                    note: `Product listing: ${productName}`,
-                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
-                });
-                await b.commit();
+                await awardAct('productSubmit', { productId });
             } catch (bonusErr) {
                 console.warn('Auto bonus failed for product submit:', bonusErr);
             }
@@ -19282,7 +19160,7 @@
                     console.warn('[notifyAdminOnNewProduct] non-critical:', (notifyErr && notifyErr.message) || notifyErr);
                 }
 
-                await awardProductSubmitBonus(s.name);
+                await awardProductSubmitBonus(sourceRef.id);
                 // V96.43: a product listing is a submission, so it counts as the day's
                 // check-in like a quiz / log / learning note / case do — it stamps
                 // checkinLastDate, which is the only field the daily-decay function reads.
@@ -22631,56 +22509,11 @@
             const authUser = await ensureFirebaseAuthReady(10000);
             if (!authUser) return { status: 'auth_unavailable' };
 
-            const todayKey = getBangkokDateTimeParts().dateKey;
-            const bonusRef = db.collection('daily_bonus_quiz').doc(todayKey);
-            const userRef = db.collection('users').doc(userId);
-            const logRef = db.collection('checkin_logs').doc(`morning_quiz_bonus_${todayKey}`);
-
             try {
-                const result = await db.runTransaction(async tx => {
-                    const bonusSnap = await tx.get(bonusRef);
-                    if (bonusSnap.exists) {
-                        const data = bonusSnap.data() || {};
-                        return {
-                            status: data.claimedBy === userId ? 'already_mine' : 'already_claimed',
-                            data
-                        };
-                    }
-
-                    const claimData = {
-                        claimed: true,
-                        claimedBy: userId,
-                        claimedName: userProfile.displayName || '',
-                        authUid: authUser.uid,
-                        pictureUrl: userProfile.pictureUrl || '',
-                        quizId: quiz.id || '',
-                        quizTitle: quiz.shortTitle || quiz.title || 'Quiz',
-                        attemptId: attemptId || `${quiz.id}_${userId}`,
-                        amount: MORNING_QUIZ_BONUS_AMOUNT,
-                        dateKey: todayKey,
-                        window: '08:00-12:00 Asia/Bangkok',
-                        claimedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                        clientClaimedAt: Date.now()
-                    };
-
-                    tx.set(bonusRef, claimData);
-                    tx.set(userRef, {
-                        score: firebase.firestore.FieldValue.increment(MORNING_QUIZ_BONUS_AMOUNT)
-                    }, { merge: true });
-                    tx.set(logRef, {
-                        userId,
-                        displayName: userProfile.displayName || '',
-                        type: 'morning_quiz_first_bonus',
-                        amount: MORNING_QUIZ_BONUS_AMOUNT,
-                        quizId: quiz.id || '',
-                        quizTitle: quiz.shortTitle || quiz.title || 'Quiz',
-                        dateKey: todayKey,
-                        note: 'First quiz submission between 08:00-12:00',
-                        timestamp: firebase.firestore.FieldValue.serverTimestamp()
-                    });
-
-                    return { status: 'claimed', data: claimData };
-                });
+                // V101.415 🪙 award-server ('morningQuiz'): the window is judged by the SERVER clock and by the saved attempt's own
+                // server time; the server checks the attempt is the caller's, then writes daily_bonus_quiz/{date} (one person a day),
+                // users.score and checkin_logs/morning_quiz_bonus_{date}. → { status: claimed | already_mine | already_claimed | outside_window | skipped, data }
+                const result = await awardAct('morningQuiz', { quizId: quiz.id });
 
                 if (result && result.data) {
                     morningQuizBonusCache = result.data || morningQuizBonusCache;
@@ -22785,28 +22618,10 @@
             if (streak <= 0 || streak % CHECKIN_STREAK_BONUS_EVERY !== 0) return;
             const authUser = await ensureFirebaseAuthReady(10000);
             if (!authUser) return;
-            const userRef = db.collection('users').doc(userId);
-            const logRef = db.collection('checkin_logs').doc(`streak_bonus_${userId}_${todayKey}`);
-            try {
-                await db.runTransaction(async tx => {
-                    const snap = await tx.get(userRef);
-                    const ud = snap.exists ? (snap.data() || {}) : {};
-                    if (ud.activityBonusLastDate === todayKey) return; // already paid today
-                    tx.set(userRef, {
-                        score: firebase.firestore.FieldValue.increment(CHECKIN_STREAK_BONUS_AMOUNT),
-                        activityBonusLastDate: todayKey
-                    }, { merge: true });
-                    tx.set(logRef, {
-                        userId,
-                        displayName: userProfile.displayName || '',
-                        type: 'streak_bonus',
-                        amount: CHECKIN_STREAK_BONUS_AMOUNT,
-                        streak,
-                        dateKey: todayKey,
-                        timestamp: firebase.firestore.FieldValue.serverTimestamp()
-                    });
-                });
-            } catch (err) { console.warn('Engagement streak bonus failed:', err); }
+            // V101.415 🪙 award-server ('streakBonus'): the streak above only decides whether to ASK. The server recounts the submission
+            // days from the same collections (reflective_logs, learning_path_entries, cases, quiz_attempts, Explore reviews / suggestions,
+            // product_listings, activity check-ins), needs today among them, and pays once a day (activityBonusLastDate, checkin_logs/streak_bonus_{user}_{date}).
+            try { await awardAct('streakBonus'); } catch (err) { console.warn('Engagement streak bonus failed:', err); }
         }
 
         // Navigation shortcuts for the Log / Case chips.
@@ -22963,30 +22778,12 @@
             if (!requireRegistered()) return;   // V101.159
             if (!exp || !exp.id || !finCanSync()) return;
             try {
-                const dateKey = getBangkokDateTimeParts().dateKey;
-                const bl = beriLedgerEntry({
-                    userId, amount: 1, source: 'fin_expense',
-                    refId: `${exp.id}_${userId}`, note: `FIN: ${finCatName(exp.cat)}`
-                });
-                const dailyRef = window.db.collection('beri_daily').doc(`${userId}_${dateKey}`);
-                const userRef = window.db.collection('users').doc(userId);
+                // V101.415 🪙 award-server ('finExpense'): beri_ledger fin_expense__{expense}_{user} is the dedupe, beri_daily.finAmount the
+                // day's count (server clock), users.beri +1. The name of the category only goes into the ledger note.
                 // V100.97: three outcomes, not two — the intern needs to know the difference
                 // between "no Beri because you already hit today's cap" and nothing happening.
                 // The already-credited case stays silent: that one is a sync artifact.
-                const res = await window.db.runTransaction(async tx => {
-                    if ((await tx.get(bl.ref)).exists) return { credited: false, atCap: false };
-                    const dailySnap = await tx.get(dailyRef);
-                    const earned = (dailySnap.exists && dailySnap.data().finAmount) || 0;
-                    if (earned >= FIN_DAILY_BERI_CAP) return { credited: false, atCap: true };
-                    tx.set(dailyRef, {
-                        userId, dateKey,
-                        finAmount: firebase.firestore.FieldValue.increment(1),
-                        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-                    }, { merge: true });
-                    tx.set(userRef, { beri: firebase.firestore.FieldValue.increment(1) }, { merge: true });
-                    tx.set(bl.ref, bl.data);
-                    return { credited: true, atCap: earned + 1 >= FIN_DAILY_BERI_CAP };
-                });
+                const res = await awardAct('finExpense', { expenseId: exp.id, catName: finCatName(exp.cat) });
                 if (res.credited) showToast(res.atCap ? `🪙 +1 Beri · ${FIN_DAILY_BERI_CAP}/day cap reached` : '🪙 +1 Beri');
                 else if (res.atCap) showToast(`🪙 Daily cap of ${FIN_DAILY_BERI_CAP} Beri reached · resets tomorrow`);
             } catch (e) {
@@ -23534,48 +23331,12 @@
                 return;
             }
 
-            const todayKey = getBangkokDateTimeParts().dateKey;
-            const yesterdayKey = getBangkokDateTimeParts(new Date(Date.now() - 86400000)).dateKey;
-            const userRef = db.collection('users').doc(userId);
-            const logRef = db.collection('checkin_logs').doc(`daily_checkin_${userId}_${todayKey}`);
-
             try {
-                const result = await db.runTransaction(async tx => {
-                    const logSnap = await tx.get(logRef);
-                    if (logSnap.exists) return { status: 'already' };
-
-                    const userSnap = await tx.get(userRef);
-                    const ud = userSnap.exists ? (userSnap.data() || {}) : {};
-                    const prevDate = ud.checkinLastDate || '';
-                    const prevStreak = ud.checkinCurrentStreak || 0;
-                    const prevBest = ud.checkinBestStreak || 0;
-
-                    const newStreak = (prevDate === yesterdayKey) ? (prevStreak + 1) : 1;
-                    // V95.45: the +0.05 milestone now rides the unified engagement streak
-                    // (awardEngagementBonusIfDue), so check-in itself only grants its base.
-                    const amount = CHECKIN_DAILY_AMOUNT;
-                    const newBest = Math.max(prevBest, newStreak);
-
-                    tx.set(logRef, {
-                        userId,
-                        displayName: userProfile.displayName || '',
-                        type: 'daily_checkin',
-                        dateKey: todayKey,
-                        streak: newStreak,
-                        source: source === 'open' ? 'open' : (isManual ? 'manual' : 'activity'), // V96.41: tapped the chip vs. auto-credited by a submission; V101.68: 'open' = app opened
-                        amount,
-                        timestamp: firebase.firestore.FieldValue.serverTimestamp()
-                    });
-                    tx.set(userRef, {
-                        score: firebase.firestore.FieldValue.increment(amount),
-                        checkinCurrentStreak: newStreak,
-                        checkinBestStreak: newBest,
-                        checkinLastDate: todayKey,
-                        checkinTotalCount: firebase.firestore.FieldValue.increment(1) // V95.46: lifetime check-in tally
-                    }, { merge: true });
-
-                    return { status: 'checked', amount, streak: newStreak, best: newBest };
-                });
+                // V101.415 🪙 award-server ('checkin'): +CHECKIN_DAILY_AMOUNT once a Bangkok day by the SERVER clock (checkin_logs/daily_checkin_{user}_{date},
+                // source manual / activity / open), and the streak fields checkinCurrentStreak / BestStreak / LastDate / TotalCount — all written there.
+                // V95.45: the +0.05 milestone rides the unified engagement streak (awardEngagementBonusIfDue), so check-in itself only grants its base.
+                const result = await awardAct('checkin', { source: source === 'open' ? 'open' : (isManual ? 'manual' : 'activity') });
+                const todayKey = (result && result.dateKey) || getBangkokDateTimeParts().dateKey;
 
                 if (result && result.status === 'checked') {
                     // update local state immediately (listener will refresh again)
@@ -24077,17 +23838,9 @@
 
                 let scoreGranted = true;
                 try {
-                    await db.collection("users").doc(userId).update({
-                        score: firebase.firestore.FieldValue.increment(0.1)
-                    });
-
-                    await db.collection("checkin_logs").add({
-                        userId,
-                        type: 'reflective_log',
-                        amount: 0.1,
-                        note: 'Daily Reflective Log',
-                        timestamp: firebase.firestore.FieldValue.serverTimestamp()
-                    });
+                    // V101.415 🪙 award-server ('reflectiveLog'): +0.1 once per reflective_logs doc (checkin_logs/reflective_log_{logId}), the caller's own log of the last 24 h
+                    const r = await awardAct('reflectiveLog', { logId: legacyRef.id });
+                    scoreGranted = r.status === 'awarded';
                 } catch (scoreErr) {
                     scoreGranted = false;
                     console.warn("Reflective log saved but score update failed:", scoreErr);
@@ -25206,35 +24959,13 @@
             const todo = logs.filter(l => !l.pointsClaimed && l.adminBonus > 0);
             if (!todo.length) return alert("Points already claimed.");
 
-            const bonus = Math.round(todo.reduce((s, l) => s + Number(l.adminBonus || 0), 0) * 100) / 100;
-
             try {
-                const b = db.batch();
-                const userRef = db.collection("users").doc(userId);
-
-                todo.forEach(log => {
-                    // 1. Mark as claimed
-                    b.update(db.collection("reflective_logs").doc(log.id), {
-                        pointsClaimed: true,
-                        claimedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                        adminAcknowledged: false // 🔥 Notify admin
-                    });
-                    // 3. Log the score change
-                    b.set(db.collection("checkin_logs").doc(), {
-                        userId: userId,
-                        type: 'reflective_bonus',
-                        amount: Number(log.adminBonus),
-                        note: 'Daily log bonus โบนัสบันทึกรายวัน: ' + (log.adminComment || '').substring(0, 50),
-                        timestamp: firebase.firestore.FieldValue.serverTimestamp()
-                    });
-                });
-
-                // 2. Add score to user
-                b.update(userRef, {
-                    score: firebase.firestore.FieldValue.increment(bonus)
-                });
-
-                await b.commit();
+                // V101.415 🪙 award-server ('claimReflective'): the server reads adminBonus from the reflective_logs docs themselves (never this cache),
+                // takes only the caller's logs not yet claimed, sets pointsClaimed / claimedAt / adminAcknowledged:false, writes one
+                // checkin_logs/reflective_bonus_{logId} per log and adds the sum to users.score. → { bonus, claimed: [ids] }
+                const r = await awardAct('claimReflective', { logIds: todo.map(l => l.id) });
+                if (!(r.bonus > 0)) return alert("Points already claimed.");
+                const bonus = r.bonus;
                 const modal = document.getElementById('reflectiveFeedbackModal');
                 if (modal) modal.style.display = 'none';
                 alert(`✨ +${bonus} points claimed`);
@@ -25342,14 +25073,15 @@
             }
         }
 
+        // V101.415 🪙 award-server ('questFail'): the server checks quest_submissions/{quest}_{user} is still 'received' and its deadline has
+        // passed by the SERVER clock, then sets 'unsuccessful' + a 15 min cooldownUntil and takes 0.1 off users.score — once per start (the
+        // status moves only once). checkExpiry ticks every second, so one ask per quest is in flight at a time.
+        const questFailAsked = {};
         async function failQuest(qid) {
-            if (mySubmissionsCache[qid].status === 'unsuccessful') return;
-            const cd = new Date(Date.now() + 15 * 60000); // 15 Min Cooldown
-
-            const b = db.batch();
-            b.update(db.collection("quest_submissions").doc(`${qid}_${userId}`), { status: 'unsuccessful', cooldownUntil: firebase.firestore.Timestamp.fromDate(cd) });
-            b.update(db.collection("users").doc(userId), { score: firebase.firestore.FieldValue.increment(-0.1) });
-            try { await b.commit(); } catch (e) { }
+            if (mySubmissionsCache[qid].status === 'unsuccessful' || questFailAsked[qid]) return;
+            questFailAsked[qid] = true;
+            try { await awardAct('questFail', { questId: qid }); } catch (e) { console.warn('quest fail:', e && (e.code || e.message)); }
+            setTimeout(() => { delete questFailAsked[qid]; }, 60000);   // the listener has flipped the status by then; ask again only if it has not
         }
 
         // --- Quest: Confirm Start & Submit (Restored) ---
@@ -28018,21 +27750,12 @@ async function archiveDoneCard(cardId) {
             const caseExtras = window.caseExtras || {};   // V101.132: medications / labResults / treatmentRights / appointment — only the filled ones
             const CASE_SUBMIT_AUTO_BONUS = 0.1;
 
-            const awardCaseSubmitBonus = async () => {
-                if (!userId) return;
+            // V101.415 🪙 award-server ('caseSubmit'): +CASE_SUBMIT_AUTO_BONUS once per cases doc (checkin_logs/case_submit_bonus_{caseDocId}),
+            // the caller's own case of the last 24 h; the note's Case No. is read from the doc by the server.
+            const awardCaseSubmitBonus = async (caseDocId) => {
+                if (!userId || !caseDocId) return;
                 try {
-                    const b = db.batch();
-                    b.update(db.collection('users').doc(userId), {
-                        score: firebase.firestore.FieldValue.increment(CASE_SUBMIT_AUTO_BONUS)
-                    });
-                    b.set(db.collection('checkin_logs').doc(), {
-                        userId,
-                        type: 'case_submit_bonus',
-                        amount: CASE_SUBMIT_AUTO_BONUS,
-                        note: `Alabasta submit: ${caseId}`,
-                        timestamp: firebase.firestore.FieldValue.serverTimestamp()
-                    });
-                    await b.commit();
+                    await awardAct('caseSubmit', { caseDocId });
                 } catch (bonusErr) {
                     console.warn('Auto bonus failed for case submit:', bonusErr);
                 }
@@ -28133,7 +27856,7 @@ async function archiveDoneCard(cardId) {
                     firebase.functions().httpsCallable('readCaseFile')({ caseDocId: legacyRef.id }).catch(e => console.warn('[readCaseFile] non-critical:', (e && e.message) || e));
                 }
 
-                await awardCaseSubmitBonus();
+                await awardCaseSubmitBonus(legacyRef.id);
                 tryDailyCheckin('activity'); // V96.41: a case counts as the day's check-in for the daily decay
                 awardEngagementBonusIfDue(); // V95.45: a case counts toward the unified daily streak
 
@@ -28192,7 +27915,7 @@ async function archiveDoneCard(cardId) {
                         } catch (notifyErr) {
                             console.warn('[notifyAdminOnNewCase fallback] non-critical:', (notifyErr && notifyErr.message) || notifyErr);
                         }
-                        await awardCaseSubmitBonus();
+                        await awardCaseSubmitBonus(fallbackRef.id);
                         // V94.19: same inline success card as the main path
                         clearCaseDraft();
                         if (submitBtn) {
@@ -28667,7 +28390,7 @@ async function archiveDoneCard(cardId) {
 <script src="tester-join.js?v=V101.384" defer></script>
 <script src="intern-guide.js?v=V101.136" defer></script>
 <script src="complete-moments.js?v=V101.212" defer></script>
-<script src="articles.js?v=V101.388" defer></script>
+<script src="articles.js?v=V101.415" defer></script>
 <script src="cafe-content.js?v=V101.345" defer></script>
 <script src="intern-messages.js?v=V101.247"></script><script src="ln-plan.js?v=V101.298"></script><script src="history-lean.js?v=V101.298"></script><script src="history-compact.js?v=V101.189"></script><script src="delete-requests.js?v=V101.114"></script>
 <script>   /* V101.378 🎮 PC games menu (owner pick A) */

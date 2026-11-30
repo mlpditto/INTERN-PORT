@@ -105,37 +105,26 @@ const QUIZ_ANS = [null, ['albuterol', '0,2,3,1'], ['ยาพ่นอะไร�
         const back = await page.evaluate(() => { const a = userAnswers.map(x => Array.isArray(x) ? x.join('\n---\n') : x); return [RankQuiz.score(currentQuiz.questions[1], a[1]).stars, RankQuiz.score(currentQuiz.questions[2], a[2]).stars]; });
         assert.deepEqual(back, [4, 5], 'joined answers re-score identically (Q2: perfect order + self-matched best answer = ★5)');
 
-        // 6 · Beri: ★4 = +1, ★5 = +2 once per question (ledger = dedupe), a daily cap, none in practice mode, none for ★3 or less
-        await page.evaluate((QUIZ_ANS) => {
-            window.__sets = []; window.__ledgerExists = false; window.__daily = {}; window.myRegistered = true;
-            firebase = { firestore: { FieldValue: { increment: n => ({ inc: n }), serverTimestamp: () => "TS" } } };
-            window.db = { collection: () => ({ doc: id => ({ id }) }), runTransaction: async fn => fn({ get: async ref => (typeof ref === "function" ? { exists: window.__ledgerExists } : { exists: true, data: () => window.__daily }), set: (ref, data) => window.__sets.push([typeof ref === "function" ? "ledger" : ref.id, data]) }) };
+        // 6 · Beri: ★4 = +1, ★5 = +2 once per question (ledger = dedupe), a daily cap, none in practice mode, none for ★3 or less.
+        // V101.415 🪙 award-server: all of that is graded and paid by functions/award-act.js ('quizRank', from the SAVED attempt — scripts/award-act-check.cjs);
+        // the page asks once after Submit saved the attempt, paints each question's chip from the answer and toasts the total.
+        await page.evaluate(() => {
+            window.__sets = []; window.__asks = []; window.__toasts = []; window.myRegistered = true; window.__showToast = showToast; showToast = m => window.__toasts.push(m);
             for (const k of Object.keys(rankBeri)) delete rankBeri[k]; isPracticeMode = false;
-            userAnswers = QUIZ_ANS.map(x => x); currentStep = 1; renderQuizStep(false); clearInterval(quizTimerInterval);
-        }, QUIZ_ANS);
-        await page.evaluate(() => rankAwardBeri(1, true)); await page.waitForTimeout(100);
-        let sets = await page.evaluate(() => window.__sets);
-        assert.equal(sets.length, 3, "★4 on Q2 (matched typed answer) → one daily row, one user row, one ledger row");
-        const led = sets.find(x => x[0] === "ledger")[1], usr = sets.find(x => x[0] === "u1")[1];
-        assert.deepEqual([led.source, led.amount, led.refId, usr.beri.inc], ["quiz_rank", 1, "QR_u1_1", 1]);
-        assert.equal(sets.find(x => /^u1_/.test(x[0]))[1].rankAmount.inc, 1);
-        assert.equal(await page.evaluate(() => rankBeri['QR:1'].state), 'ok', 'the credit is recorded');
-        await page.evaluate(() => rankAwardBeri(1, true)); assert.equal((await page.evaluate(() => window.__sets)).length, 3, "asking again in the same session pays nothing more");
-        // a retake / second device: the ledger row exists → silent "done", nothing written
-        await page.evaluate(() => { window.__sets.length = 0; window.__ledgerExists = true; delete rankBeri["QR:1"]; }); await page.evaluate(() => rankAwardBeri(1, true));
-        assert.deepEqual([(await page.evaluate(() => window.__sets)).length, await page.evaluate(() => rankBeri["QR:1"].state)], [0, "done"]);
-        // cap: 49 earned today + 2 would pass 50 → skipped, chip says so
-        await page.evaluate(() => { window.__ledgerExists = false; window.__daily = { rankAmount: 49 }; delete rankBeri["QR:1"]; currentStep = 2; });
-        await page.evaluate(() => { userAnswers[2] = ["x", "0,1,2,3", "m:0"]; rankAwardBeri(2, true); }); await page.waitForTimeout(100);
-        assert.deepEqual([(await page.evaluate(() => window.__sets)).length, await page.evaluate(() => rankBeri["QR:2"].state)], [0, "cap"], "★5 = +2 does not fit under the cap of 50 → skipped, not trimmed");
-        // practice mode, an unsettled ★3 and a ★5 on a different quiz id
-        await page.evaluate(() => { for (const k of Object.keys(rankBeri)) delete rankBeri[k]; window.__daily = {}; isPracticeMode = true; rankAwardBeri(2, true); });
-        assert.equal((await page.evaluate(() => window.__sets)).length, 0, "practice mode never pays");
-        await page.evaluate(() => { isPracticeMode = false; userAnswers[2] = ["x", "3,2,1,0"]; rankAwardBeri(2, true); });
-        assert.equal((await page.evaluate(() => window.__sets)).length, 0, "a ★1 pays nothing");
-        await page.evaluate(() => { userAnswers[2] = ["x", "0,1,2,3", "m:0"]; rankAwardBeri(2, true); }); await page.waitForTimeout(100);
-        sets = await page.evaluate(() => window.__sets); assert.equal(sets.find(x => x[0] === "ledger")[1].amount, 2, "★5 pays +2");
-
+            window.__award = awardAct;
+            awardAct = async (kind, d) => { window.__asks.push([kind, d.quizId]); return { status: 'awarded', total: 1, cap: true, results: [{ step: 1, state: 'ok', amount: 1 }, { step: 2, state: 'cap', amount: 2 }] }; };
+        });
+        let r6 = await page.evaluate(async () => { const r = await rankAwardBeri('QR'); return [window.__asks, r.total, rankBeri['QR:1'], rankBeri['QR:2'], window.__toasts]; });
+        assert.deepEqual(r6, [[['quizRank', 'QR']], 1, { state: 'ok', amount: 1 }, { state: 'cap', amount: 2 }, ['🪙 +1 Beri']], 'one ask per quiz; the chips follow the answer');
+        r6 = await page.evaluate(() => { currentStep = 1; return [rankBeriChip(), (currentStep = 2, rankBeriChip())]; });
+        assert.deepEqual(r6, ['<span>🪙 +1 Beri</span>', '<span title="Rank Beri resets tomorrow">🪙 Daily cap 50 reached</span>']);
+        r6 = await page.evaluate(async () => { isPracticeMode = true; await rankAwardBeri('QR'); isPracticeMode = false; window.myRegistered = false; await rankAwardBeri('QR'); window.myRegistered = true; return window.__asks.length; });
+        assert.equal(r6, 1, 'practice mode / not registered: never asked');
+        r6 = await page.evaluate(async () => { awardAct = async () => { throw new Error('offline'); }; const r = await rankAwardBeri('QR'); return r === undefined; });
+        assert.equal(r6, true, 'a failed ask is swallowed — the answers are saved either way');
+        r6 = await page.evaluate(() => { const s = submitQuiz.toString(); return [s.indexOf('await Promise.all(tasks)'), s.indexOf('rankAwardBeri(currentQuiz.id)'), /runTransaction|increment\(/.test(rankAwardBeri.toString())]; });
+        assert.ok(r6[0] > 0 && r6[1] > r6[0], 'Submit asks only after the attempt is saved'); assert.equal(r6[2], false, 'the page writes no Beri itself');
+        await page.evaluate(() => { awardAct = window.__award; showToast = window.__showToast; for (const k of Object.keys(rankBeri)) delete rankBeri[k]; currentStep = 1; });
         // 7 · V101.231 REAL quiz: nothing is revealed per question — the lock shows a compact state, Beri / ★ wait for Submit, the self-match is asked once before Submit's confirm
         await page.evaluate(() => { window.__sets.length = 0; for (const k of Object.keys(rankBeri)) delete rankBeri[k]; for (const k of Object.keys(rankPick)) delete rankPick[k]; isPracticeMode = false; userAnswers = [null, ['albuterol'], ['ยาพ่นอะไรสักอย่าง', '0,1,2,3']]; currentStep = 1; renderQuizStep(false); clearInterval(quizTimerInterval); });
         await tap('Salbutamol'); await tap('Prednisolone'); await tap('Theophylline'); await tap('Ipratropium'); await page.click('.rk-go');

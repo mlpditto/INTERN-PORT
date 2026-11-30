@@ -144,7 +144,7 @@ const INDEX = pathToFileURL(path.join(__dirname, '..', 'public', 'index.html')).
         assert.deepEqual(chip, { a: ['👀 Others see your 🎂', 'false'], h: ['🙈 Hidden from others', 'true'], fn: 'function' }, 'the 🙈 chip shows its state');
         const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
         assert.ok(/update\(\{ birthdayHidden: next \}\)/.test(html) && /paintBirthdayHidden\(d\.birthdayHidden === true\)/.test(html), 'the chip saves users.birthdayHidden at once and Info loads it');
-        assert.ok(!/'birthdayHidden'/.test(html.slice(html.indexOf('const INFO_POINT_FIELDS'), html.indexOf('function infoPointsDelta'))), 'hiding is not paid for');
+        assert.ok(!require(path.join(__dirname, '..', 'functions', 'award-act.js')).INFO_POINT_FIELDS.includes('birthdayHidden'), 'hiding is not paid for');   // V101.415: the paid fields live on the server
         await n.ctx.close();
         console.log('PASS: 🎂 birthdays (V101.295) — today + in 3 days by nickname, no year, hidden / inactive left out, 29 Feb, New Year; getBirthdays login-only, minimal fields; confetti instead of snow for everyone, one toast a day, T-3 toast only, the birthday person: gold confetti + 🎂 + greeting + Happy Birthday looping all day from the first tap, no Christmas music, hold the photo = off / on (V101.296); Info 🙈 chip');
     } finally { await browser.close(); }
