@@ -10,7 +10,7 @@ async function open(browser, inClient) {
     const ctx = await browser.newContext({ viewport: { width: 412, height: 900 } });
     const page = await ctx.newPage();
     const errors = []; page.on('pageerror', e => errors.push(e.message));
-    await page.addInitScript((inClient) => {
+    await page.addInitScript((inClient) => { localStorage.setItem('intern_theme', 'off');   /* no season theme: 🎄 / 🎃 turn on by the date (music, photo hold) */ 
         window.__open = [];
         window.liff = { isInClient: () => inClient, openWindow: o => window.__open.push(o) };
         window.firebase = new Proxy(function () {}, { get: () => window.firebase, apply: () => window.firebase });
