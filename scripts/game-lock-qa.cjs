@@ -7,6 +7,10 @@
 // acknowledged on another device); the game's own open function is not locked (an invite link); an admin preview locks nothing;
 // the LEVEL UP card names the games that LV opens.
 const assert = require('node:assert/strict');
+{   // V102.718 the admin side: ⋯ → 🎮 GM writes users.gm (on) or deletes it (off); the row shows 🎮 GM
+  const adm = require('node:fs').readFileSync(require('node:path').resolve('public/admin.html'), 'utf8');
+  assert.ok(["'GM · open every game', () => toggleGameMaster(uid, u.gm === true)", 'function toggleGameMaster(id, on) { db.collection("users").doc(id).update({ gm: on ? firebase.firestore.FieldValue.delete() : true })', 'd.gm === true ? ` <span class="usr-grp-tag usr-gm-tag'].every((x) => adm.includes(x)), 'admin: the GM item, the write, the row tag');
+}
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -57,6 +61,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   assert.equal(await setScore(p1, 3.5), 1);
   assert.deepEqual(await doors(p1, '#u-games-row .u-game'), ['sch-cereal-btn:🔒 LV.2', 'sch-wolf-btn:🔒 LV.3', 'sch-count-btn', 'sch-bw-btn', 'sch-sn-btn', 'sch-r13-btn:🔒 LV.2', 'sch-spot-btn:🔒 LV.3', 'sch-mm-btn:🔒 LV.4', 'sch-sb-btn:🔒 LV.5']);
   assert.equal(await p1.$eval('#u-games-lv', (e) => e.textContent), 'LV.16.5 pts → 🔓 🥣 🪨');
+  // V101.412 🎮 GM (owner: "เข้าได้ทุกเกม ไม่สน LV"): an admin set users.gm — at LV.1 every door is open and the LV line goes; taking it away locks again
+  await p1.evaluate(() => { window.myUserDoc = Object.assign(window.myUserDoc || {}, { gm: true }); GameLock.refresh(); });
+  assert.deepEqual([(await doors(p1, '#u-games-row .u-game')).filter((d) => d.includes(':')), await p1.$eval('#u-games-lv', (e) => e.hidden)], [[], true], 'GM: every game open at LV.1');
+  await p1.click('#sch-sb-btn'); assert.equal(await p1.evaluate(() => { const m = document.getElementById('sbModal'); return !!m && getComputedStyle(m).display !== 'none'; }), true, 'GM: 💰 opens at LV.1'); await p1.evaluate(() => SB.close());
+  await p1.evaluate(() => { delete window.myUserDoc.gm; GameLock.refresh(); });
+  assert.ok((await doors(p1, '#u-games-row .u-game')).includes('sch-sb-btn:🔒 LV.5'), 'GM off: locked by LV again');
   await p1.close();
   // LV.3 opens 🪞 🐺; then a lower score: once open, always open
   assert.equal(await setScore(ph, 20), 3);

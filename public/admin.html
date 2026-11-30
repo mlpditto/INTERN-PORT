@@ -4739,6 +4739,7 @@
         .usr-grp-tag .grp-img { width:14px; height:14px; margin:-1px 3px -1px 0; }
         .usr-grp-also { opacity:.65; border-style:dashed; }   /* V102.183: a membership on the Users row */
         /* V102.170: Users table — the "RSU · EXTERN" tag next to the name, and the sub-row of a division's groups under the chip rail. */
+        .usr-gm-tag { --c:#7c3aed; }   /* V102.718 🎮 GM */
         .usr-grp-tag { --c:#64748b; display:inline-block; font-size:10.5px; font-weight:800; padding:1px 8px; border-radius:999px; color:var(--c); background:color-mix(in srgb, var(--c) 12%, #fff); border:1px solid color-mix(in srgb, var(--c) 35%, #fff); margin-left:4px; vertical-align:middle; white-space:nowrap; }
         #user-subgroup-row { --dc:#64748b; display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:0 0 12px; padding:6px 10px; border-radius:12px; background:linear-gradient(180deg, color-mix(in srgb, var(--dc) 12%, #fff), color-mix(in srgb, var(--dc) 4%, #fff)); border:1px solid color-mix(in srgb, var(--dc) 28%, #fff); }
         #user-subgroup-row[hidden] { display:none; }
@@ -57972,7 +57973,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
                                 <div style="display:flex; align-items:center; gap:10px;">
                                     ${avatarWithDot(d.id, d.pictureUrl, group, ignored)}
                                     <div style="min-width:0;">
-                                        <div style="font-weight:bold; line-height:1.25;">${d.displayName}${(() => { const n = String(d.nickname || '').trim(); return n && n !== '-' && n.toLowerCase() !== String(d.displayName || '').trim().toLowerCase() ? ` <span style="font-weight:600; font-size:0.85em; color:var(--text-sub);">· ${escapeHtml(n)}</span>` : ''; })()}${d.googleLink && d.googleLink.uid ? ` <span title="Google connected · ${escapeHtml(d.googleLink.email || '')}" aria-label="Google connected" style="display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; background:#fff; border:1px solid #e2e8f0; vertical-align:middle; cursor:help;">${googleGSvg(11)}</span>` : ''}${ignored ? ' <span title="Hidden from boards (⋯ to show)" aria-label="Hidden from boards">🙈</span>' : ''}${userFloodMarkHtml(d)}${userGroupTagHtml(d)}${userWorkLinkHtml(d)}</div>
+                                        <div style="font-weight:bold; line-height:1.25;">${d.displayName}${(() => { const n = String(d.nickname || '').trim(); return n && n !== '-' && n.toLowerCase() !== String(d.displayName || '').trim().toLowerCase() ? ` <span style="font-weight:600; font-size:0.85em; color:var(--text-sub);">· ${escapeHtml(n)}</span>` : ''; })()}${d.googleLink && d.googleLink.uid ? ` <span title="Google connected · ${escapeHtml(d.googleLink.email || '')}" aria-label="Google connected" style="display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; background:#fff; border:1px solid #e2e8f0; vertical-align:middle; cursor:help;">${googleGSvg(11)}</span>` : ''}${ignored ? ' <span title="Hidden from boards (⋯ to show)" aria-label="Hidden from boards">🙈</span>' : ''}${userFloodMarkHtml(d)}${userGroupTagHtml(d)}${d.gm === true ? ` <span class="usr-grp-tag usr-gm-tag lang-no-toggle" title="GM — every game is open, whatever the LV (set in ⋯)">🎮 GM</span>` : ''}${userWorkLinkHtml(d)}</div>
                                         ${certNameDisplay}
                                         ${(_badgesHtml || _logsHtml) ? `<div style="display:flex; align-items:center; gap:6px; margin-top:2px; font-size:0.78em; color:var(--text-sub);">${_badgesHtml}${_logsHtml}</div>` : ''}
                                     </div>
@@ -58125,6 +58126,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
                 ['⏱', 'Internship hours…', () => setInternHours(uid)], // V102.49
                 [u.hidePeriod ? '👁' : '🙈', u.hidePeriod ? 'Show period in LIFF' : 'Hide period in LIFF', () => toggleHidePeriod(uid, u.hidePeriod === true)],
                 [u.isIgnored ? '👀' : '🙈', u.isIgnored ? 'Show on boards' : 'Hide from boards', () => toggleIgnoreUser(uid, u.isIgnored === true)],
+                ['🎮', u.gm === true ? 'GM ✓ · remove (games by LV again)' : 'GM · open every game', () => toggleGameMaster(uid, u.gm === true)],   // V102.718 owner 2026-11-30: a GM plays every game whatever the LV
                 'sep',
                 ['🎓', 'Certificate', () => openCertModal(uid)],
                 ['👾', u.avatar8 ? '8-bit avatar ✓' : '8-bit avatar…', () => openAvatar8Dialog(uid)], // V102.56
@@ -65329,6 +65331,8 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
             if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-hourglass-end"></i> Apply now'; }
         }
         function toggleHidePeriod(id, s) { db.collection("users").doc(id).update({ hidePeriod: !s }); }
+        // V102.718 🎮 GM (owner 2026-11-30: "เพิ่มปุ่ม GM ให้ user ที่ได้รับเข้าได้ทุกเกม ไม่สน LV"): users.gm = true opens every game in the app (game-lock.js); off = the field goes
+        function toggleGameMaster(id, on) { db.collection("users").doc(id).update({ gm: on ? firebase.firestore.FieldValue.delete() : true }).catch(e => alert('GM: ' + (e && e.message || e))); }
         function toggleForm() { const f = document.getElementById('sq-form'); f.style.display = f.style.display === 'none' ? 'block' : 'none'; }
         function filterBoard() { drawKanban(); }
         function filterUsers() { renderTable('users'); }

@@ -24,3 +24,7 @@ The table is `NEED` in `public/game-lock.js` (`window.GameLock`).
 - The lock is on the page only, like the LV.4 🌊 theme: it is a nudge, not a wall. A room referee check would be needed to enforce it for rooms.
 
 QA: `scripts/game-lock-qa.cjs` (the real page: every LV step on the phone row, the PC section and the PC menu; the sheet; the line; once open always open; invites; preview; the LEVEL UP line).
+
+## 🎮 GM (V101.412 · admin V102.718)
+
+Owner 2026-11-30: "เพิ่มปุ่ม GM ให้ user ที่ได้รับเข้าได้ทุกเกม ไม่สน LV". Admin → User Hub → a row's ⋯ → **🎮 GM · open every game** writes `users.gm = true`; the row shows a 🎮 GM tag; the same item (**GM ✓ · remove**) deletes the field. In the app `game-lock.js` locks nothing for a GM and hides the LV line. Like the lock itself, this is on the page only.
