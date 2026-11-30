@@ -1,4 +1,4 @@
-/* V101.412 💰 Sealed Bid · practice with 🤖 (owner 2026-11-30, docs/NEXT-GAMES-PLAN.md §8; screen pick A = − / ＋ and quick picks,
+/* V101.412 💰 Sealed Bid · practice with 🤖 · V101.413 🌐 Friends rooms (sealed-online.js: SBOnline.lobbyHtml() under 🌐, SBOnline.view() draws the room's game here, my seat = 0) (owner 2026-11-30, docs/NEXT-GAMES-PLAN.md §8; screen pick A = − / ＋ and quick picks,
    mock-sealed-bid/sheet-1-bid.png; a game-show sealed-bid auction with our own name, rules and drawings). You + 2–5 bots, 🥄 1–3.
    A round: the prize card (and what rolled over), the next prize, a 20 s clock; set your bid with − / ＋ or 0 · +1 · +3 · +5 · All,
    then 🔒 Seal. The seats on top show 💰 and ⭐ and ✅ when a seat has sealed. Out of time: you bid 0 (the lobby says so).
@@ -12,7 +12,8 @@
 (function () {
     'use strict';
     var NAME = 'Sealed Bid', R = function () { return window.SealedRules; };
-    var g = null, ui = null, tour = -1, aud = null, tread = -1, timer = [], clock = null, TICK = 1000, TURN = 20, BOTMS = [600, 2600], cfg = { n: 4, lv: 2 };
+    var g = null, ui = null, tour = -1, aud = null, tread = -1, timer = [], clock = null, TICK = 1000, TURN = 20, BOTMS = [600, 2600], cfg = { n: 4, lv: 2 }, multi = false;
+    function net() { return window.SBOnline && SBOnline.active() ? SBOnline : null; }   // V101.413 a 🌐 room is open
     function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
     var a = +get('sbSeats'), b = +get('sbLevel'); if (a >= 3 && a <= 6) cfg.n = a; if (b >= 1 && b <= 3) cfg.lv = b;
@@ -66,13 +67,15 @@
     // ---- pieces ----------------------------------------------------------------------------------------------------------------
     function SND() { return '<button type="button" class="sb-x" id="sb-snd" onclick="SB.sound()" aria-label="Sound" aria-pressed="' + sndOn() + '">' + (sndOn() ? '🔊' : '🔇') + '</button>'; }
     function top(title, extra) {
-        return '<div class="sb-top"><h3>' + title + '</h3>' + (extra || '') + SND() + '<button type="button" class="sb-x" id="sb-help" onclick="SB.tour()" aria-label="How to play" title="How to play">❓</button>'
-            + '<button type="button" class="sb-x" onclick="SB.close()" aria-label="Close">✕</button></div>';
+        var N = net(), on = N && N.playing();
+        return '<div class="sb-top"><h3>' + title + '</h3>' + (extra || '') + (on ? '<button type="button" class="sb-x" id="sb-resign" onclick="SBOnline.resign()" aria-label="Leave the game" title="Leave the game · a 🤖 takes your seat">🏳</button>' : '') + SND() + '<button type="button" class="sb-x" id="sb-help" onclick="SB.tour()" aria-label="How to play" title="How to play">❓</button>'
+            + (N ? '<button type="button" class="sb-x" id="sb-back" onclick="SBOnline.leave()" aria-label="Back to the rooms">✕</button>' : '<button type="button" class="sb-x" onclick="SB.close()" aria-label="Close">✕</button>') + '</div>';
     }
     function nm(s) { return s === 0 ? 'You' : esc(g.players[s].name); }
     function av(s, sz) {
-        var PA = window.PixelAvatar, f = '';
-        if (PA) { try { f = s === 0 ? (PA.myFace ? PA.myFace(sz, 'sb-av') : PA.face(PA.mine(), sz, 'sb-av')) : PA.face(BOTS[s - 1][1], sz, 'sb-av'); } catch (e) { f = ''; } }
+        var PA = window.PixelAvatar, f = '', N = net();
+        if (N) f = N.face(s, sz);
+        else if (PA) { try { f = s === 0 ? (PA.myFace ? PA.myFace(sz, 'sb-av') : PA.face(PA.mine(), sz, 'sb-av')) : PA.face(BOTS[s - 1][1], sz, 'sb-av'); } catch (e) { f = ''; } }
         return f || '<span class="sb-av" style="width:' + sz + 'px;height:' + sz + 'px">' + nm(s).charAt(0) + '</span>';
     }
     function seats() {
@@ -93,7 +96,9 @@
         var PA = window.PixelAvatar, st = stats()[cfg.n + 'p-l' + cfg.lv];
         var n = '<div class="sb-lab">Players at the table</div><div class="sb-pick" role="group" aria-label="Players">' + [3, 4, 5, 6].map(function (k) { return '<button type="button" id="sb-n' + k + '" class="' + (cfg.n === k ? 'on' : '') + '" aria-pressed="' + (cfg.n === k) + '" onclick="SB.set(\'n\',' + k + ')">' + k + '<small>you + ' + (k - 1) + ' 🤖</small></button>'; }).join('') + '</div>';
         var lv = '<div class="sb-lab">Bots</div><div class="sb-pick" role="group" aria-label="Bot level">' + LV.map(function (x, i) { var k = i + 1; return '<button type="button" id="sb-lv' + k + '" class="' + (cfg.lv === k ? 'on' : '') + '" aria-pressed="' + (cfg.lv === k) + '" onclick="SB.set(\'lv\',' + k + ')">' + x[0] + '<small>' + x[1] + '</small></button>'; }).join('') + '</div>';
-        return '<div class="sb">' + top('💰 ' + NAME) + (PA ? PA.lobbyRow() : '') + RULE + n + lv
+        var mode = window.SBOnline ? '<div class="sb-pick sb-mode" role="group" aria-label="Mode">' + [[0, '🤖 Bots'], [1, '🌐 Friends']].map(function (k) { var on = !!k[0] === multi; return '<button type="button" id="sb-mode-' + k[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" onclick="SB.online(' + k[0] + ')">' + k[1] + '</button>'; }).join('') + '</div>' : '';
+        if (multi && window.SBOnline) return '<div class="sb">' + top('💰 ' + NAME) + (PA ? PA.lobbyRow() : '') + RULE + mode + SBOnline.lobbyHtml() + '</div>';   // V101.413 🌐 Friends
+        return '<div class="sb">' + top('💰 ' + NAME) + (PA ? PA.lobbyRow() : '') + RULE + mode + n + lv
             + (st && st.n ? '<div class="sb-won" id="sb-won">🏆 won ' + st.w + ' of ' + st.n + ' at this table</div>' : '')
             + '<div class="sb-note" id="sb-clock" title="แต่ละรอบมีเวลา ' + TURN + ' วินาที · หมดเวลา = ใส่ 0&#10;라운드마다 ' + TURN + '초 · 시간 초과 = 0">⏱ ' + TURN + ' s a round · out of time = bid 0</div>'
             + '<button type="button" class="sb-go" id="sb-start" onclick="SB.start()">▸ Start</button></div>';
@@ -106,7 +111,8 @@
             + (sealed ? '<div class="sb-sealed" id="sb-mybid">🔒 Your bid 💰 ' + g.bids[0] + '<small>waiting for ' + waitNames() + '</small></div>'
                 : '<div class="sb-bid"><button type="button" id="sb-minus" onclick="SB.add(-1)" aria-label="One less"' + (v <= 0 ? ' disabled' : '') + '>−</button><div id="sb-val" aria-live="polite">' + v + '<small>of your 💰 ' + c + '</small></div><button type="button" id="sb-plus" onclick="SB.add(1)" aria-label="One more"' + (v >= c ? ' disabled' : '') + '>＋</button></div>'
                 + '<div class="sb-quick" role="group" aria-label="Quick picks">' + quick.map(function (q, i) { return '<button type="button" id="sb-q' + i + '" onclick="SB.to(' + Math.min(c, q[1]) + ')"' + (i && Math.min(c, q[1]) === v ? ' disabled' : '') + '>' + q[0] + '</button>'; }).join('') + '</div>')
-            + '<button type="button" class="sb-go" id="sb-seal"' + (sealed ? ' disabled' : '') + ' onclick="SB.seal()">' + (sealed ? '⏳ Waiting…' : '🔒 Seal my bid') + '</button></div>';
+            + (ui.msg ? '<div class="sb-err" id="sb-msg">' + esc(ui.msg) + '</div>' : '')
+            + '<button type="button" class="sb-go" id="sb-seal"' + (sealed || ui.busy ? ' disabled' : '') + ' onclick="SB.seal()">' + (sealed ? '⏳ Waiting…' : '🔒 Seal my bid') + '</button></div>';
     }
     function waitNames() { var w = R().waiting(g); return w.length ? w.map(nm).join(' · ') : '…'; }
     function showHtml() {
@@ -117,9 +123,10 @@
         return '<div class="sb sb-show">' + top('💰 Round ' + g.round + '/' + R().rounds(g)) + prizeCard()
             + '<div class="sb-rev" id="sb-rev">' + order.map(function (s) {
                 var pay = s === r.win || r.tie.indexOf(s) >= 0;
-                return '<div class="' + (s === r.win ? 'win' : r.tie.indexOf(s) >= 0 ? 'tie' : '') + (s === 0 ? ' me' : '') + '">' + av(s, 22) + '<span class="nm">' + nm(s) + '</span>' + (pay ? '<small>pays ' + r.top + '</small>' : '') + '<b>' + r.bids[s] + '</b></div>';
+                return '<div class="' + (s === r.win ? 'win' : r.tie.indexOf(s) >= 0 ? 'tie' : '') + (s === 0 ? ' me' : '') + '">' + av(s, 22) + '<span class="nm">' + nm(s) + '</span>' + (pay ? '<small>pays ' + r.top + '</small>' : '') + (r.auto && r.auto[s] ? '<small title="หมดเวลา = 0 · 시간 초과 = 0">⏱ time out</small>' : '') + '<b>' + r.bids[s] + '</b></div>';
             }).join('') + '</div>' + box
-            + '<button type="button" class="sb-go" id="sb-next"' + (ui.busy ? ' disabled' : '') + ' onclick="SB.next()">' + (g.round < R().rounds(g) ? 'Next prize ▸' : '▸ Result') + '</button></div>';
+            + (net() && !ui.host ? '<button type="button" class="sb-go" id="sb-next" disabled>⏳ Host · <span id="sb-sec">' + ui.left + '</span></button></div>'
+                : '<button type="button" class="sb-go" id="sb-next"' + (ui.busy ? ' disabled' : '') + ' onclick="SB.next()">' + (g.round < R().rounds(g) ? 'Next prize ▸' : '▸ Result') + '</button></div>');
     }
     function endHtml() {
         var rk = R().ranking(g), win = R().winners(g), medal = ['🥇', '🥈', '🥉'], me = win.indexOf(0) >= 0, place = rk.indexOf(0) + 1;
@@ -129,14 +136,15 @@
                 return '<div class="' + (win.indexOf(s) >= 0 ? 'win' : '') + (s === 0 ? ' me' : '') + '"><span class="rk">' + (medal[i] || i + 1) + '</span>' + av(s, 22) + '<span class="nm">' + nm(s) + '</span><small>💰 ' + p.chips + (p.bonus ? ' · ⭐ +' + p.bonus : '') + '</small><b>⭐ ' + g.final[s] + '</b></div>';
             }).join('') + '</div>'
             + '<div class="sb-res' + (me ? ' win' : '') + '" id="sb-final">' + (me ? (win.length > 1 ? '🏆 You share first place' : '🏆 You win') : '#' + place + ' of ' + g.n + ' · 🏆 ' + win.map(nm).join(' · ')) + '<small>most ⭐ after 8 prizes · most 💰 left gets ⭐ +' + g.bonusStars + '</small></div>'
-            + '<button type="button" class="sb-go" id="sb-again" onclick="SB.start()">↻ Play again</button><button type="button" class="sb-x sb-back" onclick="SB.lobby()">⬅ Players</button></div>';
+            + (net() ? '<button type="button" class="sb-go" id="sb-rooms" onclick="SBOnline.leave()">⬅ Rooms</button></div>'
+                : '<button type="button" class="sb-go" id="sb-again" onclick="SB.start()">↻ Play again</button><button type="button" class="sb-x sb-back" onclick="SB.lobby()">⬅ Players</button></div>');
     }
 
     var CSS = '#sbModal{z-index:10000}#sbModal .modal-content{max-width:440px;width:calc(100% - 20px);box-sizing:border-box;padding:14px 14px calc(16px + env(safe-area-inset-bottom));border-radius:20px;background:#14122b;color:#e2e8f0;box-shadow:inset 0 0 0 1px #2e2a5a;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow:auto;text-align:left}'
         + '#sbModal .sb{display:flex;flex-direction:column;gap:10px;font-variant-numeric:tabular-nums}#sbModal button{font-family:inherit;width:auto;min-height:0;margin:0;box-shadow:none;cursor:pointer}#sbModal button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}'
         + '#sbModal .sb-top{display:flex;align-items:center;gap:4px}#sbModal .sb-top h3{margin:0;flex:1;font-size:1.05em;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
         + '#sbModal .sb-x{background:none;border:0;color:#8b87c9;font-size:1.1em;padding:2px 4px;min-width:32px;min-height:32px}#sbModal .sb-ear{font-size:.78em;font-weight:800;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:#fde68a;min-width:0}'
-        + '#sbModal .sb-back{align-self:center;font-size:.9em;font-weight:800}'
+        + '#sbModal .sb-back{align-self:center;font-size:.9em;font-weight:800}#sbModal .sb-mode button{min-height:40px;flex-direction:row;gap:6px;font-size:.95em}#sbModal .sb-err{color:#fca5a5;font-weight:800;text-align:center;font-size:.85em}'
         + '#sbModal .sb-rule1{font-size:.82em;color:#fcd34d;text-align:center;line-height:1.5}#sbModal .sb-note{font-size:.78em;color:#a5b4fc;text-align:center;font-weight:700}#sbModal .sb-won{font-size:.8em;color:#a5b4fc;text-align:center;margin-top:-4px;font-weight:700}'
         + '#sbModal .sb-lab{font-size:.72em;font-weight:900;color:#8b87c9;letter-spacing:.08em;text-transform:uppercase;margin-bottom:-6px}'
         + '#sbModal .sb-pick{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}#sbModal .sb-pick button{border:1px solid #2e2a5a;background:#1d1a3d;color:#e9d5ff;border-radius:12px;padding:7px 2px 6px;font-weight:900;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:48px}'
@@ -175,10 +183,11 @@
         return m;
     }
     function render() {
-        var m = root();
-        document.getElementById('sb-body').innerHTML = tour >= 0 ? tourHtml() : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : bidHtml();
+        var m = root(), N = tour < 0 ? net() : null, v = N ? N.view() : null;
+        if (v && !v.html) { g = v.g; ui = v.ui; }
+        document.getElementById('sb-body').innerHTML = tour >= 0 ? tourHtml() : v && v.html ? v.html : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : bidHtml();
         m.style.display = 'flex';
-        if (g && tour < 0 && window.GameLog) {
+        if (g && tour < 0 && !N && window.GameLog) {
             var end = g.phase === 'end';
             GameLog.see('sealed', { id: ui.id, n: ui.hist.length, done: end, mode: g.n + 'p-l' + cfg.lv, win: end ? (R().winners(g).indexOf(0) >= 0 ? 'w' : 'l') : null, score: end ? String(g.final[0]) : '', res: ui.hist });
         }
@@ -202,7 +211,7 @@
         var w = document.querySelector('#sb-mybid small'); if (w) w.textContent = 'waiting for ' + waitNames();
     }
     function second() {
-        if (!g || tour >= 0 || g.phase !== 'bid' || g.bids[0] !== null) return;
+        if (!g || tour >= 0 || net() || g.phase !== 'bid' || g.bids[0] !== null) return;
         ui.left--;
         var e = document.getElementById('sb-sec'); if (e) { e.textContent = '⏱ 0:' + (ui.left < 10 ? '0' : '') + Math.max(0, ui.left); e.classList.toggle('low', ui.left <= 5); }
         if (ui.left > 0) { if (ui.left <= 5) cue('tick'); return; }
@@ -228,10 +237,11 @@
 
     window.SB = {
         open: function () { stop(); g = null; if (!get('sbTourSeen')) return SB.tour(); render(); },
+        online: function (v) { stop(); multi = !!v; g = null; if (!multi && window.SBOnline) SBOnline.close(); render(); },   // V101.413 🤖 │ 🌐
         tour: function () { stop(); tour = 0; render(); },
         tourEnd: function () {   // back to a round in progress: the bots sealed while the tour was open; my clock goes on
             hush(); tour = -1; put('sbTourSeen', '1');
-            if (g && g.phase === 'bid') { for (var s = 1; s < g.n; s++) botSeal(s); if (g.phase === 'show') return reveal(); if (g.bids[0] === null) clock = setInterval(second, TICK); }
+            if (g && g.phase === 'bid' && !net()) { for (var s = 1; s < g.n; s++) botSeal(s); if (g.phase === 'show') return reveal(); if (g.bids[0] === null) clock = setInterval(second, TICK); }
             render();
         },
         voice: function () { if (tour < 0) return; if (tread >= 0) { hush(); render(); } else say(0); },   // 🔈 Listen / ⏹ Stop
@@ -248,14 +258,16 @@
         },
         add: function (d) { if (!g || g.phase !== 'bid' || g.bids[0] !== null) return; SB.to(ui.bid + d); },
         to: function (v) { if (!g || g.phase !== 'bid' || g.bids[0] !== null) return; v = Math.max(0, Math.min(g.players[0].chips, Math.round(v))); if (v === ui.bid) return; ui.bid = v; cue('tap'); render(); },
-        seal: function () { if (!g || g.phase !== 'bid' || g.bids[0] !== null) return; seal(ui.bid); },
+        seal: function () { if (!g || g.phase !== 'bid' || g.bids[0] !== null) return; var N = net(); if (N) return N.bid(ui.bid); seal(ui.bid); },
         next: function () {
             if (!g || g.phase !== 'show' || ui.busy) return;
+            var N = net(); if (N) return N.next();
             R().next(g);
             if (g.phase === 'end') { stop(); record(); return render(); }
             round();
         },
-        close: function () { stop(); hush(); tour = -1; var m = document.getElementById('sbModal'); if (m) m.style.display = 'none'; },
+        close: function () { stop(); hush(); tour = -1; if (window.SBOnline) SBOnline.close(); var m = document.getElementById('sbModal'); if (m) m.style.display = 'none'; },
+        _net: { cue: function (k) { cue(k); }, render: function () { render(); }, reset: function () { stop(); g = null; } },   // for sealed-online.js
         // for scripts/sealed-qa.cjs
         _g: function () { return g; }, _ui: function () { return ui; }, _bots: function (lo, hi) { BOTMS = [lo, hi]; }, _clock: function (sec, ms) { TURN = sec; if (ms != null) TICK = ms; if (ui) ui.left = sec; }, _render: function () { render(); }
     };

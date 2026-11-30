@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.412)</title>
+    <title>Internship Portfolio (V101.413)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -5675,7 +5675,7 @@
                         <button type="button" class="gs-tile" id="gs-r13" onclick="rock13Open()" title="Carry 13 · ห้ามแบกถึง 13&#10;돌 나르기 13 · 13을 넘기지 마세요&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이" aria-label="Carry 13 game · with friends"><span class="e" aria-hidden="true">🪨</span><span class="t"><b>Carry 13</b><small>stay under 13</small></span><i class="n" aria-hidden="true">🌐</i></button>
                         <button type="button" class="gs-tile" id="gs-spot" onclick="spotOpen()" title="Memory Fracture · จำชั้นยา หาจุดที่เปลี่ยน&#10;Memory Fracture · 선반을 기억하고 바뀐 곳 찾기&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이" aria-label="Memory Fracture game · with friends"><span class="e" aria-hidden="true">🪞</span><span class="t"><b>Memory Fracture</b><small>spot changes</small></span><i class="n" aria-hidden="true">🌐</i></button>
                         <button type="button" class="gs-tile" id="gs-mm" onclick="midnightOpen()" title="Midnight Market · สลับไพ่คว่ำให้ตรงใจนายหน้า&#10;미드나잇 마켓 · 카드를 바꿔 장물아비와 맞추기&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이" aria-label="Midnight Market game · with friends"><span class="e" aria-hidden="true">🌙</span><span class="t"><b>Midnight Market</b><small>swap &amp; match</small></span><i class="n" aria-hidden="true">🌐</i></button>
-                        <button type="button" class="gs-tile" id="gs-sb" onclick="sealedOpen()" title="Sealed Bid · ประมูลลับ ใครให้สูงสุดได้รางวัล&#10;실드 비드 · 비밀 입찰, 최고가가 상품을 가져가요" aria-label="Sealed Bid game"><span class="e" aria-hidden="true">💰</span><span class="t"><b>Sealed Bid</b><small>bid in secret</small></span></button>
+                        <button type="button" class="gs-tile" id="gs-sb" onclick="sealedOpen()" title="Sealed Bid · ประมูลลับ ใครให้สูงสุดได้รางวัล&#10;실드 비드 · 비밀 입찰, 최고가가 상품을 가져가요&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이" aria-label="Sealed Bid game · with friends"><span class="e" aria-hidden="true">💰</span><span class="t"><b>Sealed Bid</b><small>bid in secret</small></span><i class="n" aria-hidden="true">🌐</i></button>
                         </div>
                     </div>
                 </div>
@@ -25762,6 +25762,7 @@ async function archiveDoneCard(cardId) {
             if (params.get('r13') != null) setTimeout(() => { if (window.rock13Open) { rock13Open(); if (window.R13) { R13.tourEnd(); R13.online(1); } const c = params.get('r13'); if (/^\d{4}$/.test(c) && window.R13Online) R13Online.deepLink(c); } }, 400);   // V101.389 🪨 Carry 13 online invite / nudge
             if (/^\d{4}$/.test(params.get('spot') || '')) setTimeout(() => { if (window.spotOpen) { spotOpen(); if (window.SP) { SP.tourEnd(); SP.online(1); } if (window.SPOnline) SPOnline.deepLink(params.get('spot')); } }, 400);   // V101.401 🪞 ?spot=<code> joins a Memory Fracture room
             if (/^\d{4}$/.test(params.get('mm') || '')) setTimeout(() => { if (window.midnightOpen) { midnightOpen(); if (window.MM) { MM.tourEnd(); MM.online(1); } if (window.MMOnline) MMOnline.deepLink(params.get('mm')); } }, 400);   // V101.404 🌙 ?mm=<code> joins a Midnight Market room
+            if (/^\d{4}$/.test(params.get('sb') || '')) setTimeout(() => { if (window.sealedOpen) { sealedOpen(); if (window.SB) { SB.tourEnd(); SB.online(1); } if (window.SBOnline) SBOnline.deepLink(params.get('sb')); } }, 400);   // V101.413 💰 ?sb=<code> a friend's room
             if (params.get('bw') != null) setTimeout(() => { if (window.bwOpen) bwOpen(); const c = params.get('bw'); if (/^\d{4}$/.test(c) && window.BWOnline) { BW.online(); BWOnline.deepLink(c); } }, 400);   // V101.379 ?bw=<code> joins a room
             if (tab !== 'history' && tab !== 'quiz' && !quizId) return;
             setTimeout(() => {
@@ -28660,7 +28661,8 @@ async function archiveDoneCard(cardId) {
 <script src="midnight.js?v=V101.411" defer></script>
 <script src="midnight-online.js?v=V101.408" defer></script>
 <script src="sealed-rules.js?v=V101.412" defer></script>
-<script src="sealed.js?v=V101.412" defer></script>
+<script src="sealed.js?v=V101.413" defer></script>
+<script src="sealed-online.js?v=V101.413" defer></script>
 <script src="game-lock.js?v=V101.412" defer></script>
 <script src="tester-join.js?v=V101.384" defer></script>
 <script src="intern-guide.js?v=V101.136" defer></script>
