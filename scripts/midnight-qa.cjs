@@ -19,7 +19,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/midnight-voice/t' + i + '.mp3')), 'midnight-voice/t' + i + '.mp3 is there');
 const html = fs.readFileSync(path.resolve('public/index.html'), 'utf8');
 for (const f of ['midnight-rules.js', 'midnight.js']) assert.ok(html.includes('<script src="' + f + '?v=V'), f + ' is loaded with a version');
-assert.ok(/'spot', 'midnight'\]/.test(fs.readFileSync(path.resolve('firestore.rules'), 'utf8')), 'firestore.rules lets game_plays take game midnight');
+assert.ok(/'spot', 'midnight'[,\]]/.test(fs.readFileSync(path.resolve('firestore.rules'), 'utf8')), 'firestore.rules lets game_plays take game midnight');
 
 (async () => {
   const browser = await chromium.launch();
@@ -46,8 +46,8 @@ assert.ok(/'spot', 'midnight'\]/.test(fs.readFileSync(path.resolve('firestore.ru
 
   // the doorway: the 8th tile, 2 rows of 4, English first, Thai + Korean on hover; the PC menu has it too
   const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ t: x.textContent.replace(/\s+/g, ''), y: Math.round(x.getBoundingClientRect().top), w: x.scrollWidth <= x.clientWidth + 1, title: x.title })));
-  assert.equal(tiles.length, 8); assert.match(tiles[7].t, /^🌙Midnight$/);
-  assert.equal(new Set(tiles.slice(0, 4).map((x) => x.y)).size, 1); assert.equal(new Set(tiles.slice(4).map((x) => x.y)).size, 1); assert.ok(tiles[4].y > tiles[0].y, '2 rows of 4');
+  assert.equal(tiles.length, 9); assert.match(tiles[7].t, /^🌙Midnight$/);
+  assert.deepEqual([0, 3, 6].map((i) => new Set(tiles.slice(i, i + 3).map((x) => x.y)).size), [1, 1, 1], 'V101.412: 3 rows of 3 (was 2 rows of 4)'); assert.ok(tiles[3].y > tiles[0].y && tiles[6].y > tiles[3].y);
   assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   assert.match(tiles[7].title, /^Midnight Market · [฀-๿ ]+\n[^\n]*[가-힯]/, 'hover: a Thai line, then a Korean line');
   assert.deepEqual(await page.$eval('#u-mm-chip', (b) => [b.textContent, b.getAttribute('onclick'), /[฀-๿]/.test(b.title) && /[가-힯]/.test(b.title)]), ['🌙Midnight Marketswap & match', 'midnightOpen()', true]);

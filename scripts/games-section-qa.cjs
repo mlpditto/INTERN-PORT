@@ -1,6 +1,6 @@
 // V101.405 🎮 Games section on PC (owner 2026-11-30: games easier to reach in a PC browser, pick B = a bar like Mission / History,
 // mock-pc-games/) on the REAL index.html. PC 1280: the section shows under History and above the version, open; 8 wide tiles in
-// 2 rows of 4 — emoji, English name, what it is — with the same handlers as the phone row, a Thai + Korean hover, 🌐 on the 6
+// V101.412 3 rows of 3 (was 2 rows of 4) — emoji, English name, what it is — with the same handlers as the phone row, a Thai + Korean hover, 🌐 on the 6
 // games that have rooms; nothing is cut; every tile opens its game; the header folds / unfolds it (mouse and keyboard), says so to
 // screen readers, and this device remembers the fold after a reload; it is not closed by opening another section. 900 px: 2 tiles
 // a row. Phone 390: the section is hidden and the phone row stays; the header 🎮 menu still holds the 8 games on PC.
@@ -32,16 +32,16 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   let v = await read();
   assert.deepEqual({ shown: v.shown, open: v.open, expanded: v.expanded, title: v.title, key: v.key, noToggle: v.noToggle }, { shown: 'block', open: true, expanded: 'true', title: 'Games', key: '🌐 with friends', noToggle: true }, 'PC: the 🎮 Games section, open');
   assert.ok(v.afterHistory && v.beforeFooter, 'under History, above the version');
-  assert.deepEqual(v.ids, ['gs-cereal', 'gs-wolf', 'gs-count', 'gs-bw', 'gs-sn', 'gs-r13', 'gs-spot', 'gs-mm']);
-  assert.deepEqual(v.on, ['cerealOpen()', 'wolfOpen()', 'countOpen()', 'bwOpen()', 'secretOpen()', 'rock13Open()', 'spotOpen()', 'midnightOpen()'], 'the same handlers as the phone row');
-  assert.deepEqual(v.text, ['Cereal · 2-player detective', 'Werewolf · vs bots', 'Count Fast · count shapes', 'Shadow tiles · number duel', 'Secret number · guess 1–100', 'Carry 13 · stay under 13', 'Memory Fracture · spot changes', 'Midnight Market · swap & match'], 'English name + what it is');
+  assert.deepEqual(v.ids, ['gs-cereal', 'gs-wolf', 'gs-count', 'gs-bw', 'gs-sn', 'gs-r13', 'gs-spot', 'gs-mm', 'gs-sb']);
+  assert.deepEqual(v.on, ['cerealOpen()', 'wolfOpen()', 'countOpen()', 'bwOpen()', 'secretOpen()', 'rock13Open()', 'spotOpen()', 'midnightOpen()', 'sealedOpen()'], 'the same handlers as the phone row');
+  assert.deepEqual(v.text, ['Cereal · 2-player detective', 'Werewolf · vs bots', 'Count Fast · count shapes', 'Shadow tiles · number duel', 'Secret number · guess 1–100', 'Carry 13 · stay under 13', 'Memory Fracture · spot changes', 'Midnight Market · swap & match', 'Sealed Bid · bid in secret'], 'English name + what it is');
   assert.deepEqual(v.net, ['gs-cereal', 'gs-bw', 'gs-sn', 'gs-r13', 'gs-spot', 'gs-mm'], '🌐 on the games that have rooms');
-  assert.deepEqual(v.aria, ['Cereal Killer game · with friends', 'Werewolf game', 'Count Fast game', 'Shadow tiles game · with friends', 'Secret number game · with friends', 'Carry 13 game · with friends', 'Memory Fracture game · with friends', 'Midnight Market game · with friends']);
+  assert.deepEqual(v.aria, ['Cereal Killer game · with friends', 'Werewolf game', 'Count Fast game', 'Shadow tiles game · with friends', 'Secret number game · with friends', 'Carry 13 game · with friends', 'Memory Fracture game · with friends', 'Midnight Market game · with friends', 'Sealed Bid game']);
   assert.ok(v.tips.every(Boolean), 'hover: Thai + Korean on every tile');
-  assert.deepEqual(v.rows, [4, 4], '2 rows of 4'); assert.ok(v.minH >= 60, 'tiles are tall enough to click'); assert.deepEqual(v.cut, [], 'nothing is cut'); assert.equal(v.sideways, false);
-  assert.deepEqual(await page.$$eval('#u-games-row .u-game, #section-games .gs-tile', (b) => b.map((x) => x.getAttribute('onclick'))).then((a) => [a.slice(0, 8), a.slice(8)].map((x) => x.join())), [v.on.join(), v.on.join()], 'the section and the phone row list the same games in the same order');
+  assert.deepEqual(v.rows, [3, 3, 3], 'V101.412: 9 games = 3 rows of 3 (was 2 rows of 4)'); assert.ok(v.minH >= 60, 'tiles are tall enough to click'); assert.deepEqual(v.cut, [], 'nothing is cut'); assert.equal(v.sideways, false);
+  assert.deepEqual(await page.$$eval('#u-games-row .u-game, #section-games .gs-tile', (b) => b.map((x) => x.getAttribute('onclick'))).then((a) => [a.slice(0, 9), a.slice(9)].map((x) => x.join())), [v.on.join(), v.on.join()], 'the section and the phone row list the same games in the same order');
   // every tile opens its game
-  for (const [id, modal] of [['gs-cereal', 'cerealModal'], ['gs-wolf', 'wolfModal'], ['gs-count', 'countModal'], ['gs-bw', 'bwModal'], ['gs-sn', 'snModal'], ['gs-r13', 'r13Modal'], ['gs-spot', 'spModal'], ['gs-mm', 'mmModal']]) {
+  for (const [id, modal] of [['gs-cereal', 'cerealModal'], ['gs-wolf', 'wolfModal'], ['gs-count', 'countModal'], ['gs-bw', 'bwModal'], ['gs-sn', 'snModal'], ['gs-r13', 'r13Modal'], ['gs-spot', 'spModal'], ['gs-mm', 'mmModal'], ['gs-sb', 'sbModal']]) {
     await page.click('#' + id);
     assert.equal(await page.$eval('#' + modal, (m) => getComputedStyle(m).display), 'flex', id + ' opens ' + modal);
     await page.evaluate((m) => { document.getElementById(m).style.display = 'none'; }, modal);
@@ -55,13 +55,13 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.keyboard.press(' '); assert.equal((await read()).open, false, 'Space folds it'); await page.keyboard.press(' '); assert.equal((await read()).open, true);
   await page.evaluate(() => toggleWorkSection()); assert.equal((await read()).open, true, 'opening History leaves the games open'); await page.evaluate(() => toggleWorkSection());
   // the header 🎮 menu still holds the 8 games
-  await page.click('#u-games-chip'); assert.equal(await page.$$eval('#u-games-menu .btn-sm', (b) => b.filter((x) => x.offsetParent).length), 8); await page.keyboard.press('Escape');
+  await page.click('#u-games-chip'); assert.equal(await page.$$eval('#u-games-menu .btn-sm', (b) => b.filter((x) => x.offsetParent).length), 9); await page.keyboard.press('Escape');
   // 900 px: 2 a row, nothing cut; phone: hidden, the phone row stays
   await page.setViewportSize({ width: 900, height: 800 }); v = await read();
-  assert.deepEqual(v.rows, [2, 2, 2, 2], '900 px: 2 tiles a row'); assert.deepEqual(v.cut, []); assert.equal(v.sideways, false);
+  assert.deepEqual(v.rows, [2, 2, 2, 2, 1], '900 px: 2 tiles a row (9 games: the last alone)'); assert.deepEqual(v.cut, []); assert.equal(v.sideways, false);
   await page.setViewportSize({ width: 390, height: 844 }); v = await read();
   assert.equal(v.shown, 'none', 'phone: the section hides'); assert.equal(await page.$eval('#u-games-row', (r) => getComputedStyle(r).display), 'grid', 'phone: the games row stays');
   assert.deepEqual(errors, []);
   await browser.close();
-  console.log('games-section-qa: OK — PC: 🎮 Games under History, open, 8 tiles 4 × 2 (name + what it is, 🌐 on 6, TH + KR hover, nothing cut), same handlers, each opens its game; fold by click / Enter / Space, remembered, not closed by other sections; 🎮 menu kept; 900 px 2 a row; phone: hidden, row stays');
+  console.log('games-section-qa: OK — PC: 🎮 Games under History, open, 9 tiles (4 a row) (name + what it is, 🌐 on 6, TH + KR hover, nothing cut), same handlers, each opens its game; fold by click / Enter / Space, remembered, not closed by other sections; 🎮 menu kept; 900 px 2 a row; phone: hidden, row stays');
 })().catch((e) => { console.error(e); process.exit(1); });

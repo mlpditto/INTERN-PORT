@@ -2,6 +2,7 @@
    "ปลดแล้วปลดเลย" · a friend's invite still gets you in; mock-lv-lock/). A game opens at a LV (10 pts a LV, getCrewRankByScore):
      LV.1 🧊 Count Fast · 🔢 Secret number · ⚫ Shadow tiles   LV.2 🪨 Carry 13 · 🥣 Cereal
      LV.3 🪞 Memory Fracture · 🐺 Werewolf                      LV.4 🌙 Midnight Market
+     LV.5 💰 Sealed Bid (V101.412)
    The lock sits on the doors only — the phone row (#u-games-row), the PC 🎮 Games section (#section-games) and the PC 🎮 menu:
    a locked tile is grey with "🔒 LV.n" (its label says "locked, opens at level n"), a tap opens a small sheet (the LV it needs, the points to go, ▸ Do a quiz = the Mission
    section) instead of the game. The game's own open function is untouched, so an invite link (?spot=, ?mm=, …) still joins a
@@ -12,9 +13,9 @@
    window.GameLock. */
 (function () {
     'use strict';
-    var NEED = { count: 1, sn: 1, bw: 1, r13: 2, cereal: 2, spot: 3, wolf: 3, mm: 4 };
-    var GAMES = { cereal: ['🥣', 'Cereal'], wolf: ['🐺', 'Werewolf'], count: ['🧊', 'Count Fast'], bw: ['⚫', 'Shadow tiles'], sn: ['🔢', 'Secret number'], r13: ['🪨', 'Carry 13'], spot: ['🪞', 'Memory Fracture'], mm: ['🌙', 'Midnight Market'] };
-    var ORDER = ['cereal', 'wolf', 'count', 'bw', 'sn', 'r13', 'spot', 'mm'], KEY = 'gameLvMax', PER = 10;
+    var NEED = { count: 1, sn: 1, bw: 1, r13: 2, cereal: 2, spot: 3, wolf: 3, mm: 4, sb: 5 };
+    var GAMES = { cereal: ['🥣', 'Cereal'], wolf: ['🐺', 'Werewolf'], count: ['🧊', 'Count Fast'], bw: ['⚫', 'Shadow tiles'], sn: ['🔢', 'Secret number'], r13: ['🪨', 'Carry 13'], spot: ['🪞', 'Memory Fracture'], mm: ['🌙', 'Midnight Market'], sb: ['💰', 'Sealed Bid'] };
+    var ORDER = ['cereal', 'wolf', 'count', 'bw', 'sn', 'r13', 'spot', 'mm', 'sb'], KEY = 'gameLvMax', PER = 10;
     var TILES = '#u-games-row .u-game, #section-games .gs-tile, #u-games-menu .btn-sm';
     function get() { try { return Number(localStorage.getItem(KEY)) || 0; } catch (e) { return 0; } }
     function put(n) { try { localStorage.setItem(KEY, String(n)); } catch (e) { /* blocked */ } }
