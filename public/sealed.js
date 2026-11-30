@@ -97,8 +97,9 @@
         var n = '<div class="sb-lab">Players at the table</div><div class="sb-pick" role="group" aria-label="Players">' + [3, 4, 5, 6].map(function (k) { return '<button type="button" id="sb-n' + k + '" class="' + (cfg.n === k ? 'on' : '') + '" aria-pressed="' + (cfg.n === k) + '" onclick="SB.set(\'n\',' + k + ')">' + k + '<small>you + ' + (k - 1) + ' 🤖</small></button>'; }).join('') + '</div>';
         var lv = '<div class="sb-lab">Bots</div><div class="sb-pick" role="group" aria-label="Bot level">' + LV.map(function (x, i) { var k = i + 1; return '<button type="button" id="sb-lv' + k + '" class="' + (cfg.lv === k ? 'on' : '') + '" aria-pressed="' + (cfg.lv === k) + '" onclick="SB.set(\'lv\',' + k + ')">' + x[0] + '<small>' + x[1] + '</small></button>'; }).join('') + '</div>';
         var mode = window.SBOnline ? '<div class="sb-pick sb-mode" role="group" aria-label="Mode">' + [[0, '🤖 Bots'], [1, '🌐 Friends']].map(function (k) { var on = !!k[0] === multi; return '<button type="button" id="sb-mode-' + k[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" onclick="SB.online(' + k[0] + ')">' + k[1] + '</button>'; }).join('') + '</div>' : '';
-        if (multi && window.SBOnline) return '<div class="sb">' + top('💰 ' + NAME) + (PA ? PA.lobbyRow() : '') + RULE + mode + SBOnline.lobbyHtml() + '</div>';   // V101.413 🌐 Friends
-        return '<div class="sb">' + top('💰 ' + NAME) + (PA ? PA.lobbyRow() : '') + RULE + mode + n + lv
+        var T3 = window.GameTop ? GameTop.line('sealed', true) : '';   // V101.414 🏆 Top 3: wins vs 🧠 Hard or in a room
+        if (multi && window.SBOnline) return '<div class="sb">' + top('💰 ' + NAME) + T3 + (PA ? PA.lobbyRow() : '') + RULE + mode + SBOnline.lobbyHtml() + '</div>';   // V101.413 🌐 Friends
+        return '<div class="sb">' + top('💰 ' + NAME) + T3 + (PA ? PA.lobbyRow() : '') + RULE + mode + n + lv
             + (st && st.n ? '<div class="sb-won" id="sb-won">🏆 won ' + st.w + ' of ' + st.n + ' at this table</div>' : '')
             + '<div class="sb-note" id="sb-clock" title="แต่ละรอบมีเวลา ' + TURN + ' วินาที · หมดเวลา = ใส่ 0&#10;라운드마다 ' + TURN + '초 · 시간 초과 = 0">⏱ ' + TURN + ' s a round · out of time = bid 0</div>'
             + '<button type="button" class="sb-go" id="sb-start" onclick="SB.start()">▸ Start</button></div>';
