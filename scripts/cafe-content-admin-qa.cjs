@@ -21,7 +21,7 @@ const harness = `<!doctype html><meta charset="utf-8"><title>Nika Admin (V9.9)</
 <script>
 window.__q = [];
 const day = d => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
-const now = new Date(), thisM = day(now).slice(0, 7), lastD = day(new Date(now.getFullYear(), now.getMonth() - 1, 15));
+const now = new Date(), thisM = day(now).slice(0, 7), lastD = (() => { const [y, m] = thisM.split('-').map(Number); return new Date(Date.UTC(y, m - 2, 15)).toISOString().slice(0, 10); })();   // from the Bangkok month, not the machine's (a UTC runner is still in the old month for 7 h)
 const mk = (id, o) => ({ id, data: () => ({ kind: 'social', status: 'รอตรวจ', score: 0, title: 't', ...o }) });
 const docs = [
   mk('a', { userId: 'u1', displayName: 'Mint', platform: 'ig', ctype: 'reel', caption: 'Iced latte pour', link: 'https://ig.test/1', postDate: thisM + '-09', status: 'ตรวจแล้ว', score: 0.3, metrics: { likes: 128, reach: 1400 } }),
