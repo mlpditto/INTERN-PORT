@@ -87,10 +87,11 @@ service cloud.firestore {
     }
     match /users/{userId} {
       allow read: if isAdmin() || request.auth.uid == userId || hasAuthLinkToUserId(userId);
-      allow create: if isAdmin() || (isSelfOrLinked(userId) && (
+      // V101.412 🎮 GM (owner 2026-11-30: "user ตั้งให้ตัวเองเป็น GM ไม่ได้ ต้องให้ ADMIN ตั้งให้เท่านั้น"): users.gm is written by an admin only
+      allow create: if isAdmin() || (isSelfOrLinked(userId) && !request.resource.data.keys().hasAny(['gm']) && (
         !request.resource.data.keys().hasAny(['score', 'beri'])
         || request.resource.data.keys().hasAll(['enrollmentCode', 'createdAt'])));
-      allow update: if isAdmin() || (isSelfOrLinked(userId) && (
+      allow update: if isAdmin() || (isSelfOrLinked(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['gm']) && (
         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['score', 'beri'])
         || resource.data.keys().hasAny(['score', 'group', 'enrollmentCode', 'createdAt'])
         || request.resource.data.keys().hasAny(['enrollmentCode'])));
@@ -151,7 +152,7 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && request.resource.data.authUid == request.auth.uid
         && isSelfOrLinked(request.resource.data.userId)
-        && request.resource.data.game in ['bw', 'count', 'cereal', 'wolf', 'secret', 'rock13', 'spot', 'midnight']
+        && request.resource.data.game in ['bw', 'count', 'cereal', 'wolf', 'secret', 'rock13', 'spot', 'midnight', 'sealed']
         && request.resource.data.rounds is list && request.resource.data.rounds.size() <= 40
         && request.resource.data.keys().hasOnly(['userId', 'authUid', 'game', 'mode', 'rounds', 'from', 'sec', 'win', 'score', 'res', 'startedAt', 'endedAt', 'v', 'at']);
       allow update: if false;

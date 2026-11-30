@@ -2,19 +2,20 @@
    "ปลดแล้วปลดเลย" · a friend's invite still gets you in; mock-lv-lock/). A game opens at a LV (10 pts a LV, getCrewRankByScore):
      LV.1 🧊 Count Fast · 🔢 Secret number · ⚫ Shadow tiles   LV.2 🪨 Carry 13 · 🥣 Cereal
      LV.3 🪞 Memory Fracture · 🐺 Werewolf                      LV.4 🌙 Midnight Market
+     LV.5 💰 Sealed Bid (V101.412)
    The lock sits on the doors only — the phone row (#u-games-row), the PC 🎮 Games section (#section-games) and the PC 🎮 menu:
    a locked tile is grey with "🔒 LV.n" (its label says "locked, opens at level n"), a tap opens a small sheet (the LV it needs, the points to go, ▸ Do a quiz = the Mission
    section) instead of the game. The game's own open function is untouched, so an invite link (?spot=, ?mm=, …) still joins a
    friend's room. A line shows the way to the next game: "LV.2 ▬ 6 pts → 🔓 🪞 🐺" (PC: in the section header; phone: the last line of the row).
    Once open, always open: the highest LV counts — this LV, the LV the user has acknowledged (lvSeen: users/{id}.lvSeen + device)
    and this device's own record (gameLvMax). Nothing is locked before the LV is known (the page has not loaded the score yet) or
-   in an admin preview. The lock is on the page only, like the LV.4 🌊 theme. English first; Thai + Korean on hover.
+   in an admin preview, and never for a 🎮 GM (users.gm, set by an admin · V101.412). The lock is on the page only, like the LV.4 🌊 theme. English first; Thai + Korean on hover.
    window.GameLock. */
 (function () {
     'use strict';
-    var NEED = { count: 1, sn: 1, bw: 1, r13: 2, cereal: 2, spot: 3, wolf: 3, mm: 4 };
-    var GAMES = { cereal: ['🥣', 'Cereal'], wolf: ['🐺', 'Werewolf'], count: ['🧊', 'Count Fast'], bw: ['⚫', 'Shadow tiles'], sn: ['🔢', 'Secret number'], r13: ['🪨', 'Carry 13'], spot: ['🪞', 'Memory Fracture'], mm: ['🌙', 'Midnight Market'] };
-    var ORDER = ['cereal', 'wolf', 'count', 'bw', 'sn', 'r13', 'spot', 'mm'], KEY = 'gameLvMax', PER = 10;
+    var NEED = { count: 1, sn: 1, bw: 1, r13: 2, cereal: 2, spot: 3, wolf: 3, mm: 4, sb: 5 };
+    var GAMES = { cereal: ['🥣', 'Cereal'], wolf: ['🐺', 'Werewolf'], count: ['🧊', 'Count Fast'], bw: ['⚫', 'Shadow tiles'], sn: ['🔢', 'Secret number'], r13: ['🪨', 'Carry 13'], spot: ['🪞', 'Memory Fracture'], mm: ['🌙', 'Midnight Market'], sb: ['💰', 'Sealed Bid'] };
+    var ORDER = ['cereal', 'wolf', 'count', 'bw', 'sn', 'r13', 'spot', 'mm', 'sb'], KEY = 'gameLvMax', PER = 10;
     var TILES = '#u-games-row .u-game, #section-games .gs-tile, #u-games-menu .btn-sm';
     function get() { try { return Number(localStorage.getItem(KEY)) || 0; } catch (e) { return 0; } }
     function put(n) { try { localStorage.setItem(KEY, String(n)); } catch (e) { /* blocked */ } }
@@ -28,7 +29,9 @@
         if (n > get()) put(n);
         return Math.max(n, seen, get());
     }
-    function locked(k) { return now() > 0 && !preview() && NEED[k] > best(); }
+    /** V101.412 🎮 GM (owner 2026-11-30): an admin set users.gm — every game is open, whatever the LV */
+    function gm() { try { return typeof myOwnRow === 'function' && myOwnRow().gm === true; } catch (e) { return false; } }
+    function locked(k) { return now() > 0 && !preview() && !gm() && NEED[k] > best(); }
     function keyOf(el) { var m = /^(?:gs-([a-z0-9]+)|sch-([a-z0-9]+)-btn|u-([a-z0-9]+)-chip)$/.exec((el && el.id) || ''); var k = m && (m[1] || m[2] || m[3]); return k && NEED[k] ? k : null; }
     function fmt(x) { return String(Math.round(x * 100) / 100); }
     /** the points still missing for LV n */
@@ -55,7 +58,7 @@
     }
     function line(id) {
         var n = nextLv(), lv = Math.max(now(), 1);
-        if (!n || !now() || preview()) return '';
+        if (!n || !now() || preview() || gm()) return '';
         var need = toGo(n), pct = Math.max(0, Math.min(100, Math.round(100 * (1 - need / PER))));
         var names = at(n).map(function (k) { return GAMES[k][1]; }).join(' · ');
         return { text: '<span>LV.' + lv + '</span><span class="gl-bar"><i style="width:' + pct + '%"></i></span><span>' + fmt(need) + ' pts → 🔓 ' + at(n).map(function (k) { return GAMES[k][0]; }).join(' ') + '</span>',

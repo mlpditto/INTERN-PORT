@@ -7,7 +7,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const html = fs.readFileSync('public/admin.html', 'utf8').replace(/\r\n/g, '\n');
 assert.ok(/<title>Nika Admin \(V102\.\d+\)<\/title>/.test(html));
 assert.ok(html.includes('<div id="user-subgroup-row" class="lang-no-toggle" hidden></div>'), 'the sub-row exists, hidden, language-toggle-proof');
-assert.ok(html.includes('${userFloodMarkHtml(d)}${userGroupTagHtml(d)}${userWorkLinkHtml(d)}</div>'), 'the table row prints the tag after the name (V102.452: then the 🔗 work link)');
+assert.ok(html.includes('${userFloodMarkHtml(d)}${userGroupTagHtml(d)}${d.gm === true ? ` <span class="usr-grp-tag usr-gm-tag') && html.includes(">🎮 GM</span>` : ''}${userWorkLinkHtml(d)}</div>"), 'the table row prints the tag after the name (V102.718: then 🎮 GM when set; V102.452: then the 🔗 work link)');
 {   // V102.452: the 🔗 helper on its own — http(s) only, escaped, opens in a new tab without the row's click
     const vm = require('node:vm'), ctx = vm.createContext({});
     const cut = m => { const i = html.indexOf(m); let k = html.indexOf('{', i), n = 0; for (; k < html.length; k++) { if (html[k] === '{') n++; else if (html[k] === '}' && !--n) break; } return html.slice(i, k + 1); };
