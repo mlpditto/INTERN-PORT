@@ -27,4 +27,4 @@ QA: `scripts/game-lock-qa.cjs` (the real page: every LV step on the phone row, t
 
 ## 🎮 GM (V101.412 · admin V102.718)
 
-Owner 2026-11-30: "เพิ่มปุ่ม GM ให้ user ที่ได้รับเข้าได้ทุกเกม ไม่สน LV". Admin → User Hub → a row's ⋯ → **🎮 GM · open every game** writes `users.gm = true`; the row shows a 🎮 GM tag; the same item (**GM ✓ · remove**) deletes the field. In the app `game-lock.js` locks nothing for a GM and hides the LV line. Like the lock itself, this is on the page only.
+Owner 2026-11-30: "เพิ่มปุ่ม GM ให้ user ที่ได้รับเข้าได้ทุกเกม ไม่สน LV". Admin → User Hub → a row's ⋯ → **🎮 GM · open every game** writes `users.gm = true`; the row shows a 🎮 GM tag; the same item (**GM ✓ · remove**) deletes the field. In the app `game-lock.js` locks nothing for a GM and hides the LV line. **Only an admin writes `users.gm`** (owner: "user ตั้งให้ตัวเองเป็น GM ไม่ได้ ต้องให้ ADMIN ตั้งให้เท่านั้น"): firestore.rules refuses `gm` in a user's own create or update (also on a doc with a score, and deleting it) — `scripts/rules-users-gm.emu.cjs` (emulator; the old rules let a user set it).
