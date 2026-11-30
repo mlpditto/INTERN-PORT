@@ -15,7 +15,7 @@ assert.ok(/id="quiz-more-filters"[^>]*display:none/.test(html), 'Style · Tags �
     try {
         const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
         await page.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
-        await page.addInitScript(() => { window.firebase = new Proxy(function () {}, { get: () => window.firebase, apply: () => window.firebase }); });
+        await page.addInitScript(() => { window.firebase = new Proxy(function () {}, { get: () => window.firebase, apply: () => window.firebase }); try { localStorage.setItem('adminGuideSeen', '1'); } catch (e) { /* storage blocked */ } });   // the guide opens itself for a first admin; on a slow runner it covered the buttons
         await page.goto(require('url').pathToFileURL(process.cwd() + '/public/admin.html').href);
         // the toolbar lives in Assignments ▸ Quiz Engine: open that tab so the buttons are clickable (not logged in — the tab switchers are plain DOM code)
         await page.evaluate(() => { try { switchTab('assignments'); } catch (e) { /* ignore */ } try { switchAssignmentsSubtab('subtab-quiz-engine'); } catch (e) { /* ignore */ }

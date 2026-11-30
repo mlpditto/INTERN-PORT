@@ -72,7 +72,7 @@ const playGame = (page, level, still) => page.evaluate(([level, still]) => {
   await playGame(page, 2, true);
   assert.equal(await page.evaluate(() => window.BWSound.log.length), k0, '🔇 plays nothing');
   await page.reload(); await page.evaluate(() => bwOpen());
-  assert.equal(await page.textContent('#bw-snd'), '🔇', '🔇 kept after a reload');
+  assert.equal(await page.textContent('#bw-snd'), '🔇', '🔇 kept after a reload · after the reload shadowSound = ' + JSON.stringify(await page.evaluate(() => localStorage.getItem('shadowSound'))));   // the value read back tells a lost write from a misread one (this failed now and then on the runner)
   await page.click('#bw-snd'); assert.equal(await page.textContent('#bw-snd'), '🔊');
   assert.deepEqual(await page.evaluate(() => window.BWSound.log), ['pick'], '🔊 back on gives a little blip');
   await page.close();

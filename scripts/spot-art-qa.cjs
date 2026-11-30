@@ -45,7 +45,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   assert.deepEqual(await cats(), ['💊 Shelf', '🖼 Art*']); assert.equal(await page.evaluate(() => localStorage.getItem('spotCat')), 'art');
   assert.deepEqual(await page.$eval('#sp-artnote', (e) => [e.textContent, /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title)]), ['🖼 wall → 🏺 jars → 🧩 one painting · 3 rounds', true]);
   assert.deepEqual(await page.$$eval('#spModal .sp-lv small', (s) => s.map((x) => x.textContent)), ['4 changes a round', '6 changes a round', '8 changes a round']);
-  await open(); assert.deepEqual(await cats(), ['💊 Shelf', '🖼 Art*'], 'the pick is remembered');
+  await open(); assert.deepEqual(await cats(), ['💊 Shelf', '🖼 Art*'], 'the pick is remembered · after the reload spotCat = ' + JSON.stringify(await page.evaluate(() => localStorage.getItem('spotCat'))));   // the value read back tells a lost write from a misread one (this failed now and then on the runner)
 
   // a game: 🖼 wall → 🏺 jars → 🧩 one painting, the same rail and clocks
   await page.click('#sp-lv2'); await page.evaluate(() => SP._step(1e7)); await page.click('#sp-start');
