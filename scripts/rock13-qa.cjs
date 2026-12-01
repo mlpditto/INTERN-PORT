@@ -30,7 +30,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
   // the doorway: the 4th tile (LV order); the first open = the tour, read aloud
   const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => x.textContent.replace(/\s+/g, '')));
-  assert.equal(tiles.length, 9); assert.match(tiles[3], /🪨Carry13/);
+  assert.equal(tiles.length, 10); assert.match(tiles[3], /🪨Carry13/);
   await page.click('#u-games-row .u-game:nth-child(4)');
   assert.ok(await page.isVisible('#r13-tour'), 'first open = the tour'); assert.deepEqual(await page.evaluate(() => window.__played), [], 'V101.411 the tour opens silent');
   // V101.396 one page: 5 lines (English, the Thai line under it), the carriers picture under line 1 only, ▸ Start, no paging, no scrolling at 390 × 844

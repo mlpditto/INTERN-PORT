@@ -14,7 +14,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/sealed-voice/t' + i + '.mp3')), 'sealed-voice/t' + i + '.mp3 is there');
 const html = fs.readFileSync(path.resolve('public/index.html'), 'utf8');
 for (const f of ['sealed-rules.js', 'sealed.js']) assert.ok(html.includes('<script src="' + f + '?v=V'), f + ' is loaded with a version');
-assert.ok(/'midnight', 'sealed'\]/.test(fs.readFileSync(path.resolve('firestore.rules'), 'utf8')), 'firestore.rules lets game_plays take game sealed');
+assert.ok(/'midnight', 'sealed'(, 'liar')?]/.test(fs.readFileSync(path.resolve('firestore.rules'), 'utf8')), 'firestore.rules lets game_plays take game sealed');
 
 (async () => {
   const browser = await chromium.launch();
@@ -40,7 +40,7 @@ assert.ok(/'midnight', 'sealed'\]/.test(fs.readFileSync(path.resolve('firestore.
 
   // the doorway: the 9th tile, 3 rows of 3, English first, Thai + Korean on hover; the PC 🎮 Games tile and 🎮 menu too
   const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ t: x.textContent.replace(/\s+/g, ''), y: Math.round(x.getBoundingClientRect().top), w: x.scrollWidth <= x.clientWidth + 1, title: x.title })));
-  assert.equal(tiles.length, 9); assert.match(tiles[8].t, /^💰Sealed$/);
+  assert.equal(tiles.length, 10); assert.match(tiles[8].t, /^💰Sealed$/);
   assert.deepEqual([0, 3, 6].map((i) => new Set(tiles.slice(i, i + 3).map((x) => x.y)).size), [1, 1, 1], '3 rows of 3'); assert.ok(tiles[3].y > tiles[0].y && tiles[6].y > tiles[3].y);
   assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   assert.ok(/^Sealed Bid · /.test(tiles[8].title) && TH.test(tiles[8].title) && KO.test(tiles[8].title), 'hover: Thai + Korean');
