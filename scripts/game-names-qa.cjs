@@ -8,15 +8,15 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const TIPS = [
-  'Cereal Killer · เกมนักสืบ 2 คน\nCereal Killer · 2인 추리 게임',
-  'มนุษย์หมาป่า · เล่นกับบอท\n늑대인간 · 봇과 대결',
-  'นับไว · นับสี่เหลี่ยม นับลูกบาศก์\n빨리 세기 · 사각형과 큐브',
-  'ไพ่เงา · ดวลเลขลับกับบอท\n그림자 패 · 봇과 숫자 대결',
-  'เลขลับ · ทายเลขของบอท 1–100\n비밀 숫자 · 봇의 1–100 맞히기',
-  'Carry 13 · ห้ามแบกถึง 13\n돌 나르기 13 · 13을 넘기지 마세요',
-  'Memory Fracture · จำชั้นยา หาจุดที่เปลี่ยน\nMemory Fracture · 선반을 기억하고 바뀐 곳 찾기',
-  'Midnight Market · สลับไพ่คว่ำให้ตรงใจนายหน้า\n미드나잇 마켓 · 카드를 바꿔 장물아비와 맞추기',
-  'Sealed Bid · ประมูลลับ ใครให้สูงสุดได้รางวัล\n실드 비드 · 비밀 입찰, 최고가가 상품을 가져가요',
+  'นับไว · นับสี่เหลี่ยม นับลูกบาศก์\n빨리 세기 · 사각형과 큐브\n👥 1',
+  'เลขลับ · ทายเลขของบอท 1–100\n비밀 숫자 · 봇의 1–100 맞히기\n👥 🤖 2 · 🌐 2–6',
+  'ไพ่เงา · ดวลเลขลับกับบอท\n그림자 패 · 봇과 숫자 대결\n👥 🤖 2 · 🌐 2',
+  'Carry 13 · ห้ามแบกถึง 13\n돌 나르기 13 · 13을 넘기지 마세요\n👥 🤖 3–7 · 🌐 2–7',
+  'Cereal Killer · เกมนักสืบ 2 คน\nCereal Killer · 2인 추리 게임\n👥 🤖 2–3 · 🌐 2–3',
+  'Memory Fracture · จำชั้นยา หาจุดที่เปลี่ยน\nMemory Fracture · 선반을 기억하고 바뀐 곳 찾기\n👥 1 · 🌐 2–7',
+  'มนุษย์หมาป่า · บทบาทลับ · เล่นกับบอท\n늑대인간 · 숨겨진 역할 · 봇과 대결\n👥 🤖 5–10',
+  'Midnight Market · สลับไพ่คว่ำให้ตรงใจนายหน้า\n미드나잇 마켓 · 카드를 바꿔 장물아비와 맞추기\n👥 🤖 4–7 · 🌐 3–7',
+  'Sealed Bid · ประมูลลับ ใครให้สูงสุดได้รางวัล\n실드 비드 · 비밀 입찰, 최고가가 상품을 가져가요\n👥 🤖 3–6 · 🌐 2–6',
 ];
 
 (async () => {
@@ -39,9 +39,9 @@ const TIPS = [
 
   // phone row: short English names, Thai + Korean on hover
   let r = await read('#u-games-row button');
-  assert.deepEqual(r.map((x) => x.name), ['🥣 Cereal', '🐺 Wolf', '🧊 Count', '⚫ Shadow', '🔢 Secret', '🪨 Carry 13', '🪞 Memory', '🌙 Midnight', '💰 Sealed'], 'phone row: English names');
-  assert.deepEqual(r.map((x) => x.tip), TIPS, 'phone row: hover = a Thai line + a Korean line');
-  assert.deepEqual(r.map((x) => x.aria), ['Cereal Killer game', 'Werewolf game', 'Count Fast game', 'Shadow tiles game', 'Secret number game', 'Carry 13 game', 'Memory Fracture game', 'Midnight Market game', 'Sealed Bid game'], 'the English name stays for screen readers');
+  assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed'], 'phone row: English names');
+  assert.deepEqual(r.map((x) => x.tip), TIPS, 'phone row: hover = a Thai line + a Korean line + 👥 players');
+  assert.deepEqual(r.map((x) => x.aria), ['Count Fast game', 'Secret number game', 'Shadow tiles game', 'Carry 13 game', 'Cereal Killer game', 'Memory Fracture game', 'Werewolf game', 'Midnight Market game', 'Sealed Bid game'], 'the English name stays for screen readers');
   assert.ok(r.every((x) => !x.swap), 'no data-th-title / data-kr-title: the language button cannot rewrite the hover');
   for (const w of [390, 360, 320]) {
     await page.setViewportSize({ width: w, height: 800 });
@@ -54,7 +54,7 @@ const TIPS = [
     await page.evaluate(() => window.cycleLang());
     r = await read('#u-games-row button');
     assert.deepEqual(r.map((x) => x.tip), TIPS, 'language state ' + (i + 1) + ': the hover is the same');
-    assert.deepEqual(r.map((x) => x.name), ['🥣 Cereal', '🐺 Wolf', '🧊 Count', '⚫ Shadow', '🔢 Secret', '🪨 Carry 13', '🪞 Memory', '🌙 Midnight', '💰 Sealed']);
+    assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed']);
   }
   await page.evaluate(() => window.cycleLang());   // back to EN
 
@@ -70,8 +70,8 @@ const TIPS = [
   await page.setViewportSize({ width: 1024, height: 800 });
   await page.click('#u-games-chip');
   r = await read('#u-games-menu button');
-  assert.deepEqual(r.map((x) => x.name), ['🥣 Cereal 2-player detective', '🐺 Werewolf vs bots', '🧊 Count Fast count shapes', '⚫ Shadow tiles number duel', '🔢 Secret number guess 1–100', '🪨 Carry 13 stay under 13', '🪞 Memory Fracture spot changes', '🌙 Midnight Market swap & match', '💰 Sealed Bid bid in secret'], 'PC menu: English names and English subtitles (V101.394)');
-  assert.deepEqual(r.map((x) => x.tip), TIPS, 'PC menu: hover = a Thai line + a Korean line');
+  assert.deepEqual(r.map((x) => x.name), ['🧊 Count Fast count shapes', '🔢 Secret number guess 1–100', '⚫ Shadow tiles number duel', '🪨 Carry 13 stay under 13', '🥣 Cereal 2-player detective', '🪞 Memory Fracture spot changes', '🐺 Werewolf hidden roles', '🌙 Midnight Market swap & match', '💰 Sealed Bid bid in secret'], 'PC menu: English names and English subtitles (V101.394)');
+  assert.deepEqual(r.map((x) => x.tip), TIPS, 'PC menu: hover = a Thai line + a Korean line + 👥 players');
   assert.ok(r.every((x) => x.h <= 44 && x.h === r[0].h && !x.swap), 'PC menu: every row stays one line (40 px, 44 px on a touch screen) ' + JSON.stringify(r.map((x) => x.h)));
 
   assert.deepEqual(errors, []);

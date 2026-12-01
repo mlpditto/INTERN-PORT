@@ -29,8 +29,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
   // the doorway: the 5th tile in the games row; the first open = the tour, read aloud
   const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => x.textContent.replace(/\s+/g, '')));
-  assert.equal(tiles.length, 9); assert.match(tiles[4], /🔢Secret/);
-  await page.click('#u-games-row .u-game:nth-child(5)');
+  assert.equal(tiles.length, 9); assert.match(tiles[1], /🔢Secret/);
+  await page.click('#u-games-row .u-game:nth-child(2)');
   assert.ok(await page.isVisible('#sn-tour'), 'first open = the tour'); assert.deepEqual(await page.evaluate(() => window.__played), [], 'V101.411 the tour opens silent');
   // V101.395 one page: 5 lines, ▸ Start, nothing to page through, no scrolling at 390 × 844; the voice walks the lines
   const one = () => page.evaluate(() => { const c = document.querySelector('#snModal .modal-content'), r = c.getBoundingClientRect(), rs = [...document.querySelectorAll('#sn-tour .sn-rule')]; return { rules: rs.length, now: rs.findIndex((x) => x.classList.contains('now')), paging: !!document.querySelector('#sn-tour .sn-dots, #sn-tour .sn-skip, #sn-tour .sn-pill'), start: document.getElementById('sn-tnext').textContent, fits: r.top >= 0 && r.bottom <= innerHeight && c.scrollHeight <= c.clientHeight + 1, h: Math.round(r.height), gap: Math.round(document.getElementById('sn-tnext').getBoundingClientRect().top - rs[rs.length - 1].getBoundingClientRect().bottom), th: rs[0].querySelector('small').textContent, en: rs[0].querySelector('b').textContent }; });

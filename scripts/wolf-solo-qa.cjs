@@ -31,7 +31,7 @@ const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
 
   // the entry sits beside 🥣
   const entry = await page.$eval('#sch-wolf-btn', (b) => ({ txt: b.textContent, prev: b.previousElementSibling && b.previousElementSibling.id, on: b.getAttribute('onclick') }));
-  assert.deepEqual(entry, { txt: '🐺Wolf', prev: 'sch-cereal-btn', on: 'wolfOpen()' }, 'the 🐺 button is right after 🥣 (V101.368: in the games row, with its name)');
+  assert.deepEqual(entry, { txt: '🐺Wolf', prev: 'sch-spot-btn', on: 'wolfOpen()' }, 'the 🐺 button is right after 🪞 (LV order, V101.421; in the games row, with its name)');
 
   // phone: 🐺 lives in Schedule, not the top rail; PC (≥ 768 px): 🐺 sits just left of 🥣 in the rail (🥣 stays next to 📅)
   const vis = (sel) => page.$eval(sel, (e) => getComputedStyle(e).display !== 'none');
@@ -39,7 +39,7 @@ const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.click('#u-games-chip');   // V101.378: on PC the games sit in the 🎮 menu (owner pick A)
   assert.equal(await page.isVisible('#u-wolf-chip'), true, '🐺 in the 🎮 menu on PC');
-  assert.equal(await page.$eval('#u-wolf-chip', (b) => b.previousElementSibling.id), 'u-cereal-chip', '🐺 right under 🥣');
+  assert.equal(await page.$eval('#u-wolf-chip', (b) => b.previousElementSibling.id), 'u-spot-chip', '🐺 right under 🪞 (LV order)');
   await page.keyboard.press('Escape');
   assert.equal(await vis('#sch-wolf-btn'), false, 'Schedule 🐺 hidden on PC');
   await page.setViewportSize({ width: 390, height: 844 });

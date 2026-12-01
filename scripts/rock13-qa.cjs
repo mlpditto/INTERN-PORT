@@ -28,10 +28,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     window.__logs = []; const see = GameLog.see; GameLog.see = function (gm, s) { window.__logs.push(Object.assign({ g: gm }, s)); return see.apply(this, arguments); };
   });
 
-  // the doorway: the 6th tile; the first open = the tour, read aloud
+  // the doorway: the 4th tile (LV order); the first open = the tour, read aloud
   const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => x.textContent.replace(/\s+/g, '')));
-  assert.equal(tiles.length, 9); assert.match(tiles[5], /🪨Carry13/);
-  await page.click('#u-games-row .u-game:nth-child(6)');
+  assert.equal(tiles.length, 9); assert.match(tiles[3], /🪨Carry13/);
+  await page.click('#u-games-row .u-game:nth-child(4)');
   assert.ok(await page.isVisible('#r13-tour'), 'first open = the tour'); assert.deepEqual(await page.evaluate(() => window.__played), [], 'V101.411 the tour opens silent');
   // V101.396 one page: 5 lines (English, the Thai line under it), the carriers picture under line 1 only, ▸ Start, no paging, no scrolling at 390 × 844
   const one = () => page.evaluate(() => { const c = document.querySelector('#r13Modal .modal-content'), r = c.getBoundingClientRect(), rs = [...document.querySelectorAll('#r13-tour .r13-rule')]; return { rules: rs.length, now: rs.findIndex((x) => x.classList.contains('now')), paging: !!document.querySelector('#r13-tour .r13-dots, #r13-tour .r13-skip, #r13-tour .r13-pill'), start: document.getElementById('r13-tnext').textContent, head: document.querySelector('#r13-tour h3').textContent, fits: r.top >= 0 && r.bottom <= innerHeight && c.scrollHeight <= c.clientHeight + 1, h: Math.round(r.height), gap: Math.round(document.getElementById('r13-tnext').getBoundingClientRect().top - rs[rs.length - 1].getBoundingClientRect().bottom), pics: rs.map((x) => x.querySelectorAll('.r13-pic .r13-c').length), sums: [...rs[0].querySelectorAll('.r13-sum')].map((x) => x.textContent), sumLines: [...rs[0].querySelectorAll('.r13-sum')].map((x) => Math.round(x.getBoundingClientRect().height / parseFloat(getComputedStyle(x.querySelector('b')).fontSize))), en: rs.map((x) => x.querySelector(':scope > div > b').textContent), th: rs[0].querySelector(':scope > div > small').textContent }; });
