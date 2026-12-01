@@ -63,7 +63,7 @@
         ['🌐 เล่นกับเพื่อน: ทุกคนมีเลขลับ · ตาคุณถาม 1 คน 1 ข้อ · คำตอบเห็นคนเดียว · ทายถูก ⭐ +3 · เพื่อนออก', 'With friends: ask one, only you see the answer; a right guess ⭐ +3.']
     ];
     function tourHtml() {
-        return '<div class="sn sn-tour" id="sn-tour"><div class="sn-top"><h3>❓ How to play</h3>'
+        return '<div class="sn sn-tour" id="sn-tour"><div class="sn-top"><h3 title="How to play · วิธีเล่น · 게임 방법">🔢 Secret number</h3>'
             + ear(tread >= 0)
             + '<button type="button" class="sn-x" onclick="SN.tourEnd()" aria-label="Close the tour">✕</button></div>'
             + '<ol class="sn-rules" id="sn-tcap">' + TOUR.map(function (s, i) { return '<li class="sn-rule' + (i === tread ? ' now' : '') + '"><i aria-hidden="true">' + (i + 1) + '</i><div><b>' + s[1] + '</b><small>' + s[0] + '</small></div></li>'; }).join('') + '</ol>'   // V101.385 English first; the small Thai line is what the voice reads

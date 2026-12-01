@@ -42,7 +42,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.click('#r13-voice');
   assert.deepEqual(await ear(), ['⏹ Stop', 'true', true]); assert.deepEqual(await page.evaluate(() => window.__played), ['rock13-voice/t1.mp3'], '🔈 Listen reads from line 1');
   let t = await one();
-  assert.deepEqual({ rules: t.rules, now: t.now, paging: t.paging, start: t.start, head: t.head, fits: t.fits }, { rules: 5, now: 0, paging: false, start: '▸ Start', head: '❓ How to play', fits: true }, 'one page: 5 lines, line 1 framed while it is read, English head + ▸ Start, no scrolling ' + JSON.stringify(t));
+  assert.deepEqual({ rules: t.rules, now: t.now, paging: t.paging, start: t.start, head: t.head, fits: t.fits }, { rules: 5, now: 0, paging: false, start: '▸ Start', head: '🪨 Carry 13', fits: true }, 'one page: 5 lines, line 1 framed while it is read, English head + ▸ Start, no scrolling ' + JSON.stringify(t));
   assert.ok(t.gap >= 0 && t.gap <= 16 && t.h < 660, 'no empty block: ▸ Start sits right under line 5 ' + JSON.stringify({ gap: t.gap, h: t.h }));
   assert.deepEqual(t.pics, [3, 0, 0, 0, 0], 'the 3 carriers under line 1 only'); assert.deepEqual(t.sums, ['8/13', '11/13', '2/13']); assert.ok(t.sumLines.every((n) => n <= 1), 'each weight stays on one line ' + t.sumLines);
   assert.equal(t.en[0], '3 carriers — never let one reach 13.'); assert.equal(t.th, 'คน 3 คนแบกกระดานหิน 🔴🟢🔵 · ห้ามให้ใครแบกถึง 13');

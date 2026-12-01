@@ -72,7 +72,7 @@ for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/spot-v
   await page.click('#sp-voice');
   assert.deepEqual(await ear(), ['⏹ Stop', 'true', true]); assert.deepEqual(await page.evaluate(() => window.__played), ['spot-voice/t1.mp3'], '🔈 Listen reads from line 1');
   let t = await one();
-  assert.deepEqual({ rules: t.rules, now: t.now, paging: t.paging, start: t.start, head: t.head, fits: t.fits }, { rules: 5, now: 0, paging: false, start: '▸ Start', head: '❓ How to play', fits: true }, 'one page: 5 lines, line 1 framed while it is read, ▸ Start, no scrolling ' + JSON.stringify(t));
+  assert.deepEqual({ rules: t.rules, now: t.now, paging: t.paging, start: t.start, head: t.head, fits: t.fits }, { rules: 5, now: 0, paging: false, start: '▸ Start', head: '🪞 Memory Fracture', fits: true }, 'one page: 5 lines, line 1 framed while it is read, ▸ Start, no scrolling ' + JSON.stringify(t));
   assert.ok(t.gap >= 0 && t.gap <= 16 && t.h < 600, 'no empty block: ▸ Start sits right under line 5 ' + JSON.stringify({ gap: t.gap, h: t.h }));
   assert.equal(t.en[0], 'Remember the shelf in 60 s.');
   assert.ok(!(await page.textContent('#sp-tcap')).match(/เคล็ด|กับดัก|ควร|ทริค|เทคนิค|tip/i), 'the tour teaches rules only, no tactics');

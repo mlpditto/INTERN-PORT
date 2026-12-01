@@ -175,7 +175,7 @@
     function arm() { clearTimeout(timer); timer = 0; if (root && autoOn() && !SCENES[cur].last && !(listen && au && !voiceBlocked && !au.error)) timer = setTimeout(function () { go(1); }, INTERVAL); }   // a clip that plays turns the card at its end; refused / failed → the 6 s timer
     function render() {
         var sc = SCENES[cur];
-        root.innerHTML = '<div class="ct"><div class="ct-top"><h3>🥣 How to play</h3><span class="ct-pill">' + (sc.last ? '🏁' : (cur + 1) + ' / 8') + '</span>'
+        root.innerHTML = '<div class="ct"><div class="ct-top"><h3 title="How to play · วิธีเล่น · 게임 방법">🥣 Cereal Killer</h3><span class="ct-pill">' + (sc.last ? '🏁' : (cur + 1) + ' / 8') + '</span>'
             + '<button type="button" class="ct-voice" data-ct="voice" aria-label="Listen" aria-pressed="false" title="ฟังเสียงบรรยาย · 음성 듣기" style="width:auto;min-width:0;height:auto;min-height:0;font-size:.78em;font-weight:800;line-height:1.2;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:inherit;opacity:.85">🔈 Listen</button>'
             + '<button type="button" class="ct-x" data-ct="skip" title="ปิด · กด ? ใน lobby ดูซ้ำได้" aria-label="ปิด">✕</button></div>'
             + '<div style="position:relative">' + board(sc.ex, sc.det) + (sc.finger ? '<span class="ct-fing" aria-hidden="true">👆</span>' : '') + '</div>'
