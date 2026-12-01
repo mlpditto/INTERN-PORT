@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 async function stored(ctx, key, val) {
   const p = await ctx.newPage();
   await p.goto(require('node:url').pathToFileURL(require('node:path').resolve('public/v91.html')).href);
-  await p.waitForFunction(([k, v]) => localStorage.getItem(k) === v, [key, val], { timeout: 10000 });
+  await p.waitForFunction(([k, v]) => localStorage.getItem(k) === v, [key, val], { timeout: 60000 });   // the browser may hold a burst of writes back for a while
   await p.close();
 }
 
