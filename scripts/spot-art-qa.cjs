@@ -28,6 +28,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.addInitScript(() => {
     for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'r13TourSeen', 'spotTourSeen', 'mmTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
     if (!localStorage.getItem('spotSound')) localStorage.setItem('spotSound', 'off');
+    localStorage.setItem('intern_theme', 'off');   // no season theme (🎄 turns on by the date)
     window.firebase = { auth: () => ({ currentUser: { uid: 'u1' }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }), functions: () => ({ httpsCallable: () => () => Promise.reject(new Error('off')) }), firestore: Object.assign(() => ({}), { FieldValue: { serverTimestamp: () => 0 } }) };
     const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 15000) return 0; return st.call(this, fn, ms, ...a); };
   });
@@ -109,6 +110,20 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   assert.equal(await page.$('#sp-cat'), null, 'with friends: no scene rail'); assert.match(await page.$eval('#sp-lv2', (b) => b.title), /^13 items · 6 changes$/, 'rooms stay on the shelf');
   await page.evaluate(() => SP.online(0)); assert.deepEqual(await cats(), ['💊 Shelf', '🖼 Art*']);
 
+  // V101.417 (owner 2026-12-01: nothing disappears or appears) each look change really shows on the phone: the slot's pixels in 👀
+  // and in 🔍 differ for 🎨 ⚫ 🔍 🌗 🔄, and a slot with no change stays the same pixels
+  for (const [kind, lv, fx] of [['wall', 2, 'hue'], ['wall', 2, 'gray'], ['wall', 2, 'zoom'], ['wall', 3, 'dark'], ['wall', 2, 'sibling'], ['jars', 1, 'hue'], ['jars', 1, 'gray'], ['jars', 2, 'zoom'], ['jars', 3, 'dark']]) {
+    await page.evaluate((lv) => { SP.lobby(); SP.cat('art'); SP.level(lv); SP.start(); }, lv); await page.waitForSelector('#sp-ready');
+    const k = await page.evaluate(([kind, lv, fx]) => { let s = 1; while (!SpotArt.make(kind, lv, s).diffs.some((d) => d.kind === fx)) s++; const c = SP._g().rounds[0]; c.kind = kind; c.seed = s; c.sc = SpotArt.make(kind, lv, s); SP._render();
+      const d = c.sc.diffs.find((d) => d.kind === fx), all = c.sc.diffs.flatMap((d) => d.cells); return [d.cells[0], c.sc.orig.findIndex((o, i) => o && !all.includes(i))]; }, [kind, lv, fx]);
+    await page.waitForFunction(() => [...document.querySelectorAll('#spModal .sp-pic image')].every((i) => { const im = new Image(); im.src = i.getAttribute('href'); return im.complete; }));
+    const px = async () => Promise.all(k.map(async (i) => page.screenshot({ clip: await (await page.$('#spModal .sp-pic .sp-cell[data-k="' + i + '"] > rect')).boundingBox() })));
+    await page.waitForTimeout(300); const a = await px();
+    await page.click('#sp-ready'); await page.waitForSelector('#sp-bet-1'); await page.click('#sp-bet-1'); await page.waitForSelector('#sp-find'); await page.waitForTimeout(300);
+    const b = await px();
+    assert.ok(!a[0].equals(b[0]), kind + ' ' + fx + ': the changed slot looks different on the phone'); assert.ok(a[1].equals(b[1]), kind + ' ' + fx + ': an unchanged slot looks the same');
+  }
+
   // small phones, 🥄🥄🥄: the three timed steps of all three scenes fit, nothing sideways
   for (const [w, h] of [[360, 640], [320, 568]]) {
     await page.setViewportSize({ width: w, height: h });
@@ -125,5 +140,5 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.evaluate(() => { SP.lobby(); SP.level(2); SP.cat('shelf'); });
   assert.deepEqual(errors, []);
   await browser.close();
-  console.log('spot-art-qa: OK — 💊 Shelf │ 🖼 Art (TH + KR), remembered, shelf default + unchanged; Art: 🖼 wall → 🏺 jars → 🧩 one painting, pictures loaded before the 60 s, a cell per slot, taps toggle + cap, reveal marks + names, SpotScene points, game_plays spot art-l2; closed while loading stays closed; no scene rail with friends; 360 × 640 + 320 × 568 🥄🥄🥄 timed steps fit');
+  console.log('spot-art-qa: OK — 💊 Shelf │ 🖼 Art (TH + KR), remembered, shelf default + unchanged; Art: 🖼 wall → 🏺 jars → 🧩 one painting, pictures loaded before the 60 s, a cell per slot, taps toggle + cap, reveal marks + names, SpotScene points, game_plays spot art-l2; closed while loading stays closed; no scene rail with friends; 🎨 ⚫ 🔍 🌗 🔄 change the slot pixels, an unchanged slot keeps them; 360 × 640 + 320 × 568 🥄🥄🥄 timed steps fit');
 })().catch((e) => { console.error(e); process.exit(1); });
