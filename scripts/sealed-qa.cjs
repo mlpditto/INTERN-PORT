@@ -93,7 +93,7 @@ assert.ok(/'midnight', 'sealed'\]/.test(fs.readFileSync(path.resolve('firestore.
   assert.equal(g.phase, 'show'); assert.equal(g.res.bids[0], 2);
   const rows = await page.$$eval('#sb-rev > div', (r) => r.map((x) => +x.querySelector('b').textContent));
   assert.deepEqual(rows, g.res.bids.slice().sort((a, b) => b - a), 'every bid, highest first');
-  assert.match(await page.textContent('#sb-out'), g.res.win >= 0 ? /takes ⭐/ : /Tie at the top|Nobody bid/);
+  assert.match(await page.textContent('#sb-out'), g.res.win >= 0 ? /takes? ⭐/ : /Tie at the top|Nobody bid/);
   assert.equal(await page.evaluate(() => SB._ui().hist[0]), (g.res.win === 0 ? 'w' : g.res.tie.includes(0) ? 't' : '') + '2');
   await page.waitForFunction(() => !document.getElementById('sb-next').disabled);
   await page.click('#sb-next');
@@ -109,7 +109,7 @@ assert.ok(/'midnight', 'sealed'\]/.test(fs.readFileSync(path.resolve('firestore.
   for (let r = 3; r <= 9; r++) {
     await page.waitForFunction(() => !document.getElementById('sb-next').disabled); await page.click('#sb-next');
     if (r === 9) break;
-    await page.waitForSelector('#sb-seal:not([disabled])'); await page.click('#sb-q1'); await page.click('#sb-seal');
+    await page.waitForSelector('#sb-seal:not([disabled])'); if (await page.$('#sb-q1:not([disabled])')) await page.click('#sb-q1'); await page.click('#sb-seal');   // out of chips: +1 is off, bid 0
     await page.waitForSelector('#sb-rev', { timeout: 5000 });
   }
   g = await G();
