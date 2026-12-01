@@ -51,12 +51,17 @@ jobs:
           for f in scripts/*-qa.cjs scripts/*-check.cjs; do
             total=$((total + 1))
             echo "::group::$f"
-            if timeout 180 node "$f"; then
+            t0=$(date +%s)
+            # -k 10: a script that ignores the stop signal is killed 10 s later
+            if timeout -k 10 180 node "$f"; then
               echo "✅ $f"
             else
               echo "::error file=$f::$f failed"
               failed+=("$f")
             fi
+            echo "⏱ $f $(( $(date +%s) - t0 )) s"
+            # a script stopped by the timeout can leave its browser running; left over, they slow every later script down
+            pkill -9 -f ms-playwright 2>/dev/null || true
             echo "::endgroup::"
           done
           {
