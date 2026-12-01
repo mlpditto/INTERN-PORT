@@ -131,20 +131,23 @@
     }
     function endHtml() {
         var rk = R().ranking(g), win = R().winners(g), medal = ['🥇', '🥈', '🥉'], me = win.indexOf(0) >= 0, place = rk.indexOf(0) + 1;
+        // V101.420 (owner): when ⭐ tie at the top and 💰 left decides it, say so
+        var a = rk[0], b = rk[1], tie = win.length === 1 && b != null && g.final[a] === g.final[b] ? '<b class="sb-tie" id="sb-tie">Tie on ⭐ ' + g.final[a] + ' · ' + nm(a) + ' wins on 💰 left (' + g.players[a].chips + ' vs ' + g.players[b].chips + ')</b>' : '';
         return '<div class="sb sb-end">' + top('💰 Result')
             + '<div class="sb-rev" id="sb-rank">' + rk.map(function (s, i) {
                 var p = g.players[s];
                 return '<div class="' + (win.indexOf(s) >= 0 ? 'win' : '') + (s === 0 ? ' me' : '') + '"><span class="rk">' + (medal[i] || i + 1) + '</span>' + av(s, 22) + '<span class="nm">' + nm(s) + '</span><small>💰 ' + p.chips + (p.bonus ? ' · ⭐ +' + p.bonus : '') + '</small><b>⭐ ' + g.final[s] + '</b></div>';
             }).join('') + '</div>'
-            + '<div class="sb-res' + (me ? ' win' : '') + '" id="sb-final">' + (me ? (win.length > 1 ? '🏆 You share first place' : '🏆 You win') : '#' + place + ' of ' + g.n + ' · 🏆 ' + win.map(nm).join(' · ')) + '<small>most ⭐ after 8 prizes · most 💰 left gets ⭐ +' + g.bonusStars + '</small></div>'
+            + '<div class="sb-res' + (me ? ' win' : '') + '" id="sb-final">' + (me ? (win.length > 1 ? '🏆 You share first place' : '🏆 You win') : '#' + place + ' of ' + g.n + ' · 🏆 ' + win.map(nm).join(' · ')) + tie + '<small>most ⭐ after 8 prizes · most 💰 left gets ⭐ +' + g.bonusStars + '</small></div>'
             + (net() ? '<button type="button" class="sb-go" id="sb-rooms" onclick="SBOnline.leave()">⬅ Rooms</button></div>'
-                : '<button type="button" class="sb-go" id="sb-again" onclick="SB.start()">↻ Play again</button><button type="button" class="sb-x sb-back" onclick="SB.lobby()">⬅ Players</button></div>');
+                : '<div class="sb-endrow"><button type="button" class="sb-x sb-back" onclick="SB.lobby()" title="Players and bots · ผู้เล่นและบอท · 플레이어">⬅ Players</button><button type="button" class="sb-go" id="sb-again" onclick="SB.start()">↻ Play again</button></div></div>');   // V101.420 one row (owner: lean)
     }
 
     var CSS = '#sbModal{z-index:10000}#sbModal .modal-content{max-width:440px;width:calc(100% - 20px);box-sizing:border-box;padding:14px 14px calc(16px + env(safe-area-inset-bottom));border-radius:20px;background:#14122b;color:#e2e8f0;box-shadow:inset 0 0 0 1px #2e2a5a;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow:auto;text-align:left}'
         + '#sbModal .sb{display:flex;flex-direction:column;gap:10px;font-variant-numeric:tabular-nums}#sbModal button{font-family:inherit;width:auto;min-height:0;margin:0;box-shadow:none;cursor:pointer}#sbModal button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}'
         + '#sbModal .sb-top{display:flex;align-items:center;gap:4px}#sbModal .sb-top h3{margin:0;flex:1;font-size:1.05em;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
         + '#sbModal .sb-x{background:none;border:0;color:#8b87c9;font-size:1.1em;padding:2px 4px;min-width:32px;min-height:32px}#sbModal .sb-ear{font-size:.78em;font-weight:800;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:#fde68a;min-width:0}'
+        + '#sbModal .sb-endrow{display:flex;gap:8px;align-items:stretch}#sbModal .sb-endrow .sb-go{flex:1}#sbModal .sb-endrow .sb-back{flex:none;border:1px solid #2e2a5a;border-radius:14px;padding:0 14px;min-height:48px;white-space:nowrap}#sbModal .sb-res .sb-tie{display:block;font-size:.8em;color:#fde68a;margin-top:3px}'
         + '#sbModal .sb-back{align-self:center;font-size:.9em;font-weight:800}#sbModal .sb-mode button{min-height:40px;flex-direction:row;gap:6px;font-size:.95em}#sbModal .sb-err{color:#fca5a5;font-weight:800;text-align:center;font-size:.85em}'
         + '#sbModal .sb-rule1{font-size:.82em;color:#fcd34d;text-align:center;line-height:1.5}#sbModal .sb-note{font-size:.78em;color:#a5b4fc;text-align:center;font-weight:700}#sbModal .sb-won{font-size:.8em;color:#a5b4fc;text-align:center;margin-top:-4px;font-weight:700}'
         + '#sbModal .sb-lab{font-size:.72em;font-weight:900;color:#8b87c9;letter-spacing:.08em;text-transform:uppercase;margin-bottom:-6px}'
