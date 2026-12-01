@@ -32,7 +32,7 @@ const unset = (u, id, key) => j(`${FS}/users/${id}?updateMask.fieldPaths=${key}`
     t('set gm with another field', denied, await patch(a, a.uid, { nickname: 'x', gm: true }));
     const o = await mkUser('go' + stamp); await seed(o.uid, { displayName: 'Legacy', score: 4 });
     t('set gm on a doc with a score', denied, await patch(o, o.uid, { gm: true }));
-    t('legacy doc: earning still works', ok, await patch(o, o.uid, { score: 4.5 }));
+    t('legacy doc: no client score (the server earns)', denied, await patch(o, o.uid, { score: 4.5 }));
     t('set gm on someone else', denied, await patch(b, a.uid, { gm: true }));
     // 2. the admin sets it and takes it away
     t('admin sets gm', ok, await patch(adm, a.uid, { gm: true }));

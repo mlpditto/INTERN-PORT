@@ -2,7 +2,13 @@
 
 Round 1 of "move point awards to the server" (owner 2026-11-30, intern V101.415). The intern page no longer writes `users.score` / `users.beri` or an award ledger doc itself; it asks one callable, `awardAct({ kind, ...ids })` (`functions/award-act.js`, exported in `functions/index.js`). The server decides the amount, the caps, the time windows and the Bangkok date by its own clock, then writes the balance and its ledger doc in one transaction.
 
-Round 2 (not done yet) locks `firestore.rules` so a client can no longer write `score`, `beri`, `infoPts`, the `checkin*` streak fields, `activityBonusLastDate` or the award ledger collections. Until then the rules still allow the old writes, so an old cached page keeps working.
+Round 2 (owner 2026-12-01) locks `firestore.rules`: a non-admin client can no longer write these, not even on their own doc:
+
+- **users:** `score`, `beri`, `infoPts`, `checkinCurrentStreak` / `checkinBestStreak` / `checkinLastDate` / `checkinTotalCount`, `activityBonusLastDate` (and `gm` as before). A new doc may still start at `score: 0` with `enrollmentCode` + `createdAt`. `beriShopUnlocked` may only turn on, and only once the stored `beri` is ≥ 500 (the page persists "the shop never re-locks").
+- **ledgers and counters:** `beri_ledger`, `beri_daily`, `review_link_clicks`, `beri_redemptions`, `daily_bonus_quiz`, `beri_rewards.stock`, the `reflective_logs` claim flip. Reads are unchanged.
+- **`checkin_logs`:** a client may only add exam-session.html's `exam_session_completed` row, with no `amount`.
+
+Admins keep every write (`delete-requests.js` score revert and `reflection-compact.js` bonus adjust run as admin). An old cached page that still writes these fails quietly (a console warning) until it reloads. Proof: `scripts/rules-award-lock.emu.cjs` (emulator; `SOFT=1` on the production rules lists the 30 cases this closes), plus the updated `rules-users-registered`, `rules-users-gm` and `rules-reflective-claim`.
 
 ## How to get to it (user POV)
 
