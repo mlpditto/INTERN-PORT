@@ -119,10 +119,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     // every picture decoded once (a fresh Image per poll never reported complete in time on the runner)
     await page.evaluate(() => Promise.all([...document.querySelectorAll('#spModal .sp-pic image')].map((i) => { const im = new Image(); im.src = i.getAttribute('href'); return im.decode().catch(() => null); })));
     const px = async () => Promise.all(k.map(async (i) => page.screenshot({ clip: await (await page.$('#spModal .sp-pic .sp-cell[data-k="' + i + '"] > rect')).boundingBox() })));
-    await page.waitForTimeout(300); const a = await px();
+    // an unchanged slot: the same picture, filter, crop and turn (its pixels can differ by a hair on the runner's renderer, so not pixels)
+    const look = (i) => page.evaluate((i) => [...document.querySelectorAll('#spModal .sp-pic .sp-cell[data-k="' + i + '"] :is(image, svg, [filter], [transform])')].map((e) => e.tagName + ['href', 'filter', 'viewBox', 'transform'].map((n) => e.getAttribute(n)).join(',')).join('|'), i);
+    await page.waitForTimeout(300); const a = await px(), la = await look(k[1]);
     await page.click('#sp-ready'); await page.waitForSelector('#sp-bet-1'); await page.click('#sp-bet-1'); await page.waitForSelector('#sp-find'); await page.waitForTimeout(300);
-    const b = await px();
-    assert.ok(!a[0].equals(b[0]), kind + ' ' + fx + ': the changed slot looks different on the phone'); assert.ok(a[1].equals(b[1]), kind + ' ' + fx + ': an unchanged slot looks the same');
+    const b = await px(), lb = await look(k[1]);
+    assert.ok(!a[0].equals(b[0]), kind + ' ' + fx + ': the changed slot looks different on the phone'); assert.ok(la.length > 0 && la === lb, kind + ' ' + fx + ': an unchanged slot keeps its picture · ' + la + ' → ' + lb);
   }
 
   // small phones, 🥄🥄🥄: the three timed steps of all three scenes fit, nothing sideways
