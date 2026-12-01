@@ -87,7 +87,9 @@
     function nm(s) { return s === 0 ? 'You' : esc(g.players[s].name); }
     function av(s, sz) {
         var N = net(); if (N) return N.face(s, sz);
-        var PA = window.PixelAvatar, code = s === 0 ? (PA && PA.mine()) : BOTS[s - 1][1], f = PA && code ? PA.face(code, sz, 'mm-av') : '';
+        // V101.424 (owner 2026-12-02): my seat uses my chosen face — the pixel, or my LINE photo when I picked it (PixelAvatar.myFace), not a bare initial
+        var PA = window.PixelAvatar, f = '';
+        try { f = !PA ? '' : s === 0 ? (PA.myFace ? PA.myFace(sz, 'mm-av') : PA.face(PA.mine(), sz, 'mm-av')) : PA.face(BOTS[s - 1][1], sz, 'mm-av'); } catch (e) { f = ''; }
         return f || '<span class="mm-av" style="width:' + sz + 'px;height:' + sz + 'px">' + nm(s).charAt(0) + '</span>';
     }
     var DIAL = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="#facc15" stroke-width="2.5"/><circle cx="20" cy="20" r="4" fill="#facc15"/>'
