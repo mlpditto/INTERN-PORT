@@ -101,7 +101,7 @@ async function open(browser) {
         assert.deepEqual(r.labelsKr, ['오늘', '어제', '최근 7일', '최근 30일'], 'KR bucket labels: ' + r.labelsKr);
         assert.ok(r.titles.includes('Acromegaly: Spotting the Subtle Signs'), 'the admin emoji at the end of the article title stays out of the list: ' + r.titles);
         assert.deepEqual(r.pillsEn, ['⏳ Pending'], 'EN pills (V101.206: the article row has no pill — its disc carries the state): ' + r.pillsEn); assert.deepEqual(r.pillsTh, ['⏳ รอตรวจ'], 'TH pills: ' + r.pillsTh);
-        assert.ok(/^\d{1,2} [A-Z][a-z]{2}$/.test(r.dateEn[0]) && /ต\.ค\.|พ\.ย\.|ก\.ย\./.test(r.dateTh[0]) && /월 \d{1,2}일/.test(r.dateKr[0]), 'row dates follow the language: ' + [r.dateEn[0], r.dateTh[0], r.dateKr[0]]);
+        assert.ok(/^\d{1,2} [A-Z][a-z]{2}$/.test(r.dateEn[0]) && /(ม\.ค|ก\.พ|มี\.ค|เม\.ย|พ\.ค|มิ\.ย|ก\.ค|ส\.ค|ก\.ย|ต\.ค|พ\.ย|ธ\.ค)\./.test(r.dateTh[0]) && /월 \d{1,2}일/.test(r.dateKr[0]), 'row dates follow the language: ' + [r.dateEn[0], r.dateTh[0], r.dateKr[0]]);
         assert.ok(r.pendScope.length > 0 && r.pendScope.every(x => x[1] === x[2]), 'the ⏳ count equals the pending items of the chosen type: ' + JSON.stringify(r.pendScope));
         assert.equal(r.discAria, 'Cardiovascular · case 1', 'the case disc has a real accessible name: ' + r.discAria);
         assert.equal(r.matAria, '2 files to download', '📎 says what it is: ' + r.matAria);
