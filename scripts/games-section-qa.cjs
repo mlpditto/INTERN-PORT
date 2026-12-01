@@ -36,7 +36,7 @@ const settle = (page) => page.waitForTimeout(1200);
   assert.ok(v.afterHistory && v.beforeFooter, 'under History, above the version');
   assert.deepEqual(v.ids, ['gs-cereal', 'gs-wolf', 'gs-count', 'gs-bw', 'gs-sn', 'gs-r13', 'gs-spot', 'gs-mm', 'gs-sb']);
   assert.deepEqual(v.on, ['cerealOpen()', 'wolfOpen()', 'countOpen()', 'bwOpen()', 'secretOpen()', 'rock13Open()', 'spotOpen()', 'midnightOpen()', 'sealedOpen()'], 'the same handlers as the phone row');
-  assert.deepEqual(v.text, ['Cereal · 2-player detective', 'Werewolf · vs bots', 'Count Fast · count shapes', 'Shadow tiles · number duel', 'Secret number · guess 1–100', 'Carry 13 · stay under 13', 'Memory Fracture · spot changes', 'Midnight Market · swap & match', 'Sealed Bid · bid in secret'], 'English name + what it is');
+  assert.deepEqual(v.text, ['Cereal · 2-player detective', 'Werewolf · hidden roles', 'Count Fast · count shapes', 'Shadow tiles · number duel', 'Secret number · guess 1–100', 'Carry 13 · stay under 13', 'Memory Fracture · spot changes', 'Midnight Market · swap & match', 'Sealed Bid · bid in secret'], 'English name + what it is');
   assert.deepEqual(v.net, ['gs-cereal', 'gs-bw', 'gs-sn', 'gs-r13', 'gs-spot', 'gs-mm', 'gs-sb'], '🌐 on the games that have rooms');
   assert.deepEqual(v.aria, ['Cereal Killer game · with friends', 'Werewolf game', 'Count Fast game', 'Shadow tiles game · with friends', 'Secret number game · with friends', 'Carry 13 game · with friends', 'Memory Fracture game · with friends', 'Midnight Market game · with friends', 'Sealed Bid game · with friends']);
   assert.ok(v.tips.every(Boolean), 'hover: Thai + Korean on every tile');
