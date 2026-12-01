@@ -116,7 +116,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.evaluate((lv) => { SP.lobby(); SP.cat('art'); SP.level(lv); SP.start(); }, lv); await page.waitForSelector('#sp-ready');
     const k = await page.evaluate(([kind, lv, fx]) => { let s = 1; while (!SpotArt.make(kind, lv, s).diffs.some((d) => d.kind === fx)) s++; const c = SP._g().rounds[0]; c.kind = kind; c.seed = s; c.sc = SpotArt.make(kind, lv, s); SP._render();
       const d = c.sc.diffs.find((d) => d.kind === fx), all = c.sc.diffs.flatMap((d) => d.cells); return [d.cells[0], c.sc.orig.findIndex((o, i) => o && !all.includes(i))]; }, [kind, lv, fx]);
-    await page.waitForFunction(() => [...document.querySelectorAll('#spModal .sp-pic image')].every((i) => { const im = new Image(); im.src = i.getAttribute('href'); return im.complete; }));
+    // every picture decoded once (a fresh Image per poll never reported complete in time on the runner)
+    await page.evaluate(() => Promise.all([...document.querySelectorAll('#spModal .sp-pic image')].map((i) => { const im = new Image(); im.src = i.getAttribute('href'); return im.decode().catch(() => null); })));
     const px = async () => Promise.all(k.map(async (i) => page.screenshot({ clip: await (await page.$('#spModal .sp-pic .sp-cell[data-k="' + i + '"] > rect')).boundingBox() })));
     await page.waitForTimeout(300); const a = await px();
     await page.click('#sp-ready'); await page.waitForSelector('#sp-bet-1'); await page.click('#sp-bet-1'); await page.waitForSelector('#sp-find'); await page.waitForTimeout(300);
