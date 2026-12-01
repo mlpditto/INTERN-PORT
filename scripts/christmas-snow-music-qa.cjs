@@ -84,13 +84,17 @@ async function open(browser, opts = {}) {
         await qm('none'); await page.waitForTimeout(50);
         assert.equal(await page.evaluate(() => window.xmMusic.isOn()), true, 'quiz closed = music back');
         // V101.369 (owner: "เสียง theme Christmas ไม่ควรแทรกมาเมื่อกดเกม"): the same for each game popup (they are made on first open)
-        for (const [open, id] of [['cerealOpen', 'cerealModal'], ['wolfOpen', 'wolfModal'], ['countOpen', 'countModal'], ['bwOpen', 'bwModal']]) {
+        // V101.419 (owner: "หน้าสอนเล่นจริง ไม่ควรมีหิมะตกผ่าน หรือเมื่อเล่นเกม"): every game, and no snow while it is open
+        const snowShown = () => page.evaluate(() => { const s = document.querySelector('.xm-snow'); return !!s && getComputedStyle(s).display !== 'none'; });
+        for (const [open, id] of [['cerealOpen', 'cerealModal'], ['wolfOpen', 'wolfModal'], ['countOpen', 'countModal'], ['bwOpen', 'bwModal'], ['secretOpen', 'snModal'], ['rock13Open', 'r13Modal'], ['spotOpen', 'spModal'], ['midnightOpen', 'mmModal'], ['sealedOpen', 'sbModal']]) {
             await page.evaluate((f) => window[f](), open); await page.waitForTimeout(50);
             assert.equal(await page.evaluate(() => window.xmMusic.isOn()), false, open + ': game open = music paused');
+            await page.waitForTimeout(500); assert.equal(await snowShown(), false, open + ': no snow over the game or its tour');
             { const r = await page.evaluate((m) => { const c = document.getElementById(m).firstElementChild.getBoundingClientRect(); return [c.left + 12, c.top + 12]; }, id); await page.mouse.click(r[0], r[1]); }   // inside the popup — a backdrop tap closes it
             assert.equal(await page.evaluate(() => window.xmMusic.isOn()), false, open + ': taps in the game do not restart it');
             await page.evaluate((m) => { document.getElementById(m).style.display = 'none'; }, id); await page.waitForTimeout(50);
             assert.equal(await page.evaluate(() => window.xmMusic.isOn()), true, open + ': game closed = music back');
+            await page.waitForTimeout(500); assert.equal(await snowShown(), true, open + ': game closed = snow back');
         }
         // music turned off by the user → a quiz open / close never turns it on
         await page.mouse.move(cx, cy); await page.mouse.down(); await page.waitForTimeout(750); await page.mouse.up();
