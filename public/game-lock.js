@@ -10,12 +10,14 @@
    Once open, always open: the highest LV counts — this LV, the LV the user has acknowledged (lvSeen: users/{id}.lvSeen + device)
    and this device's own record (gameLvMax). Nothing is locked before the LV is known (the page has not loaded the score yet) or
    in an admin preview, and never for a 🎮 GM (users.gm, set by an admin · V101.412). The lock is on the page only, like the LV.4 🌊 theme. English first; Thai + Korean on hover.
+   V101.421 ✨ NEW (owner 2026-12-01): a game that opened since this device last looked carries a small "NEW" until it is tapped once.
+   The first time the LV is known on a device, the games already open count as known (nobody sees nine NEW at once); gameKnown keeps them.
    window.GameLock. */
 (function () {
     'use strict';
     var NEED = { count: 1, sn: 1, bw: 1, r13: 2, cereal: 2, spot: 3, wolf: 3, mm: 4, sb: 5 };
     var GAMES = { cereal: ['🥣', 'Cereal'], wolf: ['🐺', 'Werewolf'], count: ['🧊', 'Count Fast'], bw: ['⚫', 'Shadow tiles'], sn: ['🔢', 'Secret number'], r13: ['🪨', 'Carry 13'], spot: ['🪞', 'Memory Fracture'], mm: ['🌙', 'Midnight Market'], sb: ['💰', 'Sealed Bid'] };
-    var ORDER = ['cereal', 'wolf', 'count', 'bw', 'sn', 'r13', 'spot', 'mm', 'sb'], KEY = 'gameLvMax', PER = 10;
+    var ORDER = ['count', 'sn', 'bw', 'r13', 'cereal', 'spot', 'wolf', 'mm', 'sb'], KEY = 'gameLvMax', PER = 10, KNOWN = 'gameKnown';   // V101.421: the doors' order (by LV)
     var TILES = '#u-games-row .u-game, #section-games .gs-tile, #u-games-menu .btn-sm';
     function get() { try { return Number(localStorage.getItem(KEY)) || 0; } catch (e) { return 0; } }
     function put(n) { try { localStorage.setItem(KEY, String(n)); } catch (e) { /* blocked */ } }
@@ -32,6 +34,16 @@
     /** V101.412 🎮 GM (owner 2026-11-30): an admin set users.gm — every game is open, whatever the LV */
     function gm() { try { return typeof myOwnRow === 'function' && myOwnRow().gm === true; } catch (e) { return false; } }
     function locked(k) { return now() > 0 && !preview() && !gm() && NEED[k] > best(); }
+    function known() { try { var a = JSON.parse(localStorage.getItem(KNOWN) || 'null'); return Array.isArray(a) ? a : null; } catch (e) { return null; } }
+    function know(list) { try { localStorage.setItem(KNOWN, JSON.stringify(list)); } catch (e) { /* blocked */ } }
+    /** the open games this device has not tapped since they opened (none before the LV is known, none in a preview) */
+    function fresh() {
+        if (!now() || preview()) return [];
+        var open = ORDER.filter(function (k) { return !locked(k); }), had = known();
+        if (!had) { know(open); return []; }
+        return open.filter(function (k) { return had.indexOf(k) < 0; });
+    }
+    function seen(k) { var had = known() || []; if (had.indexOf(k) < 0) { had.push(k); know(had); } }
     function keyOf(el) { var m = /^(?:gs-([a-z0-9]+)|sch-([a-z0-9]+)-btn|u-([a-z0-9]+)-chip)$/.exec((el && el.id) || ''); var k = m && (m[1] || m[2] || m[3]); return k && NEED[k] ? k : null; }
     function fmt(x) { return String(Math.round(x * 100) / 100); }
     /** the points still missing for LV n */
@@ -46,6 +58,9 @@
             + '.gl-b{font:800 11px/1.3 inherit;font-style:normal;color:#6d28d9!important;background:#ede9fe;border-radius:999px;padding:2px 8px;white-space:nowrap}'
             + '#section-games .gs-tile .gl-b{position:absolute;right:9px;bottom:7px}#u-games-menu .btn-sm .gl-b{margin-left:auto;font-size:11px!important;width:auto!important}#u-games-menu .btn-sm.gl-lock small{display:none}'
             + '#u-games-row .u-game .gl-b{font-size:10px!important;line-height:1.3!important;padding:1px 6px;margin-top:2px}#u-games-row .u-game.gl-lock small{display:none}'
+            + '.gl-new{font:800 10.5px/1.3 inherit;font-style:normal;letter-spacing:.04em;color:#fff!important;background:#ec4899;border-radius:999px;padding:2px 7px;white-space:nowrap}'
+            + '#section-games .gs-tile .gl-new{position:absolute;right:9px;bottom:7px}#u-games-menu .btn-sm .gl-new{margin-left:6px;font-size:10px!important;width:auto!important}'
+            + '#u-games-row .u-game .gl-new{position:absolute;top:2px;right:2px;font-size:9px!important;line-height:1.3!important;padding:1px 5px}#u-games-row .u-game{position:relative}'
             + '.gl-line{display:flex;align-items:center;gap:8px;font:700 12.5px inherit;color:#6d28d9;white-space:nowrap}.gl-line[hidden]{display:none}.gl-bar{height:8px;border-radius:999px;background:#e9d5ff;overflow:hidden;min-width:60px}.gl-bar i{display:block;height:100%;background:#7c3aed}'
             + '#gs-lv{margin-left:auto}#gs-lv .gl-bar{width:120px}#gs-lv:not([hidden])+.gs-key{display:none}'
             + '#u-games-lv{grid-column:1/-1;margin:2px 0 0;padding:8px 12px;border-radius:12px;background:#faf5ff}#u-games-lv .gl-bar{flex:1}'
@@ -67,7 +82,7 @@
     /** paint every door: grey + "🔒 LV.n" on the locked ones, the line to the next game */
     function refresh() {
         css();
-        var all = document.querySelectorAll(TILES);
+        var all = document.querySelectorAll(TILES), nu = fresh();
         for (var i = 0; i < all.length; i++) {
             var el = all[i], k = keyOf(el); if (!k) continue;
             var lock = locked(k), b = el.querySelector('.gl-b');
@@ -79,6 +94,10 @@
                 b.textContent = '🔒 LV.' + NEED[k];
                 b.title = 'Opens at LV.' + NEED[k] + '\nเปิดที่ LV.' + NEED[k] + '\nLV.' + NEED[k] + '에 열림';
             } else if (b) b.remove();
+            var nb = el.querySelector('.gl-new'), isNew = !lock && nu.indexOf(k) >= 0;
+            if (isNew && !nb) { nb = document.createElement('span'); nb.className = 'gl-new'; nb.textContent = 'NEW'; nb.title = 'ใหม่ · เพิ่งปลดล็อก\n새로 열림'; el.appendChild(nb); }
+            else if (!isNew && nb) nb.remove();
+            if (isNew) el.setAttribute('aria-label', name + ' · new');
         }
         var l = line();
         var head = document.getElementById('games-section-header'), pc = document.getElementById('gs-lv');
@@ -120,12 +139,13 @@
     // the doors: a locked one shows the sheet and never reaches its own onclick
     document.addEventListener('click', function (e) {
         var el = e.target && e.target.closest ? e.target.closest(TILES) : null, k = el && keyOf(el);
+        if (k && !locked(k) && fresh().indexOf(k) >= 0) { seen(k); refresh(); }   // ✨ NEW goes once the game is opened
         if (!k || !locked(k)) return;
         e.preventDefault(); e.stopPropagation();
         var menu = document.getElementById('u-games-menu'); if (menu && menu.contains(el)) menu.hidden = true;
         sheet(k);
     }, true);
-    window.GameLock = { refresh: refresh, locked: locked, close: close, quiz: quiz, need: function (k) { return NEED[k]; },
+    window.GameLock = { refresh: refresh, locked: locked, close: close, quiz: quiz, need: function (k) { return NEED[k]; }, fresh: fresh,
         /** the games a LV opens, for the LEVEL UP card: "🪞 Memory Fracture · 🐺 Werewolf" */
         opens: function (n) { return at(n).map(function (k) { return GAMES[k][0] + ' ' + GAMES[k][1]; }).join(' · '); } };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh); else refresh();
