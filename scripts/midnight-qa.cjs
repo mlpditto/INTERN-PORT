@@ -63,7 +63,7 @@ assert.ok(/'spot', 'midnight'[,\]]/.test(fs.readFileSync(path.resolve('firestore
   await page.click('#mm-voice');
   assert.deepEqual(await ear(), ['⏹ Stop', 'true', true]); assert.deepEqual(await page.evaluate(() => window.__played), ['midnight-voice/t1.mp3'], '🔈 Listen reads from line 1');
   let t = await one();
-  assert.deepEqual({ rules: t.rules, now: t.now, start: t.start, head: t.head, th: t.th }, { rules: 5, now: 0, start: '▸ Start', head: '❓ How to play', th: true });
+  assert.deepEqual({ rules: t.rules, now: t.now, start: t.start, head: t.head, th: t.th }, { rules: 5, now: 0, start: '▸ Start', head: '🌙 Midnight Market', th: true });
   assert.ok(await fit(), 'the tour fits 390 × 844 without scrolling');
   assert.ok(t.en.every((x) => /^[\x20-\x7E·×→➡⬅💼🗑📡👁🤝−]+$/u.test(x)), 'the bold line is English ' + JSON.stringify(t.en));
   assert.ok(!(await page.textContent('#mm-tcap')).match(/เคล็ด|กับดัก|ควร|ทริค|เทคนิค|tip|should|best to/i), 'the tour teaches rules only, no tactics');

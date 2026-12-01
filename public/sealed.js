@@ -58,7 +58,7 @@
         ['⭐ ครบ 8 ใบ ดาวมากที่สุดชนะ · คนเหลือชิปมากที่สุดได้โบนัส 3 ดาว · ดูราคาของเพื่อนทุกรอบ แล้วเดาใจให้ถูก', '⭐ After 8, most ⭐ wins · most 💰 left gets ⭐ +3 · read the others\' bids.']
     ];
     function tourHtml() {
-        return '<div class="sb sb-tour" id="sb-tour"><div class="sb-top"><h3>❓ How to play</h3>' + ear(tread >= 0)
+        return '<div class="sb sb-tour" id="sb-tour"><div class="sb-top"><h3 title="How to play · วิธีเล่น · 게임 방법">💰 Sealed Bid</h3>' + ear(tread >= 0)
             + '<button type="button" class="sb-x" onclick="SB.tourEnd()" aria-label="Close the tour">✕</button></div>'
             + '<ol class="sb-rules">' + TOUR.map(function (s, i) { return '<li class="sb-rule' + (i === tread ? ' now' : '') + '"><i aria-hidden="true">' + (i + 1) + '</i><div><b>' + s[1] + '</b><small>' + s[0] + '</small></div></li>'; }).join('') + '</ol>'
             + '<button type="button" class="sb-go" id="sb-tnext" onclick="SB.tourEnd()">▸ Start</button></div>';

@@ -67,7 +67,7 @@
         ['🤝 ทุกคนมีคู่หูลับ 1 คน · เล่น 3 รอบ · แต้มสุดท้ายเท่ากับแต้มรวมของเรา คูณแต้มรวมของคู่หู · มากที่สุดชนะ', '🤝 Final = your total × your buddy\'s · 3 heists.']
     ];
     function tourHtml() {
-        return '<div class="mm mm-tour" id="mm-tour"><div class="mm-top"><h3>❓ How to play</h3>'
+        return '<div class="mm mm-tour" id="mm-tour"><div class="mm-top"><h3 title="How to play · วิธีเล่น · 게임 방법">🌙 Midnight Market</h3>'
             + ear(tread >= 0)
             + '<button type="button" class="mm-x" onclick="MM.tourEnd()" aria-label="Close the tour">✕</button></div>'
             + '<ol class="mm-rules" id="mm-tcap">' + TOUR.map(function (s, i) { return '<li class="mm-rule' + (i === tread ? ' now' : '') + '"><i aria-hidden="true">' + (i + 1) + '</i><div><b>' + s[1] + '</b><small>' + s[0] + '</small></div></li>'; }).join('') + '</ol>'

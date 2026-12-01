@@ -67,7 +67,7 @@
         ['ที่เปลี่ยนได้: 🎨 สี · ➖ หาย · ➕ เพิ่ม · 🔀 สลับที่ · 📦 จำนวน · 💊 ขนาดยา · 🔤 ชื่อคล้าย · 3 รอบ · คะแนนรวมยิ่งมากยิ่งดี', 'What can change · 3 rounds · most points is best.']
     ];
     function tourHtml() {
-        return '<div class="sp sp-tour" id="sp-tour"><div class="sp-top"><h3>❓ How to play</h3>'
+        return '<div class="sp sp-tour" id="sp-tour"><div class="sp-top"><h3 title="How to play · วิธีเล่น · 게임 방법">🪞 Memory Fracture</h3>'
             + ear(tread >= 0)
             + '<button type="button" class="sp-x" onclick="SP.tourEnd()" aria-label="Close the tour">✕</button></div>'
             + '<ol class="sp-rules" id="sp-tcap">' + TOUR.map(function (s, i) { return '<li class="sp-rule' + (i === tread ? ' now' : '') + '"><i aria-hidden="true">' + (i + 1) + '</i><div><b>' + s[1] + '</b><small>' + s[0] + '</small></div></li>'; }).join('') + '</ol>'

@@ -122,7 +122,7 @@
         ['ถึงตาแล้วกด ⏭ Pass ได้รอบละครั้ง · ไปวางท้าย (คน Pass ก่อนวางหลังสุด) · 🪨 น้อยสุดชนะ · 14 รอบ แจกใหม่หลังรอบ 7', 'Pass once a round to place last · fewest stones wins.']
     ];
     function tourHtml() {
-        return '<div class="r13 r13-tour" id="r13-tour"><div class="r13-top"><h3>❓ How to play</h3>'
+        return '<div class="r13 r13-tour" id="r13-tour"><div class="r13-top"><h3 title="How to play · วิธีเล่น · 게임 방법">🪨 Carry 13</h3>'
             + ear(tread >= 0)
             + '<button type="button" class="r13-x" onclick="R13.tourEnd()" aria-label="Close the tour">✕</button></div>'
             + '<ol class="r13-rules" id="r13-tcap">' + TOUR.map(function (s, i) { return '<li class="r13-rule' + (i === tread ? ' now' : '') + '"><i aria-hidden="true">' + (i + 1) + '</i><div><b>' + s[1] + '</b><small>' + s[0] + '</small>' + (s[2] ? '<div class="r13-pic" aria-hidden="true">' + s[2]() + '</div>' : '') + '</div></li>'; }).join('') + '</ol>'   // English first; the small Thai line is what the voice reads
