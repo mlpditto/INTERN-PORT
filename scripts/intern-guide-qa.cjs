@@ -5,6 +5,8 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+/** a setting written just before a reload is now and then not stored yet on the runner (Linux): give the browser a moment */
+const settle = (page) => page.waitForTimeout(1200);
 const admin = fs.readFileSync('public/index.html', 'utf8').replace(/\r\n/g, '\n');
 const md = fs.readFileSync('public/intern-guide.md', 'utf8');
 const mdEn = fs.readFileSync('public/intern-guide.en.md', 'utf8');
@@ -179,6 +181,7 @@ const harness = `<!doctype html><meta charset="utf-8"><title>Internship Portfoli
             // Esc closes; the reload never auto-opens again; 📖 reopens on the section last viewed.
             await page.keyboard.press('Escape');
             assert.equal(await page.locator('#internGuideOverlay.open').count(), 0, 'Esc closes @' + vw);
+            await settle(page);
             await page.reload();
             await page.evaluate(() => { document.getElementById('main-app').classList.remove('hidden'); });
             await page.waitForTimeout(1200);

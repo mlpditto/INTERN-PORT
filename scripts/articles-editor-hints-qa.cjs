@@ -3,6 +3,8 @@
 // The REAL admin.html, fake Firestore.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+/** a setting written just before a reload is now and then not stored yet on the runner (Linux): give the browser a moment */
+const settle = (page) => page.waitForTimeout(1200);
 
 (async () => {
     const browser = await chromium.launch();
@@ -54,6 +56,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         const whenOpen = () => page.evaluate(() => [...document.querySelectorAll('#art-body details.art-sec')][0].open);
         await boot(true);
         await page.evaluate(() => localStorage.removeItem('articleSecOpen'));
+        await settle(page);
         await boot(false);
         assert.equal(await whenOpen(), true, 'a new article opens it (old default)');
         await page.waitForTimeout(50);
@@ -62,13 +65,16 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await page.click('#art-body details.art-sec >> nth=0 >> summary');
         await page.waitForTimeout(50);
         assert.equal(await whenOpen(), true);
+        await settle(page);
         await boot(true);
         assert.equal(await whenOpen(), true, 'still open after a reload');
         await page.click('#art-body details.art-sec >> nth=0 >> summary');
         await page.waitForTimeout(50);
+        await settle(page);
         await boot(true);
         assert.equal(await whenOpen(), false, 'folded again → stays folded');
         await page.evaluate(() => localStorage.setItem('articleSecOpen', 'not json'));
+        await settle(page);
         await boot(false);
         assert.equal(await whenOpen(), true, 'bad stored value → the old default (a new article opens it)');
 

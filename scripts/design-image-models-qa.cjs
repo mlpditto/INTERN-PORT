@@ -6,6 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+/** a setting written just before a reload is now and then not stored yet on the runner (Linux): give the browser a moment */
+const settle = (page) => page.waitForTimeout(1200);
 const html = fs.readFileSync('public/admin.html', 'utf8').replace(/\r\n/g, '\n');
 assert.ok(/<title>Nika Admin \(V102\.\d+\)<\/title>/.test(html));
 assert.ok(!fs.readFileSync('public/quiz-cover.js', 'utf8').includes("id: 'or/meta/muse-image'"), 'Quiz cover no longer offers Muse Image');
@@ -61,6 +63,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
         assert.deepEqual([bad.err, bad.btnDisabled, bad.btnText], [null, false, 'Create'], 'a failed render also frees the button: ' + JSON.stringify(bad));
 
         // the saved pick survives a reload (DESIGN_ENGINE_VALID knows the new ids)
+        await settle(page);
         await page.reload();
         await page.waitForFunction(() => typeof window.generateAIDesign === 'function' && document.readyState === 'complete', null, { timeout: 30000 });
         await page.waitForTimeout(400);

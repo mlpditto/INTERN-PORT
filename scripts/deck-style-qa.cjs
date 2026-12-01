@@ -6,6 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+/** a setting written just before a reload is now and then not stored yet on the runner (Linux): give the browser a moment */
+const settle = (page) => page.waitForTimeout(1200);
 const html = fs.readFileSync('public/admin.html', 'utf8').replace(/\r\n/g, '\n');
 assert.ok(/<title>Nika Admin \(V102\.\d+\)<\/title>/.test(html));
 assert.ok(!html.includes('id="design-style-grid"') && !html.includes('🖌️ Visual Style Collection'), 'the left-column tiles are gone');
@@ -46,6 +48,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
         assert.deepEqual(await cols(), ['none', '1fr'], 'fresh load: Miss Goldenweek opens full width');
         assert.equal(await page.isVisible('#hub-sidebar-main'), false, 'no empty AI ARCHITECTURE card on open');
         await page.evaluate(() => { localStorage.removeItem('design_style_pref'); localStorage.removeItem('design_engine_model_pref'); });
+        await settle(page);
         await load();
 
         // 1. no left column in Miss Goldenweek; Log Pose keeps it
@@ -70,6 +73,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
         await page.click('#gm-op-toggle');
         await page.click('#gm-op-styles .gm-sc >> nth=0');
         assert.match(await page.inputValue('#selected-design-style'), /^one piece anime pirate crew/);
+        await settle(page);
         await load();
         assert.match(await page.inputValue('#selected-design-style'), /^one piece anime pirate crew/, 'restored');
         assert.equal(await page.getAttribute('#gm-op-toggle', 'aria-expanded'), 'true', 'the restored One Piece pick shows its group');

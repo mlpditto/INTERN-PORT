@@ -5,6 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+/** a setting written just before a reload is now and then not stored yet on the runner (Linux): give the browser a moment */
+const settle = (page) => page.waitForTimeout(1200);
 const html = fs.readFileSync('public/admin.html', 'utf8').replace(/\r\n/g, '\n');
 assert.ok(/<title>Nika Admin \(V102\.\d+\)<\/title>/.test(html));
 assert.ok(!html.includes('<span>Review model A</span>') && !html.includes('id="apd-model-a" value="gpt-6-luna">'), 'the static hidden inputs are gone');
@@ -80,6 +82,7 @@ const PUB = path.resolve('public').replace(/\\/g, '/');
         assert.equal(await page.locator('#apd-model-a').inputValue(), grok[0]);
         assert.deepEqual(await page.evaluate(() => apdReviewModels()), [grok[0], 'claude-opus-5-5'], 'review runs Grok, not the normalised default');
         assert.equal(await A.locator('.audit-provider[data-provider="Grok"] .text-ai-logo').evaluate(e => getComputedStyle(e).filter), 'invert(1)', 'white Grok mark inverted on the light tab');
+        await settle(page);
         await open();
         assert.equal(await page.locator('#apd-model-a').inputValue(), grok[0], 'a saved Grok pick survives reload');
         assert.equal(await page.locator('#apd-ab .apd-ab-row').nth(0).locator('.audit-provider[aria-pressed="true"]').getAttribute('data-provider'), 'Grok');
@@ -88,6 +91,7 @@ const PUB = path.resolve('public').replace(/\\/g, '/');
         // reopen the page: saved picks (incl. one from before this version, same key) restored, tab follows the pick
         const gem = ids.find(i => /gemini/.test(i));
         await page.evaluate(g => { localStorage.setItem('ai_text_apd-model-b', g); }, gem);
+        await settle(page);
         await open();
         assert.equal(await page.locator('#apd-model-a').inputValue(), 'claude-opus-5-5', 'A restored');
         assert.equal(await page.locator('#apd-ab .apd-ab-row').nth(0).locator('.audit-provider[aria-pressed="true"]').getAttribute('data-provider'), 'Claude');

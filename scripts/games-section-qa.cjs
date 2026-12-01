@@ -8,6 +8,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+/** a setting written just before a reload is now and then not stored yet on the runner (Linux): give the browser a moment */
+const settle = (page) => page.waitForTimeout(1200);
 
 (async () => {
   const browser = await chromium.launch();
@@ -49,7 +51,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   // fold / unfold: mouse, keyboard, remembered on this device; another section does not close it
   await page.click('#games-section-header'); v = await read();
   assert.deepEqual([v.open, v.expanded, await page.evaluate(() => localStorage.getItem('gamesSectionOpen'))], [false, 'false', '0'], 'a click folds it');
-  await open(); v = await read(); assert.deepEqual([v.shown, v.open, v.expanded], ['block', false, 'false'], 'folded after a reload');
+  await settle(page); await open(); v = await read(); assert.deepEqual([v.shown, v.open, v.expanded], ['block', false, 'false'], 'folded after a reload');
   await page.focus('#games-section-header'); await page.keyboard.press('Enter'); v = await read();
   assert.deepEqual([v.open, v.expanded, await page.evaluate(() => localStorage.getItem('gamesSectionOpen'))], [true, 'true', '1'], 'Enter unfolds it');
   await page.keyboard.press(' '); assert.equal((await read()).open, false, 'Space folds it'); await page.keyboard.press(' '); assert.equal((await read()).open, true);

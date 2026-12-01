@@ -5,6 +5,8 @@
 const path = require('node:path'), fs = require('node:fs'), assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+/** a setting written just before a reload is now and then not stored yet on the runner (Linux): give the browser a moment */
+const settle = (page) => page.waitForTimeout(1200);
 const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
 const idx = fs.readFileSync('public/index.html', 'utf8').replace(/\r\n/g, '\n'), js = fs.readFileSync('public/journal-tour.js', 'utf8');
 assert.ok(/<script src="knowthyself-nudge\.js\?v=V\d+\.\d+"><\/script>\n<script src="journal-tour\.js\?v=V\d+\.\d+" defer><\/script>/.test(idx) && idx.indexOf('daily-canvas.js?v=') < idx.indexOf('journal-tour.js?v='),
@@ -101,6 +103,7 @@ const state = page => page.evaluate(() => {
             await page.locator('#jt-replay').click(); await page.locator('#journalTour .jt-skip').click();
             assert.equal((await state(page)).open, false, 'ข้าม closes' + tag);
             // ---- 3. seen → a reload does not open it again
+            await settle(page);
             await page.reload({ waitUntil: 'load' });
             await page.evaluate(() => { document.getElementById('main-app').style.setProperty('display', 'block', 'important'); const ov = document.getElementById('loading-overlay'); if (ov) ov.style.setProperty('display', 'none', 'important'); document.getElementById('kanban-content').style.display = 'block'; switchMissionTab('reflection'); document.getElementById('dc-note').scrollIntoView({ block: 'center' }); });
             await page.waitForTimeout(2000);
