@@ -121,6 +121,9 @@ assert.ok(/'midnight', 'sealed'\]/.test(fs.readFileSync(path.resolve('firestore.
   const log = await page.evaluate(() => window.__logs.filter((x) => x.done).pop());
   assert.equal(log.g, 'sealed'); assert.equal(log.mode, '4p-l2'); assert.equal(log.res.length, 8); assert.equal(log.score, String(g.final[0]));
   assert.equal(log.win, (await page.evaluate(() => SealedRules.winners(SB._g()).includes(0))) ? 'w' : 'l');
+  // V101.420 a tie on ⭐ at the top is settled by 💰 left, and the result says so; ⬅ Players and ↻ Play again share one row
+  const tie = await page.evaluate(() => { const g = SB._g(); g.players.forEach((p, i) => { p.chips = [6, 13, 2, 9][i]; p.bonus = 0; }); g.final = [6, 6, 3, 1]; SB._render(); const t = document.getElementById('sb-tie'); const r = (s) => document.querySelector(s).getBoundingClientRect().top; return [t && t.textContent, Math.abs(r('.sb-back') - r('#sb-again')) < 4]; });
+  assert.equal(tie[0], 'Tie on ⭐ 6 · Mint wins on 💰 left (13 vs 6)'); assert.equal(tie[1], true, 'one row');
   await page.click('.sb-back');
   assert.match(await page.textContent('#sb-won'), /^🏆 won [01] of 1 at this table$/);
 
