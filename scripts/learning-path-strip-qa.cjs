@@ -3,6 +3,8 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+/** a setting written just before a reload is now and then not stored yet on the runner (Linux): give the browser a moment */
+const settle = (page) => page.waitForTimeout(1200);
 
 const read = f => fs.readFileSync('public/' + f, 'utf8').replace(/\r\n/g, '\n');
 const html = read('admin.html');
@@ -70,6 +72,7 @@ for (const id of ['lp-gen-btn', 'lp-path-toggle-btn', 'lp-path-subtitle', 'lp-pa
         assert.equal(await p.evaluate(() => localStorage.getItem('ai_lp_trial_model')), null, 'a catalogue pick clears the trial pick');
         await p.locator('#lp-providers .audit-provider[data-provider="Ollama"]').click();
         await p.locator('#lp-model-row .text-ai-chips > button:not([hidden])').first().click();
+        await settle(p);
         await p.close();
 
         // ---- reload: the saved trial pick comes back (the registry alone would normalise it away) ----

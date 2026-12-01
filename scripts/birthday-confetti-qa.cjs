@@ -6,6 +6,8 @@
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+/** a setting written just before a reload is now and then not stored yet on the runner (Linux): give the browser a moment */
+const settle = (page) => page.waitForTimeout(1200);
 const bd = require(path.join(__dirname, '..', 'functions', 'birthdays.js'));
 
 // 1 · server logic
@@ -86,6 +88,7 @@ const INDEX = pathToFileURL(path.join(__dirname, '..', 'public', 'index.html')).
         assert.ok(z[0] > 99999 && z[0] < z[1], 'confetti over every overlay but under the toast (its text stays readable): ' + z);
         await o.page.click('body'); await o.page.waitForTimeout(100);
         assert.equal(await o.page.evaluate(() => window.__osc), 0, 'no tune for others');
+        await settle(o.page);
         await o.page.close();
         // same device, same day: confetti again, no second toast
         const o2 = await open(items, 'Z', { ctx: o.ctx });
