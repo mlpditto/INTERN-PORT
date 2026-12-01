@@ -165,6 +165,7 @@
         var tg = $('lnr-ai-tags');
         if (tg) {
             tg.hidden = !r.tags.length;
+            var more = $('lnr-more'); if (more && r.tags.length) more.open = true;   // V102.722: tags live under ⋯ More — unfold it so the ✨＋ tags are seen
             tg.innerHTML = r.tags.map(function (t) { return '<button type="button" class="lnr-ai-tag" data-tag="' + esc(t) + '">✨ ＋ ' + esc(t) + '</button>'; }).join('');
             tg.onclick = function (e) {
                 var b = e.target.closest('[data-tag]'); if (!b) return;

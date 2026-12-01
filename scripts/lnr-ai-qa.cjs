@@ -48,6 +48,9 @@ const GOOD = '```json\n' + JSON.stringify({
             const rail = await p.evaluate(() => { const r = document.querySelector('#lnr-ai .text-ai-chips'); return r && { chips: r.querySelectorAll('button[data-value]').length, vendorFirst: r.dataset.vendorFirst, on: (r.querySelector('button[data-value][aria-pressed="true"]') || {}).dataset?.value, input: document.getElementById('lnr-ai-model').value }; });
             assert.ok(rail && rail.chips > 5, 'model rail drawn'); assert.equal(rail.vendorFirst, '1', 'one picker style'); assert.equal(rail.input, 'claude-sonnet-5-5'); assert.equal(rail.on, 'claude-sonnet-5-5', 'AI Settings default');
             assert.equal(await p.evaluate(() => __calls.length), 0, 'never runs on open');
+            // V102.722 (owner pick A): the AI row is folded behind one "✨ Draft with AI ▾" button; one tap opens the same controls
+            assert.equal(await p.locator(M + '#lnr-ai-steer').isVisible(), false, 'folded on open');
+            await p.click(M + '#lnr-ai-fold > summary');
             assert.equal(await p.locator(M + '#lnr-ai-steer').isVisible(), true);
 
             // 2. pick another model + steer → Run: the call carries both, JSON mode, the note as fenced data
@@ -73,6 +76,7 @@ const GOOD = '```json\n' + JSON.stringify({
             assert.deepEqual(g.ghost, ['0.2']); assert.equal(g.active, 0, 'no pts picked'); assert.equal(g.stars, 0); assert.equal(g.comment, ''); assert.deepEqual(g.tags, ['analysis', 'cough']);
             assert.deepEqual(g.aiTags, ['antibiotic-stewardship', 'pharyngitis'], 'kebab, no dupes, not already there');
             assert.equal(g.starsBtn, '✨ ⭐⭐');
+            assert.equal(await p.evaluate(() => document.getElementById('lnr-more').open), true, 'V102.722: ✨＋ tags unfold ⋯ More so they are seen');
             if (width === 1280 && process.env.SHOT) await p.locator(M + '.modal-content').screenshot({ path: 'qa-lnr-ai.png' });
 
             // 4b. 🔎 search plan: a card of the non-empty steps (guide empty → dropped), all ticked; ＋ Send plan is OFF until tapped

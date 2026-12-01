@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.721)</title>
+    <title>Nika Admin (V102.722)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
@@ -6304,6 +6304,59 @@
         #learningNoteReviewModal .lnr-fu { display:inline-flex; align-items:center; gap:4px; height:34px; padding:0 4px 0 9px; border:1px solid #e2e8f0; border-radius:999px; color:#64748b; font-size:.78em; }
         #learningNoteReviewModal .lnr-fu input { width:128px; height:28px; min-height:0; margin:0; padding:0 4px; border:0; background:none; font-size:.95em; }
         #learningNoteReviewModal .lnr-fu button { width:22px; height:22px; min-height:0; margin:0; padding:0; border:0; background:none; color:#94a3b8; cursor:pointer; }
+        /* V102.722 (owner pick A, mock-lnr/A.png): a "Score this note" card on top of the right column, AI behind one button, extras under ⋯ More, footer = Cancel */
+        #learningNoteReviewModal .lnr-layout { grid-template-columns:minmax(0,1.55fr) minmax(380px,1fr); }
+        #learningNoteReviewModal .lnr-decide { display:flex; flex-direction:column; gap:12px; padding:14px 16px; border:1.5px solid #e9d5ff; border-radius:16px; background:#faf5ff; }
+        #learningNoteReviewModal .lnr-decide-h { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+        #learningNoteReviewModal .lnr-decide-h h3 { margin:0; font-size:1em; font-weight:900; color:#4c1d95; }
+        #learningNoteReviewModal .lnr-q { display:inline-flex; align-items:center; gap:8px; }
+        #learningNoteReviewModal .lnr-q-lbl { font-size:13px; color:#64748b; }
+        #learningNoteReviewModal .lnr-decide #lnr-stars { font-size:1.3em!important; gap:4px!important; }
+        #learningNoteReviewModal .lnr-decide .lnr-row { display:block; }
+        #learningNoteReviewModal .lnr-decide .lnr-mini { display:flex; align-items:baseline; flex-wrap:wrap; gap:0 8px; padding:0 0 6px; font-size:13px; font-weight:700; letter-spacing:0; text-transform:none; color:#4c1d95; }
+        #learningNoteReviewModal .lnr-decide .lnr-mini small { font-size:11.5px; font-weight:500; color:#94a3b8; }
+        #learningNoteReviewModal .lnr-decide .lnr-need { margin:0 0 0 auto; font-size:12px; }
+        #learningNoteReviewModal .lnr-decide .lnr-chip-row { flex-wrap:nowrap; gap:5px; }
+        #learningNoteReviewModal .lnr-decide .lnr-chip-row .lnr-chip { flex:1 1 0; min-width:38px; height:36px; padding:0 2px; font-size:.84em; }
+        #learningNoteReviewModal .lnr-decide #lnr-score-input { flex:0 0 50px; height:36px; }
+        #learningNoteReviewModal .lnr-decide .lnr-tpl-row { flex-wrap:wrap; align-items:center; gap:5px; margin-top:8px; }
+        #learningNoteReviewModal .lnr-decide .lnr-tpl-row .lnr-tpl { display:grid!important; place-items:center; width:32px!important; height:30px; padding:0!important; font-size:15px; }
+        #learningNoteReviewModal .lnr-decide .lnr-tpl .w { display:none!important; }
+        #learningNoteReviewModal .lnr-qa-lbl { font-size:12px; color:#94a3b8; margin-right:2px; }
+        #learningNoteReviewModal .lnr-decide-go { display:flex; gap:8px; }
+        #learningNoteReviewModal .lnr-decide-go button { width:auto; min-height:0; height:44px; margin:0; border-radius:12px; font-weight:800; font-size:14px; cursor:pointer; white-space:nowrap; }
+        #learningNoteReviewModal .lnr-rev { flex:0 0 auto; padding:0 14px; background:#fff; color:#92400e; border:1.5px solid #fcd34d; }
+        #learningNoteReviewModal .lnr-decide-go .lnr-save { flex:1; padding:0 14px; border:0; background:linear-gradient(135deg,#6c5ce7,#a29bfe); color:#fff; font-weight:900; }
+        #learningNoteReviewModal.lnr-noscore .lnr-decide-go .lnr-save { opacity:1; background:#ede9fe; color:#7c3aed; border:1.5px dashed #c4b5fd; cursor:not-allowed; font-weight:800; }
+        #learningNoteReviewModal .lnr-more { margin-top:14px; border:1px solid #ede9fe; border-radius:12px; padding:8px 12px; background:#fff; }
+        #learningNoteReviewModal .lnr-more > summary { display:flex; align-items:center; gap:10px; cursor:pointer; list-style:none; user-select:none; }
+        #learningNoteReviewModal .lnr-more > summary::-webkit-details-marker { display:none; }
+        #learningNoteReviewModal .lnr-more-t { font-weight:800; color:#6b21a8; white-space:nowrap; }
+        #learningNoteReviewModal .lnr-more-hint { flex:1; min-width:0; font-size:12px; color:#94a3b8; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        #learningNoteReviewModal .lnr-caret { color:#a78bfa; transition:transform .15s; }
+        #learningNoteReviewModal details[open] > summary .lnr-caret { transform:rotate(180deg); }
+        #learningNoteReviewModal .lnr-more[open] > summary { margin-bottom:12px; }
+        #learningNoteReviewModal .lnr-more .lnr-row-tags { padding-top:0; border-top:0; }
+        #learningNoteReviewModal .lnr-more .lnr-mini { text-transform:none; letter-spacing:0; font-size:12.5px; font-weight:700; color:#6b21a8; }
+        #learningNoteReviewModal .lnr-more .lnr-after { margin:12px 0 0; flex-wrap:wrap; }
+        #learningNoteReviewModal .lnr-more-alt { margin-top:10px; padding-top:10px; border-top:1px solid #f1f5f9; }
+        #learningNoteReviewModal .lnr-nopts { width:auto; min-height:0; height:34px; margin:0; padding:0 12px; background:#fff; color:#475569; border:1.5px solid #cbd5e1; border-radius:10px; font-weight:800; font-size:.85em; cursor:pointer; }
+        #learningNoteReviewModal .lnr-ai-fold { margin-top:12px; }
+        #learningNoteReviewModal .lnr-ai-btn { display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 14px; border:1.5px solid #d8b4fe; border-radius:999px; background:#fff; color:#5b21b6; font-weight:700; font-size:.88em; cursor:pointer; list-style:none; user-select:none; }
+        #learningNoteReviewModal .lnr-ai-btn::-webkit-details-marker { display:none; }
+        #learningNoteReviewModal .lnr-ai-fold[open] > .lnr-ai-btn { background:#f5f3ff; }
+        #learningNoteReviewModal .lnr-ai-fold > .lnr-ai { margin-top:8px; }
+        #learningNoteReviewModal .lnr-footer { display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-top:16px; }
+        #learningNoteReviewModal .lnr-keys { margin-right:auto; font-size:12px; color:#94a3b8; }
+        #learningNoteReviewModal .lnr-cancel { width:auto; min-width:88px; min-height:0; margin:0; padding:10px 14px; background:#e5e7eb; color:#374151; border:none; border-radius:12px; font-weight:800; }
+        @media(max-width:760px) {
+            #learningNoteReviewModal .lnr-decide .lnr-chip-row { flex-wrap:wrap; }
+            #learningNoteReviewModal .lnr-decide .lnr-chip-row .lnr-chip { flex:0 0 auto; min-width:42px; }
+            #learningNoteReviewModal .lnr-decide-go { flex-wrap:wrap; }
+            #learningNoteReviewModal .lnr-decide-go button { flex:1 1 140px!important; padding:0 10px; }
+            #learningNoteReviewModal .lnr-keys { display:none; }
+            #learningNoteReviewModal .lnr-footer .lnr-cancel { flex:1; }
+        }
         @media(max-width:760px) {
             #learningNoteReviewModal .lnr-dialog { padding:14px; width:calc(100% - 16px); }
             #learningNoteReviewModal .lnr-layout { display:block; overflow-y:auto; }
@@ -9047,7 +9100,7 @@
     <!-- V93.08: cache-bust on taxonomy.js for the LP Firestore overlay rollout -->
     <script src="ai-model-registry.js?v=V102.688"></script>
     <script src="ai-model-ui.js?v=V102.698"></script>
-    <script defer src="lnr-ai.js?v=V102.620"></script>
+    <script defer src="lnr-ai.js?v=V102.722"></script>
     <script src="ollama-local.js?v=V102.109"></script>
 <script src="case-dup.js?v=V102.569"></script>
 <script src="case-article.js?v=V102.395"></script>
@@ -9062,8 +9115,8 @@
 <script src="case-import.js?v=V102.560"></script>
 <script src="up-next.js?v=V102.650"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.721"></script>
-<script src="game-admin.js?v=V102.721"></script>
+<script src="game-top-rank.js?v=V102.722"></script>
+<script src="game-admin.js?v=V102.722"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -18317,12 +18370,15 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
             <div style="background:#faf5ff; border:1px solid #e9d5ff; border-radius:12px; padding:14px 16px;  line-height:1.6; color:#1f2937;">
                 <div id="lnr-content" style="font-size:0.95em; word-break:break-word;"></div>
             </div>
-            <!-- V102.611 ✨ AI review (lnr-ai.js): the shared model picker, a steer box, Run → a card of checks + dashed ghosts on the right -->
+            <!-- V102.611 ✨ AI review (lnr-ai.js): the shared model picker, a steer box, Run → a card of checks + dashed ghosts on the right.
+                 V102.722 (owner pick A): folded behind one "✨ Draft with AI ▾" button; the ids inside are unchanged. -->
+            <details class="lnr-ai-fold" id="lnr-ai-fold"><summary class="lnr-ai-btn" title="Pick a model, steer, run — nothing is picked or saved for you">✨ Draft with AI <span class="lnr-caret" aria-hidden="true">▾</span></summary>
             <div class="lnr-ai lang-no-toggle" id="lnr-ai">
                 <div class="lnr-ai-top"><b title="AI review — pick a model" aria-label="AI review">✨</b><input type="hidden" id="lnr-ai-model" value=""></div>
                 <div class="lnr-ai-go"><input type="text" id="lnr-ai-steer" maxlength="500" placeholder="🧭 Steer (optional) — e.g. check the doses · be strict on references" aria-label="Steer the AI (optional)" onkeydown="if(event.key==='Enter'){event.preventDefault();lnrAi.run();}"><button type="button" id="lnr-ai-run" onclick="lnrAi.run()" title="Read this note with the picked model — nothing is picked or saved for you">✨ Run</button></div>
                 <div id="lnr-ai-out" aria-live="polite"></div>
             </div>
+            </details>
 
             <!-- V91.75 γ.4a: Conversation thread between admin and student -->
             <details class="lnr-conversation"><summary>💬 Conversation<span id="lnr-thread-count" class="lnr-count"></span></summary><div style="margin-top:12px;">
@@ -18337,11 +18393,26 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
 
 </details>
                 </section>
-                <aside class="lnr-controls" aria-label="Review and tags">
-            <!-- V102.584 (owner pick B, mockup-lnr-review-lean.html): one row per step, a small label on the left;
-                 score first, tags last. Ids and handlers are the same as before; only the order and the wrappers moved. -->
+                <aside class="lnr-controls" aria-label="Score and options">
+            <!-- V102.722 (owner pick A, mock-lnr/A.png): one "Score this note" card — stars beside the title, pts, feedback, then the two
+                 decisions right under it. Everything else (tags, suggestions, Feature / Escalate / follow-up, Approve without pts) sits under ⋯ More.
+                 Every id and handler is the same as before; only the wrappers moved. -->
+            <section class="lnr-decide" id="lnr-decide" aria-label="Score this note">
+                <div class="lnr-decide-h">
+                    <h3>Score this note</h3>
+                    <span class="lnr-q" title="How strong is this note overall? (optional)"><span class="lnr-q-lbl">Quality</span>
+                    <div id="lnr-stars" style="display:inline-flex; gap:6px; font-size:1.6em; cursor:pointer; user-select:none; line-height:1;">
+                        <span class="lnr-star" data-rating="1" onclick="setLearningNoteStars(1)">☆</span>
+                        <span class="lnr-star" data-rating="2" onclick="setLearningNoteStars(2)">☆</span>
+                        <span class="lnr-star" data-rating="3" onclick="setLearningNoteStars(3)">☆</span>
+                        <span class="lnr-star" data-rating="4" onclick="setLearningNoteStars(4)">☆</span>
+                        <span class="lnr-star" data-rating="5" onclick="setLearningNoteStars(5)">☆</span>
+                        <button type="button" id="lnr-ai-stars" hidden></button>
+                    </div>
+                    </span>
+                </div>
             <div class="lnr-row" id="lnr-score-row">
-                <span class="lnr-mini">Pts<span class="lnr-need">Pick pts</span></span>
+                <span class="lnr-mini">Points <small>0.1 – 2.0</small><span class="lnr-need">Pick pts to approve</span></span>
                 <div id="lnr-chip-row" class="lnr-chip-row">
                     <button type="button" class="lnr-chip" data-score="0.1" onclick="setLearningNoteReviewScore(0.1)">0.1</button>
                     <button type="button" class="lnr-chip" data-score="0.2" onclick="setLearningNoteReviewScore(0.2)">0.2</button>
@@ -18353,34 +18424,31 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     <input id="lnr-score-input" type="number" min="0.1" max="2.0" step="0.1" inputmode="decimal" placeholder="…" title="Custom pts (0.1 – 2.0)" aria-label="Custom pts, 0.1 to 2.0" oninput="syncLearningNoteReviewChips()" onkeydown="if(event.key==='Enter'){event.preventDefault();saveLearningNoteReview();}">
                 </div>
             </div>
-            <div class="lnr-row">
-                <span class="lnr-mini" title="How strong is this note overall? (optional)">Quality</span>
-                    <div id="lnr-stars" style="display:inline-flex; gap:6px; font-size:1.6em; cursor:pointer; user-select:none; line-height:1;">
-                        <span class="lnr-star" data-rating="1" onclick="setLearningNoteStars(1)">☆</span>
-                        <span class="lnr-star" data-rating="2" onclick="setLearningNoteStars(2)">☆</span>
-                        <span class="lnr-star" data-rating="3" onclick="setLearningNoteStars(3)">☆</span>
-                        <span class="lnr-star" data-rating="4" onclick="setLearningNoteStars(4)">☆</span>
-                        <span class="lnr-star" data-rating="5" onclick="setLearningNoteStars(5)">☆</span>
-                        <button type="button" id="lnr-ai-stars" hidden></button>
-                    </div>
-            </div>
             <div class="lnr-row" id="lnr-comment-row">
-                <label class="lnr-mini" for="lnr-comment" title="Optional · needed for Request Revision">Comment</label>
+                <label class="lnr-mini" for="lnr-comment"><span>Feedback to <span id="lnr-to-name">the student</span></span> <small>optional · needed for Revision</small></label>
                 <div>
                     <textarea id="lnr-comment" rows="3" placeholder="Feedback for the student…" oninput="this.closest('.lnr-row').classList.remove('lnr-invalid')" style="width:100%; border-radius:12px; padding:10px 12px; border:1.5px solid #d8b4fe; font-size:0.9em; resize:vertical; box-sizing:border-box; margin:0;"></textarea>
                     <div class="lnr-err" role="alert">Write what to fix before Request Revision</div>
                     <div class="lnr-ai-draft" id="lnr-ai-draft" hidden></div><button type="button" class="lnr-ai-plan-send" id="lnr-ai-plan-send" aria-pressed="false" hidden></button>
-                    <div class="lnr-tpl-row" aria-label="Quick feedback: tap to add to the comment">
-                        <button type="button" class="lnr-tpl" onclick="lnrAppendTemplate('Great structure! 👍')" title="Great structure" aria-label="Great structure">👍<span class="w">Structure</span></button>
-                        <button type="button" class="lnr-tpl" onclick="lnrAppendTemplate('Strong reflection — keep going! 🌟')" title="Strong reflection" aria-label="Strong reflection">🌟<span class="w">Reflection</span></button>
-                        <button type="button" class="lnr-tpl" onclick="lnrAppendTemplate('Excellent insight! 🎯')" title="Excellent insight" aria-label="Excellent insight">🎯<span class="w">Insight</span></button>
-                        <button type="button" class="lnr-tpl" onclick="lnrAppendTemplate('Add more examples 📝')" title="More examples" aria-label="More examples">📝<span class="w">Examples</span></button>
-                        <button type="button" class="lnr-tpl" onclick="lnrAppendTemplate('Could expand on this 💭')" title="Could expand" aria-label="Could expand">💭<span class="w">Expand</span></button>
-                        <button type="button" class="lnr-tpl" onclick="lnrAppendTemplate('Check this reference 🔗')" title="Check reference" aria-label="Check reference">🔗<span class="w">Reference</span></button>
-                        <button type="button" class="lnr-tpl" onclick="lnrAppendTemplate('Consider adding tags 🏷️')" title="Add tags" aria-label="Add tags">🏷️<span class="w">Tags</span></button>
+                    <div class="lnr-tpl-row" aria-label="Quick add: tap to add to the comment"><span class="lnr-qa-lbl">Quick add</span>
+                        <button type="button" class="lnr-tpl" onclick="lnrAppendTemplate('Great structure! 👍')" title="Great structure · โครงสร้างดี" aria-label="Great structure">👍<span class="w">Structure</span></button>
+                        <button type="button" class="lnr-tpl" onclick="lnrAppendTemplate('Strong reflection — keep going! 🌟')" title="Strong reflection · สะท้อนคิดได้ดี" aria-label="Strong reflection">🌟<span class="w">Reflection</span></button>
+                        <button type="button" class="lnr-tpl" onclick="lnrAppendTemplate('Excellent insight! 🎯')" title="Excellent insight · มุมมองดีมาก" aria-label="Excellent insight">🎯<span class="w">Insight</span></button>
+                        <button type="button" class="lnr-tpl" onclick="lnrAppendTemplate('Add more examples 📝')" title="More examples · เพิ่มตัวอย่าง" aria-label="More examples">📝<span class="w">Examples</span></button>
+                        <button type="button" class="lnr-tpl" onclick="lnrAppendTemplate('Could expand on this 💭')" title="Could expand · ขยายความเพิ่ม" aria-label="Could expand">💭<span class="w">Expand</span></button>
+                        <button type="button" class="lnr-tpl" onclick="lnrAppendTemplate('Check this reference 🔗')" title="Check reference · ตรวจแหล่งอ้างอิง" aria-label="Check reference">🔗<span class="w">Reference</span></button>
+                        <button type="button" class="lnr-tpl" onclick="lnrAppendTemplate('Consider adding tags 🏷️')" title="Add tags · เพิ่มแท็ก" aria-label="Add tags">🏷️<span class="w">Tags</span></button>
                     </div>
                 </div>
             </div>
+                <div class="lnr-decide-go">
+                    <button type="button" class="lnr-rev" onclick="requestLearningNoteRevision()" title="Send back to the student for edits — no points awarded">🔄 Request revision</button>
+                    <button type="button" class="lnr-save" onclick="saveLearningNoteReview()" aria-disabled="true" title="Approve and award the picked pts"><span class="lbl-ok">✓ Approve · <span id="lnr-save-pts">0</span> pts</span><span class="lbl-need">Pick pts to approve</span></button>
+                </div>
+            </section>
+            <!-- ⋯ More: closed each time a note opens (reviewLearningNote folds every <details> in the modal) -->
+            <details class="lnr-more" id="lnr-more">
+                <summary><span class="lnr-more-t">⋯ More</span><span class="lnr-more-hint">Tags<span id="lnr-more-tagn"></span> · Feature · Escalate · Follow-up · Approve without pts</span><span class="lnr-caret" aria-hidden="true">▾</span></summary>
             <!-- γ.2: Tag editor — admin can add/remove tags + suggest from Phase A taxonomy -->
             <div class="lnr-row lnr-row-tags">
                 <span class="lnr-mini">Tags</span>
@@ -18412,21 +18480,22 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     </details>
                 </div>
             </div>
-                </aside>
-            </div>
-            <!-- γ.3: 4 outcome buttons replace single Save & Award -->
-            <div class="lnr-footer" style="display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-top:18px; flex-wrap:wrap;">
-                <!-- V102.584: Feature / Escalate only change what Save & Award writes, so they sit beside it; γ.4c follow-up date
+                <!-- V102.584: Feature / Escalate only change what Approve (with pts) writes; γ.4c follow-up date
                      (submissions.followUpAt → ⏰ badge on the kanban card) rides along. -->
                 <div class="lnr-after">
-                    <button type="button" id="lnr-feature-toggle" class="lnr-toggle" onclick="toggleLnrFeature()" title="Feature this note (with Save &amp; Award)" aria-label="Feature this note"><span class="lnr-toggle-check">☐</span>⭐<span class="lnr-tw"> Feature</span></button>
-                    <button type="button" id="lnr-escalate-toggle" class="lnr-toggle" onclick="toggleLnrEscalate()" title="Escalate to Case Study (with Save &amp; Award)" aria-label="Escalate to Case Study"><span class="lnr-toggle-check">☐</span>🚀<span class="lnr-tw"> Escalate</span></button>
+                    <button type="button" id="lnr-feature-toggle" class="lnr-toggle" onclick="toggleLnrFeature()" title="Feature this note (applies when you Approve with pts)" aria-label="Feature this note"><span class="lnr-toggle-check">☐</span>⭐<span class="lnr-tw"> Feature</span></button>
+                    <button type="button" id="lnr-escalate-toggle" class="lnr-toggle" onclick="toggleLnrEscalate()" title="Escalate to Case Study (applies when you Approve with pts)" aria-label="Escalate to Case Study"><span class="lnr-toggle-check">☐</span>🚀<span class="lnr-tw"> Escalate</span></button>
                     <span class="lnr-fu" title="Follow-up date: flags this note for a later check-in">⏰<input type="date" id="lnr-followup-date" aria-label="Follow-up date"><button type="button" onclick="var el=document.getElementById('lnr-followup-date'); if(el) el.value='';" title="Clear follow-up date" aria-label="Clear follow-up date">✕</button></span>
                 </div>
-                <button type="button" class="btn-sm" onclick="closeLearningNoteReviewModal()" style="width:auto; min-width:88px; background:#e5e7eb; color:#374151; border:none; border-radius:12px; padding:10px 14px; font-weight:800; min-height:auto;">Cancel</button>
-                <button type="button" class="btn-sm" onclick="requestLearningNoteRevision()" title="Send back to student for edits — no points awarded" style="width:auto; min-width:140px; background:#fff; color:#92400e; border:1.5px solid #fcd34d; border-radius:12px; padding:10px 14px; font-weight:800; min-height:auto;">🔄 Request Revision</button>
-                <button type="button" class="btn-sm" onclick="approveLearningNoteNoScore()" title="Mark reviewed without awarding points" style="width:auto; min-width:130px; background:#fff; color:#475569; border:1.5px solid #cbd5e1; border-radius:12px; padding:10px 14px; font-weight:800; min-height:auto;">Approve no pts</button>
-                <button type="button" class="btn-sm lnr-save" onclick="saveLearningNoteReview()" style="width:auto; min-width:140px; background:linear-gradient(135deg,#6c5ce7,#a29bfe); color:#fff; border:none; border-radius:12px; padding:10px 18px; font-weight:900; min-height:auto;"><span class="lbl-ok">Save &amp; Award</span><span class="lbl-need">⭐ Pick pts first</span></button>
+                <div class="lnr-more-alt">
+                    <button type="button" class="lnr-nopts" onclick="approveLearningNoteNoScore()" title="Mark reviewed without awarding points">✓ Approve without pts</button>
+                </div>
+            </details>
+                </aside>
+            </div>
+            <div class="lnr-footer">
+                <span class="lnr-keys">Enter in the custom pts box = Approve</span>
+                <button type="button" class="btn-sm lnr-cancel" onclick="closeLearningNoteReviewModal()">Cancel</button>
             </div>
         </div>
     </div>
@@ -72278,6 +72347,8 @@ ${stories.map((s, i) => `${i+1}. "${s}"`).join('\n')}
                 : (note.clientSubmittedAt ? new Date(note.clientSubmittedAt) : null);
             const tsStr = ts ? ts.toLocaleString() : '—';
             metaEl.innerHTML = `<strong>${escHtml(note.displayName || 'Unknown')}</strong> · ${tsStr}`;
+            const toName = document.getElementById('lnr-to-name');   // V102.722: "Feedback to <name>"
+            if (toName) toName.textContent = String(note.displayName || '').trim() || 'the student';
 
             // V96.99: reported as showing incomplete/missing note text — no clobbering
             // write path found on inspection (save flow never touches `description`), so
@@ -72346,6 +72417,12 @@ ${stories.map((s, i) => `${i+1}. "${s}"`).join('\n')}
             // V102.584: no score is ever pre-picked; until one is, Save & Award is faded and the row says "Pick pts"
             const scored = Number.isFinite(v) && v >= 0.1 && v <= 2.0, modal = document.getElementById('learningNoteReviewModal');
             if (modal) modal.classList.toggle('lnr-noscore', !scored);
+            // V102.722: the primary says what it will do — "✓ Approve · 1.0 pts" — and reads as disabled until pts are picked
+            // (aria-disabled, not disabled: a tap without pts still points at the Points row)
+            const savePts = document.getElementById('lnr-save-pts');
+            if (savePts && scored) savePts.textContent = (Math.round(v * 10) / 10).toFixed(1);
+            const saveBtn = modal && modal.querySelector('.lnr-save');
+            if (saveBtn) saveBtn.setAttribute('aria-disabled', String(!scored));
             if (scored) document.getElementById('lnr-score-row')?.classList.remove('lnr-invalid');
         }
 
@@ -72379,6 +72456,8 @@ ${stories.map((s, i) => `${i+1}. "${s}"`).join('\n')}
                 .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
             const tags = window._lnrTags || [];
+            const moreN = document.getElementById('lnr-more-tagn');   // V102.722: the tag count on the folded ⋯ More
+            if (moreN) moreN.textContent = tags.length ? ' (' + tags.length + ')' : '';
             if (!tags.length) {
                 el.innerHTML = '<span style="color:#94a3b8; font-size:0.78em;">No tags yet — type one below or pick from Suggested</span>';
                 return;
