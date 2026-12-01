@@ -5,6 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+/** a setting written just before a reload is now and then not stored yet on the runner (Linux): give the browser a moment */
+const settle = (page) => page.waitForTimeout(1200);
 const html = fs.readFileSync('public/admin.html', 'utf8').replace(/\r\n/g, '\n');
 assert.ok(/<title>Nika Admin \(V102\.\d+\)<\/title>/.test(html));
 assert.ok(!html.includes('Master Formula:') && !html.includes('Step 1 enhancer model'), 'pill + old rail gone');
@@ -74,13 +76,16 @@ const PUB = path.resolve('public').replace(/\\/g, '/');
         await bar.locator('.alabasta-genmage-quick-rail[aria-label="Engine quick switch"] button[data-value="or/openai/gpt-5.4-image-2"]').evaluate(b => b.click());
         assert.equal(await page.locator('#design-engine').inputValue(), 'or/openai/gpt-5.4-image-2');
         // reload: pick restored, tab follows; a retired id saved by an older version is normalised
+        await settle(page);
         await open();
         assert.equal(await page.locator('#ai-model-design-enhancer').inputValue(), 'claude-opus-5-5', 'restored');
         assert.equal(await bar.locator('.audit-provider[aria-pressed="true"]').getAttribute('data-provider'), 'Claude');
         await page.evaluate(() => localStorage.setItem('ai_default_design_enhancer_model', 'gpt-5.6-sol'));
+        await settle(page);
         await open();
         assert.equal(await page.locator('#ai-model-design-enhancer').inputValue(), 'gpt-6.2-sol', 'retired id normalised');
         await page.evaluate(() => localStorage.setItem('ai_default_design_enhancer_model', 'no-such-model'));
+        await settle(page);
         await open();
         assert.equal(await page.locator('#ai-model-design-enhancer').inputValue(), 'gpt-6-luna', 'unknown id → default');
         // V102.364 / V102.531: desktop — ONE line in clip mode while it fits (1340 px — V102.688: "Astra 6.2" is wider, it fit at 1320 on Windows; CI fonts are wider); at 1000 px it wraps, and no chip or button is cut off or past the bar

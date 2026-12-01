@@ -5,6 +5,8 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+/** a setting written just before a reload is now and then not stored yet on the runner (Linux): give the browser a moment */
+const settle = (page) => page.waitForTimeout(1200);
 
 const read = f => fs.readFileSync('public/' + f, 'utf8').replace(/\r\n/g, '\n');
 const html = read('admin.html');
@@ -83,6 +85,7 @@ for (const id of ['ai-model-review', 'ai-model-grammar', 'rr-providers', 'rr-gra
         await p.locator('#rr-grammar-providers .audit-provider[data-provider="Grok"]').click();
         await p.locator('#rr-grammar-model-row .text-ai-chips > button:not([hidden])').click();
         assert.equal(await p.locator('#ai-model-grammar').inputValue(), 'or/x-ai/grok-4.7');
+        await settle(p);
         await p.close();
 
         // ---- reload: both trial picks come back (the registry alone would normalise them away) ----

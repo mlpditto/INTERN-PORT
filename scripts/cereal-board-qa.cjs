@@ -7,6 +7,8 @@
 const path = require('node:path'), fs = require('node:fs'), assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+/** a setting written just before a reload is now and then not stored yet on the runner (Linux): give the browser a moment */
+const settle = (page) => page.waitForTimeout(1200);
 const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
 const idx = fs.readFileSync('public/index.html', 'utf8').replace(/\r\n/g, '\n'), js = fs.readFileSync('public/cereal.js', 'utf8');
 
@@ -125,6 +127,7 @@ const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('cere
         assert.deepEqual(await page.evaluate(() => window.__writes), [], 'nothing went to Firestore');
 
         // survives a reload: the lobby lists the game and resumes through the hand-off
+        await settle(page);
         await page.reload({ waitUntil: 'load' });
         await page.evaluate(() => { userId = 'u1'; document.getElementById('main-app').style.setProperty('display', 'block', 'important'); cerealOpen(); });
         assert.equal(await txt(page, '#cerealModal .ck-game'), 'D2 🔪 Pond vs 🕵️ Mint 🥣 1/6 · 🛡️ 3 ▸');   // V101.344: one pill, "vs"

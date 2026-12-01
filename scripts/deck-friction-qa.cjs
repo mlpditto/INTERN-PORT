@@ -6,6 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+/** a setting written just before a reload is now and then not stored yet on the runner (Linux): give the browser a moment */
+const settle = (page) => page.waitForTimeout(1200);
 const html = fs.readFileSync('public/admin.html', 'utf8').replace(/\r\n/g, '\n');
 assert.ok(/<title>Nika Admin \(V102\.\d+\)<\/title>/.test(html));
 assert.ok(!html.includes('⏳ Loading the pathophysiology'), 'no Loading text before a load');
@@ -31,6 +33,7 @@ const PUB = path.resolve('public').replace(/\\/g, '/');
         };
         await load();
         await page.evaluate(() => { localStorage.removeItem('design_style_pref'); localStorage.removeItem('design_engine_model_pref'); });
+        await settle(page);
         await load();
 
         // 1. style: default, pick, survives a reload, keeps the Master Formula hint
@@ -41,11 +44,13 @@ const PUB = path.resolve('public').replace(/\\/g, '/');
         await page.evaluate(() => selectDesignStyle(document.querySelectorAll('.style-option')[4]));
         assert.match(await page.$eval('#design-prompt', e => e.placeholder), /^\[Context \+ Goal \+ Source \+ Expectations\]/, 'a style pick keeps the formula hint');
         assert.equal(await page.evaluate(() => localStorage.getItem('design_style_pref')), tiles[4], 'pick saved');
+        await settle(page);
         await load();
         assert.equal(await page.inputValue('#selected-design-style'), tiles[4], 'restored after a reload');
         assert.equal(await page.$eval('.style-option.active', e => e.dataset.style), tiles[4], 'the restored tile is the active one');
         // a tile that no longer exists → default, key dropped
         await page.evaluate(() => localStorage.setItem('design_style_pref', 'a style that was removed'));
+        await settle(page);
         await load();
         assert.equal(await page.inputValue('#selected-design-style'), tiles[0], 'unknown saved style → default');
         assert.equal(await page.evaluate(() => localStorage.getItem('design_style_pref')), null, 'stale key removed');

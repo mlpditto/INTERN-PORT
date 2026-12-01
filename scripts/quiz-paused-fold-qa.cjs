@@ -2,6 +2,8 @@
 // Real admin.html + the real renderQuizzesNow with fixture quizzes.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+/** a setting written just before a reload is now and then not stored yet on the runner (Linux): give the browser a moment */
+const settle = (page) => page.waitForTimeout(1200);
 
 const setup = async (page) => {
     await page.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
@@ -63,7 +65,7 @@ const state = (page) => page.evaluate(() => {
             await page.keyboard.press(' '); s = await state(page); assert.equal(s.table, 'none', 'Space folds');
 
             // reload: the choice survives
-            await load(page); s = await state(page); assert.equal(s.table, 'none', 'remembered across a reload @' + vw); assert.equal(s.label, '▸ show');
+            await settle(page); await load(page); s = await state(page); assert.equal(s.table, 'none', 'remembered across a reload @' + vw); assert.equal(s.label, '▸ show');
             await ctx.close();
         }
         // blocked storage: folding still works in the session

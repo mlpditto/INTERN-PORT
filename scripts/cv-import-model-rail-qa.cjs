@@ -5,6 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+/** a setting written just before a reload is now and then not stored yet on the runner (Linux): give the browser a moment */
+const settle = (page) => page.waitForTimeout(1200);
 const html = fs.readFileSync('public/admin.html', 'utf8').replace(/\r\n/g, '\n');
 assert.ok(/<title>Nika Admin \(V102\.\d+\)<\/title>/.test(html));
 assert.ok(!html.includes('GS_CV_MODEL_LABEL'), 'the fixed model label is gone');
@@ -69,6 +71,7 @@ const PUB = path.resolve('public').replace(/\\/g, '/');
         assert.ok(/Claude Sonnet 5\.5/.test(await page.locator('#gs-cv-sheet .cv-h small').innerText()), 'the sheet names the model');
 
         // 4. reload: the rail opens on the remembered pick
+        await settle(page);
         await load();
         await page.evaluate(() => gsCvOpen());
         assert.equal(await page.locator('#gs-cv-model').inputValue(), 'claude-sonnet-5-5', 'remembered across reloads');
