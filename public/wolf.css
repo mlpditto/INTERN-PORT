@@ -7,8 +7,9 @@
 #wolfModal .ww.wolf { --acc: #be123c; --tint: #fff1f2; }
 #wolfModal.dark .ww { --acc: #a5b4fc; --tint: #312e81; }
 #wolfModal .ww button { font-family: inherit; width: auto; min-height: 0; margin: 0; box-shadow: none; cursor: pointer; }
-#wolfModal .ww-top { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
-#wolfModal .ww-top h3 { margin: 0; font-size: 1.05em; font-weight: 900; color: var(--acc); white-space: nowrap; }
+#wolfModal .ww-top { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: nowrap; }   /* V101.416: one row always — wider fonts pushed ✕ to a 2nd row */
+#wolfModal .ww-top h3 { margin: 0; font-size: 1.05em; font-weight: 900; color: var(--acc); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#wolfModal .ww-top > :not(h3) { flex: none; }   /* V101.416: the title gives way, the pills and ✕ keep their size */
 #wolfModal .ww-pill { border: 1px solid #e2e8f0; border-radius: 999px; background: #fff; padding: 3px 9px; font-size: 0.72em; font-weight: 800; color: #475569; white-space: nowrap; }
 #wolfModal .ww-pill.acc { border-color: var(--acc); color: var(--acc); background: var(--tint); }
 #wolfModal .ww-pill.win { border-color: #86efac; color: #15803d; background: #f0fdf4; }
