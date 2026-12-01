@@ -36,11 +36,11 @@
     }
     // V101.286 (owner): quiet while a quiz is open — #quizModal shown = the music pauses; it comes back when the quiz closes
     // V101.369 (owner: "เสียง theme Christmas ไม่ควรแทรกมาเมื่อกดเกม"): the 4 game popups too — they have their own sounds
-    var QUIET = ['quizModal', 'cerealModal', 'wolfModal', 'countModal', 'bwModal'];
+    var QUIET = ['quizModal', 'cerealModal', 'wolfModal', 'countModal', 'bwModal', 'snModal', 'r13Modal', 'spModal', 'mmModal', 'sbModal'];   // V101.419 every game (was the first four)
     function inQuiz() { return QUIET.some(function (id) { var q = document.getElementById(id); return !!(q && getComputedStyle(q).display !== 'none'); }); }
     var quizQuiet = false;
     // V101.377 (owner "หิมะควรหยุดตก ตอนเปิดเกม"): the flakes hide while one of the 4 game popups is open (a quiz keeps its snow)
-    var GAMES = ['cerealModal', 'wolfModal', 'countModal', 'bwModal'];
+    var GAMES = ['cerealModal', 'cerealTour', 'wolfModal', 'wolfTour', 'countModal', 'bwModal', 'snModal', 'r13Modal', 'spModal', 'mmModal', 'sbModal'];   // V101.419 every game + the two tours outside a popup (was the first four)
     function inGame() { return GAMES.some(function (id) { var q = document.getElementById(id); return !!(q && getComputedStyle(q).display !== 'none'); }); }
     function snowSync() { if (snow) snow.style.display = inGame() ? 'none' : ''; }
     function quizSync() {
@@ -122,6 +122,9 @@
         img.addEventListener('contextmenu', function (e) { if (on()) e.preventDefault(); });   // no "save image" sheet on a long-press
         if (on()) img.title = (img.title ? img.title + ' · ' : '') + 'Hold for music on / off';
     }
+
+    // V101.419 (owner 2026-12-01: "หน้าสอนเล่นจริง ไม่ควรมีหิมะตกผ่าน หรือเมื่อเล่นเกม"): no snow while a game or its tour is open
+    setInterval(function () { if (snow) { var hide = inGame(); if ((snow.style.display === 'none') !== hide) snow.style.display = hide ? 'none' : ''; } }, 400);
 
     function apply() { paintSnow(); bindPhoto(); watchQuiz(); if (!on() || bdMe()) pause(); }
     // the theme can switch after load (app_settings/theme is read later), so follow the <html> class
