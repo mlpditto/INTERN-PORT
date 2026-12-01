@@ -88,13 +88,18 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isAdmin() || request.auth.uid == userId || hasAuthLinkToUserId(userId);
       // V101.412 🎮 GM (owner 2026-11-30: "user ตั้งให้ตัวเองเป็น GM ไม่ได้ ต้องให้ ADMIN ตั้งให้เท่านั้น"): users.gm is written by an admin only
-      allow create: if isAdmin() || (isSelfOrLinked(userId) && !request.resource.data.keys().hasAny(['gm']) && (
-        !request.resource.data.keys().hasAny(['score', 'beri'])
-        || request.resource.data.keys().hasAll(['enrollmentCode', 'createdAt'])));
-      allow update: if isAdmin() || (isSelfOrLinked(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['gm']) && (
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['score', 'beri'])
-        || resource.data.keys().hasAny(['score', 'group', 'enrollmentCode', 'createdAt'])
-        || request.resource.data.keys().hasAny(['enrollmentCode'])));
+      // 🪙 award-server round 2 (owner 2026-12-01): the point fields are the awardAct callable's alone (admin SDK, past these
+      // rules) — an intern can no longer write score, beri, infoPts, the check-in streak or the streak-bonus day, not even on their
+      // own doc. A new doc may start at score 0 at enrollment (claimEnrollment) and nothing else. beriShopUnlocked may only turn on
+      // once the stored balance has reached 500 (the page persists "the shop never re-locks"). Admins keep every write.
+      allow create: if isAdmin() || (isSelfOrLinked(userId)
+        && !request.resource.data.keys().hasAny(['gm', 'beri', 'infoPts', 'checkinCurrentStreak', 'checkinBestStreak', 'checkinLastDate', 'checkinTotalCount', 'activityBonusLastDate', 'beriShopUnlocked'])
+        && (!request.resource.data.keys().hasAny(['score'])
+            || (request.resource.data.score == 0 && request.resource.data.keys().hasAll(['enrollmentCode', 'createdAt']))));
+      allow update: if isAdmin() || (isSelfOrLinked(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['gm', 'score', 'beri', 'infoPts', 'checkinCurrentStreak', 'checkinBestStreak', 'checkinLastDate', 'checkinTotalCount', 'activityBonusLastDate'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['beriShopUnlocked'])
+            || (request.resource.data.beriShopUnlocked == true && resource.data.get('beri', 0) >= 500)));
       allow delete: if isAdmin();
     }
 
@@ -176,7 +181,10 @@ service cloud.firestore {
 
     // 5. Check-in Logs
     match /checkin_logs/{logId} {
-      allow read, create: if true;
+      // award-server round 2: point rows are awardAct's. The one client row left is exam-session.html's
+      // 'exam_session_completed' (a record, it pays nothing: no amount).
+      allow read: if true;
+      allow create: if isAdmin() || (isSignedIn() && request.resource.data.type == 'exam_session_completed' && !request.resource.data.keys().hasAny(['amount']));
       allow update, delete: if isAdmin();
     }
 
@@ -512,15 +520,9 @@ service cloud.firestore {
     // 13. Reflective Logs
     match /reflective_logs/{docId} {
       allow read, create: if isSignedIn();
-      // An intern collects the mentor's bonus by flipping pointsClaimed on THEIR OWN entry (claimReflectivePoints in index.html). The update is pinned
-      // to those three fields, only false -> true, so nothing else on the entry (comment, adminBonus, text) can be touched. Before this rule
-      // update was admin-only, so every กดรับ ended in "Missing or insufficient permissions".
-      allow update: if isAdmin()
-        || (isSignedIn()
-            && isSelfOrLinked(resource.data.userId)
-            && resource.data.get('pointsClaimed', false) != true
-            && request.resource.data.pointsClaimed == true
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pointsClaimed', 'claimedAt', 'adminAcknowledged']));
+      // The mentor's bonus is collected by the awardAct 'claimReflective' callable (admin SDK), which flips pointsClaimed with the score in
+      // one transaction (award-server round 2). A client edit would only lose the bonus, so no client update at all.
+      allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
@@ -707,13 +709,7 @@ service cloud.firestore {
     // 22. Daily quiz bonus status for LIFF Voyage Metrics notification
     match /daily_bonus_quiz/{dateKey} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn()
-        && !exists(/databases/$(database)/documents/daily_bonus_quiz/$(dateKey))
-        && request.resource.data.claimed == true
-        && request.resource.data.authUid == request.auth.uid
-        && request.resource.data.claimedBy is string
-        && request.resource.data.amount == 0.1
-        && request.resource.data.dateKey == dateKey;
+      allow create: if isAdmin();   // award-server round 2: awardAct 'morningQuiz' claims the day (a client claim would block the real winner)
       allow update, delete: if isAdmin();
     }
 
@@ -1034,7 +1030,8 @@ service cloud.firestore {
     // dedupes the one-time Beri credit and lets the client check "already earned"
     // for its own doc by direct get(). Same posture as /quiz_attempts (rule 9).
     match /review_link_clicks/{clickId} {
-      allow create, update, read: if isSignedIn();
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin();   // award-server round 2: awardAct 'exploreLink' writes the click with its Beri
       allow delete: if isAdmin();
     }
 
@@ -1043,21 +1040,18 @@ service cloud.firestore {
     // review_link_clicks + users/{uid}.beri (see index.html explOpenLink) so the
     // per-day Beri cap from Explore Links is enforced atomically.
     match /beri_daily/{docId} {
-      allow create, update, read: if isSignedIn();
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin();   // award-server round 2: the daily caps are counted by awardAct
       allow delete: if isAdmin();
     }
 
     // 36. Beri Rewards (Phase 2 shop catalog, "A Shop for Killers") — admin CRUD
-    // catalog. `stock` is the one field a non-admin may touch via update,
-    // decremented atomically inside the same client transaction as the
-    // redemption doc + users/{uid}.beri debit (see index.html redeemBeriReward)
-    // — this SDK (firestore-compat v8) has no query-inside-transaction support,
-    // so a live stock counter field is the only way to enforce it atomically.
+    // catalog. The stock counter is taken by awardAct 'shopRedeem' (admin SDK) in the same transaction as the
+    // redemption and the Beri debit (award-server round 2); no client writes it.
     match /beri_rewards/{rewardId} {
       allow read: if true;
       allow create, delete: if isAdmin();
-      allow update: if isAdmin()
-        || (isSignedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock']));
+      allow update: if isAdmin();   // award-server round 2: awardAct 'shopRedeem' takes the stock
     }
 
     // 36b. Beri Redemptions — intern creates their own request (inside the same
@@ -1065,7 +1059,8 @@ service cloud.firestore {
     // only admin can update (fulfill/deny) or delete, so an intern can never
     // self-approve or self-refund their own request.
     match /beri_redemptions/{redemptionId} {
-      allow create, read: if isSignedIn();
+      allow read: if isSignedIn();
+      allow create: if isAdmin();   // award-server round 2: awardAct 'shopRedeem'
       allow update, delete: if isAdmin();
     }
 
@@ -1087,7 +1082,8 @@ service cloud.firestore {
     // above (client-side gated, trusted intern pool); admin-only update/delete
     // so a ledger row can't be rewritten after the fact.
     match /beri_ledger/{entryId} {
-      allow create, read: if isSignedIn();
+      allow read: if isSignedIn();
+      allow create: if isAdmin();   // award-server round 2: every Beri row is awardAct's (or an admin's)
       allow update, delete: if isAdmin();
     }
 

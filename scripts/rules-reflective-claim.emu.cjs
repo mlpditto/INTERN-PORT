@@ -26,7 +26,8 @@ const ok = r => r.status === 200, denied = r => r.status === 403;
     await log('l1' + stamp); await log('l2' + stamp); await log('l3' + stamp); await log('l4' + stamp, { pointsClaimed: true }); await log('l5' + stamp);
 
     // 1. the owner collects: pointsClaimed true + claimedAt + adminAcknowledged — exactly what claimReflectivePoints writes
-    t('owner claims their own bonus', ok, await patch(a, 'l1' + stamp, { pointsClaimed: true, claimedAt: 'now', adminAcknowledged: false }));
+    // award-server round 2: the claim is awardAct 'claimReflective' (admin SDK) — the page no longer flips it, so the owner can't either
+    t('owner flips pointsClaimed (the server writes it now)', denied, await patch(a, 'l1' + stamp, { pointsClaimed: true, claimedAt: 'now', adminAcknowledged: false }));
     // 2. ...but only that: no other field rides along
     t('claim + change the bonus', denied, await patch(a, 'l2' + stamp, { pointsClaimed: true, adminBonus: 9 }));
     t('claim + rewrite the mentor comment', denied, await patch(a, 'l2' + stamp, { pointsClaimed: true, adminComment: 'x' }));
@@ -39,5 +40,5 @@ const ok = r => r.status === 200, denied = r => r.status === 403;
     t('another intern claims it', denied, await patch(b, 'l3' + stamp, { pointsClaimed: true, claimedAt: 'now' }));
     // 5. admin unchanged
     t('admin edits any field', ok, await patch(adm, 'l5' + stamp, { adminBonus: 0.5, adminComment: 'updated' }));
-    console.log('PASS: reflective_logs — the owner can collect once (pointsClaimed / claimedAt / adminAcknowledged only), nobody else can, no other field, admin unchanged.');
+    console.log('PASS: reflective_logs — no client claims (the server does), no other field, nobody else, admin unchanged.');
 })().catch(e => { console.error(e); process.exit(1); });

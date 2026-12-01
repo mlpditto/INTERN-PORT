@@ -33,10 +33,11 @@ const ok = r => r.status === 200, denied = r => r.status === 403;
     t('beri on that unregistered doc', denied, await patch(a, a.uid, { beri: 5 }));
     t('a profile field on it', ok, await patch(a, a.uid, { nickname: 'x' }));
     // 3. enrollment itself: carries enrollmentCode (+ createdAt when new) and may set score 0
-    t('claim into an existing unregistered doc', ok, await patch(a, a.uid, { enrollmentCode: 'ABCD', group: 'EXTERN', score: 0 }));
+    t('claim into an existing unregistered doc (no score: round 2)', ok, await patch(a, a.uid, { enrollmentCode: 'ABCD', group: 'EXTERN' }));
+    t('score 0 on an existing doc', denied, await patch(a, a.uid, { score: 0 }));
     // 4. now registered: earning works
-    t('score on a registered doc', ok, await patch(a, a.uid, { score: 1.5 }));
-    t('beri on a registered doc', ok, await patch(a, a.uid, { beri: 3 }));
+    t('score on a registered doc (round 2: the server)', denied, await patch(a, a.uid, { score: 1.5 }));
+    t('beri on a registered doc (round 2: the server)', denied, await patch(a, a.uid, { beri: 3 }));
     // 5. brand-new enrolment
     t('new doc with enrollmentCode + createdAt + score 0', ok, await create(b, b.uid, { displayName: 'B', enrollmentCode: 'WXYZ', createdAt: 1, score: 0, group: 'EXTERN' }));
     // 6. nobody writes someone else's doc
@@ -47,6 +48,6 @@ const ok = r => r.status === 200, denied = r => r.status === 403;
     t('admin edits a score', ok, await patch(adm, a.uid, { score: 10 }));
     // 8. a doc that already has a score (made before this rule) keeps working for its owner — nobody is locked out
     const o = await mkUser('o' + stamp); await seed(o.uid, { displayName: 'Legacy', score: 4 });
-    t('legacy doc with a score: owner earns', ok, await patch(o, o.uid, { score: 4.5 }));
-    console.log('PASS: users rule — no score/beri without being registered (create + update), enrollment and admin unchanged, other fields free, nobody else\'s doc writable');
+    t('legacy doc with a score: owner writes it', denied, await patch(o, o.uid, { score: 4.5 }));
+    console.log('PASS: users rule — no client score/beri but score 0 on a new enrolled doc; no score/beri without being registered (create + update), enrollment and admin unchanged, other fields free, nobody else\'s doc writable');
 })().catch(e => { console.error(e); process.exit(1); });
