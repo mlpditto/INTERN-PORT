@@ -54,10 +54,10 @@ function reveal(g, sec) {
     const sc = { diffs: sec.diffs }, seats = active(g), pts = {}, res = [];
     g.gem.forEach((x, s) => {
         if (g.out[s]) { res[s] = null; return; }
-        const taps = sec.taps[s] || [], bet = sec.bets[s] || 1, j = S.judge(sc, taps), raw = Math.max(0, j.n - j.wrong.length);
+        const taps = sec.taps[s] || [], bet = sec.bets[s] || 1, j = S.judge(sc, taps), dn = sc.diffs.filter((d, i) => d.danger && j.found[i]).length, raw = Math.max(0, j.n + dn - j.wrong.length);   // V101.423 a ⚠️ change found counts 2
         let cost = -S.BETS[bet]; if (bet === 2 && j.wrong.length > 2) cost -= 1;
         pts[s] = raw * bet;
-        res[s] = { bet, found: j.found, n: j.n, wrong: j.wrong, pts: pts[s], cost, rank: 0, gem: 0 };
+        res[s] = { bet, found: j.found, n: j.n, dn, wrong: j.wrong, pts: pts[s], cost, rank: 0, gem: 0 };
     });
     const rg = rankGems(pts, seats), order = seats.slice().sort((a, b) => pts[b] - pts[a]);
     seats.forEach((s) => {

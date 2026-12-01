@@ -101,6 +101,7 @@ class HttpsError extends Error { constructor(code, msg, details) { super(msg); t
   await refused(call('B', { action: 'taps', roomId: id, taps: Array.from({ length: r.g.max + 1 }, (x, i) => i) }), 'bad-taps');
   await refused(call('B', { action: 'taps', roomId: id, taps: 'x' }), 'bad-taps');
   const n = s.diffs.length;
+  s.diffs.forEach((d) => { delete d.danger; });   // V101.423: this block checks bets, ranks and 💎 with every change worth 1; the ⚠️ ×2 is checked below
   const tB = tapsFor(id, 2, 3), tC = tapsFor(id, n, 0), tD = tapsFor(id, 3, 1);
   await call('B', { action: 'taps', roomId: id, taps: tB });
   r = pub(id); assert.deepEqual(r.g.sent, { 0: true }); assert.equal(r.g.res, null, 'answers stay hidden'); assert.deepEqual(hand(id, 'B').taps, tB);

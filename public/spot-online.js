@@ -145,7 +145,7 @@
         var order = playing(G).sort(function (a, b) { return res[b].pts - res[a].pts || a - b; });
         var rank = order.map(function (s) {
             var x = res[s], u = g.order[s];
-            return '<div class="' + (u === st.uid ? 'me' : '') + '" data-seat="' + s + '"><b>' + (['🥇', '🥈', '🥉'][x.rank - 1] || x.rank) + '</b>' + face(g.players[u], 22) + '<span class="nm">' + name(g, u) + '</span><small>✅' + x.n + (x.wrong.length ? ' ❌' + x.wrong.length : '') + ' ×' + x.bet + '</small><b>' + fmt(x.pts) + '</b>'
+            return '<div class="' + (u === st.uid ? 'me' : '') + '" data-seat="' + s + '"><b>' + (['🥇', '🥈', '🥉'][x.rank - 1] || x.rank) + '</b>' + face(g.players[u], 22) + '<span class="nm">' + name(g, u) + '</span><small>✅' + x.n + (x.dn ? ' ⚠️+' + x.dn : '') + (x.wrong.length ? ' ❌' + x.wrong.length : '') + ' ×' + x.bet + '</small><b>' + fmt(x.pts) + '</b>'
                 + (x.gem ? '<b class="' + (x.gem > 0 ? 'g' : 'r') + '">💎' + (x.gem > 0 ? '+' : '−') + Math.abs(x.gem) + '</b>' : '') + '</div>';
         }).join('');
         var list = G.diffs.map(function (d, i) { var f = r && r.found[i]; return '<div class="' + (f ? 'ok' : '') + '"><span>' + (f ? '✅' : '◌') + '</span>' + d.say + '</div>'; }).join('');
