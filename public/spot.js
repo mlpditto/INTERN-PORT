@@ -12,7 +12,10 @@
    mock-art/ one a round, by difficulty): in practice a second rail picks the scenes. Art = round 1 🖼 a gallery wall, round 2
    🏺 old pharmacy jars, round 3 🧩 one painting cut into tiles (spot-art.js makes and draws them; SpotScene.score judges them,
    the rail, the bets and the clocks are the same). The pictures load first, then the 60 s start. mode 'art-l<level>'.
-   Rooms stay on the shelf for now. */
+   Rooms stay on the shelf for now.
+   V101.417 🖼 Art: a painting or a jar no longer disappears or appears (owner 2026-12-01); it stays and looks different
+   (🎨 colours · ⚫ black & white · 🔍 zoomed in · 🌗 darker · 🔄 another work by the same painter) — all in spot-art.js. The ❓ tour
+   speaks of the shelf only, so its lines (and the voice) stay as they are. */
 (function () {
     'use strict';
     var NAME = 'Memory Fracture', S = function () { return window.SpotScene; };

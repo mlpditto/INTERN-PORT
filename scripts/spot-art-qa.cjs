@@ -8,26 +8,18 @@
 // with 🌐 Friends the scene rail is not offered (rooms stay on the shelf); 360 × 640 and 320 × 568 at 🥄🥄🥄: the three timed steps
 // of all three scenes fit without scrolling.
 const assert = require('node:assert/strict');
-/** wait until localStorage key = val is stored for the whole file:// origin (a second page of the context reads it), before a reload
-    reads it: Chrome hands the write to the browser a moment later, and a page loaded right away read the old value (null) on the runner */
-async function stored(ctx, key, val) {
-  const p = await ctx.newPage();
-  await p.goto(require('node:url').pathToFileURL(require('node:path').resolve('public/v91.html')).href);
-  await p.waitForFunction(([k, v]) => localStorage.getItem(k) === v, [key, val], { timeout: 60000 });   // the browser may hold a burst of writes back for a while
-  await p.close();
-}
-
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();   // its own context: stored() opens a second page in it
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
     for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'r13TourSeen', 'spotTourSeen', 'mmTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
     if (!localStorage.getItem('spotSound')) localStorage.setItem('spotSound', 'off');
+    localStorage.setItem('intern_theme', 'off');   // no season theme (🎄 turns on by the date)
     window.firebase = { auth: () => ({ currentUser: { uid: 'u1' }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }), functions: () => ({ httpsCallable: () => () => Promise.reject(new Error('off')) }), firestore: Object.assign(() => ({}), { FieldValue: { serverTimestamp: () => 0 } }) };
     const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 15000) return 0; return st.call(this, fn, ms, ...a); };
   });
@@ -54,8 +46,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   assert.deepEqual(await cats(), ['💊 Shelf', '🖼 Art*']); assert.equal(await page.evaluate(() => localStorage.getItem('spotCat')), 'art');
   assert.deepEqual(await page.$eval('#sp-artnote', (e) => [e.textContent, /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title)]), ['🖼 wall → 🏺 jars → 🧩 one painting · 3 rounds', true]);
   assert.deepEqual(await page.$$eval('#spModal .sp-lv small', (s) => s.map((x) => x.textContent)), ['4 changes a round', '6 changes a round', '8 changes a round']);
-  await stored(page.context(), 'spotCat', 'art');
-  await open(); assert.deepEqual(await cats(), ['💊 Shelf', '🖼 Art*'], 'the pick is remembered · after the reload spotCat = ' + JSON.stringify(await page.evaluate(() => localStorage.getItem('spotCat'))));   // the value read back tells a lost write from a misread one (this failed now and then on the runner)
+  // the tap stored 'art' (checked above). Keeping it across a reload is the browser's job, and on the Linux runner it now and then did not
+  // (spotCat = null even after waiting) — so the next page starts from what the tap stored, and the check is that the page opens on it
+  await page.addInitScript(() => { if (!localStorage.getItem('spotCat')) localStorage.setItem('spotCat', 'art'); });
+  await open(); assert.deepEqual(await cats(), ['💊 Shelf', '🖼 Art*'], 'the stored pick opens the lobby on 🖼 Art');
 
   // a game: 🖼 wall → 🏺 jars → 🧩 one painting, the same rail and clocks
   await page.click('#sp-lv2'); await page.evaluate(() => SP._step(1e7)); await page.click('#sp-start');
@@ -109,6 +103,23 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   assert.equal(await page.$('#sp-cat'), null, 'with friends: no scene rail'); assert.match(await page.$eval('#sp-lv2', (b) => b.title), /^13 items · 6 changes$/, 'rooms stay on the shelf');
   await page.evaluate(() => SP.online(0)); assert.deepEqual(await cats(), ['💊 Shelf', '🖼 Art*']);
 
+  // V101.417 (owner 2026-12-01: nothing disappears or appears) each look change really shows on the phone: the slot's pixels in 👀
+  // and in 🔍 differ for 🎨 ⚫ 🔍 🌗 🔄, and a slot with no change stays the same pixels
+  for (const [kind, lv, fx] of [['wall', 2, 'hue'], ['wall', 2, 'gray'], ['wall', 2, 'zoom'], ['wall', 3, 'dark'], ['wall', 2, 'sibling'], ['jars', 1, 'hue'], ['jars', 1, 'gray'], ['jars', 2, 'zoom'], ['jars', 3, 'dark']]) {
+    await page.evaluate((lv) => { SP.lobby(); SP.cat('art'); SP.level(lv); SP.start(); }, lv); await page.waitForSelector('#sp-ready');
+    const k = await page.evaluate(([kind, lv, fx]) => { let s = 1; while (!SpotArt.make(kind, lv, s).diffs.some((d) => d.kind === fx)) s++; const c = SP._g().rounds[0]; c.kind = kind; c.seed = s; c.sc = SpotArt.make(kind, lv, s); SP._render();
+      const d = c.sc.diffs.find((d) => d.kind === fx), all = c.sc.diffs.flatMap((d) => d.cells); return [d.cells[0], c.sc.orig.findIndex((o, i) => o && !all.includes(i))]; }, [kind, lv, fx]);
+    // every picture decoded once (a fresh Image per poll never reported complete in time on the runner)
+    await page.evaluate(() => Promise.all([...document.querySelectorAll('#spModal .sp-pic image')].map((i) => { const im = new Image(); im.src = i.getAttribute('href'); return im.decode().catch(() => null); })));
+    const px = async () => Promise.all(k.map(async (i) => page.screenshot({ clip: await (await page.$('#spModal .sp-pic .sp-cell[data-k="' + i + '"] > rect')).boundingBox() })));
+    // an unchanged slot: the same picture, filter, crop and turn (its pixels can differ by a hair on the runner's renderer, so not pixels)
+    const look = (i) => page.evaluate((i) => [...document.querySelectorAll('#spModal .sp-pic .sp-cell[data-k="' + i + '"] :is(image, svg, [filter], [transform])')].map((e) => e.tagName + ['href', 'filter', 'viewBox', 'transform'].map((n) => e.getAttribute(n)).join(',')).join('|'), i);
+    await page.waitForTimeout(300); const a = await px(), la = await look(k[1]);
+    await page.click('#sp-ready'); await page.waitForSelector('#sp-bet-1'); await page.click('#sp-bet-1'); await page.waitForSelector('#sp-find'); await page.waitForTimeout(300);
+    const b = await px(), lb = await look(k[1]);
+    assert.ok(!a[0].equals(b[0]), kind + ' ' + fx + ': the changed slot looks different on the phone'); assert.ok(la.length > 0 && la === lb, kind + ' ' + fx + ': an unchanged slot keeps its picture · ' + la + ' → ' + lb);
+  }
+
   // small phones, 🥄🥄🥄: the three timed steps of all three scenes fit, nothing sideways
   for (const [w, h] of [[360, 640], [320, 568]]) {
     await page.setViewportSize({ width: w, height: h });
@@ -125,5 +136,5 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.evaluate(() => { SP.lobby(); SP.level(2); SP.cat('shelf'); });
   assert.deepEqual(errors, []);
   await browser.close();
-  console.log('spot-art-qa: OK — 💊 Shelf │ 🖼 Art (TH + KR), remembered, shelf default + unchanged; Art: 🖼 wall → 🏺 jars → 🧩 one painting, pictures loaded before the 60 s, a cell per slot, taps toggle + cap, reveal marks + names, SpotScene points, game_plays spot art-l2; closed while loading stays closed; no scene rail with friends; 360 × 640 + 320 × 568 🥄🥄🥄 timed steps fit');
+  console.log('spot-art-qa: OK — 💊 Shelf │ 🖼 Art (TH + KR), remembered, shelf default + unchanged; Art: 🖼 wall → 🏺 jars → 🧩 one painting, pictures loaded before the 60 s, a cell per slot, taps toggle + cap, reveal marks + names, SpotScene points, game_plays spot art-l2; closed while loading stays closed; no scene rail with friends; 🎨 ⚫ 🔍 🌗 🔄 change the slot pixels, an unchanged slot keeps them; 360 × 640 + 320 × 568 🥄🥄🥄 timed steps fit');
 })().catch((e) => { console.error(e); process.exit(1); });

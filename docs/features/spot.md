@@ -102,11 +102,13 @@ Owner 2026-11-30: "อยากเพิ่มหมวดภาพที่ม�
 
   | Round | Scene | 🥄 / 🥄🥄 / 🥄🥄🥄 | What can change |
   |---|---|---|---|
-  | 1 🖼 | a gallery wall: paintings in frames, artist + date under each | 3×3 · 8 works · 4 changes / 4×3 · 11 · 6 / 4×4 · 14 · 8 | 🔀 two swap · ➖ gone · ➕ added · ↔ mirrored · 🖼 frame gold ↔ dark · 🏷 the date (from 🥄🥄) |
-  | 2 🏺 | pharmacy jars (albarelli) on the shelf, the date on a tag | the same grids | 🔀 · ➖ · ➕ · 🔄 a different jar · 🏷 the date (from 🥄🥄) |
+  | 1 🖼 | a gallery wall: paintings in frames, artist + date under each | 3×3 · 8 works · 4 changes / 4×3 · 11 · 6 / 4×4 · 14 · 8 | 🥄 🔀 two swap · ↔ mirrored · 🖼 frame gold ↔ dark · 🎨 colours shifted · ⚫ black & white; 🥄🥄 + 🏷 the date · 🔍 zoomed in · 🔄 another work by the same painter; 🥄🥄🥄 🔀 · ↔ ×2 · 🖼 · 🏷 ×2 · 🔍 · 🌗 darker · 🔄 · ⚫ (no 🎨) |
+  | 2 🏺 | pharmacy jars (albarelli) on the shelf, the date on a tag | the same grids | 🥄 🔀 · 🔄 a different jar · 🎨 · ⚫; 🥄🥄 + 🏷 the date · 🔍; 🥄🥄🥄 + 🏷 ×2 · 🌗 |
   | 3 🧩 | one painting cut into tiles | 3×4 · 4 / 4×5 · 6 / 5×6 · 8 | 🎨 a tile in negative · 🔃 upside down · 🔀 two tiles swap · ↔ mirrored (from 🥄🥄) |
 
 - Fair changes: a wall only mirrors works marked as clearly not symmetric; twin jars never swap with each other; a re-dated label keeps its wording and moves 10–60 years; in the tile round a mirror or a half-turn only lands on tiles where it shows and swapped tiles differ in colour (the `TILE` facts in `spot-art.js` were measured once from the pictures).
+- **V101.417 (owner 2026-12-01): nothing disappears or appears.** ➖ gone and ➕ added are out of the wall and the jars; the item stays and LOOKS different. Drawn in the one SVG: 🎨 `feColorMatrix hueRotate 150°`, ⚫ `saturate 0`, 🌗 `feComponentTransfer` slope 0.6 (filters `spa-hue / spa-gray / spa-dark` in its `<defs>`, like the tiles' `spa-neg`), 🔍 a 1.6× smaller `viewBox` window of the same picture in the same frame (the nested `<svg>` clips it; portraits are cropped a little above the middle, `FOCUS`). Plain SVG 1.1 filters: Chrome / Android WebView (LINE) and iOS Safari draw them. Pictures where a look would hardly show are skipped: `PALE` (jar14, jar16: almost no colour → no 🎨 / ⚫), `DIM` (Rembrandt, David: already dark → no 🌗) — measured once from the files.
+- **🔄 another work by the same painter** (wall only): only when the painter has a work that is on neither picture (today only Van Gogh: Self-Portrait, Wheat Field, Irises, Cypresses); otherwise another change is drawn. The label shows the new work's **own** real date (the artist is the same anyway): the wall never shows a false label, and a careful player gets a second clue when the dates differ (Wheat Field and Cypresses are both 1889, so there the picture alone tells). The reveal says `🔄 another painting by Van Gogh: <was> → <now>`.
 - The pictures of a round load first (4 s at most), then the 60 s start.
 - `game_plays`: game `spot`, mode `art-l<level>`.
 - Not done: the voiced ❓ tour still speaks of the shelf (the rules are the same); art in rooms.
@@ -150,4 +152,4 @@ Owner 2026-11-30: "อยากเพิ่มหมวดภาพที่ม�
 | `jar15.jpg` | Pharmacy Jar | Spanish | 1400–1450 | [463086](https://www.metmuseum.org/art/collection/search/463086) |
 | `jar16.jpg` | Pharmacy Jar | Italian | 1400s | [468158](https://www.metmuseum.org/art/collection/search/468158) |
 
-QA: `scripts/spot-art-check.cjs` (pure: 9 level tables × 400 seeds, the fairness rules, the files) · `scripts/spot-art-qa.cjs` (the real page).
+QA: `scripts/spot-art-check.cjs` (pure: 9 level tables × 1000 seeds, the fairness rules, no ➖ / ➕, every kind shows up, each look change drawn, 🔄 same painter + not on the wall, drawn slot ⇔ listed, the files) · `scripts/spot-art-qa.cjs` (the real page).
