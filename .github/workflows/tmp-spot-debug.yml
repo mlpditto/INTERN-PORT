@@ -6,18 +6,19 @@ jobs:
   dbg:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    env:
+      NODE_PATH: ${{ github.workspace }}/../pw/node_modules
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: |
-          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.56.1
-          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
-      - env:
-          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          npm install --no-save --no-audit --no-fund --prefix "$GITHUB_WORKSPACE/../pw" playwright@1.56.1
+          "$GITHUB_WORKSPACE/../pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: art
+        run: timeout -k 5 90 node scripts/spot-art-qa.cjs 2>&1 | cut -c1-200; echo "exit ${PIPESTATUS[0]}"; free -m; ps -eo rss,comm --sort=-rss | head -5
+      - name: online
         run: |
-          ( while true; do sleep 3; echo "--- $(date +%T) mem $(free -m | awk '/Mem/{print $3"/"$2}') · $(ps -eo rss,comm --sort=-rss | sed -n 2,3p | tr '\n' ' ')"; done ) &
-          for f in scripts/spot-art-qa.cjs scripts/spot-online-qa.cjs scripts/spot-qa.cjs; do
-            echo "=== $f $(date +%T)"; timeout -k 10 150 node "$f" 2>&1 | tail -c 4000 | cut -c1-300; echo "exit ${PIPESTATUS[0]} $(date +%T)"; pkill -9 -f ms-playwright || true
-          done
+          ( for i in $(seq 1 40); do sleep 2; echo "--- $(date +%T) $(free -m | awk '/Mem/{print $3"/"$2}') $(ps -eo rss,pcpu,comm --sort=-rss | sed -n 2,3p | tr '\n' ' ')"; done ) &
+          timeout -k 5 70 node scripts/spot-online-qa.cjs 2>&1 | cut -c1-200; echo "exit ${PIPESTATUS[0]}"
