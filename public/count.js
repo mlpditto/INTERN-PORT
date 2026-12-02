@@ -2,7 +2,9 @@
    🟥 Count the Rectangles — a line drawing; how many rectangles are in it (every rectangle whose four sides are drawn lines).
    🧊 Count the Cubes — a stack seen from the corner; how many cubes (the stack has no holes and no overhangs, so hidden ones count too).
    5 questions a run, 30 s each, a number pad; after each answer the picture explains it (rectangles light up one by one / every column shows its height).
-   Reads and writes nothing but localStorage countBest_rect / countBest_cube / countTourSeen. window.CG, window.countOpen. A room with friends = later.
+   Reads and writes nothing but localStorage countBest_rect / countBest_cube / countTourSeen. window.CG, window.countOpen.
+   V101.429 🌐 Friends: the lobby's 🤖 Solo │ 🌐 Friends rail; a room (count-online.js, referee functions/room-count.js) races everyone on
+   the same 5 pictures; the puzzles live in count-rules.js so the referee builds the very same ones.
    V101.367 (owner "Build A + the ❓ tour", mockup-count-tour/): a 44 px pad, the answer and ✓ on one row (✓ grey until a number), 5 round
    dots, a fuller question saying what counts, ? in the header; a 3-scene tour plays INSIDE the popup (fixed height, so ถัดไป ▸ never
    moves) — on the first open, and from ?; the clock waits while it is open.
@@ -24,7 +26,7 @@
     function ear(on) { return '<button type="button" class="cg-x" id="cg-voice" onclick="CG.voice()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '" style="width:auto;min-width:0;height:auto;min-height:0;font-size:.78em;font-weight:800;line-height:1.2;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:inherit;opacity:.85">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>'; }
     function hush() { if (aud) { try { aud.pause(); } catch (e) { } aud = null; } }
     function say(i) { hush(); try { aud = new Audio('count-voice/t' + (i + 1) + '.mp3'); var p = aud.play(); if (p && p.catch) p.catch(function () { /* the phone wants a tap first */ }); } catch (e) { aud = null; } }
-    var rng = Math.random, g = null, tick = null;
+    var rng = Math.random, g = null, tick = null, multi = false;   // V101.429 multi = the 🌐 Friends tab
     // V101.375 (owner "เกมนี้ควรมีให้เลือกระดับความยากด้วย", pick A = a 🥄 rail like ไพ่เงา): the level moves the 5 questions' range —
     // 🥄 easy = puzzle levels 0 0 1 1 2 · 🥄🥄 = 0–4 (as before) · 🥄🥄🥄 = 2–6. Kept on the phone (countLv); 🥄🥄 keeps the old best keys.
     var LV = { 1: [0, 0, 1, 1, 2], 2: [0, 1, 2, 3, 4], 3: [2, 3, 4, 5, 6] }, LVN = { 1: 'ง่าย', 2: 'กลาง', 3: 'ยาก' };
@@ -32,32 +34,13 @@
     function bk(base, mode, lv) { return base + mode + (lv === 2 ? '' : '_l' + lv); }   // the best key per level
     function mmss(s) { return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
     function ri(a, b) { return a + Math.floor(rng() * (b - a + 1)); }
+    function CR() { return window.CountRules; }   // V101.429 the puzzles: public/count-rules.js
     function get(k) { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } }
     function set(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) { } }
 
     // ---- 🟥 rectangles: outlines of a few rectangles on a W×H lattice; count = every rectangle whose 4 sides are drawn --------------
-    function rectPuzzle(level) {
-        var W = 8, H = 6, lo = [5, 7, 9, 11, 13, 16, 20][level], hi = [10, 14, 18, 24, 30, 36, 44][level];
-        for (var tries = 0; tries < 400; tries++) {
-            var hs = {}, vs = {}, k = 1 + level + ri(0, 1), boxes = [[0, 0, W, H]];
-            for (var i = 0; i < k; i++) { var x1 = ri(0, W - 2), y1 = ri(0, H - 2); boxes.push([x1, y1, ri(x1 + 1, Math.min(W, x1 + 5)), ri(y1 + 1, Math.min(H, y1 + 4))]); }
-            boxes.forEach(function (b) {
-                for (var x = b[0]; x < b[2]; x++) { hs[x + ',' + b[1]] = 1; hs[x + ',' + b[3]] = 1; }
-                for (var y = b[1]; y < b[3]; y++) { vs[b[0] + ',' + y] = 1; vs[b[2] + ',' + y] = 1; }
-            });
-            var ans = rectsIn(hs, vs, W, H);
-            if (ans.length >= lo && ans.length <= hi) return { mode: 'rect', W: W, H: H, hs: hs, vs: vs, ans: ans, n: ans.length };
-        }
-        return rectPuzzle(Math.max(0, level - 1));
-    }
-    function rectsIn(hs, vs, W, H) {
-        var out = [];
-        function hLine(x1, x2, y) { for (var x = x1; x < x2; x++) if (!hs[x + ',' + y]) return false; return true; }
-        function vLine(y1, y2, x) { for (var y = y1; y < y2; y++) if (!vs[x + ',' + y]) return false; return true; }
-        for (var x1 = 0; x1 < W; x1++) for (var x2 = x1 + 1; x2 <= W; x2++) for (var y1 = 0; y1 < H; y1++) for (var y2 = y1 + 1; y2 <= H; y2++)
-            if (hLine(x1, x2, y1) && hLine(x1, x2, y2) && vLine(y1, y2, x1) && vLine(y1, y2, x2)) out.push([x1, y1, x2, y2]);
-        return out;
-    }
+    function rectPuzzle(level) { return CR().rectPuzzle(level, rng); }   // V101.429 count-rules.js (shared with the 🌐 room referee)
+    function rectsIn(hs, vs, W, H) { return CR().rectsIn(hs, vs, W, H); }
     function rectSvg(p, lit) {   // lit = one rectangle to light (a small answer picture)
         var U = 36, P = 6, s = '';
         if (lit) s += '<rect class="lit" data-x1="' + lit[0] + '" data-y1="' + lit[1] + '" data-x2="' + lit[2] + '" data-y2="' + lit[3] + '" x="' + (P + lit[0] * U) + '" y="' + (P + lit[1] * U) + '" width="' + (lit[2] - lit[0]) * U + '" height="' + (lit[3] - lit[1]) * U + '" fill="rgba(249,115,22,.35)" stroke="#ea580c" stroke-width="7"/>';
@@ -82,21 +65,7 @@
     }
 
     // ---- 🧊 cubes: a staircase height map (back corner tallest, never taller toward you) so every column's top is in sight --------
-    function cubePuzzle(level) {
-        var n = level < 2 ? 3 : level < 5 ? 4 : 5, lo = [4, 6, 8, 11, 14, 18, 22][level], hi = [9, 12, 16, 20, 26, 32, 40][level];
-        for (var tries = 0; tries < 400; tries++) {
-            var h = [], sum = 0;
-            for (var r = 0; r < n; r++) {
-                h.push([]);
-                for (var c = 0; c < n; c++) {
-                    var cap = r === 0 && c === 0 ? ri(2, 4) : Math.min(r ? h[r - 1][c] : 9, c ? h[r][c - 1] : 9);
-                    var v = r === 0 && c === 0 ? cap : ri(Math.max(0, cap - 2), cap); h[r].push(v); sum += v;
-                }
-            }
-            if (sum >= lo && sum <= hi && h[n - 1][n - 1] === 0) return { mode: 'cube', n: n, h: h, n2: sum };
-        }
-        return cubePuzzle(Math.max(0, level - 1));
-    }
+    function cubePuzzle(level) { return CR().cubePuzzle(level, rng); }
     function cubeSvg(p, reveal) {
         var a = 22, b = 12.7, z = 25, n = p.n, s = '', top = 4 * z + 4, cx = n * a + 6, list = [];
         for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) for (var k = 0; k < p.h[r][c]; k++) list.push([r, c, k]);
@@ -214,10 +183,13 @@
         var free = get('countFree') === 1, lv = lvNow();
         return '<div class="cg"><div class="cg-top"><h3 title="นับไว · 빨리 세기">🧊 Count Fast</h3>' + q() + x() + '</div>'
             + (window.GameTop ? GameTop.line('count') : '')   // V101.375 🏆 Top 3 (game-top.js)
-            + '<div class="cg-rail" role="group" aria-label="Timer"><button type="button" id="cg-timed" class="' + (free ? '' : 'on') + '" aria-pressed="' + !free + '" onclick="CG.free(0)">⏱ แข่งเวลา ' + SEC + ' วิ</button><button type="button" id="cg-free" class="' + (free ? 'on' : '') + '" aria-pressed="' + free + '" onclick="CG.free(1)">🧘 ไม่จับเวลา</button></div>'
+            + (window.CGOnline ? '<div class="cg-rail" role="group" aria-label="Play with" id="cg-with"><button type="button" id="cg-solo" class="' + (multi ? '' : 'on') + '" aria-pressed="' + !multi + '" onclick="CG.online(0)" title="เล่นคนเดียว · 혼자">🤖 Solo</button><button type="button" id="cg-friends" class="' + (multi ? 'on' : '') + '" aria-pressed="' + multi + '" onclick="CG.online(1)" title="เล่นกับเพื่อน 2–6 คน · 친구와 2–6명">🌐 Friends</button></div>' : '')
+            + (multi && window.CGOnline ? CGOnline.lobbyHtml() + '</div>' : '')
+            + (multi && window.CGOnline ? '' : ''
+                + '<div class="cg-rail" role="group" aria-label="Timer"><button type="button" id="cg-timed" class="' + (free ? '' : 'on') + '" aria-pressed="' + !free + '" onclick="CG.free(0)">⏱ แข่งเวลา ' + SEC + ' วิ</button><button type="button" id="cg-free" class="' + (free ? 'on' : '') + '" aria-pressed="' + free + '" onclick="CG.free(1)">🧘 ไม่จับเวลา</button></div>'
             + '<div class="cg-rail" role="group" aria-label="Level">' + [1, 2, 3].map(function (n) { return '<button type="button" id="cg-lv' + n + '" class="' + (lv === n ? 'on' : '') + '" aria-pressed="' + (lv === n) + '" onclick="CG.lv(' + n + ')">' + '🥄'.repeat(n) + ' ' + LVN[n] + '</button>'; }).join('') + '</div>'   // V101.375
             + '<div class="cg-modes">' + ['rect', 'cube'].map(function (k) { var b = get(bk(free ? 'countFreeBest_' : 'countBest_', k, lv)); return '<button type="button" id="cg-' + k + '" onclick="CG.start(\'' + k + '\')"><i>' + MODES[k].e + '</i>' + MODES[k].n + '<small>' + (free ? (b ? '⏱ ดีสุด ' + mmss(b) : Q + ' ข้อ · ไม่จับเวลา') : b ? '🏆 ' + b : Q + ' ข้อ · ' + SEC + ' วิ') + '</small></button>'; }).join('') + '</div>'
-            + '<div class="cg-note">' + (free ? 'ไม่มีนับถอยหลัง · จับเวลาไว้ดูทีหลัง' : 'ตอบแล้วดูเฉลยทุกข้อ') + '</div></div>';
+            + '<div class="cg-note">' + (free ? 'ไม่มีนับถอยหลัง · จับเวลาไว้ดูทีหลัง' : 'ตอบแล้วดูเฉลยทุกข้อ') + '</div></div>');
     }
     function playHtml() {
         var p = g.p, d = g.done, m = MODES[g.mode];
@@ -283,13 +255,15 @@
         tour = { i: i, step: i === 0 && !still ? 1 : 3 }; render(); if (listen) say(i);
         if (i === 0 && !still) tourT = setInterval(function () { var m = document.getElementById('countModal'); if (!tour || tour.i !== 0 || !m || m.style.display !== 'flex') return clearInterval(tourT);   /* V101.374: a hidden popup stays hidden */ tour.step++; if (tour.step >= 3) clearInterval(tourT); render(); }, listen ? 2600 : 900);
     }
-    function render() { var m = root(); document.getElementById('cg-body').innerHTML = tour ? tourHtml() : !g ? lobbyHtml() : g.end ? endHtml() : playHtml(); m.style.display = 'flex';
+    function render() { var m = root(); document.getElementById('cg-body').innerHTML = tour ? tourHtml() : window.CGOnline && CGOnline.active() ? CGOnline.html() : !g ? lobbyHtml() : g.end ? endHtml() : playHtml(); m.style.display = 'flex';
         if (g && !tour && window.GameLog) GameLog.see('count', { id: g.gid || (g.gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), n: g.res.length, done: !!g.end, mode: g.mode + (g.free ? ' free' : '') + ' l' + (g.lv || 2), win: null, score: g.right + '/' + Q, res: g.res.map(function (x) { return x ? 'ok' : 'no'; }) });   // V101.370 🎮 game time for the admin (game-log.js)
     }
     function onKey(e) {
         var m = document.getElementById('countModal'); if (!m || m.style.display !== 'flex') return;
         if (tour) { if (e.key === 'Escape') CG.tourEnd(); else if (e.key === 'Enter') { e.preventDefault(); CG.tourNext(); } return; }
-        if (e.key === 'Escape') return CG.close(); if (!g || g.end) return;
+        if (e.key === 'Escape') return CG.close();
+        if (window.CGOnline && CGOnline.active()) { if (/^[0-9]$/.test(e.key)) CGOnline.key(+e.key); else if (e.key === 'Backspace') CGOnline.key('del'); else if (e.key === 'Enter') { e.preventDefault(); CGOnline.ok(); } return; }   // V101.429 the room
+        if (!g || g.end) return;
         if (g.done) { if (e.key === 'Enter') { e.preventDefault(); CG.next(); } return; }
         if (/^[0-9]$/.test(e.key)) CG.key(+e.key); else if (e.key === 'Backspace') CG.key('del'); else if (e.key === 'Enter') { e.preventDefault(); CG.ok(); }
     }
@@ -300,6 +274,10 @@
         tourNext: function () { if (!tour) return; if (tour.i < 2) tourScene(tour.i + 1); else CG.tourEnd(); },
         tourEnd: function () { clearInterval(tourT); hush(); listen = false; tour = null; set('countTourSeen', 1); render(); },   // back to the lobby / the same question
         lobby: function () { clearInterval(tick); g = null; render(); },
+        online: function (v) { multi = !!v; g = null; clearInterval(tick); render(); },   // V101.429 🤖 Solo │ 🌐 Friends
+        _net: { render: function () { var m = document.getElementById('countModal'); if (m && m.style.display === 'flex' && !tour) render(); } },
+        _svg: function (p) { return p.mode === 'rect' ? rectSvg(p) : cubeSvg(p, false); },   // a room's picture (count-online.js)
+        _answer: function (p) { return p.mode === 'rect' ? ['', rectAnswer(p)] : [cubeAnswer(p), cubeEq(p)]; },   // [in the picture box, under it]
         free: function (v) { set('countFree', v ? 1 : 0); render(); },   // V101.371: ⏱ / 🧘, kept on the phone
         lv: function (n) { set('countLv', LV[n] ? n : 2); render(); },   // V101.375 🥄 level, kept on the phone
         start: function (mode) { g = { mode: mode, lv: lvNow(), i: 0, score: 0, right: 0, res: [], qt: [], free: get('countFree') === 1 }; newQ(); render(); },
@@ -311,7 +289,7 @@
         ok: function () { if (g && !g.done && g.typed !== '') { answer(); } },
         next: function () { if (!g || !g.done) return; if (g.i + 1 >= Q) { g.end = true; remember(); render(); return; } g.i++; newQ(); render(); },
         voice: function () { if (!tour) return; listen = !listen; if (listen) tourScene(tour.i); else { hush(); render(); } },   // V101.411 🔈 Listen / ⏹ Stop: this scene and the next ones
-        close: function () { clearInterval(tick); clearInterval(tourT); hush(); tour = null; g = null; var m = document.getElementById('countModal'); if (m) m.style.display = 'none'; },
+        close: function () { clearInterval(tick); clearInterval(tourT); hush(); tour = null; g = null; if (window.CGOnline) CGOnline.close(); var m = document.getElementById('countModal'); if (m) m.style.display = 'none'; },
         // for scripts/count-game-qa.cjs
         _g: function () { return g; }, _rng: function (f) { rng = f; }, _rects: rectsIn, _count: count
     };

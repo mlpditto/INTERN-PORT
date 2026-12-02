@@ -45,7 +45,7 @@ async function handle(request, deps) {
     const authUid = request.auth.uid, d = request.data || {}, now = deps.now;
     const fail = (c, msg) => { throw new HttpsError('failed-precondition', msg, { code: c }); };
     const bad = (msg) => { throw new HttpsError('invalid-argument', msg); };
-    if (d.game !== 'bw' && d.game !== 'secret' && d.game !== 'rock13' && d.game !== 'spot' && d.game !== 'midnight' && d.game !== 'sealed' && d.game !== 'liar') bad('game');
+    if (d.game !== 'bw' && d.game !== 'secret' && d.game !== 'rock13' && d.game !== 'spot' && d.game !== 'midnight' && d.game !== 'sealed' && d.game !== 'liar' && d.game !== 'count') bad('game');
 
     async function me() {   // the LINE identity behind the anonymous Firebase user (as cerealAct / askNika)
         const link = await db.collection('user_auth_links').doc(authUid).get();
@@ -62,6 +62,7 @@ async function handle(request, deps) {
     if (d.game === 'midnight') return require('./room-midnight.js').handle(request, deps, me);   // 🌙 Midnight Market with friends
     if (d.game === 'sealed') return require('./room-sealed.js').handle(request, deps, me);   // 💰 Sealed Bid with friends
     if (d.game === 'liar') return require('./room-liar.js').handle(request, deps, me);   // 🃏 Liar's Ledger with friends
+    if (d.game === 'count') return require('./room-count.js').handle(request, deps, me);   // 🧊 Count Fast with friends (V101.429)
     const rooms = db.collection('rooms');
 
     if (d.action === 'create') {
