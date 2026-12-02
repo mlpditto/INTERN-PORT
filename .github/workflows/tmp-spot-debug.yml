@@ -1,0 +1,23 @@
+name: tmp spot debug
+on:
+  push:
+    branches: [feat/shelf-sig]
+jobs:
+  dbg:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.56.1
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: |
+          ( while true; do sleep 3; echo "--- $(date +%T) mem $(free -m | awk '/Mem/{print $3"/"$2}') · $(ps -eo rss,comm --sort=-rss | sed -n 2,3p | tr '\n' ' ')"; done ) &
+          for f in scripts/spot-art-qa.cjs scripts/spot-online-qa.cjs scripts/spot-qa.cjs; do
+            echo "=== $f $(date +%T)"; timeout -k 10 150 node "$f" 2>&1 | tail -c 4000 | cut -c1-300; echo "exit ${PIPESTATUS[0]} $(date +%T)"; pkill -9 -f ms-playwright || true
+          done
