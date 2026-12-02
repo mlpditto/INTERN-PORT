@@ -64,7 +64,9 @@
         // one line per straight run (unit pieces leave seams)
         for (var y = 0; y <= p.H; y++) for (var x = 0; x < p.W; x++) if (p.hs[x + ',' + y] && !p.hs[(x - 1) + ',' + y]) { var e = x; while (p.hs[e + ',' + y]) e++; s += '<line x1="' + (P + x * U) + '" y1="' + (P + y * U) + '" x2="' + (P + e * U) + '" y2="' + (P + y * U) + '"/>'; }
         for (var x2 = 0; x2 <= p.W; x2++) for (var y2 = 0; y2 < p.H; y2++) if (p.vs[x2 + ',' + y2] && !p.vs[x2 + ',' + (y2 - 1)]) { var e2 = y2; while (p.vs[x2 + ',' + e2]) e2++; s += '<line x1="' + (P + x2 * U) + '" y1="' + (P + y2 * U) + '" x2="' + (P + x2 * U) + '" y2="' + (P + e2 * U) + '"/>'; }
-        return '<svg class="cg-svg" viewBox="0 0 ' + (p.W * U + 2 * P) + ' ' + (p.H * U + 2 * P) + '" stroke="#0f172a" stroke-width="' + (lit ? 4 : 2.5) + '" stroke-linecap="square">' + s + '</svg>';
+        var VW = p.W * U + 2 * P;
+        if (p.flip) s = '<g transform="translate(' + VW + ' 0) scale(-1 1)">' + s + '</g>';
+        return '<svg class="cg-svg" viewBox="0 0 ' + VW + ' ' + (p.H * U + 2 * P) + '" stroke="' + ['#0f172a', '#0c4a6e', '#78350f', '#14532d', '#831843'][p.look || 0] + '" stroke-width="' + (lit ? 4 : 2.5) + '" stroke-linecap="square">' + s + '</svg>';
     }
     // V101.371 pick C: every rectangle as a small numbered picture, grouped by the pieces it covers (a piece = a rectangle with none inside)
     function rectAnswer(p) {
@@ -102,9 +104,10 @@
         function pt(x, y, k) { return (cx + (x - y) * a).toFixed(1) + ',' + (top + (x + y) * b - k * z).toFixed(1); }
         list.forEach(function (q) {
             var x = q[1], y = q[0], k = q[2];
-            s += '<polygon fill="#ffffff" points="' + [pt(x, y, k + 1), pt(x + 1, y, k + 1), pt(x + 1, y + 1, k + 1), pt(x, y + 1, k + 1)].join(' ') + '"/>';
-            s += '<polygon fill="#e2e8f0" points="' + [pt(x, y + 1, k + 1), pt(x + 1, y + 1, k + 1), pt(x + 1, y + 1, k), pt(x, y + 1, k)].join(' ') + '"/>';
-            s += '<polygon fill="#cbd5e1" points="' + [pt(x + 1, y, k + 1), pt(x + 1, y + 1, k + 1), pt(x + 1, y + 1, k), pt(x + 1, y, k)].join(' ') + '"/>';
+            var L = LOOKS[p.look || 0];
+            s += '<polygon fill="' + L[0] + '" points="' + [pt(x, y, k + 1), pt(x + 1, y, k + 1), pt(x + 1, y + 1, k + 1), pt(x, y + 1, k + 1)].join(' ') + '"/>';
+            s += '<polygon fill="' + L[1] + '" points="' + [pt(x, y + 1, k + 1), pt(x + 1, y + 1, k + 1), pt(x + 1, y + 1, k), pt(x, y + 1, k)].join(' ') + '"/>';
+            s += '<polygon fill="' + L[2] + '" points="' + [pt(x + 1, y, k + 1), pt(x + 1, y + 1, k + 1), pt(x + 1, y + 1, k), pt(x + 1, y, k)].join(' ') + '"/>';
         });
         if (reveal) for (var r2 = 0; r2 < n; r2++) for (var c2 = 0; c2 < n; c2++) if (p.h[r2][c2]) {
             var xy = pt(c2 + 0.5, r2 + 0.5, p.h[r2][c2]).split(',');
@@ -124,7 +127,30 @@
 
     // ---- game -------------------------------------------------------------------------------------------------------------
     function count(p) { return p.mode === 'rect' ? p.n : p.n2; }
-    function newQ() { var lv = LV[g.lv || 2][g.i]; g.p = g.mode === 'rect' ? rectPuzzle(lv) : cubePuzzle(lv); g.typed = ''; g.left = SEC; g.el = 0; g.done = null; startTick(); }
+    // V101.426 (owner 2026-12-02: "เล่นซ้ำ ภาพควรต่างไปจากเดิม กัน user จำตัวเลขมาตอบ"): each picture is new — not one of the last ~60 shapes this
+    // device saw, its answer not the answer of the same question last game nor of the question just before; and a look of its own
+    // (cubes: seen from the other side · rectangles: mirrored) with its own colour, so a shape cannot be recognised either.
+    var SEEN = 'countSeen', LOOKS = [['#ffffff', '#e2e8f0', '#cbd5e1'], ['#e0f2fe', '#bae6fd', '#7dd3fc'], ['#fef3c7', '#fde68a', '#fcd34d'], ['#dcfce7', '#bbf7d0', '#86efac'], ['#fce7f3', '#fbcfe8', '#f9a8d4']];
+    function seenList() { try { var a = JSON.parse(localStorage.getItem(SEEN) || '{}'); return a && typeof a === 'object' ? a : {}; } catch (e) { return {}; } }
+    function sig(p) { return p.mode === 'rect' ? 'r' + Object.keys(p.hs).sort().join(';') + '|' + Object.keys(p.vs).sort().join(';') : 'c' + p.h.map(function (r) { return r.join(''); }).join('/'); }
+    function fresh(lv) {
+        var memo = seenList(), shapes = memo.s || [], lastGame = memo['a_' + g.mode + '_' + (g.lv || 2)] || [], prev = g.res.length ? count(g.prev) : null, best = null;
+        for (var t = 0; t < 40; t++) {
+            var p = g.mode === 'rect' ? rectPuzzle(lv) : cubePuzzle(lv), n = count(p), ok = shapes.indexOf(sig(p)) < 0 && n !== lastGame[g.i] && n !== prev;
+            if (ok) { best = p; break; }
+            if (!best || shapes.indexOf(sig(p)) < 0) best = p;
+        }
+        if (best.mode === 'cube' && rng() < .5) best.h = best.h[0].map(function (x, c) { return best.h.map(function (row) { return row[c]; }); });   // the other side: still a staircase
+        best.flip = best.mode === 'rect' && rng() < .5; best.look = ri(0, LOOKS.length - 1);
+        shapes.push(sig(best)); memo.s = shapes.slice(-60);
+        try { localStorage.setItem(SEEN, JSON.stringify(memo)); } catch (e) { /* blocked */ }
+        return best;
+    }
+    function remember() {   // the answers of a finished game, per mode + level, so the next game does not ask the same numbers in order
+        var memo = seenList(); memo['a_' + g.mode + '_' + (g.lv || 2)] = g.ans || [];
+        try { localStorage.setItem(SEEN, JSON.stringify(memo)); } catch (e) { /* blocked */ }
+    }
+    function newQ() { var lv = LV[g.lv || 2][g.i]; g.prev = g.p; g.p = fresh(lv); (g.ans = g.ans || [])[g.i] = count(g.p); g.typed = ''; g.left = SEC; g.el = 0; g.done = null; startTick(); }
     function startTick() { clearInterval(tick); tick = setInterval(function () { if (!g || g.done) return clearInterval(tick); if (tour) return; if (g.free) { g.el++; return paintClock(); } g.left--; if (g.left <= 0) { g.left = 0; answer(); } else paintClock(); }, 1000); }
     function answer() {
         clearInterval(tick); var right = g.typed !== '' && +g.typed === count(g.p), pts = right && !g.free ? 100 + g.left * 5 : 0;
@@ -138,6 +164,7 @@
         + '.cg-top{display:flex;align-items:center;gap:6px}.cg-top h3{margin:0;font-size:1.05em;font-weight:900;color:#ea580c;flex:1;white-space:nowrap}'
         + '.cg-pill{border-radius:999px;padding:3px 9px;font-weight:800;font-size:.85em;background:#f1f5f9;color:#334155;white-space:nowrap}.cg-pill.t{background:#ffedd5;color:#c2410c}.cg-pill.t.low{background:#fee2e2;color:#b91c1c}'
         + '.cg-x{background:none;border:0;color:#94a3b8;font-size:1.1em;padding:2px 4px}'
+        + '.cg-endrow{display:flex;gap:8px;align-items:stretch}.cg-endrow .cg-go{flex:1}#countModal .cg-endrow .cg-back{flex:none;width:auto;padding:0 14px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;color:#64748b;font-weight:800;font-size:1em;white-space:nowrap}'   // V101.426 one row
         + '.cg-fig{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px;display:flex;justify-content:center}.cg-svg{width:100%;max-height:34vh;display:block}'
         + '.cg-ask{text-align:center;font-weight:900;font-size:1.15em;color:#0f172a}.cg-ans{text-align:center;font-size:2em;font-weight:900;border:2px solid #fed7aa;border-radius:14px;padding:4px;min-height:1.4em;color:#0f172a;background:#fff}'
         + '.cg-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#countModal .cg-pad button{background:#fff;border:1px solid #e2e8f0;border-radius:12px;font-size:1.35em;font-weight:800;padding:8px 0;color:#0f172a}'
@@ -216,12 +243,12 @@
                 + '<div class="cg-stats" id="cg-stats"><div>✓ ' + g.right + '/' + Q + '<small>ถูก</small></div><div>' + mmss(tot) + '<small>เวลารวม</small></div><div>' + Math.round(tot / Q) + ' วิ<small>เฉลี่ย/ข้อ</small></div></div>'
                 + qtRow()
                 + '<div class="cg-note" id="cg-best">' + (fnb ? '🎉 สถิติใหม่ · ดีสุด ' + mmss(tot) : fb ? 'ดีสุด ' + mmss(fb) + ' (✓ 5/5)' : 'ถูกครบ 5 ข้อ = เก็บสถิติเวลา') + '</div>'
-                + '<button type="button" class="cg-go" onclick="CG.start(\'' + g.mode + '\')">↻ เล่นอีก</button><button type="button" class="cg-x" style="align-self:center" onclick="CG.lobby()">⬅ เลือกเกม</button></div>';
+                + '<div class="cg-endrow" id="cg-endrow"><button type="button" class="cg-x cg-back" onclick="CG.lobby()" title="เลือกเกม · 게임 선택">⬅ เกม</button><button type="button" class="cg-go" onclick="CG.start(\'' + g.mode + '\')">↻ เล่นอีก</button></div></div>';
         }
         var bkey = bk('countBest_', g.mode, g.lv || 2), best = get(bkey), nb = g.score > best; if (nb) set(bkey, g.score);
         return '<div class="cg"><div class="cg-top"><h3>' + MODES[g.mode].e + ' จบรอบ · ' + '🥄'.repeat(g.lv || 2) + '</h3>' + x() + '</div>'
             + '<div class="cg-ans" id="cg-final">🏆 ' + g.score + '</div><div class="cg-note">✓ ' + g.right + '/' + Q + (nb ? ' · 🎉 สถิติใหม่' : best ? ' · สถิติ ' + best : '') + '</div>' + qtRow()
-            + '<button type="button" class="cg-go" onclick="CG.start(\'' + g.mode + '\')">↻ เล่นอีก</button><button type="button" class="cg-x" style="align-self:center" onclick="CG.lobby()">⬅ เลือกเกม</button></div>';
+            + '<div class="cg-endrow" id="cg-endrow"><button type="button" class="cg-x cg-back" onclick="CG.lobby()" title="เลือกเกม · 게임 선택">⬅ เกม</button><button type="button" class="cg-go" onclick="CG.start(\'' + g.mode + '\')">↻ เล่นอีก</button></div></div>';
     }
     // ---- ❓ the tour (V101.367): 3 scenes inside the popup ------------------------------------------------------------------------
     function tourRect(k) {   // a box split in two: ① left ② right ③ the whole box
@@ -278,7 +305,7 @@
             var a = document.getElementById('cg-ans'); if (a) a.textContent = g.typed; var o = document.getElementById('cg-ok'); if (o) o.disabled = g.typed === '';
         },
         ok: function () { if (g && !g.done && g.typed !== '') { answer(); } },
-        next: function () { if (!g || !g.done) return; if (g.i + 1 >= Q) { g.end = true; render(); return; } g.i++; newQ(); render(); },
+        next: function () { if (!g || !g.done) return; if (g.i + 1 >= Q) { g.end = true; remember(); render(); return; } g.i++; newQ(); render(); },
         voice: function () { if (!tour) return; listen = !listen; if (listen) tourScene(tour.i); else { hush(); render(); } },   // V101.411 🔈 Listen / ⏹ Stop: this scene and the next ones
         close: function () { clearInterval(tick); clearInterval(tourT); hush(); tour = null; g = null; var m = document.getElementById('countModal'); if (m) m.style.display = 'none'; },
         // for scripts/count-game-qa.cjs
