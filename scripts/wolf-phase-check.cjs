@@ -112,6 +112,11 @@ const group = (out) => out.filter((x) => x.body && x.body.chat_id === '-1001');
   assert.ok(!out.some((x) => /เหลือ ~1 นาที/.test(x.body.text)), 'the warning goes once');
 
   // the last task ends the night on the second: ☀️ line with its 🗳 button, day tasks armed
+  { // V101.438: out of time a 🤖 now bites for an idle wolf — the 🐺 and the 🛡️ "pressed" the same seat, so night 1 stays quiet
+    const sp = 'wolf_games/' + code + '/secret/state', s0 = store.get(sp), wolf = Object.keys(s0.roles).find((id) => s0.roles[id] === 'wolf');
+    const tgt = Object.keys(s0.roles).find((id) => s0.roles[id] !== 'wolf' && s0.roles[id] !== 'guard');
+    s0.picks.wolf[wolf] = tgt; s0.picks.guard = tgt; store.set(sp, s0);
+  }
   res = await fire(q[2], T0 + 90_200); out = take(); q = takeQ();
   const g1 = store.get('wolf_games/' + code);
   assert.equal(g1.status, 'day'); assert.equal(g1.round, 1); assert.equal(g1.deadline, T0 + 90_200 + W.TALK_DEFAULT * 1000);
@@ -183,5 +188,35 @@ const group = (out) => out.filter((x) => x.body && x.body.chat_id === '-1001');
   assert.equal(queue.length, 0);
 
   for (const t of toGroups) assert.ok(!ROLE_WORDS.test(t), 'group text leaks no role: ' + t);
-  console.log('wolf-phase-check: OK (wolfPhase guard, shared deps, tasks per 30 s + deadline once per phase, 🌙/☀️/🗳 edits keep buttons, warning once, phase ends on the second, stale ignored, press shows time left, enqueue failure → tick)');
+
+  // ---- V101.438 (owner 2026-12-03): nobody presses → a 🤖 takes each seat after 2 misses, the game ends; ⏱ 12-round limit --
+  await press(1, 'cancel:' + code, n2 + 102_000); take(); takeQ();
+  const GR2 = { id: -1002, type: 'supergroup', title: 'ทีม 2' };
+  const room = async (t) => {
+    await say(user(1), GR2, '/werewolf', t); const c = /ห้อง ([A-Z0-9]{6})/.exec(take()[0].body.text)[1];
+    for (let n = 1; n <= 5; n++) await dm(n, '/start ' + c, t);
+    await press(1, 'start:' + c, t); take(); takeQ(); return c;
+  };
+  let t = n2 + 200_000, capSeen = false; const c2 = await room(t), lines = [];
+  for (let i = 0; i < 60 && !['over', 'cancelled'].includes(store.get('wolf_games/' + c2).status); i++) {
+    t = Math.max(t, store.get('wolf_games/' + c2).deadline || t) + 1000;
+    await B.tick(deps(t)); lines.push(...take().filter((x) => x.body && x.body.chat_id === '-1002' && x.body.text).map((x) => x.body.text)); takeQ();
+  }
+  const gi = store.get('wolf_games/' + c2), si = store.get('wolf_games/' + c2 + '/secret/state');
+  assert.equal(gi.status, 'over', 'an all-idle game ends'); assert.ok(gi.round <= W.MAX_ROUNDS);
+  assert.ok(lines.some((x) => /^🤖 .+ ไม่ได้กด 2 รอบติด · บอทเล่นแทนจนจบเกม$/.test(x)), 'the group is told a 🤖 took a seat');
+  assert.ok(Object.keys(si.auto || {}).length >= 1, 'idle seats are 🤖 for good');
+  // ⏱ round 12's vote closes with no winner → the game ends, decided by who is left
+  t += 10_000; const c3 = await room(t);
+  for (let i = 0; i < 5 && store.get('wolf_games/' + c3).status === 'night'; i++) { t = store.get('wolf_games/' + c3).deadline + 1000; await B.tick(deps(t)); take(); takeQ(); }
+  const g12 = store.get('wolf_games/' + c3);
+  if (g12.status === 'day') {
+    store.set('wolf_games/' + c3, Object.assign(g12, { round: W.MAX_ROUNDS }));
+    for (let i = 0; i < 4 && ['day', 'vote', 'shot'].includes(store.get('wolf_games/' + c3).status); i++) { t = store.get('wolf_games/' + c3).deadline + 1000; await B.tick(deps(t)); out = take(); takeQ(); }
+    const gc = store.get('wolf_games/' + c3), sc = store.get('wolf_games/' + c3 + '/secret/state');
+    assert.equal(gc.status, 'over', 'no round 13');
+    if (!W.winner(sc)) { assert.equal(gc.capped, true); assert.equal(gc.winner, W.capWinner(sc)); assert.ok(out.some((x) => x.body && x.body.chat_id === '-1002' && (x.body.text || '').includes('⏱ ครบ 12 รอบ · ตัดสินจากคนที่เหลือ')), 'the ⏱ line'); capSeen = true; }
+  } else assert.equal(g12.status, 'over');
+  console.log('wolf-phase-check: V101.438 all-idle game over in round ' + gi.round + ' · ⏱ limit ' + (capSeen ? 'ended round 12' : 'not reached (a winner first)'));
+  console.log('wolf-phase-check: OK (idle → 🤖 + group line, all-idle game ends, ⏱ round 12 limit,wolfPhase guard, shared deps, tasks per 30 s + deadline once per phase, 🌙/☀️/🗳 edits keep buttons, warning once, phase ends on the second, stale ignored, press shows time left, enqueue failure → tick)');
 })().catch((e) => { console.error(e); process.exit(1); });

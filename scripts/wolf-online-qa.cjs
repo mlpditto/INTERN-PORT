@@ -155,6 +155,12 @@ const shot = (X, n) => (process.env.WW_SHOTS ? X.locator('#wolfModal .modal-cont
     const g = room().g;
     if (g.phase === 'day' && !sawDay) {
       sawDay = true; await until(A, () => /☀️ Day/.test(document.querySelector('#wolfModal h3').textContent)); await shot(A, 'wolfroom-day');
+      { // V101.438: a seat a 🤖 took over shows one public line (the log only; injected here, the referee keeps it)
+        const rk = roomKey(), d = clone(store.get(rk)); d.g.idled = [{ s: 5, day: d.g.day }]; store.set(rk, d);
+        await until(A, () => !!document.querySelector('#wolfModal .wwo-idle'));
+        assert.match(await text(A, '#wolfModal .wwo-idle'), /^🤖 .+ went idle — a bot plays for them$/);
+        assert.match(await A.getAttribute('#wolfModal .wwo-idle', 'title'), /ไม่ได้กด 2 รอบติด[\s\S]*2번 연속/);
+      }
     }
     if (g.phase === 'day' && !sawTag && Object.keys(g.tags).some((s) => +s === handOf('A').seat)) {   // my tag shows on the other phones
       const s = handOf('A').seat; sawTag = true;
@@ -182,6 +188,13 @@ const shot = (X, n) => (process.env.WW_SHOTS ? X.locator('#wolfModal .modal-cont
   const won = r.result.win.includes('authA');
   assert.equal(await text(A, '#wwo-mine'), won ? '🎉 You win' : '😵 You lose');
   await shot(A, 'wolfroom-end');
+  { // V101.438 ⏱ the round limit shows on the end screen (the room doc says capped)
+    const k = [...store.keys()].filter((x) => /^rooms\/[^/]+$/.test(x) && store.get(x).game === 'wolf').pop(), d = clone(store.get(k));
+    d.g.capped = true; store.set(k, d);
+    await until(A, () => !!document.getElementById('wwo-cap'));
+    assert.equal(await text(A, '#wwo-cap'), '⏱ Round limit — decided by who is left');
+    assert.match(await A.getAttribute('#wwo-cap', 'title'), /ครบ 12 รอบ[\s\S]*12라운드/);
+  }
   assert.deepEqual(await A.evaluate(() => window.__logs.filter((x) => x.g === 'wolf').map((x) => [x.mode, x.win])), [['live', won ? 'w' : 'l']], 'game_plays: wolf live');
   // the friends badge
   assert.equal(await A.evaluate(() => GameLock.room('wolf')), 12);   // V101.431: up to 12

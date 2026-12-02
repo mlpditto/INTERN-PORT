@@ -48,6 +48,7 @@
             + '#wolfModal .wwo-join{display:flex;gap:6px;margin-top:8px}#wolfModal .wwo-join input{flex:1;min-width:0;font-size:16px;font-weight:900;text-align:center;letter-spacing:4px;border:1px solid #cbd5e1;border-radius:12px;padding:8px}#wolfModal .wwo-join input::placeholder{letter-spacing:normal}'
             + '#wolfModal .wwo-who{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}#wolfModal .wwo-who>div{display:flex;flex-direction:column;align-items:center;font-size:.72em;font-weight:800;max-width:60px}#wolfModal .wwo-who .fr{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#f1f5f9;font-size:18px}'
             + '#wolfModal .wwo-err{color:#dc2626;font-weight:800;text-align:center;font-size:.85em;margin:6px 0}#wolfModal .wwo-sec{font-variant-numeric:tabular-nums}#wolfModal .wwo-sec.low{color:#dc2626}'
+            + '#wolfModal .wwo-cap{margin:6px 0 2px;padding:6px 10px;border-radius:10px;background:rgba(250,204,21,.15);color:#facc15;font-weight:800;font-size:13px;text-align:center}'   // V101.438 ⏱
             + '#wolfModal .ww-seat .vk{position:absolute;top:2px;left:4px;font-size:11px}#wolfModal .wwo-end .r{display:flex;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:10px;background:#f8fafc;margin:4px 0;font-size:.9em}#wolfModal .wwo-end .r.w{background:#dcfce7}#wolfModal .wwo-end .r.me{outline:2px solid #7c3aed}'
             + '#wolfModal .wwo-pick{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0}#wolfModal .wwo-pick button{min-width:44px;min-height:40px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;font-weight:800}#wolfModal .wwo-pick button.on{background:#ede9fe;border-color:#7c3aed;color:#5b21b6}#wolfModal .wwo-pick button:disabled{opacity:.45}#wolfModal .wwo-pick button small{display:block;font-size:.65em;font-weight:700;color:#64748b}';
         document.head.appendChild(s);
@@ -138,6 +139,13 @@
     }
     function num(id) { return typeof id === 'number' ? id : +String(id).replace(/^s/, ''); }
     function lastNight(g) { var G = g.g, d = G.lastNight; return d == null ? '' : d.length ? '🌙 ' + d.map(function (s) { return '💀 ' + nm(g, s) + ' ' + E[G.players[s].role]; }).join(' · ') : '🌙 A quiet night · nobody died'; }
+    /** V101.438: the seats a 🤖 took over this round or the last (2 missed phases in a row) */
+    function idleLines(g) {
+        var G = g.g;
+        return (G.idled || []).filter(function (x) { return x.day >= G.day - 1; }).map(function (x) {
+            return '<span class="wwo-idle" title="' + nm(g, x.s) + ' ไม่ได้กด 2 รอบติด · บอทเล่นแทน&#10;' + nm(g, x.s) + ' 2번 연속 미응답 · 봇이 대신합니다">🤖 ' + nm(g, x.s) + ' went idle — a bot plays for them</span>';
+        });
+    }
     function lastShot(g) { var x = g.g.lastShot; return !x ? '' : x.t != null ? '🏹 ' + nm(g, x.by) + ' shot ' + nm(g, x.t) + ' ' + E[g.g.players[x.t].role] : '🏹 ' + nm(g, x.by) + ' did not shoot'; }
     function lastVote(g) { var v = g.g.lastVote; return !v ? '' : v.out != null ? '🗳 ' + nm(g, v.out) + ' voted out ' + E[g.g.players[v.out].role] : '🗳 A tie · nobody left'; }
     function rolePill() { var h = st.hand; if (!h || !h.role) return ''; return '<span class="ww-pill acc" id="wwo-role" title="' + (RN[h.role] || h.role) + ' · ' + (RTH[h.role] || '') + '" aria-label="My role: ' + (RN[h.role] || h.role) + '">' + E[h.role] + (h.alive ? '' : '💀') + '</span>'; }
@@ -146,6 +154,7 @@
         var G = g.g, h = st.hand || {}, r = h.role, alive = h.alive, me = seatOf(g, st.uid), ask = '😴 Eyes closed…', can = null, on = st.sel, btn = '', extra = null, lines = [];
         if (G.lastVote && G.day > 1) lines.push(lastVote(g));
         if (G.lastShot && G.lastShot.day === G.day - 1) lines.push(lastShot(g));
+        idleLines(g).forEach(function (x) { lines.push(x); });
         if (r === 'cupid' && h.pair) lines.push('💘 ' + nm(g, h.pair[0]) + ' + ' + nm(g, h.pair[1]));
         if (!alive) ask = '💀 Watching';
         else if (r === 'cupid' && h.cupid && !h.done) {   // 💘 night 1: two lovers (myself allowed)
@@ -184,6 +193,7 @@
         var G = g.g, h = st.hand || {}, me = seatOf(g, st.uid), alive = h.alive, host = g.creatorAuth === st.uid, lines = [], ready = (G.ready || {})[me];
         var ln = lastNight(g); if (ln) lines.push(ln);
         if (G.lastShot && G.lastShot.day === G.day) lines.push(lastShot(g));
+        idleLines(g).forEach(function (x) { lines.push(x); });
         if (h.lover != null) lines.push('💘 Your lover: ' + nm(g, h.lover) + ' · if one dies, so does the other');
         if (h.role === 'minion') lines.push('😈 The wolves: ' + (h.wolves || []).map(function (s) { return nm(g, s); }).join(' · ') + ' · they do not know you');
         if (h.role === 'mason' && (h.mates || []).length) lines.push('🧱 The other mason: ' + h.mates.map(function (s) { return nm(g, s); }).join(' · '));
@@ -218,7 +228,7 @@
     }
     function endHtml(g) {
         var G = g.g, me = seatOf(g, st.uid), wins = G.wins || [], won = wins.indexOf(me) >= 0;
-        var hd = '<div class="ww">' + top(G.winner === 'wolf' ? '🐺 The wolves win' : G.winner === 'jester' ? '🃏 The jester wins' : G.winner === 'lovers' ? '💘 The lovers win' : '🏆 The village wins', '<span class="ww-pill ' + (won ? 'win' : 'lose') + '" id="wwo-mine">' + (won ? '🎉 You win' : '😵 You lose') + '</span>') + '<div class="wwo-end" id="wwo-res">';
+        var hd = '<div class="ww">' + top(G.winner === 'wolf' ? '🐺 The wolves win' : G.winner === 'jester' ? '🃏 The jester wins' : G.winner === 'lovers' ? '💘 The lovers win' : '🏆 The village wins', '<span class="ww-pill ' + (won ? 'win' : 'lose') + '" id="wwo-mine">' + (won ? '🎉 You win' : '😵 You lose') + '</span>') + (G.capped ? '<div class="wwo-cap" id="wwo-cap" title="ครบ 12 รอบ · ตัดสินจากคนที่เหลือ&#10;12라운드 제한 · 남은 사람으로 판정">⏱ Round limit — decided by who is left</div>' : '') + '<div class="wwo-end" id="wwo-res">';
         var order = G.players.map(function (p, s) { return s; }).sort(function (a, b) { return (wins.indexOf(b) >= 0) - (wins.indexOf(a) >= 0) || a - b; });
         order.forEach(function (s) {
             var p = G.players[s], d = (G.deaths || []).filter(function (x) { return x.s === s; })[0];

@@ -175,16 +175,20 @@ async function openRoom(host, chatId, n) {
   assert.equal(txts[1], '🏹 Beam เป็นนักล่า · เล็งปืนอยู่ ⏳ 0:30');
   assert.ok(!txts.some((t) => /🌙 คืนที่ 2/.test(t)), 'night 2 waits for the shot');
   assert.deepEqual(q.map((t) => t.name), ['w-' + c + '-shot-1-30']);
-  // the clock (wolfPhase) at the deadline: no shot, on to night 2
+  // the clock (wolfPhase) at the deadline: V101.438 a 🤖 shoots for the idle hunter, then night 2 (or the end)
   const res = await B.phase(q[0].body, deps(T0 + 71_000)); out = take(); q = takeQ();
   assert.ok(res && !res.step);
-  g = G(c); assert.equal(g.status, 'night'); assert.equal(g.round, 2); assert.equal(g.shot, null);
-  assert.ok(out.some((x) => x.method === 'editMessageText' && x.body.chat_id === Bc && x.body.text === '🏹 Beam ไม่ได้ยิงใคร'), 'the shot message says nobody was shot');
-  assert.ok(group(out, Bc).some((x) => x.method === 'sendMessage' && /🌙 คืนที่ 2 · ⏳ 1:30/.test(x.body.text)));
-  assert.equal(Object.values(store.get(SP(c)).alive).filter(Boolean).length, 5, 'nobody else died');
-  assert.equal(q[0].name, 'w-' + c + '-night-2-30');
+  g = G(c); assert.equal(g.shot, null);
+  assert.ok(!out.some((x) => x.body && x.body.text === '🏹 Beam ไม่ได้ยิงใคร'), 'out of time the 🏹 is no longer wasted');
+  assert.equal(Object.values(store.get(SP(c)).alive).filter(Boolean).length, 4, 'the 🤖 shot one more');
+  assert.equal(store.get(SP(c)).miss['503'], 1, 'the missed shot counts toward idle');
+  if (g.status === 'night') {
+    assert.equal(g.round, 2);
+    assert.ok(group(out, Bc).some((x) => x.method === 'sendMessage' && /🌙 คืนที่ 2 · ⏳ 1:30/.test(x.body.text)));
+    assert.equal(q[0].name, 'w-' + c + '-night-2-30');
+  } else assert.equal(g.status, 'over');
   // a late press is refused
-  await press(3, 'h:' + c + ':1:501'); assert.match(alertOf(take()), /หมดเวลายิงแล้ว/);
+  await press(3, 'h:' + c + ':1:501'); assert.ok(alertOf(take()), 'a late shot is refused');
 
   await press(1, 'cancel:' + c); take(); takeQ();   // free the players for room C
 

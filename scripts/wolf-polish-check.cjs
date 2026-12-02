@@ -176,7 +176,7 @@ async function newGame(n) {
     assert.ok(!('parse_mode' in b), 'plain text only');
     if (b.text) assert.ok(b.text.length < 4096, 'under Telegram\'s limit');
     for (const k of (b.reply_markup ? b.reply_markup.inline_keyboard.flat() : [])) if (k.callback_data) assert.ok(Buffer.byteLength(k.callback_data) <= 64, k.callback_data);
-    if (b.text && b.chat_id === '-1001' && !/^🐺 เกมเริ่ม|^🐺 มนุษย์หมาป่า · กติกา/.test(b.text) && !/ชนะ!/.test(b.text)) assert.ok(!ROLE_TEXT.test(b.text), 'no role in a group text (Q4): ' + b.text);
+    if (b.text && b.chat_id === '-1001' && !/^🐺 เกมเริ่ม|^🐺 มนุษย์หมาป่า · กติกา/.test(b.text) && !/ชนะ!/.test(b.text)) assert.ok(!ROLE_TEXT.test(b.text.split('\n').filter((l) => !l.startsWith('🤖 ')).join('\n')), 'no role in a group text (Q4): ' + b.text);   // V101.438: 🤖 talk is play
   }
   console.log('wolf-polish-check: OK (' + all.length + ' messages)');
 })().catch((e) => { console.error(e); process.exit(1); });

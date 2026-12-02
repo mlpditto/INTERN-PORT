@@ -101,6 +101,12 @@
         snd(wonBy(g, g.me) ? 'win' : 'lose');
         return true;
     }
+    /** V101.438 ⏱ the next round, or the round limit: after round W.MAX_ROUNDS the game ends, decided by who is left (W.capWinner) */
+    function nextRound() {
+        g.day++;
+        if (g.day > W.MAX_ROUNDS) { g.status = 'finished'; g.phase = 'over'; g.result = { winner: W.capWinner(g.st), day: g.day - 1, capped: true }; snd(wonBy(g, g.me) ? 'win' : 'lose'); return false; }
+        startNight(); return true;
+    }
     /** 🏹 V101.431: a hunter just died — a 🤖 shoots at once, I get the 'shot' screen. true = wait for me */
     function hunterDied(after) {
         var h = g.ids.filter(function (id) { return g.st.roles[id] === 'hunter' && !g.st.alive[id]; })[0];
@@ -152,7 +158,7 @@
     function afterShot() {
         if (finishIf()) return;
         if (g.after === 'day') { snd('morning'); startDay(); return; }
-        g.day++; startNight(); snd('night');
+        if (nextRound()) snd('night');
     }
     function startDay() { g.phase = 'day'; sel = null; g.tags = {}; botsTalk(); }
     function botsTalk() {
@@ -194,7 +200,7 @@
         if (finishIf()) return;   // 🃏 voted out wins at once
         if (hunterDied('night')) return;
         if (finishIf()) return;
-        g.day++; startNight();
+        if (!nextRound()) return;
         if (r.out) setTimeout(function () { snd('night'); }, 900); else snd('night');
     }
 
@@ -412,6 +418,7 @@
     function endHtml() {
         var w = g.result.winner, mine = wonBy(g, g.me);
         var h = '<div class="ww">' + top((w === 'wolf' ? '🐺 หมาป่าชนะ' : w === 'jester' ? '🃏 ตัวตลกชนะ' : w === 'lovers' ? '💘 คู่รักชนะ' : '🏆 ฝั่งชาวบ้านชนะ'), pill(mine ? '🎉 คุณชนะ' : '😵 คุณแพ้', mine ? 'win' : 'lose'));
+        if (g.result.capped) h += '<div class="ww-note" id="ww-cap" title="Round limit — decided by who is left&#10;12라운드 제한 · 남은 사람으로 판정">⏱ ครบ 12 รอบ · ตัดสินจากคนที่เหลือ</div>';   // V101.438
         h += '<div class="ww-res" id="ww-res">';
         var order = g.ids.slice().sort(function (a, b) { return W.ROLES.indexOf(g.st.roles[a]) - W.ROLES.indexOf(g.st.roles[b]); });
         order.forEach(function (id) {
