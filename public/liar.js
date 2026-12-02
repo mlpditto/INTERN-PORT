@@ -14,6 +14,7 @@
     'use strict';
     var NAME = "Liar's Ledger", R = function () { return window.LiarRules; };
     var g = null, ui = null, tour = -1, aud = null, tread = -1, timer = [], clock = null, TICK = 1000, TURN = 30, BOTMS = [700, 1700], cfg = { n: 4, lv: 2 }, multi = false;
+    var demo = null;   // V101.433 the animated tutorial (liar-anim.js) paints the real screens from its own scripted state
     function net() { return window.LLOnline && LLOnline.active() ? LLOnline : null; }   // V101.428 a 🌐 room is open
     function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
@@ -39,16 +40,32 @@
         } catch (e) { }
     }
 
+    // ---- 🎵 V101.433 background music (owner pick: liar-anime3, our own synth loop): only while this game is open, low (0.25),
+    // ducked to 0.08 while a voice speaks, off with 🔇 (kept), paused when the page is hidden; it starts from a tap (open / 🔊)
+    // because phones and LINE block sound before a gesture
+    var bgm = null, VOL = 0.25, DUCK = 0.08, ducks = 0;
+    function shown() { var m = document.getElementById('llModal'); return !!(m && m.style.display !== 'none'); }
+    function music(on) {
+        if (!on || !sndOn() || !shown() || document.hidden) { if (bgm) { try { bgm.pause(); } catch (e) { } } return; }
+        try {
+            if (!bgm) { bgm = new Audio('assets/sounds/liar-bgm.mp3'); bgm.loop = true; bgm.preload = 'auto'; }
+            bgm.volume = ducks > 0 ? DUCK : VOL;
+            var p = bgm.play(); if (p && p.catch) p.catch(function () { });
+        } catch (e) { }
+    }
+    function duck(on) { ducks = Math.max(0, ducks + (on ? 1 : -1)); if (bgm) bgm.volume = ducks > 0 ? DUCK : VOL; }
+    document.addEventListener('visibilitychange', function () { music(!document.hidden); });
+
     // ---- ❓ the tour: the rules only, one page, silent until 🔈 Listen; the voice reads line after line ------------------------
     function ear(on) { return '<button type="button" class="ll-x ll-ear" id="ll-voice" onclick="LL.voice()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>'; }
-    function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; } tread = -1; }
+    function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; duck(false); } tread = -1; }
     function mark(i) { tread = i; var r = document.querySelectorAll('#ll-tour .ll-rule'); for (var k = 0; k < r.length; k++) r[k].classList.toggle('now', k === i); var x = document.getElementById('ll-voice'); if (x) x.outerHTML = ear(i >= 0); }
     function speak(i) {   // reads line i, then the next one, to the end
         hush();
         try {
-            var x = aud = new Audio('liar-voice/t' + (i + 1) + '.mp3'); mark(i);
-            x.onended = function () { if (aud !== x) return; aud = null; if (tour >= 0 && i < TOUR.length - 1) speak(i + 1); else mark(-1); };
-            var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud = null; mark(-1); } });
+            var x = aud = new Audio('liar-voice/t' + (i + 1) + '.mp3'); mark(i); duck(true);
+            x.onended = function () { if (aud !== x) return; aud = null; duck(false); if (tour >= 0 && i < TOUR.length - 1) speak(i + 1); else mark(-1); };
+            var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud = null; duck(false); mark(-1); } });
         } catch (e) { aud = null; mark(-1); }
     }
     var TOUR = [   // [Thai line (what the voice reads), English line]
@@ -69,7 +86,7 @@
     function SND() { return '<button type="button" class="ll-x" id="ll-snd" onclick="LL.sound()" aria-label="Sound" aria-pressed="' + sndOn() + '">' + (sndOn() ? '🔊' : '🔇') + '</button>'; }
     function top(title) {
         var N = net(), on = N && N.playing();
-        return '<div class="ll-top"><h3>' + title + '</h3>' + (on ? '<button type="button" class="ll-x" id="ll-resign" onclick="LLOnline.resign()" aria-label="Leave the game" title="Leave the game · a 🤖 takes your seat">🏳</button>' : '') + SND() + '<button type="button" class="ll-x" id="ll-help" onclick="LL.tour()" aria-label="How to play" title="How to play">❓</button>'
+        return '<div class="ll-top"><h3>' + title + '</h3>' + (on ? '<button type="button" class="ll-x" id="ll-resign" onclick="LLOnline.resign()" aria-label="Leave the game" title="Leave the game · a 🤖 takes your seat">🏳</button>' : '') + SND() + '<button type="button" class="ll-x" id="ll-help" onclick="LL.help()" aria-label="How to play" title="How to play · วิธีเล่น · 게임 방법">❓</button>'
             + (N ? '<button type="button" class="ll-x" id="ll-back" onclick="LLOnline.leave()" aria-label="Back to the rooms">✕</button>' : '<button type="button" class="ll-x" onclick="LL.close()" aria-label="Close">✕</button>') + '</div>';
     }
     function nm(s) { return s === 0 ? 'You' : esc(g.players[s].name); }
@@ -204,9 +221,10 @@
     function render() {
         var m = root(), N = tour < 0 ? net() : null, v = N ? N.view() : null;
         if (v && !v.html) { g = v.g; ui = v.ui; }
-        document.getElementById('ll-body').innerHTML = tour >= 0 ? tourHtml() : v && v.html ? v.html : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : turnHtml();
+        document.getElementById('ll-body').innerHTML = tour >= 0 ? tourHtml() : demo ? demo.html() : v && v.html ? v.html : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : turnHtml();
+        if (demo && demo.after) demo.after();
         m.style.display = 'flex';
-        if (g && tour < 0 && !N && window.GameLog) {
+        if (g && tour < 0 && !demo && !N && window.GameLog) {
             var end = g.phase === 'end';
             GameLog.see('liar', { id: ui.id, n: ui.hist.length, done: end, mode: g.n + 'p-l' + cfg.lv, win: end ? (g.winner === 0 ? 'w' : 'l') : null, score: end ? (R().ranking(g).indexOf(0) + 1) + '/' + g.n : '', res: ui.hist });
         }
@@ -216,7 +234,7 @@
     function stop() { timer.forEach(clearTimeout); timer = []; clearInterval(clock); clock = null; }
     function step() {   // whoever's turn it is now
         stop();
-        if (!g || tour >= 0) return;
+        if (!g || tour >= 0 || demo) return;
         if (net()) return render();   // a room: the referee moves the bots and keeps the clock
         if (g.phase === 'show') return reveal();
         if (g.phase !== 'talk') return render();
@@ -238,7 +256,7 @@
         step();
     }
     function second() {
-        if (!g || tour >= 0 || g.phase !== 'talk' || g.turn !== 0) return;
+        if (!g || tour >= 0 || demo || g.phase !== 'talk' || g.turn !== 0) return;
         ui.left--;
         var e = document.getElementById('ll-sec'); if (e) { e.textContent = '⏱ 0:' + (ui.left < 10 ? '0' : '') + Math.max(0, ui.left); e.classList.toggle('low', ui.left <= 5); }
         if (ui.left > 0) { if (ui.left <= 5) cue('tick'); return; }
@@ -258,11 +276,16 @@
     function finish() { stop(); record(); cue(g.winner === 0 ? 'win' : 'lose'); render(); }
 
     window.LL = {
-        open: function () { stop(); g = null; if (!get('llTourSeen')) return LL.tour(); render(); },
+        open: function () {
+            stop(); g = null; root().style.display = 'flex'; music(true);   // the tap that opened the game starts the music
+            if (!get('llAnimSeen') && window.LLAnim) return LLAnim.start();   // V101.433 the first open: the animated tutorial
+            if (!get('llTourSeen')) return LL.tour(); render();
+        },
+        help: function () { stop(); hush(); if (window.LLAnim) return LLAnim.start(); LL.tour(); },   // ❓ replays the animated tutorial
         tour: function () { stop(); tour = 0; render(); },
-        tourEnd: function () { hush(); tour = -1; put('llTourSeen', '1'); if (g && g.phase !== 'end' && !net()) return step(); render(); },   // back to a game in progress
+        tourEnd: function () { hush(); tour = -1; put('llTourSeen', '1'); if (demo) return render(); if (g && g.phase !== 'end' && !net()) return step(); render(); },   // back to a game in progress (or the tutorial)
         voice: function () { if (tour < 0) return; if (tread >= 0) { hush(); render(); } else speak(0); },   // 🔈 Listen / ⏹ Stop
-        sound: function () { put('llSound', sndOn() ? 'off' : 'on'); var x = document.getElementById('ll-snd'); if (x) { x.textContent = sndOn() ? '🔊' : '🔇'; x.setAttribute('aria-pressed', sndOn()); } },
+        sound: function () { put('llSound', sndOn() ? 'off' : 'on'); music(sndOn()); var x = document.getElementById('ll-snd'); if (x) { x.textContent = sndOn() ? '🔊' : '🔇'; x.setAttribute('aria-pressed', sndOn()); } },
         set: function (k, v) { if (k === 'n' && v >= 2 && v <= 6) { cfg.n = v; put('llSeats', String(v)); } if (k === 'lv' && v >= 1 && v <= 3) { cfg.lv = v; put('llLevel', String(v)); } render(); },
         lobby: function () { stop(); g = null; render(); },
         online: function (v) { stop(); multi = !!v; g = null; if (!multi && window.LLOnline) LLOnline.close(); render(); },   // V101.428 🤖 │ 🌐
@@ -274,10 +297,11 @@
             ui = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), n: 1, left: TURN, hist: [], busy: false, seen: 0 };
             step();
         },
-        add: function (d) { if (!g || g.phase !== 'talk' || g.turn !== 0) return; var v = Math.max(R().minSay(g), Math.min(R().top(g), ui.n + d)); if (v === ui.n) return; ui.n = v; cue('tap'); render(); },
-        raise: function () { if (!g || g.phase !== 'talk' || g.turn !== 0) return; var N = net(); if (N) return N.say(ui.n); if (R().say(g, 0, ui.n)) { cue('say'); step(); } },
-        liar: function () { if (!g || g.phase !== 'talk' || g.turn !== 0 || !g.claim) return; var N = net(); if (N) return N.liar(); if (R().call(g, 0)) { cue('call'); step(); } },
+        add: function (d) { if (demo && demo.tap) return demo.tap('add', d); if (!g || g.phase !== 'talk' || g.turn !== 0) return; var v = Math.max(R().minSay(g), Math.min(R().top(g), ui.n + d)); if (v === ui.n) return; ui.n = v; cue('tap'); render(); },
+        raise: function () { if (demo && demo.tap) return demo.tap('raise'); if (!g || g.phase !== 'talk' || g.turn !== 0) return; var N = net(); if (N) return N.say(ui.n); if (R().say(g, 0, ui.n)) { cue('say'); step(); } },
+        liar: function () { if (demo && demo.tap) return demo.tap('liar'); if (!g || g.phase !== 'talk' || g.turn !== 0 || !g.claim) return; var N = net(); if (N) return N.liar(); if (R().call(g, 0)) { cue('call'); step(); } },
         next: function () {
+            if (demo && demo.tap) return demo.tap('next');
             var N = net(); if (N) return N.next();
             if (!g || g.phase !== 'show' || ui.busy) return;
             R().next(g);
@@ -293,8 +317,15 @@
             }
             finish();
         },
-        close: function () { stop(); hush(); tour = -1; if (window.LLOnline) LLOnline.close(); var m = document.getElementById('llModal'); if (m) m.style.display = 'none'; },
+        close: function () { stop(); hush(); tour = -1; if (window.LLAnim) LLAnim.stop(true); demo = null; music(false); if (window.LLOnline) LLOnline.close(); var m = document.getElementById('llModal'); if (m) m.style.display = 'none'; },
         _net: { cue: function (k) { cue(k); }, render: function () { render(); }, reset: function () { stop(); g = null; } },   // for liar-online.js
+        // V101.433 for liar-anim.js: paint the real turn / reveal screen from a scripted state, without touching the real game
+        _demo: {
+            set: function (d) { demo = d; if (d) stop(); render(); }, render: function () { render(); }, cue: function (k) { cue(k); }, duck: duck, get: get, put: put,
+            view: function (gs, us, kind) { var og = g, ou = ui; g = gs; ui = us; try { return kind === 'show' ? showHtml() : turnHtml(); } finally { g = og; ui = ou; } },
+            resume: function () { demo = null; if (g && g.phase !== 'end' && !net()) return step(); render(); }
+        },
+        _music: function () { return { on: !!(bgm && !bgm.paused), vol: bgm ? bgm.volume : 0, loop: !!(bgm && bgm.loop), src: bgm ? bgm.src : '' }; },
         // for scripts/liar-qa.cjs
         _g: function () { return g; }, _ui: function () { return ui; }, _bots: function (lo, hi) { BOTMS = [lo, hi]; }, _clock: function (sec, ms) { TURN = sec; if (ms != null) TICK = ms; if (ui) ui.left = sec; }, _render: function () { render(); }
     };
