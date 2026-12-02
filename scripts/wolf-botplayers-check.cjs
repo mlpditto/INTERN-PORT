@@ -92,7 +92,7 @@ async function runOut(code, from) {
   for (let n = 1; n <= 3; n++) await dm(n, '/start ' + code);
   let out = take();
   let lob = lastEdit(out).body;
-  assert.match(lob.text, /👥 3\/10 · Pond, Mint, Beam\n⏳ อีก 2 คน · กติกา \/rules · หรือเติม 🤖/);
+  assert.match(lob.text, /👥 3\/12 · Pond, Mint, Beam\n⏳ อีก 2 คน · กติกา \/rules · หรือเติม 🤖/);
   assert.deepEqual(lob.reply_markup.inline_keyboard[1].map((b) => b.text), ['🤖 +1', '🤖 −1', '🌙 เที่ยงคืน']);
   assert.equal(lob.reply_markup.inline_keyboard[1][0].callback_data, 'bot:+:' + code);
   assert.equal(lob.reply_markup.inline_keyboard[1][2].callback_data, 'lvl:' + code);
@@ -103,7 +103,7 @@ async function runOut(code, from) {
   await press(1, 'bot:+:' + code); await press(1, 'bot:+:' + code); out = take();
   lob = lastEdit(out).body;
   assert.equal(lob.message_id, lobbyMsg, 'the same lobby message');
-  assert.match(lob.text, /👥 3\/10 · Pond, Mint, Beam\n🤖 2 · Tom Ann · 🌙 เที่ยงคืน\n✅ ครบแล้ว หัวห้องกด ▸ เริ่ม/);
+  assert.match(lob.text, /👥 3\/12 · Pond, Mint, Beam\n🤖 2 · Tom Ann · 🌙 เที่ยงคืน\n✅ ครบแล้ว หัวห้องกด ▸ เริ่ม/);
   assert.deepEqual(Object.keys(G(code).players).sort(), ['501', '502', '503', 'bot1', 'bot2']);
   assert.equal(G(code).players.bot2.seat, 5);
   // level cycles 🌙 → 🌕 → 🌆 → 🌙
@@ -113,14 +113,14 @@ async function runOut(code, from) {
   // −1 removes the last bot; +1 brings the next free name back
   await press(1, 'bot:-:' + code); assert.match(lastEdit(take()).body.text, /🤖 1 · Tom · /);
   await press(1, 'bot:+:' + code); assert.match(lastEdit(take()).body.text, /🤖 2 · Tom Ann · /);
-  // 10 seats in all: 3 humans + 7 bots, the 8th bot is refused and ▸ เข้าร่วม goes away
-  for (let i = 0; i < 5; i++) await press(1, 'bot:+:' + code);
+  // 12 seats in all (V101.431, was 10): 3 humans + 9 bots, the 10th bot is refused and ▸ เข้าร่วม goes away
+  for (let i = 0; i < 7; i++) await press(1, 'bot:+:' + code);
   out = take(); lob = lastEdit(out).body;
-  assert.match(lob.text, /🤖 7 · Tom Ann Ben Jo Max May Sam · /);
-  assert.ok(!lob.reply_markup.inline_keyboard[0].some((b) => b.url), 'no ▸ เข้าร่วม at 10 seats');
+  assert.match(lob.text, /🤖 9 · Tom Ann Ben Jo Max May Sam Kim Lee · /);
+  assert.ok(!lob.reply_markup.inline_keyboard[0].some((b) => b.url), 'no ▸ เข้าร่วม at 12 seats');
   await press(1, 'bot:+:' + code); assert.match(alert(take()), /เต็มแล้ว/);
   await dm(4, '/start ' + code); assert.match(take()[0].body.text, /เต็มแล้ว/, 'a human cannot join a full table either');
-  for (let i = 0; i < 3; i++) await press(1, 'bot:-:' + code);   // back to 3 + 4 = 7 seats: 🐺 2 · 🔮 · 🛡️ · 🧪 · 👤 2
+  for (let i = 0; i < 5; i++) await press(1, 'bot:-:' + code);   // back to 3 + 4 = 7 seats: 🐺 2 · 🔮 · 🛡️ · 🧪 · 👤 2
   take();
   assert.deepEqual(Object.keys(G(code).players).filter((id) => /^bot/.test(id)).sort(), ['bot1', 'bot2', 'bot3', 'bot4']);
 

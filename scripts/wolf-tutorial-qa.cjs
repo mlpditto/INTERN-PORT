@@ -57,6 +57,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   for (const i of [1, 3, 4]) assert.deepEqual(await geo(i), { under: true, x: true, clear: true, vc: i === 4 ? true : null }, 'scene ' + (i + 1) + ': 👆 under its seat, centred, not over the next block; the vote count low');
   assert.match(scenes[2].say, /เป็น 🔮 \(ฝึกกับ 🤖\)[\s\S]*Practice shows the dead one’s role\./, 'the morning line says practice reveals the role');
   await page.evaluate(() => WWTour.go(0)); assert.equal(await page.$('#wt-prev'), null, 'scene 1: no ‹');
+  assert.deepEqual(await page.$$eval('#wt-extras span', (x) => x.map((e) => e.textContent.trim().slice(0, 2))), ['🏹', '💘', '😈', '🃏', '🧱'], 'scene 1: a line for each 🎲 extra role (V101.431)');
   await page.click('#wolfTour .wt-dots .wt-dot:nth-child(4)'); assert.equal(await page.$eval('#wolfTour .wt-top h3', (h) => h.innerText), '☀️ วัน 1', 'tap the 4th dot → scene 4');
   assert.ok(await page.$eval('#wolfTour .wt-dots .wt-dot', (d) => d.getBoundingClientRect().height >= 28 && d.getBoundingClientRect().width >= 30), 'each dot is a 30 × 28 px target');
   await page.click('#wt-prev'); assert.equal(await page.$eval('#wolfTour .wt-top h3', (h) => h.innerText), '☀️ เช้าวันที่ 1', '‹ goes back one scene');
@@ -99,7 +100,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   // B · first-turn hints, once each
   const seed = (s) => page.evaluate((s) => { let a = s; WW._rng(() => { a = (a * 1103515245 + 12345) % 2147483648; return a / 2147483648; }); }, s);
   let role = null;
-  for (let s = 3; s < 80; s++) { await seed(s); role = await page.evaluate(() => { WW.set('n', 7); WW.start(); return WW._game().st.roles.p1; }); if (role !== 'witch') break; await page.evaluate(() => WW.back()); }
+  for (let s = 5; s < 80; s++) { await seed(s); role = await page.evaluate(() => { WW.set('n', 7); WW.start(); return WW._game().st.roles.p1; }); if (role !== 'witch') break; await page.evaluate(() => WW.back()); }
   assert.equal(await page.$eval('#ww-card', (c) => getComputedStyle(c).animationName), 'none', 'reduced motion: the card does not turn');
   await page.click('#ww-go');   // 🌙 เข้าสู่คืนแรก — a tap
   const coach = () => page.$eval('#ww-coach', (c) => [c.previousElementSibling.className, c.textContent]).catch(() => null);

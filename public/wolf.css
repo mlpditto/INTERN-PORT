@@ -124,3 +124,9 @@
 #wolfModal .ww .ww-tgb .p { background: #229ed9; color: #fff; border: 0; } #wolfModal .ww .ww-tgb .s { background: #fff; color: #0369a1; border: 1px solid #bae6fd; }
 #wolfModal .ww-tgnote { font-size: .7em; color: #64748b; text-align: center; }
 @media (prefers-reduced-motion: reduce) { #wolfModal .ww-tg { animation: none; } }
+
+/* V101.431 🎲 extras ticks + 12 seats */
+#wolfModal .ww .ww-seatrow .ww-chip { padding: 6px 9px; }
+#wolfModal .ww .ww-extras .ww-chip { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; padding: 4px 8px; min-width: 40px; }
+#wolfModal .ww .ww-extras .ww-chip small { font-size: 0.7em; font-weight: 700; color: #94a3b8; }
+#wolfModal .ww .ww-chip:disabled { opacity: 0.55; }

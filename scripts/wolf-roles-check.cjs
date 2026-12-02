@@ -198,7 +198,7 @@ async function night1(code, { bite, look, cover, seer, guard, witch, t }) {
   assert.match(lastEdit(take()).body.text, /\n🎲 🏹 💘 แทน 👤 2 คน · 😈 👤 ไม่พอ · 🃏 👤 ไม่พอ · 🧱🧱 👤 ไม่พอ\n/, 'ใส่ทุกบท at 7: the first two 👤 go in row order');
   for (let k = 0; k < 3; k++) await press(1, 'bot:+:' + e);
   text = lastEdit(take()).body.text;
-  assert.match(text, /👥 1\/10/); assert.match(text, /\n🎲 🏹 💘 😈 🃏 แทน 👤 4 คน · 🧱🧱 👤 ไม่พอ\n/, '10 seats: four 👤 to swap');
+  assert.match(text, /👥 1\/12/); assert.match(text, /\n🎲 🏹 💘 😈 🃏 แทน 👤 4 คน · 🧱🧱 👤 ไม่พอ\n/, '10 seats: four 👤 to swap');
   await press(1, 'xm:' + e); assert.match(lastEdit(take()).body.text, /\n🎲 สุ่ม 1 จาก 🏹 💘 😈 🃏 🧱🧱\n/, 'at 10 every role fits alone'); await press(1, 'xm:' + e); take();
   await press(1, 'start:' + e); out = take(); takeQ();
   assert.match(out.find((x) => x.method === 'editMessageText').body.text, /10 คน\n.*🐺 3 · 🔮 1 · 🛡️ 1 · 🧪 1 · 🏹 1 · 💘 1 · 😈 1 · 🃏 1$/);

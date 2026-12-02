@@ -83,14 +83,20 @@ const shot = (X, n) => (process.env.WW_SHOTS ? X.locator('#wolfModal .modal-cont
   }
   await until(A, () => document.querySelectorAll('#wwo-who > div').length === 3);
   assert.equal(await B.$('#wwo-start'), null, 'only the host starts');
-  // the host: 6 seats (3 🤖) at 🌆 Easy
+  // the host: 6 seats (3 🤖) at 🌆 Easy · V101.431 seats up to 12 and the 🎲 extras (🏹 💘 ticked; 😈 🧱 need 7+ → grey)
+  assert.deepEqual(await A.$$eval('#wwo-seats button', (b) => b.map((x) => x.textContent)), ['5', '6', '7', '8', '9', '10', '11', '12'], 'seats 5–12');
   await A.click('#wwo-s6'); await A.click('#wwo-lv1');
+  assert.deepEqual(await A.$$eval('#wwo-extras button', (b) => b.map((x) => x.id.slice(6) + (x.disabled ? '-' : ''))), ['hunter', 'cupid', 'minion-', 'jester', 'mason-'], '6 seats: 😈 🧱 grey');
+  assert.match(await text(A, '#wwo-x-mason'), /7\+ seats/, 'the grey chip says why');
+  await A.click('#wwo-x-hunter'); await A.click('#wwo-x-cupid');
+  assert.equal(await A.evaluate(() => localStorage.getItem('wolfExtras')), '["hunter","cupid"]', 'the ticks are kept on the phone');
+  assert.equal(await A.$eval('#wwo-x-jester', (b) => b.disabled), true, '🏹 💘 took the 👤 the 🃏 needed');
   assert.equal(await text(A, '#wwo-start'), '▸ Start · 6 seats');
   await shot(A, 'wolfroom-lobby');
   await A.click('#wwo-start');
   for (const X of [A, B, C]) await until(X, () => !!document.getElementById('wwo-table'));
   let r = room();
-  assert.deepEqual([r.status, r.order.length, r.g.players.filter((p) => p.bot).length], ['playing', 6, 3]);
+  assert.deepEqual([r.status, r.order.length, r.g.players.filter((p) => p.bot).length, r.g.extras], ['playing', 6, 3, ['hunter', 'cupid']]);
   assert.ok(r.g.players.every((p) => p.role === null), 'the room never shows a living role');
 
   // every phone: its own role, its mates only if a wolf, a 6-seat table with "You" on my own seat
@@ -106,8 +112,20 @@ const shot = (X, n) => (process.env.WW_SHOTS ? X.locator('#wolfModal .modal-cont
   /** one move per phone and phase, through the UI; returns true when someone acted */
   const tapIn = (X, sel) => X.evaluate((q) => { const e = document.querySelector(q); if (e && !e.disabled) e.click(); }, sel);   // a tap that a re-render cannot detach
   async function act(x) {
-    const X = P[x], h = handOf(x), g = room().g; if (!h || !h.alive || !g || room().status !== 'playing') return false;
+    const X = P[x], h = handOf(x), g = room().g; if (!h || !g || room().status !== 'playing') return false;
+    if (g.phase === 'shot' && h.shoot && await X.$('#wwo-shoot')) {   // 🏹 I died a hunter: shoot the first seat I can
+      const t = (await X.$$eval('#wwo-table .ww-seat.pick', (b) => b.map((e) => +e.dataset.seat)))[0];
+      if (t == null) { await tapIn(X, '#wwo-noshot'); return true; }
+      await tapIn(X, '#wwo-table .ww-seat[data-seat="' + t + '"]'); await until(X, () => { const b = document.getElementById('wwo-shoot'); return !b || !b.disabled; });
+      if (await X.$('#wwo-shoot:not([disabled])')) { await tapIn(X, '#wwo-shoot'); sawShot = true; } return true;
+    }
+    if (!h.alive) return false;
     const ids = await X.$$eval('#wwo-table .ww-seat.pick', (b) => b.map((e) => +e.dataset.seat));
+    if (g.phase === 'night' && h.cupid && !h.done && ids.length > 1 && await X.$('#wwo-night-go')) {   // 💘 two seats, then go
+      for (const k of ids.slice(0, 2)) await tapIn(X, '#wwo-table .ww-seat[data-seat="' + k + '"]');
+      await until(X, () => { const b = document.getElementById('wwo-night-go'); return !b || !b.disabled; });
+      if (await X.$('#wwo-night-go:not([disabled])')) { await tapIn(X, '#wwo-night-go'); sawCupid = true; } return true;
+    }
     if (g.phase === 'night' && !h.done && ids.length && await X.$('#wwo-night-go')) {
       await tapIn(X, '#wwo-table .ww-seat[data-seat="' + ids[0] + '"]'); await until(X, () => { const b = document.getElementById('wwo-night-go'); return !b || !b.disabled; });
       if (await X.$('#wwo-night-go:not([disabled])')) await tapIn(X, '#wwo-night-go'); return true;
@@ -129,7 +147,7 @@ const shot = (X, n) => (process.env.WW_SHOTS ? X.locator('#wolfModal .modal-cont
     }
     return false;
   }
-  let sawDay = false, sawVote = false, sawTag = false, resigned = false;
+  let sawDay = false, sawVote = false, sawTag = false, resigned = false, sawShot = false, sawCupid = false;
   for (let guard = 0; guard < 120 && room().status === 'playing'; guard++) {
     const before = JSON.stringify(room().g);
     let acted = false;
@@ -154,6 +172,7 @@ const shot = (X, n) => (process.env.WW_SHOTS ? X.locator('#wolfModal .modal-cont
     else await A.waitForTimeout(250);
   }
   r = room();
+  console.log('people acted: 💘 ' + sawCupid + ' · 🏹 ' + sawShot + ' (by the deal)');
   assert.equal(r.status, 'done', 'the game ends'); assert.ok(sawDay && sawVote, 'it walked night → day → vote');
   await until(A, () => !!document.getElementById('wwo-res'));
   for (const X of [A, B]) {
@@ -165,8 +184,8 @@ const shot = (X, n) => (process.env.WW_SHOTS ? X.locator('#wolfModal .modal-cont
   await shot(A, 'wolfroom-end');
   assert.deepEqual(await A.evaluate(() => window.__logs.filter((x) => x.g === 'wolf').map((x) => [x.mode, x.win])), [['live', won ? 'w' : 'l']], 'game_plays: wolf live');
   // the friends badge
-  assert.equal(await A.evaluate(() => GameLock.room('wolf')), 10);
+  assert.equal(await A.evaluate(() => GameLock.room('wolf')), 12);   // V101.431: up to 12
   for (const X of [A, B, C]) assert.deepEqual(X.errors, []);
   await browser.close();
-  console.log('wolf-online-qa: OK — 🤖 │ 🌐 rail; host opens a room (code, 📤 ?wolf=), 2 friends join by code, only the host starts (6 seats, 🤖 3 at 🌆); roles stay secret, each phone its own role, wolves see mates; night picks, 🧪, day tags seen by the others, ready → vote, votes secret until counted; 🏳 → 🤖 and back to the rooms; the game ends on every phone with the roles, You win / lose, ⬅ Rooms; game_plays wolf live; 👥 10 badge');
+  console.log('wolf-online-qa: OK — 🤖 │ 🌐 rail; host opens a room (code, 📤 ?wolf=), 2 friends join by code, only the host starts (6 seats, 🤖 3 at 🌆); roles stay secret, each phone its own role, wolves see mates; night picks, 🧪, day tags seen by the others, ready → vote, votes secret until counted; 🏳 → 🤖 and back to the rooms; the game ends on every phone with the roles, You win / lose, ⬅ Rooms; game_plays wolf live; 👥 12 badge; seats 5–12, 🎲 extras ticked + kept, grey with the reason, 🏹 💘 played');
 })().catch((e) => { console.error(e); process.exit(1); });

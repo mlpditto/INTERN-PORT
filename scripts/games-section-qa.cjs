@@ -33,7 +33,7 @@ const settle = (page) => page.waitForTimeout(1200);
   });
   let v = await read();
   assert.deepEqual({ shown: v.shown, open: v.open, expanded: v.expanded, title: v.title, key: v.key, noToggle: v.noToggle }, { shown: 'block', open: true, expanded: 'true', title: 'Games', key: null, noToggle: true }, 'PC: the 🎮 Games section, open — no "🌐 with friends" text (V101.425 badge E)');
-  assert.deepEqual(v.badges, ['gs-count:6:true:true', 'gs-sn:6:true:true', 'gs-bw:2:true:true', 'gs-r13:7:true:true', 'gs-cereal:3:true:true', 'gs-spot:7:true:true', 'gs-wolf:10:true:true', 'gs-mm:7:true:true', 'gs-sb:6:true:true', 'gs-liar:6:true:true'], 'badge E: group icon + the most players, the number drawn by CSS, TH + KR hover');
+  assert.deepEqual(v.badges, ['gs-count:6:true:true', 'gs-sn:6:true:true', 'gs-bw:2:true:true', 'gs-r13:7:true:true', 'gs-cereal:3:true:true', 'gs-spot:7:true:true', 'gs-wolf:12:true:true', 'gs-mm:7:true:true', 'gs-sb:6:true:true', 'gs-liar:6:true:true'], 'badge E: group icon + the most players, the number drawn by CSS, TH + KR hover');
   assert.ok(v.afterHistory && v.beforeFooter, 'under History, above the version');
   assert.deepEqual(v.ids, ['gs-count', 'gs-sn', 'gs-bw', 'gs-r13', 'gs-cereal', 'gs-spot', 'gs-wolf', 'gs-mm', 'gs-sb', 'gs-liar']);
   assert.deepEqual(v.on, ['countOpen()', 'secretOpen()', 'bwOpen()', 'rock13Open()', 'cerealOpen()', 'spotOpen()', 'wolfOpen()', 'midnightOpen()', 'sealedOpen()', 'liarOpen()'], 'the same handlers as the phone row');

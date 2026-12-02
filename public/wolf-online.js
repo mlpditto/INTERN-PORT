@@ -5,13 +5,23 @@
    my role, my wolf mates and their bites tonight, my 🔮 checks, the bite when I am the 🧪 deciding), and sends create / join / start /
    night / witch / say / ready / next / vote / claim / resign / cancel. Live: 🌙 60 s · 🧪 30 s · ☀️ 90 s · 🗳 45 s; out of time a phone
    asks the room to go on (a missing pick = none, a missing vote = ⏭). The day speaks with the practice's chips (🤨 · 👍 · 🔮), no chat.
-   📤 invites in LINE (?wolf=<code>). game_plays: game 'wolf', mode 'live'. English first, Thai + Korean on hover. window.WWOnline. */
+   📤 invites in LINE (?wolf=<code>). game_plays: game 'wolf', mode 'live'. English first, Thai + Korean on hover. window.WWOnline.
+   V101.431 (owner 2026-12-02): 5–12 seats and the host's 🎲 extras (🏹 💘 😈 🃏 🧱, kept on the phone with the practice's ticks as
+   wolfExtras); 💘 the cupid pairs on night 1 (cupid), 🏹 a dead hunter shoots (shoot, 30 s, out of time = none); my hand adds 😈 the
+   wolves, 🧱 the other mason, 💘 my lover. */
 (function () {
     'use strict';
-    var st = { uid: null, list: [], err: '', msg: '', busy: false, open: null, room: null, hand: null, unList: null, unRoom: null, unHand: null, tick: null, pending: null, key: '', tried: false, claiming: false, logged: {}, seats: 7, lv: 2, sel: null, aim: false, heal: false, poison: null };
+    var st = { uid: null, list: [], err: '', msg: '', busy: false, open: null, room: null, hand: null, unList: null, unRoom: null, unHand: null, tick: null, pending: null, key: '', tried: false, claiming: false, logged: {}, seats: 7, lv: 2, sel: null, aim: false, heal: false, poison: null, pair: [], extras: null };
     var E = { wolf: '🐺', seer: '🔮', guard: '🛡️', witch: '🧪', villager: '👤', hunter: '🏹', cupid: '💘', minion: '😈', jester: '🃏', mason: '🧱' };
-    var RN = { wolf: 'Werewolf', seer: 'Seer', guard: 'Guard', witch: 'Witch', villager: 'Villager' };
-    var RTH = { wolf: 'หมาป่า', seer: 'ผู้หยั่งรู้', guard: 'บอดี้การ์ด', witch: 'แม่มด', villager: 'ชาวบ้าน' };
+    var RN = { wolf: 'Werewolf', seer: 'Seer', guard: 'Guard', witch: 'Witch', villager: 'Villager', hunter: 'Hunter', cupid: 'Cupid', minion: 'Minion', jester: 'Jester', mason: 'Mason' };
+    var RTH = { wolf: 'หมาป่า', seer: 'ผู้หยั่งรู้', guard: 'บอดี้การ์ด', witch: 'แม่มด', villager: 'ชาวบ้าน', hunter: 'นักล่า', cupid: 'คิวปิด', minion: 'สมุนหมาป่า', jester: 'ตัวตลก', mason: 'ช่างก่อ' };
+    // V101.431 🎲 the extras the host may tick (wolf-rules.js countsError says what a table size takes)
+    var EXTRAS = ['hunter', 'cupid', 'minion', 'jester', 'mason'];
+    var WHY = { 'hunter-needs-6': '6+ seats', 'cupid-needs-6': '6+ seats', 'jester-needs-6': '6+ seats', 'minion-needs-7': '7+ seats', 'masons-need-7': '7+ seats', sum: 'no 👤 left to swap' };
+    function myExtras() { if (st.extras) return st.extras; var v = []; try { v = JSON.parse(localStorage.getItem('wolfExtras') || '[]'); } catch (e) { v = []; } st.extras = EXTRAS.filter(function (r) { return (v || []).indexOf(r) >= 0; }); return st.extras; }
+    function deckOf(n, ex) { var W = window.WolfRules, c = W.defaultCounts(n); EXTRAS.forEach(function (r) { if (ex.indexOf(r) >= 0) c = W.addExtra(c, r); }); return c; }
+    /** why extra r cannot join the others at n seats ('' = it can) */
+    function blocked(n, ex, r) { var W = window.WolfRules; if (!W) return ''; var alone = W.countsError(deckOf(n, [r]), n); if (alone) return WHY[alone] || alone; var t = ex.filter(function (x) { return x !== r; }).concat([r]), c = deckOf(n, t); if (c[r] === (deckOf(n, ex.filter(function (x) { return x !== r; }))[r] || 0)) return WHY.sum; var e = W.countsError(c, n); return e ? (WHY[e] || e) : ''; }
     var LV = [[1, '🌆', 'Easy'], [2, '🌙', 'Medium'], [3, '🌕', 'Hard']];
     function K() { return (window.WW && WW._net) || {}; }
     function rr() { if (K().render) K().render(); }
@@ -20,7 +30,7 @@
     function call(data) { return Promise.resolve(window.ensureAuthLink && ensureAuthLink()).then(function () { return firebase.functions().httpsCallable('roomAct')(Object.assign({ game: 'wolf' }, data)); }).then(function (r) { return r.data || {}; }); }
     function msg(e) {
         var c = e && e.details && e.details.code;
-        return { 'no-room': 'No open room with that code', full: 'Room full (10)', started: 'Already started', few: 'Needs 2 players', early: 'There is still time', 'bad-pick': 'You cannot pick that one', done: 'Already chosen', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game', dead: 'You are out', 'bad-seats': '5–10 seats', 'no-power': 'Nothing to do tonight' }[c]
+        return { 'no-room': 'No open room with that code', full: 'Room full (12)', 'bad-extras': 'That extra does not fit this table', started: 'Already started', few: 'Needs 2 players', early: 'There is still time', 'bad-pick': 'You cannot pick that one', done: 'Already chosen', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game', dead: 'You are out', 'bad-seats': '5–12 seats', 'no-power': 'Nothing to do tonight' }[c]
             || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
     }
     function pface(p, sz) {
@@ -39,7 +49,7 @@
             + '#wolfModal .wwo-who{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}#wolfModal .wwo-who>div{display:flex;flex-direction:column;align-items:center;font-size:.72em;font-weight:800;max-width:60px}#wolfModal .wwo-who .fr{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#f1f5f9;font-size:18px}'
             + '#wolfModal .wwo-err{color:#dc2626;font-weight:800;text-align:center;font-size:.85em;margin:6px 0}#wolfModal .wwo-sec{font-variant-numeric:tabular-nums}#wolfModal .wwo-sec.low{color:#dc2626}'
             + '#wolfModal .ww-seat .vk{position:absolute;top:2px;left:4px;font-size:11px}#wolfModal .wwo-end .r{display:flex;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:10px;background:#f8fafc;margin:4px 0;font-size:.9em}#wolfModal .wwo-end .r.w{background:#dcfce7}#wolfModal .wwo-end .r.me{outline:2px solid #7c3aed}'
-            + '#wolfModal .wwo-pick{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0}#wolfModal .wwo-pick button{min-width:44px;min-height:40px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;font-weight:800}#wolfModal .wwo-pick button.on{background:#ede9fe;border-color:#7c3aed;color:#5b21b6}';
+            + '#wolfModal .wwo-pick{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0}#wolfModal .wwo-pick button{min-width:44px;min-height:40px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;font-weight:800}#wolfModal .wwo-pick button.on{background:#ede9fe;border-color:#7c3aed;color:#5b21b6}#wolfModal .wwo-pick button:disabled{opacity:.45}#wolfModal .wwo-pick button small{display:block;font-size:.65em;font-weight:700;color:#64748b}';
         document.head.appendChild(s);
     }
     var RETRY_MS = 5000;
@@ -79,15 +89,20 @@
             h += '<button type="button" class="wwo-room" data-room="' + x.id + '" onclick="WWOnline.open(\'' + x.id + '\')"><span>🐺 ' + (x.status === 'lobby' ? '🔑 ' + x.code : '👥 ' + x.order.length) + '<small>' + x.order.map(function (u) { return u === st.uid ? 'You' : esc((x.players[u] || {}).name || '?'); }).join(' · ') + '</small></span>'
                 + (x.status === 'lobby' ? '<span class="go" style="color:#94a3b8">Waiting…</span>' : '<b class="go">▶ Day ' + ((x.g && x.g.day) || 1) + '</b>') + '</button>';
         });
-        return h + '<div class="ww-note" id="wwo-key" title="5–10 ที่นั่ง · เพื่อน 2 คนขึ้นไป · ที่ว่างเติม 🤖 · คืน 60 วิ · กลางวัน 90 วิ · โหวต 45 วิ&#10;5–10석 · 친구 2명 이상 · 빈자리는 🤖 · 밤 60초 · 낮 90초 · 투표 45초">👥 5–10 seats · 🤖 fill the rest · 🌙 60 s · ☀️ 90 s · 🗳 45 s</div>'
+        return h + '<div class="ww-note" id="wwo-key" title="5–12 ที่นั่ง · เพื่อน 2 คนขึ้นไป · ที่ว่างเติม 🤖 · 🎲 บทเสริมได้ · คืน 60 วิ · กลางวัน 90 วิ · โหวต 45 วิ&#10;5–12석 · 친구 2명 이상 · 빈자리는 🤖 · 🎲 추가 역할 · 밤 60초 · 낮 90초 · 투표 45초">👥 5–12 seats · 🤖 fill the rest · 🎲 extras · 🌙 60 s · ☀️ 90 s · 🗳 45 s</div>'
             + '<button type="button" class="ww-primary" id="wwo-new" onclick="WWOnline.create()"' + (st.busy ? ' disabled' : '') + '>＋ New room · ⚡ live</button>'
             + '<div class="wwo-join"><input id="wwo-code" inputmode="numeric" maxlength="4" placeholder="Room code" aria-label="Room code"><button type="button" class="ww-chip" id="wwo-join" onclick="WWOnline.join()">Join</button></div>';
     }
     /** the waiting room: the code, who is in, the table size and the bots' level, ▸ Start for the host */
     function roomHtml(g) {
         var host = g.creatorAuth === st.uid, n = g.order.length, min = Math.max(5, n);
-        st.seats = Math.max(min, Math.min(10, st.seats));
-        var pick = host ? '<div class="ww-mini" style="text-align:center">👥 Seats · 🤖 ' + (st.seats - n) + '</div><div class="wwo-pick" id="wwo-seats">' + [5, 6, 7, 8, 9, 10].filter(function (k) { return k >= min; }).map(function (k) { return '<button type="button" id="wwo-s' + k + '" class="' + (st.seats === k ? 'on' : '') + '" aria-pressed="' + (st.seats === k) + '" onclick="WWOnline.set(\'seats\',' + k + ')">' + k + '</button>'; }).join('') + '</div>'
+        st.seats = Math.max(min, Math.min(12, st.seats));
+        var ex = myExtras().filter(function (r) { return !blocked(st.seats, myExtras(), r); });
+        var pick = host ? '<div class="ww-mini" style="text-align:center">👥 Seats · 🤖 ' + (st.seats - n) + '</div><div class="wwo-pick" id="wwo-seats">' + [5, 6, 7, 8, 9, 10, 11, 12].filter(function (k) { return k >= min; }).map(function (k) { return '<button type="button" id="wwo-s' + k + '" class="' + (st.seats === k ? 'on' : '') + '" aria-pressed="' + (st.seats === k) + '" onclick="WWOnline.set(\'seats\',' + k + ')">' + k + '</button>'; }).join('') + '</div>'
+            + '<div class="ww-mini" style="text-align:center" title="บทเสริม · แทน 👤 ชาวบ้าน&#10;추가 역할 · 👤 대신">🎲 Extras · swap a 👤</div><div class="wwo-pick" id="wwo-extras">' + EXTRAS.map(function (r) {
+                var why = blocked(st.seats, ex, r), on = ex.indexOf(r) >= 0;
+                return '<button type="button" id="wwo-x-' + r + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' + (why && !on ? ' disabled' : '') + ' title="' + RN[r] + ' · ' + RTH[r] + (why ? ' · ' + why : '') + '" onclick="WWOnline.extra(\'' + r + '\')">' + E[r] + '<small>' + (why && !on ? why : RN[r]) + '</small></button>';
+            }).join('') + '</div>'
             + (st.seats > n ? '<div class="wwo-pick" id="wwo-lv">' + LV.map(function (x) { return '<button type="button" id="wwo-lv' + x[0] + '" class="' + (st.lv === x[0] ? 'on' : '') + '" aria-pressed="' + (st.lv === x[0]) + '" onclick="WWOnline.set(\'lv\',' + x[0] + ')">' + x[1] + ' ' + x[2] + '</button>'; }).join('') + '</div>' : '') : '';
         return '<div class="ww">' + top('🐺 Room', host ? '<button type="button" class="ww-pill acc" id="wwo-invite" onclick="WWOnline.invite()">📤 Invite</button>' : '')
             + '<div class="wwo-code" id="wwo-roomcode">' + g.code.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>'
@@ -106,7 +121,11 @@
             var dead = !p.alive, can = !dead && opts.can && opts.can(s), on = opts.on === s;
             var mk = '';
             if (!dead && s !== me && h.role === 'wolf' && (h.mates || []).indexOf(s) >= 0) mk = '🐺';
+            else if (!dead && h.role === 'minion' && (h.wolves || []).indexOf(s) >= 0) mk = '🐺';   // 😈 knows the wolves
+            else if (!dead && s !== me && h.role === 'mason' && (h.mates || []).indexOf(s) >= 0) mk = '🧱';
             else if (!dead && h.checks && (s in h.checks)) mk = h.checks[s] ? '🐺' : '👤';
+            if (!dead && s !== me && h.lover === s) mk = (mk || '') + '💘';
+            if (!dead && st.pair.indexOf(s) >= 0) mk = '💘';
             var tag = '', t = (G.tags || {})[s];
             if (dead) tag = '<span class="tag' + (p.role === 'wolf' ? ' r' : '') + '">' + E[p.role] + ' ' + (RN[p.role] || p.role) + '</span>';
             else if (opts.tags && t && t.k !== 'quiet') tag = t.k === 'sus' ? '<span class="tag r">🤨 ' + nm(g, num(t.t)) + '</span>' : t.k === 'trust' ? '<span class="tag g">👍 ' + nm(g, num(t.t)) + '</span>' : t.k === 'claim' ? '<span class="tag v">🔮 ' + nm(g, num(t.t)) + ' ' + (t.wolf ? '🐺' : '👤') + '</span>' : '';
@@ -119,14 +138,20 @@
     }
     function num(id) { return typeof id === 'number' ? id : +String(id).replace(/^s/, ''); }
     function lastNight(g) { var G = g.g, d = G.lastNight; return d == null ? '' : d.length ? '🌙 ' + d.map(function (s) { return '💀 ' + nm(g, s) + ' ' + E[G.players[s].role]; }).join(' · ') : '🌙 A quiet night · nobody died'; }
+    function lastShot(g) { var x = g.g.lastShot; return !x ? '' : x.t != null ? '🏹 ' + nm(g, x.by) + ' shot ' + nm(g, x.t) + ' ' + E[g.g.players[x.t].role] : '🏹 ' + nm(g, x.by) + ' did not shoot'; }
     function lastVote(g) { var v = g.g.lastVote; return !v ? '' : v.out != null ? '🗳 ' + nm(g, v.out) + ' voted out ' + E[g.g.players[v.out].role] : '🗳 A tie · nobody left'; }
     function rolePill() { var h = st.hand; if (!h || !h.role) return ''; return '<span class="ww-pill acc" id="wwo-role" title="' + (RN[h.role] || h.role) + ' · ' + (RTH[h.role] || '') + '" aria-label="My role: ' + (RN[h.role] || h.role) + '">' + E[h.role] + (h.alive ? '' : '💀') + '</span>'; }
 
     function nightHtml(g) {
         var G = g.g, h = st.hand || {}, r = h.role, alive = h.alive, me = seatOf(g, st.uid), ask = '😴 Eyes closed…', can = null, on = st.sel, btn = '', extra = null, lines = [];
         if (G.lastVote && G.day > 1) lines.push(lastVote(g));
+        if (G.lastShot && G.lastShot.day === G.day - 1) lines.push(lastShot(g));
+        if (r === 'cupid' && h.pair) lines.push('💘 ' + nm(g, h.pair[0]) + ' + ' + nm(g, h.pair[1]));
         if (!alive) ask = '💀 Watching';
-        else if (r === 'wolf' && !h.done) {
+        else if (r === 'cupid' && h.cupid && !h.done) {   // 💘 night 1: two lovers (myself allowed)
+            ask = '💘 Pick two lovers'; can = function () { return true; }; on = null;
+            btn = st.pair.length === 2 ? '💘 Pair ' + nm(g, st.pair[0]) + ' + ' + nm(g, st.pair[1]) : '';
+        } else if (r === 'wolf' && !h.done) {
             ask = '🐺 Who do we bite?'; can = function (s) { return s !== me && (h.mates || []).indexOf(s) < 0; };
             var want = {}; Object.keys(h.bites || {}).forEach(function (w) { (want[h.bites[w]] = want[h.bites[w]] || []).push(+w); });
             extra = function (s) { return want[s] ? '<span class="ww-want">🐺 ' + want[s].map(function (w) { return nm(g, w); }).join(' · ') + '</span>' : ''; };
@@ -142,7 +167,7 @@
         var hd = '<div class="ww">' + top('🌙 Night ' + G.day, rolePill() + clock()) + '<div class="ww-note" id="wwo-ask" style="font-weight:800;text-align:center">' + ask + '</div>' + seatsHtml(g, { can: can, on: on, extra: extra });
         if (lines.length) hd += '<div class="ww-note" id="wwo-night-note">' + lines.join('<br>') + '</div>';
         hd += note();
-        if (can) hd += '<button type="button" class="ww-primary" id="wwo-night-go" onclick="WWOnline.night()"' + (btn && !st.busy ? '' : ' disabled') + '>' + (btn || ({ wolf: '🐺 Tap who to bite', seer: '🔮 Tap who to check', guard: '🛡️ Tap who to guard' }[r])) + '</button>';
+        if (can) hd += '<button type="button" class="ww-primary" id="wwo-night-go" onclick="WWOnline.night()"' + (btn && !st.busy ? '' : ' disabled') + '>' + (btn || ({ wolf: '🐺 Tap who to bite', seer: '🔮 Tap who to check', guard: '🛡️ Tap who to guard', cupid: '💘 Tap two seats' }[r])) + '</button>';
         return hd + '</div>';
     }
     function witchHtml(g) {
@@ -158,6 +183,10 @@
     function dayHtml(g) {
         var G = g.g, h = st.hand || {}, me = seatOf(g, st.uid), alive = h.alive, host = g.creatorAuth === st.uid, lines = [], ready = (G.ready || {})[me];
         var ln = lastNight(g); if (ln) lines.push(ln);
+        if (G.lastShot && G.lastShot.day === G.day) lines.push(lastShot(g));
+        if (h.lover != null) lines.push('💘 Your lover: ' + nm(g, h.lover) + ' · if one dies, so does the other');
+        if (h.role === 'minion') lines.push('😈 The wolves: ' + (h.wolves || []).map(function (s) { return nm(g, s); }).join(' · ') + ' · they do not know you');
+        if (h.role === 'mason' && (h.mates || []).length) lines.push('🧱 The other mason: ' + h.mates.map(function (s) { return nm(g, s); }).join(' · '));
         if (h.checks && Object.keys(h.checks).length) lines.push('🔮 ' + Object.keys(h.checks).map(function (s) { return nm(g, +s) + ' ' + (h.checks[s] ? '🐺' : '👤'); }).join(' · '));
         var hd = '<div class="ww">' + top('☀️ Day ' + G.day, rolePill() + clock()) + seatsHtml(g, { can: alive ? function (s) { return s !== me; } : null, on: st.sel, tags: true });
         hd += '<div class="ww-note" id="wwo-day-note">' + lines.join('<br>') + (alive && st.sel == null ? (lines.length ? '<br>' : '') + 'Tap a seat, then say something' : '') + '</div>';
@@ -171,6 +200,15 @@
         if (host) hd += '<button type="button" class="ww-chip" id="wwo-next" style="display:block;margin:8px auto 0" onclick="WWOnline.next()">⏭ Vote now (host)</button>';
         return hd + '</div>';
     }
+    function shotHtml(g) {   // 🏹 V101.431: the dead hunter takes one living player along (30 s, out of time = none)
+        var G = g.g, h = st.hand || {}, mine = !!h.shoot;
+        var hd = '<div class="ww wolf">' + top('🏹 The hunter', rolePill() + clock()) + '<div class="ww-note" id="wwo-ask" style="font-weight:800;text-align:center">' + (mine ? '🏹 You died · shoot someone?' : '🏹 ' + nm(g, G.shooter) + ' is aiming…') + '</div>'
+            + seatsHtml(g, { can: mine ? function (s) { return G.players[s].alive; } : null, on: st.sel, tags: true });
+        hd += note();
+        if (mine) hd += '<div class="ww-row"><button type="button" class="ww-chip" id="wwo-noshot" onclick="WWOnline.shoot(true)">⏭ No shot</button></div>'
+            + '<button type="button" class="ww-primary" id="wwo-shoot" onclick="WWOnline.shoot()"' + (st.sel == null || st.busy ? ' disabled' : '') + '>' + (st.sel != null ? '🏹 Shoot ' + nm(g, st.sel) : '🏹 Tap who to shoot') + '</button>';
+        return hd + '</div>';
+    }
     function voteHtml(g) {
         var G = g.g, h = st.hand || {}, me = seatOf(g, st.uid), alive = h.alive, done = (G.voted || {})[me];
         var hd = '<div class="ww wolf">' + top('🗳 Day ' + G.day, rolePill() + clock()) + seatsHtml(g, { can: alive && !done ? function (s) { return s !== me; } : null, on: st.sel, tags: true, voted: true });
@@ -180,11 +218,11 @@
     }
     function endHtml(g) {
         var G = g.g, me = seatOf(g, st.uid), wins = G.wins || [], won = wins.indexOf(me) >= 0;
-        var hd = '<div class="ww">' + top(G.winner === 'wolf' ? '🐺 The wolves win' : '🏆 The village wins', '<span class="ww-pill ' + (won ? 'win' : 'lose') + '" id="wwo-mine">' + (won ? '🎉 You win' : '😵 You lose') + '</span>') + '<div class="wwo-end" id="wwo-res">';
+        var hd = '<div class="ww">' + top(G.winner === 'wolf' ? '🐺 The wolves win' : G.winner === 'jester' ? '🃏 The jester wins' : G.winner === 'lovers' ? '💘 The lovers win' : '🏆 The village wins', '<span class="ww-pill ' + (won ? 'win' : 'lose') + '" id="wwo-mine">' + (won ? '🎉 You win' : '😵 You lose') + '</span>') + '<div class="wwo-end" id="wwo-res">';
         var order = G.players.map(function (p, s) { return s; }).sort(function (a, b) { return (wins.indexOf(b) >= 0) - (wins.indexOf(a) >= 0) || a - b; });
         order.forEach(function (s) {
             var p = G.players[s], d = (G.deaths || []).filter(function (x) { return x.s === s; })[0];
-            hd += '<div class="r' + (wins.indexOf(s) >= 0 ? ' w' : '') + (s === me ? ' me' : '') + '"><b>' + E[p.role] + ' ' + nm(g, s) + '</b><span>' + (d ? (d.how === 'vote' ? '💀 voted out day ' + d.day : '💀 died night ' + d.day) : '✅ alive') + '</span></div>';
+            hd += '<div class="r' + (wins.indexOf(s) >= 0 ? ' w' : '') + (s === me ? ' me' : '') + '"><b>' + E[p.role] + ' ' + nm(g, s) + '</b><span>' + (d ? (d.how === 'vote' ? '💀 voted out day ' + d.day : d.how === 'shot' ? '🏹 shot day ' + d.day : '💀 died night ' + d.day) : '✅ alive') + (G.lovers && G.lovers.indexOf(s) >= 0 ? ' · 💘' : '') + '</span></div>';
         });
         return hd + '</div>' + (window.GameTop ? GameTop.endBoard('wolf') : '') + '<button type="button" class="ww-primary" id="wwo-rooms" onclick="WWOnline.leave()">⬅ Rooms</button></div>';
     }
@@ -204,7 +242,7 @@
             try { GameLog.see('wolf', { id: st.open, n: done ? G.day : G.day - 1, done: done, mode: 'live', win: done ? ((G.wins || []).indexOf(me) >= 0 ? 'w' : 'l') : null, score: done ? 'D' + G.day : '' }); } catch (e) { }
             if (done) st.logged[st.open] = 1;
         }
-        return G.phase === 'night' ? nightHtml(g) : G.phase === 'witch' ? witchHtml(g) : G.phase === 'day' ? dayHtml(g) : G.phase === 'vote' ? voteHtml(g) : endHtml(g);
+        return G.phase === 'night' ? nightHtml(g) : G.phase === 'witch' ? witchHtml(g) : G.phase === 'day' ? dayHtml(g) : G.phase === 'vote' ? voteHtml(g) : G.phase === 'shot' ? shotHtml(g) : endHtml(g);
     }
     /** twice a second: the clock; when it runs out a phone asks the room to go on (the host first, the others a little later) */
     function tick() {
@@ -232,14 +270,14 @@
         });
     }
     function link(q) { return 'https://liff.line.me/' + (typeof USER_LIFF_ID !== 'undefined' ? USER_LIFF_ID : '') + '?wolf=' + q; }
-    function fresh() { st.sel = null; st.aim = false; st.heal = false; st.poison = null; }
+    function fresh() { st.sel = null; st.aim = false; st.heal = false; st.poison = null; st.pair = []; }
 
     window.WWOnline = {
         lobbyHtml: lobbyHtml, html: html,
         active: function () { return !!st.open; },
         isNight: function () { var g = st.room; return !!(g && g.g && g.status === 'playing' && (g.g.phase === 'night' || g.g.phase === 'witch')); },
         playing: function () { var g = st.room; return !!(g && g.status === 'playing' && g.players[st.uid] && !g.players[st.uid].left); },
-        set: function (k, v) { if (k === 'seats' && v >= 5 && v <= 10) st.seats = v; if (k === 'lv' && v >= 1 && v <= 3) st.lv = v; rr(); },
+        set: function (k, v) { if (k === 'seats' && v >= 5 && v <= 12) st.seats = v; if (k === 'lv' && v >= 1 && v <= 3) st.lv = v; rr(); },
         create: function () { return busy(call({ action: 'create' })).then(function (r) { if (r && r.roomId) WWOnline.open(r.roomId); }); },
         join: function (code) {
             var el = document.getElementById('wwo-code'); code = String(code || (el && el.value) || '').replace(/\D/g, '');
@@ -264,15 +302,23 @@
         close: function () { if (st.unRoom) st.unRoom(); if (st.unHand) st.unHand(); st.unRoom = st.unHand = null; clearInterval(st.tick); st.open = null; },
         leave: function () { WWOnline.close(); rr(); },
         invite: function () { var g = st.room; if (!g) return; var n = (g.players[g.creatorAuth] || {}).name || 'A friend'; return share('🐺 ' + n + ' invites you to Werewolf · code ' + g.code, n + ' invites you', '🔑 ' + g.code, '▸ Join', link(g.code)); },
-        startGame: function () { return busy(call({ action: 'start', roomId: st.open, seats: st.seats, level: st.lv })); },
+        extra: function (r) {   // 🎲 tick / untick (kept on the phone: the practice uses the same ticks)
+            var ex = myExtras().slice(), i = ex.indexOf(r); if (i >= 0) ex.splice(i, 1); else if (!blocked(st.seats, ex, r)) ex.push(r);
+            st.extras = EXTRAS.filter(function (x) { return ex.indexOf(x) >= 0; }); try { localStorage.setItem('wolfExtras', JSON.stringify(st.extras)); } catch (e) { } rr();
+        },
+        startGame: function () { var ex = myExtras().filter(function (r) { return !blocked(st.seats, myExtras(), r); }); return busy(call({ action: 'start', roomId: st.open, seats: st.seats, level: st.lv, extras: ex })); },
+        shoot: function (none) { if (st.busy || (!none && st.sel == null)) return; var t = none ? null : st.sel; return busy(call({ action: 'shoot', roomId: st.open, target: t })).then(function (r) { if (r && t != null) cue('out'); }); },
         cancel: function () { return busy(call({ action: 'cancel', roomId: st.open })); },
         tap: function (s) {
             var g = st.room; if (!g || !g.g) return;
             if (g.g.phase === 'witch' && st.aim) st.poison = st.poison === s ? null : s;
+            else if (g.g.phase === 'night' && st.hand && st.hand.cupid && !st.hand.done) { var i = st.pair.indexOf(s); if (i >= 0) st.pair.splice(i, 1); else { st.pair.push(s); if (st.pair.length > 2) st.pair.shift(); } }
             else st.sel = st.sel === s ? null : s;
             rr();
         },
-        night: function () { if (st.busy || st.sel == null) return; var t = st.sel; return busy(call({ action: 'night', roomId: st.open, target: t })).then(function (r) { if (r) { var h = st.hand || {}; cue(h.role === 'wolf' ? 'bite' : h.role === 'guard' ? 'guard' : 'seeGood'); } }); },
+        night: function () {
+            if (st.hand && st.hand.cupid && !st.hand.done) { if (st.busy || st.pair.length !== 2) return; var p = st.pair.slice(); return busy(call({ action: 'cupid', roomId: st.open, a: p[0], b: p[1] })).then(function (r) { if (r) cue('heal'); }); }
+            if (st.busy || st.sel == null) return; var t = st.sel; return busy(call({ action: 'night', roomId: st.open, target: t })).then(function (r) { if (r) { var h = st.hand || {}; cue(h.role === 'wolf' ? 'bite' : h.role === 'guard' ? 'guard' : 'seeGood'); } }); },
         heal: function () { st.heal = !st.heal; if (st.heal) cue('heal'); rr(); },
         aim: function () { if (st.aim) { st.aim = false; st.poison = null; } else st.aim = true; rr(); },
         witch: function () { if (st.busy) return; return busy(call({ action: 'witch', roomId: st.open, heal: !!st.heal, poison: st.poison })); },

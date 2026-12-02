@@ -183,7 +183,7 @@ async function game(n, lazy) {
   Object.keys(g.players).forEach((id) => assert.equal(store.get('wolf_tg/' + id).game, null, 'players are free'));
   // a press after the end is refused, a new room opens
   await press(g.host, 'talk:' + code + ':' + g.round); assert.match(toasts(take())[0], /เลยช่วงคุย/);
-  await say(user(1), GROUP, '/werewolf'); assert.match(take()[0].body.text, /ห้อง [A-Z0-9]{6}\n👥 0\/10/);
+  await say(user(1), GROUP, '/werewolf'); assert.match(take()[0].body.text, /ห้อง [A-Z0-9]{6}\n👥 0\/12/);
 }
 
 (async () => {

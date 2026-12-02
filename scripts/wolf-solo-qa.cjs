@@ -47,7 +47,7 @@ const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
   const lobby = await page.$eval('#wolfModal', (m) => ({ shown: getComputedStyle(m).display, txt: m.textContent, empty: !!m.querySelector('#ww-empty') }));
   assert.equal(lobby.shown, 'flex'); assert.ok(lobby.empty, 'no games → the empty line');
   // V101.355 (owner picks B + L4): role tiles with a short name + count, a one-line tip under the tapped tile, three nights for the bot level
-  assert.match(lobby.txt, /👥 คน5678910/);
+  assert.match(lobby.txt, /👥 คน56789101112/);
   const tiles = () => page.$$eval('#ww-roles .ww-tile', (t) => t.map((x) => [x.dataset.role, x.textContent, x.getAttribute('aria-pressed')]));
   assert.deepEqual(await tiles(), [['wolf', '🐺หมาป่า2', 'true'], ['seer', '🔮ผู้หยั่งรู้1', 'false'], ['guard', '🛡️การ์ด1', 'false'], ['witch', '🧪แม่มด1', 'false'], ['villager', '👤ชาวบ้าน2', 'false']], '7 players: 5 tiles, 🐺 tip open by default');
   assert.match(await page.textContent('#ww-tip'), /^🐺 หมาป่า กัด 1 คนทุกคืน/);
@@ -68,8 +68,8 @@ const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
   await page.click('#ww-levels button:has-text("เที่ยงคืน")');
   assert.match(await page.$eval('#ww-levels button.on', (b) => getComputedStyle(b).boxShadow), /251, 191, 36/, 'the chosen night glows gold');
   // V101.387: every table size 5–10 (was 5 / 7 / 9); 10 = 🐺 3 and a 4-column table of 3 rows, no sideways scroll
-  assert.deepEqual(await page.$$eval('#wolfModal .ww-row .ww-chip', (c) => c.map((x) => x.textContent)), ['5', '6', '7', '8', '9', '10'], 'the 👥 row');
-  await page.click('#wolfModal button.ww-chip:has-text("10")');
+  assert.deepEqual(await page.$$eval('#wolfModal .ww-seatrow .ww-chip', (c) => c.map((x) => x.textContent)), ['5', '6', '7', '8', '9', '10', '11', '12'], 'the 👥 row (V101.431: up to 12)');
+  await page.click('#wolfModal .ww-seatrow button.ww-chip:has-text("10")');
   assert.deepEqual((await tiles()).map((t) => t[1]), ['🐺หมาป่า3', '🔮ผู้หยั่งรู้1', '🛡️การ์ด1', '🧪แม่มด1', '👤ชาวบ้าน4'], '10 players → 🐺 3, 👤 4');
   await page.evaluate(() => { WW.start(); WW.night(); });   // the role card, then the table
   assert.equal(await page.$$eval('#wolfModal .ww-seat', (s) => s.length), 10, '10 seats');
@@ -77,8 +77,37 @@ const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
   assert.equal(await page.$eval('#wolfModal .ww-seats', (el) => new Set([...el.children].map((c) => c.offsetTop)).size), 3, '10 seats = 3 rows of the 4-column table');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll at 10 seats');
   await page.evaluate(() => WW.back());
-  await page.click('#wolfModal button.ww-chip:has-text("7")');   // back to the default size before the bump test below
-  await page.click('#wolfModal button.ww-chip:has-text("5")');
+  // V101.431 🎲 extras: 12 seats = 🐺 3 + 👤 6; each tick swaps a 👤 (🧱 two), kept on the phone; too few seats = grey with the reason
+  await page.click('#wolfModal .ww-seatrow button.ww-chip:has-text("12")');
+  assert.deepEqual((await tiles()).map((t) => t[1]), ['🐺หมาป่า3', '🔮ผู้หยั่งรู้1', '🛡️การ์ด1', '🧪แม่มด1', '👤ชาวบ้าน6'], '12 players → 🐺 3, 👤 6');
+  const xs = () => page.$$eval('#ww-extras .ww-chip', (c) => c.map((x) => [x.id.slice(5), x.getAttribute('aria-pressed'), x.disabled]));
+  assert.deepEqual(await xs(), ['hunter', 'cupid', 'minion', 'jester', 'mason'].map((r) => [r, 'false', false]), 'five 🎲 extras, none ticked');
+  for (const r of ['hunter', 'cupid', 'minion', 'jester', 'mason']) await page.click('#ww-x-' + r);
+  assert.deepEqual((await tiles()).map((t) => t[0] + t[1].replace(/\D/g, '')), ['wolf3', 'seer1', 'guard1', 'witch1', 'hunter1', 'cupid1', 'minion1', 'jester1', 'mason2', 'villager0'].filter((x) => !/0$/.test(x)), 'all five ticked: a 12-seat table with no 👤 left');
+  assert.equal(await page.evaluate(() => localStorage.getItem('wolfExtras')), '["hunter","cupid","minion","jester","mason"]', 'the ticks are kept on the phone');
+  assert.equal(await page.evaluate(() => localStorage.getItem('wolfSeats')), '12', 'the size too');
+  await page.evaluate(() => WW.start()); assert.equal(await page.evaluate(() => WW._game().extras.length), 5);
+  await page.evaluate(() => WW.night());
+  assert.equal(await page.$$eval('#wolfModal .ww-seat', (s) => s.length), 12, '12 seats');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll at 12 seats');
+  assert.equal(new Set(Object.values(await page.evaluate(() => WW._game().st.roles))).size, 9, 'every role in the deal');
+  await page.evaluate(() => WW.back());
+  await page.click('#wolfModal .ww-seatrow button.ww-chip:has-text("6")');
+  assert.deepEqual(await xs(), [['hunter', 'true', false], ['cupid', 'true', false], ['minion', 'false', true], ['jester', 'false', true], ['mason', 'false', true]], '6 seats: 🏹 💘 kept; 🃏 has no 👤 left, 😈 🧱 need 7+ → grey');
+  assert.match(await page.textContent('#ww-x-mason'), /7/, 'the grey chip says why');
+  for (const r of ['hunter']) await page.click('#ww-x-' + r);   // untick: plain decks below
+  await page.click('#wolfModal .ww-seatrow button.ww-chip:has-text("12")');
+  for (const r of ['cupid', 'minion', 'jester', 'mason']) await page.click('#ww-x-' + r);
+  assert.equal(await page.evaluate(() => localStorage.getItem('wolfExtras')), '[]');
+  // the dead 🏹 shoots: a test table, the hunter (me) voted out → ◎ pick → the wolf dies with its role shown
+  await page.evaluate(() => { WW.set('n', 6); WW.extra('hunter'); WW.start(); WW.night(); const g = WW._game();
+    g.st.roles = { p1: 'hunter', p2: 'wolf', p3: 'villager', p4: 'seer', p5: 'guard', p6: 'villager' }; g.st.alive = { p1: true, p2: true, p3: true, p4: true, p5: true, p6: true }; g.phase = 'shot'; g.st.alive.p1 = false; g.after = 'night'; g.deaths.push({ id: 'p1', day: g.day, how: 'vote' }); WW.tap('p2'); });
+  assert.ok(await page.isVisible('#ww-shoot') && await page.isVisible('#ww-noshot'), '🏹 the shot screen: shoot / no shot');
+  await page.click('#ww-shoot');
+  assert.deepEqual(await page.evaluate(() => { const g = WW._game(); return [g.st.alive.p2, g.lastShot.by, g.lastShot.t, g.deaths.some((d) => d.id === 'p2' && d.how === 'shot')]; }), [false, 'p1', 'p2', true], 'the shot takes the wolf');
+  await page.evaluate(() => { WW.back(); WW.extra('hunter'); });
+  await page.click('#wolfModal .ww-seatrow button.ww-chip:has-text("7")');   // back to the default size before the bump test below
+  await page.click('#wolfModal .ww-seatrow button.ww-chip:has-text("5")');
   assert.deepEqual(await page.$$eval('#ww-roles .ww-tile.bump', (t) => t.map((x) => x.dataset.role)), ['wolf'], '7 → 5: only the changed count bumps');
   assert.deepEqual((await tiles()).map((t) => t[1]), ['🐺หมาป่า1', '🔮ผู้หยั่งรู้1', '🛡️การ์ด1', '👤ชาวบ้าน2'], '5 players → 4 tiles, 🐺 1');
 
