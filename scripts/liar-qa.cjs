@@ -70,6 +70,7 @@ assert.ok(/'sealed', 'liar'\]/.test(fs.readFileSync(path.resolve('firestore.rule
   await page.click('#ll-n3'); await page.click('#ll-lv3');
   assert.deepEqual(await page.evaluate(() => [localStorage.getItem('llSeats'), localStorage.getItem('llLevel')]), ['3', '3']);
   assert.match(await page.textContent('#ll-clock'), /30 s a turn/);
+  assert.ok(await page.$eval('#ll-clock', (e) => !!e.closest('#ll-start')), 'the clock line lives in ▸ Start (owner: one line less)');
 
   // a game: 3 seats, 🧠, a fixed seed; the bots answer fast
   await page.evaluate(() => { LL._bots(30, 60); LL.start(12345); });
