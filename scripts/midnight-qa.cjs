@@ -150,6 +150,12 @@ assert.ok(/'spot', 'midnight'[,\]]/.test(fs.readFileSync(path.resolve('firestore
     assert.deepEqual(g.players.map((p) => p.total), totals);
     const rows = await page.$$eval('#mm-res .mm-row', (r) => r.map((x) => x.querySelector('.nm').firstChild.textContent.trim().replace('🤝 ', '') + ':' + x.querySelector('.mm-card').textContent + ':' + x.querySelector('b.p').textContent));
     assert.deepEqual(rows.slice().sort(), g.players.map((p, s) => p.name + ':' + KIND[g.res[s].card.k] + num(g.res[s].card.n) + ':' + (g.res[s].sum > 0 ? '+' : '') + num(g.res[s].sum)).sort(), 'heist ' + h + ': the reveal');
+    if (h === 1) {   // V101.424 (owner): my row shows my LINE photo when I picked it as my face, not a bare "Y"
+      const ph = await page.evaluate(() => { window.myUserDoc = Object.assign(window.myUserDoc || {}, { face: 'line', pictureUrl: 'https://example.com/me.png' }); MM.set('n', 0);
+        const im = document.querySelector('#mm-res .mm-row.me img.pxa-ph'); return im ? im.getAttribute('src') : null; });
+      assert.equal(ph, 'https://example.com/me.png', 'my row: my LINE photo');
+      await page.evaluate(() => { window.myUserDoc.face = null; MM.set('n', 0); });
+    }
     assert.equal(await page.$$eval('#mmModal .mm-felt .mm-card.up', (c) => c.length), 4, 'the Fence and the Bin are turned');
     assert.equal(await page.textContent('#mm-next'), h < 3 ? '▸ Heist ' + (h + 1) : '▸ Result');
     assert.ok(await fit(), 'heist ' + h + ': the reveal fits');
