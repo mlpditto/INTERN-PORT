@@ -121,8 +121,7 @@
         if (multi && window.LLOnline) return '<div class="ll">' + top('🃏 ' + NAME) + T3 + (PA ? PA.lobbyRow() : '') + RULE + mode + LLOnline.lobbyHtml() + '</div>';   // V101.428 🌐 Friends
         return '<div class="ll">' + top('🃏 ' + NAME) + T3 + (PA ? PA.lobbyRow() : '') + RULE + mode + n + lv
             + (st && st.n ? '<div class="ll-won" id="ll-won">🏆 won ' + st.w + ' of ' + st.n + ' at this table</div>' : '')
-            + '<div class="ll-note" id="ll-clock" title="ตาของคุณมีเวลา ' + TURN + ' วินาที · หมดเวลา = พูดเพิ่ม 1&#10;내 차례 ' + TURN + '초 · 시간 초과 = +1">⏱ ' + TURN + ' s a turn · out of time = +1</div>'
-            + '<button type="button" class="ll-go" id="ll-start" onclick="LL.start()">▸ Start</button></div>';
+            + '<button type="button" class="ll-go" id="ll-start" onclick="LL.start()" title="ตาของคุณมีเวลา ' + TURN + ' วินาที · หมดเวลา = พูดเพิ่ม 1&#10;내 차례 ' + TURN + '초 · 시간 초과 = +1">▸ Start<small class="ll-sub" id="ll-clock">⏱ ' + TURN + ' s a turn · out of time = +1</small></button></div>';
     }
     function claimCard() {
         var c = g.claim, k = R().tableCards(g);
@@ -154,8 +153,10 @@
         return '<div class="ll ll-show">' + top('🃏 ' + NAME)
             + '<div class="ll-claim sm" id="ll-called"><small>' + who + ' · ' + (r.claimer === 0 ? 'you' : nm(r.claimer)) + ' said</small><b>≥ ' + r.claim + '</b></div>'
             + '<div class="ll-rev" id="ll-rev">' + rows.map(function (s) { var sum = r.hands[s].reduce(function (x, y) { return x + y; }, 0); return '<div class="' + (s === 0 ? 'me' : '') + (s === r.loser ? ' lost' : '') + '"><span class="nm">' + nm(s) + '</span>' + cards(r.hands[s], 'sm') + '<b>' + sum + '</b></div>'; }).join('') + '</div>'
+            // V101.436 (owner: "2 ส่วนนี้ inline กันได้"): the total and who loses a ❤ in one box, side by side; the why lives in the total's line
+            + '<div class="ll-res ll-verd ' + (r.loser === 0 ? 'lose' : 'win') + '" id="ll-out" title="' + why + '">'
             + '<div class="ll-total" id="ll-total"><b>Table total ' + r.total + '</b><small>' + r.total + (r.truth ? ' ≥ ' : ' < ') + r.claim + ' · ' + (r.claimer === 0 ? 'you' : nm(r.claimer)) + (r.truth ? ' told the truth' : ' bluffed') + '</small></div>'
-            + '<div class="ll-res ' + (r.loser === 0 ? 'lose' : 'win') + '" id="ll-out">💔 ' + (r.loser === 0 ? 'You lose a ❤' : nm(r.loser) + ' loses a ❤') + '<small>' + why + ' · ' + (r.out ? (r.loser === 0 ? 'you are out' : 'out of the game') : left + ' ❤ left') + '</small></div>'
+            + '<div class="ll-lost">💔 ' + (r.loser === 0 ? 'You lose a ❤' : nm(r.loser) + ' loses a ❤') + '<small>' + (r.out ? (r.loser === 0 ? 'you are out' : 'out of the game') : left + ' ❤ left') + '</small></div></div>'
             + (net() && !ui.host ? '<button type="button" class="ll-go" id="ll-next" disabled>⏳ Host · <span id="llo-hostsec">' + ui.left + '</span></button></div>'
                 : '<button type="button" class="ll-go" id="ll-next"' + (ui.busy ? ' disabled' : '') + ' onclick="LL.next()">' + (last ? '▸ Result' : 'Next round ▸') + '</button></div>');
     }
@@ -181,7 +182,7 @@
         + '#llModal .ll-pick{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}#llModal .ll-pick button{border:1px solid #2e2a5a;background:#1d1a3d;color:#e9d5ff;border-radius:12px;padding:7px 2px 6px;font-weight:900;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:48px}'
         + '#llModal .ll-mode button{min-height:40px;font-size:.92em}#llModal .ll-go.alt{background:#25224a;color:#e9d5ff}'
         + '#llModal .ll-pick button small{font-size:.66em;font-weight:700;color:#a5b4fc;white-space:nowrap}#llModal .ll-pick button.on{background:#0369a1;border-color:#0369a1;color:#fff}#llModal .ll-pick button.on small{color:#bae6fd}'
-        + '#llModal .ll-go{border:0;border-radius:14px;background:#0369a1;color:#fff;font-weight:900;font-size:1.05em;padding:12px;min-height:48px}#llModal .ll-go:disabled{opacity:.45;cursor:default}#llModal .ll-go.ll-liar{background:#be123c}'
+        + '#llModal .ll-go{border:0;border-radius:14px;background:#0369a1;color:#fff;font-weight:900;font-size:1.05em;padding:12px;min-height:48px}#llModal .ll-go:disabled{opacity:.45;cursor:default}#llModal .ll-go .ll-sub{display:block;font-size:.72em;font-weight:700;opacity:.8;margin-top:2px}#llModal .ll-go.ll-liar{background:#be123c}'
         + '#llModal .ll-endrow,#llModal .ll-acts{display:flex;gap:8px;align-items:stretch}#llModal .ll-endrow .ll-go,#llModal .ll-acts .ll-go{flex:1}#llModal .ll-back{flex:none;border:1px solid #2e2a5a;border-radius:14px;padding:0 14px;min-height:48px;white-space:nowrap;font-size:.9em;font-weight:800}'
         + '#llModal .ll-av{border-radius:50%;background:#25224a;display:inline-flex;align-items:center;justify-content:center;flex:none;overflow:hidden;font-weight:900;font-size:.8em;color:#e9d5ff}'
         + '#llModal .ll-seats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}'
@@ -199,6 +200,7 @@
         + '#llModal .ll-rev{display:flex;flex-direction:column;gap:5px}#llModal .ll-rev>div{display:flex;align-items:center;gap:8px;background:#1d1a3d;border:1px solid #2e2a5a;border-radius:12px;padding:6px 10px;font-weight:800;color:#e9d5ff}'
         + '#llModal .ll-rev .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#llModal .ll-rev small{color:#a5b4fc;font-weight:700;font-size:.8em;white-space:nowrap}#llModal .ll-rev b{font-size:1.1em;color:#7dd3fc;min-width:24px;text-align:right}#llModal .ll-rev .rk{min-width:20px;text-align:center}'
         + '#llModal .ll-rev>div.me{box-shadow:inset 4px 0 0 #38bdf8}#llModal .ll-rev>div.win{background:#1c3a2a;border-color:#22c55e}#llModal .ll-rev>div.lost{background:#3a1c1c;border-color:#ef4444}'
+        + '#llModal .ll-verd{display:flex;align-items:center;gap:10px;text-align:left}#llModal .ll-verd .ll-total{flex:none;text-align:center;padding-right:10px;border-right:1px solid rgba(255,255,255,.18)}#llModal .ll-verd .ll-total small{max-width:9.5em}#llModal .ll-verd .ll-lost{flex:1;min-width:0}'
         + '#llModal .ll-total{text-align:center}#llModal .ll-total b{display:block;font-size:1.15em;color:#fff}#llModal .ll-total small{display:block;font-size:.8em;color:#a5b4fc;font-weight:700}'
         + '#llModal .ll-res{border-radius:14px;padding:10px;text-align:center;font-weight:900;background:#25224a;color:#e9d5ff}#llModal .ll-res.win{background:#1c3a2a;color:#86efac}#llModal .ll-res.lose{background:#3a1c1c;color:#fca5a5}#llModal .ll-res small{display:block;font-weight:700;font-size:.8em;color:#e2e8f0;margin-top:2px}'
         + '#llModal .ll-rules{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}#llModal .ll-rule{display:flex;gap:10px;align-items:center;background:#1d1a3d;border:1px solid #2e2a5a;border-radius:12px;padding:6px 10px}'
