@@ -127,7 +127,8 @@ for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/spot-v
   await page.evaluate(() => { SP._g().gem = 3; SP._render(); }); await page.click('#sp-bet-2');
   assert.match((await railOf())[2], /^on:🔍 90$/);
   const sc = await page.evaluate(() => SP._g().rounds[1].sc), wrong = sc.orig.map((x, i) => i).filter((i) => !sc.diffs.some((d) => d.cells.includes(i)));
-  for (const d of sc.diffs.slice(0, 4)) await page.click(`#sp-find .sp-cell[data-k="${d.cells[d.cells.length - 1]}"]`);
+  const four = sc.diffs.filter((d) => !d.danger).concat(sc.diffs.filter((d) => d.danger)).slice(0, 4), dn = four.filter((d) => d.danger).length;   // V101.423: plain changes first (a ⚠️ one counts 2)
+  for (const d of four) await page.click(`#sp-find .sp-cell[data-k="${d.cells[d.cells.length - 1]}"]`);
   await page.click(`#sp-find .sp-cell[data-k="${wrong[0]}"]`); await page.click(`#sp-find .sp-cell[data-k="${wrong[0]}"]`);
   assert.equal(await page.evaluate(() => SP._g().rounds[1].taps.length), 4, 'tap again = undo');
   for (const k of wrong.slice(0, 6)) await page.click(`#sp-find .sp-cell[data-k="${k}"]`);
@@ -136,7 +137,7 @@ for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/spot-v
   await page.click('#sp-done');
   assert.equal(await page.$$eval('#sp-list > div', (e) => e.length), 6, 'every change named');
   assert.equal(await page.$$eval('#sp-list > div.ok', (e) => e.length), 4);
-  assert.equal(await page.textContent('#sp-sum'), '✅ 4 ❌ 4 → 0 × 2 = 0 · 💎 −3', '×2 past 2 wrong costs 💎 1 more');
+  assert.equal(await page.textContent('#sp-sum'), '✅ 4' + (dn ? ' (⚠️ +' + dn + ')' : '') + ' ❌ 4 → ' + dn + ' × 2 = ' + dn * 2 + ' · 💎 −3', '×2 past 2 wrong costs 💎 1 more');
   assert.equal(await page.$$eval('#spModal svg circle[stroke="#16a34a"]', (e) => e.length) >= 4, true, 'found = green');
   assert.equal(await page.$$eval('#spModal svg path[stroke="#dc2626"]', (e) => e.length), 4, 'wrong = ✗');
 
@@ -144,7 +145,8 @@ for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/spot-v
   await page.click('#sp-next'); await page.click('#sp-ready'); await page.click('#sp-bet-1');
   const sc3 = await page.evaluate(() => SP._g().rounds[2].sc);
   for (const d of sc3.diffs) await page.evaluate((k) => SP.tap(k), d.cells[0]);
-  await page.click('#sp-done'); assert.match(await page.textContent('#sp-sum'), /^✅ 6 = 6 · 💎 \+1$/, 'all found, none wrong: 💎 back');
+  const d3 = sc3.diffs.filter((d) => d.danger).length;   // V101.423 a ⚠️ change found counts 2
+  await page.click('#sp-done'); assert.equal(await page.textContent('#sp-sum'), '✅ 6' + (d3 ? ' (⚠️ +' + d3 + ') → ' + (6 + d3) : '') + ' = ' + (6 + d3) + ' · 💎 +1', 'all found, none wrong: 💎 back');
   await page.click('#sp-next');
   assert.ok(await page.isVisible('#sp-final')); assert.equal(await page.$$eval('#sp-rounds > div', (e) => e.length), 3);
   const g = await page.evaluate(() => SP._g()), last = await page.evaluate(() => window.__logs[window.__logs.length - 1]);
