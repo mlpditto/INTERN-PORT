@@ -8,11 +8,13 @@
    English first), silent until 🔈 Listen (liar-voice/t1…t5.mp3, Google Cloud TTS · Kore, the same as the other games).
    game_plays: game 'liar', mode '<seats>p-l<level>', win 'w' when I am the last one in, score = my place '<k>/<n>',
    res = one per round: 'L' I lost a ❤ · 'W' my call / claim made another lose · '.' not mine. Opens at LV.6 (game-lock.js).
+   V101.428 🌐 Friends (owner 2026-12-02): liar-online.js — LLOnline.lobbyHtml() under 🌐, LLOnline.view() draws a room here (my seat = 0).
    window.LL, window.liarOpen. */
 (function () {
     'use strict';
     var NAME = "Liar's Ledger", R = function () { return window.LiarRules; };
-    var g = null, ui = null, tour = -1, aud = null, tread = -1, timer = [], clock = null, TICK = 1000, TURN = 30, BOTMS = [700, 1700], cfg = { n: 4, lv: 2 };
+    var g = null, ui = null, tour = -1, aud = null, tread = -1, timer = [], clock = null, TICK = 1000, TURN = 30, BOTMS = [700, 1700], cfg = { n: 4, lv: 2 }, multi = false;
+    function net() { return window.LLOnline && LLOnline.active() ? LLOnline : null; }   // V101.428 a 🌐 room is open
     function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
     var a = +get('llSeats'), b = +get('llLevel'); if (a >= 2 && a <= 6) cfg.n = a; if (b >= 1 && b <= 3) cfg.lv = b;
@@ -66,13 +68,15 @@
     // ---- pieces ----------------------------------------------------------------------------------------------------------------
     function SND() { return '<button type="button" class="ll-x" id="ll-snd" onclick="LL.sound()" aria-label="Sound" aria-pressed="' + sndOn() + '">' + (sndOn() ? '🔊' : '🔇') + '</button>'; }
     function top(title) {
-        return '<div class="ll-top"><h3>' + title + '</h3>' + SND() + '<button type="button" class="ll-x" id="ll-help" onclick="LL.tour()" aria-label="How to play" title="How to play">❓</button>'
-            + '<button type="button" class="ll-x" onclick="LL.close()" aria-label="Close">✕</button></div>';
+        var N = net(), on = N && N.playing();
+        return '<div class="ll-top"><h3>' + title + '</h3>' + (on ? '<button type="button" class="ll-x" id="ll-resign" onclick="LLOnline.resign()" aria-label="Leave the game" title="Leave the game · a 🤖 takes your seat">🏳</button>' : '') + SND() + '<button type="button" class="ll-x" id="ll-help" onclick="LL.tour()" aria-label="How to play" title="How to play">❓</button>'
+            + (N ? '<button type="button" class="ll-x" id="ll-back" onclick="LLOnline.leave()" aria-label="Back to the rooms">✕</button>' : '<button type="button" class="ll-x" onclick="LL.close()" aria-label="Close">✕</button>') + '</div>';
     }
     function nm(s) { return s === 0 ? 'You' : esc(g.players[s].name); }
     function av(s, sz) {
-        var PA = window.PixelAvatar, f = '';
-        if (PA) { try { f = s === 0 ? (PA.myFace ? PA.myFace(sz, 'll-av') : PA.face(PA.mine(), sz, 'll-av')) : PA.face(BOTS[s - 1][1], sz, 'll-av'); } catch (e) { f = ''; } }
+        var PA = window.PixelAvatar, f = '', N = net();
+        if (N) f = N.face(s, sz);
+        else if (PA) { try { f = s === 0 ? (PA.myFace ? PA.myFace(sz, 'll-av') : PA.face(PA.mine(), sz, 'll-av')) : PA.face(BOTS[s - 1][1], sz, 'll-av'); } catch (e) { f = ''; } }
         return f || '<span class="ll-av" style="width:' + sz + 'px;height:' + sz + 'px">' + nm(s).charAt(0) + '</span>';
     }
     function hearts(p) { var h = ''; for (var i = 0; i < g.lives; i++) h += i < p.lives ? '❤' : '<span class="off">❤</span>'; return '<span class="hp" aria-label="' + p.lives + ' lives">' + h + '</span>'; }
@@ -95,8 +99,10 @@
         var PA = window.PixelAvatar, st = stats()[cfg.n + 'p-l' + cfg.lv];
         var n = '<div class="ll-lab">Players at the table</div><div class="ll-pick" role="group" aria-label="Players">' + [2, 3, 4, 5, 6].map(function (k) { return '<button type="button" id="ll-n' + k + '" class="' + (cfg.n === k ? 'on' : '') + '" aria-pressed="' + (cfg.n === k) + '" onclick="LL.set(\'n\',' + k + ')">' + k + '<small>you + ' + (k - 1) + ' 🤖</small></button>'; }).join('') + '</div>';
         var lv = '<div class="ll-lab">Bots</div><div class="ll-pick" role="group" aria-label="Bot level">' + LV.map(function (x, i) { var k = i + 1; return '<button type="button" id="ll-lv' + k + '" class="' + (cfg.lv === k ? 'on' : '') + '" aria-pressed="' + (cfg.lv === k) + '" onclick="LL.set(\'lv\',' + k + ')">' + x[0] + '<small>' + x[1] + '</small></button>'; }).join('') + '</div>';
-        var T3 = window.GameTop ? GameTop.line('liar', true) : '';   // 🏆 Top 3: wins vs 🧠 Hard
-        return '<div class="ll">' + top('🃏 ' + NAME) + T3 + (PA ? PA.lobbyRow() : '') + RULE + n + lv
+        var T3 = window.GameTop ? GameTop.line('liar', true) : '';   // 🏆 Top 3: wins vs 🧠 Hard or in a room
+        var mode = window.LLOnline ? '<div class="ll-pick ll-mode" role="group" aria-label="Mode">' + [[0, '🤖 Bots'], [1, '🌐 Friends']].map(function (k) { var on = !!k[0] === multi; return '<button type="button" id="ll-mode-' + k[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" onclick="LL.online(' + k[0] + ')">' + k[1] + '</button>'; }).join('') + '</div>' : '';
+        if (multi && window.LLOnline) return '<div class="ll">' + top('🃏 ' + NAME) + T3 + (PA ? PA.lobbyRow() : '') + RULE + mode + LLOnline.lobbyHtml() + '</div>';   // V101.428 🌐 Friends
+        return '<div class="ll">' + top('🃏 ' + NAME) + T3 + (PA ? PA.lobbyRow() : '') + RULE + mode + n + lv
             + (st && st.n ? '<div class="ll-won" id="ll-won">🏆 won ' + st.w + ' of ' + st.n + ' at this table</div>' : '')
             + '<div class="ll-note" id="ll-clock" title="ตาของคุณมีเวลา ' + TURN + ' วินาที · หมดเวลา = พูดเพิ่ม 1&#10;내 차례 ' + TURN + '초 · 시간 초과 = +1">⏱ ' + TURN + ' s a turn · out of time = +1</div>'
             + '<button type="button" class="ll-go" id="ll-start" onclick="LL.start()">▸ Start</button></div>';
@@ -109,6 +115,8 @@
     function turnHtml() {
         var me = g.players[0], out = me.lives <= 0, mine = g.turn === 0 && g.phase === 'talk', min = R().minSay(g), mx = R().top(g), k = R().tableCards(g);
         var h = '<div class="ll ll-play">' + top('🃏 ' + NAME) + seats() + claimCard() + talkLine();
+        if (out && net()) return h + '<div class="ll-res lose" id="ll-outnote">💀 You are out<small>watching · ' + nm(g.turn) + ' is thinking…</small></div>'
+            + '<div class="ll-endrow"><button type="button" class="ll-go alt" id="ll-rooms" onclick="LLOnline.leave()">⬅ Rooms</button></div></div>';
         if (out) return h + '<div class="ll-res lose" id="ll-outnote">💀 You are out<small>the bots play on · ' + nm(g.turn) + ' is thinking…</small></div>'
             + '<div class="ll-endrow"><button type="button" class="ll-x ll-back" onclick="LL.lobby()">⬅ Players</button><button type="button" class="ll-go" id="ll-skip" onclick="LL.skip()">⏩ Skip to the end</button></div></div>';
         h += '<div class="ll-lab ll-mine">Your cards</div>' + cards(me.hand, '') ;
@@ -131,7 +139,8 @@
             + '<div class="ll-rev" id="ll-rev">' + rows.map(function (s) { var sum = r.hands[s].reduce(function (x, y) { return x + y; }, 0); return '<div class="' + (s === 0 ? 'me' : '') + (s === r.loser ? ' lost' : '') + '"><span class="nm">' + nm(s) + '</span>' + cards(r.hands[s], 'sm') + '<b>' + sum + '</b></div>'; }).join('') + '</div>'
             + '<div class="ll-total" id="ll-total"><b>Table total ' + r.total + '</b><small>' + r.total + (r.truth ? ' ≥ ' : ' < ') + r.claim + ' · ' + (r.claimer === 0 ? 'you' : nm(r.claimer)) + (r.truth ? ' told the truth' : ' bluffed') + '</small></div>'
             + '<div class="ll-res ' + (r.loser === 0 ? 'lose' : 'win') + '" id="ll-out">💔 ' + (r.loser === 0 ? 'You lose a ❤' : nm(r.loser) + ' loses a ❤') + '<small>' + why + ' · ' + (r.out ? (r.loser === 0 ? 'you are out' : 'out of the game') : left + ' ❤ left') + '</small></div>'
-            + '<button type="button" class="ll-go" id="ll-next"' + (ui.busy ? ' disabled' : '') + ' onclick="LL.next()">' + (last ? '▸ Result' : 'Next round ▸') + '</button></div>';
+            + (net() && !ui.host ? '<button type="button" class="ll-go" id="ll-next" disabled>⏳ Host · <span id="llo-hostsec">' + ui.left + '</span></button></div>'
+                : '<button type="button" class="ll-go" id="ll-next"' + (ui.busy ? ' disabled' : '') + ' onclick="LL.next()">' + (last ? '▸ Result' : 'Next round ▸') + '</button></div>');
     }
     function endHtml() {
         var rk = R().ranking(g), medal = ['🥇', '🥈', '🥉'], me = g.winner === 0, place = rk.indexOf(0) + 1, mineOut = g.players[0].outAt;
@@ -142,7 +151,8 @@
             }).join('') + '</div>'
             + '<div class="ll-res' + (me ? ' win' : '') + '" id="ll-final">' + (me ? '🏆 You win' : '🏆 ' + nm(g.winner) + ' wins') + '<small>' + (me ? 'last one with a ❤ · ' + g.round + ' rounds' : 'last one with a ❤ · you were #' + place + ' of ' + g.n + (mineOut ? ', out in round ' + g.hist[mineOut - 1].round : '')) + '</small></div>'
             + (window.GameTop ? GameTop.endBoard('liar', true) : '')   // V101.427 🏆 All time Top 5
-            + '<div class="ll-endrow"><button type="button" class="ll-x ll-back" onclick="LL.lobby()" title="Players and bots · ผู้เล่นและบอท · 플레이어">⬅ Players</button><button type="button" class="ll-go" id="ll-again" onclick="LL.start()">↻ Play again</button></div></div>';
+            + (net() ? '<button type="button" class="ll-go" id="ll-rooms" onclick="LLOnline.leave()">⬅ Rooms</button></div>'
+                : '<div class="ll-endrow"><button type="button" class="ll-x ll-back" onclick="LL.lobby()" title="Players and bots · ผู้เล่นและบอท · 플레이어">⬅ Players</button><button type="button" class="ll-go" id="ll-again" onclick="LL.start()">↻ Play again</button></div></div>');
     }
 
     var CSS = '#llModal{z-index:10000}#llModal .modal-content{max-width:440px;width:calc(100% - 20px);box-sizing:border-box;padding:14px 14px calc(16px + env(safe-area-inset-bottom));border-radius:20px;background:#13122a;color:#e2e8f0;box-shadow:inset 0 0 0 1px #2e2a5a;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow:auto;text-align:left}'
@@ -152,6 +162,7 @@
         + '#llModal .ll-rule1{font-size:.82em;color:#7dd3fc;text-align:center;line-height:1.5}#llModal .ll-note{font-size:.78em;color:#a5b4fc;text-align:center;font-weight:700}#llModal .ll-won{font-size:.8em;color:#a5b4fc;text-align:center;margin-top:-4px;font-weight:700}'
         + '#llModal .ll-lab{font-size:.72em;font-weight:900;color:#8b87c9;letter-spacing:.08em;text-transform:uppercase;margin-bottom:-6px;text-align:center}'
         + '#llModal .ll-pick{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}#llModal .ll-pick button{border:1px solid #2e2a5a;background:#1d1a3d;color:#e9d5ff;border-radius:12px;padding:7px 2px 6px;font-weight:900;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:48px}'
+        + '#llModal .ll-mode button{min-height:40px;font-size:.92em}#llModal .ll-go.alt{background:#25224a;color:#e9d5ff}'
         + '#llModal .ll-pick button small{font-size:.66em;font-weight:700;color:#a5b4fc;white-space:nowrap}#llModal .ll-pick button.on{background:#0369a1;border-color:#0369a1;color:#fff}#llModal .ll-pick button.on small{color:#bae6fd}'
         + '#llModal .ll-go{border:0;border-radius:14px;background:#0369a1;color:#fff;font-weight:900;font-size:1.05em;padding:12px;min-height:48px}#llModal .ll-go:disabled{opacity:.45;cursor:default}#llModal .ll-go.ll-liar{background:#be123c}'
         + '#llModal .ll-endrow,#llModal .ll-acts{display:flex;gap:8px;align-items:stretch}#llModal .ll-endrow .ll-go,#llModal .ll-acts .ll-go{flex:1}#llModal .ll-back{flex:none;border:1px solid #2e2a5a;border-radius:14px;padding:0 14px;min-height:48px;white-space:nowrap;font-size:.9em;font-weight:800}'
@@ -191,10 +202,11 @@
         return m;
     }
     function render() {
-        var m = root();
-        document.getElementById('ll-body').innerHTML = tour >= 0 ? tourHtml() : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : turnHtml();
+        var m = root(), N = tour < 0 ? net() : null, v = N ? N.view() : null;
+        if (v && !v.html) { g = v.g; ui = v.ui; }
+        document.getElementById('ll-body').innerHTML = tour >= 0 ? tourHtml() : v && v.html ? v.html : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : turnHtml();
         m.style.display = 'flex';
-        if (g && tour < 0 && window.GameLog) {
+        if (g && tour < 0 && !N && window.GameLog) {
             var end = g.phase === 'end';
             GameLog.see('liar', { id: ui.id, n: ui.hist.length, done: end, mode: g.n + 'p-l' + cfg.lv, win: end ? (g.winner === 0 ? 'w' : 'l') : null, score: end ? (R().ranking(g).indexOf(0) + 1) + '/' + g.n : '', res: ui.hist });
         }
@@ -205,6 +217,7 @@
     function step() {   // whoever's turn it is now
         stop();
         if (!g || tour >= 0) return;
+        if (net()) return render();   // a room: the referee moves the bots and keeps the clock
         if (g.phase === 'show') return reveal();
         if (g.phase !== 'talk') return render();
         if (g.turn === 0) { ui.n = R().minSay(g); ui.left = TURN; clock = setInterval(second, TICK); return render(); }
@@ -247,11 +260,12 @@
     window.LL = {
         open: function () { stop(); g = null; if (!get('llTourSeen')) return LL.tour(); render(); },
         tour: function () { stop(); tour = 0; render(); },
-        tourEnd: function () { hush(); tour = -1; put('llTourSeen', '1'); if (g && g.phase !== 'end') return step(); render(); },   // back to a game in progress
+        tourEnd: function () { hush(); tour = -1; put('llTourSeen', '1'); if (g && g.phase !== 'end' && !net()) return step(); render(); },   // back to a game in progress
         voice: function () { if (tour < 0) return; if (tread >= 0) { hush(); render(); } else speak(0); },   // 🔈 Listen / ⏹ Stop
         sound: function () { put('llSound', sndOn() ? 'off' : 'on'); var x = document.getElementById('ll-snd'); if (x) { x.textContent = sndOn() ? '🔊' : '🔇'; x.setAttribute('aria-pressed', sndOn()); } },
         set: function (k, v) { if (k === 'n' && v >= 2 && v <= 6) { cfg.n = v; put('llSeats', String(v)); } if (k === 'lv' && v >= 1 && v <= 3) { cfg.lv = v; put('llLevel', String(v)); } render(); },
         lobby: function () { stop(); g = null; render(); },
+        online: function (v) { stop(); multi = !!v; g = null; if (!multi && window.LLOnline) LLOnline.close(); render(); },   // V101.428 🤖 │ 🌐
         start: function (seed) {
             stop();
             var PA = window.PixelAvatar, ps = [{ id: 'me', name: (PA && PA.name && PA.name()) || 'You' }];
@@ -261,9 +275,10 @@
             step();
         },
         add: function (d) { if (!g || g.phase !== 'talk' || g.turn !== 0) return; var v = Math.max(R().minSay(g), Math.min(R().top(g), ui.n + d)); if (v === ui.n) return; ui.n = v; cue('tap'); render(); },
-        raise: function () { if (!g || g.phase !== 'talk' || g.turn !== 0) return; if (R().say(g, 0, ui.n)) { cue('say'); step(); } },
-        liar: function () { if (!g || g.phase !== 'talk' || g.turn !== 0 || !g.claim) return; if (R().call(g, 0)) { cue('call'); step(); } },
+        raise: function () { if (!g || g.phase !== 'talk' || g.turn !== 0) return; var N = net(); if (N) return N.say(ui.n); if (R().say(g, 0, ui.n)) { cue('say'); step(); } },
+        liar: function () { if (!g || g.phase !== 'talk' || g.turn !== 0 || !g.claim) return; var N = net(); if (N) return N.liar(); if (R().call(g, 0)) { cue('call'); step(); } },
         next: function () {
+            var N = net(); if (N) return N.next();
             if (!g || g.phase !== 'show' || ui.busy) return;
             R().next(g);
             if (g.phase === 'end') return finish();
@@ -278,7 +293,8 @@
             }
             finish();
         },
-        close: function () { stop(); hush(); tour = -1; var m = document.getElementById('llModal'); if (m) m.style.display = 'none'; },
+        close: function () { stop(); hush(); tour = -1; if (window.LLOnline) LLOnline.close(); var m = document.getElementById('llModal'); if (m) m.style.display = 'none'; },
+        _net: { cue: function (k) { cue(k); }, render: function () { render(); }, reset: function () { stop(); g = null; } },   // for liar-online.js
         // for scripts/liar-qa.cjs
         _g: function () { return g; }, _ui: function () { return ui; }, _bots: function (lo, hi) { BOTMS = [lo, hi]; }, _clock: function (sec, ms) { TURN = sec; if (ms != null) TICK = ms; if (ui) ui.left = sec; }, _render: function () { render(); }
     };

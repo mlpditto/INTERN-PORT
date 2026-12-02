@@ -1,6 +1,6 @@
 // V101.422 🃏 Liar's Ledger · practice (owner 2026-12-01, docs/NEXT-GAMES-PLAN.md §9–10, screen pick A = the claim card, my 3 cards,
 // − N ＋, ⬆ Raise │ 🤥 Liar!) on the REAL index.html, 390×844. Proves: the 10th tile (phone row 3 + 3 + 3 + 1; the PC 🎮 Games tile and
-// 🎮 menu open it too), English first, Thai + Korean + 👥 on hover, no 🌐 (no room yet), locked until LV.6; the first open shows the
+// 🎮 menu open it too), English first, Thai + Korean + 👥 on hover, 👥 6 friends badge (V101.428 room), locked until LV.6; the first open shows the
 // ONE-page tour (5 lines), silent until 🔈 Listen, then read line after line (liar-voice/t1…t5, files present); 👥 2–6 and 🥄 1–3 are
 // remembered; my turn: the seats with ❤, the claim card, my 3 cards, − / ＋ between the lowest I may say and the top, ⬆ Raise, 🤥 Liar
 // (only on a claim); the bots answer; a call shows every hand, the total, who told the truth, who loses a ❤; out of time = +1 (⏱ in the
@@ -39,7 +39,7 @@ assert.ok(/'sealed', 'liar'\]/.test(fs.readFileSync(path.resolve('firestore.rule
   const G = () => page.evaluate(() => JSON.parse(JSON.stringify(LL._g())));
   const KO = /[가-힯]/, TH = /[฀-๿]/;
 
-  // the doorway: the 10th tile (3 + 3 + 3 + 1), English first, Thai + Korean + 👥 on hover, no 🌐
+  // the doorway: the 10th tile (3 + 3 + 3 + 1), English first, Thai + Korean + 👥 on hover, 👥 6 badge
   const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ t: x.textContent.replace(/\s+/g, ''), y: Math.round(x.getBoundingClientRect().top), w: x.scrollWidth <= x.clientWidth + 1, title: x.title })));
   assert.equal(tiles.length, 10); assert.match(tiles[9].t, /^🃏Liar$/);
   assert.deepEqual([0, 3, 6, 9].map((i) => new Set(tiles.slice(i, i + 3).map((x) => x.y)).size), [1, 1, 1, 1], 'rows of 3, the 10th alone on the 4th');
@@ -47,7 +47,7 @@ assert.ok(/'sealed', 'liar'\]/.test(fs.readFileSync(path.resolve('firestore.rule
   const tip = tiles[9].title.split('\n');
   assert.ok(tip.length === 3 && /^Liar's Ledger · /.test(tip[0]) && TH.test(tip[0]) && KO.test(tip[1]) && tip[2] === '👥 🤖 2–6', 'hover: Thai, Korean, 👥');
   assert.deepEqual(await page.$eval('#u-liar-chip', (b) => [b.textContent, b.getAttribute('onclick')]), ["🃏Liar's Ledgerbluff the total", 'liarOpen()']);
-  assert.deepEqual(await page.$eval('#gs-liar', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick'), !!b.querySelector('.n')]), ["🃏Liar'sLedgerbluffthetotal", 'liarOpen()', false], 'PC tile, no 🌐');
+  assert.deepEqual(await page.$eval('#gs-liar', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick'), b.querySelector('.fb-n') && b.querySelector('.fb-n').dataset.roomMax]), ["🃏Liar'sLedgerbluffthetotal", 'liarOpen()', '6'], 'PC tile, 👥 6 friends badge (V101.428 room)');
   assert.equal(await page.evaluate(() => GameLock.need('liar')), 6, 'opens at LV.6');
 
   // the first open = the tour: one page, 5 lines, the game's name on top, silent until 🔈 Listen, then line after line
@@ -66,7 +66,7 @@ assert.ok(/'sealed', 'liar'\]/.test(fs.readFileSync(path.resolve('firestore.rule
 
   // the lobby: 👥 2–6, 🥄 1–3, remembered
   assert.ok(await page.isVisible('#ll-start'));
-  assert.deepEqual(await page.$$eval('#llModal .ll-pick button', (b) => b.map((x) => x.id)), ['ll-n2', 'll-n3', 'll-n4', 'll-n5', 'll-n6', 'll-lv1', 'll-lv2', 'll-lv3']);
+  assert.deepEqual(await page.$$eval('#llModal .ll-pick button', (b) => b.map((x) => x.id)), ['ll-mode-0', 'll-mode-1', 'll-n2', 'll-n3', 'll-n4', 'll-n5', 'll-n6', 'll-lv1', 'll-lv2', 'll-lv3']);
   await page.click('#ll-n3'); await page.click('#ll-lv3');
   assert.deepEqual(await page.evaluate(() => [localStorage.getItem('llSeats'), localStorage.getItem('llLevel')]), ['3', '3']);
   assert.match(await page.textContent('#ll-clock'), /30 s a turn/);
@@ -151,5 +151,5 @@ assert.ok(/'sealed', 'liar'\]/.test(fs.readFileSync(path.resolve('firestore.rule
   await page.evaluate(() => LL.close());
   assert.deepEqual(errors, []);
   await browser.close();
-  console.log('liar-qa: OK — 10th tile (3+3+3+1), TH + KR + 👥 hover, no 🌐, LV.6; one-page tour silent until 🔈 Listen (t1→t2); 👥 2–6 · 🥄 1–3 kept; my turn: cards, − / ＋ from the lowest, Raise, Liar only on a claim; the reveal (hands, total, truth / bluff, ❤ lost); out of time = +1; to the end with ⏩ Skip when out; ranking + one end row; 🏆 won X of Y; game_plays liar 3p-l3 a round each; 6 seats at 320 px');
+  console.log('liar-qa: OK — 10th tile (3+3+3+1), TH + KR + 👥 hover, 👥 6 badge, LV.6; one-page tour silent until 🔈 Listen (t1→t2); 👥 2–6 · 🥄 1–3 kept; my turn: cards, − / ＋ from the lowest, Raise, Liar only on a claim; the reveal (hands, total, truth / bluff, ❤ lost); out of time = +1; to the end with ⏩ Skip when out; ranking + one end row; 🏆 won X of Y; game_plays liar 3p-l3 a round each; 6 seats at 320 px');
 })().catch((e) => { console.error(e); process.exit(1); });
