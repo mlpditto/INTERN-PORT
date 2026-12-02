@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.424)</title>
+    <title>Internship Portfolio (V101.425)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -4041,7 +4041,13 @@
                 #section-games .gs-tile .t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
                 #section-games .gs-tile b { font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
                 #section-games .gs-tile small { font-size: 12px; font-weight: 600; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-                #section-games .gs-tile .n { position: absolute; right: 9px; top: 7px; font-style: normal; font-size: 12px; line-height: 1; }
+                /* V101.425 friends badge E (owner 2026-12-02): group icon + the most players a friends room takes; painted by game-lock.js */
+                .fb-n { display: inline-flex; align-items: center; gap: 2px; font: 800 11px/1 inherit; font-style: normal; color: #6d28d9; background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 999px; padding: 2px 6px 2px 4px; }
+                .fb-n svg { width: 19px; height: 13px; flex: none; }
+                .fb-n::after { content: attr(data-n); }
+                #section-games .gs-tile .n { position: absolute; right: 9px; top: 7px; }
+                #u-games-row .u-game { position: relative; } #u-games-row .u-game .n { position: absolute; top: 3px; right: 3px; font-size: 9.5px; padding: 1px 4px 1px 3px; }
+                #u-games-row .u-game .n svg { width: 15px; height: 10px; } #u-games-row .u-game.gl-lock .n { display: none; }
                 #section-games .gs-tile:hover { border-color: #a78bfa; box-shadow: 0 6px 14px rgba(124, 58, 237, .18); transform: translateY(-1px); }
                 #section-games .gs-tile:active { transform: scale(.98); }
                 #section-games .gs-tile:focus-visible, #games-section-header:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
@@ -5663,20 +5669,19 @@
                     <div class="gl-minimal-header" id="games-section-header" onclick="toggleGamesSection()" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleGamesSection(); }" role="button" tabindex="0" aria-expanded="true" aria-controls="games-section-content" title="เกม&#10;게임"
                         style="padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; background: #faf5ff;">
                         <h4 style="margin: 0; font-size: 1.1em; color: #6d28d9;"><i class="fa-solid fa-gamepad"></i> Games</h4>
-                        <span class="gs-key" title="🌐 = เล่นกับเพื่อนได้&#10;🌐 = 친구와 플레이">🌐 with friends</span>
                         <i id="games-section-icon" class="fa-solid fa-chevron-down" style="color: #6d28d9; transition: 0.3s; font-size: 0.9em; transform: rotate(180deg);"></i>
                     </div>
                     <div id="games-section-content" style="border-top: 1px solid #f0f0f0; background: #fff;">
                         <div class="gs-grid" role="group" aria-label="Games">
                         <button type="button" class="gs-tile" id="gs-count" onclick="countOpen()" title="นับไว · นับสี่เหลี่ยม นับลูกบาศก์&#10;빨리 세기 · 사각형과 큐브&#10;👥 1" aria-label="Count Fast game"><span class="e" aria-hidden="true">🧊</span><span class="t"><b>Count Fast</b><small>count shapes</small></span></button>
-                        <button type="button" class="gs-tile" id="gs-sn" onclick="secretOpen()" title="เลขลับ · ทายเลขของบอท 1–100&#10;비밀 숫자 · 봇의 1–100 맞히기&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 2 · 🌐 2–6" aria-label="Secret number game · with friends"><span class="e" aria-hidden="true">🔢</span><span class="t"><b>Secret number</b><small>guess 1–100</small></span><i class="n" aria-hidden="true">🌐</i></button>
-                        <button type="button" class="gs-tile" id="gs-bw" onclick="bwOpen()" title="ไพ่เงา · ดวลเลขลับกับบอท&#10;그림자 패 · 봇과 숫자 대결&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 2 · 🌐 2" aria-label="Shadow tiles game · with friends"><span class="e" aria-hidden="true">⚫</span><span class="t"><b>Shadow tiles</b><small>number duel</small></span><i class="n" aria-hidden="true">🌐</i></button>
-                        <button type="button" class="gs-tile" id="gs-r13" onclick="rock13Open()" title="Carry 13 · ห้ามแบกถึง 13&#10;돌 나르기 13 · 13을 넘기지 마세요&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 3–7 · 🌐 2–7" aria-label="Carry 13 game · with friends"><span class="e" aria-hidden="true">🪨</span><span class="t"><b>Carry 13</b><small>stay under 13</small></span><i class="n" aria-hidden="true">🌐</i></button>
-                        <button type="button" class="gs-tile" id="gs-cereal" onclick="cerealOpen()" title="Cereal Killer · เกมนักสืบ 2 คน&#10;Cereal Killer · 2인 추리 게임&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 2–3 · 🌐 2–3" aria-label="Cereal Killer game · with friends"><span class="e" aria-hidden="true">🥣</span><span class="t"><b>Cereal</b><small>2-player detective</small></span><i class="n" aria-hidden="true">🌐</i></button>
-                        <button type="button" class="gs-tile" id="gs-spot" onclick="spotOpen()" title="Memory Fracture · จำชั้นยา หาจุดที่เปลี่ยน&#10;Memory Fracture · 선반을 기억하고 바뀐 곳 찾기&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 1 · 🌐 2–7" aria-label="Memory Fracture game · with friends"><span class="e" aria-hidden="true">🪞</span><span class="t"><b>Memory Fracture</b><small>spot changes</small></span><i class="n" aria-hidden="true">🌐</i></button>
+                        <button type="button" class="gs-tile" id="gs-sn" onclick="secretOpen()" title="เลขลับ · ทายเลขของบอท 1–100&#10;비밀 숫자 · 봇의 1–100 맞히기&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 2 · 🌐 2–6" aria-label="Secret number game · with friends"><span class="e" aria-hidden="true">🔢</span><span class="t"><b>Secret number</b><small>guess 1–100</small></span></button>
+                        <button type="button" class="gs-tile" id="gs-bw" onclick="bwOpen()" title="ไพ่เงา · ดวลเลขลับกับบอท&#10;그림자 패 · 봇과 숫자 대결&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 2 · 🌐 2" aria-label="Shadow tiles game · with friends"><span class="e" aria-hidden="true">⚫</span><span class="t"><b>Shadow tiles</b><small>number duel</small></span></button>
+                        <button type="button" class="gs-tile" id="gs-r13" onclick="rock13Open()" title="Carry 13 · ห้ามแบกถึง 13&#10;돌 나르기 13 · 13을 넘기지 마세요&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 3–7 · 🌐 2–7" aria-label="Carry 13 game · with friends"><span class="e" aria-hidden="true">🪨</span><span class="t"><b>Carry 13</b><small>stay under 13</small></span></button>
+                        <button type="button" class="gs-tile" id="gs-cereal" onclick="cerealOpen()" title="Cereal Killer · เกมนักสืบ 2 คน&#10;Cereal Killer · 2인 추리 게임&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 2–3 · 🌐 2–3" aria-label="Cereal Killer game · with friends"><span class="e" aria-hidden="true">🥣</span><span class="t"><b>Cereal</b><small>2-player detective</small></span></button>
+                        <button type="button" class="gs-tile" id="gs-spot" onclick="spotOpen()" title="Memory Fracture · จำชั้นยา หาจุดที่เปลี่ยน&#10;Memory Fracture · 선반을 기억하고 바뀐 곳 찾기&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 1 · 🌐 2–7" aria-label="Memory Fracture game · with friends"><span class="e" aria-hidden="true">🪞</span><span class="t"><b>Memory Fracture</b><small>spot changes</small></span></button>
                         <button type="button" class="gs-tile" id="gs-wolf" onclick="wolfOpen()" title="มนุษย์หมาป่า · บทบาทลับ · เล่นกับบอท&#10;늑대인간 · 숨겨진 역할 · 봇과 대결&#10;👥 🤖 5–10" aria-label="Werewolf game"><span class="e" aria-hidden="true">🐺</span><span class="t"><b>Werewolf</b><small>hidden roles</small></span></button>
-                        <button type="button" class="gs-tile" id="gs-mm" onclick="midnightOpen()" title="Midnight Market · สลับไพ่คว่ำให้ตรงใจนายหน้า&#10;미드나잇 마켓 · 카드를 바꿔 장물아비와 맞추기&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 4–7 · 🌐 3–7" aria-label="Midnight Market game · with friends"><span class="e" aria-hidden="true">🌙</span><span class="t"><b>Midnight Market</b><small>swap &amp; match</small></span><i class="n" aria-hidden="true">🌐</i></button>
-                        <button type="button" class="gs-tile" id="gs-sb" onclick="sealedOpen()" title="Sealed Bid · ประมูลลับ ใครให้สูงสุดได้รางวัล&#10;실드 비드 · 비밀 입찰, 최고가가 상품을 가져가요&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 3–6 · 🌐 2–6" aria-label="Sealed Bid game · with friends"><span class="e" aria-hidden="true">💰</span><span class="t"><b>Sealed Bid</b><small>bid in secret</small></span><i class="n" aria-hidden="true">🌐</i></button>
+                        <button type="button" class="gs-tile" id="gs-mm" onclick="midnightOpen()" title="Midnight Market · สลับไพ่คว่ำให้ตรงใจนายหน้า&#10;미드나잇 마켓 · 카드를 바꿔 장물아비와 맞추기&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 4–7 · 🌐 3–7" aria-label="Midnight Market game · with friends"><span class="e" aria-hidden="true">🌙</span><span class="t"><b>Midnight Market</b><small>swap &amp; match</small></span></button>
+                        <button type="button" class="gs-tile" id="gs-sb" onclick="sealedOpen()" title="Sealed Bid · ประมูลลับ ใครให้สูงสุดได้รางวัล&#10;실드 비드 · 비밀 입찰, 최고가가 상품을 가져가요&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 3–6 · 🌐 2–6" aria-label="Sealed Bid game · with friends"><span class="e" aria-hidden="true">💰</span><span class="t"><b>Sealed Bid</b><small>bid in secret</small></span></button>
                         <button type="button" class="gs-tile" id="gs-liar" onclick="liarOpen()" title="Liar's Ledger · บลัฟยอดรวมไพ่ลับ จับโกหกให้ทัน&#10;라이어스 레저 · 숨긴 카드 합으로 블러핑, 거짓말을 잡아요&#10;👥 🤖 2–6" aria-label="Liar's Ledger game"><span class="e" aria-hidden="true">🃏</span><span class="t"><b>Liar's Ledger</b><small>bluff the total</small></span></button>
                         </div>
                     </div>
@@ -28391,7 +28396,7 @@ async function archiveDoneCard(cardId) {
 <script src="sealed-online.js?v=V101.413" defer></script>
 <script src="liar-rules.js?v=V101.422" defer></script>
 <script src="liar.js?v=V101.422" defer></script>
-<script src="game-lock.js?v=V101.422" defer></script>
+<script src="game-lock.js?v=V101.425" defer></script>
 <script src="tester-join.js?v=V101.384" defer></script>
 <script src="intern-guide.js?v=V101.136" defer></script>
 <script src="complete-moments.js?v=V101.212" defer></script>

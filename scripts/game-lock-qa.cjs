@@ -103,7 +103,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const pc = await mk(1280, 900, false);
   assert.equal(await setScore(pc, 14), 2);
   assert.deepEqual(await doors(pc, '#section-games .gs-tile'), ['gs-count', 'gs-sn', 'gs-bw', 'gs-r13', 'gs-cereal', 'gs-spot:🔒 LV.3', 'gs-wolf:🔒 LV.3', 'gs-mm:🔒 LV.4', 'gs-sb:🔒 LV.5', 'gs-liar:🔒 LV.6']);
-  assert.deepEqual(await pc.evaluate(() => { const l = document.getElementById('gs-lv'), k = document.querySelector('#section-games .gs-key'); return [l.hidden, l.textContent, getComputedStyle(k).display, getComputedStyle(document.querySelector('#gs-spot .n')).display]; }), [false, 'LV.26 pts → 🔓 🪞 🐺', 'none', 'none'], 'PC: the line takes the place of the 🌐 key');
+  assert.deepEqual(await pc.evaluate(() => { const l = document.getElementById('gs-lv'), k = document.querySelector('#section-games .gs-key'); return [l.hidden, l.textContent, k ? getComputedStyle(k).display : 'none', getComputedStyle(document.querySelector('#gs-spot .n')).display]; }), [false, 'LV.26 pts → 🔓 🪞 🐺', 'none', 'none'], 'PC: the line takes the place of the 🌐 key');
   assert.ok(await pc.evaluate(() => { const h = document.getElementById('games-section-header').getBoundingClientRect(), l = document.getElementById('gs-lv').getBoundingClientRect(); return l.right <= h.right && l.left >= h.left && document.documentElement.scrollWidth <= innerWidth; }), 'the line fits the header');
   await pc.click('#gs-mm'); assert.equal(await pc.evaluate(() => document.getElementById('gl-name').textContent), '🔒 Midnight Market'); assert.equal(await pc.evaluate(() => { const m = document.getElementById('mmModal'); return m ? getComputedStyle(m).display : 'none'; }), 'none');
   assert.equal(await pc.evaluate(() => document.getElementById('games-section-content').style.display !== 'none'), true, 'a tap on a locked tile does not fold the section');
@@ -119,7 +119,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   assert.equal(await setScore(pc, 41), 5);
   assert.deepEqual(await doors(pc, '#section-games .gs-tile').then((d) => d.filter((x) => x.includes(':'))), ['gs-liar:🔒 LV.6'], 'LV.5: only 🃏 waits (V101.422)');
   assert.equal(await setScore(pc, 51), 6);
-  assert.deepEqual(await pc.evaluate(() => [document.querySelectorAll('.gl-lock').length, document.getElementById('gs-lv').hidden, getComputedStyle(document.querySelector('#section-games .gs-key')).display !== 'none', getComputedStyle(document.querySelector('#gs-spot .n')).display !== 'none']), [0, true, true, true], 'LV.6: all open, the 🌐 key is back');
+  assert.deepEqual(await pc.evaluate(() => [document.querySelectorAll('.gl-lock').length, document.getElementById('gs-lv').hidden, !document.querySelector('#section-games .gs-key'), getComputedStyle(document.querySelector('#gs-spot .n')).display !== 'none']), [0, true, true, true], 'LV.6: all open, no key line (V101.425 badge E), the badges show');
   assert.deepEqual(pc.errors, []);
   // ✨ NEW (V101.421): a game that opened since this device last looked, until it is opened once; the first LV a device sees marks nothing
   const nw = await mk(1280, 900);

@@ -45,7 +45,7 @@ assert.ok(/'midnight', 'sealed'(, 'liar')?]/.test(fs.readFileSync(path.resolve('
   assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   assert.ok(/^Sealed Bid · /.test(tiles[8].title) && TH.test(tiles[8].title) && KO.test(tiles[8].title), 'hover: Thai + Korean');
   assert.deepEqual(await page.$eval('#u-sb-chip', (b) => [b.textContent, b.getAttribute('onclick')]), ['💰Sealed Bidbid in secret', 'sealedOpen()']);
-  assert.deepEqual(await page.$eval('#gs-sb', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick')]), ['💰SealedBidbidinsecret🌐', 'sealedOpen()']);
+  assert.deepEqual(await page.$eval('#gs-sb', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick')]), ['💰SealedBidbidinsecret', 'sealedOpen()']);
 
   // the first open = the tour: one page, 5 lines, silent until 🔈 Listen (V101.411), then read line after line
   await page.click('#sch-sb-btn');
