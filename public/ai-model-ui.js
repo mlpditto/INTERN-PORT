@@ -7,8 +7,10 @@
         { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash', short: 'Flash 3.8', hint: 'Gemini สำหรับวิเคราะห์และสรุปข้อมูล' },
         // V102.365: Gemini 4 Argon (GA 2026-10-13) via AI Studio — intro $2/$10 per MTok to 2026-11-30, then $4/$20; the proxy sends thinkingLevel low.
         // V102.689: Gemini 4 Carbon (AI Studio, released 2026-11-10, $2/$10 per MTok on OpenRouter) — the mid-size Gemini 4, beside Argon; the proxy sends thinkingLevel low.
+        // V102.726 (owner 2026-12-02): Gemini 4 Neon replaces Argon (Google sends Argon to Carbon from 2026-12-15). Neon = the fast Gemini 4 with a lower token
+        // spend; probe 2026-12-02 via AI Studio: thinkingLevel low accepted (MINIMAL is not), a one-line pharmacy answer in ~4 s. Saved Argon picks move to Neon.
+        { id: 'as/gemini-4-neon', label: 'Gemini 4 Neon', short: 'Neon 4', hint: 'Gemini 4 รุ่นเร็ว ใช้โทเค็นน้อยกว่า สำหรับงานทั่วไป · 빠른 Gemini 4, 토큰 사용이 적음' },
         { id: 'as/gemini-4-carbon', label: 'Gemini 4 Carbon', short: 'Carbon 4', hint: 'Gemini 4 รุ่นกลาง เร็วกว่า Argon สำหรับงานทั่วไปถึงวิเคราะห์ · 중형 Gemini 4, 일반·분석 작업용' },
-        { id: 'as/gemini-4-argon', label: 'Gemini 4 Argon', short: 'Argon 4', hint: 'Gemini รุ่นใหญ่ล่าสุด สำหรับงานวิเคราะห์ซับซ้อน (ราคาแนะนำตัวถึง 30 พ.ย.) · 최신 대형 Gemini, 복잡한 분석용' },
         // V102.242: Gemma 4 26B A4B (Google open weights, MoE with 4B active) via OpenRouter — grouped under the Gemini tab (the tab = the first word of `label`),
         // billed by OpenRouter (isGoogleBilledModel is false for or/google/). Phase 0 probe 2026-10-15: Thai from an image exact, JSON + Thai quiz JSON + Thai translation pass, ~4 s, ~$0.00005 per quiz item.
         { id: 'or/google/gemma-4-26b-a4b-it', label: 'Gemini Gemma 4 26B A4B', short: 'Gemma 4 26B', hint: 'Gemma 4 ของ Google เร็วและประหยัดมาก อ่านภาษาไทยจากรูปได้ ผ่าน OpenRouter 구글 Gemma 4, 매우 빠르고 저렴, OpenRouter 경유' },
@@ -69,12 +71,14 @@
     // V102.61: Claude Sonnet 5 → Sonnet 5.5.
     const RETIRED_TEXT_AI_MODELS = { 'gpt-5.6-luna': 'gpt-6-luna', 'gpt-5.6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4-pro': 'or/deepseek/deepseek-v4-pro-0813', 'claude-sonnet-5': 'claude-sonnet-5-5', 'claude-fable-5-1': 'claude-fable-5-2',
         'claude-haiku-4-5': 'claude-haiku-5-5', 'gpt-6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4.1-flash': 'or/deepseek/deepseek-v4.1-flash-1017',
-        'gpt-5.6-terra': 'gpt-6.1-terra', 'gpt-6.1-sol': 'gpt-6.2-sol', 'gpt-6-astra': 'gpt-6.2-astra', 'or/qwen/qwen3.8-max-0902': 'or/qwen/qwen4-max' };   // V102.689: Qwen 3.8 Max → Qwen 4 Max   // V102.688: Sol 6.1 / Astra 6 → 6.2 (2026-11-18)   // V102.516: Terra 5.6 → 6.1   // V102.365: Haiku 4.5 → 5.5 · Sol 6 → 6.1 · DeepSeek Flash → the 1017 snapshot
+        'gpt-5.6-terra': 'gpt-6.1-terra', 'gpt-6.1-sol': 'gpt-6.2-sol', 'gpt-6-astra': 'gpt-6.2-astra', 'or/qwen/qwen3.8-max-0902': 'or/qwen/qwen4-max', 'as/gemini-4-argon': 'as/gemini-4-neon' };   // V102.726: Argon → Neon   // V102.689: Qwen 3.8 Max → Qwen 4 Max   // V102.688: Sol 6.1 / Astra 6 → 6.2 (2026-11-18)   // V102.516: Terra 5.6 → 6.1   // V102.365: Haiku 4.5 → 5.5 · Sol 6 → 6.1 · DeepSeek Flash → the 1017 snapshot
     window.normalizeTextAIModel = value => { value = RETIRED_TEXT_AI_MODELS[value] || value; return models.some(m => m.id === value) ? value : 'gpt-6-luna'; };
     // A trial id stays as-is where a caller explicitly picked it; anything else normalises as before.
     window.resolveTrialTextAIModel = value => trialModels.some(m => m.id === value) ? value : window.normalizeTextAIModel(value);
     window.isTrialTextAIModel = value => trialModels.some(m => m.id === value);
-    window.textAIModelInfo = id => models.find(m => m.id === id) || trialModels.find(m => m.id === id);
+    // V102.726: retired models that old records still name — never offered, only read back (history chips, compare badges)
+    const legacyModels = window.LEGACY_TEXT_AI_MODELS = [{ id: 'as/gemini-4-argon', label: 'Gemini 4 Argon', short: 'Argon 4', hint: 'Gemini 4 Argon (retired 2026-12-15)' }];
+    window.textAIModelInfo = id => models.find(m => m.id === id) || trialModels.find(m => m.id === id) || legacyModels.find(m => m.id === id || m.id.replace(/^as\//, '') === id);
     window.textAIModel = id => window.normalizeTextAIModel(document.getElementById(id)?.value);
     window.selectStoredTextAIModel = (button, key) => {
         localStorage.setItem(key, button.dataset.value);

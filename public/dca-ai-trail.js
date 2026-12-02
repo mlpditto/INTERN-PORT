@@ -6,7 +6,8 @@
     const MAX_REVIEWS = 4;
     const bare = (id) => String(id || '').replace(/^(as|or)\//, '').trim();
     const models = () => (Array.isArray(window.TEXT_AI_MODELS) ? window.TEXT_AI_MODELS : []);
-    const entry = (id) => { const b = bare(id); return models().find(m => m.id === id) || models().find(m => bare(m.id) === b) || null; };
+    const named = () => models().concat(window.LEGACY_TEXT_AI_MODELS || []);   // V102.726: names also cover retired models (Argon); never offered
+    const entry = (id) => { const b = bare(id); return named().find(m => m.id === id) || named().find(m => bare(m.id) === b) || null; };
     const label = (id) => { const m = entry(id); return m ? (m.short || m.label) : bare(id); };
     const full = (id) => { const m = entry(id); return m ? m.label : bare(id); };
     const provider = (id) => { const m = entry(id); return m ? String(m.label).split(' ')[0] : bare(id).split(/[-/]/)[0]; };

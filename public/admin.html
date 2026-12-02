@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.725)</title>
+    <title>Nika Admin (V102.726)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
@@ -9105,14 +9105,14 @@
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
     <!-- V93.08: cache-bust on taxonomy.js for the LP Firestore overlay rollout -->
     <script src="ai-model-registry.js?v=V102.688"></script>
-    <script src="ai-model-ui.js?v=V102.698"></script>
+    <script src="ai-model-ui.js?v=V102.726"></script>
     <script defer src="lnr-ai.js?v=V102.722"></script>
     <script src="ollama-local.js?v=V102.109"></script>
 <script src="case-dup.js?v=V102.569"></script>
 <script src="case-article.js?v=V102.395"></script>
-<script src="dca-ai-trail.js?v=V102.653"></script>
+<script src="dca-ai-trail.js?v=V102.726"></script>
 <script src="pk-card-batch.js?v=V102.654"></script>
-<script src="dxa-ai-trail.js?v=V102.389"></script>
+<script src="dxa-ai-trail.js?v=V102.726"></script>
 <script src="case-review-ai.js?v=V102.595"></script>
 <script src="case-file-review.js?v=V102.713"></script>
 <link rel="stylesheet" href="case-import.css?v=V102.560">
@@ -9121,8 +9121,8 @@
 <script src="case-import.js?v=V102.560"></script>
 <script src="up-next.js?v=V102.650"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.725"></script>
-<script src="game-admin.js?v=V102.725"></script>
+<script src="game-top-rank.js?v=V102.726"></script>
+<script src="game-admin.js?v=V102.726"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -74131,7 +74131,7 @@ ${window.clinicalAngleBlock ? window.clinicalAngleBlock() : ''}${steerBlock}
             // match on the catalogue id without its route prefix, longest first, so "-lite" / "-001" suffixes still name the right model.
             const current = window.textAIModelInfo(modelId) || (() => {
                 const echoed = String(modelId || '').toLowerCase().replace(/^(as|or)\//, '');
-                return window.TEXT_AI_MODELS
+                return window.TEXT_AI_MODELS.concat(window.LEGACY_TEXT_AI_MODELS || [])   // V102.726: + retired (Argon) so old echoes keep their name
                     .map(x => ({ x, bare: x.id.toLowerCase().replace(/^(as|or)\//, '') }))
                     .sort((a, b) => b.bare.length - a.bare.length)
                     .find(({ bare }) => echoed === bare || echoed.startsWith(bare + '-'))?.x;
