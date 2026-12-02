@@ -1,0 +1,172 @@
+// V101.430 🐺 Werewolf with friends on the REAL index.html — three phones (three logins) playing through the REAL referee
+// (functions/room-act.js → room-wolf.js runs here in node on a small in-memory Firestore; the pages reach it through exposeFunction and
+// their listeners poll it). Proves: the 🤖 Bots │ 🌐 Friends rail; the host opens a room (code, 📤 ?wolf=<code>), two friends join by the
+// code, only the host starts with a table size and a bot level; the room never shows a living player's role, each phone sees its own role
+// and a wolf sees its mates; night picks, the 🧪, the day's tags (seen by the others), ready → vote, votes secret until counted, the clock;
+// 🏳 leaving hands the seat to a 🤖 and takes me back to the rooms; the game ends on every phone with every role and You win / lose;
+// game_plays logs wolf 'live'; the 👥 10 friends badge.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const R = require(path.resolve('functions/room-act.js'));
+
+const store = new Map(); let auto = 0;
+const clone = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
+const snap = (p) => ({ id: p.split('/').pop(), exists: store.has(p), data: () => clone(store.get(p)), ref: docRef(p) });
+function docRef(p) { return { id: p.split('/').pop(), path: p, get: async () => snap(p), set: async (v) => { store.set(p, clone(v)); }, update: async (v) => { store.set(p, Object.assign(clone(store.get(p)) || {}, clone(v))); }, collection: (n) => colRef(p + '/' + n) }; }
+function colRef(p, filters, lim) {
+  filters = filters || [];
+  return { doc: (id) => docRef(p + '/' + (id || ('room' + String(++auto).padStart(8, '0')))), where: (f, op, v) => colRef(p, filters.concat([[f, v]]), lim), limit: (n) => colRef(p, filters, n),
+    get: async () => { let docs = [...store.keys()].filter((k) => k.startsWith(p + '/') && !k.slice(p.length + 1).includes('/')).filter((k) => filters.every(([f, v]) => (store.get(k) || {})[f] === v)).map(snap); if (lim) docs = docs.slice(0, lim); return { empty: !docs.length, docs }; } };
+}
+const db = { collection: (n) => colRef(n), runTransaction: async (fn) => { const w = []; const tx = { get: (r) => r.get(), set: (r, v) => w.push(() => r.set(v)), update: (r, v) => w.push(() => r.update(v)) }; const out = await fn(tx); for (const f of w) await f(); return out; } };
+class HttpsError extends Error { constructor(code, msg, details) { super(msg); this.code = code; this.details = details; } }
+for (const [a, u, n] of [['authA', 'UA', 'Mint'], ['authB', 'UB', 'Poom'], ['authC', 'UC', 'Fern']]) { store.set('user_auth_links/' + a, { effectiveUserId: u }); store.set('users/' + u, { nickName: n }); }
+let seed = 7; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+async function phone(browser, auth) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.errors = errors;
+  page.on('dialog', (d) => d.accept());
+  await page.exposeFunction('__roomAct', async (data) => { try { return { ok: await R.handle({ auth: { uid: auth }, data }, { db, HttpsError, now: Date.now(), rand }) }; } catch (e) { return { err: { code: e.code, details: e.details, message: e.message } }; } });
+  await page.exposeFunction('__doc', (p) => (store.has(p) ? clone(store.get(p)) : null));
+  await page.exposeFunction('__list', (col, uid) => [...store.keys()].filter((k) => k.startsWith(col + '/') && !k.slice(col.length + 1).includes('/') && (store.get(k).authUids || []).includes(uid)).map((k) => Object.assign({ __id: k.split('/').pop() }, clone(store.get(k)))));
+  await page.addInitScript((auth) => {
+    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'r13TourSeen', 'spotTourSeen', 'mmTourSeen', 'sbTourSeen', 'llTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
+    localStorage.setItem('wolfSound', 'off'); localStorage.setItem('ww_sound', 'off'); localStorage.setItem('intern_theme', 'off');
+    window.__clip = null; window.__logs = [];
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } }, configurable: true });
+    const poll = (get, cb) => { let last = '@'; const f = async () => { const v = await get(); const j = JSON.stringify(v); if (j !== last) { last = j; cb(v); } }; f(); const t = setInterval(f, 100); return () => clearInterval(t); };
+    const docApi = (p) => ({ onSnapshot: (cb) => poll(() => window.__doc(p), (v) => cb({ exists: !!v, data: () => v })), collection: (n) => ({ doc: (id) => docApi(p + '/' + n + '/' + id) }) });
+    const fake = { collection: (c) => ({ doc: (id) => docApi(c + '/' + id), where: (f, op, uid) => ({ onSnapshot: (cb) => poll(() => window.__list(c, uid), (v) => cb({ docs: v.map((x) => ({ id: x.__id, data: () => x })) })) }), add: () => Promise.resolve() }) };
+    window.firebase = { auth: () => ({ currentUser: { uid: auth }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }),
+      functions: () => ({ httpsCallable: (name) => (d) => (name === 'roomAct' ? window.__roomAct(d).then((r) => { if (r.err) { const e = new Error(r.err.message); e.code = r.err.code; e.details = r.err.details; throw e; } return { data: r.ok }; }) : Promise.reject(new Error('off'))) }),
+      firestore: Object.assign(() => fake, { FieldValue: { serverTimestamp: () => 0 } }) };
+    const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 15000) return 0; return st.call(this, fn, ms, ...a); };
+  }, auth);
+  await page.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+  await page.goto(pathToFileURL(path.resolve('public/index.html')).href, { waitUntil: 'load' });
+  await page.evaluate(() => { document.getElementById('main-app').style.setProperty('display', 'block', 'important'); const ov = document.getElementById('loading-overlay'); if (ov) ov.style.setProperty('display', 'none', 'important'); window.db = window.db || firebase.firestore();
+    const s = GameLog.see; GameLog.see = function (g, x) { if (x && x.done) window.__logs.push({ g, mode: x.mode, win: x.win, score: x.score }); return s.apply(this, arguments); }; });
+  return page;
+}
+const text = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, ' ').trim());
+const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 8000 });
+const shot = (X, n) => (process.env.WW_SHOTS ? X.locator('#wolfModal .modal-content').screenshot({ path: path.join(process.env.WW_SHOTS, n + '.png') }) : null);   // optional proof pictures
+
+(async () => {
+  const browser = await chromium.launch();
+  const P = { A: await phone(browser, 'authA'), B: await phone(browser, 'authB'), C: await phone(browser, 'authC') }, A = P.A, B = P.B, C = P.C;
+  const roomKey = () => [...store.keys()].find((k) => /^rooms\/[^/]+$/.test(k) && store.get(k).game === 'wolf' && store.get(k).status !== 'done');
+  const late = (rk) => { store.set(rk, Object.assign(clone(store.get(rk)), { turnDeadline: Date.now() - 100 })); };
+  const room = () => store.get(roomKey() || [...store.keys()].filter((k) => /^rooms\/[^/]+$/.test(k) && store.get(k).game === 'wolf').pop());
+  const handOf = (x) => { const k = [...store.keys()].filter((k2) => /^rooms\/[^/]+$/.test(k2) && store.get(k2).game === 'wolf').pop(); return store.get(k + '/hand/auth' + x); };
+
+  // the mode rail: practice stays, 🌐 Friends shows the rooms
+  await A.evaluate(() => { wolfOpen(); });
+  assert.deepEqual(await A.$$eval('#ww-mode button', (b) => b.map((x) => x.textContent + (x.classList.contains('on') ? '*' : ''))), ['🤖 Bots*', '🌐 Friends']);
+  assert.ok(await A.$('#ww-start'), 'practice is still there');
+  await A.click('#ww-mode-1'); await until(A, () => !!document.getElementById('wwo-new'));
+  assert.equal(await A.$('#ww-start'), null); assert.equal(await text(A, '#wwo-new'), '＋ New room · ⚡ live');
+  assert.deepEqual(await A.$eval('#wwo-key', (e) => [/[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title)]), [true], 'TH + KR on hover');
+  await A.click('#wwo-new'); await until(A, () => !!document.getElementById('wwo-roomcode'));
+  const code = (await text(A, '#wwo-roomcode')).replace(/\D/g, '');
+  assert.match(code, /^\d{4}$/);
+  await A.click('#wwo-invite'); await until(A, () => !!window.__clip);
+  assert.ok((await A.evaluate(() => window.__clip)).includes('?wolf=' + code), '📤 the link opens the room');
+  // friends join by code
+  for (const X of [B, C]) {
+    await X.evaluate(() => { wolfOpen(); WW.online(1); }); await until(X, () => !!document.getElementById('wwo-code'));
+    await X.fill('#wwo-code', code); await X.click('#wwo-join'); await until(X, () => !!document.getElementById('wwo-wait'));
+  }
+  await until(A, () => document.querySelectorAll('#wwo-who > div').length === 3);
+  assert.equal(await B.$('#wwo-start'), null, 'only the host starts');
+  // the host: 6 seats (3 🤖) at 🌆 Easy
+  await A.click('#wwo-s6'); await A.click('#wwo-lv1');
+  assert.equal(await text(A, '#wwo-start'), '▸ Start · 6 seats');
+  await shot(A, 'wolfroom-lobby');
+  await A.click('#wwo-start');
+  for (const X of [A, B, C]) await until(X, () => !!document.getElementById('wwo-table'));
+  let r = room();
+  assert.deepEqual([r.status, r.order.length, r.g.players.filter((p) => p.bot).length], ['playing', 6, 3]);
+  assert.ok(r.g.players.every((p) => p.role === null), 'the room never shows a living role');
+
+  // every phone: its own role, its mates only if a wolf, a 6-seat table with "You" on my own seat
+  const R2 = { A: handOf('A').role, B: handOf('B').role, C: handOf('C').role };
+  for (const x of ['A', 'B', 'C']) {
+    const v = await P[x].evaluate(() => ({ seats: document.querySelectorAll('#wwo-table .ww-seat').length, me: (document.querySelector('#wwo-table .ww-seat.me') || {}).textContent || '', marks: [...document.querySelectorAll('#wwo-table .mk')].map((m) => m.textContent) }));
+    assert.equal(v.seats, 6); assert.ok(v.me.includes('You'), x + ': my seat says You');
+    if (R2[x] !== 'wolf') assert.ok(!v.marks.includes('🐺'), x + ': no wolf marks for a non-wolf');
+    else assert.equal(v.marks.filter((m) => m === '🐺').length, handOf(x).mates.length, x + ': a wolf sees its mates');
+  }
+  await shot(A, 'wolfroom-night');
+
+  /** one move per phone and phase, through the UI; returns true when someone acted */
+  const tapIn = (X, sel) => X.evaluate((q) => { const e = document.querySelector(q); if (e && !e.disabled) e.click(); }, sel);   // a tap that a re-render cannot detach
+  async function act(x) {
+    const X = P[x], h = handOf(x), g = room().g; if (!h || !h.alive || !g || room().status !== 'playing') return false;
+    const ids = await X.$$eval('#wwo-table .ww-seat.pick', (b) => b.map((e) => +e.dataset.seat));
+    if (g.phase === 'night' && !h.done && ids.length && await X.$('#wwo-night-go')) {
+      await tapIn(X, '#wwo-table .ww-seat[data-seat="' + ids[0] + '"]'); await until(X, () => { const b = document.getElementById('wwo-night-go'); return !b || !b.disabled; });
+      if (await X.$('#wwo-night-go:not([disabled])')) await tapIn(X, '#wwo-night-go'); return true;
+    }
+    if (g.phase === 'witch' && h.role === 'witch' && !h.done && await X.$('#wwo-witch-go')) { if (await X.$('#wwo-heal')) await tapIn(X, '#wwo-heal'); await tapIn(X, '#wwo-witch-go'); return true; }
+    if (g.phase === 'day' && !g.ready[h.seat] && await X.$('#wwo-ready')) {
+      if (!g.tags[h.seat]) {
+        const other = (await X.$$eval('#wwo-table .ww-seat.pick', (b) => b.map((e) => +e.dataset.seat)))[0];
+        if (!(await X.$('#wwo-say'))) await tapIn(X, '#wwo-table .ww-seat[data-seat="' + other + '"]'); await until(X, () => !!document.getElementById('wwo-say') || !document.getElementById('wwo-ready'));
+        if (await X.$('#wwo-say')) await tapIn(X, '#wwo-say button:first-child'); await X.waitForTimeout(250);
+        return true;
+      }
+      await tapIn(X, '#wwo-ready'); return true;
+    }
+    if (g.phase === 'vote' && !g.voted[h.seat] && await X.$('#wwo-vote')) {
+      if (ids.length) await tapIn(X, '#wwo-table .ww-seat[data-seat="' + ids[0] + '"]'); else await tapIn(X, '#wwo-skip');
+      await until(X, () => { const b = document.getElementById('wwo-vote'); return !b || !b.disabled; });
+      if (await X.$('#wwo-vote:not([disabled])')) await tapIn(X, '#wwo-vote'); return true;
+    }
+    return false;
+  }
+  let sawDay = false, sawVote = false, sawTag = false, resigned = false;
+  for (let guard = 0; guard < 120 && room().status === 'playing'; guard++) {
+    const before = JSON.stringify(room().g);
+    let acted = false;
+    for (const x of resigned ? ['A', 'B'] : ['A', 'B', 'C']) { if (await act(x)) { acted = true; break; } }
+    const g = room().g;
+    if (g.phase === 'day' && !sawDay) {
+      sawDay = true; await until(A, () => /☀️ Day/.test(document.querySelector('#wolfModal h3').textContent)); await shot(A, 'wolfroom-day');
+    }
+    if (g.phase === 'day' && !sawTag && Object.keys(g.tags).some((s) => +s === handOf('A').seat)) {   // my tag shows on the other phones
+      const s = handOf('A').seat; sawTag = true;
+      await until(B, (s2) => !!document.querySelector('#wwo-table .ww-seat[data-seat="' + s2 + '"] .tag'), s);
+    }
+    if (g.phase === 'vote' && !sawVote) {
+      sawVote = true; await until(A, () => /^🗳 Day/.test(document.querySelector('#wolfModal h3').textContent));
+      assert.ok(!JSON.stringify(g).includes('ballot'), 'nobody sees the votes before they are counted'); await shot(A, 'wolfroom-vote');
+      if (!resigned && handOf('C').alive) {   // 🏳 C leaves: a 🤖 takes the seat, C is back at the rooms
+        await C.click('#wwo-resign'); await until(C, () => !!document.getElementById('wwo-new')); resigned = true;
+        assert.equal(room().players.authC.left, true);
+      }
+    }
+    if (!acted && JSON.stringify(room().g) === before) { const rk = roomKey(); if (rk) late(rk); await A.waitForTimeout(1500); }
+    else await A.waitForTimeout(250);
+  }
+  r = room();
+  assert.equal(r.status, 'done', 'the game ends'); assert.ok(sawDay && sawVote, 'it walked night → day → vote');
+  await until(A, () => !!document.getElementById('wwo-res'));
+  for (const X of [A, B]) {
+    const v = await X.evaluate(() => ({ rows: document.querySelectorAll('#wwo-res .r').length, mine: document.getElementById('wwo-mine').textContent, rooms: !!document.getElementById('wwo-rooms') }));
+    assert.deepEqual([v.rows, v.rooms], [6, true]);
+  }
+  const won = r.result.win.includes('authA');
+  assert.equal(await text(A, '#wwo-mine'), won ? '🎉 You win' : '😵 You lose');
+  await shot(A, 'wolfroom-end');
+  assert.deepEqual(await A.evaluate(() => window.__logs.filter((x) => x.g === 'wolf').map((x) => [x.mode, x.win])), [['live', won ? 'w' : 'l']], 'game_plays: wolf live');
+  // the friends badge
+  assert.equal(await A.evaluate(() => GameLock.room('wolf')), 10);
+  for (const X of [A, B, C]) assert.deepEqual(X.errors, []);
+  await browser.close();
+  console.log('wolf-online-qa: OK — 🤖 │ 🌐 rail; host opens a room (code, 📤 ?wolf=), 2 friends join by code, only the host starts (6 seats, 🤖 3 at 🌆); roles stay secret, each phone its own role, wolves see mates; night picks, 🧪, day tags seen by the others, ready → vote, votes secret until counted; 🏳 → 🤖 and back to the rooms; the game ends on every phone with the roles, You win / lose, ⬅ Rooms; game_plays wolf live; 👥 10 badge');
+})().catch((e) => { console.error(e); process.exit(1); });
