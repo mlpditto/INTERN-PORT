@@ -40,6 +40,9 @@
     function save() { if (g) g.upd = Date.now(); try { localStorage.setItem(key(), JSON.stringify(store)); } catch (_) { /* storage may be blocked (LIFF) */ } }
 
     var store = { games: [] }, g = null, sel = null;     // g = the open game; sel = the tapped seat
+    // V101.430 🌐 Friends (owner 2026-12-02: every game gets friends): wolf-online.js — WWOnline.lobbyHtml() under 🌐, WWOnline.html() draws a room
+    var multi = false;
+    function net() { return window.WWOnline && WWOnline.active() ? WWOnline : null; }
     var ui = { n: 7, level: 2, tip: 'wolf' };
     var rng = Math.random;
 
@@ -153,7 +156,9 @@
         return m;
     }
     function render() {
-        var m = root(), html = !g ? lobbyHtml() : ui.peek ? roleHtml(true) : g.phase === 'role' ? roleHtml() : g.phase === 'night' ? nightHtml() : g.phase === 'day' ? dayHtml() : g.phase === 'vote' ? voteHtml() : endHtml();
+        var m = root(), N = net();
+        if (N) { m.classList.toggle('dark', N.isNight()); document.getElementById('ww-body').innerHTML = N.html(); return; }   // V101.430 a 🌐 room: the referee runs it
+        var html = !g ? lobbyHtml() : ui.peek ? roleHtml(true) : g.phase === 'role' ? roleHtml() : g.phase === 'night' ? nightHtml() : g.phase === 'day' ? dayHtml() : g.phase === 'vote' ? voteHtml() : endHtml();
         m.classList.toggle('dark', !!g && g.phase === 'night' && !ui.peek);
         document.getElementById('ww-body').innerHTML = html;
         if (window.WWTour) WWTour.coach(coachKey());   // V101.357 (pick B): one hint at a time on the first real turn
@@ -205,6 +210,9 @@
     function lobbyHtml() {
         var c = W.defaultCounts(ui.n), was = ui.prevN ? W.defaultCounts(ui.prevN) : null, h = '<div class="ww ww-lobby">' + top('<span title="มนุษย์หมาป่า · 늑대인간">🐺 Werewolf</span>', pill('<span title="เล่นกับบอท · 봇과 대결">🤖<span class="tx"> vs bots</span></span>', 'acc') + (window.WWTour ? '<button type="button" class="ww-pill ww-help" id="ww-help" onclick="WWTour.open()" title="วิธีเล่น">❓</button>' : ''), true, window.PixelAvatar ? PixelAvatar.faceBtn() : '') + (window.PixelAvatar ? PixelAvatar.readyLine() : '') + (window.GameTop ? GameTop.line('wolf') : '');   // V101.375 🏆 Top 3 · V101.399 your pixel face on the title row (tap = ✏️, name inside)
         // V101.387 (owner: "รองรับได้ถึง 10 player"): every table size the engine deals, like the Telegram room (was 5 / 7 / 9)
+        // V101.430 🤖 Bots │ 🌐 Friends (the room list, as the other games)
+        if (window.WWOnline) h += '<div class="ww-modes" id="ww-mode" role="group" aria-label="Mode" style="display:flex;gap:6px;justify-content:center;margin:4px 0 2px">' + [[0, '🤖 Bots', 'เล่นกับบอท · 봇'], [1, '🌐 Friends', 'เล่นกับเพื่อน · 친구']].map(function (k) { var on = !!k[0] === multi; return '<button type="button" id="ww-mode-' + k[0] + '" class="ww-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" title="' + k[2] + '" onclick="WW.online(' + k[0] + ')">' + k[1] + '</button>'; }).join('') + '</div>';
+        if (multi && window.WWOnline) return h + WWOnline.lobbyHtml() + '</div>';
         h += '<div class="ww-row"><span class="ww-mini">👥 คน</span>' + [5, 6, 7, 8, 9, 10].map(function (n) { return '<button type="button" class="ww-chip' + (ui.n === n ? ' on' : '') + '" onclick="WW.set(\'n\',' + n + ')">' + n + '</button>'; }).join('') + '</div>';
         var rs = W.ROLES.filter(function (r) { return c[r]; }), tip = rs.indexOf(ui.tip) >= 0 ? ui.tip : null;
         h += '<div class="ww-tiles" id="ww-roles" style="grid-template-columns:repeat(' + rs.length + ',minmax(0,1fr))">' + rs.map(function (r) {
@@ -345,10 +353,12 @@
     window.WW = {
         open: function () { store = load(); g = null; sel = null; ui.peek = false; render(); root().style.display = 'flex'; if (window.WWTour && !WWTour.seen()) WWTour.open(); },
         snd: function () { if (window.WWSound) WWSound.toggle(); render(); },
-        close: function () { if (window.WWTour && WWTour.isOpen && WWTour.isOpen()) WWTour.close(); if (g) put(); else save(); var m = document.getElementById('wolfModal'); if (m) m.style.display = 'none'; },
-        back: function () { if (ui.peek) { ui.peek = false; render(); return; } if (g) { put(); g = null; sel = null; render(); } else WW.close(); },
+        close: function () { if (window.WWOnline) WWOnline.close(); if (window.WWTour && WWTour.isOpen && WWTour.isOpen()) WWTour.close(); if (g) put(); else save(); var m = document.getElementById('wolfModal'); if (m) m.style.display = 'none'; },
+        back: function () { if (net()) { WWOnline.leave(); return; } if (ui.peek) { ui.peek = false; render(); return; } if (g) { put(); g = null; sel = null; render(); } else WW.close(); },
         peek: function (on) { ui.peek = !!on; render(); },
         tg: function () { ui.tg = !ui.tg; render(); },
+        online: function (v) { multi = !!v; g = null; sel = null; if (!multi && window.WWOnline) WWOnline.close(); render(); },   // V101.430 🤖 │ 🌐
+        _net: { render: function () { var m = document.getElementById('wolfModal'); if (m && m.style.display !== 'none') render(); }, cue: function (k) { if (k) snd(k); } },   // for wolf-online.js
         // t.me/<bot>?startgroup=… asks Telegram to pick a group and add the bot; outside LINE a new tab, inside LINE the phone's browser / app
         tgOpen: function (k) {
             var url = 'https://t.me/' + TG_BOT + (k === 'add' ? '?startgroup=werewolf' : '');

@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.429)</title>
+    <title>Internship Portfolio (V101.430)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -25505,6 +25505,7 @@ async function archiveDoneCard(cardId) {
             if (/^\d{4}$/.test(params.get('sb') || '')) setTimeout(() => { if (window.sealedOpen) { sealedOpen(); if (window.SB) { SB.tourEnd(); SB.online(1); } if (window.SBOnline) SBOnline.deepLink(params.get('sb')); } }, 400);   // V101.413 💰 ?sb=<code> a friend's room
             if (/^\d{4}$/.test(params.get('liar') || '')) setTimeout(() => { if (window.liarOpen) { liarOpen(); if (window.LL) { LL.tourEnd(); LL.online(1); } if (window.LLOnline) LLOnline.deepLink(params.get('liar')); } }, 400);   // V101.428 🃏 ?liar=<code> a friend's room
             if (/^\d{4}$/.test(params.get('count') || '')) setTimeout(() => { if (window.countOpen) { countOpen(); if (window.CG) { if (CG.tourEnd) CG.tourEnd(); CG.online(1); } if (window.CGOnline) CGOnline.deepLink(params.get('count')); } }, 400);   // V101.429 ?count=<code> joins a 🧊 room
+            if (/^\d{4}$/.test(params.get('wolf') || '')) setTimeout(() => { if (window.wolfOpen) { wolfOpen(); if (window.WWTour && WWTour.isOpen && WWTour.isOpen()) WWTour.close(); if (window.WW) WW.online(1); if (window.WWOnline) WWOnline.deepLink(params.get('wolf')); } }, 400);   // V101.430 🐺 ?wolf=<code>: open the room
             if (params.get('bw') != null) setTimeout(() => { if (window.bwOpen) bwOpen(); const c = params.get('bw'); if (/^\d{4}$/.test(c) && window.BWOnline) { BW.online(); BWOnline.deepLink(c); } }, 400);   // V101.379 ?bw=<code> joins a room
             if (tab !== 'history' && tab !== 'quiz' && !quizId) return;
             setTimeout(() => {
@@ -28375,7 +28376,8 @@ async function archiveDoneCard(cardId) {
 <script src="wolf-ai.js?v=V101.358"></script>
 <script src="wolf-sound.js?v=V101.357"></script>
 <script src="wolf-tutorial.js?v=V101.411" defer></script>
-<script src="wolf.js?v=V101.427" defer></script>
+<script src="wolf.js?v=V101.430" defer></script>
+<script src="wolf-online.js?v=V101.430" defer></script>
 <script src="count-rules.js?v=V101.429" defer></script>
 <script src="count.js?v=V101.429" defer></script>
 <script src="count-online.js?v=V101.429" defer></script>
@@ -28401,7 +28403,7 @@ async function archiveDoneCard(cardId) {
 <script src="liar-rules.js?v=V101.422" defer></script>
 <script src="liar.js?v=V101.428" defer></script>
 <script src="liar-online.js?v=V101.428" defer></script>
-<script src="game-lock.js?v=V101.429" defer></script>
+<script src="game-lock.js?v=V101.430" defer></script>
 <script src="tester-join.js?v=V101.384" defer></script>
 <script src="intern-guide.js?v=V101.136" defer></script>
 <script src="complete-moments.js?v=V101.212" defer></script>
