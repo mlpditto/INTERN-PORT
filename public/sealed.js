@@ -8,12 +8,15 @@
    (sealed-voice/t1…t5.mp3, Google Cloud TTS · Kore, the same as the other games).
    game_plays: game 'sealed', mode '<seats>p-l<level>', score = my final ⭐, win 'w' when I am first (a shared first counts),
    res = one per round: 'w<bid>' won · 't<bid>' tied at the top · '<bid>' did not win. Opens at LV.5 (game-lock.js).
+   V101.439 (owner: "Sealed Bid ควรมีสอนแบบ Liar's Ledger") the first open plays the animated tutorial (sealed-anim.js, sbAnimSeen) on these
+   same screens through SB._demo, then ▸ Try it; ❓ replays it and its 📄 Rules is the one-page tour above.
    window.SB, window.sealedOpen. */
 (function () {
     'use strict';
     var NAME = 'Sealed Bid', R = function () { return window.SealedRules; };
     var g = null, ui = null, tour = -1, aud = null, tread = -1, timer = [], clock = null, TICK = 1000, TURN = 20, BOTMS = [600, 2600], cfg = { n: 4, lv: 2 }, multi = false;
-    function net() { return window.SBOnline && SBOnline.active() ? SBOnline : null; }   // V101.413 a 🌐 room is open
+    var demo = null;   // V101.439 the tutorial (sealed-anim.js) paints the screens from its own state
+    function net() { return !demo && window.SBOnline && SBOnline.active() ? SBOnline : null; }   // V101.413 a 🌐 room is open
     function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
     var a = +get('sbSeats'), b = +get('sbLevel'); if (a >= 3 && a <= 6) cfg.n = a; if (b >= 1 && b <= 3) cfg.lv = b;
@@ -68,7 +71,7 @@
     function SND() { return '<button type="button" class="sb-x" id="sb-snd" onclick="SB.sound()" aria-label="Sound" aria-pressed="' + sndOn() + '">' + (sndOn() ? '🔊' : '🔇') + '</button>'; }
     function top(title, extra) {
         var N = net(), on = N && N.playing();
-        return '<div class="sb-top"><h3>' + title + '</h3>' + (extra || '') + (on ? '<button type="button" class="sb-x" id="sb-resign" onclick="SBOnline.resign()" aria-label="Leave the game" title="Leave the game · a 🤖 takes your seat">🏳</button>' : '') + SND() + '<button type="button" class="sb-x" id="sb-help" onclick="SB.tour()" aria-label="How to play" title="How to play">❓</button>'
+        return '<div class="sb-top"><h3>' + title + '</h3>' + (extra || '') + (on ? '<button type="button" class="sb-x" id="sb-resign" onclick="SBOnline.resign()" aria-label="Leave the game" title="Leave the game · a 🤖 takes your seat">🏳</button>' : '') + SND() + '<button type="button" class="sb-x" id="sb-help" onclick="SB.help()" aria-label="How to play" title="How to play">❓</button>'
             + (N ? '<button type="button" class="sb-x" id="sb-back" onclick="SBOnline.leave()" aria-label="Back to the rooms">✕</button>' : '<button type="button" class="sb-x" onclick="SB.close()" aria-label="Close">✕</button>') + '</div>';
     }
     function nm(s) { return s === 0 ? 'You' : esc(g.players[s].name); }
@@ -139,7 +142,7 @@
                 return '<div class="' + (win.indexOf(s) >= 0 ? 'win' : '') + (s === 0 ? ' me' : '') + '"><span class="rk">' + (medal[i] || i + 1) + '</span>' + av(s, 22) + '<span class="nm">' + nm(s) + '</span><small>💰 ' + p.chips + (p.bonus ? ' · ⭐ +' + p.bonus : '') + '</small><b>⭐ ' + g.final[s] + '</b></div>';
             }).join('') + '</div>'
             + '<div class="sb-res' + (me ? ' win' : '') + '" id="sb-final">' + (me ? (win.length > 1 ? '🏆 You share first place' : '🏆 You win') : '#' + place + ' of ' + g.n + ' · 🏆 ' + win.map(nm).join(' · ')) + tie + '<small>most ⭐ after 8 prizes · most 💰 left gets ⭐ +' + g.bonusStars + '</small></div>'
-            + (window.GameTop ? GameTop.endBoard('sealed', true) : '')   // V101.427 🏆 All time Top 5
+            + (window.GameTop && !demo ? GameTop.endBoard('sealed', true) : '')   // V101.427 🏆 All time Top 5
             + (net() ? '<button type="button" class="sb-go" id="sb-rooms" onclick="SBOnline.leave()">⬅ Rooms</button></div>'
                 : '<div class="sb-endrow"><button type="button" class="sb-x sb-back" onclick="SB.lobby()" title="Players and bots · ผู้เล่นและบอท · 플레이어">⬅ Players</button><button type="button" class="sb-go" id="sb-again" onclick="SB.start()">↻ Play again</button></div></div>');   // V101.420 one row (owner: lean)
     }
@@ -190,9 +193,10 @@
     function render() {
         var m = root(), N = tour < 0 ? net() : null, v = N ? N.view() : null;
         if (v && !v.html) { g = v.g; ui = v.ui; }
-        document.getElementById('sb-body').innerHTML = tour >= 0 ? tourHtml() : v && v.html ? v.html : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : bidHtml();
+        document.getElementById('sb-body').innerHTML = tour >= 0 ? tourHtml() : demo ? demo.html() : v && v.html ? v.html : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : bidHtml();
         m.style.display = 'flex';
-        if (g && tour < 0 && !N && window.GameLog) {
+        if (demo && tour < 0 && demo.after) demo.after();
+        if (g && tour < 0 && !N && !demo && window.GameLog) {
             var end = g.phase === 'end';
             GameLog.see('sealed', { id: ui.id, n: ui.hist.length, done: end, mode: g.n + 'p-l' + cfg.lv, win: end ? (R().winners(g).indexOf(0) >= 0 ? 'w' : 'l') : null, score: end ? String(g.final[0]) : '', res: ui.hist });
         }
@@ -209,14 +213,14 @@
     function botSeal(k) { if (g.phase === 'bid' && ui.pend[k] != null) { ui.shown[k] = 1; var v = ui.pend[k]; delete ui.pend[k]; R().bid(g, k, v); } }
     function allShown() { for (var s = 1; s < g.n; s++) if (!ui.shown[s]) return false; return true; }
     function paint() {   // a bot sealed: redraw the seats (and the reveal when everybody has)
-        if (!g || tour >= 0) return;
+        if (!g || tour >= 0 || demo) return;
         if (g.phase === 'show') return reveal();
         if (g.phase !== 'bid') return;
         var e = document.getElementById('sb-seats'); if (e) e.outerHTML = seats();
         var w = document.querySelector('#sb-mybid small'); if (w) w.textContent = 'waiting for ' + waitNames();
     }
     function second() {
-        if (!g || tour >= 0 || net() || g.phase !== 'bid' || g.bids[0] !== null) return;
+        if (!g || tour >= 0 || demo || net() || g.phase !== 'bid' || g.bids[0] !== null) return;
         ui.left--;
         var e = document.getElementById('sb-sec'); if (e) { e.textContent = '⏱ 0:' + (ui.left < 10 ? '0' : '') + Math.max(0, ui.left); e.classList.toggle('low', ui.left <= 5); }
         if (ui.left > 0) { if (ui.left <= 5) cue('tick'); return; }
@@ -241,11 +245,17 @@
     }
 
     window.SB = {
-        open: function () { stop(); g = null; if (!get('sbTourSeen')) return SB.tour(); render(); },
-        online: function (v) { stop(); multi = !!v; g = null; if (!multi && window.SBOnline) SBOnline.close(); render(); },   // V101.413 🤖 │ 🌐
+        open: function () {
+            stop(); g = null;
+            if (!get('sbAnimSeen') && window.SBAnim && SBAnim.start()) return;   // V101.439 the first open: the animated tutorial
+            if (!get('sbTourSeen')) return SB.tour(); render();
+        },
+        help: function () { stop(); hush(); if (window.SBAnim && SBAnim.start()) return; SB.tour(); },   // ❓ replays the animated tutorial
+        online: function (v) { if (demo && window.SBAnim) SBAnim.stop(true); demo = null; stop(); multi = !!v; g = null; if (!multi && window.SBOnline) SBOnline.close(); render(); },   // V101.413 🤖 │ 🌐
         tour: function () { stop(); tour = 0; render(); },
         tourEnd: function () {   // back to a round in progress: the bots sealed while the tour was open; my clock goes on
             hush(); tour = -1; put('sbTourSeen', '1');
+            if (demo) return render();   // 📄 Rules from the tutorial: back to it
             if (g && g.phase === 'bid' && !net()) { for (var s = 1; s < g.n; s++) botSeal(s); if (g.phase === 'show') return reveal(); if (g.bids[0] === null) clock = setInterval(second, TICK); }
             render();
         },
@@ -261,17 +271,23 @@
             ui = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), bid: 0, left: TURN, shown: {}, pend: {}, hist: [], busy: false, auto: -1, seen: 0 };
             round();
         },
-        add: function (d) { if (!g || g.phase !== 'bid' || g.bids[0] !== null) return; SB.to(ui.bid + d); },
-        to: function (v) { if (!g || g.phase !== 'bid' || g.bids[0] !== null) return; v = Math.max(0, Math.min(g.players[0].chips, Math.round(v))); if (v === ui.bid) return; ui.bid = v; cue('tap'); render(); },
-        seal: function () { if (!g || g.phase !== 'bid' || g.bids[0] !== null) return; var N = net(); if (N) return N.bid(ui.bid); seal(ui.bid); },
+        add: function (d) { if (demo) return demo.tap && demo.tap('add', d); if (!g || g.phase !== 'bid' || g.bids[0] !== null) return; SB.to(ui.bid + d); },
+        to: function (v) { if (demo) return demo.tap && demo.tap('to', v); if (!g || g.phase !== 'bid' || g.bids[0] !== null) return; v = Math.max(0, Math.min(g.players[0].chips, Math.round(v))); if (v === ui.bid) return; ui.bid = v; cue('tap'); render(); },
+        seal: function () { if (demo) return demo.tap && demo.tap('seal'); if (!g || g.phase !== 'bid' || g.bids[0] !== null) return; var N = net(); if (N) return N.bid(ui.bid); seal(ui.bid); },
         next: function () {
+            if (demo) return demo.tap && demo.tap('next');
             if (!g || g.phase !== 'show' || ui.busy) return;
             var N = net(); if (N) return N.next();
             R().next(g);
             if (g.phase === 'end') { stop(); record(); return render(); }
             round();
         },
-        close: function () { stop(); hush(); tour = -1; if (window.SBOnline) SBOnline.close(); var m = document.getElementById('sbModal'); if (m) m.style.display = 'none'; },
+        close: function () { if (window.SBAnim) SBAnim.stop(true); demo = null; stop(); hush(); tour = -1; if (window.SBOnline) SBOnline.close(); var m = document.getElementById('sbModal'); if (m) m.style.display = 'none'; },
+        _demo: {   // V101.439 for sealed-anim.js
+            set: function (d) { demo = d; if (d) stop(); render(); }, render: function () { render(); }, cue: function (k) { cue(k); }, get: get, put: put,
+            view: function (gs, us) { var og = g, ou = ui; g = gs; ui = us; try { return g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : bidHtml(); } finally { g = og; ui = ou; } },
+            resume: function () { demo = null; SB.tourEnd(); }   // back to the lobby, or to a round in progress (its clock goes on)
+        },
         _net: { cue: function (k) { cue(k); }, render: function () { render(); }, reset: function () { stop(); g = null; } },   // for sealed-online.js
         // for scripts/sealed-qa.cjs
         _g: function () { return g; }, _ui: function () { return ui; }, _bots: function (lo, hi) { BOTMS = [lo, hi]; }, _clock: function (sec, ms) { TURN = sec; if (ms != null) TICK = ms; if (ui) ui.left = sec; }, _render: function () { render(); }
