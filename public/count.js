@@ -242,12 +242,14 @@
             return '<div class="cg"><div class="cg-top"><h3>' + MODES[g.mode].e + ' จบรอบ · 🧘 ' + '🥄'.repeat(g.lv || 2) + '</h3>' + x() + '</div>'
                 + '<div class="cg-stats" id="cg-stats"><div>✓ ' + g.right + '/' + Q + '<small>ถูก</small></div><div>' + mmss(tot) + '<small>เวลารวม</small></div><div>' + Math.round(tot / Q) + ' วิ<small>เฉลี่ย/ข้อ</small></div></div>'
                 + qtRow()
+                + (window.GameTop ? GameTop.endBoard('count') : '')   // V101.427 🏆 All time Top 5 (game-top.js)
                 + '<div class="cg-note" id="cg-best">' + (fnb ? '🎉 สถิติใหม่ · ดีสุด ' + mmss(tot) : fb ? 'ดีสุด ' + mmss(fb) + ' (✓ 5/5)' : 'ถูกครบ 5 ข้อ = เก็บสถิติเวลา') + '</div>'
                 + '<div class="cg-endrow" id="cg-endrow"><button type="button" class="cg-x cg-back" onclick="CG.lobby()" title="เลือกเกม · 게임 선택">⬅ เกม</button><button type="button" class="cg-go" onclick="CG.start(\'' + g.mode + '\')">↻ เล่นอีก</button></div></div>';
         }
         var bkey = bk('countBest_', g.mode, g.lv || 2), best = get(bkey), nb = g.score > best; if (nb) set(bkey, g.score);
         return '<div class="cg"><div class="cg-top"><h3>' + MODES[g.mode].e + ' จบรอบ · ' + '🥄'.repeat(g.lv || 2) + '</h3>' + x() + '</div>'
             + '<div class="cg-ans" id="cg-final">🏆 ' + g.score + '</div><div class="cg-note">✓ ' + g.right + '/' + Q + (nb ? ' · 🎉 สถิติใหม่' : best ? ' · สถิติ ' + best : '') + '</div>' + qtRow()
+            + (window.GameTop ? GameTop.endBoard('count') : '')   // V101.427 🏆 All time Top 5 (the board ranks 🥄🥄🥄 ✓ 5/5 time)
             + '<div class="cg-endrow" id="cg-endrow"><button type="button" class="cg-x cg-back" onclick="CG.lobby()" title="เลือกเกม · 게임 선택">⬅ เกม</button><button type="button" class="cg-go" onclick="CG.start(\'' + g.mode + '\')">↻ เล่นอีก</button></div></div>';
     }
     // ---- ❓ the tour (V101.367): 3 scenes inside the popup ------------------------------------------------------------------------

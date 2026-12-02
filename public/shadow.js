@@ -313,6 +313,7 @@
                 var open = i < shown;   // V101.366: one by one; a tap opens the rest
                 return '<div class="bw-card' + (open ? ' ' + x.res + (x.dump ? ' dump' : '') : '') + (i === shown - 1 && shown < g.hist.length ? ' now' : '') + '"><span class="d">' + (i + 1) + '</span>' + t(x.m, 'mid') + '<small>vs</small>' + (open ? t(x.b, 'mid') : back(x.bc, 'mid')) + '</div>';
             }).join('') + '</div>'
+            + (window.GameTop ? GameTop.endBoard('bw', true) : '')   // V101.427 🏆 All time Top 5
             + '<div class="bw-act"><button type="button" class="bw-go" id="bw-again" onclick="BW.start()">↺ อีกตา</button>'
             + (g.two ? '' : '<button type="button" class="bw-go alt ic' + (sent ? ' done' : '') + '" id="bw-share" onclick="BW.share()" title="Share in LINE" data-th-title="แชร์ผลใน LINE" aria-label="' + (sent || 'Share in LINE') + '">' + (sent ? '✓' : '📤') + '</button>')
             + '<button type="button" class="bw-go alt ic" id="bw-lvl" onclick="BW.lobby()" title="Change level" data-th-title="เปลี่ยนระดับ" aria-label="เปลี่ยนระดับ">' + (g.two ? '📱' : '🥄'.repeat(lvl)) + '</button></div></div>';

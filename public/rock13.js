@@ -183,6 +183,7 @@
         var rk = R().ranking(g), my = rk.indexOf(0) + 1, MED = ['🥇', '🥈', '🥉'];
         return '<div class="r13">' + top() + '<div class="r13-big" id="r13-final">' + (my === 1 ? '🏆 คุณชนะ' : 'คุณได้ที่ ' + my) + '</div>'
             + '<div class="r13-rank" id="r13-rank">' + rk.map(function (s, i) { return '<div class="' + (s === 0 ? 'me' : '') + '"><b>' + (MED[i] || i + 1) + '</b><span>' + esc(nm(s)) + '</span><b>🪨 ' + g.players[s].pen + '</b></div>'; }).join('') + '</div>'
+            + (window.GameTop ? GameTop.endBoard('rock13') : '')   // V101.427 🏆 All time Top 5
             + '<button type="button" class="r13-go" id="r13-again" onclick="R13.start()">↻ อีกรอบ</button><button type="button" class="r13-x" style="align-self:center" onclick="R13.lobby()">⬅ ตั้งค่า</button></div>';
     }
 

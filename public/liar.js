@@ -141,6 +141,7 @@
                 return '<div class="' + (s === g.winner ? 'win' : '') + (s === 0 ? ' me' : '') + '"><span class="rk">' + (medal[i] || i + 1) + '</span>' + av(s, 22) + '<span class="nm">' + nm(s) + '</span>' + (p.lives > 0 ? hearts(p) : '<small>out · round ' + g.hist[p.outAt - 1].round + '</small><span class="hp">💀</span>') + '</div>';
             }).join('') + '</div>'
             + '<div class="ll-res' + (me ? ' win' : '') + '" id="ll-final">' + (me ? '🏆 You win' : '🏆 ' + nm(g.winner) + ' wins') + '<small>' + (me ? 'last one with a ❤ · ' + g.round + ' rounds' : 'last one with a ❤ · you were #' + place + ' of ' + g.n + (mineOut ? ', out in round ' + g.hist[mineOut - 1].round : '')) + '</small></div>'
+            + (window.GameTop ? GameTop.endBoard('liar', true) : '')   // V101.427 🏆 All time Top 5
             + '<div class="ll-endrow"><button type="button" class="ll-x ll-back" onclick="LL.lobby()" title="Players and bots · ผู้เล่นและบอท · 플레이어">⬅ Players</button><button type="button" class="ll-go" id="ll-again" onclick="LL.start()">↻ Play again</button></div></div>';
     }
 
