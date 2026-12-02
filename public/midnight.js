@@ -166,7 +166,7 @@
     }
     function showHtml() {
         var order = g.players.map(function (p, i) { return i; }).sort(function (x, y) { return g.res[y].sum - g.res[x].sum || x - y; });
-        return '<div class="mm mm-show">' + top('📊 Heist ' + g.heist + '/' + g.heists) + '<div class="mm-felt">' + fence(true) + '</div>'
+        return '<div class="mm mm-show">' + top('📊 Heist ' + g.heist + '/' + g.heists, coachBtn()) + '<div class="mm-felt">' + fence(true) + '</div>'
             + '<div class="mm-rows" id="mm-res">' + order.map(function (s) {
                 var r = g.res[s], c = r.card, bits = [];
                 if (c.k !== 'T') bits.push(r.mult ? KIND[c.k][0] + ' ×' + r.mult : 'no buyer'); else if (g.heist < g.heists && g.next === s) bits.push('starts next');
@@ -174,8 +174,27 @@
                 var note = bits.join(' · ');
                 return '<div class="mm-row' + (s === 0 ? ' me' : s === g.partner[0] ? ' bud' : '') + '">' + av(s, 24) + '<span class="nm">' + who(s) + (g.heist > 1 ? ' <small>⭐ ' + num(g.players[s].total) + '</small>' : '') + '</span><small>' + note + '</small>' + face(c, 'sm') + '<b class="p ' + (r.sum > 0 ? 'g' : r.sum < 0 ? 'r' : '') + '">' + (r.sum > 0 ? '+' : '') + num(r.sum) + '</b></div>';
             }).join('') + '</div>'
-            + sumLine('so far') + (net() && !net().host() ? '<button type="button" class="mm-go wait" id="mm-next" disabled>⏳ Host · <span id="mm-sec">' + ui.left + '</span></button></div>'
+            + sumLine('so far') + coach() + (net() && !net().host() ? '<button type="button" class="mm-go wait" id="mm-next" disabled>⏳ Host · <span id="mm-sec">' + ui.left + '</span></button></div>'
                 : '<button type="button" class="mm-go" id="mm-next"' + (ui.busy ? ' disabled' : '') + ' onclick="MM.next()">' + (g.heist < g.heists ? '▸ Heist ' + (g.heist + 1) : '▸ Result') + '</button></div>');
+    }
+    // V101.432 🧭 Coach (owner pick A): why my points, what others could know, one tip — MidnightCoach reads the revealed heist, no AI.
+    // Open by default for the first 2 heists this device sees, then folded; a tap on the head opens / folds it and the choice is kept.
+    var coachSeen = {};
+    var coachFit = false;   // an open-by-default panel that did not fit folded itself (this heist only)
+    function coachChosen() { var v = get('mmCoachOpen'); return v === '1' || v === '0' ? v : null; }
+    function coachOpen() { var v = coachChosen(); if (v) return v === '1'; return !coachFit && (+get('mmCoachN') || 0) <= 2; }
+    function coachBtn() {
+        if (!window.MidnightCoach) return '';
+        var id = (ui && ui.id || '') + ':' + g.heist; if (!coachSeen[id]) { coachSeen[id] = 1; put('mmCoachN', String((+get('mmCoachN') || 0) + 1)); }   // count the heist before the toggle is drawn
+        var open = coachOpen();
+        return '<button type="button" class="mm-x mm-ch' + (open ? ' on' : '') + '" id="mm-coach-head" aria-expanded="' + open + '" aria-controls="mm-coach" onclick="MM.coach()" title="Coach · why your points, who could know what, a tip&#10;โค้ช · ทำไมได้แต้มนี้ ใครรู้อะไร และเคล็ดลับ&#10;코치 · 점수 이유, 누가 무엇을 알았나, 팁" aria-label="Coach">🧭</button>';
+    }
+    function coach() {
+        var C = window.MidnightCoach; if (!C) return '';
+        var L = C.lines(g, function (s) { return s === 0 ? 'You' : g.players[s].name; }); if (!L.length) return '';
+        if (!coachOpen()) return '';
+        var ic = { score: '⭐', buddy: '🤝', know: '👁', tip: '💡' };
+        return '<div class="mm-coach open" id="mm-coach"><ul id="mm-coach-lines" aria-label="Coach">' + L.map(function (l) { return '<li class="' + l.k + '" title="' + esc(l.th) + '&#10;' + esc(l.ko) + '"><i aria-hidden="true">' + ic[l.k] + '</i>' + esc(l.en) + '</li>'; }).join('') + '</ul></div>';
     }
     /** a name in a row: You in my colour, my buddy outlined */
     function who(s) { return s === 0 ? '<span class="mm-you">You</span>' : s === g.partner[0] ? '<span class="mm-bud">🤝 ' + nm(s) + '</span>' : nm(s); }
@@ -192,7 +211,9 @@
                 : '<button type="button" class="mm-go" id="mm-again" onclick="MM.start()">↻ Again</button><button type="button" class="mm-x" style="align-self:center" onclick="MM.lobby()">⬅ Players</button></div>');
     }
 
-    var CSS = '#mmModal .modal-content{max-width:440px;padding:12px;border-radius:20px;background:#fffdf8;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}'
+    var CSS = '#mmModal .mm-coach{border:1px solid #e2e8f0;border-radius:12px;background:#fff;padding:6px 8px 0}#mmModal .mm-x.mm-ch{color:#334155;padding:2px 2px;min-width:30px;flex:none;border-radius:999px}#mmModal .mm-ch i{font-style:normal;font-size:.8em;margin-left:2px}#mmModal .mm-x.mm-ch.on{background:#ede9fe;border-color:#c4b5fd;color:#5b21b6}'
+        + '#mmModal .mm-coach ul{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:4px}#mmModal .mm-coach li{display:flex;gap:6px;font-size:.8em;line-height:1.35;color:#334155;text-align:left}#mmModal .mm-coach li i{font-style:normal;flex:none}#mmModal .mm-coach li.tip{color:#6d28d9;font-weight:700}'
+        + '#mmModal .modal-content{max-width:440px;padding:12px;border-radius:20px;background:#fffdf8;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}'
         + '#mmModal .mm{display:flex;flex-direction:column;gap:8px;color:#0f172a}#mmModal button{font-family:inherit;width:auto;min-height:0;margin:0;box-shadow:none;cursor:pointer}'
         + '#mmModal .mm-top{display:flex;align-items:center;gap:6px}#mmModal .mm-top h3{margin:0;font-size:1.05em;color:#0f172a;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
         + '#mmModal .mm-pill{border:1px solid #e2e8f0;border-radius:999px;padding:3px 9px;font-size:.82em;font-weight:900;white-space:nowrap;background:#fff}'
@@ -266,6 +287,11 @@
         if (v && !v.html) { g = v.g; ui = v.ui; }
         document.getElementById('mm-body').innerHTML = tour >= 0 ? tourHtml() : v && v.html ? v.html : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : playHtml();
         m.style.display = 'flex';
+        if (g && g.phase === 'show' && tour < 0 && !coachChosen() && document.getElementById('mm-coach')) {   // open by default but the result would scroll: fold it
+            var mc = m.querySelector('.modal-content');
+            if (mc && mc.scrollHeight > mc.clientHeight + 1) { coachFit = true; document.getElementById('mm-body').innerHTML = showHtml(); }
+        }
+        if (g && g.phase !== 'show') coachFit = false;
         if (g && tour < 0 && !N && window.GameLog) {
             var end = g.phase === 'end';
             GameLog.see('midnight', { id: ui.id, n: ui.hist.length, done: end, mode: g.n + 'p-l' + cfg.lv, win: end ? (R().ranking(g)[0] === 0 ? 'w' : 'l') : null, score: end ? String(g.final[0]) : '', res: ui.hist });
@@ -327,6 +353,7 @@
         },
         peek: function () { if (!g || R().turn(g) !== 0 || g.players[0].peek < 1) return; ui.peek = !ui.peek; ui.sel = null; render(); },
         swap: function () { if (!g || !ui.sel || R().turn(g) !== 0) return; var N = net(); if (N) return N.swap(ui.sel); if (!R().swap(g, 0, ui.sel)) return cue('no'); cue('swap'); after(); },
+        coach: function () { put('mmCoachOpen', coachOpen() ? '0' : '1'); render(); },   // V101.432 🧭 open / fold, kept (an explicit "open" may scroll)
         next: function () { if (!g || g.phase !== 'show') return; var N = net(); if (N) return N.next(); R().next(g); ui.hit = null; ui.left = TURN; render(); run(); },
         close: function () { stop(); hush(); tour = -1; if (window.MMOnline) MMOnline.close(); var m = document.getElementById('mmModal'); if (m) m.style.display = 'none'; },
         _net: { cue: function (k) { cue(k); }, render: function () { render(); }, reset: function () { stop(); g = null; }, TURN: function () { return TURN; } },   // for midnight-online.js
