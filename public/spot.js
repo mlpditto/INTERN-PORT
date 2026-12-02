@@ -118,7 +118,8 @@
         c.sc.diffs.forEach(function (d, i) { d.cells.forEach(function (k) { marks.push({ k: k, t: r.found[i] ? 'ok' : 'miss' }); }); });
         r.wrong.forEach(function (k) { marks.push({ k: k, t: 'no' }); });
         var list = c.sc.diffs.map(function (d, i) { return '<div class="' + (r.found[i] ? 'ok' : '') + '"><span>' + (r.found[i] ? '✅' : '◌') + '</span>' + d.say + '</div>'; }).join('');
-        var line = '✅ ' + r.n + (r.wrong.length ? ' ❌ ' + r.wrong.length : '') + (c.bet !== 1 ? ' → ' + r.raw + ' × ' + c.bet : '') + ' = ' + fmt(r.pts) + (r.gem ? ' · 💎 ' + (r.gem > 0 ? '+' : '−') + Math.abs(r.gem) : '');
+        var dn = c.sc.diffs.filter(function (d, i) { return d.danger && r.found[i]; }).length;   // V101.423 ⚠️ found = 2
+        var line = '✅ ' + r.n + (dn ? ' (⚠️ +' + dn + ')' : '') + (r.wrong.length ? ' ❌ ' + r.wrong.length : '') + (c.bet !== 1 || dn ? ' → ' + r.raw + (c.bet !== 1 ? ' × ' + c.bet : '') : '') + ' = ' + fmt(r.pts) + (r.gem ? ' · 💎 ' + (r.gem > 0 ? '+' : '−') + Math.abs(r.gem) : '');
         return h + rail(3) + '<div class="sp-pic sp-small">' + drawSc(c, 'changed', marks) + '</div><div class="sp-list" id="sp-list">' + list + '</div>'
             + '<div class="sp-sum" id="sp-sum">' + line + '</div><button type="button" class="sp-go" id="sp-next" onclick="SP.next()">' + (g.round < S().ROUNDS ? '▸ Round ' + (g.round + 1) : '▸ Result') + '</button></div>';
     }

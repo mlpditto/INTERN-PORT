@@ -32,10 +32,25 @@ for (const lv of [1, 2, 3]) {
 }
 { // scoring: (found − wrong) × bet; 💎: ×1.5 −1, ×2 −2 and −1 more past 2 wrong, all found with no wrong +1
   const sc = S.make(2, 9), all = sc.diffs.map((d) => d.cells[0]), bad = sc.orig.map((x, i) => i).filter((i) => !sc.diffs.some((d) => d.cells.includes(i)));
-  assert.deepEqual(['n', 'raw', 'pts', 'gem'].map((k) => S.score(sc, all, 1)[k]), [6, 6, 6, 1]);
-  assert.deepEqual(['n', 'raw', 'pts', 'gem'].map((k) => S.score(sc, all.slice(0, 4).concat(bad.slice(0, 1)), 1.5)[k]), [4, 3, 4.5, -1]);
-  assert.deepEqual(['n', 'raw', 'pts', 'gem'].map((k) => S.score(sc, all.slice(0, 2).concat(bad.slice(0, 3)), 2)[k]), [2, 0, 0, -3]);
+  const W = (k) => sc.diffs.slice(0, k).reduce((a, d) => a + (d.danger ? 2 : 1), 0);   // V101.423: a ⚠️ change found counts 2
+  assert.deepEqual(['n', 'raw', 'pts', 'gem'].map((k) => S.score(sc, all, 1)[k]), [6, W(6), W(6), 1]);
+  assert.deepEqual(['n', 'raw', 'pts', 'gem'].map((k) => S.score(sc, all.slice(0, 4).concat(bad.slice(0, 1)), 1.5)[k]), [4, W(4) - 1, (W(4) - 1) * 1.5, -1]);
+  assert.deepEqual(['n', 'raw', 'pts', 'gem'].map((k) => S.score(sc, all.slice(0, 2).concat(bad.slice(0, 3)), 2)[k]), [2, Math.max(0, W(2) - 3), Math.max(0, W(2) - 3) * 2, -3]);
   const sw = sc.diffs.find((d) => d.cells.length === 2); if (sw) assert.equal(S.score(sc, [sw.cells[1]], 1).n, 1, '🔀 either slot finds the swap');
+}
+{ // V101.423 (owner 2026-12-02): ✍️ directions on every label, no ➖ gone / ➕ added, a ⚠️ change counts 2 and says why
+  const seen = {}; let danger = 0, said = 0;
+  for (let lv = 1; lv <= 3; lv++) for (let seed = 1; seed <= 300; seed++) {
+    const sc = S.make(lv, seed);
+    sc.diffs.forEach((d) => { seen[d.kind] = 1; if (d.danger) { danger++; if (d.say.endsWith(' · ⚠️ ' + d.danger)) said++; } });
+    assert.ok(sc.orig.every((x) => !x || (Array.isArray(x.sig) && x.sig.length === 2)), 'every drug has its directions');
+    assert.equal(sc.orig.filter(Boolean).length, sc.changed.filter(Boolean).length, 'nothing goes, nothing comes');
+  }
+  assert.deepEqual(Object.keys(seen).sort(), ['cap', 'count', 'dose', 'lasa', 'sig', 'swap'], 'the kinds: no gone / add');
+  assert.ok(danger > 100 && said === danger, '⚠️ changes happen and each says why (' + danger + ')');
+  assert.equal(S.sigText(S.SIG.Simvastatin), '1×1 hs'); assert.equal(S.sigText(S.SIG.Paracetamol), '1 q6h prn');
+  const sc = S.make(2, 3), svg = S.draw(sc, 'orig'), first = sc.orig.find(Boolean);
+  assert.ok(svg.includes('>' + S.sigText(first.sig) + '<'), 'the label shows the directions');
 }
 for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/spot-voice/t' + i + '.mp3')), 'spot-voice/t' + i + '.mp3 is there');
 
@@ -112,7 +127,8 @@ for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/spot-v
   await page.evaluate(() => { SP._g().gem = 3; SP._render(); }); await page.click('#sp-bet-2');
   assert.match((await railOf())[2], /^on:🔍 90$/);
   const sc = await page.evaluate(() => SP._g().rounds[1].sc), wrong = sc.orig.map((x, i) => i).filter((i) => !sc.diffs.some((d) => d.cells.includes(i)));
-  for (const d of sc.diffs.slice(0, 4)) await page.click(`#sp-find .sp-cell[data-k="${d.cells[d.cells.length - 1]}"]`);
+  const four = sc.diffs.filter((d) => !d.danger).concat(sc.diffs.filter((d) => d.danger)).slice(0, 4), dn = four.filter((d) => d.danger).length;   // V101.423: plain changes first (a ⚠️ one counts 2)
+  for (const d of four) await page.click(`#sp-find .sp-cell[data-k="${d.cells[d.cells.length - 1]}"]`);
   await page.click(`#sp-find .sp-cell[data-k="${wrong[0]}"]`); await page.click(`#sp-find .sp-cell[data-k="${wrong[0]}"]`);
   assert.equal(await page.evaluate(() => SP._g().rounds[1].taps.length), 4, 'tap again = undo');
   for (const k of wrong.slice(0, 6)) await page.click(`#sp-find .sp-cell[data-k="${k}"]`);
@@ -121,7 +137,7 @@ for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/spot-v
   await page.click('#sp-done');
   assert.equal(await page.$$eval('#sp-list > div', (e) => e.length), 6, 'every change named');
   assert.equal(await page.$$eval('#sp-list > div.ok', (e) => e.length), 4);
-  assert.equal(await page.textContent('#sp-sum'), '✅ 4 ❌ 4 → 0 × 2 = 0 · 💎 −3', '×2 past 2 wrong costs 💎 1 more');
+  assert.equal(await page.textContent('#sp-sum'), '✅ 4' + (dn ? ' (⚠️ +' + dn + ')' : '') + ' ❌ 4 → ' + dn + ' × 2 = ' + dn * 2 + ' · 💎 −3', '×2 past 2 wrong costs 💎 1 more');
   assert.equal(await page.$$eval('#spModal svg circle[stroke="#16a34a"]', (e) => e.length) >= 4, true, 'found = green');
   assert.equal(await page.$$eval('#spModal svg path[stroke="#dc2626"]', (e) => e.length), 4, 'wrong = ✗');
 
@@ -129,7 +145,8 @@ for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/spot-v
   await page.click('#sp-next'); await page.click('#sp-ready'); await page.click('#sp-bet-1');
   const sc3 = await page.evaluate(() => SP._g().rounds[2].sc);
   for (const d of sc3.diffs) await page.evaluate((k) => SP.tap(k), d.cells[0]);
-  await page.click('#sp-done'); assert.match(await page.textContent('#sp-sum'), /^✅ 6 = 6 · 💎 \+1$/, 'all found, none wrong: 💎 back');
+  const d3 = sc3.diffs.filter((d) => d.danger).length;   // V101.423 a ⚠️ change found counts 2
+  await page.click('#sp-done'); assert.equal(await page.textContent('#sp-sum'), '✅ 6' + (d3 ? ' (⚠️ +' + d3 + ') → ' + (6 + d3) : '') + ' = ' + (6 + d3) + ' · 💎 +1', 'all found, none wrong: 💎 back');
   await page.click('#sp-next');
   assert.ok(await page.isVisible('#sp-final')); assert.equal(await page.$$eval('#sp-rounds > div', (e) => e.length), 3);
   const g = await page.evaluate(() => SP._g()), last = await page.evaluate(() => window.__logs[window.__logs.length - 1]);
