@@ -136,11 +136,13 @@
     function fresh(lv) {
         var memo = seenList(), shapes = memo.s || [], lastGame = memo['a_' + g.mode + '_' + (g.lv || 2)] || [], prev = g.res.length ? count(g.prev) : null, best = null;
         for (var t = 0; t < 40; t++) {
-            var p = g.mode === 'rect' ? rectPuzzle(lv) : cubePuzzle(lv), n = count(p), ok = shapes.indexOf(sig(p)) < 0 && n !== lastGame[g.i] && n !== prev;
+            var p = g.mode === 'rect' ? rectPuzzle(lv) : cubePuzzle(lv), n = count(p);
+            // the other side (still a staircase), turned BEFORE the check: the turned stack is the picture that shows
+            if (p.mode === 'cube' && rng() < .5) p.h = p.h[0].map(function (x, c) { return p.h.map(function (row) { return row[c]; }); });
+            var ok = shapes.indexOf(sig(p)) < 0 && n !== lastGame[g.i] && n !== prev;
             if (ok) { best = p; break; }
             if (!best || shapes.indexOf(sig(p)) < 0) best = p;
         }
-        if (best.mode === 'cube' && rng() < .5) best.h = best.h[0].map(function (x, c) { return best.h.map(function (row) { return row[c]; }); });   // the other side: still a staircase
         best.flip = best.mode === 'rect' && rng() < .5; best.look = ri(0, LOOKS.length - 1);
         shapes.push(sig(best)); memo.s = shapes.slice(-60);
         try { localStorage.setItem(SEEN, JSON.stringify(memo)); } catch (e) { /* blocked */ }
@@ -242,12 +244,14 @@
             return '<div class="cg"><div class="cg-top"><h3>' + MODES[g.mode].e + ' จบรอบ · 🧘 ' + '🥄'.repeat(g.lv || 2) + '</h3>' + x() + '</div>'
                 + '<div class="cg-stats" id="cg-stats"><div>✓ ' + g.right + '/' + Q + '<small>ถูก</small></div><div>' + mmss(tot) + '<small>เวลารวม</small></div><div>' + Math.round(tot / Q) + ' วิ<small>เฉลี่ย/ข้อ</small></div></div>'
                 + qtRow()
+                + (window.GameTop ? GameTop.endBoard('count') : '')   // V101.427 🏆 All time Top 5 (game-top.js)
                 + '<div class="cg-note" id="cg-best">' + (fnb ? '🎉 สถิติใหม่ · ดีสุด ' + mmss(tot) : fb ? 'ดีสุด ' + mmss(fb) + ' (✓ 5/5)' : 'ถูกครบ 5 ข้อ = เก็บสถิติเวลา') + '</div>'
                 + '<div class="cg-endrow" id="cg-endrow"><button type="button" class="cg-x cg-back" onclick="CG.lobby()" title="เลือกเกม · 게임 선택">⬅ เกม</button><button type="button" class="cg-go" onclick="CG.start(\'' + g.mode + '\')">↻ เล่นอีก</button></div></div>';
         }
         var bkey = bk('countBest_', g.mode, g.lv || 2), best = get(bkey), nb = g.score > best; if (nb) set(bkey, g.score);
         return '<div class="cg"><div class="cg-top"><h3>' + MODES[g.mode].e + ' จบรอบ · ' + '🥄'.repeat(g.lv || 2) + '</h3>' + x() + '</div>'
             + '<div class="cg-ans" id="cg-final">🏆 ' + g.score + '</div><div class="cg-note">✓ ' + g.right + '/' + Q + (nb ? ' · 🎉 สถิติใหม่' : best ? ' · สถิติ ' + best : '') + '</div>' + qtRow()
+            + (window.GameTop ? GameTop.endBoard('count') : '')   // V101.427 🏆 All time Top 5 (the board ranks 🥄🥄🥄 ✓ 5/5 time)
             + '<div class="cg-endrow" id="cg-endrow"><button type="button" class="cg-x cg-back" onclick="CG.lobby()" title="เลือกเกม · 게임 선택">⬅ เกม</button><button type="button" class="cg-go" onclick="CG.start(\'' + g.mode + '\')">↻ เล่นอีก</button></div></div>';
     }
     // ---- ❓ the tour (V101.367): 3 scenes inside the popup ------------------------------------------------------------------------

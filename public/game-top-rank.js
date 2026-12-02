@@ -9,7 +9,7 @@
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.GameTopRank = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var GAMES = ['cereal', 'wolf', 'count', 'bw', 'secret', 'secretOn', 'rock13', 'sealed', 'liar'], BKK = 7 * 3600e3;
+    var GAMES = ['cereal', 'wolf', 'count', 'bw', 'secret', 'secretOn', 'rock13', 'sealed', 'liar'], BKK = 7 * 3600e3, TOP = 5;   // V101.427 Top 5 (owner)
 
     /** Monday 00:00 Bangkok of the week holding `now`, as epoch ms */
     function weekStart(now) {
@@ -52,7 +52,7 @@
         GAMES.forEach(function (g) { boards[g] = { week: board(wk, g, skip), all: board(plays, g, skip) }; });
         return { week: ws, boards: boards };
     }
-    /** what an intern sees: top 3 with who(userId) = { name, pic }, and their own place (r 1-based) or null */
+    /** what an intern sees: top 5 (V101.427, was 3) with who(userId) = { name, pic }, and their own place (r 1-based) or null */
     function forIntern(ranked, me, who) {
         var out = {};
         GAMES.forEach(function (g) {
@@ -60,11 +60,11 @@
             ['week', 'all'].forEach(function (k) {
                 var list = ranked.boards[g][k], i = -1;
                 list.forEach(function (r, j) { if (i < 0 && r.userId === me) i = j; });
-                out[g][k] = { top: list.slice(0, 3).map(function (r) { var w = who(r.userId) || {}; return { v: r.v, name: w.name || '…', pic: w.pic || '', px: w.px || '' }; }),
+                out[g][k] = { top: list.slice(0, TOP).map(function (r) { var w = who(r.userId) || {}; return { v: r.v, name: w.name || '…', pic: w.pic || '', px: w.px || '' }; }),
                     me: i < 0 ? null : { r: i + 1, v: list[i].v } };
             });
         });
         return out;
     }
-    return { GAMES: GAMES, is: is, weekStart: weekStart, value: value, board: board, rank: rank, forIntern: forIntern };
+    return { GAMES: GAMES, TOP: TOP, is: is, weekStart: weekStart, value: value, board: board, rank: rank, forIntern: forIntern };
 });

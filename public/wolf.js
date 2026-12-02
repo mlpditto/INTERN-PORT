@@ -336,7 +336,7 @@
             if (r === 'witch') { if (g.heals) bits.push('💊 ชุบ ' + g.heals); if (g.poisoned) bits.push('☠️ ' + esc(nm(g.poisoned.t))); }
             h += '<div class="r' + (id === g.me ? ' me' : '') + '"><b>' + E[r] + ' ' + esc(nm(id)) + '</b>' + bits.join(' · ') + '</div>';
         });
-        h += '</div><button type="button" class="ww-primary" id="ww-again" onclick="WW.again()">↺ เล่นใหม่</button>';
+        h += '</div>' + (window.GameTop ? GameTop.endBoard('wolf') : '') + '<button type="button" class="ww-primary" id="ww-again" onclick="WW.again()">↺ เล่นใหม่</button>';   // V101.427 🏆 All time Top 5
         return h + '</div>';
     }
 

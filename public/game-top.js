@@ -1,11 +1,13 @@
 /* V101.375 🏆 Top 3 line under each game's title (owner pick B, mockup-game-top3/): 🏆 + three faces with 🥇🥈🥉 and wins (🧊 นับไว:
    best time with 5/5) + "คุณ #n". A tap opens the board in place: สัปดาห์นี้ │ ตลอดกาล, the three rows and your place; tap again folds
    it. Data = the gameTop callable (functions/game-top-rank.js over game_plays), asked at most every 2 minutes and after each finished
-   game; nothing shows until it answers or when it fails. Each game's lobby calls GameTop.line(game, dark). window.GameTop. */
+   game; nothing shows until it answers or when it fails. Each game's lobby calls GameTop.line(game, dark). window.GameTop.
+   V101.427 (owner 2026-12-02): Top 5 (was 3), and every ranked game's end screen shows the 🏆 All time board (GameTop.endBoard): five rows
+   (medal / rank · face · name · value) and my place under them when I am not in the five; it asks again right after a game ends. */
 (function () {
     'use strict';
     var data = null, at = 0, busy = false, open = {}, per = 'week', dirty = 0;
-    var MED = ['🥇', '🥈', '🥉'];
+    var MED = ['🥇', '🥈', '🥉', '4', '5'];
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function fmt(game, v) { if (game === 'secret') return v + '🎫'; if (game !== 'count') return String(v); v = Math.round(v); return Math.floor(v / 60) + ':' + ('0' + (v % 60)).slice(-2); }
     function av(p) { if (p.px && window.PixelAvatar && PixelAvatar.ok(p.px)) return PixelAvatar.face(p.px, 20, 'gtop-av'); return p.pic ? '<img class="gtop-av" src="' + esc(p.pic) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="gtop-av">' + esc((p.name || '?').slice(0, 1)) + '</span>'; }
@@ -20,7 +22,10 @@
             + '.gtop-b{display:flex;flex-direction:column;gap:5px;border:1px solid #e2e8f0;border-radius:14px;padding:8px}.gtop.dk .gtop-b{border-color:#3f3a74}'
             + '.gtop-rail{display:flex;gap:6px;justify-content:center}.gtop-rail button{font:inherit;font-size:12px;width:auto;min-height:0;margin:0;padding:4px 12px;border-radius:999px;border:1px solid #e2e8f0;background:none;color:inherit;box-shadow:none}'
             + '.gtop.dk .gtop-rail button{border-color:#3f3a74}.gtop-rail button.on{background:#7c3aed;border-color:#7c3aed;color:#fff}.gtop.dk .gtop-rail button.on{background:#a78bfa;border-color:#a78bfa;color:#1a1733}'
-            + '.gtop-r{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:10px;background:#f8fafc}.gtop.dk .gtop-r{background:#1d1a3d}.gtop-r .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}';
+            + '.gtop-r{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:10px;background:#f8fafc}.gtop.dk .gtop-r{background:#1d1a3d}.gtop-r .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+            + '.gtop-r>b:first-child{min-width:20px;text-align:center}.gtop-r.me{outline:2px solid #a78bfa}'
+            + '.gtop-end{cursor:default;width:100%;box-sizing:border-box}.gtop-end .gtop-h{display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b}.gtop-end.dk .gtop-h{color:#c4b5fd}'
+            + '.gtop-end .gtop-h:before,.gtop-end .gtop-h:after{content:"";flex:1;height:1px;background:currentColor;opacity:.35}';
         document.head.appendChild(s);
     }
     function load(force) {
@@ -47,17 +52,33 @@
             + (b.top.length ? b.top.map(function (p, i) { return '<div class="gtop-r"><b>' + MED[i] + '</b>' + av(p) + '<span class="nm">' + esc(p.name) + '</span><b>' + fmt(game, p.v) + unit + '</b></div>'; }).join('') : '<div class="gtop-e" style="text-align:center">ยังว่าง · ชนะก่อนได้ 🥇</div>')
             + (b.me ? '<div class="gtop-me" style="text-align:center">คุณ #' + b.me.r + ' · ' + fmt(game, b.me.v) + unit + '</div>' : '') + '</div>';
     }
-    function paint() { document.querySelectorAll('[data-gtop]').forEach(function (el) { el.innerHTML = inner(el.getAttribute('data-gtop')); }); }
+    /** V101.427 the end-screen board: 🏆 All time, five rows, my place under them when I am outside the five */
+    function endInner(game) {
+        var b = data && data[game] && data[game].all; if (!b || !b.top.length) return '';
+        var unit = game === 'count' || game === 'secret' ? '' : ' wins', mine = b.me && b.me.r <= b.top.length ? b.me.r : 0;
+        return '<div class="gtop-h" title="ตลอดกาล · 전체 기간">🏆 All time</div>'
+            + b.top.map(function (p, i) { return '<div class="gtop-r' + (mine === i + 1 ? ' me' : '') + '"><b>' + MED[i] + '</b>' + av(p) + '<span class="nm">' + esc(p.name) + '</span><b>' + fmt(game, p.v) + unit + '</b></div>'; }).join('')
+            + (b.me && !mine ? '<div class="gtop-me" style="text-align:center" title="อันดับของคุณ · 내 순위">You #' + b.me.r + ' · ' + fmt(game, b.me.v) + unit + '</div>' : '');
+    }
+    function paint() {
+        document.querySelectorAll('[data-gtop]').forEach(function (el) { el.innerHTML = inner(el.getAttribute('data-gtop')); });
+        document.querySelectorAll('[data-gtop-end]').forEach(function (el) { el.innerHTML = endInner(el.getAttribute('data-gtop-end')); });
+    }
     window.GameTop = {
         /** the line for a lobby: an empty div until the board arrives */
         line: function (game, dark) {
             css(); load(dirty > at);
-            return '<div class="gtop lang-no-toggle' + (dark ? ' dk' : '') + '" data-gtop="' + game + '" role="button" tabindex="0" aria-label="Top 3" onclick="GameTop.toggle(\'' + game + '\')">' + inner(game) + '</div>';
+            return '<div class="gtop lang-no-toggle' + (dark ? ' dk' : '') + '" data-gtop="' + game + '" role="button" tabindex="0" aria-label="Top 5" onclick="GameTop.toggle(\'' + game + '\')">' + inner(game) + '</div>';
         },
         toggle: function (game) { open[game] = !open[game]; paint(); },
         per: function (k) { per = k === 'all' ? 'all' : 'week'; paint(); },
-        /** a game just ended: ask again next time a lobby shows */
-        played: function () { dirty = Date.now(); },
+        /** V101.427 a game's end screen: 🏆 All time Top 5 (empty until the board answers; nothing on a failed read) */
+        endBoard: function (game, dark) {
+            css(); load(dirty > at);
+            return '<div class="gtop gtop-end lang-no-toggle' + (dark ? ' dk' : '') + '" data-gtop-end="' + game + '" aria-label="All-time Top 5">' + endInner(game) + '</div>';
+        },
+        /** a game just ended: ask again next time a lobby shows, and now when an end board is on screen (the play is written first) */
+        played: function () { dirty = Date.now(); setTimeout(function () { if (document.querySelector('[data-gtop-end]')) load(true); }, 1500); },
         _set: function (d) { data = d; at = Date.now(); paint(); }
     };
 })();

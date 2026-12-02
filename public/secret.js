@@ -164,6 +164,7 @@
             + '<div class="sn-big" id="sn-final">🎯 ' + g.n + '</div>'
             + (nb ? '<div class="sn-badge" id="sn-best">🏅 New best · ' + b + ' 🎫</div>' : '<div class="sn-note" id="sn-best">Best ' + b + ' 🎫</div>')   // no tip on how to play (owner: no tactics)
             + '<div class="sn-stats" id="sn-stats"><div>' + used() + '<small>🎫 used</small></div><div>' + g.wrong.length + '<small>wrong</small></div><div>' + Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2) + '<small>time</small></div></div>'
+            + (window.GameTop ? GameTop.endBoard('secret') : '')   // V101.427 🏆 All time Top 5 (🧠 games; practice end only)
             + '<div class="sn-row"><button type="button" class="sn-go" style="flex:1" id="sn-again" onclick="SN.start()">↻ Again</button><button type="button" class="sn-go alt" style="flex:1" id="sn-share" onclick="SN.share()">📤 Share</button></div>'
             + '<button type="button" class="sn-x" style="align-self:center" onclick="SN.lobby()">⬅ Change help</button></div>';
     }

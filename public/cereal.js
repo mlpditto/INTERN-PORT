@@ -636,6 +636,7 @@
         var h = '<div class="ck lobby">' + topHtml('🏁 จบเกม', pills(g))
             + '<div class="ck-win"><span class="big" aria-hidden="true">' + (good ? '🕵️' : '🔪') + '</span><div><p class="t">' + title + '</p><p class="s">' + sub + '</p></div></div>'
             + (g.online && window.CKOnline && CKOnline.achLine ? CKOnline.achLine(g) : '')   // Phase 4: 🏅 what this game earned
+            + (window.GameTop ? GameTop.endBoard('cereal') : '')   // V101.427 🏆 All time Top 5
             + '<div class="ck-days" aria-label="Replay by day"><button type="button" class="all' + (sel ? '' : ' on') + '" onclick="CK.revealDay(0)">ทั้งหมด</button>';
         for (var d = 1; d <= R.DAYS; d++) h += '<button type="button" class="' + (d === sel ? 'on' : '') + '"' + (days.indexOf(d) >= 0 ? ' onclick="CK.revealDay(' + d + ')" style="--dc:' + DAYC[d - 1] + '"' : ' disabled') + '>D' + d + '</button>';
         h += '<button type="button" class="play' + (wk != null ? ' on' : '') + '" id="ck-walk" onclick="CK.walk()"' + t('Walk the day step by step', 'เดินทีละก้าว') + '>▶</button>';
