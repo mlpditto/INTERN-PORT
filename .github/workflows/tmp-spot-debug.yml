@@ -1,0 +1,24 @@
+name: tmp spot debug
+on:
+  push:
+    branches: [feat/shelf-sig]
+jobs:
+  dbg:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.56.1
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          DEBUG: pw:api
+        run: |
+          free -m
+          ( while true; do sleep 5; echo "--- mem $(free -m | awk '/Mem/{print $3"/"$2}') · top: $(ps -eo rss,comm --sort=-rss | sed -n 2,4p | tr '\n' ' ')"; done ) &
+          timeout -k 10 150 node scripts/spot-online-qa.cjs 2>&1 | tail -c 20000; echo "exit ${PIPESTATUS[0]}"
+          timeout -k 10 150 node scripts/spot-qa.cjs 2>&1 | tail -c 3000; echo "spot-qa exit ${PIPESTATUS[0]}"
