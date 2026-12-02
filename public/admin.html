@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.723)</title>
+    <title>Nika Admin (V102.724)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
@@ -7877,6 +7877,12 @@
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* V102.724 ✅ Done folded to one line (owner pick A) */
+#col-Done.kb-fold { padding: 12px 20px; }
+#col-Done.kb-fold > #Done { display: none; }
+#col-Done.kb-fold > #kb-done-head { margin-bottom: 0 !important; }
+#kb-done-head:focus-visible { outline: 3px solid #4361ee; outline-offset: 4px; border-radius: 8px; }
+
 /* Auto-collapse empty columns */
 .kanban-col.empty-col {
     display: none;
@@ -9116,7 +9122,7 @@
 <script src="up-next.js?v=V102.650"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
 <script src="game-top-rank.js?v=V102.722"></script>
-<script src="game-admin.js?v=V102.723"></script>
+<script src="game-admin.js?v=V102.724"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9652,16 +9658,18 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     </div>
                     <div id="Review"></div>
                 </div>
-                <div class="kanban-col" id="col-Done">
-                    <div style="font-weight:bold; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
+                <div class="kanban-col kb-fold" id="col-Done">   <!-- V102.724 (owner pick A): folded to one line; tap it to open (kept on this device) -->
+                    <div id="kb-done-head" role="button" tabindex="0" aria-expanded="false" aria-controls="Done" title="Show / hide the done cards" onclick="kbDoneToggle(event)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); kbDoneToggle(event); }" style="font-weight:bold; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
                         <span>✅ Done</span>
                         <div style="display:flex;align-items:center;gap:6px;">
                             <button id="btn-kanban-archive" onclick="toggleKanbanArchive()" style="font-size:0.68em;padding:2px 8px;border-radius:12px;border:1px solid #94a3b8;background:transparent;color:#64748b;cursor:pointer;font-weight:700;" title="Show archived quests">📥</button>
                             <span class="badge" style="background:#ebfbee; color:#087f5b; border:1px solid #b2f2bb;" id="cnt-Done">0</span>
+                            <span id="kb-done-chev" aria-hidden="true" style="color:#64748b; font-size:0.9em; width:14px; text-align:center;">▸</span>
                         </div>
                     </div>
                     <div id="Done"></div>
                 </div>
+                <script>try { if (localStorage.getItem('kbDoneOpen') === '1') { document.getElementById('col-Done').classList.remove('kb-fold'); document.getElementById('kb-done-head').setAttribute('aria-expanded', 'true'); document.getElementById('kb-done-chev').textContent = '▾'; } } catch (e) { /* storage blocked: stays folded */ }</script>
             </div>
                 </div>
                 
@@ -65234,7 +65242,17 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
         };
         async function archiveSQ(id) { if (confirm("Archive?")) await db.collection("side_quests").doc(id).update({ status: 'Archived' }); }
         async function archiveClosedQuest(id) { await db.collection("quests").doc(id).update({ isArchivedKanban: true }); drawKanban(); }
-        function toggleKanbanArchive() { showArchivedKanban = !showArchivedKanban; const btn = document.getElementById('btn-kanban-archive'); if (btn) { btn.style.background = showArchivedKanban ? '#4361ee' : ''; btn.style.color = showArchivedKanban ? 'white' : ''; } drawKanban(); }
+        /** V102.724 ✅ Done: open / fold the column (a tap on the 📥 button inside the line does its own job) */
+        function kbDoneToggle(e, force) {
+            if (e && e.target && e.target.closest && e.target.closest('button')) return;
+            const c = document.getElementById('col-Done'); if (!c) return;
+            const open = typeof force === 'boolean' ? force : c.classList.contains('kb-fold');
+            c.classList.toggle('kb-fold', !open);
+            const h = document.getElementById('kb-done-head'); if (h) h.setAttribute('aria-expanded', String(open));
+            const ch = document.getElementById('kb-done-chev'); if (ch) ch.textContent = open ? '▾' : '▸';
+            try { localStorage.setItem('kbDoneOpen', open ? '1' : '0'); } catch (err) { /* blocked */ }
+        }
+        function toggleKanbanArchive() { showArchivedKanban = !showArchivedKanban; if (showArchivedKanban) kbDoneToggle(null, true); const btn = document.getElementById('btn-kanban-archive'); if (btn) { btn.style.background = showArchivedKanban ? '#4361ee' : ''; btn.style.color = showArchivedKanban ? 'white' : ''; } drawKanban(); }
         async function delUser(id) { if (confirm("Del?")) await db.collection("users").doc(id).delete(); }
         // V97.27: works are mirrored into `submissions` as well, so a bare doc delete
         // left the intern's history copy behind. Batched so both go together.
