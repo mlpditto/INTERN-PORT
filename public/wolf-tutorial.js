@@ -58,13 +58,16 @@
         + '#wolfModal .ww-coach{position:relative;background:#6d28d9;color:#fff;border-radius:14px;padding:9px 12px;font-size:.82em;font-weight:800;line-height:1.45}'
         + '#wolfModal .ww-coach:after{content:"";position:absolute;left:28px;top:-7px;border:7px solid transparent;border-top:0;border-bottom-color:#6d28d9}'
         + '#wolfModal .ww-coach small{display:block;font-weight:600;opacity:.8;font-size:.82em}'
+        + '#wolfModal .wt-extras{display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:center;margin-top:8px;font-size:.72em;font-weight:800;color:#64748b}#wolfModal .wt-extras span{white-space:nowrap}'
         + '#wolfModal .ww .ww-coach .sk{float:right;border:0;background:none;color:#fff;opacity:.85;text-decoration:underline;font-size:.82em;font-weight:700;padding:0 0 0 8px}';
 
     function seat(f, n, o) { o = o || {}; return '<div class="wt-seat' + (o.cls ? ' ' + o.cls : '') + '"><span class="f">' + f + '</span>' + n + (o.tag ? '<span class="tag ' + o.tag[0] + '">' + o.tag[1] + '</span>' : '') + (o.vc ? '<span class="vc">' + o.vc + '</span>' : '') + '</div>'; }
     var SCENES = [
         { t: '📖 วิธีเล่น', body: function () {
             return '<div class="wt-cards"><span><i>🐺</i>หมาป่า</span><span><i>🔮</i>ผู้หยั่งรู้</span><span><i>🛡️</i>การ์ด</span><span><i>🧪</i>แม่มด</span><span><i>👤</i>ชาวบ้าน</span></div>'
-                + '<div class="wt-side"><div class="v">🏘️ ฝั่งชาวบ้าน<br>ชนะเมื่อ 🐺 ออกครบ</div><div class="w">🐺 ฝั่งหมาป่า<br>ชนะเมื่อเท่ากับคนที่เหลือ</div></div>'; },
+                + '<div class="wt-side"><div class="v">🏘️ ฝั่งชาวบ้าน<br>ชนะเมื่อ 🐺 ออกครบ</div><div class="w">🐺 ฝั่งหมาป่า<br>ชนะเมื่อเท่ากับคนที่เหลือ</div></div>'
+                // V101.431 🎲 the extras the lobby can tick: one short line each (English first, Thai + Korean on hover); the voice is unchanged
+                + '<div class="wt-extras" id="wt-extras">🎲 ' + [['🏹', 'Hunter', 'นักล่า · ตายแล้วยิงพาไป 1 คน', '사냥꾼 · 죽으면 한 명을 쏜다'], ['💘', 'Cupid', 'คิวปิด · คืนแรกจับคู่รัก ตายตามกัน', '큐피드 · 첫날 밤 연인, 함께 죽는다'], ['😈', 'Minion', 'สมุน · รู้ว่าใครคือ 🐺 ชนะพร้อม 🐺', '하수인 · 늑대를 안다'], ['🃏', 'Jester', 'ตัวตลก · ชนะคนเดียวถ้าถูกโหวตออก', '광대 · 투표로 쫓겨나면 승리'], ['🧱', 'Masons', 'ช่างก่อ · ชาวบ้าน 2 คนที่รู้จักกัน', '석공 · 서로를 아는 두 명']].map(function (x) { return '<span title="' + x[2] + '&#10;' + x[3] + '">' + x[0] + ' ' + x[1] + '</span>'; }).join('') + '</div>'; },
           say: 'ทุกคนได้บทลับ 1 ใบ · ไม่มีใครรู้บทคนอื่น', en: 'Everyone gets one secret role.' },
         { t: '🌙 คืน 1', dark: true, pill: '🐺 กัดใคร?', body: function () {
             return '<div class="wt-seats">' + seat('🙂', 'คุณ') + seat('🦊', 'Tom', { cls: 'pick tap' }) + seat('🐰', 'Ann', { cls: 'pick' }) + seat('🐱', 'Ben', { cls: 'pick' }) + '<span class="wt-fing" style="left:33%">👆</span></div>'; },

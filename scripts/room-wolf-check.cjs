@@ -13,7 +13,7 @@ const R = require(path.join(root, 'functions', 'room-act.js'));
 const RW = require(path.join(root, 'functions', 'room-wolf.js'));
 const W = require(path.join(root, 'public', 'wolf-rules.js'));
 for (const f of ['wolf-rules.js', 'wolf-ai.js']) assert.equal(fs.readFileSync(path.join(root, 'functions', f), 'utf8').replace(/\r/g, ''), fs.readFileSync(path.join(root, 'public', f), 'utf8').replace(/\r/g, ''), 'functions/' + f + ' = public/' + f);
-assert.deepEqual([RW.SEATS, RW.MIN_SEATS, RW.MIN_PEOPLE, RW.MS.night, RW.MS.witch, RW.MS.day, RW.MS.vote], [10, 5, 2, 60000, 30000, 90000, 45000]);
+assert.deepEqual([RW.SEATS, RW.MIN_SEATS, RW.MIN_PEOPLE, RW.MS.night, RW.MS.witch, RW.MS.day, RW.MS.vote], [12, 5, 2, 60000, 30000, 90000, 45000]);
 
 function fakeDb() {
   const store = new Map(); let auto = 0;
@@ -55,7 +55,7 @@ function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { ass
   await call('B', { action: 'join', code: c1.code }); await call('C', { action: 'join', code: c1.code });
   await refused(call('B', { action: 'start', roomId: id }), 'not-host');
   await refused(call('A', { action: 'start', roomId: id, seats: 4 }), 'bad-seats');
-  await refused(call('A', { action: 'start', roomId: id, seats: 11 }), 'bad-seats');
+  await refused(call('A', { action: 'start', roomId: id, seats: 13 }), 'bad-seats');   // V101.431: up to 12
   await refused(call('A', { action: 'start', roomId: id, seats: 7, level: 5 }), 'bad-level');
   await call('A', { action: 'start', roomId: id, seats: 7, level: 2 });
   let g = pub(id);
@@ -81,7 +81,15 @@ function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { ass
       let acted = false;
       for (const x of people) {
         const s = seatOf(id, x), me = 's' + s, h = hand(id, x);
+        if (G.phase === 'shot' && h.shoot && !G.players[s].bot) {   // 🏹 V101.431: the dead hunter shoots the first living other seat (every 3rd time: no shot)
+          const t = G.ids.find((i) => G.st.alive[i]);
+          await call(x, { action: 'shoot', roomId: id, target: guard % 3 === 2 || !t ? null : +t.slice(1) }); acted = true; break;
+        }
         if (!G.st.alive[me] || G.players[s].bot) continue;
+        if (G.phase === 'night' && h.cupid && !h.done) {   // 💘 V101.431: pair myself with the next living seat
+          const t = G.ids.find((i) => G.st.alive[i] && i !== me);
+          await call(x, { action: 'cupid', roomId: id, a: s, b: +t.slice(1) }); acted = true; break;
+        }
         const alive = G.ids.filter((i) => G.st.alive[i]);
         if (G.phase === 'night' && !h.done) {
           const r = h.role, cand = alive.filter((t) => !W.pickError(G.st, me, r, t) && !(r === 'seer' && (G.checks[me] || {})[t] !== undefined));
@@ -189,5 +197,91 @@ function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { ass
     if (e.g.winner === 'wolf') wolves++;
   }
   assert.ok(wolves > 10 && wolves < 290, 'both sides win sometimes (' + wolves + '/300 🐺)');
-  console.log('room-wolf-check: OK — create (code, live, apart from 🃏, one open per host) · join · host-only start, 2+ people, 5–10 seats with 🤖 at 1–3; roles secret, wolves know wolves; night picks checked, 🔮 answer in the seer\'s hand only; witch; day tags + bots talk, host → vote, votes secret until counted; the clock moves the game on; 🏳 → 🤖; cancel; 300 rooms end (🐺 ' + wolves + '/300)');
+
+  // ---- V101.431 🎲 extras + 12 seats (owner 2026-12-02) -------------------------------------------------------------------
+  assert.deepEqual(RW.EXTRAS, ['hunter', 'cupid', 'minion', 'jester', 'mason']);
+  /** put a changed game back into the room the way the referee saves it (the room, the secret, every person's hand) */
+  const put = (rid, G) => {
+    const sp = RW.split(G), r = pub(rid);
+    db.store.set('rooms/' + rid, Object.assign({}, r, { g: sp.pub, wait: RW.waitKey(G), turnDeadline: T + 60000 }));
+    db.store.set('rooms/' + rid + '/secret/deal', sp.secret);
+    r.order.forEach((u, seat) => { if (!/^bot/.test(u)) db.store.set('rooms/' + rid + '/hand/' + u, RW.handOf(G, seat)); });
+  };
+  const room2 = async (host, guest, seats, extras) => {
+    const c = await call(host, { action: 'create' }); await call(guest, { action: 'join', code: c.code });
+    await call(host, { action: 'start', roomId: c.roomId, seats, level: 2, extras }); return c.roomId;
+  };
+  // the host's ticks: checked by wolf-rules countsError, shown in the room
+  { const c = await call('E', { action: 'create' }); await call('F', { action: 'join', code: c.code });
+    await refused(call('E', { action: 'start', roomId: c.roomId, seats: 5, extras: ['mason'] }), 'bad-extras');   // 🧱 needs 7
+    await refused(call('E', { action: 'start', roomId: c.roomId, seats: 6, extras: ['minion'] }), 'bad-extras');   // 😈 needs 7
+    await refused(call('E', { action: 'start', roomId: c.roomId, seats: 7, extras: ['nope'] }), 'invalid-argument');
+    await call('E', { action: 'start', roomId: c.roomId, seats: 12, extras: ['mason', 'hunter', 'jester', 'cupid', 'minion'] });
+    const g = pub(c.roomId).g, roles = Object.values(full(c.roomId).st.roles);
+    assert.deepEqual([g.n, g.extras, pub(c.roomId).extras], [12, ['hunter', 'cupid', 'minion', 'jester', 'mason'], ['hunter', 'cupid', 'minion', 'jester', 'mason']], '12 seats, the extras in deck order');
+    assert.deepEqual(Object.keys(g.counts).filter((r) => g.counts[r]).map((r) => r + g.counts[r]), ['wolf3', 'seer1', 'guard1', 'witch1', 'hunter1', 'cupid1', 'minion1', 'jester1', 'mason2']);   // 👤 6 → 🏹 💘 😈 🃏 + 🧱🧱
+    assert.equal(roles.length, 12); ['hunter', 'cupid', 'minion', 'jester'].forEach((r) => assert.equal(roles.filter((x) => x === r).length, 1, r + ' dealt once')); assert.equal(roles.filter((x) => x === 'mason').length, 2);
+    sound(c.roomId); }
+  // 💘 a person cupid pairs on night 1; each lover learns the other, the cupid sees the pair, nobody else
+  { const rid = await room2('G', 'H', 7, ['cupid']), G = full(rid);
+    G.st = W.newState({ s0: 'cupid', s1: 'villager', s2: 'wolf', s3: 'wolf', s4: 'seer', s5: 'guard', s6: 'witch' }); G.picks = { wolf: {} }; RW.settle(G); put(rid, G);
+    assert.deepEqual([hand(rid, 'G').cupid, hand(rid, 'G').done], [true, false], '💘 the cupid is asked on night 1');
+    await refused(call('H', { action: 'cupid', roomId: rid, a: 0, b: 1 }), 'not-now');
+    await refused(call('G', { action: 'cupid', roomId: rid, a: 1, b: 1 }), 'bad-pick');
+    await call('G', { action: 'cupid', roomId: rid, a: 0, b: 1 });
+    await refused(call('G', { action: 'cupid', roomId: rid, a: 0, b: 1 }), 'not-now');
+    const after = full(rid);
+    assert.ok(after.phase !== 'night' || !hand(rid, 'G').cupid, 'the night goes on');
+    if (after.st.alive.s0 && after.st.alive.s1) {
+      assert.deepEqual([hand(rid, 'G').lover, hand(rid, 'H').lover, hand(rid, 'G').pair], [1, 0, [0, 1]], 'the lovers know each other');
+      assert.equal(pub(rid).g.lovers, null, 'the room does not show the pair before the end');
+    }
+    sound(rid); }
+  // 😈 knows the wolves · 🧱 the pair know each other
+  { const rid = await room2('I', 'J', 8, ['minion', 'mason']), G = full(rid);
+    G.st = W.newState({ s0: 'minion', s1: 'mason', s2: 'wolf', s3: 'wolf', s4: 'mason', s5: 'seer', s6: 'guard', s7: 'witch' }); G.picks = { wolf: {} }; put(rid, G);
+    assert.deepEqual(hand(rid, 'I').wolves, [2, 3], '😈 sees the wolves');
+    assert.deepEqual(hand(rid, 'J').mates, [4], '🧱 sees the other mason');
+    assert.equal(RW.handOf(G, 2).mates.indexOf(0), -1, 'the wolves do not know the minion'); }
+  // 🏹 a person hunter voted out shoots (a wolf here), and out of time shoots nobody
+  for (const late of [false, true]) {
+    const rid = await room2(late ? 'K' : 'A', late ? 'L' : 'B', 6, ['hunter']), host = late ? 'K' : 'A', other = late ? 'L' : 'B', G = full(rid);
+    G.st = W.newState({ s0: 'hunter', s1: 'villager', s2: 'wolf', s3: 'wolf', s4: 'seer', s5: 'guard' });
+    G.phase = 'vote'; G.ballot = { s2: 's0', s3: 's0', s4: 's0', s5: 's0' }; G.voted = {}; put(rid, G);
+    await call(other, { action: 'vote', roomId: rid, target: 0 }); await call(host, { action: 'vote', roomId: rid, target: 1 });
+    const g = pub(rid).g;
+    assert.deepEqual([g.phase, g.shooter, hand(rid, host).shoot], ['shot', 0, true], '🏹 the dead hunter gets the shot');
+    await refused(call(other, { action: 'shoot', roomId: rid, target: 2 }), 'not-now');
+    if (!late) {
+      await refused(call(host, { action: 'shoot', roomId: rid, target: 0 }), 'bad-pick');   // the dead are not a target
+      await call(host, { action: 'shoot', roomId: rid, target: 2 });
+      assert.ok(pub(rid).g.deaths.some((d) => d.s === 2 && d.how === 'shot' && d.role === 'wolf'), 'the shot kills, shown with its role');
+      assert.deepEqual([pub(rid).g.lastShot.by, pub(rid).g.lastShot.t], [0, 2]);
+    } else {
+      T = pub(rid).turnDeadline + 1; await call(other, { action: 'claim', roomId: rid });
+      assert.ok(!pub(rid).g.deaths.some((d) => d.how === 'shot'), 'out of time: no shot');
+      assert.deepEqual([pub(rid).g.lastShot.by, pub(rid).g.lastShot.t], [0, null]);
+    }
+    assert.ok(pub(rid).g.phase !== 'shot' && (pub(rid).g.phase === 'end' || pub(rid).g.day === 2), 'then the next night (bots may already have finished it)'); sound(rid);
+  }
+  // 🃏 voted out: the jester alone wins
+  { const rid = await room2('C', 'D', 6, ['jester']), G = full(rid);
+    G.st = W.newState({ s0: 'jester', s1: 'villager', s2: 'wolf', s3: 'wolf', s4: 'seer', s5: 'guard' });
+    G.phase = 'vote'; G.ballot = { s2: 's0', s3: 's0', s4: 's0', s5: 's0' }; G.voted = {}; put(rid, G);
+    await call('D', { action: 'vote', roomId: rid, target: 0 }); await call('C', { action: 'vote', roomId: rid, target: 1 });
+    assert.deepEqual([pub(rid).status, pub(rid).g.winner, pub(rid).g.wins], ['done', 'jester', [0]], '🃏 wins alone'); }
+  // 240 played rooms with 🎲 extras at 5–12 seats: every one ends, sound for Firestore
+  const wonBy = {}, sets = [['hunter'], ['cupid'], ['jester'], ['minion', 'mason'], ['hunter', 'cupid', 'minion', 'jester', 'mason']];
+  for (let k = 0; k < 240; k++) {
+    const P = ['A', 'B', 'C'].slice(0, 2 + (k % 2)), seats = 5 + (k % 8), ex = sets[k % sets.length].filter((r) => !W.countsError(RW.countsFor(seats, [r]), seats));
+    if (W.countsError(RW.countsFor(seats, ex), seats)) continue;
+    const c = await call(P[0], { action: 'create' });
+    for (const x of P.slice(1)) await call(x, { action: 'join', code: c.code });
+    await call(P[0], { action: 'start', roomId: c.roomId, seats, level: 1 + (k % 3), extras: ex });
+    const e = await playOut(c.roomId, P, k % 5 === 0 ? { lazy: P[1] } : null);
+    assert.equal(e.status, 'done', 'extras room ' + k + ' ends');
+    wonBy[e.g.winner] = (wonBy[e.g.winner] || 0) + 1;
+  }
+  assert.ok(wonBy.wolf && wonBy.village && wonBy.jester, 'wolves, village and the jester all win sometimes ' + JSON.stringify(wonBy));
+  console.log('room-wolf-check: OK — create (code, live, apart from 🃏, one open per host) · join · host-only start, 2+ people, 5–12 seats with 🤖 at 1–3, 🎲 extras (ticks checked, 💘 pair, 🏹 shot + timeout, 😈 🧱 hands, 🃏 win, 240 rooms); roles secret, wolves know wolves; night picks checked, 🔮 answer in the seer\'s hand only; witch; day tags + bots talk, host → vote, votes secret until counted; the clock moves the game on; 🏳 → 🤖; cancel; 300 rooms end (🐺 ' + wolves + '/300)');
 })().catch((e) => { console.error(e); process.exit(1); });

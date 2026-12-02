@@ -6,6 +6,8 @@ A secret-role party game for 5–10 players, played in a Telegram group with a b
 
 Files: `public/wolf-rules.js` (a byte copy of `functions/wolf-rules.js`, UMD) · `public/wolf-ai.js` (the bots) · `public/wolf.js` (screens + storage) · `public/wolf.css`.
 
+**V101.431 · 🎲 extra roles + up to 12 players (solo, 🌐 room and Telegram).** Tables 5–12 (11 = 🐺 3 + 👤 5, 12 = 🐺 3 + 👤 6; all-bot tables through the room referee, 1 000 games a cell: wolves win 41 % / 33 % at 11 and 39 % / 28 % at 12 on 🌙 / 🌕 (10: 48 % / 40 %); with all five extras 45–47 % at 11 and 34–38 % at 12, the 🃏 about 20 %). A `🎲` row of five ticks swaps a 👤 for 🏹 hunter (6+, dies → shoots one: you get a ◎ pick + ⏭, a 🤖 picks with `hunterPick`), 💘 cupid (6+, night 1 pairs two lovers who die together; win together if they are the last two), 😈 minion (7+, knows the wolves, wins with them), 🃏 jester (6+, wins alone if voted out) and 🧱 masons (a pair, 7+, know each other). Grey ticks say why (`7+ คน`, `ไม่มี 👤 ให้แทน`). Seats and ticks are kept on the phone (`wolfSeats`, `wolfExtras`); the 🌐 room's host uses the same ticks (`start {extras}`; refused `bad-extras` by `countsError`); in the room the cupid has the night clock and the shot has 30 s (out of time = no shot).
+
 ## How the bots think (wolf-ai.js)
 
 - A bot knows only its own role, its wolf mates, its own 🔮 checks and the roles of the dead.

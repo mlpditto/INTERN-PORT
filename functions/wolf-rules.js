@@ -20,12 +20,13 @@
 const ROLES = ['wolf', 'seer', 'guard', 'witch', 'hunter', 'cupid', 'minion', 'jester', 'mason', 'villager'];   // deck order (extras before 👤 in the deck line)
 const EMOJI = { wolf: '🐺', seer: '🔮', guard: '🛡️', witch: '🧪', hunter: '🏹', cupid: '💘', minion: '😈', jester: '🃏', mason: '🧱', villager: '👤' };
 const DECK_ROLES = ['wolf', 'seer', 'guard', 'witch', 'villager'];   // what DECKS counts; extras start at 0
-const MIN_PLAYERS = 5, MAX_PLAYERS = 10;
+const MIN_PLAYERS = 5, MAX_PLAYERS = 12;   // V101.431 (owner 2026-12-02): up to 12 (was 10)
 const NIGHT_SEC = 90, VOTE_SEC = 60, TALK_SEC = [120, 180, 300], TALK_DEFAULT = 180;
 // The default deck per player count (plan §3): [wolf, seer, guard, witch, villager]
 const DECKS = {
   5: [1, 1, 1, 0, 2], 6: [2, 1, 1, 0, 2], 7: [2, 1, 1, 1, 2],
   8: [2, 1, 1, 1, 3], 9: [3, 1, 1, 1, 3], 10: [3, 1, 1, 1, 4],
+  11: [3, 1, 1, 1, 5], 12: [3, 1, 1, 1, 6],   // V101.431 · balance: scripts/wolf-rules-check.cjs (bot games per table size)
 };
 
 /** The default role counts for n players, e.g. { wolf: 1, seer: 1, guard: 1, witch: 0, villager: 2 }. */

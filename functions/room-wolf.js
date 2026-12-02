@@ -1,7 +1,12 @@
 // 🐺 Werewolf with friends — the referee for game 'wolf' in the roomAct callable (owner 2026-12-02: every game gets 🌐 friends; Werewolf
 // last). The rules are wolf-rules.js and the bots wolf-ai.js — the same files the 🤖 practice (public/wolf.js) and the Telegram bot run
-// (functions/ copies, checked byte-for-byte by wolf-rules-check / room-wolf-check). The default deck only (🐺 🔮 🛡️ 🧪 👤), no 🎲 extras.
-// 5–10 seats: the people in the room (2 or more) plus 🤖 the host adds at the start (🌆 / 🌙 / 🌕, the practice levels).
+// (functions/ copies, checked byte-for-byte by wolf-rules-check / room-wolf-check). The default deck, plus the 🎲 extras the host ticks
+// (V101.431: 🏹 hunter · 💘 cupid · 😈 minion · 🃏 jester · 🧱 the mason pair — wolf-rules.js countsError decides what a table size takes).
+// 5–12 seats (V101.431, was 10): the people in the room (2 or more) plus 🤖 the host adds at the start (🌆 / 🌙 / 🌕, the practice levels).
+// 💘 night 1: the cupid pairs two lovers (out of time = no pair); each lover learns the other, nobody else. 🏹 the hunter who dies
+// (night, vote or a lover's death) shoots one living player: a 🤖 at once, a person in a 'shot' phase of its own (out of time = no shot).
+// 😈 knows the wolves (they do not know it), 🧱 the pair know each other. Wins: 'wolf' = 🐺 + 😈 · 'village' = everyone else but 🃏 ·
+// 'jester' = the 🃏 voted out · 'lovers' = a mixed pair alone.
 // A day: 🌙 night (🐺 vote a bite, 🔮 checks one, 🛡️ covers one) → 🧪 the witch sees the bite and may heal / poison → ☀️ day (each
 // living player says one tag: 🤨 suspect · 👍 trust · 🔮 claim — the practice's chips, no free chat) → 🗳 vote (a tie = nobody) → night.
 // What nobody may read sits in rooms/{id}/secret/deal: the roles, the night's picks, the bots' memory (checks, claims, what was said,
@@ -11,8 +16,11 @@
 // missing night pick = none, a missing vote = ⏭ skip, the day goes to the vote. 🏳 leaving turns that seat into a 🤖. Takes `deps`.
 const W = require('./wolf-rules.js');
 const AI = require('./wolf-ai.js');
-const SEATS = 10, MIN_SEATS = 5, MIN_PEOPLE = 2;
-const MS = { night: 60 * 1000, witch: 30 * 1000, day: 90 * 1000, vote: 45 * 1000 };
+const SEATS = W.MAX_PLAYERS, MIN_SEATS = 5, MIN_PEOPLE = 2;
+const MS = { night: 60 * 1000, witch: 30 * 1000, day: 90 * 1000, vote: 45 * 1000, shot: 30 * 1000 };
+const EXTRAS = ['hunter', 'cupid', 'minion', 'jester', 'mason'];
+/** the deck for n seats with the ticked 🎲 extras (each swaps 👤 for itself; 🧱 two) */
+function countsFor(n, extras) { let c = W.defaultCounts(n); EXTRAS.forEach((r) => { if ((extras || []).indexOf(r) >= 0) c = W.addExtra(c, r); }); return c; }
 const TAGS = ['sus', 'trust', 'claim'];
 function code(rand) { let s = ''; for (let i = 0; i < 4; i++) s += Math.floor(rand() * 10); return s; }
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -30,13 +38,16 @@ const isBot = (G, id) => !!G.players[num(id)].bot;
 const people = (G) => G.ids.filter((id) => G.st.alive[id] && !isBot(G, id));
 
 /** a new game: deal, then the first night */
-function create(players, level, seed) {
+function create(players, level, seed, extras) {
     const n = players.length;
     if (n < MIN_SEATS || n > SEATS) throw new Error(MIN_SEATS + '–' + SEATS + ' seats');
+    extras = EXTRAS.filter((r) => (extras || []).indexOf(r) >= 0);
+    const counts = countsFor(n, extras), err = W.countsError(counts, n);
+    if (err) throw new Error('extras: ' + err);
     const G = { n, level, seed, rs: seed >>> 0, ids: players.map((p, s) => sid(s)), players: players.map((p) => ({ name: p.name, bot: !!p.bot })),
         day: 1, phase: 'night', st: null, checks: {}, claims: [], said: [], votes: [], picks: null, bite: null, tags: {}, ready: {}, voted: {}, ballot: {},
-        deaths: [], lastNight: null, lastVote: null, winner: null };
-    G.st = W.newState(W.deal(G.ids, W.defaultCounts(n), rngOf(G)));
+        deaths: [], lastNight: null, lastVote: null, winner: null, extras, shot: false, shooter: null, after: null };
+    G.st = W.newState(W.deal(G.ids, counts, rngOf(G)));
     beginNight(G);
     return G;
 }
@@ -48,17 +59,21 @@ function beginNight(G) {
 function botsNight(G) {
     const rng = rngOf(G), v = aiView(G), wv = AI.wolfVotes(v, rng);
     Object.keys(wv).forEach((b) => { if (!(b in G.picks.wolf)) G.picks.wolf[b] = wv[b]; });
-    const seer = holder(G, 'seer'), guard = holder(G, 'guard');
+    const seer = holder(G, 'seer'), guard = holder(G, 'guard'), cupid = cupidTurn(G);
+    if (cupid && isBot(G, cupid) && !('cupid' in G.picks)) { const p = AI.cupidPick(v, cupid, rng); G.picks.cupid = p && !W.loversError(G.st, p[0], p[1]) ? p : null; }
     if (seer && isBot(G, seer) && !('seer' in G.picks)) { const t = AI.seerPick(v, seer, rng); G.picks.seer = t && !W.pickError(G.st, seer, 'seer', t) ? t : null; }
     if (guard && isBot(G, guard) && !('guard' in G.picks)) { const t = AI.guardPick(v, guard, rng); G.picks.guard = t && !W.pickError(G.st, guard, 'guard', t) ? t : null; }
 }
+/** 💘 the cupid who still pairs tonight (night 1, no pair yet), or null */
+function cupidTurn(G) { const t = W.nightTurns(G.st); return Object.keys(t).filter((id) => t[id] === 'cupid')[0] || null; }
 /** who still has to act in this phase (people only; bots never wait) */
 function waiting(G) {
     if (G.phase === 'night') {
-        const out = [];
-        people(G).forEach((id) => { const r = G.st.roles[id]; if ((r === 'wolf' && !(id in G.picks.wolf)) || (r === 'seer' && !('seer' in G.picks)) || (r === 'guard' && !('guard' in G.picks))) out.push(id); });
+        const out = [], cu = cupidTurn(G);
+        people(G).forEach((id) => { const r = G.st.roles[id]; if ((r === 'wolf' && !(id in G.picks.wolf)) || (r === 'seer' && !('seer' in G.picks)) || (r === 'guard' && !('guard' in G.picks)) || (id === cu && !('cupid' in G.picks))) out.push(id); });
         return out;
     }
+    if (G.phase === 'shot') return G.shooter && !isBot(G, G.shooter) ? [G.shooter] : [];
     if (G.phase === 'witch') { const w = holder(G, 'witch'); return w && !isBot(G, w) && !('heal' in G.picks) ? [w] : []; }
     if (G.phase === 'day') return people(G).filter((id) => !G.ready[num(id)]);
     if (G.phase === 'vote') return people(G).filter((id) => !G.voted[num(id)]);
@@ -83,18 +98,44 @@ function step(G) {
     if (G.phase === 'witch') { if (!('heal' in G.picks)) { G.picks.heal = false; G.picks.poison = null; } return endNight(G); }
     if (G.phase === 'day') return toVote(G);
     if (G.phase === 'vote') return endVote(G);
+    if (G.phase === 'shot') return shoot(G, null);   // 🏹 out of time: no shot
 }
+/** who died since `before` (an alive map): recorded once, in seat order */
+function record(G, before, how) {
+    const out = G.ids.filter((id) => before[id] && !G.st.alive[id]);
+    out.forEach((id) => G.deaths.push({ s: num(id), day: G.day, how, role: G.st.roles[id] }));
+    return out;
+}
+/** 🏹 a hunter just died: a 🤖 shoots now, a person gets the 'shot' phase. true = wait for that person */
+function hunterDied(G, after) {
+    const h = G.ids.filter((id) => G.st.roles[id] === 'hunter' && !G.st.alive[id])[0];
+    if (!h || G.shot || G.st.jesterWin) return false;
+    G.shot = true; G.shooter = h; G.after = after;
+    if (isBot(G, h)) { shoot(G, AI.hunterPick(aiView(G), h), true); return false; }
+    G.phase = 'shot'; return true;
+}
+/** the 🏹 shot (or none), then on to the day / night it interrupted */
+function shoot(G, t, inline) {
+    const h = G.shooter, before = Object.assign({}, G.st.alive);
+    if (t && !W.shotError(G.st, h, t)) { G.st = W.eliminate(G.st, t, 'shot'); G.lastShot = { by: num(h), t: num(t), day: G.day }; } else G.lastShot = { by: num(h), t: null, day: G.day };   // kept (with its day) until the next shot
+    record(G, before, 'shot');
+    if (inline) return;
+    if (endIf(G)) return;
+    if (G.after === 'day') return toDay(G);
+    G.day++; beginNight(G);
+}
+function toDay(G) { G.phase = 'day'; G.tags = {}; G.ready = {}; talk(G); }
 function endNight(G) {
     const p = G.picks, seer = holder(G, 'seer'), guard = holder(G, 'guard');
     const picks = { bite: G.bite || null, guard: p.guard && guard && !W.pickError(G.st, guard, 'guard', p.guard) ? p.guard : null, seer: p.seer || null, heal: !!p.heal && !!G.bite, poison: p.poison || null };
     if (picks.seer && seer) { G.checks[seer] = G.checks[seer] || {}; G.checks[seer][picks.seer] = G.st.roles[picks.seer] === 'wolf'; }
-    const r = W.resolveNight(G.st, picks);
+    if (Array.isArray(p.cupid) && !W.loversError(G.st, p.cupid[0], p.cupid[1])) G.st = W.setLovers(G.st, p.cupid[0], p.cupid[1]);   // 💘 before the bite: a lover bitten tonight takes the other
+    const before = Object.assign({}, G.st.alive), r = W.resolveNight(G.st, picks);
     G.st = r.state;
-    r.dead.forEach((id) => G.deaths.push({ s: num(id), day: G.day, how: 'night', role: G.st.roles[id] }));
-    G.lastNight = r.dead.map(num);
+    G.lastNight = record(G, before, 'night').map(num);
+    if (hunterDied(G, 'day')) return;
     if (endIf(G)) return;
-    G.phase = 'day'; G.tags = {}; G.ready = {};
-    talk(G);
+    toDay(G);
 }
 /** the bots say their tags (again after a person speaks: they re-read the table) */
 function talk(G) {
@@ -115,7 +156,9 @@ function endVote(G) {
     Object.keys(v).forEach((b) => G.votes.push({ day: G.day, by: b, t: v[b] }));
     const counts = {}; Object.keys(r.counts).forEach((k) => { counts[k === 'skip' ? 'skip' : num(k)] = r.counts[k]; });
     G.lastVote = { out: r.out ? num(r.out) : null, counts };
-    if (r.out) { G.st = W.eliminate(G.st, r.out); G.deaths.push({ s: num(r.out), day: G.day, how: 'vote', role: G.st.roles[r.out] }); }
+    if (r.out) { const before = Object.assign({}, G.st.alive); G.st = W.eliminate(G.st, r.out); record(G, before, 'vote'); }
+    if (endIf(G)) return;   // 🃏 voted out wins at once (no 🏹 shot after that)
+    if (hunterDied(G, 'night')) return;
     if (endIf(G)) return;
     G.day++; beginNight(G);
 }
@@ -123,20 +166,26 @@ function endIf(G) {
     const w = W.winner(G.st); if (!w) return false;
     G.phase = 'end'; G.winner = w; return true;
 }
-/** which seats won: the wolves, or everyone else */
-function winners(G) { return G.ids.filter((id) => (G.st.roles[id] === 'wolf') === (G.winner === 'wolf')).map(num); }
+/** which seats won: 'wolf' = 🐺 + 😈 · 'village' = everyone else but 🃏 · 'jester' = the 🃏 · 'lovers' = the pair */
+function winners(G) {
+    const r = (id) => G.st.roles[id], w = G.winner;
+    return G.ids.filter((id) => w === 'jester' ? r(id) === 'jester' : w === 'lovers' ? (G.st.lovers || []).indexOf(id) >= 0
+        : w === 'wolf' ? r(id) === 'wolf' || r(id) === 'minion' : r(id) !== 'wolf' && r(id) !== 'minion' && r(id) !== 'jester').map(num);
+}
 
 /** what the game waits on; the clock restarts when this changes */
-function waitKey(G) { return G.phase === 'end' ? 'end' : G.phase + ':' + G.day; }
+function waitKey(G) { return G.phase === 'end' ? 'end' : G.phase + ':' + G.day; }   // 'shot:<day>' has its own clock
 /** split the full game into what everyone sees and what nobody reads */
 function split(G) {
     const end = G.phase === 'end';
     const pub = { n: G.n, level: G.level, day: G.day, phase: G.phase, winner: G.winner,
         players: G.players.map((p, s) => { const id = sid(s), dead = !G.st.alive[id]; return { name: p.name, bot: !!p.bot, alive: !dead, role: dead || end ? G.st.roles[id] : null }; }),
         tags: clone(G.tags), ready: clone(G.ready), voted: clone(G.voted), deaths: clone(G.deaths), lastNight: G.lastNight ? G.lastNight.slice() : null, lastVote: G.lastVote ? clone(G.lastVote) : null,
-        wins: end ? winners(G) : null, claims: G.claims.map((c) => ({ by: num(c.by), day: c.day, t: num(c.t), wolf: !!c.wolf })) };
+        wins: end ? winners(G) : null, claims: G.claims.map((c) => ({ by: num(c.by), day: c.day, t: num(c.t), wolf: !!c.wolf })),
+        extras: G.extras.slice(), counts: countsFor(G.n, G.extras), shooter: G.phase === 'shot' && G.shooter ? num(G.shooter) : null, lastShot: G.lastShot ? clone(G.lastShot) : null,
+        lovers: end && G.st.lovers ? G.st.lovers.map(num) : null };
     const secret = { seed: G.seed, rs: G.rs, ids: G.ids, st: clone(G.st), checks: clone(G.checks), claims: clone(G.claims), said: clone(G.said), votes: clone(G.votes),
-        picks: clone(G.picks || {}), bite: G.bite || null, ballot: clone(G.ballot), bots: G.players.map((p) => !!p.bot) };
+        picks: clone(G.picks || {}), bite: G.bite || null, ballot: clone(G.ballot), bots: G.players.map((p) => !!p.bot), shot: !!G.shot, shooter: G.shooter || null, after: G.after || null };
     return { pub, secret: JSON.parse(JSON.stringify(secret, (k, v) => (v === undefined ? null : v))) };
 }
 /** the full game again, from the room and the secret */
@@ -144,9 +193,10 @@ function join(pub, sec) {
     const G = { n: pub.n, level: pub.level, day: pub.day, phase: pub.phase, winner: pub.winner || null, seed: sec.seed, rs: sec.rs, ids: sec.ids.slice(),
         players: pub.players.map((p, s) => ({ name: p.name, bot: !!sec.bots[s] })), st: clone(sec.st), checks: clone(sec.checks || {}), claims: clone(sec.claims || []),
         said: clone(sec.said || []), votes: clone(sec.votes || []), picks: clone(sec.picks || { wolf: {} }), bite: sec.bite || null, ballot: clone(sec.ballot || {}),
-        tags: clone(pub.tags || {}), ready: clone(pub.ready || {}), voted: clone(pub.voted || {}), deaths: clone(pub.deaths || []), lastNight: pub.lastNight, lastVote: pub.lastVote };
+        tags: clone(pub.tags || {}), ready: clone(pub.ready || {}), voted: clone(pub.voted || {}), deaths: clone(pub.deaths || []), lastNight: pub.lastNight, lastVote: pub.lastVote,
+        extras: (pub.extras || []).slice(), shot: !!sec.shot, shooter: sec.shooter || null, after: sec.after || null, lastShot: pub.lastShot || null };
     G.picks.wolf = G.picks.wolf || {};
-    ['seer', 'guard', 'heal', 'poison'].forEach((k) => { if (G.picks[k] === undefined) delete G.picks[k]; });
+    ['seer', 'guard', 'heal', 'poison', 'cupid'].forEach((k) => { if (G.picks[k] === undefined) delete G.picks[k]; });
     return G;
 }
 /** what one seat may see beyond the room */
@@ -159,6 +209,13 @@ function handOf(G, s) {
     if (G.phase === 'night') out.done = role === 'wolf' ? id in (G.picks.wolf || {}) : role === 'seer' ? 'seer' in G.picks : role === 'guard' ? 'guard' in G.picks : true;
     if (G.phase === 'witch') out.done = role !== 'witch' || 'heal' in G.picks;
     if (G.phase === 'night' && role === 'seer' && G.picks.seer) out.seen = { t: num(G.picks.seer), wolf: G.st.roles[G.picks.seer] === 'wolf' };
+    // V101.431 🎲: 🧱 the other mason · 😈 the wolves · 💘 my lover (and the cupid sees the pair) · 💘 tonight's pick · 🏹 my shot
+    if (role === 'mason') out.mates = G.ids.filter((x) => x !== id && G.st.roles[x] === 'mason').map(num);
+    if (role === 'minion') out.wolves = G.ids.filter((x) => G.st.roles[x] === 'wolf').map(num);
+    const L = G.st.lovers;
+    if (L && L.indexOf(id) >= 0) out.lover = num(L[0] === id ? L[1] : L[0]);
+    if (role === 'cupid') { out.pair = L ? L.map(num) : Array.isArray(G.picks.cupid) ? G.picks.cupid.map(num) : null; if (G.phase === 'night' && cupidTurn(G) === id) { out.cupid = true; out.done = 'cupid' in G.picks; } }
+    if (G.phase === 'shot' && G.shooter === id) { out.shoot = true; out.done = false; }
     return out;
 }
 
@@ -227,18 +284,22 @@ async function handle(request, deps, me) {
             tx.update(ref, up);
             return { ok: true, done: G.phase === 'end' };
         }
-        if (d.action === 'start') {   // the host fills the table to 5–10 seats with 🤖 at 🌆 1 / 🌙 2 / 🌕 3
+        if (d.action === 'start') {   // the host fills the table to 5–12 seats with 🤖 at 🌆 1 / 🌙 2 / 🌕 3, and ticks 🎲 extras
             if (room.status !== 'lobby') fail('started', 'Already started');
             if (room.creatorAuth !== authUid) fail('not-host', 'Only the host starts');
             const level = d.level == null ? 2 : d.level, n = room.order.length, seats = d.seats == null ? Math.max(MIN_SEATS, n) : d.seats;
             if (![1, 2, 3].includes(level)) fail('bad-level', 'Bot level 1–3');
             if (n < MIN_PEOPLE) fail('few', 'Wait for ' + MIN_PEOPLE + ' players');
             if (!Number.isInteger(seats) || seats < Math.max(MIN_SEATS, n) || seats > SEATS) fail('bad-seats', MIN_SEATS + '–' + SEATS + ' seats');
+            const extras = d.extras == null ? [] : d.extras;
+            if (!Array.isArray(extras) || extras.length > EXTRAS.length || extras.some((r) => EXTRAS.indexOf(r) < 0)) bad('extras');
+            const ce = W.countsError(countsFor(seats, extras), seats);
+            if (ce) fail('bad-extras', ce);
             const order = room.order.slice(), players = Object.assign({}, room.players);
             for (let i = 1; order.length < seats; i++) { order.push('bot' + i); players['bot' + i] = { name: '🤖' + i, pic: '', bot: true }; }
-            const G = create(order.map((u) => ({ name: players[u].name, bot: !!players[u].bot })), level, Math.floor(deps.rand() * 2147483646) + 1);
+            const G = create(order.map((u) => ({ name: players[u].name, bot: !!players[u].bot })), level, Math.floor(deps.rand() * 2147483646) + 1, extras);
             room.wait = null;
-            return save(G, order, { status: 'playing', order, players, botLevel: level });
+            return save(G, order, { status: 'playing', order, players, botLevel: level, extras: G.extras });
         }
         if (room.status !== 'playing') fail('not-playing', 'The game is not on');
         const hs = await tx.get(sref);
@@ -259,6 +320,24 @@ async function handle(request, deps, me) {
             if (role === 'seer' && (G.checks[my] || {})[t] !== undefined) fail('bad-pick', 'checked');
             if (role === 'wolf') G.picks.wolf[my] = t; else G.picks[role] = t;
             settle(G);
+            return save(G, order);
+        }
+        if (d.action === 'cupid') {   // 💘 night 1: { a: seat, b: seat } (myself allowed)
+            mine();
+            if (G.phase !== 'night' || cupidTurn(G) !== my) fail('not-now', 'Not your turn');
+            if ('cupid' in G.picks) fail('done', 'Already chosen tonight');
+            const a = seatArg(d.a), b = seatArg(d.b), e = W.loversError(G.st, a, b);
+            if (e) fail('bad-pick', e);
+            G.picks.cupid = [a, b];
+            settle(G);
+            return save(G, order);
+        }
+        if (d.action === 'shoot') {   // 🏹 the dead hunter: { target: seat | null } (null = no shot)
+            if (G.players[seat].bot) fail('left', 'You left this game');
+            if (G.phase !== 'shot' || G.shooter !== my) fail('not-now', 'Not your shot');
+            const t = d.target == null ? null : seatArg(d.target);
+            if (t && W.shotError(G.st, my, t)) fail('bad-pick', W.shotError(G.st, my, t));
+            shoot(G, t); settle(G);
             return save(G, order);
         }
         if (d.action === 'witch') {   // 🧪 { heal: bool, poison: seat|null }
@@ -324,6 +403,7 @@ async function handle(request, deps, me) {
                 return { ok: true, done: true };
             }
             if (G.phase === 'night') botsNight(G);
+            if (G.phase === 'shot' && G.shooter === my) shoot(G, AI.hunterPick(aiView(G), my));   // 🏹 the 🤖 that took my seat shoots
             if (G.phase === 'vote' && !(my in G.ballot) && G.st.alive[my]) { const bv = AI.votes(aiView(G)); if (bv[my]) G.ballot[my] = bv[my]; }
             if (G.phase === 'day') talk(G);
             settle(G);
@@ -333,4 +413,4 @@ async function handle(request, deps, me) {
     });
 }
 
-module.exports = { handle, create, step, settle, waiting, split, join, handOf, waitKey, winners, aiView, MS, SEATS, MIN_SEATS, MIN_PEOPLE };
+module.exports = { handle, create, step, settle, waiting, split, join, handOf, waitKey, winners, aiView, countsFor, EXTRAS, MS, SEATS, MIN_SEATS, MIN_PEOPLE };

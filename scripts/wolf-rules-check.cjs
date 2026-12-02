@@ -25,8 +25,9 @@ for (let n = W.MIN_PLAYERS; n <= W.MAX_PLAYERS; n++) {
     assert.equal(Object.keys(roles).length, n);
   }
 }
-assert.throws(() => W.defaultCounts(4), /5–10/);
-assert.throws(() => W.defaultCounts(11), /5–10/);
+assert.throws(() => W.defaultCounts(4), /5–12/);
+assert.throws(() => W.defaultCounts(13), /5–12/);   // V101.431: up to 12 (was 10)
+assert.deepEqual([11, 12].map((n) => W.DECKS[n]), [[3, 1, 1, 1, 5], [3, 1, 1, 1, 6]], 'V101.431 decks for 11 and 12');
 const dealt = new Set();
 for (let s = 1; s <= 40; s++) dealt.add(Object.entries(W.deal(ids(5), W.defaultCounts(5), rngOf(s))).find(([, r]) => r === 'wolf')[0]);
 assert.ok(dealt.size >= 4, 'the 🐺 seat moves around between deals (' + dealt.size + ' seats)');
@@ -244,4 +245,4 @@ assert.equal(W.countsError(W.addExtra(W.defaultCounts(6), 'mason'), 6), 'masons-
   assert.equal(W.winner(five), null, '2 🐺 vs 😈 🃏 👤 = on');
   assert.equal(W.winner(W.eliminate(W.eliminate(st, 'p1', 'shot'), 'p2', 'shot')), 'village', 'no wolves = village, the minion loses');
 }
-console.log('wolf-rules-check: OK (decks 5–10, picks, night order, votes, win, 2 scripted games, 🏹 extra + shot, 💘 lovers, 😈 🃏 🧱, public copy)');
+console.log('wolf-rules-check: OK (decks 5–12, picks, night order, votes, win, 2 scripted games, 🏹 extra + shot, 💘 lovers, 😈 🃏 🧱, public copy)');

@@ -101,7 +101,7 @@ const ROLE_WORDS = /คุณคือ|ผู้หยั่งรู้|บอ�
     out = take();
     assert.match(out[0].body.text, new RegExp('เข้าห้อง ' + code + ' แล้ว · ที่นั่ง ' + n));
     assert.equal(out[1].method, 'editMessageText'); assert.equal(out[1].body.message_id, msgId, 'the same lobby message is edited');
-    assert.match(out[1].body.text, new RegExp('👥 ' + n + '/10'));
+    assert.match(out[1].body.text, new RegExp('👥 ' + n + '/12'));
   }
   assert.match(out[1].body.text, /Pond, Mint, Beam, Fah/);
   assert.match(out[0].body.text, /🏷 ชื่อในเกม: Fah\nเปลี่ยน\? พิมพ์ชื่อใหม่/, 'the join DM shows the name and how to change it');
@@ -110,7 +110,7 @@ const ROLE_WORDS = /คุณคือ|ผู้หยั่งรู้|บอ�
   await dm(1, '  แนน   ไง ');
   out = take();
   assert.equal(out[0].body.text, '🏷 ชื่อในเกม: แนน ไง · จำไว้ให้เกมหน้าด้วย');
-  assert.equal(out[1].method, 'editMessageText'); assert.match(out[1].body.text, /👥 4\/10 · แนน ไง, Mint, Beam, Fah/);
+  assert.equal(out[1].method, 'editMessageText'); assert.match(out[1].body.text, /👥 4\/12 · แนน ไง, Mint, Beam, Fah/);
   assert.equal(store.get('wolf_tg/501').name, 'แนน ไง'); assert.equal(store.get('wolf_tg/501').game, code, 'merge keeps the room');
   await dm(2, 'แนน ไง'); out = take();
   assert.equal(out.length, 1); assert.match(out[0].body.text, /มีคนชื่อ แนน ไง ในห้องแล้ว/);
@@ -189,20 +189,20 @@ const ROLE_WORDS = /คุณคือ|ผู้หยั่งรู้|บอ�
   assert.equal(store.get('wolf_tg/502').name, 'มิ้นท์', 'freeing a player keeps the name');
   await dm(3, '/start ' + code2); assert.match(take()[0].body.text, /เข้าห้อง .* ที่นั่ง 1/);
   await press(1, 'cancel:' + code); assert.match(take()[0].body.text, /ปิดแล้ว/);
-  await say(user(1), GROUP, '/werewolf'); out = take(); assert.match(out[0].body.text, /ห้อง [A-Z0-9]{6}\n👥 0\/10/, 'a new room after ✕');
+  await say(user(1), GROUP, '/werewolf'); out = take(); assert.match(out[0].body.text, /ห้อง [A-Z0-9]{6}\n👥 0\/12/, 'a new room after ✕');
   const code3 = /ห้อง ([A-Z0-9]{6})/.exec(out[0].body.text)[1];
   await press(2, 'start:' + code3); assert.match(take()[0].body.text, /เฉพาะหัวห้อง \(แนน ไง\)/, 'a new room takes the stored host name');
 
-  // full room: 10 seats, the 11th is refused and the join button goes away
-  for (let n = 1; n <= 10; n++) await dm(n === 3 ? 11 : n, '/start ' + code2);
+  // full room: 12 seats (V101.431, was 10), the 13th is refused and the join button goes away
+  for (let n = 1; n <= 12; n++) await dm(n === 3 ? 13 : n, '/start ' + code2);
   out = take();
   assert.match(out.pop().body.text, /เต็มแล้ว/);
   assert.equal(store.get('wolf_games/' + code2).players['502'].name, 'มิ้นท์', 'the stored name is used at the next join');
   assert.equal(store.get('wolf_games/' + code2).players['508'].name, 'โบว์');
   assert.match(out.find((x) => x.method === 'sendMessage' && x.body.chat_id === '502').body.text, /ชื่อในเกม: มิ้นท์/);
   const last = out.filter((x) => x.method === 'editMessageText').pop().body;
-  assert.match(last.text, /👥 10\/10/);
-  assert.ok(!last.reply_markup.inline_keyboard[0].some((b) => b.url), 'no ▸ เข้าร่วม at 10/10');
+  assert.match(last.text, /👥 12\/12/);
+  assert.ok(!last.reply_markup.inline_keyboard[0].some((b) => b.url), 'no ▸ เข้าร่วม at 12/12');
 
   // nothing posted to a group ever carried a role
   assert.ok(toGroups.length >= 20, 'checked ' + toGroups.length + ' group texts');
