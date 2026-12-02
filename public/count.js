@@ -136,11 +136,13 @@
     function fresh(lv) {
         var memo = seenList(), shapes = memo.s || [], lastGame = memo['a_' + g.mode + '_' + (g.lv || 2)] || [], prev = g.res.length ? count(g.prev) : null, best = null;
         for (var t = 0; t < 40; t++) {
-            var p = g.mode === 'rect' ? rectPuzzle(lv) : cubePuzzle(lv), n = count(p), ok = shapes.indexOf(sig(p)) < 0 && n !== lastGame[g.i] && n !== prev;
+            var p = g.mode === 'rect' ? rectPuzzle(lv) : cubePuzzle(lv), n = count(p);
+            // the other side (still a staircase), turned BEFORE the check: the turned stack is the picture that shows
+            if (p.mode === 'cube' && rng() < .5) p.h = p.h[0].map(function (x, c) { return p.h.map(function (row) { return row[c]; }); });
+            var ok = shapes.indexOf(sig(p)) < 0 && n !== lastGame[g.i] && n !== prev;
             if (ok) { best = p; break; }
             if (!best || shapes.indexOf(sig(p)) < 0) best = p;
         }
-        if (best.mode === 'cube' && rng() < .5) best.h = best.h[0].map(function (x, c) { return best.h.map(function (row) { return row[c]; }); });   // the other side: still a staircase
         best.flip = best.mode === 'rect' && rng() < .5; best.look = ri(0, LOOKS.length - 1);
         shapes.push(sig(best)); memo.s = shapes.slice(-60);
         try { localStorage.setItem(SEEN, JSON.stringify(memo)); } catch (e) { /* blocked */ }
