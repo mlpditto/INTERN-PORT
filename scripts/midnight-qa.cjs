@@ -46,7 +46,7 @@ assert.ok(/'spot', 'midnight'[,\]]/.test(fs.readFileSync(path.resolve('firestore
 
   // the doorway: the 8th tile, 2 rows of 4, English first, Thai + Korean on hover; the PC menu has it too
   const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ t: x.textContent.replace(/\s+/g, ''), y: Math.round(x.getBoundingClientRect().top), w: x.scrollWidth <= x.clientWidth + 1, title: x.title })));
-  assert.equal(tiles.length, 9); assert.match(tiles[7].t, /^🌙Midnight$/);
+  assert.equal(tiles.length, 10); assert.match(tiles[7].t, /^🌙Midnight$/);
   assert.deepEqual([0, 3, 6].map((i) => new Set(tiles.slice(i, i + 3).map((x) => x.y)).size), [1, 1, 1], 'V101.412: 3 rows of 3 (was 2 rows of 4)'); assert.ok(tiles[3].y > tiles[0].y && tiles[6].y > tiles[3].y);
   assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   assert.match(tiles[7].title, /^Midnight Market · [฀-๿ ]+\n[^\n]*[가-힯]/, 'hover: a Thai line, then a Korean line');

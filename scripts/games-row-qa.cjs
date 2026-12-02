@@ -30,9 +30,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       noToggle: r.classList.contains('lang-no-toggle'), schGames: document.querySelectorAll('#sch-goals-box .sch-gb-fin').length, schKeeps: !!document.querySelector('#sch-goals-box #sch-fin-btn') };
   });
   const a = await row();
-  assert.deepEqual({ shown: a.shown, ids: a.ids, text: a.text, on: a.on }, { shown: 'grid', ids: ['sch-count-btn', 'sch-sn-btn', 'sch-bw-btn', 'sch-r13-btn', 'sch-cereal-btn', 'sch-spot-btn', 'sch-wolf-btn', 'sch-mm-btn', 'sch-sb-btn'], text: ['🧊Count', '🔢Secret', '⚫Shadow', '🪨Carry13', '🥣Cereal', '🪞Memory', '🐺Wolf', '🌙Midnight', '💰Sealed'], on: ['countOpen()', 'secretOpen()', 'bwOpen()', 'rock13Open()', 'cerealOpen()', 'spotOpen()', 'wolfOpen()', 'midnightOpen()', 'sealedOpen()'] }, 'phone: the games row, named, same ids + handlers');
+  assert.deepEqual({ shown: a.shown, ids: a.ids, text: a.text, on: a.on }, { shown: 'grid', ids: ['sch-count-btn', 'sch-sn-btn', 'sch-bw-btn', 'sch-r13-btn', 'sch-cereal-btn', 'sch-spot-btn', 'sch-wolf-btn', 'sch-mm-btn', 'sch-sb-btn', 'sch-liar-btn'], text: ['🧊Count', '🔢Secret', '⚫Shadow', '🪨Carry13', '🥣Cereal', '🪞Memory', '🐺Wolf', '🌙Midnight', '💰Sealed', '🃏Liar'], on: ['countOpen()', 'secretOpen()', 'bwOpen()', 'rock13Open()', 'cerealOpen()', 'spotOpen()', 'wolfOpen()', 'midnightOpen()', 'sealedOpen()', 'liarOpen()'] }, 'phone: the games row, named, same ids + handlers');
   assert.ok(a.afterHistory && a.beforeFooter, 'under History, right above the version');
-  assert.ok(a.rows.join() === '3,3,3' && a.minH >= 44 && a.fits && a.noToggle, 'V101.412: 9 games = 3 rows of 3 · V101.402: 8 games = 2 rows of 4 (was one line), ≥ 44 px, fits ' + JSON.stringify(a));
+  assert.ok(a.rows.join() === '3,3,3,1' && a.minH >= 44 && a.fits && a.noToggle, 'V101.422: 10 games = 3 rows of 3 + 1 · V101.412: 9 games = 3 rows of 3 · V101.402: 8 games = 2 rows of 4 (was one line), ≥ 44 px, fits ' + JSON.stringify(a));
   assert.equal(a.schGames, 1, 'the Schedule goals row keeps only 💰 (no game)'); assert.ok(a.schKeeps);
   for (const [id, modal] of [['sch-cereal-btn', 'cerealModal'], ['sch-wolf-btn', 'wolfModal'], ['sch-count-btn', 'countModal'], ['sch-bw-btn', 'bwModal'], ['sch-sn-btn', 'snModal'], ['sch-r13-btn', 'r13Modal'], ['sch-spot-btn', 'spModal'], ['sch-mm-btn', 'mmModal'], ['sch-sb-btn', 'sbModal']]) {
     await page.click('#' + id);
@@ -40,12 +40,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.evaluate((m) => { document.getElementById(m).style.display = 'none'; }, modal);
   }
   await page.setViewportSize({ width: 320, height: 640 });
-  const n = await row(); assert.ok(n.rows.join() === '3,3,3' && n.fits, '320 px: 3 rows of 3, nothing sideways ' + JSON.stringify(n));
+  const n = await row(); assert.ok(n.rows.join() === '3,3,3,1' && n.fits, '320 px: 3 rows of 3 + 1, nothing sideways ' + JSON.stringify(n));
   await page.setViewportSize({ width: 1024, height: 800 });
   assert.equal((await row()).shown, 'none', 'PC: the row hides');
   assert.equal(await page.$eval('#u-games-chip', (e) => getComputedStyle(e).display), 'flex', 'PC: the header 🎮 keeps the games');
   await page.click('#u-games-chip');
-  assert.deepEqual(await page.evaluate(() => ['u-count-chip', 'u-sn-chip', 'u-bw-chip', 'u-r13-chip', 'u-cereal-chip', 'u-spot-chip', 'u-wolf-chip', 'u-mm-chip', 'u-sb-chip'].map((id) => !!document.getElementById(id).offsetParent)), [true, true, true, true, true, true, true, true, true], 'PC: all 9 in the 🎮 menu (V101.412 💰 · V101.402 🌙)');
+  assert.deepEqual(await page.evaluate(() => ['u-count-chip', 'u-sn-chip', 'u-bw-chip', 'u-r13-chip', 'u-cereal-chip', 'u-spot-chip', 'u-wolf-chip', 'u-mm-chip', 'u-sb-chip', 'u-liar-chip'].map((id) => !!document.getElementById(id).offsetParent)), [true, true, true, true, true, true, true, true, true, true], 'PC: all 10 in the 🎮 menu (V101.422 🃏 · V101.412 💰 · V101.402 🌙)');
   assert.deepEqual(errors, []);
   await browser.close();
   console.log('games-row-qa: OK — phone: 🥣 Cereal · 🐺 หมาป่า · 🧊 นับไว · ⚫ ไพ่เงา · 🔢 เลขลับ (V101.378) under History, one line, 44 px, each opens its game, Schedule keeps 💰 only; 320 px; PC: row hidden, header rail kept');
