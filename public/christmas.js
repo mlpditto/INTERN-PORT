@@ -80,7 +80,8 @@
         var card = document.createElement('div'); card.className = 'xm-hint lang-no-toggle'; card.setAttribute('role', 'status');
         card.innerHTML = '<span class="ring" aria-hidden="true"></span><span>🎵 Hold your photo to turn the music on</span>';   // owner: English only
         card.style.left = Math.max(8, Math.min(window.innerWidth - 280, r.left - 6)) + 'px'; card.style.top = (r.bottom + 12) + 'px';
-        card.onclick = hideHint;
+        card.style.pointerEvents = 'none';   // V101.448: it now shows at the first tap of every page, so it must never catch the next tap; any tap hides it
+        setTimeout(function () { document.addEventListener('pointerdown', hideHint, { capture: true, once: true }); }, 0);
         document.body.appendChild(pulse); document.body.appendChild(card);
         hintEls = [pulse, card];
         hintTimer = setTimeout(hideHint, 6000);

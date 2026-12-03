@@ -54,8 +54,8 @@ async function open(browser, opts = {}) {
         assert.equal(look.foot, 'rgb(209, 250, 229)', 'the version line turns light on the dark page');
         // the "how to turn it on" hint: once, at the first tap, English only, below the photo; holding the photo removes it
         await page.waitForTimeout(100);
-        const hint = await page.evaluate(() => { const h = document.querySelector('.xm-hint'), img = document.getElementById('u-img').getBoundingClientRect(); return h ? { text: h.innerText.trim(), below: h.getBoundingClientRect().top >= img.bottom, pulse: !!document.querySelector('.xm-hint-pulse'), seen: localStorage.getItem('xm_hint_on_seen') } : null; });
-        assert.deepEqual(hint, { text: '🎵 Hold your photo to turn the music on', below: true, pulse: true, seen: '1' }, 'the hint shows at the first tap: ' + JSON.stringify(hint));
+        const hint = await page.evaluate(() => { const h = document.querySelector('.xm-hint'), img = document.getElementById('u-img').getBoundingClientRect(); return h ? { text: h.innerText.trim(), below: h.getBoundingClientRect().top >= img.bottom, pulse: !!document.querySelector('.xm-hint-pulse'), seen: localStorage.getItem('xm_hint_on_seen'), pe: getComputedStyle(h).pointerEvents } : null; });
+        assert.deepEqual(hint, { text: '🎵 Hold your photo to turn the music on', below: true, pulse: true, seen: '1', pe: 'none' }, 'the hint shows at the first tap and never catches a tap: ' + JSON.stringify(hint));
         await page.mouse.click(200, 700); await page.mouse.click(200, 700);
         assert.deepEqual(await page.evaluate(() => window.__calls), [], 'more taps do not start the music');
         // long-press the photo → ON (the same hold as off), and the click after it does NOT open the browser
