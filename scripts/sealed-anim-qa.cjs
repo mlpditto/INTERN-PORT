@@ -1,7 +1,7 @@
 // V101.439 💰 Sealed Bid · the animated tutorial (owner: "Sealed Bid ควรมีสอนแบบ Liar's Ledger") on the REAL index.html, 390×844.
 // Proves: the first open plays the tutorial on the real screens (seats, prize card, − / ＋ and quick picks, the reveal, the result),
 // 7 steps in order with their captions (English, Thai + Korean on hover) and voices (teacher a1…a7, players p2 · p4 · p5, in order: one
-// ends → the next plays) while the state moves as the voices say (my +5 and 🔒 Seal, Mint and Poom seal while Fern thinks, Poom's 7
+// ends → the next plays) while the state moves as the voices say (my +5 and 🔒 Seal, Baron and Duchess seal while Broker thinks, Duchess's 7
 // takes ⭐ 4, the tie at 6 rolls ⭐ 3 over, ⭐ 3 + 3 = ⭐ 6, the end with ⭐ +3 for the most 💰 left); ⏸ stops the voice and ▶ goes on;
 // ⏭ and ↺; 📄 Rules opens the one-page rules and ✕ there comes back; ✕ / ▸ Play end it for good (sbAnimSeen) and the next open goes to
 // the lobby; ❓ replays it; a real round in progress is not touched by it and goes on afterwards; the demo buttons do nothing;
@@ -52,7 +52,7 @@ assert.ok(fs.statSync(path.resolve('public/assets/sounds/sealed-bgm.mp3')).size 
   await page.click('#sch-sb-btn');
   assert.ok(await page.isVisible('#sba'), 'the first open plays the tutorial');
   assert.ok(await page.isVisible('#sba #sb-seats') && await page.isVisible('#sba #sb-prize') && await page.isVisible('#sba .sb-quick'), 'on the real round screen');
-  assert.deepEqual(await page.$$eval('#sba .sb-seat .nm', (e) => e.map((x) => x.textContent)), ['You', 'Mint', 'Poom', 'Fern']);
+  assert.deepEqual(await page.$$eval('#sba .sb-seat .nm', (e) => e.map((x) => x.textContent)), ['You', 'Baron', 'Duchess', 'Broker']);
   const bgm = await page.evaluate(() => { const b = window.__bgm(); return b && { src: b.src, loop: b.loop, paused: b.paused }; });
   assert.deepEqual(bgm, { src: 'assets/sounds/sealed-bgm.mp3', loop: true, paused: false }, 'the music starts on the open, loops');
   let s = await v(); assert.equal(s.i, 0); assert.equal(file(s.voice), 'a1.mp3'); assert.equal(s.vol, 0.08, 'ducked under the voice'); assert.equal(s.prize, '⭐ 4'); assert.equal(await page.textContent('#sba span#sb-next'), 'next: ⭐ 3');
@@ -60,16 +60,19 @@ assert.ok(fs.statSync(path.resolve('public/assets/sounds/sealed-bgm.mp3')).size 
   const tip = await page.$eval('#sba-cap', (e) => e.title); assert.ok(/[฀-๿]/.test(tip) && /[가-힯]/.test(tip), 'caption: Thai + Korean on hover');
   assert.ok(await page.$eval('#sba #sb-prize', (e) => e.classList.contains('sba-hl')), 'the prize is marked');
   // walk the voices: each one ending plays the next; the state moves with them
-  const order = [];
+  const order = [], whoOf = {};   // V101.443 the speaker badge on each voice line
   for (let k = 0; k < 40 && order.length < 10; k++) {
     const cur = file((await v()).voice); if (cur && order[order.length - 1] !== cur) order.push(cur);
-    if (cur === 'a3.mp3') { await page.waitForTimeout(2300); s = await v(); assert.equal(s.seats, '✅✅✅⏳', 'Mint and Poom sealed, Fern still thinks'); }
+    if (cur && !(cur in whoOf)) whoOf[cur] = await page.textContent('#sba-who');
+    if (cur === 'a3.mp3') { await page.waitForTimeout(2300); s = await v(); assert.equal(s.seats, '✅✅✅⏳', 'Baron and Duchess sealed, Broker still thinks'); }
     await page.evaluate(() => window.__end()); await page.waitForTimeout(800);
     if (cur === 'a2.mp3') { s = await v(); assert.equal(s.val, '5', 'my +5'); assert.ok(await page.$eval('#sba #sb-seal', (e) => e.classList.contains('sba-hl')), '🔒 Seal marked'); }
     if (cur === 'p2.mp3') { s = await v(); assert.ok(s.i === 1 ? /^🔒 Your bid 💰 5/.test(await page.textContent('#sba #sb-mybid')) : s.i === 2, 'I sealed 5'); }
     if (cur === 'a2.mp3' || cur === 'p2.mp3') assert.equal((await v()).phase, 'bid');
   }
   assert.deepEqual(order, ['a1', 'a2', 'p2', 'a3', 'p4', 'a4', 'p5', 'a5', 'a6', 'a7'].map((x) => x + '.mp3'), 'the voices in order: teacher and players');
+  assert.deepEqual(whoOf, { 'a1.mp3': '🎓 Coach', 'a2.mp3': '🎓 Coach', 'p2.mp3': '🙂 You', 'a3.mp3': '🎓 Coach', 'p4.mp3': '🤖 Duchess', 'a4.mp3': '🎓 Coach', 'p5.mp3': '🤖 Baron', 'a5.mp3': '🎓 Coach', 'a6.mp3': '🎓 Coach', 'a7.mp3': '🎓 Coach' }, 'the badge names the speaker: 🎓 Coach, or the bot whose line plays');
+  assert.equal(await page.textContent('#sba-who'), '🎓 Coach', 'nothing playing: 🎓 Coach');
   s = await v(); assert.equal(s.i, 6); assert.equal(s.phase, 'end'); assert.equal(s.vol, 0.25, 'back to 0.25 once the voice ends');
   assert.match(await page.textContent('#sba #sb-final'), /You win.*most 💰 left gets ⭐ \+3/);
   assert.match(await page.textContent('#sba #sb-rank'), /You💰 16 · ⭐ \+3⭐ 11/, 'the most 💰 left gets ⭐ +3');
@@ -77,14 +80,15 @@ assert.ok(fs.statSync(path.resolve('public/assets/sounds/sealed-bgm.mp3')).size 
   assert.equal(await page.$('#sba .sb-end .sb-endrow:visible'), null, 'the real end buttons are hidden in the demo');
   // the steps in between: the reveal, the tie, the roll-over
   await page.click('#sba-again'); for (let k = 0; k < 3; k++) await page.click('#sba-next');
-  s = await v(); assert.deepEqual([s.i, s.phase, s.out], [3, 'show', '🏆 Poom takes ⭐ 4pays 💰 7 · the others keep their chips'], 'Poom’s 7 takes ⭐ 4');
-  await page.click('#sba-next'); s = await v(); assert.equal(s.i, 4); assert.match(s.out, /^💥 Tie at the top — nobody wins.*Mint and Fern pay 6 each · ⭐ 3 rolls over/);
+  s = await v(); assert.deepEqual([s.i, s.phase, s.out], [3, 'show', '🏆 Duchess takes ⭐ 4pays 💰 7 · the others keep their chips'], 'Duchess’s 7 takes ⭐ 4');
+  await page.click('#sba-next'); s = await v(); assert.equal(s.i, 4); assert.match(s.out, /^💥 Tie at the top — nobody wins.*Baron and Broker pay 6 each · ⭐ 3 rolls over/);
   await page.click('#sba-next'); s = await v(); assert.deepEqual([s.i, s.phase, s.round, s.prize], [5, 'bid', 3, '⭐ 6']); assert.match(await page.textContent('#sba #sb-prize'), /＋ 3 rolled over/);
   // the demo buttons do nothing to a real game
   await page.evaluate(() => { SB.add(1); SB.to(9); SB.seal(); SB.next(); }); assert.equal(await page.evaluate(() => SB._g()), null, 'no real game started by the demo buttons');
   assert.equal((await v()).val, '0', 'and the demo itself does not move');
   // ⏸ / ▶
   await page.click('#sba-pause'); assert.equal(await page.evaluate(() => [SBAnim._paused(), !!window.__voice()].join()), 'true,false', '⏸ stops the voice');
+  assert.equal(await page.textContent('#sba-who'), '🎓 Coach', '⏸: 🎓 Coach');
   await page.click('#sba-pause'); assert.equal(file((await v()).voice), 'a6.mp3', '▶ says this step again');
   await page.click('#sba-again'); assert.equal((await v()).i, 0, '↺ from the top');
   // 📄 Rules and back
@@ -125,7 +129,13 @@ assert.ok(fs.statSync(path.resolve('public/assets/sounds/sealed-bgm.mp3')).size 
   assert.ok(await rp.$eval('#sba', (e) => e.classList.contains('still')), 'reduced motion: no movement');
   await rp.setViewportSize({ width: 320, height: 640 });
   for (let k = 0; k < 7; k++) { assert.ok(await rp.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('#sbModal .modal-content').scrollWidth <= document.querySelector('#sbModal .modal-content').clientWidth + 1), '320 px: nothing sideways, step ' + k); await rp.evaluate(() => SBAnim.next()); }
+  // V101.443 at 320 px a bot's name fits the badge on one line (Duchess, the longest in the demo)
+  await rp.evaluate(() => { SBAnim.restart(); for (let k = 0; k < 3; k++) SBAnim.next(); });
+  const fit = await rp.evaluate(() => { const w = document.getElementById('sba-who'), b = document.getElementById('sba-bar').getBoundingClientRect(), r = w.getBoundingClientRect(), lh = parseFloat(getComputedStyle(w).lineHeight);
+    return { t: w.textContent, one: r.height <= lh + 4, cut: w.scrollWidth > w.clientWidth + 1, inBox: r.left >= b.left && r.right <= b.right }; });
+  assert.deepEqual(fit, { t: '🤖 Duchess', one: true, cut: false, inBox: true }, '320 px: 🤖 Duchess on one line in the box');
+  assert.ok(await rp.evaluate(() => { const b = document.getElementById('sba-bar').getBoundingClientRect(); return [...document.querySelectorAll('#sba-bar .sba-ctl button')].every((x) => x.getBoundingClientRect().right <= b.right && x.scrollWidth <= x.clientWidth + 1); }), '320 px: ⏸ ⏭ ↺ 📄 Rules ✕ all inside the box');
   assert.deepEqual(rp.errors, []);
   await browser.close();
-  console.log('sealed-anim-qa: OK — first open = the tutorial on the real screens, 7 steps, captions TH + KR, voices a1…a7 / p2 p4 p5 in order with the state moving (+5, 🔒 Seal, Mint + Poom seal, Poom 7 takes ⭐ 4, tie 6 rolls over, ⭐ 3 + 3 = 6, end ⭐ +3), music sealed-bgm loops at 0.25, 0.08 under voices, 🔇 (kept) / 🔊 / hidden / close; ⏸ ▶ ⏭ ↺, 📄 Rules and back, ✕ = for good, ❓ replays, a real round untouched, no music; reduced motion; 320 px');
+  console.log('sealed-anim-qa: OK — first open = the tutorial on the real screens, 7 steps, captions TH + KR, the badge 🎓 Coach / 🤖 Duchess · 🤖 Baron on their lines, voices a1…a7 / p2 p4 p5 in order with the state moving (+5, 🔒 Seal, Baron + Duchess seal, Duchess 7 takes ⭐ 4, tie 6 rolls over, ⭐ 3 + 3 = 6, end ⭐ +3), music sealed-bgm loops at 0.25, 0.08 under voices, 🔇 (kept) / 🔊 / hidden / close; ⏸ ▶ ⏭ ↺, 📄 Rules and back, ✕ = for good, ❓ replays, a real round untouched, no music; reduced motion; 320 px');
 })().catch((e) => { console.error(e); process.exit(1); });

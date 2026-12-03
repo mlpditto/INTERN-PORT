@@ -1,7 +1,7 @@
 // V101.433 🃏 Liar's Ledger · 🎵 music + the animated tutorial (owner picks: liar-anime3 loop · tutorial A) on the REAL index.html, 390×844.
 // Proves: the first open plays the tutorial on the real screens (seats, claim, my cards, the reveal), 7 steps in order with their
 // captions (English, Thai + Korean on hover) and voices (teacher a1…a7, players p2…p5, in order: one ends → the next plays) while the
-// state moves as the voices say (Fern ≥ 5, my ＋ to 7 and Raise, Mint ≥ 14, Poom 🤥, the reveal 11 < 14, Mint loses a ❤); ⏸ stops the
+// state moves as the voices say (Dealer ≥ 5, my ＋ to 7 and Raise, Ace ≥ 14, Joker 🤥, the reveal 11 < 14, Ace loses a ❤); ⏸ stops the
 // voice and ▶ goes on; ⏭ and ↺; 📄 Rules opens the one-page rules and ✕ there comes back; ✕ / ▸ Play end it for good (llAnimSeen)
 // and the next open goes to the lobby; ❓ replays it; a real game in progress is not touched by it and goes on afterwards; reduced
 // motion = no movement; the demo buttons do nothing. Music: starts on the open (a tap), assets/sounds/liar-bgm.mp3, loops, 0.25,
@@ -52,19 +52,22 @@ assert.ok(fs.statSync(path.resolve('public/assets/sounds/liar-bgm.mp3')).size > 
   assert.match(s.cap, /^Everyone gets 3 hidden cards/);
   const tip = await page.$eval('#lla-cap', (e) => e.title); assert.ok(/[฀-๿]/.test(tip) && /[가-힯]/.test(tip), 'caption: Thai + Korean on hover');
   // walk the voices: each one ending plays the next; the state moves with them
-  const order = [];
+  const order = [], whoOf = {};   // V101.443 the speaker badge on each voice line
   for (let k = 0; k < 40 && order.length < 11; k++) {
     const cur = file((await v()).voice); if (cur && order[order.length - 1] !== cur) order.push(cur);
+    if (cur && !(cur in whoOf)) whoOf[cur] = await page.textContent('#lla-who');
     await page.evaluate(() => window.__end()); await page.waitForTimeout(800);
-    if (cur === 'p2') { s = await v(); assert.deepEqual([s.claim, s.turn], ['≥ 5', 0], 'Fern says ≥ 5, my turn'); }
+    if (cur === 'p2') { s = await v(); assert.deepEqual([s.claim, s.turn], ['≥ 5', 0], 'Dealer says ≥ 5, my turn'); }
     if (cur === 'a3') { s = await v(); assert.equal(s.val, '7', 'my ＋ to 7'); }
-    if (cur === 'p3') { s = await v(); assert.equal(s.turn, 1, 'I raised: Mint to play'); }
-    if (cur === 'p4') { s = await v(); assert.deepEqual([s.claim, s.turn], ['≥ 14', 2], 'Mint says ≥ 14'); }
-    if (cur === 'p5') { s = await v(); assert.equal(s.phase, 'show', 'Poom called: the reveal'); }
+    if (cur === 'p3') { s = await v(); assert.equal(s.turn, 1, 'I raised: Ace to play'); }
+    if (cur === 'p4') { s = await v(); assert.deepEqual([s.claim, s.turn], ['≥ 14', 2], 'Ace says ≥ 14'); }
+    if (cur === 'p5') { s = await v(); assert.equal(s.phase, 'show', 'Joker called: the reveal'); }
   }
   assert.deepEqual(order, ['a1', 'a2', 'p2', 'a3', 'p3', 'p4', 'a4', 'a5', 'p5', 'a6', 'a7'].map((x) => x + '.mp3'), 'the voices in order: teacher and players');
+  assert.deepEqual(whoOf, { 'a1.mp3': '🎓 Coach', 'a2.mp3': '🎓 Coach', 'p2.mp3': '🤖 Dealer', 'a3.mp3': '🎓 Coach', 'p3.mp3': '🙂 You', 'p4.mp3': '🤖 Ace', 'a4.mp3': '🎓 Coach', 'a5.mp3': '🎓 Coach', 'p5.mp3': '🤖 Joker', 'a6.mp3': '🎓 Coach', 'a7.mp3': '🎓 Coach' }, 'the badge names the speaker: 🎓 Coach, or the bot whose line plays');
+  assert.equal(await page.textContent('#lla-who'), '🎓 Coach', 'nothing playing: 🎓 Coach');
   s = await v(); assert.equal(s.i, 6); assert.equal(s.vol, 0.25, 'back to 0.25 once the voice ends');
-  assert.match(await page.textContent('#lla #ll-total'), /Table total 11/); assert.match(await page.textContent('#lla #ll-out'), /Mint loses a ❤/);
+  assert.match(await page.textContent('#lla #ll-total'), /Table total 11/); assert.match(await page.textContent('#lla #ll-out'), /Ace loses a ❤/);
   assert.ok(await page.isVisible('#lla-play'), 'the last step waits on ▸ Play');
   assert.equal(await page.$('#lla #ll-next:visible'), null, 'the real Next is hidden in the demo');
   // the demo buttons do nothing to a real game
@@ -72,6 +75,7 @@ assert.ok(fs.statSync(path.resolve('public/assets/sounds/liar-bgm.mp3')).size > 
   await page.evaluate(() => { LL.add(1); LL.raise(); LL.liar(); }); assert.equal(await page.evaluate(() => LL._g()), null, 'no real game started by the demo buttons');
   // ⏸ / ▶
   await page.click('#lla-pause'); assert.equal(await page.evaluate(() => [LLAnim._paused(), !!window.__voice()].join()), 'true,false', '⏸ stops the voice');
+  assert.equal(await page.textContent('#lla-who'), '🎓 Coach', '⏸: 🎓 Coach');
   await page.click('#lla-pause'); assert.equal(file((await v()).voice), 'a3.mp3', '▶ says this step again');
   await page.click('#lla-next'); assert.equal((await v()).i, 3, '⏭ next step'); await page.click('#lla-again'); assert.equal((await v()).i, 0, '↺ from the top');
   // 📄 Rules and back
@@ -104,7 +108,13 @@ assert.ok(fs.statSync(path.resolve('public/assets/sounds/liar-bgm.mp3')).size > 
   assert.ok(await rp.$eval('#lla', (e) => e.classList.contains('still')), 'reduced motion: no movement');
   await rp.setViewportSize({ width: 320, height: 640 });
   assert.ok(await rp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '320 px: nothing sideways');
+  // V101.443 at 320 px a bot's name fits the badge on one line (Dealer, the longest in the demo)
+  await rp.evaluate(() => { LLAnim.next(); window.__end(); });
+  const fit = await rp.evaluate(() => { const w = document.getElementById('lla-who'), b = document.getElementById('lla-bar').getBoundingClientRect(), r = w.getBoundingClientRect(), lh = parseFloat(getComputedStyle(w).lineHeight);
+    return { t: w.textContent, one: r.height <= lh + 4, cut: w.scrollWidth > w.clientWidth + 1, inBox: r.left >= b.left && r.right <= b.right }; });
+  assert.deepEqual(fit, { t: '🤖 Dealer', one: true, cut: false, inBox: true }, '320 px: 🤖 Dealer on one line in the box');
+  assert.ok(await rp.evaluate(() => { const b = document.getElementById('lla-bar').getBoundingClientRect(); return [...document.querySelectorAll('#lla-bar .lla-ctl button')].every((x) => x.getBoundingClientRect().right <= b.right && x.scrollWidth <= x.clientWidth + 1); }), '320 px: ⏸ ⏭ ↺ 📄 Rules ✕ all inside the box');
   assert.deepEqual(rp.errors, []);
   await browser.close();
-  console.log('liar-anim-qa: OK — first open = the tutorial on the real screens, 7 steps, captions TH + KR, voices a1…a7 / p2…p5 in order with the state moving (Fern ≥ 5, ＋ 7, Raise, Mint ≥ 14, Poom 🤥, 11 < 14, Mint −❤), ⏸ ▶ ⏭ ↺, 📄 Rules and back, ✕ = for good, ❓ replays, a real game untouched; music liar-bgm loops at 0.25, 0.08 under voices, 🔇 / hidden / close stop it; reduced motion still; 320 px');
+  console.log('liar-anim-qa: OK — first open = the tutorial on the real screens, 7 steps, captions TH + KR, voices a1…a7 / p2…p5 in order with the state moving (Dealer ≥ 5, ＋ 7, Raise, Ace ≥ 14, Joker 🤥, 11 < 14, Ace −❤), the badge 🎓 Coach / 🤖 Dealer · 🤖 Ace · 🤖 Joker on their lines, ⏸ ▶ ⏭ ↺, 📄 Rules and back, ✕ = for good, ❓ replays, a real game untouched; music liar-bgm loops at 0.25, 0.08 under voices, 🔇 / hidden / close stop it; reduced motion still; 320 px');
 })().catch((e) => { console.error(e); process.exit(1); });

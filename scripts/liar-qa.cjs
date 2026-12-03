@@ -149,6 +149,8 @@ assert.ok(/'sealed', 'liar'\]/.test(fs.readFileSync(path.resolve('firestore.rule
   await page.waitForTimeout(300);
   const fit = await page.$eval('#llModal .modal-content', (c) => ({ w: c.scrollWidth <= c.clientWidth + 1, seats: [...c.querySelectorAll('.ll-seat')].every((s) => s.getBoundingClientRect().right <= c.getBoundingClientRect().right + 1) }));
   assert.deepEqual(fit, { w: true, seats: true }, '6 seats, 320 px: nothing sideways');
+  // V101.443 (owner) the bots have character names
+  assert.deepEqual(await page.$$eval('#ll-seats .ll-seat .nm', (n) => n.map((x) => x.textContent)), ['You', 'Ace', 'Joker', 'Dealer', 'Shark', 'Queen'], 'the bots: Ace · Joker · Dealer · Shark · Queen');
   await page.evaluate(() => LL.close());
   assert.deepEqual(errors, []);
   await browser.close();

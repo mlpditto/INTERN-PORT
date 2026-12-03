@@ -1,19 +1,21 @@
 /* V101.439 💰 Sealed Bid · the animated tutorial (owner 2026-12-03: "Sealed Bid ควรมีสอนแบบ Liar's Ledger"), the same kind as 🃏:
    A) a short demo plays on the REAL game screens (sealed.js paints them from a scripted state through SB._demo) — everyone has 💰 25
-   and the prize is ⭐ 4 (next ⭐ 3); you tap +5 and 🔒 Seal; Mint, Poom and Fern seal one by one; the bids open: Poom's 7 takes ⭐ 4
-   and pays 💰 7; next round Mint and Fern tie at 6, both pay and the prize rolls over (⭐ 3 + 3 = ⭐ 6); after 8 prizes the most ⭐
+   and the prize is ⭐ 4 (next ⭐ 3); you tap +5 and 🔒 Seal; Baron, Duchess and Broker seal one by one; the bids open: Duchess's 7 takes ⭐ 4
+   and pays 💰 7; next round Baron and Broker tie at 6, both pay and the prize rolls over (⭐ 3 + 3 = ⭐ 6); after 8 prizes the most ⭐
    wins and the most 💰 left gets ⭐ +3. Each step has a caption (English, Thai + Korean on hover) and its voice: the teacher (Kore)
    explains, the players (Puck) speak up. ⏸ / ▶ · ⏭ next step · ↺ from the top · 📄 the one-page rules · ✕ skip.
    B) ▸ Try it: a short round where YOU play: the prize is ⭐ 6, bid 8 and 🔒 Seal (you take it); Next prize ▸; only ⭐ 1 now, so
    bid 0 and keep your 💰. Each step waits for your own tap; a wrong one gets a hint (voice b2 / b5); done (b6) → ▸ Play.
    Shown on the first open (sbAnimSeen), ❓ replays it. Reduced motion: no movement, the same captions and voices. No music.
+   V101.443 (owner): the bots are Baron · Duchess · Broker · Collector · Heiress (the lines that say a name were re-recorded), and the
+   badge on the caption box names the speaker: 🎓 Coach, or 🤖 <bot> while that bot's line plays (Try it = always 🎓 Coach).
    window.SBAnim. */
 (function () {
     'use strict';
     var D = function () { return window.SB && SB._demo; }, R = function () { return window.SealedRules; };
     var on = false, i = 0, paused = false, aud = null, timers = [], st = null, fx = '', played = [], speaking = '';
     var tri = -1, tcap = null, hints = 0;   // ▸ Try it: the step (0 bid 8 · 1 next · 2 bid 0 · 3 done), its caption, wrong taps
-    var PS = [{ id: 'me', name: 'You' }, { id: 'bot1', name: 'Mint', bot: true, level: 2 }, { id: 'bot2', name: 'Poom', bot: true, level: 2 }, { id: 'bot3', name: 'Fern', bot: true, level: 2 }];
+    var PS = [{ id: 'me', name: 'You' }, { id: 'bot1', name: 'Baron', bot: true, level: 2 }, { id: 'bot2', name: 'Duchess', bot: true, level: 2 }, { id: 'bot3', name: 'Broker', bot: true, level: 2 }];
     function game(order) { var g = R().create(PS, 7); g.order = order.slice(); return g; }
     function ui0(id) { return { id: id, bid: 0, left: 20, shown: {}, pend: {}, hist: [], busy: false, auto: -1, seen: 0 }; }
     function bids(g, list) { list.forEach(function (v, s) { if (v != null && g.bids[s] === null) R().bid(g, s, v); }); }
@@ -54,41 +56,46 @@
             }
             return hint();
         }
-        if (tri === 1 && kind === 'next') { R().next(st.g); bids(st.g, [null, 3, 1, 0]); D().cue('tap'); return tryGo(2); }   // ⭐ 1: Mint 3 · Poom 1 · Fern 0 sealed
+        if (tri === 1 && kind === 'next') { R().next(st.g); bids(st.g, [null, 3, 1, 0]); D().cue('tap'); return tryGo(2); }   // ⭐ 1: Baron 3 · Duchess 1 · Broker 0 sealed
     }
 
     // [voice files, caption EN, TH, KR, scene]
     var STEPS = [
         [['a1'], 'Everyone has 💰 25 · 8 ⭐ prizes, one a round · you see the next one too', 'ทุกคนมี 💰 25 · รางวัล ⭐ 8 ใบ เปิดทีละใบ · เห็นใบถัดไปด้วย', '모두 💰 25 · ⭐ 상품 8개, 한 라운드에 하나 · 다음 상품도 보임', 'deal'],
         [['a2', 'p2'], 'Everyone bids in secret at once · +5, then 🔒 Seal', 'ทุกคนใส่ราคาลับพร้อมกัน · กด +5 แล้วกด 🔒 ปิดซอง', '모두 동시에 비밀 입찰 · +5, 그리고 🔒 봉인', 'bid'],
-        [['a3'], 'Mint, Poom and Fern seal too · nobody sees a bid until all are in', 'มิ้นท์ ภูมิ เฟิร์น ปิดซองด้วย · ไม่มีใครเห็นราคาจนกว่าจะครบ', '민트, 품, 펀도 봉인 · 모두 낼 때까지 아무도 못 봄', 'wait'],
-        [['p4', 'a4'], 'The bids open: Poom bid the most · takes ⭐ 4 and pays 💰 7 · the others pay nothing', 'เปิดซอง: ภูมิให้สูงสุด · ได้ ⭐ 4 จ่าย 💰 7 · คนอื่นไม่เสียอะไร', '공개: 품이 최고가 · ⭐ 4 획득, 💰 7 지불 · 나머지는 0', 'show'],
-        [['p5', 'a5'], 'Tie at the top: Mint and Fern bid 6 · both pay, nobody wins · the prize rolls over', 'เสมอสูงสุด: มิ้นท์กับเฟิร์น 6 เท่ากัน · จ่ายทั้งคู่ ไม่มีใครได้ · รางวัลทบไป', '최고가 동점: 민트·펀 6 · 둘 다 지불, 낙찰 없음 · 상품 이월', 'tie'],
+        [['a3'], 'Baron, Duchess and Broker seal too · nobody sees a bid until all are in', 'บารอน ดัชเชส โบรกเกอร์ ปิดซองด้วย · ไม่มีใครเห็นราคาจนกว่าจะครบ', '남작, 공작부인, 브로커도 봉인 · 모두 낼 때까지 아무도 못 봄', 'wait'],
+        [['p4', 'a4'], 'The bids open: Duchess bid the most · takes ⭐ 4 and pays 💰 7 · the others pay nothing', 'เปิดซอง: ดัชเชสให้สูงสุด · ได้ ⭐ 4 จ่าย 💰 7 · คนอื่นไม่เสียอะไร', '공개: 공작부인이 최고가 · ⭐ 4 획득, 💰 7 지불 · 나머지는 0', 'show'],
+        [['p5', 'a5'], 'Tie at the top: Baron and Broker bid 6 · both pay, nobody wins · the prize rolls over', 'เสมอสูงสุด: บารอนกับโบรกเกอร์ 6 เท่ากัน · จ่ายทั้งคู่ ไม่มีใครได้ · รางวัลทบไป', '최고가 동점: 남작·브로커 6 · 둘 다 지불, 낙찰 없음 · 상품 이월', 'tie'],
         [['a6'], 'So this prize is ⭐ 3 + 3 rolled over = ⭐ 6', 'รางวัลรอบนี้จึงเป็น ⭐ 3 + ทบ 3 = ⭐ 6', '이번 상품은 ⭐ 3 + 이월 3 = ⭐ 6', 'roll'],
         [['a7'], 'After 8 prizes the most ⭐ wins · the most 💰 left gets ⭐ +3 · your turn to play!', 'ครบ 8 ใบ ⭐ มากสุดชนะ · 💰 เหลือมากสุดได้ ⭐ +3 · ไปเล่นกันเลย!', '8개 후 ⭐ 최다 승리 · 💰 최다 남김 ⭐ +3 · 이제 플레이!', 'end']
     ];
-    // the bids of the whole demo game: You · Mint · Poom · Fern (round 1 Poom takes ⭐ 4, round 2 a tie, then you end with the most 💰)
+    // the bids of the whole demo game: You · Baron · Duchess · Broker (round 1 Duchess takes ⭐ 4, round 2 a tie, then you end with the most 💰)
     var BIDS = [[5, 3, 7, 0], [4, 6, 2, 6], [7, 5, 3, 6], [2, 10, 4, 7], [0, 0, 2, 0], [6, 3, 5, 9], [2, 1, 0, 1], [0, 0, 1, 0]];
     function reduced() { try { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
     /** the state at the start of step k (replayed from the top, so ⏭ and ↺ always land on the same picture) */
     function stateAt(k) {
         var g = game([4, 3, 3, 6, 1, 5, 2, 1]), u = ui0('demo');
         if (k >= 2) { u.bid = 5; R().bid(g, 0, 5); }   // you sealed 5 (step 1)
-        if (k >= 3) bids(g, BIDS[0]);                    // everyone sealed: Poom's 7 takes it (step 2)
+        if (k >= 3) bids(g, BIDS[0]);                    // everyone sealed: Duchess's 7 takes it (step 2)
         if (k >= 4) { R().next(g); bids(g, BIDS[1]); }   // the tie
         if (k >= 5) { R().next(g); u.bid = 0; }          // ⭐ 3 + 3 rolled over
         if (k >= 6) { for (var r = 2; r < BIDS.length; r++) { bids(g, BIDS[r]); R().next(g); } }   // to the end
         return { g: g, ui: u };
     }
     function cap() { var c = tri >= 0 ? tcap : STEPS[i].slice(1); return '<div class="sba-cap" id="sba-cap" title="' + c[1] + '&#10;' + c[2] + '">' + c[0] + '</div>'; }
-    function who() { return speaking === 'p' ? '🗣' : speaking === 'a' ? '🎓' : ''; }
+    // V101.443 the badge names the speaker: 🎓 Coach (the teacher, Try it, or nothing playing) · 🤖 <bot> on a player line (its seat)
+    var line = '', PWHO = { p2: 0, p4: 2, p5: 1 };   // my 5 · Duchess's 7 · Baron in the tie
+    function who() {
+        if (tri >= 0 || speaking !== 'p' || !(line in PWHO)) return '🎓 Coach';
+        var s = PWHO[line], p = st && st.g.players[s]; return s === 0 ? '🙂 You' : '🤖 ' + (p ? p.name : '');
+    }
     function bar() {
-        if (tri >= 0) return '<div class="sba-bar sba-trybar" id="sba-bar"><div class="sba-who" id="sba-who">🎓</div>' + cap()
+        if (tri >= 0) return '<div class="sba-bar sba-trybar" id="sba-bar"><div class="sba-who" id="sba-who">🎓 Coach</div>' + cap()
             + '<div class="sba-ctl"><span class="sba-dots">' + TRY.map(function (x, k) { return '<i class="' + (k === tri ? 'on' : k < tri ? 'dn' : '') + '"></i>'; }).join('') + '</span>'
             + '<button type="button" id="sba-skip" onclick="SBAnim.stop()" aria-label="Skip">✕</button></div>'
             + (tri === 3 ? '<button type="button" class="sb-go" id="sba-play" onclick="SBAnim.stop()">▸ Play</button>' : '') + '</div>';
         var dots = STEPS.map(function (x, k) { return '<i class="' + (k === i ? 'on' : k < i ? 'dn' : '') + '"></i>'; }).join('');
-        return '<div class="sba-bar" id="sba-bar"><div class="sba-who" id="sba-who">' + (who() || '🎓') + '</div>' + cap()
+        return '<div class="sba-bar" id="sba-bar"><div class="sba-who" id="sba-who">' + who() + '</div>' + cap()
             + '<div class="sba-ctl"><span class="sba-dots" aria-label="Step ' + (i + 1) + ' of ' + STEPS.length + '">' + dots + '</span>'
             + '<button type="button" id="sba-pause" onclick="SBAnim.pause()" aria-label="' + (paused ? 'Play' : 'Pause') + '">' + (paused ? '▶' : '⏸') + '</button>'
             + '<button type="button" id="sba-next" onclick="SBAnim.next()" aria-label="Next step">⏭</button>'
@@ -108,14 +115,14 @@
         if (sc === 'deal') { hl('#sb-seats'); hl('#sb-prize'); } if (sc === 'bid') hl(st.ui.bid === 5 ? '#sb-seal' : '#sb-q3');
         if (sc === 'wait') hl('#sb-seats'); if (sc === 'show' || sc === 'tie') hl('#sb-out'); if (sc === 'roll') hl('#sb-prize'); if (sc === 'end') hl('#sb-final');
     }
-    function clear() { timers.forEach(clearTimeout); timers = []; if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; D().duck(false); } speaking = ''; }
+    function clear() { timers.forEach(clearTimeout); timers = []; if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; D().duck(false); } speaking = ''; line = ''; }
     function paint() { D().render(); }
     /** say the voice lines of this step one after another, then go on */
     function say(list, k) {
         if (!on || paused) return;
         if (k >= list.length) { timers.push(setTimeout(function () { if (on && !paused) go(i + 1); }, 700)); return; }
         var f = list[k], len = (STEPS[i][2] || '').length;
-        speaking = f.charAt(0); var w = document.getElementById('sba-who'); if (w) w.textContent = who();
+        speaking = f.charAt(0); line = f; var w = document.getElementById('sba-who'); if (w) w.textContent = who();
         var next = function () { if (aud) { aud.onended = null; aud = null; D().duck(false); } beat(f); say(list, k + 1); };
         played.push('sealed-voice/' + f + '.mp3');
         try {
@@ -134,7 +141,7 @@
         if (k >= STEPS.length) { i = STEPS.length - 1; paint(); return; }   // the last step waits on ▸ Play
         i = k; st = stateAt(k); fx = k === 0 ? 'sba-deal' : k === 3 || k === 4 ? 'sba-flip' : 'sba-pop';
         paint();
-        if (STEPS[k][4] === 'wait' && !paused) [[1, 900], [2, 1900]].forEach(function (b) {   // Mint, then Poom seal; Fern still thinks
+        if (STEPS[k][4] === 'wait' && !paused) [[1, 900], [2, 1900]].forEach(function (b) {   // Baron, then Duchess seal; Broker still thinks
             timers.push(setTimeout(function () { if (on && st.g.bids[b[0]] === null) { R().bid(st.g, b[0], BIDS[0][b[0]]); D().cue('seat'); fx = ''; paint(); } }, b[1]));
         });
         if (!paused) say(STEPS[k][0], 0);
@@ -142,7 +149,7 @@
     var CSS = '#sbModal .sba{position:relative;display:flex;flex-direction:column;gap:10px}'
         + '#sbModal .sba .sb-top #sb-help,#sbModal .sba .sb-top #sb-resign,#sbModal .sba .sb-top #sb-back{display:none}'
         + '#sbModal .sba-bar{position:sticky;bottom:0;display:flex;flex-direction:column;gap:6px;background:#0b0a1f;border:1px solid #b45309;border-radius:16px;padding:10px;box-shadow:0 -6px 18px rgba(0,0,0,.45)}'
-        + '#sbModal .sba-who{position:absolute;top:-14px;left:12px;font-size:1.2em;background:#0b0a1f;border:1px solid #b45309;border-radius:999px;padding:0 6px}'
+        + '#sbModal .sba-who{position:absolute;top:-14px;left:12px;font-size:.8em;font-weight:800;line-height:1.6;color:#fde68a;white-space:nowrap;background:#0b0a1f;border:1px solid #b45309;border-radius:999px;padding:0 9px}'
         + '#sbModal .sba-cap{font-weight:800;font-size:.95em;line-height:1.35;color:#fff;text-align:center;min-height:2.7em;display:flex;align-items:center;justify-content:center}'
         + '#sbModal .sba-ctl{display:flex;align-items:center;gap:4px}#sbModal .sba-ctl button{background:#1d1a3d;border:1px solid #2e2a5a;color:#fde68a;border-radius:10px;min-width:36px;min-height:36px;font-weight:800;font-size:.9em;padding:0 8px}'
         + '#sbModal .sba-dots{flex:1;display:flex;gap:4px}#sbModal .sba-dots i{width:8px;height:8px;border-radius:50%;background:#2e2a5a}#sbModal .sba-dots i.dn{background:#b45309}#sbModal .sba-dots i.on{background:#facc15}'

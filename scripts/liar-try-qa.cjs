@@ -1,6 +1,6 @@
 // V101.434 🃏 Liar's Ledger · ▸ Try it (owner pick B) on the REAL index.html, 390×844: after the demo the last step offers ▸ Play and
-// ▸ Try it; Try it puts ME on the real turn screen (Fern ≥ 6): ＋ / − move the number, Raise at 8 goes on (Raise at another number = a
-// hint + voice b2, nothing said), then Mint ≥ 16 on my turn: Raise = a hint + b4, 🤥 Liar = the reveal 10 < 16, Mint loses a ❤, b5,
+// ▸ Try it; Try it puts ME on the real turn screen (Dealer ≥ 6): ＋ / − move the number, Raise at 8 goes on (Raise at another number = a
+// hint + voice b2, nothing said), then Ace ≥ 16 on my turn: Raise = a hint + b4, 🤥 Liar = the reveal 10 < 16, Ace loses a ❤, b5,
 // ▸ Play → the lobby and the tutorial is done for good (llAnimSeen); captions TH + KR on hover; ✕ skips it; no real game is touched.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -32,7 +32,8 @@ for (const f of ['b1', 'b2', 'b3', 'b4', 'b5']) assert.ok(fs.existsSync(path.res
   await page.evaluate(() => { for (let k = 0; k < 6; k++) LLAnim.next(); });
   assert.deepEqual(await page.$$eval('#lla-bar .ll-endrow button', (b) => b.map((x) => x.textContent)), ['▸ Play', '▸ Try it']);
   await page.click('#lla-try');
-  let v = await s(); assert.deepEqual([v.t, v.claim, v.val, v.turn, v.voice], [0, '≥ 6', '7', 0, 'b1.mp3'], 'my turn: Fern ≥ 6, voice b1');
+  let v = await s(); assert.deepEqual([v.t, v.claim, v.val, v.turn, v.voice], [0, '≥ 6', '7', 0, 'b1.mp3'], 'my turn: Dealer ≥ 6, voice b1');
+  assert.equal(await page.textContent('#lla-who'), '🎓 Coach', 'Try it: always 🎓 Coach');
   const tip = await page.$eval('#lla-cap', (e) => e.title); assert.ok(/[฀-๿]/.test(tip) && /[가-힯]/.test(tip), 'caption: Thai + Korean on hover');
   assert.ok(await page.$eval('#lla #ll-plus', (b) => b.classList.contains('lla-hl')), '＋ is the one to press');
   // a wrong Raise (7): a hint, nothing said
@@ -42,12 +43,12 @@ for (const f of ['b1', 'b2', 'b3', 'b4', 'b5']) assert.ok(fs.existsSync(path.res
   await page.click('#lla #ll-plus'); await page.click('#lla #ll-plus'); assert.equal((await s()).val, '9'); await page.click('#lla #ll-minus'); assert.equal((await s()).val, '8', '＋ / − move it');
   assert.ok(await page.$eval('#lla #ll-raise', (b) => b.classList.contains('lla-hl')), 'at 8: Raise lights up');
   await page.click('#lla #ll-raise'); v = await s();
-  assert.deepEqual([v.t, v.claim, v.turn, v.voice], [1, '≥ 16', 0, 'b3.mp3'], 'I said 8 · Mint ≥ 16 on my turn, voice b3');
+  assert.deepEqual([v.t, v.claim, v.turn, v.voice], [1, '≥ 16', 0, 'b3.mp3'], 'I said 8 · Ace ≥ 16 on my turn, voice b3');
   // a wrong Raise now: a hint; 🤥 Liar: the reveal
   await page.click('#lla #ll-raise'); v = await s(); assert.deepEqual([v.t, v.hints, v.voice], [1, 2, 'b4.mp3'], 'Raise = a hint to call');
   await page.click('#lla .ll-liar'); v = await s();
   assert.deepEqual([v.t, v.phase, v.voice], [2, 'show', 'b5.mp3'], 'Liar → the reveal, voice b5');
-  assert.match(await page.textContent('#lla #ll-total'), /10 < 16/); assert.match(await page.textContent('#lla #ll-out'), /Mint loses a ❤/);
+  assert.match(await page.textContent('#lla #ll-total'), /10 < 16/); assert.match(await page.textContent('#lla #ll-out'), /Ace loses a ❤/);
   assert.equal(await page.evaluate(() => LL._g()), null, 'no real game touched');
   await page.click('#lla-play'); assert.ok(await page.isVisible('#ll-start'), '▸ Play → the lobby');
   assert.equal(await page.evaluate(() => localStorage.getItem('llAnimSeen')), '1');
@@ -58,5 +59,5 @@ for (const f of ['b1', 'b2', 'b3', 'b4', 'b5']) assert.ok(fs.existsSync(path.res
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '320 px: nothing sideways');
   assert.deepEqual(errors, []);
   await browser.close();
-  console.log('liar-try-qa: OK — ▸ Try it on the real turn screen: Fern ≥ 6, ＋/− then Raise at 8 (a wrong Raise = hint b2), Mint ≥ 16 on my turn, 🤥 Liar (a Raise = hint b4) → reveal 10 < 16, b5, ▸ Play → lobby, llAnimSeen; TH + KR captions; ✕ skips; no real game touched; 320 px');
+  console.log('liar-try-qa: OK — ▸ Try it on the real turn screen: Dealer ≥ 6, ＋/− then Raise at 8 (a wrong Raise = hint b2), Ace ≥ 16 on my turn, 🤥 Liar (a Raise = hint b4) → reveal 10 < 16, b5, ▸ Play → lobby, llAnimSeen; TH + KR captions; ✕ skips; no real game touched; 320 px');
 })().catch((e) => { console.error(e); process.exit(1); });
