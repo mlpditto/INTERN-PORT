@@ -35,7 +35,7 @@ async function phone(browser, auth) {
   await page.exposeFunction('__list', (col, uid) => [...store.keys()].filter((k) => k.startsWith(col + '/') && !k.slice(col.length + 1).includes('/') && (store.get(k).authUids || []).includes(uid)).map((k) => Object.assign({ __id: k.split('/').pop() }, clone(store.get(k)))));
   await page.addInitScript((auth) => {
     for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'r13TourSeen', 'spotTourSeen', 'mmTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
-    localStorage.setItem('sbSound', 'off'); localStorage.setItem('sbTourSeen', '1');
+    localStorage.setItem('sbSound', 'off'); localStorage.setItem('sbTourSeen', '1'); localStorage.setItem('sbAnimSeen', '1');
     window.__clip = null; window.__logs = [];
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } }, configurable: true });

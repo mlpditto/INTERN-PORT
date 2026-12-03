@@ -22,7 +22,7 @@ assert.ok(/'midnight', 'sealed'(, 'liar')?]/.test(fs.readFileSync(path.resolve('
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => { localStorage.setItem('intern_theme', 'off');   /* no season theme: 🎄 / 🎃 turn on by the date (music, photo hold) */ 
     for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'r13TourSeen', 'spotTourSeen', 'mmTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
-    localStorage.setItem('sbSound', 'off');
+    localStorage.setItem('sbSound', 'off'); localStorage.setItem('sbAnimSeen', '1');   /* V101.439 the animated tutorial: sealed-anim-qa.cjs */
     window.__played = []; window.Audio = function (src) { this.src = src; this.paused = true; window.__aud = this; };
     window.Audio.prototype.play = function () { this.paused = false; window.__played.push(this.src); return Promise.resolve(); };
     window.Audio.prototype.pause = function () { if (!this.paused) window.__played.push('stop'); this.paused = true; };
