@@ -1,5 +1,5 @@
-// V101.273 Christmas add-on (owner picks 2026-11-06): snow A over the whole page + the music-box loop, on by default from the first tap,
-// long-press the profile photo (0.6 s) = off / on, a normal tap keeps "open in browser" in LINE. The REAL index.html + christmas.js; Audio and liff stubbed.
+// V101.273 Christmas add-on (owner picks 2026-11-06): snow A over the whole page + the music-box loop. V101.448 (owner 2026-12-03): the music is
+// OFF by default; long-press the profile photo (0.6 s) = on / off (same hold both ways), a normal tap keeps "open in browser" in LINE. The REAL index.html + christmas.js; Audio and liff stubbed.
 const assert = require('node:assert/strict');
 const path = require('path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -9,8 +9,9 @@ async function open(browser, opts = {}) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: opts.reduced ? 'reduce' : 'no-preference' });
     const page = await ctx.newPage();
     const errors = []; page.on('pageerror', e => errors.push(e.message));
-    await page.addInitScript((webkit) => {
+    await page.addInitScript(({ webkit, music }) => { const opts = { music };
         window.__calls = []; window.__opened = 0;
+        if (opts.music) localStorage.setItem('xm_music', 'on');   // a device where the user already turned the music on
         for (const k of ['cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen']) localStorage.setItem(k, '1');   // a game's first-open tour is a full-screen layer over the photo
         // webkit: like iPhone / LINE on it — a finger's touchstart / pointerdown may not start sound, only touchend / click may
         window.Audio = function (src) { this.src = src; this.paused = true; this.play = () => { const t = window.event && window.event.type; if (webkit && /touchstart|pointerdown/.test(t)) { window.__calls.push('refused'); return Promise.reject(new Error('NotAllowedError')); } this.paused = false; window.__calls.push('play'); return Promise.resolve(); }; this.pause = () => { this.paused = true; window.__calls.push('pause'); }; };
@@ -19,7 +20,7 @@ async function open(browser, opts = {}) {
         const q = () => ({ where: q, orderBy: q, limit: q, get: async () => ({ docs: [], size: 0, empty: true, forEach() {} }), onSnapshot: () => () => {}, doc: () => ({ get: async () => ({ exists: false, data: () => null }), onSnapshot: () => () => {}, set: async () => {}, update: async () => {}, collection: q }) });
         const db = { collection: q, batch: () => ({ set() {}, update() {}, commit: async () => {} }), runTransaction: async () => {}, enablePersistence: async () => {}, settings() {} };
         window.firebase = new Proxy(function () {}, { get: (t, k) => { if (k === 'firestore') { const f = () => db; f.FieldValue = any; f.Timestamp = any; return f; } return k === 'then' ? undefined : any; }, apply: () => any });
-    }, !!opts.webkit);
+    }, { webkit: !!opts.webkit, music: !!opts.music });
     await page.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
     await page.goto(INDEX, { waitUntil: 'load' });
     await page.waitForTimeout(600);
@@ -46,22 +47,29 @@ async function open(browser, opts = {}) {
         const snow = await page.evaluate(() => { const s = document.querySelector('.xm-snow'); const cs = getComputedStyle(s); return { n: s.children.length, pe: cs.pointerEvents, pos: cs.position, anim: getComputedStyle(s.firstElementChild).animationName, aria: s.getAttribute('aria-hidden') }; });
         assert.deepEqual(snow, { n: 26, pe: 'none', pos: 'fixed', anim: 'xmSnow', aria: 'true' }, 'snow A: 26 flakes over the page, taps go through: ' + JSON.stringify(snow));
         await page.mouse.click(200, 700);
-        assert.deepEqual(await page.evaluate(() => window.__calls), ['play'], 'music starts at the first tap (on by default)');
+        assert.deepEqual(await page.evaluate(() => window.__calls), [], 'V101.448: no music at the first tap (off by default)');
         // V101.276 pine forest (owner pick B): the page itself wears the theme
         const look = await page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundImage, strip: getComputedStyle(document.body, '::after').backgroundImage, foot: getComputedStyle(document.getElementById('intern-footer-line')).color }));
         assert.ok(look.bg.includes('rgb(15, 61, 46)'), 'pine background: ' + look.bg.slice(0, 80)); assert.ok(look.strip.includes('rgb(220, 38, 38)'), 'candy-cane strip on top');
         assert.equal(look.foot, 'rgb(209, 250, 229)', 'the version line turns light on the dark page');
-        // the mute hint: once, English only, below the photo; holding the photo removes it
+        // the "how to turn it on" hint: once, at the first tap, English only, below the photo; holding the photo removes it
         await page.waitForTimeout(100);
-        const hint = await page.evaluate(() => { const h = document.querySelector('.xm-hint'), img = document.getElementById('u-img').getBoundingClientRect(); return h ? { text: h.innerText.trim(), below: h.getBoundingClientRect().top >= img.bottom, pulse: !!document.querySelector('.xm-hint-pulse'), seen: localStorage.getItem('xm_hint_seen') } : null; });
-        assert.deepEqual(hint, { text: '🎵 Hold your photo to turn the music off', below: true, pulse: true, seen: '1' }, 'the hint shows once the music starts: ' + JSON.stringify(hint));
-        // long-press the photo → off, and the click after it does NOT open the browser
+        const hint = await page.evaluate(() => { const h = document.querySelector('.xm-hint'), img = document.getElementById('u-img').getBoundingClientRect(); return h ? { text: h.innerText.trim(), below: h.getBoundingClientRect().top >= img.bottom, pulse: !!document.querySelector('.xm-hint-pulse'), seen: localStorage.getItem('xm_hint_on_seen'), pe: getComputedStyle(h).pointerEvents } : null; });
+        assert.deepEqual(hint, { text: '🎵 Hold your photo to turn the music on', below: true, pulse: true, seen: '1', pe: 'none' }, 'the hint shows at the first tap and never catches a tap: ' + JSON.stringify(hint));
+        await page.mouse.click(200, 700); await page.mouse.click(200, 700);
+        assert.deepEqual(await page.evaluate(() => window.__calls), [], 'more taps do not start the music');
+        // long-press the photo → ON (the same hold as off), and the click after it does NOT open the browser
         const box = await page.locator('#u-img').boundingBox();
         const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
         const opened0 = await page.evaluate(() => window.__opened);
         await page.mouse.move(cx, cy); await page.mouse.down(); await page.waitForTimeout(750); await page.mouse.up();
         let st = await page.evaluate(() => ({ calls: window.__calls.slice(-1)[0], pref: localStorage.getItem('xm_music'), opened: window.__opened }));
         assert.equal(await page.locator('.xm-hint, .xm-hint-pulse').count(), 0, 'holding the photo removes the hint');
+        assert.equal(st.calls, 'play', 'long-press = music on'); assert.equal(st.pref, 'on', 'remembered');
+        assert.equal(st.opened, opened0, 'the long-press does not open the browser');
+        // long-press again → off
+        await page.mouse.move(cx, cy); await page.mouse.down(); await page.waitForTimeout(750); await page.mouse.up();
+        st = await page.evaluate(() => ({ calls: window.__calls.slice(-1)[0], pref: localStorage.getItem('xm_music'), opened: window.__opened }));
         assert.equal(st.calls, 'pause', 'long-press = music off'); assert.equal(st.pref, 'off', 'remembered');
         assert.equal(st.opened, opened0, 'the long-press does not open the browser');
         // a normal tap still opens the browser, and does not restart the music
@@ -107,14 +115,14 @@ async function open(browser, opts = {}) {
         assert.equal(await page.locator('.xm-snow').count(), 0); assert.equal(await page.evaluate(() => window.__calls.slice(-1)[0]), 'pause', 'theme off = music off');
         assert.deepEqual(errors.filter(e => /christmas|xm/i.test(e)), [], 'no errors from christmas.js');
         await ctx.close();
-        // V101.283: iPhone — the first tap's touchstart is refused, its touchend starts the music (one tap is enough)
-        const w = await open(browser, { webkit: true });
+        // V101.283: iPhone — the first tap's touchstart is refused, its touchend starts the music (one tap is enough) — on a device that turned it on
+        const w = await open(browser, { webkit: true, music: true });
         await w.page.evaluate(() => applySeasonTheme('xm')); await w.page.waitForTimeout(100);
         await w.page.tap('#main-app'); await w.page.waitForTimeout(150);
         assert.equal(await w.page.evaluate(() => window.xmMusic.isOn()), true, 'music starts on the first tap on iPhone: ' + JSON.stringify(await w.page.evaluate(() => window.__calls)));
         await w.ctx.close();
         // V101.286: the first tap of the session lands inside an open quiz → no music until the quiz closes
-        const qz = await open(browser);
+        const qz = await open(browser, { music: true });
         await qz.page.evaluate(() => { applySeasonTheme('xm'); document.getElementById('quizModal').style.display = 'flex'; }); await qz.page.waitForTimeout(100);
         await qz.page.mouse.click(200, 700);
         assert.deepEqual(await qz.page.evaluate(() => window.__calls), [], 'first tap inside a quiz: no music');
@@ -122,11 +130,17 @@ async function open(browser, opts = {}) {
         await qz.page.mouse.click(200, 700);
         assert.equal(await qz.page.evaluate(() => window.xmMusic.isOn()), true, 'after the quiz, the next tap starts it');
         await qz.ctx.close();
+        // V101.448: a device that turned the music on hears it from the first tap on the next visit; a fresh device hears nothing
+        const back = await open(browser, { music: true });
+        await back.page.evaluate(() => applySeasonTheme('xm')); await back.page.waitForTimeout(100); await back.page.mouse.click(200, 700);
+        assert.deepEqual(await back.page.evaluate(() => window.__calls), ['play'], 'turned on before = plays at the first tap');
+        assert.equal(await back.page.locator('.xm-hint').count(), 0, 'no "turn it on" hint while it plays');
+        await back.ctx.close();
         // reduced motion: no snow
         const r = await open(browser, { reduced: true });
         await r.page.evaluate(() => applySeasonTheme('xm')); await r.page.waitForTimeout(100);
         assert.equal(await r.page.evaluate(() => getComputedStyle(document.querySelector('.xm-snow')).display), 'none', 'still for reduced motion');
         await r.ctx.close();
-        console.log('PASS: Christmas — snow A (26 flakes, taps go through, theme only, off for reduced motion); music on from the first tap; long-press photo = off / on, a tap still opens the browser');
+        console.log('PASS: Christmas — snow A (26 flakes, taps go through, theme only, off for reduced motion); music off by default; long-press photo = on / off (remembered), a tap still opens the browser');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

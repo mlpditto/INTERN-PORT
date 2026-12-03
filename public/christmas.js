@@ -1,7 +1,7 @@
 // V101.273 Christmas add-on (owner picks 2026-11-06): light snow over the whole page (snow A) + a soft music-box loop (S2, an original tune
 // synthesized for this app, assets/sounds/xm-musicbox.mp3). Only while the Christmas theme is on (html.xm: 1–31 Dec Bangkok, or an admin sets it).
-// Music is on by default and starts at the first tap / key on the page (phones and LINE block sound before a gesture). Long-press the profile
-// photo (0.6 s) to turn it off / on again; a normal tap keeps its job (in LINE it opens the app in the browser). The choice is remembered.
+// V101.448 (owner 2026-12-03: "เสียง Christmas ให้ปิดไว้ก่อน หาก user ต้องการเปิด ให้ทำเหมือนตอนปิด"): music is OFF by default. Long-press the
+// profile photo (0.6 s) to turn it on (it starts at once; later visits start it at the first tap / key) and the same hold turns it off again; a normal tap keeps its job (in LINE it opens the app in the browser). The choice is remembered.
 (function () {
     'use strict';
     var KEY = 'xm_music', HOLD = 600, FLAKES = 26;
@@ -9,7 +9,7 @@
     function on() { return document.documentElement.classList.contains('xm'); }
     // V101.296 (owner): on your own birthday (html.bd-me, birthday.js) the Happy Birthday song plays all day — no Christmas music, no hold here
     function bdMe() { return document.documentElement.classList.contains('bd-me'); }
-    function wanted() { try { return localStorage.getItem(KEY) !== 'off'; } catch (e) { return true; } }
+    function wanted() { try { return localStorage.getItem(KEY) === 'on'; } catch (e) { return false; } }   // V101.448: off unless the user turned it on
     function remember(v) { try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch (e) { /* storage blocked */ } }
     function toast(t) { if (typeof showToast === 'function') showToast(t); }
 
@@ -62,11 +62,12 @@
     function play() {
         if (!on() || inQuiz() || bdMe()) return;
         var p = player().play(); started = true;
-        if (p && p.then) p.then(showHint, function () { started = false; }); else showHint();
+        if (p && p.then) p.then(null, function () { started = false; });
     }
-    // V101.276 (owner): how to turn it off — once per device, the first time the music really starts: a ring pulses on the photo and a card
-    // points at it (👆 pressing while a red ring fills = the hold). Gone after 6 s, on a tap, or as soon as the photo is held.
-    var HINT_KEY = 'xm_hint_seen', hintEls = null, hintTimer = 0;
+    // V101.276 (owner): how to find the switch — once per device: a ring pulses on the photo and a card points at it. Gone after 6 s, on a tap,
+    // or as soon as the photo is held. V101.448: music is off by default, so the hint now says how to turn it ON and shows at the first tap
+    // (new key, so devices that saw the old "turn it off" hint see this one once).
+    var HINT_KEY = 'xm_hint_on_seen', hintEls = null, hintTimer = 0;
     function hintSeen() { try { return localStorage.getItem(HINT_KEY) === '1'; } catch (e) { return !!hintEls; } }
     function hideHint() { clearTimeout(hintTimer); if (hintEls) { hintEls.forEach(function (el) { el.remove(); }); hintEls = null; } }
     function showHint() {
@@ -77,19 +78,20 @@
         var pulse = document.createElement('div'); pulse.className = 'xm-hint-pulse'; pulse.setAttribute('aria-hidden', 'true');
         pulse.style.cssText = 'left:' + (r.left - 3) + 'px;top:' + (r.top - 3) + 'px;width:' + (r.width + 6) + 'px;height:' + (r.height + 6) + 'px';
         var card = document.createElement('div'); card.className = 'xm-hint lang-no-toggle'; card.setAttribute('role', 'status');
-        card.innerHTML = '<span class="ring" aria-hidden="true"></span><span>🎵 Hold your photo to turn the music off</span>';   // owner: English only
+        card.innerHTML = '<span class="ring" aria-hidden="true"></span><span>🎵 Hold your photo to turn the music on</span>';   // owner: English only
         card.style.left = Math.max(8, Math.min(window.innerWidth - 280, r.left - 6)) + 'px'; card.style.top = (r.bottom + 12) + 'px';
-        card.onclick = hideHint;
+        card.style.pointerEvents = 'none';   // V101.448: it now shows at the first tap of every page, so it must never catch the next tap; any tap hides it
+        setTimeout(function () { document.addEventListener('pointerdown', hideHint, { capture: true, once: true }); }, 0);
         document.body.appendChild(pulse); document.body.appendChild(card);
         hintEls = [pulse, card];
         hintTimer = setTimeout(hideHint, 6000);
     }
     function pause() { if (audio) audio.pause(); }
 
-    // the first gesture anywhere starts the music (when it is wanted)
-    function firstGesture() {
-        if (started || !on() || !wanted() || inQuiz()) return;
-        play();
+    // the first gesture anywhere starts the music (when the user turned it on); while it is off, it shows the hint once instead
+    function firstGesture(e) {
+        if (started || !on() || inQuiz() || bdMe()) return;
+        if (wanted()) play(); else if (!(e && e.target && e.target.id === 'u-img')) showHint();   // a press on the photo may be the hold itself
     }
     // V101.283: also touchend / click — iPhone (and LINE on it) only lets sound start inside those, a touchstart / pointerdown from a finger is refused
     ['pointerdown', 'keydown', 'touchstart', 'touchend', 'click'].forEach(function (t) { document.addEventListener(t, firstGesture, { capture: true, passive: true }); });
