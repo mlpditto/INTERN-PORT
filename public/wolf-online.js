@@ -30,7 +30,7 @@
     function call(data) { return Promise.resolve(window.ensureAuthLink && ensureAuthLink()).then(function () { return firebase.functions().httpsCallable('roomAct')(Object.assign({ game: 'wolf' }, data)); }).then(function (r) { return r.data || {}; }); }
     function msg(e) {
         var c = e && e.details && e.details.code;
-        return { 'no-room': 'No open room with that code', full: 'Room full (12)', 'bad-extras': 'That extra does not fit this table', started: 'Already started', few: 'Needs 2 players', early: 'There is still time', 'bad-pick': 'You cannot pick that one', done: 'Already chosen', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game', dead: 'You are out', 'bad-seats': '5–12 seats', 'no-power': 'Nothing to do tonight' }[c]
+        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (12)', 'bad-extras': 'That extra does not fit this table', started: 'Already started', few: 'Needs 2 players', early: 'There is still time', 'bad-pick': 'You cannot pick that one', done: 'Already chosen', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game', dead: 'You are out', 'bad-seats': '5–12 seats', 'no-power': 'Nothing to do tonight' }[c]
             || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
     }
     function pface(p, sz) {
@@ -107,7 +107,7 @@
             + (st.seats > n ? '<div class="wwo-pick" id="wwo-lv">' + LV.map(function (x) { return '<button type="button" id="wwo-lv' + x[0] + '" class="' + (st.lv === x[0] ? 'on' : '') + '" aria-pressed="' + (st.lv === x[0]) + '" onclick="WWOnline.set(\'lv\',' + x[0] + ')">' + x[1] + ' ' + x[2] + '</button>'; }).join('') + '</div>' : '') : '';
         return '<div class="ww">' + top('🐺 Room', host ? '<button type="button" class="ww-pill acc" id="wwo-invite" onclick="WWOnline.invite()">📤 Invite</button>' : '')
             + '<div class="wwo-code" id="wwo-roomcode">' + g.code.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>'
-            + '<div class="wwo-who" id="wwo-who">' + g.order.map(function (u) { return '<div><span class="fr">' + pface(g.players[u], 32) + '</span>' + (u === st.uid ? 'You' : esc((g.players[u] || {}).name || '?')) + '<small>' + (u === g.creatorAuth ? 'host' : '✓') + '</small></div>'; }).join('') + '</div>'
+            + '<div class="wwo-who" id="wwo-who">' + g.order.map(function (u) { return '<div><span class="fr">' + pface(g.players[u], 32) + '</span>' + (u === st.uid ? 'You' : esc((g.players[u] || {}).name || '?')) + '<small>' + (u === g.creatorAuth ? 'host' : '✓') + gtag(g, u) + '</small>' + kickBtn(g, u) + '</div>'; }).join('') + '</div>'
             + pick + note()
             + (host ? '<button type="button" class="ww-primary" id="wwo-start" onclick="WWOnline.startGame()"' + (n < 2 || st.busy ? ' disabled' : '') + '>▸ Start · ' + (n < 2 ? 'needs 2' : st.seats + ' seats') + '</button>'
                 + '<button type="button" class="ww-chip" style="display:block;margin:8px auto 0" onclick="WWOnline.cancel()">✕ Close room</button>' : '<div class="ww-note" id="wwo-wait">⏳ Waiting for the host</div>') + '</div>';
@@ -247,7 +247,7 @@
         if (!G || me < 0) return closedHtml('This room is closed');
         if (g.status === 'done' && G.phase !== 'end') return closedHtml('Everyone left · the game is over');
         if (!st.hand || st.hand.seat !== me) return '<div class="ww">' + top('🐺 Room') + '<div class="ww-note">Loading…</div></div>';
-        if (window.GameLog && !(g.players[st.uid] || {}).left && !st.logged[st.open]) {
+        if (window.GameLog && !isGuest() && !(g.players[st.uid] || {}).left && !st.logged[st.open]) {
             var done = G.phase === 'end';
             try { GameLog.see('wolf', { id: st.open, n: done ? G.day : G.day - 1, done: done, mode: 'live', win: done ? ((G.wins || []).indexOf(me) >= 0 ? 'w' : 'l') : null, score: done ? 'D' + G.day : '' }); } catch (e) { }
             if (done) st.logged[st.open] = 1;
@@ -282,6 +282,21 @@
     function link(q) { return 'https://liff.line.me/' + (typeof USER_LIFF_ID !== 'undefined' ? USER_LIFF_ID : '') + '?wolf=' + q; }
     function fresh() { st.sel = null; st.aim = false; st.heal = false; st.poison = null; st.pair = []; }
 
+    // 👥 guests + the host's ✕ in the waiting room (docs/features/room-guest-kick.md). A guest (LINE, not registered in the app) plays
+    // but writes no game_plays (no 🏆 Top 5). The host removes a player before the start; the removed phone goes back to the rooms.
+    var KICKED = 'The host removed you from this room';
+    function isGuest() { var g = st.room; return !!(g && g.players && (g.players[st.uid] || {}).guest); }
+    function gtag(g, u) { return (g.players[u] || {}).guest ? ' · guest' : ''; }
+    function kickBtn(g, u) {
+        if (g.status !== 'lobby' || g.creatorAuth !== st.uid || u === st.uid || u === g.creatorAuth) return '';
+        var n = esc((g.players[u] || {}).name || '?');
+        return '<button type="button" class="ip-kick" data-kick="' + esc(u) + '" aria-label="Remove ' + n + '" title="Remove ' + n + '" onclick="WWOnline.kick(&quot;' + esc(u) + '&quot;)" style="flex:none;border:0;background:#fee2e2;color:#b91c1c;border-radius:50%;width:20px;height:20px;padding:0;font-size:11px;font-weight:900;line-height:20px;cursor:pointer">✕</button>';
+    }
+    /** removed by the host: the room no longer lists me, or can no longer be read → back to the rooms with the message */
+    function kickedOut() { WWOnline.leave(); st.room = null; st.msg = KICKED; rr(); }
+    function gone(s) { var x = s && s.exists ? s.data() : null; if (!x || !st.uid || (x.authUids || []).indexOf(st.uid) >= 0) return false; kickedOut(); return true; }
+    function lost(e) { if (!(st.room && st.room.status === 'lobby' && e && e.code === 'permission-denied')) return false; kickedOut(); return true; }
+
     window.WWOnline = {
         lobbyHtml: lobbyHtml, html: html,
         active: function () { return !!st.open; },
@@ -297,7 +312,7 @@
         },
         open: function (id) {
             WWOnline.close(); st.open = id; st.room = null; st.hand = null; st.msg = ''; st.key = ''; fresh();
-            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) {
+            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) { if (gone(s)) return;
                 st.room = s.exists ? s.data() : null;
                 var g = st.room, G = g && g.g, key = (g && g.wait) || '';
                 if (G && key !== st.key) {   // a new phase: the sound, my picks start fresh
@@ -305,7 +320,7 @@
                     st.key = key; st.msg = ''; fresh();
                 }
                 rr();
-            }, function () { st.msg = 'Could not load the room'; rr(); });
+            }, function (e) { if (lost(e)) return; st.msg = 'Could not load the room'; rr(); });
             st.unHand = db.collection('rooms').doc(id).collection('hand').doc(st.uid).onSnapshot(function (s) { st.hand = s.exists ? s.data() : null; rr(); }, function () { });
             tick(); rr();
         },
@@ -319,6 +334,7 @@
         startGame: function () { var ex = myExtras().filter(function (r) { return !blocked(st.seats, myExtras(), r); }); return busy(call({ action: 'start', roomId: st.open, seats: st.seats, level: st.lv, extras: ex })); },
         shoot: function (none) { if (st.busy || (!none && st.sel == null)) return; var t = none ? null : st.sel; return busy(call({ action: 'shoot', roomId: st.open, target: t })).then(function (r) { if (r && t != null) cue('out'); }); },
         cancel: function () { return busy(call({ action: 'cancel', roomId: st.open })); },
+        kick: function (u) { var g = st.room; if (!g || !st.open) return; var n = (g.players[u] || {}).name || 'this player'; if (!window.confirm('Remove ' + n + ' from the room?')) return; return busy(call({ action: 'kick', roomId: st.open, target: u })); },
         tap: function (s) {
             var g = st.room; if (!g || !g.g) return;
             if (g.g.phase === 'witch' && st.aim) st.poison = st.poison === s ? null : s;

@@ -102,5 +102,6 @@ const truth = { gt: (n, a) => n > a, even: (n) => n % 2 === 0, div3: (n) => n % 
     assert.ok(inside.length <= 1 || inside.every((u) => g.tickets[u] === 0), 'ends at one left or no 🎫');
     assert.deepEqual(g.result.nums, nums, 'every number revealed'); assert.equal(g.score[g.result.winners[0]], Math.max(...g.order.map((u) => g.score[u])));
   }
-  console.log('room-secret-check: OK — same menu as public/secret.js; rooms per game; 2–6 seats, host starts; different numbers, each in its own hand; ask truthful, answer to the asker only, 🎫 −1; guess +3 out / −1 🎫 −1; claim skips, resign; 200 random games end right, most ⭐ wins, all revealed');
+  await require('./room-kick-lib.cjs').kickChecks({ R, db, HttpsError, game: 'secret', now: T, rand, start: (c, id, x) => c(x, { action: 'start', roomId: id }) });   // 👥 guests + the host's ✕
+  console.log('room-secret-check: OK — same menu as public/secret.js; rooms per game; 2–6 seats, host starts; different numbers, each in its own hand; ask truthful, answer to the asker only, 🎫 −1; guess +3 out / −1 🎫 −1; claim skips, resign; 200 random games end right, most ⭐ wins, all revealed · 👥 guests join (link, no users doc), no link refused; host-only ✕ in the waiting room, never the host, kicked cannot rejoin');
 })().catch((e) => { console.error(e); process.exit(1); });

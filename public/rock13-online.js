@@ -15,7 +15,7 @@
     function call(data) { return Promise.resolve(window.ensureAuthLink && ensureAuthLink()).then(function () { return firebase.functions().httpsCallable('roomAct')(Object.assign({ game: 'rock13' }, data)); }).then(function (r) { return r.data || {}; }); }
     function msg(e) {
         var c = e && e.details && e.details.code;
-        return { 'no-room': 'No open room with that code', full: 'Room full (7)', started: 'Already started', 'not-your-turn': 'Not your turn', alone: 'Need 1 more player', early: 'They still have time', 'bad-pick': 'Pick a card and a chip', 'no-pass': 'You cannot pass now', 'bad-place': 'Tap a carrier' }[c]
+        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (7)', started: 'Already started', 'not-your-turn': 'Not your turn', alone: 'Need 1 more player', early: 'They still have time', 'bad-pick': 'Pick a card and a chip', 'no-pass': 'You cannot pass now', 'bad-place': 'Tap a carrier' }[c]
             || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
     }
     function face(p, sz) { sz = sz || 24; if (p && p.px && window.PixelAvatar && PixelAvatar.ok(p.px)) return PixelAvatar.face(p.px, sz, 'r13o-av'); return p && p.pic ? '<img class="r13o-av" style="width:' + sz + 'px;height:' + sz + 'px" src="' + esc(p.pic) + '" alt="" referrerpolicy="no-referrer">' : '<span class="r13o-av" style="width:' + sz + 'px;height:' + sz + 'px">' + (p && p.bot ? '🤖' : esc(((p && p.name) || '?').slice(0, 1))) + '</span>'; }
@@ -116,7 +116,7 @@
             var host = g.creatorAuth === st.uid, n = g.order.length, bots = Math.max(0, 3 - n);
             return '<div class="r13"><div class="r13-top"><h3>🪨 Room</h3>' + (host ? '<button type="button" class="r13o-pill" id="r13o-invite" onclick="R13Online.invite()">📤 Invite</button>' : '') + X + '</div>'
                 + '<div class="r13o-code" id="r13o-roomcode">' + g.code.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>'
-                + '<div class="r13o-row" id="r13o-seats">' + g.order.map(function (u) { return '<div class="r13o-f' + (u === st.uid ? ' me' : '') + '"><div class="r13o-fr">' + face(g.players[u], 24) + '</div><span class="nm">' + name(g, u) + '</span><small>' + (u === g.creatorAuth ? 'host' : '✓') + '</small></div>'; }).join('')
+                + '<div class="r13o-row" id="r13o-seats">' + g.order.map(function (u) { return '<div class="r13o-f' + (u === st.uid ? ' me' : '') + '"><div class="r13o-fr">' + face(g.players[u], 24) + '</div><span class="nm">' + name(g, u) + '</span><small>' + (u === g.creatorAuth ? 'host' : '✓') + gtag(g, u) + '</small>' + kickBtn(g, u) + '</div>'; }).join('')
                 + (bots ? '<div class="r13o-f" style="opacity:.5"><div class="r13o-fr">' + face({ bot: true }, 24) + '</div><span class="nm">🤖' + (bots > 1 ? ' ×' + bots : '') + '</span><small>fills</small></div>' : '') + '</div>'
                 + '<div class="r13o-k">' + g.rounds + ' rounds · ⚡ 60 s</div>' + note()
                 + (host ? '<button type="button" class="r13-go" id="r13o-start" onclick="R13Online.startGame()"' + (n < 2 || st.busy ? ' disabled' : '') + '>▸ Start · ' + (n < 2 ? 'needs 2' : n + bots) + '</button>'
@@ -159,12 +159,12 @@
     /** V101.409 🎮 the room tells game-log.js about the game while it is played, n = rounds finished so far. game-log.js writes a
         game_plays doc only for a game it saw being played; the room used to tell it only the end, so nothing was written and the
         admin's 🎮 Games showed no room games. */
-    function timed(n) { if (window.GameLog && !st.logged[st.open]) { try { GameLog.see('rock13', { id: st.open, n: n, done: false, mode: 'live', win: null, score: '', res: [] }); } catch (e) { } } }
+    function timed(n) { if (window.GameLog && !isGuest() && !st.logged[st.open]) { try { GameLog.see('rock13', { id: st.open, n: n, done: false, mode: 'live', win: null, score: '', res: [] }); } catch (e) { } } }
     function endHtml(g, X) {
         var r = g.result || {};
         if (r.reason === 'cancelled') return '<div class="r13"><div class="r13-top"><h3>🪨 Room closed</h3>' + X + '</div><button type="button" class="r13-go" onclick="R13Online.leave()">⬅ Rooms</button></div>';
         var G = g.g, me = seatOf(g, st.uid), rank = r.rank || [];
-        if (!st.logged[st.open] && window.GameLog && G && me >= 0) {
+        if (!st.logged[st.open] && window.GameLog && !isGuest() && G && me >= 0) {
             st.logged[st.open] = 1;
             try { GameLog.see('rock13', { id: st.open, n: G.round, done: true, mode: 'live', win: rank[0] === st.uid ? 'w' : 'l', score: String(G.players[me].pen), res: [] }); } catch (e) { }
         }
@@ -199,6 +199,21 @@
     }
     function link(q) { return 'https://liff.line.me/' + (typeof USER_LIFF_ID !== 'undefined' ? USER_LIFF_ID : '') + '?r13=' + q; }
 
+    // 👥 guests + the host's ✕ in the waiting room (docs/features/room-guest-kick.md). A guest (LINE, not registered in the app) plays
+    // but writes no game_plays (no 🏆 Top 5). The host removes a player before the start; the removed phone goes back to the rooms.
+    var KICKED = 'The host removed you from this room';
+    function isGuest() { var g = st.room; return !!(g && g.players && (g.players[st.uid] || {}).guest); }
+    function gtag(g, u) { return (g.players[u] || {}).guest ? ' · guest' : ''; }
+    function kickBtn(g, u) {
+        if (g.status !== 'lobby' || g.creatorAuth !== st.uid || u === st.uid || u === g.creatorAuth) return '';
+        var n = esc((g.players[u] || {}).name || '?');
+        return '<button type="button" class="ip-kick" data-kick="' + esc(u) + '" aria-label="Remove ' + n + '" title="Remove ' + n + '" onclick="R13Online.kick(&quot;' + esc(u) + '&quot;)" style="flex:none;border:0;background:#fee2e2;color:#b91c1c;border-radius:50%;width:20px;height:20px;padding:0;font-size:11px;font-weight:900;line-height:20px;cursor:pointer">✕</button>';
+    }
+    /** removed by the host: the room no longer lists me, or can no longer be read → back to the rooms with the message */
+    function kickedOut() { R13Online.leave(); st.room = null; st.msg = KICKED; rr(); }
+    function gone(s) { var x = s && s.exists ? s.data() : null; if (!x || !st.uid || (x.authUids || []).indexOf(st.uid) >= 0) return false; kickedOut(); return true; }
+    function lost(e) { if (!(st.room && st.room.status === 'lobby' && e && e.code === 'permission-denied')) return false; kickedOut(); return true; }
+
     window.R13Online = {
         lobbyHtml: lobbyHtml, html: html,
         active: function () { return !!st.open; },
@@ -212,7 +227,7 @@
         },
         open: function (id) {
             R13Online.close(); st.open = id; st.room = null; st.hand = null; st.msg = ''; st.pick = { card: null, chip: null };
-            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) { var was = st.room && st.room.g && st.room.g.round; st.room = s.exists ? s.data() : null; if (st.room && st.room.g && st.room.g.round !== was) st.pick = { card: null, chip: null }; rr(); }, function () { st.msg = 'Could not load the room'; rr(); });
+            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) { if (gone(s)) return; var was = st.room && st.room.g && st.room.g.round; st.room = s.exists ? s.data() : null; if (st.room && st.room.g && st.room.g.round !== was) st.pick = { card: null, chip: null }; rr(); }, function (e) { if (lost(e)) return; st.msg = 'Could not load the room'; rr(); });
             st.unHand = db.collection('rooms').doc(id).collection('hand').doc(st.uid).onSnapshot(function (s) { st.hand = s.exists ? s.data() : null; rr(); }, function () { });
             tick(); rr();
         },
@@ -222,6 +237,7 @@
         nudge: function () { var g = st.room; if (!g) return; return share('🪨 Your turn · Carry 13', 'Your turn!', '🪨 ' + ((g.g && g.g.round) || 1) + '/' + g.rounds, '▸ Play', link('1')); },
         startGame: function () { return busy(call({ action: 'start', roomId: st.open })); },
         cancel: function () { return busy(call({ action: 'cancel', roomId: st.open })); },
+        kick: function (u) { var g = st.room; if (!g || !st.open) return; var n = (g.players[u] || {}).name || 'this player'; if (!window.confirm('Remove ' + n + ' from the room?')) return; return busy(call({ action: 'kick', roomId: st.open, target: u })); },
         card: function (n) { st.pick.card = n; st.msg = ''; rr(); },
         chip: function (c) { st.pick.chip = c; st.msg = ''; rr(); },
         send: function () { var k = st.pick; if (k.card == null || !k.chip) return; return busy(call({ action: 'pick', roomId: st.open, card: k.card, chip: k.chip })); },

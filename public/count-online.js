@@ -15,7 +15,7 @@
     function call(data) { return Promise.resolve(window.ensureAuthLink && ensureAuthLink()).then(function () { return firebase.functions().httpsCallable('roomAct')(Object.assign({ game: 'count' }, data)); }).then(function (r) { return r.data || {}; }); }
     function msg(e) {
         var c = e && e.details && e.details.code;
-        return { 'no-room': 'No open room with that code', full: 'Room full (6)', started: 'Already started', few: 'Needs 2 players', early: 'There is still time', late: 'Time is up', sent: 'Already answered', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game', 'bad-answer': 'A number 0–99' }[c]
+        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (6)', started: 'Already started', few: 'Needs 2 players', early: 'There is still time', late: 'Time is up', sent: 'Already answered', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game', 'bad-answer': 'A number 0–99' }[c]
             || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
     }
     function pface(p, sz) {
@@ -84,7 +84,7 @@
             + '<div class="cg-rail" role="group" aria-label="Level" id="cgo-lvs">' + [1, 2, 3].map(function (k) { return '<button type="button" id="cgo-lv' + k + '" class="' + (st.lv === k ? 'on' : '') + '" aria-pressed="' + (st.lv === k) + '" onclick="CGOnline.set(\'lv\',' + k + ')">' + '🥄'.repeat(k) + '</button>'; }).join('') + '</div>' : '';
         return '<div class="cg">' + top('🧊 Room', host ? '<button type="button" class="cgo-pill" id="cgo-invite" onclick="CGOnline.invite()">📤 Invite</button>' : '')
             + '<div class="cgo-code" id="cgo-roomcode">' + g.code.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>'
-            + '<div class="cgo-seats" id="cgo-seats">' + g.order.map(function (u) { return '<div class="cgo-f"><div class="fr">' + pface(g.players[u], 32) + '</div><span class="nm">' + pname(g, u) + '</span><small>' + (u === g.creatorAuth ? 'host' : '✓') + '</small></div>'; }).join('') + '</div>'
+            + '<div class="cgo-seats" id="cgo-seats">' + g.order.map(function (u) { return '<div class="cgo-f"><div class="fr">' + pface(g.players[u], 32) + '</div><span class="nm">' + pname(g, u) + '</span><small>' + (u === g.creatorAuth ? 'host' : '✓') + gtag(g, u) + '</small>' + kickBtn(g, u) + '</div>'; }).join('') + '</div>'
             + '<div class="cg-note" id="cgo-room-key">5 pictures · the same for everyone · ⏱ 30 s · right + fast = more 🏆</div>' + pick + note()
             + (host ? '<button type="button" class="cg-go" id="cgo-start" onclick="CGOnline.startGame()"' + (n < 2 || st.busy ? ' disabled' : '') + '>▸ Start · ' + (n < 2 ? 'needs 2' : '👥 ' + n) + '</button>'
                 + '<button type="button" class="cg-x" style="align-self:center" onclick="CGOnline.cancel()">✕ Close room</button>' : '<div class="cg-note" id="cgo-wait">⏳ Waiting for the host</div>') + '</div>';
@@ -132,7 +132,7 @@
         var G = g.g, me = seatOf(g, st.uid);
         if (!G || me < 0) return closedHtml('This room is closed');
         if (g.status === 'done' && G.phase !== 'end') return closedHtml('Everyone left · the game is over');
-        if (window.GameLog && !g.players[st.uid].left && !st.logged[st.open]) {   // the time I spend, a question at a time; one game_plays doc at the end
+        if (window.GameLog && !isGuest() && !g.players[st.uid].left && !st.logged[st.open]) {   // the time I spend, a question at a time; one game_plays doc at the end
             var done = G.phase === 'end', rank = (g.result && g.result.rank) || [];
             try { GameLog.see('count', { id: st.open, n: G.hist.length, done: done, mode: 'live', win: done ? (rank[0] === st.uid ? 'w' : 'l') : null, score: done ? String(G.pts[me]) : '', res: G.hist.map(function (x) { return x.r[me].ok ? 'R' : '.'; }) }); } catch (e) { }
             if (done) st.logged[st.open] = 1;
@@ -167,6 +167,21 @@
     }
     function link(q) { return 'https://liff.line.me/' + (typeof USER_LIFF_ID !== 'undefined' ? USER_LIFF_ID : '') + '?count=' + q; }
 
+    // 👥 guests + the host's ✕ in the waiting room (docs/features/room-guest-kick.md). A guest (LINE, not registered in the app) plays
+    // but writes no game_plays (no 🏆 Top 5). The host removes a player before the start; the removed phone goes back to the rooms.
+    var KICKED = 'The host removed you from this room';
+    function isGuest() { var g = st.room; return !!(g && g.players && (g.players[st.uid] || {}).guest); }
+    function gtag(g, u) { return (g.players[u] || {}).guest ? ' · guest' : ''; }
+    function kickBtn(g, u) {
+        if (g.status !== 'lobby' || g.creatorAuth !== st.uid || u === st.uid || u === g.creatorAuth) return '';
+        var n = esc((g.players[u] || {}).name || '?');
+        return '<button type="button" class="ip-kick" data-kick="' + esc(u) + '" aria-label="Remove ' + n + '" title="Remove ' + n + '" onclick="CGOnline.kick(&quot;' + esc(u) + '&quot;)" style="flex:none;border:0;background:#fee2e2;color:#b91c1c;border-radius:50%;width:20px;height:20px;padding:0;font-size:11px;font-weight:900;line-height:20px;cursor:pointer">✕</button>';
+    }
+    /** removed by the host: the room no longer lists me, or can no longer be read → back to the rooms with the message */
+    function kickedOut() { CGOnline.leave(); st.room = null; st.msg = KICKED; rr(); }
+    function gone(s) { var x = s && s.exists ? s.data() : null; if (!x || !st.uid || (x.authUids || []).indexOf(st.uid) >= 0) return false; kickedOut(); return true; }
+    function lost(e) { if (!(st.room && st.room.status === 'lobby' && e && e.code === 'permission-denied')) return false; kickedOut(); return true; }
+
     window.CGOnline = {
         lobbyHtml: lobbyHtml, html: html,
         active: function () { return !!st.open; },
@@ -188,7 +203,7 @@
         },
         open: function (id) {
             CGOnline.close(); st.open = id; st.room = null; st.hand = null; st.msg = ''; st.typed = ''; st.tq = -1;
-            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) { var was = st.room && st.room.wait; st.room = s.exists ? s.data() : null; if (st.room && st.room.wait !== was) st.msg = ''; rr(); }, function () { st.msg = 'Could not load the room'; rr(); });
+            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) { if (gone(s)) return; var was = st.room && st.room.wait; st.room = s.exists ? s.data() : null; if (st.room && st.room.wait !== was) st.msg = ''; rr(); }, function (e) { if (lost(e)) return; st.msg = 'Could not load the room'; rr(); });
             st.unHand = db.collection('rooms').doc(id).collection('hand').doc(st.uid).onSnapshot(function (s) { st.hand = s.exists ? s.data() : null; rr(); }, function () { });
             tick(); rr();
         },
@@ -197,6 +212,7 @@
         invite: function () { var g = st.room; if (!g) return; var nm = (g.players[g.creatorAuth] || {}).name || 'A friend'; return share('🧊 ' + nm + ' invites you to Count Fast · code ' + g.code, nm + ' invites you', '🔑 ' + g.code, '▸ Join', link(g.code)); },
         startGame: function () { return busy(call({ action: 'start', roomId: st.open, mode: st.mode, level: st.lv })); },
         cancel: function () { return busy(call({ action: 'cancel', roomId: st.open })); },
+        kick: function (u) { var g = st.room; if (!g || !st.open) return; var n = (g.players[u] || {}).name || 'this player'; if (!window.confirm('Remove ' + n + ' from the room?')) return; return busy(call({ action: 'kick', roomId: st.open, target: u })); },
         next: function () { if (st.busy) return; return busy(call({ action: 'next', roomId: st.open })); },
         resign: function () { if (!st.open || !window.confirm('Leave this game?')) return; return busy(call({ action: 'resign', roomId: st.open })).then(function (r) { if (r) CGOnline.leave(); }); },
         deepLink: function (v) { v = String(v || ''); if (/^\d{4}$/.test(v)) { if (st.uid) CGOnline.join(v); else { st.pending = v; start(); } } },

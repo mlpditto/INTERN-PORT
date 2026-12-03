@@ -16,7 +16,7 @@
     function call(data) { return Promise.resolve(window.ensureAuthLink && ensureAuthLink()).then(function () { return firebase.functions().httpsCallable('roomAct')(Object.assign({ game: 'liar' }, data)); }).then(function (r) { return r.data || {}; }); }
     function msg(e) {
         var c = e && e.details && e.details.code;
-        return { 'no-room': 'No open room with that code', full: 'Room full (6)', started: 'Already started', few: 'Needs 2 players', early: 'There is still time', 'bad-say': 'Say more than the last claim', 'no-claim': 'Nobody has said a number yet', 'not-your-turn': 'Not your turn', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game', 'bad-bots': 'Up to 6 seats' }[c]
+        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (6)', started: 'Already started', few: 'Needs 2 players', early: 'There is still time', 'bad-say': 'Say more than the last claim', 'no-claim': 'Nobody has said a number yet', 'not-your-turn': 'Not your turn', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game', 'bad-bots': 'Up to 6 seats' }[c]
             || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
     }
     function pface(p, sz) {
@@ -88,7 +88,7 @@
             + (st.bots ? '<div class="ll-pick" role="group" aria-label="Bot level" id="llo-lv">' + LV.map(function (x, i) { var k = i + 1; return '<button type="button" id="llo-lv' + k + '" class="' + (st.lv === k ? 'on' : '') + '" aria-pressed="' + (st.lv === k) + '" onclick="LLOnline.set(\'lv\',' + k + ')">' + x[0] + '<small>' + x[1] + '</small></button>'; }).join('') + '</div>' : '') : '';
         return '<div class="ll llo"><div class="ll-top"><h3>🃏 Room</h3>' + (host ? '<button type="button" class="llo-pill" id="llo-invite" onclick="LLOnline.invite()">📤 Invite</button>' : '') + BACK + '</div>'
             + '<div class="llo-code" id="llo-roomcode">' + g.code.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>'
-            + '<div class="llo-row" id="llo-seats">' + g.order.map(function (u) { return '<div class="llo-f' + (u === st.uid ? ' me' : '') + '"><div class="fr">' + pface(g.players[u], 30) + '</div><span class="nm">' + pname(g, u) + '</span><small>' + (u === g.creatorAuth ? 'host' : '✓') + '</small></div>'; }).join('') + '</div>'
+            + '<div class="llo-row" id="llo-seats">' + g.order.map(function (u) { return '<div class="llo-f' + (u === st.uid ? ' me' : '') + '"><div class="fr">' + pface(g.players[u], 30) + '</div><span class="nm">' + pname(g, u) + '</span><small>' + (u === g.creatorAuth ? 'host' : '✓') + gtag(g, u) + '</small>' + kickBtn(g, u) + '</div>'; }).join('') + '</div>'
             + '<div class="ll-note" id="llo-room-key">❤ 3 · 3 cards each (0–5) · 👥 ' + n + (host && st.bots ? ' + 🤖 ' + st.bots : '') + ' · ⏱ 30 s a turn</div>' + pick + note()
             + (host ? '<button type="button" class="ll-go" id="llo-start" onclick="LLOnline.startGame()"' + (n < 2 || st.busy ? ' disabled' : '') + '>▸ Start · ' + (n < 2 ? 'needs 2' : (n + st.bots) + ' seats') + '</button>'
                 + '<button type="button" class="ll-x ll-back" onclick="LLOnline.cancel()">✕ Close room</button>' : '<div class="ll-note" id="llo-wait">⏳ Waiting for the host</div>') + '</div>';
@@ -120,7 +120,7 @@
         var key = g.wait || '';
         if (ui.key !== key) { ui.key = key; if (V.phase === 'talk' && V.turn === 0) ui.n = V.claim ? V.claim.n + 1 : 1; }   // my turn again: the stepper starts at the lowest I may say
         ui.left = left(); ui.busy = st.busy; ui.msg = st.msg; ui.host = g.creatorAuth === st.uid;
-        if (window.GameLog && !g.players[st.uid].left && !st.logged[st.open]) {   // the time I spend, a round at a time; one game_plays doc at the end
+        if (window.GameLog && !isGuest() && !g.players[st.uid].left && !st.logged[st.open]) {   // the time I spend, a round at a time; one game_plays doc at the end
             var done = G.phase === 'end', meRes = (G.hist || []).map(function (x) { return x.loser === me ? 'L' : x.caller === me || x.claimer === me ? 'W' : '.'; });
             try { GameLog.see('liar', { id: st.open, n: (G.hist || []).length, done: done, mode: 'live', win: done ? (G.winner === me ? 'w' : 'l') : null, score: done ? ((g.result && g.result.rank || []).indexOf(st.uid) + 1) + '/' + n : '', res: meRes }); } catch (e) { }
             if (done) st.logged[st.open] = 1;
@@ -155,6 +155,21 @@
     }
     function link(q) { return 'https://liff.line.me/' + (typeof USER_LIFF_ID !== 'undefined' ? USER_LIFF_ID : '') + '?liar=' + q; }
 
+    // 👥 guests + the host's ✕ in the waiting room (docs/features/room-guest-kick.md). A guest (LINE, not registered in the app) plays
+    // but writes no game_plays (no 🏆 Top 5). The host removes a player before the start; the removed phone goes back to the rooms.
+    var KICKED = 'The host removed you from this room';
+    function isGuest() { var g = st.room; return !!(g && g.players && (g.players[st.uid] || {}).guest); }
+    function gtag(g, u) { return (g.players[u] || {}).guest ? ' · guest' : ''; }
+    function kickBtn(g, u) {
+        if (g.status !== 'lobby' || g.creatorAuth !== st.uid || u === st.uid || u === g.creatorAuth) return '';
+        var n = esc((g.players[u] || {}).name || '?');
+        return '<button type="button" class="ip-kick" data-kick="' + esc(u) + '" aria-label="Remove ' + n + '" title="Remove ' + n + '" onclick="LLOnline.kick(&quot;' + esc(u) + '&quot;)" style="flex:none;border:0;background:#fee2e2;color:#b91c1c;border-radius:50%;width:20px;height:20px;padding:0;font-size:11px;font-weight:900;line-height:20px;cursor:pointer">✕</button>';
+    }
+    /** removed by the host: the room no longer lists me, or can no longer be read → back to the rooms with the message */
+    function kickedOut() { LLOnline.leave(); st.room = null; st.msg = KICKED; rr(); }
+    function gone(s) { var x = s && s.exists ? s.data() : null; if (!x || !st.uid || (x.authUids || []).indexOf(st.uid) >= 0) return false; kickedOut(); return true; }
+    function lost(e) { if (!(st.room && st.room.status === 'lobby' && e && e.code === 'permission-denied')) return false; kickedOut(); return true; }
+
     window.LLOnline = {
         lobbyHtml: lobbyHtml, view: view,
         active: function () { return !!st.open; },
@@ -173,7 +188,7 @@
         },
         open: function (id) {
             LLOnline.close(); st.open = id; st.room = null; st.hand = null; st.msg = ''; st.key = ''; st.ui = null;
-            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) {
+            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) { if (gone(s)) return;
                 st.room = s.exists ? s.data() : null;
                 var g = st.room, G = g && g.g, key = (g && g.wait) || '';
                 if (G && key !== st.key) {   // something happened: the sound, the message goes
@@ -182,7 +197,7 @@
                     st.key = key; st.msg = '';
                 }
                 rr();
-            }, function () { st.msg = 'Could not load the room'; rr(); });
+            }, function (e) { if (lost(e)) return; st.msg = 'Could not load the room'; rr(); });
             st.unHand = db.collection('rooms').doc(id).collection('hand').doc(st.uid).onSnapshot(function (s) { st.hand = s.exists ? s.data() : null; rr(); }, function () { });
             tick(); rr();
         },
@@ -191,6 +206,7 @@
         invite: function () { var g = st.room; if (!g) return; var nm = (g.players[g.creatorAuth] || {}).name || 'A friend'; return share("🃏 " + nm + " invites you to Liar's Ledger · code " + g.code, nm + ' invites you', '🔑 ' + g.code, '▸ Join', link(g.code)); },
         startGame: function () { return busy(call({ action: 'start', roomId: st.open, bots: st.bots, level: st.lv })); },
         cancel: function () { return busy(call({ action: 'cancel', roomId: st.open })); },
+        kick: function (u) { var g = st.room; if (!g || !st.open) return; var n = (g.players[u] || {}).name || 'this player'; if (!window.confirm('Remove ' + n + ' from the room?')) return; return busy(call({ action: 'kick', roomId: st.open, target: u })); },
         say: function (n) { if (st.busy) return; return busy(call({ action: 'say', roomId: st.open, n: n })); },
         liar: function () { if (st.busy) return; return busy(call({ action: 'call', roomId: st.open })); },
         next: function () { if (st.busy) return; return busy(call({ action: 'next', roomId: st.open })); },

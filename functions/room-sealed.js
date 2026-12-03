@@ -72,6 +72,7 @@ async function handle(request, deps, me) {
         return db.runTransaction(async (tx) => {
             const g = (await tx.get(doc.ref)).data();
             if (g.status !== 'lobby') fail('started', 'Already started');
+            if ((g.kicked || []).includes(authUid)) fail('kicked', 'The host removed you from this room');   // 👥 room-act.js kick
             if (g.authUids.includes(authUid)) return { roomId: doc.id, already: true };
             if (g.order.length >= SEATS) fail('full', 'The room is full');
             tx.update(doc.ref, { authUids: g.authUids.concat([authUid]), order: g.order.concat([authUid]), players: Object.assign({}, g.players, { [authUid]: p }), updatedAt: now });

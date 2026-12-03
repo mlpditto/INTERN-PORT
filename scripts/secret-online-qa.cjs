@@ -41,8 +41,9 @@ async function phone(browser, auth) {
     window.__bgm = () => window.__auds.find((a) => /secret-bgm/.test(a.src));
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } }, configurable: true });
-    const poll = (get, cb) => { let last = '@'; const f = async () => { const v = await get(); const j = JSON.stringify(v); if (j !== last) { last = j; cb(v); } }; f(); const t = setInterval(f, 120); return () => clearInterval(t); };
-    const docApi = (p) => ({ onSnapshot: (cb) => poll(() => window.__doc(p), (v) => cb({ exists: !!v, data: () => v })), collection: (n) => ({ doc: (id) => docApi(p + '/' + n + '/' + id) }) });
+    // 👥 window.__deny = a doc path: its listener fails as the rules would once I am no longer in the room
+    const poll = (get, cb, eb, p) => { let last = '@', t = null; const f = async () => { if (eb && p && window.__deny === p) { clearInterval(t); eb({ code: 'permission-denied', message: 'Missing or insufficient permissions.' }); return; } const v = await get(); const j = JSON.stringify(v); if (j !== last) { last = j; cb(v); } }; f(); t = setInterval(f, 120); return () => clearInterval(t); };
+    const docApi = (p) => ({ onSnapshot: (cb, eb) => poll(() => window.__doc(p), (v) => cb({ exists: !!v, data: () => v }), eb, p), collection: (n) => ({ doc: (id) => docApi(p + '/' + n + '/' + id) }) });
     const fake = { collection: (c) => ({ doc: (id) => docApi(c + '/' + id), where: (f, op, uid) => ({ onSnapshot: (cb) => poll(() => window.__list(c, uid), (v) => cb({ docs: v.map((x) => ({ id: x.__id, data: () => x })) })) }), add: (d) => { if (c === 'game_plays') window.__plays.push(JSON.parse(JSON.stringify(d))); return Promise.resolve(); } }) };
     window.firebase = { auth: () => ({ currentUser: { uid: auth }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }),
       functions: () => ({ httpsCallable: (name) => (d) => (name === 'roomAct' ? window.__roomAct(d).then((r) => { if (r.err) { const e = new Error(r.err.message); e.code = r.err.code; e.details = r.err.details; throw e; } return { data: r.ok }; }) : Promise.reject(new Error('off'))) }),
@@ -177,7 +178,52 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 5000 });
   assert.ok(await C.$eval('#snModal .modal-content', (e) => e.scrollWidth <= e.clientWidth + 1), '320 px fits');
   assert.ok(await on(C), 'back at the rooms: the window is still open, the music goes on');
   for (const X of [A, C]) { await X.evaluate(() => SN.close()); assert.equal(await X.evaluate(() => window.__bgm().paused), true, '✕ closing the game stops it'); }
-  for (const X of [A, B, C]) assert.deepEqual(X.errors, []);
+  await C.setViewportSize({ width: 390, height: 844 });
+
+  // 👥 a guest (LINE link, no users doc) joins; the host's ✕ in the waiting room; the removed phone goes back to the rooms
+  store.set('user_auth_links/authD', { effectiveUserId: 'UD', displayName: 'Guest Gal' });
+  const D = await phone(browser, 'authD');
+  const rooms = async (X) => { await X.evaluate(() => { if (window.SNOnline && SNOnline.active()) SNOnline.leave(); secretOpen(); SN.multi(1); }); await until(X, () => !!document.getElementById('sno-code')); };
+  const KICKED = 'The host removed you from this room';
+  await rooms(A); await A.click('#sno-live-false'); await A.click('#sno-new'); await until(A, () => !!document.getElementById('sno-roomcode'));
+  const code3 = (await text(A, '#sno-roomcode')).replace(/\D/g, ''), [rk3] = roomOf(code3), rid3 = rk3.split('/')[1];
+  for (const X of [B, D]) { await rooms(X); await X.fill('#sno-code', code3); await X.click('#sno-join'); await until(X, () => !!document.getElementById('sno-seats')); }
+  await until(A, () => document.querySelectorAll('#sno-seats > div').length === 3);
+  assert.equal(store.get(rk3).players.authD.guest, true, 'joined as a guest');
+  assert.match(await text(A, '#sno-seats'), /Guest Gal · guest/, '· guest after the name');
+  assert.deepEqual(await A.$$eval('#sno-seats > div', (r) => r.map((x) => { const k = x.querySelector('.ip-kick'); return k ? k.getAttribute('aria-label') : null; })), [null, 'Remove ต้นข้าว', 'Remove Guest Gal'], 'the host: ✕ on every other row, none on their own');
+  for (const X of [B, D]) assert.equal(await X.$('#sno-seats .ip-kick'), null, 'only the host sees ✕');
+  let asked = ''; A.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
+  await A.click('#sno-seats [data-kick="authD"]'); await A.waitForTimeout(200);
+  assert.equal(asked, 'Remove Guest Gal from the room?'); assert.ok(store.get(rk3).authUids.includes('authD'), 'Cancel keeps them');
+  A.once('dialog', (d) => d.accept()); await A.click('#sno-seats [data-kick="authD"]');
+  await until(D, (m) => !!document.getElementById('sno-code') && ((document.getElementById('sno-msg') || {}).textContent || '') === m, KICKED);
+  await until(D, (id) => !document.querySelector('[data-room="' + id + '"]'), rid3);
+  await until(A, () => document.querySelectorAll('#sno-seats > div').length === 2);
+  assert.deepEqual(store.get(rk3).kicked, ['authD']); assert.equal(store.get(rk3).status, 'lobby');
+  await D.evaluate(() => { SNOnline._st().msg = ''; }); await D.fill('#sno-code', code3); await D.click('#sno-join');
+  await until(D, (m) => ((document.getElementById('sno-msg') || {}).textContent || '') === m, KICKED);
+  assert.ok(!store.get(rk3).authUids.includes('authD'), 'a removed player cannot join again');
+  // the other way the removed phone finds out: its room listener fails (the rules no longer let it read the room)
+  await B.evaluate((p) => { window.__deny = p; }, rk3);
+  A.once('dialog', (d) => d.accept()); await A.click('#sno-seats [data-kick="authB"]');
+  await until(B, (m) => !!document.getElementById('sno-code') && ((document.getElementById('sno-msg') || {}).textContent || '') === m, KICKED);
+  await B.evaluate(() => { window.__deny = null; });
+  await A.evaluate(() => SNOnline.cancel());
+  // a guest hosts and plays: no game_plays for them (no 🏆 Top 5), the registered friend still logs theirs
+  const cBefore = await C.evaluate(() => window.__plays.length);
+  await D.evaluate(() => { SNOnline._st().msg = ''; }); await D.click('#sno-live-false'); await D.click('#sno-new'); await until(D, () => !!document.getElementById('sno-roomcode'));
+  const code4 = (await text(D, '#sno-roomcode')).replace(/\D/g, '');
+  assert.match(await text(D, '#sno-seats'), /You · guest · host/);
+  await rooms(C); await C.fill('#sno-code', code4); await C.click('#sno-join'); await until(C, () => !!document.getElementById('sno-seats'));
+  await until(D, () => /Start · 2/.test((document.getElementById('sno-start') || {}).textContent || '')); await D.click('#sno-start');
+  await until(D, () => !!document.getElementById('sno-resign')); await until(C, () => !!document.getElementById('sno-players'));
+  D.once('dialog', (d) => d.accept()); await D.click('#sno-resign');
+  for (const X of [C, D]) await until(X, () => !!document.getElementById('sno-final'));
+  await D.waitForTimeout(300);
+  assert.deepEqual(await D.evaluate(() => [window.__plays.length, window.__logs.length]), [0, 0], 'a guest writes no game_plays');
+  assert.equal(await C.evaluate(() => window.__plays.length), cBefore + 1, 'the registered player still does');
+  for (const X of [A, B, C, D]) assert.deepEqual(X.errors, []);
   await browser.close();
-  console.log('secret-online-qa: OK — V101.387 ring round the turn holder, 👉 Your turn, 👋 Nudge in the header, English; 🤖 │ 🌐 rail; room by host, 📤 ?sn=<code>, join by code, only the host starts; each phone its own number; an answer crosses only the asker\'s grid, others see 🔒; a right guess +3 and out; same winner + all numbers on every phone, logged online; ⚡ late turn skipped; 🏳; 320 px; 🎵 music on in the room on every phone, 🔇 / 🔊 in the room header, ✕ stops it');
+  console.log('secret-online-qa: OK — V101.387 ring round the turn holder, 👉 Your turn, 👋 Nudge in the header, English; 🤖 │ 🌐 rail; room by host, 📤 ?sn=<code>, join by code, only the host starts; each phone its own number; an answer crosses only the asker\'s grid, others see 🔒; a right guess +3 and out; same winner + all numbers on every phone, logged online; ⚡ late turn skipped; 🏳; 320 px; 🎵 music on in the room on every phone, 🔇 / 🔊 in the room header, ✕ stops it; 👥 a guest joins (· guest), the host ✕ (confirm, not on own row, host only), the removed phone back at the rooms with the message (room gone or unreadable), no rejoin; a guest writes no game_plays');
 })().catch((e) => { console.error(e); process.exit(1); });

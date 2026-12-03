@@ -18,7 +18,7 @@
     function call(data) { return Promise.resolve(window.ensureAuthLink && ensureAuthLink()).then(function () { return firebase.functions().httpsCallable('roomAct')(Object.assign({ game: 'midnight' }, data)); }).then(function (r) { return r.data || {}; }); }
     function msg(e) {
         var c = e && e.details && e.details.code;
-        return { 'no-room': 'No open room with that code', full: 'Room full (7)', started: 'Already started', few: 'Needs 3 players', early: 'There is still time', 'not-your-turn': 'Not your turn', 'bad-swap': 'You cannot swap with that', 'no-peek': 'You cannot look at that', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over' }[c]
+        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (7)', started: 'Already started', few: 'Needs 3 players', early: 'There is still time', 'not-your-turn': 'Not your turn', 'bad-swap': 'You cannot swap with that', 'no-peek': 'You cannot look at that', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over' }[c]
             || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
     }
     function pface(p, sz) {
@@ -87,7 +87,7 @@
         var host = g.creatorAuth === st.uid, n = g.order.length;
         return '<div class="mm mmo"><div class="mm-top"><h3>🌙 Room</h3>' + (host ? '<button type="button" class="mmo-pill" id="mmo-invite" onclick="MMOnline.invite()">📤 Invite</button>' : '') + BACK + '</div>'
             + '<div class="mmo-code" id="mmo-roomcode">' + g.code.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>'
-            + '<div class="mmo-row" id="mmo-seats">' + g.order.map(function (u) { return '<div class="mmo-f' + (u === st.uid ? ' me' : '') + '"><div class="fr">' + pface(g.players[u], 28) + '</div><span class="nm">' + pname(g, u) + '</span><small>' + (u === g.creatorAuth ? 'host' : '✓') + '</small></div>'; }).join('') + '</div>'
+            + '<div class="mmo-row" id="mmo-seats">' + g.order.map(function (u) { return '<div class="mmo-f' + (u === st.uid ? ' me' : '') + '"><div class="fr">' + pface(g.players[u], 28) + '</div><span class="nm">' + pname(g, u) + '</span><small>' + (u === g.creatorAuth ? 'host' : '✓') + gtag(g, u) + '</small>' + kickBtn(g, u) + '</div>'; }).join('') + '</div>'
             + '<div class="mm-note" id="mmo-key">3 heists · 👥 3–7' + (n === 3 ? ' · + 🤖 1' : '') + ' · ⏱ 45 s a swap</div>' + note()
             + (host ? '<button type="button" class="mm-go" id="mmo-start" onclick="MMOnline.startGame()"' + (n < 3 || st.busy ? ' disabled' : '') + '>▸ Start · ' + (n < 3 ? 'needs 3' : n) + '</button>'
                 + '<button type="button" class="mm-x" style="align-self:center;font-size:.8em" onclick="MMOnline.cancel()">✕ Close room</button>' : '<div class="mm-note" id="mmo-wait">⏳ Waiting for the host</div>') + '</div>';
@@ -123,7 +123,7 @@
         var last = V.log[V.log.length - 1];
         ui.left = left(); ui.busy = st.busy; ui.msg = st.msg; ui.hit = G.phase === 'swap' && last ? ['p' + last.by, last.to] : null;
         if (G.phase !== 'swap' || R().turn(V) !== 0) { ui.sel = null; ui.peek = false; }
-        if (window.GameLog && !g.players[st.uid].left && !st.logged[st.open]) {   // the time I spend, a heist at a time; one game_plays doc at the end
+        if (window.GameLog && !isGuest() && !g.players[st.uid].left && !st.logged[st.open]) {   // the time I spend, a heist at a time; one game_plays doc at the end
             try { GameLog.see('midnight', { id: st.open, n: open ? G.heist : G.heist - 1, done: G.phase === 'end', mode: 'live', win: G.phase === 'end' ? ((g.result && g.result.rank || [])[0] === st.uid ? 'w' : 'l') : null, score: G.phase === 'end' ? String(G.final[me]) : '', res: [] }); } catch (e) { }
             if (G.phase === 'end') st.logged[st.open] = 1;
         }
@@ -163,6 +163,21 @@
     }
     function link(q) { return 'https://liff.line.me/' + (typeof USER_LIFF_ID !== 'undefined' ? USER_LIFF_ID : '') + '?mm=' + q; }
 
+    // 👥 guests + the host's ✕ in the waiting room (docs/features/room-guest-kick.md). A guest (LINE, not registered in the app) plays
+    // but writes no game_plays (no 🏆 Top 5). The host removes a player before the start; the removed phone goes back to the rooms.
+    var KICKED = 'The host removed you from this room';
+    function isGuest() { var g = st.room; return !!(g && g.players && (g.players[st.uid] || {}).guest); }
+    function gtag(g, u) { return (g.players[u] || {}).guest ? ' · guest' : ''; }
+    function kickBtn(g, u) {
+        if (g.status !== 'lobby' || g.creatorAuth !== st.uid || u === st.uid || u === g.creatorAuth) return '';
+        var n = esc((g.players[u] || {}).name || '?');
+        return '<button type="button" class="ip-kick" data-kick="' + esc(u) + '" aria-label="Remove ' + n + '" title="Remove ' + n + '" onclick="MMOnline.kick(&quot;' + esc(u) + '&quot;)" style="flex:none;border:0;background:#fee2e2;color:#b91c1c;border-radius:50%;width:20px;height:20px;padding:0;font-size:11px;font-weight:900;line-height:20px;cursor:pointer">✕</button>';
+    }
+    /** removed by the host: the room no longer lists me, or can no longer be read → back to the rooms with the message */
+    function kickedOut() { MMOnline.leave(); st.room = null; st.msg = KICKED; rr(); }
+    function gone(s) { var x = s && s.exists ? s.data() : null; if (!x || !st.uid || (x.authUids || []).indexOf(st.uid) >= 0) return false; kickedOut(); return true; }
+    function lost(e) { if (!(st.room && st.room.status === 'lobby' && e && e.code === 'permission-denied')) return false; kickedOut(); return true; }
+
     window.MMOnline = {
         lobbyHtml: lobbyHtml, view: view,
         active: function () { return !!st.open; },
@@ -180,7 +195,7 @@
         },
         open: function (id) {
             MMOnline.close(); st.open = id; st.room = null; st.hand = null; st.msg = ''; st.key = ''; st.auto = ''; st.ui = null; st.logLen = 0;
-            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) {
+            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) { if (gone(s)) return;
                 st.room = s.exists ? s.data() : null;
                 var g = st.room, G = g && g.g, key = (g && g.wait) || '';
                 if (G && key !== st.key) {   // a new turn / step: my tap starts empty, the message goes
@@ -188,7 +203,7 @@
                     st.key = key; st.msg = ''; if (st.ui) { st.ui.sel = null; st.ui.peek = false; }
                 }
                 rr();
-            }, function () { st.msg = 'Could not load the room'; rr(); });
+            }, function (e) { if (lost(e)) return; st.msg = 'Could not load the room'; rr(); });
             st.unHand = db.collection('rooms').doc(id).collection('hand').doc(st.uid).onSnapshot(function (s) { st.hand = s.exists ? s.data() : null; rr(); }, function () { });
             tick(); rr();
         },
@@ -197,6 +212,7 @@
         invite: function () { var g = st.room; if (!g) return; var nm = (g.players[g.creatorAuth] || {}).name || 'A friend'; return share('🌙 ' + nm + ' invites you to Midnight Market · code ' + g.code, nm + ' invites you', '🔑 ' + g.code, '▸ Join', link(g.code)); },
         startGame: function () { return busy(call({ action: 'start', roomId: st.open })); },
         cancel: function () { return busy(call({ action: 'cancel', roomId: st.open })); },
+        kick: function (u) { var g = st.room; if (!g || !st.open) return; var n = (g.players[u] || {}).name || 'this player'; if (!window.confirm('Remove ' + n + ' from the room?')) return; return busy(call({ action: 'kick', roomId: st.open, target: u })); },
         /** from midnight.js: keys are as it counts them (my seat = p0) */
         swap: function (key) { var g = st.room; if (!g || !g.g || st.busy) return; return busy(call({ action: 'swap', roomId: st.open, to: unrot(key, seatOf(g, st.uid), g.g.n) })); },
         peek: function (key) { if (st.busy) return; return busy(call({ action: 'peek', roomId: st.open, key: key })).then(function (r) { if (r) cue('peek'); }); },
