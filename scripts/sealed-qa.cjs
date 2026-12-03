@@ -76,7 +76,10 @@ assert.ok(/'midnight', 'sealed'(, 'liar')?]/.test(fs.readFileSync(path.resolve('
   let g = await G();
   assert.equal(g.n, 4); assert.equal(g.phase, 'bid'); assert.equal(g.players[0].chips, 25);
   assert.equal(await page.$$eval('#sb-seats .sb-seat', (s) => s.length), 4);
-  assert.match(await page.textContent('#sb-prize'), new RegExp('PRIZE · round 1 of 8⭐ ' + g.order[0]));
+  assert.match(await page.textContent('#sb-prize'), new RegExp('^PRIZE⭐ ' + g.order[0] + 'next: ⭐ ' + g.order[1]), 'the card says PRIZE only (the round is in the header) and holds the next prize');
+  assert.match(await page.textContent('.sb-top h3'), /Round 1\/8/);
+  assert.equal(await page.$('.sb-play .sb-row'), null, 'no separate row under the prize card');
+  assert.ok(await page.$eval('#sb-prize', (c) => !!c.querySelector('#sb-sec') && !!c.querySelector('#sb-bar')), 'the clock and its bar are inside the card');
   assert.equal(await page.textContent('#sb-next'), 'next: ⭐ ' + g.order[1]);
   assert.match(await page.textContent('#sb-sec'), /^⏱ 0:(20|19)$/);
   assert.ok(await page.$eval('#sb-minus', (b) => b.disabled), '− off at 0');

@@ -93,7 +93,7 @@ const shot = (X, n) => (process.env.SB_SHOTS ? X.locator('#sbModal .modal-conten
   for (const [X, seatsWant] of [[A, ['You', 'Poom', '🤖1']], [B, ['You', '🤖1', 'Mint']]]) {
     const seats = await X.$$eval('#sb-seats .sb-seat .nm', (n) => n.map((x) => x.textContent));
     assert.deepEqual(seats, seatsWant, 'my seat first on every phone, the others in table order after me');
-    assert.match(await text(X, '#sb-prize'), new RegExp('PRIZE · round 1 of 8 ?⭐ ' + room.g.prize));
+    assert.match(await text(X, '#sb-prize'), new RegExp('^PRIZE ?⭐ ' + room.g.prize));
     assert.equal(await text(X, '#sb-next'), room.g.next ? 'next: ⭐ ' + room.g.next : 'last prize');
     assert.match(await text(X, '#sb-sec'), /^⏱ 0:(1\d|20)$/);
   }
@@ -119,7 +119,7 @@ const shot = (X, n) => (process.env.SB_SHOTS ? X.locator('#sbModal .modal-conten
   assert.match(await text(B, '#sb-next'), /^⏳ Host · \d+$/); assert.ok(await B.$eval('#sb-next', (b) => b.disabled));
   await shot(B, 'r4-reveal-guest');
   await A.click('#sb-next');
-  for (const X of [A, B]) await until(X, () => /round 2 of 8/.test((document.getElementById('sb-prize') || {}).textContent || '') && !!document.getElementById('sb-seal'));
+  for (const X of [A, B]) await until(X, () => /Round 2\/8/.test((document.querySelector('.sb-top h3') || {}).textContent || '') && !!document.getElementById('sb-seal'));
 
   // out of time: the room bids 0 for whoever is late
   late(rk);
