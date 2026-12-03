@@ -4,6 +4,8 @@ Status: **APPROVED by the owner 2026-12-03** (อนุมัติแล้ว)
 
 Stage 1 (2026-12-03): the generator, the solvers, Pip's answers and the check are built (`public/escape-gen.js`, `scripts/escape-gen-check.cjs`; no screen yet). Six small rule changes were needed so every lock passes rule 4. They are marked **(stage 1)** below and listed in "Stage 1 results".
 
+Stage 2 (2026-12-04, intern V101.455): 🤖 solo with Pip is on the page (`public/escape.js`, `scripts/escape-qa.cjs`); the 🎵 is sample A, provisional. Small changes while building are listed in "Stage 2 results". 🌐 friends rooms are stage 3.
+
 Owner 2026-12-03: a **co-op escape game**, both modes: (a) friends 2–4, every phone sees **different clues**, so the players must talk; (b) solo with a bot partner that holds the other half of the clues. General puzzles only (logic, numbers, colours, symbols, patterns), **no pharmacy content** (no fact-check needed). Short: **10–15 minutes, one room, 4–5 locks**. Original: the name, the room, the 8 puzzle templates and their rules are our own (see "Distance from known games").
 
 Owner picks already made:
@@ -110,7 +112,7 @@ Later (not in this release): an animated tutorial + ▸ Try it; more templates; 
 ### Lock, music and the tour
 30. 🔒 opens at **LV.9** (`game-lock.js`: `NEED.esc = 9`, `GAMES.esc = ['🔦', 'Half-Lit Room']`, `ORDER` gets `esc` after `house`; `ROOM.esc = 4` when stage 3 ships). Why LV.9: (a) it is the longest and wordiest game (10–15 min of reading clues aloud), better after players know short games; (b) the room flow (code, invite, waiting room) is learnt in earlier room games first; (c) LV.7 ♟ and LV.8 🎲 each hold one new game, so LV.9 continues the ladder (~3 games a level later, owner 2026-12-03); (d) the invite link bypasses the lock, so LV.9 never stops a mixed-level group from playing together.
 31. *(check, stage 1)* For every level × players 1–4: 2 000 rooms (every lock in them) pass rule 4; the solo chip-solver (a script that only uses Pip's chips at 🥄🥄🥄) reaches the single answer on every seed; every Pip answer is true for the secret.
-32. 🎵 `public/assets/sounds/escape-bgm.mp3` (**to be picked later** by the owner from 2–3 samples, BGM skill; a soft, ticking, low-light loop): starts on the open tap, loops, **0.25, 0.08 under a voice**, 🔇 kept in `escSound`, paused on a hidden page, stopped by ✕ — all by the kit.
+32. 🎵 `public/assets/sounds/escape-bgm.mp3` (**to be picked later** by the owner from 2–3 samples, BGM skill; a soft, ticking, low-light loop; stage 2 ships sample A "torch on the wall", provisional): starts on the open tap, loops, **0.25, 0.08 under a voice**, 🔇 kept in `escSound`, paused on a hidden page, stopped by ✕ — all by the kit.
 33. ❓ tour: one page, **5 lines**, English first with the Thai line the voice reads under it (Korean on hover); `public/escape-voice/t1…t5.mp3` (Gemini TTS, voice **Kore**, 64 kbps mono, about −16 LUFS); silent until 🔈 Listen; ⏹ Stop. Rules only, no puzzle tips.
 
     | # | Line (EN) | Thai (voice) |
@@ -420,6 +422,18 @@ Torn Strip rules drawn (1–2 players, 1 500 rooms a level): 🥄 `+k` 877 · `�
 4. 🔣 **Glyph Key**: a twin is exactly a mirrored stroke or the dot on the other side (any one-part difference made the 9- and 12-glyph keys impossible).
 5. ⚖ **Balance Shelf**: with 3–4 players at least as many symbols and shelves as players (tipped shelves at every level); 🥄🥄🥄 solo: Pip's shelves are one-against-one tipped shelves. 🎨 **Lamp Row** 🥄🥄🥄 solo: Pip's cards are `Lamp n is not X` / `X is at an end` (so Pip's chips can tell them).
 6. 🧩 **Lonely Tile** solo: the lonely tile is on your side. 🚪 **Door** solo with 2 + 2 tokens: the plate is yours.
+
+## Stage 2 results (2026-12-04, intern V101.455 / admin V102.731)
+
+🤖 Solo with Pip is playable: `public/escape.js` (`window.escapeOpen`, never `window.escape`) on the kit, `escape-gen.js` + `escape.js` loaded by index.html after house.js; the 13th tile (phone row, PC 🎮 section, 🎮 menu) with 🔒 LV.9; ❓ one-page tour with 5 voiced lines (`public/escape-voice/t1…t5.mp3`, Kore, −16 LUFS); 🎵 `public/assets/sounds/escape-bgm.mp3` = **sample A, provisional** until the owner picks; `game_plays` (`escape`, `solo-l<lv>`); 🏆 boards `escape1/2/3` in both `game-top-rank.js` copies (lower is better, m:ss); admin 🎮 🔦 chip (unit "lock", best = fastest escape); `firestore.rules` accepts `escape`; christmas.js QUIET / GAMES know `escModal`.
+
+**Changes while building (flagged for the owner)**:
+1. The lobby has **no `🤖 Solo │ 🌐 Friends` switch yet** (it comes with stage 3; `spec.net` returns `window.EscOnline` when that file exists).
+2. The end row's back button is **⬅ Players** (the kit's lobby back), not ⬅ Games.
+3. 💡 is grey when **less than 1:00** is left; at exactly 1:00 a hint is still allowed (it then ends the game at 0:00 → lights out).
+4. 💡 Switch Board: after a **wrong ▸ Try** the lamps show the pattern your switches made (so you can see what went wrong); they still never change while you flip.
+5. 🧭 Floor Tiles at 🥄🥄: Pip's chip is **`Next move`** (one walking step a tap, like `Read me a card` for the other templates).
+6. The kit got small optional parts (see `game-kit.md`); the 🧪 demo and the other kit games are unchanged.
 
 ## Scripts that test it
 

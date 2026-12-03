@@ -112,3 +112,18 @@ Still awkward, left as is (notes for game 12+):
 - `K.top(title, extra)` has one title; a round counter goes in `extra` (it competes for width with 🔊 ❓ ✕ at 320 px — keep it short).
 - The kit's theme colours cover the shell; the end-screen 🏆 board (`game-top.js`) stays purple-dark whatever the theme.
 - The kit's `K.later` / `K.bot` use `Math.random` timing; a seeded test still needs `_bots(lo, hi)` and a way to shorten the game's own delays (Blind Grid adds `BGR._flip(ms)`).
+
+## Game 13 (🔦 Half-Lit Room, V101.455): what was missing or awkward
+
+Added to the kit in the same PR (all optional; the 🧪 demo, ♟ and 🎲 are unchanged):
+- `board(K)` → the 🏆 board id for the lobby line and the end board (default `game`); Half-Lit Room has one board a level (`escape1/2/3`).
+- `low` / `ticks` → the clock turns red under `low` s and the `tick` cue plays the last `ticks` s (default 5 / 5); a 10–14 min room uses 60 / 10.
+- `clockStart(out, sec, full)` → `full` is the bar's 100 % (the room limit), so the bar does not restart full after a penalty.
+- `levelLab` → the lobby's level label (default "Bots"; Half-Lit Room says "Level").
+- `won(K)` / `note(K)` → replace the lobby's "won X of Y" line and the clock note.
+
+Still awkward, left as is:
+- `K.mode()` stays `<seats>p-l<level>` for `escStats`; the game sends `solo-l<lv>` itself in `log()`.
+- Kit class names (`.esc-x`, `.esc-pick`, `.esc-rev` with key `esc`) can clash with a game's own CSS: pick game class names the kit does not make.
+- No per-second clock hook: the 🥄 hint offer and Pip's delays use `K.later` (so they also wait while ❓ is open).
+- `clockStart(out, 0)` falls back to `turn`; a game whose penalty can reach 0 must end the game itself.

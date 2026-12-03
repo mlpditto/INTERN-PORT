@@ -4,6 +4,9 @@
    One call makes a game's kit:  var K = GameKit.create({ key: 'bgr', game: 'grid', name: 'Blind Grid', icon: '♟', … });
    V101.454 ♟ Blind Grid (index.html loads the kit right before grid.js, then house.js); it added: seats [2, 2] = a duel
    (no seat pick), spec.unit ("20 s a round"), spec.backName ("⬅ Lobby").
+   V101.455 🔦 Half-Lit Room (one room clock, a 🏆 board per level) added, all optional: spec.board(K) (the GameTop board id, default
+   spec.game), spec.low / spec.ticks (red / tick from n s, default 5), K.clockStart(out, sec, full) (the bar's 100 %, default
+   spec.turn), spec.levelLab ('Level', default 'Bots'), spec.won(K) / spec.note(K) (the lobby's "won X of Y" / clock lines).
    What it gives (the same behaviour as the games it was taken from):
    - the popup #<key>Modal: a header (title with a Thai + Korean hover, 🔊/🔇 kept as <key>Sound, ❓, ✕), open / close, CSS scoped to
      #<key>Modal and .<key>-… that fits 320 px; a tap on the dark backdrop closes it;
@@ -109,7 +112,7 @@
         var P = spec.key, ME = 'GameKit.all.' + P, T = Object.assign({}, THEME, spec.theme || {});
         var TOUR = spec.tour || [], BOTS = spec.bots || [], SEATS = spec.seats || [3, 6], LEVELS = spec.levels !== false;
         var tour = -1, tread = -1, aud = null, bgm = null, ducks = 0, timers = [], held = [], clock = null, onOut = null, left = 0;
-        var TURN = spec.turn || 20, TICK = 1000, BOTMS = (spec.botMs || [600, 2600]).slice(), multi = false;
+        var TURN = spec.turn || 20, TICK = 1000, BOTMS = (spec.botMs || [600, 2600]).slice(), multi = false, FULL = 0, LOW = spec.low || 5, TICKS = spec.ticks || 5;
         var cfg = { n: Math.max(SEATS[0], Math.min(SEATS[1], spec.seat || 4)), lv: spec.level || 2 };
         var a = +get(P + 'Seats'), b = +get(P + 'Level'); if (a >= SEATS[0] && a <= SEATS[1]) cfg.n = a; if (b >= 1 && b <= 3) cfg.lv = b;
         function id(x) { return P + '-' + x; }
@@ -196,17 +199,20 @@
         }
         function levelPick() {
             if (!LEVELS) return '';
-            return '<div class="' + P + '-lab" title="' + tt('Bots', 'บอท', '봇') + '">Bots</div><div class="' + P + '-pick" role="group" aria-label="Bot level">' + LV.map(function (x, i) { var k = i + 1; return '<button type="button" id="' + id('lv' + k) + '" class="' + (cfg.lv === k ? 'on' : '') + '" aria-pressed="' + (cfg.lv === k) + '" title="' + tt(x[1], x[2].split(' · ')[0], x[2].split(' · ')[1]) + '" onclick="' + ME + '.set(\'lv\',' + k + ')">' + x[0] + '<small>' + x[1] + '</small></button>'; }).join('') + '</div>';
+            var lab = spec.levelLab || 'Bots';
+            return '<div class="' + P + '-lab" title="' + (lab === 'Bots' ? tt('Bots', 'บอท', '봇') : tt(lab, 'ระดับ', '난이도')) + '">' + esc(lab) + '</div><div class="' + P + '-pick" role="group" aria-label="Bot level">' + LV.map(function (x, i) { var k = i + 1; return '<button type="button" id="' + id('lv' + k) + '" class="' + (cfg.lv === k ? 'on' : '') + '" aria-pressed="' + (cfg.lv === k) + '" title="' + tt(x[1], x[2].split(' · ')[0], x[2].split(' · ')[1]) + '" onclick="' + ME + '.set(\'lv\',' + k + ')">' + x[0] + '<small>' + x[1] + '</small></button>'; }).join('') + '</div>';
         }
         function modePick() {
             if (!spec.net || !spec.net()) return '';
             return '<div class="' + P + '-pick ' + P + '-mode" role="group" aria-label="Mode">' + [[0, '🤖 Bots', 'เล่นกับบอท · 봇과 플레이'], [1, '🌐 Friends', 'เล่นกับเพื่อน · 친구와 플레이']].map(function (k) { var on = !!k[0] === multi; return '<button type="button" id="' + id('mode-' + k[0]) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" title="' + esc(k[2]) + '" onclick="' + ME + '.online(' + k[0] + ')">' + k[1] + '</button>'; }).join('') + '</div>';
         }
-        function topLine() { return window.GameTop && spec.game ? GameTop.line(spec.game, true) : ''; }
+        function board() { return (spec.board && spec.board(K)) || spec.game; }   // V101.455 🔦 one 🏆 board per level
+        function topLine() { return window.GameTop && spec.game ? GameTop.line(board(), true) : ''; }
         function faceRow() { var PA = window.PixelAvatar; try { return PA && PA.lobbyRow ? PA.lobbyRow() : ''; } catch (e) { return ''; } }
         function ruleLine() { var r = spec.rule; return r ? '<div class="' + P + '-rule1" id="' + id('rule1') + '" title="' + tt(r[1], r[2]) + '">' + r[0] + '</div>' : ''; }
-        function wonLine() { var st = stats()[mode()]; return st && st.n ? '<div class="' + P + '-won" id="' + id('won') + '" title="' + tt('', 'ชนะ ' + st.w + ' จาก ' + st.n + ' เกมที่โต๊ะนี้ (เครื่องนี้)', '이 테이블에서 ' + st.n + '판 중 ' + st.w + '승') + '">🏆 won ' + st.w + ' of ' + st.n + ' at this table</div>' : ''; }
+        function wonLine() { if (spec.won) return spec.won(K) || ''; var st = stats()[mode()]; return st && st.n ? '<div class="' + P + '-won" id="' + id('won') + '" title="' + tt('', 'ชนะ ' + st.w + ' จาก ' + st.n + ' เกมที่โต๊ะนี้ (เครื่องนี้)', '이 테이블에서 ' + st.n + '판 중 ' + st.w + '승') + '">🏆 won ' + st.w + ' of ' + st.n + ' at this table</div>' : ''; }
         function clockNote() {
+            if (spec.note) return spec.note(K) || '';
             var o = spec.timeout || ['out of time = a move is made for you', 'หมดเวลา = ระบบเดินให้', '시간 초과 = 자동 진행'];
             return '<div class="' + P + '-note" id="' + id('clock') + '" title="' + tt('', 'แต่ละตามีเวลา ' + TURN + ' วินาที · ' + o[1], '차례마다 ' + TURN + '초 · ' + o[2]) + '">⏱ ' + TURN + ' s a ' + esc(spec.unit || 'turn') + ' · ' + esc(o[0]) + '</div>';
         }
@@ -223,17 +229,18 @@
         function bot(fn) { return later(fn, BOTMS[0] + Math.random() * (BOTMS[1] - BOTMS[0])); }
         function clockStop() { clearInterval(clock); clock = null; onOut = null; }
         function stopAll() { timers.forEach(clearTimeout); timers = []; held = []; clockStop(); }
-        function bar(l) { return Math.max(0, Math.min(100, l / TURN * 100)) + '%'; }
-        function clockHtml() { return '<div class="' + P + '-tm' + (left <= 5 ? ' low' : '') + '" id="' + id('tm') + '"><i><u id="' + id('bar') + '" style="width:' + bar(left) + '"></u></i><span class="t" id="' + id('sec') + '">' + secText(left) + '</span></div>'; }
+        function bar(l) { return Math.max(0, Math.min(100, l / (FULL || TURN) * 100)) + '%'; }
+        function clockHtml() { return '<div class="' + P + '-tm' + (left <= LOW ? ' low' : '') + '" id="' + id('tm') + '"><i><u id="' + id('bar') + '" style="width:' + bar(left) + '"></u></i><span class="t" id="' + id('sec') + '">' + secText(left) + '</span></div>'; }
         function secText(l) { l = Math.max(0, l); return '⏱ ' + Math.floor(l / 60) + ':' + ('0' + (l % 60)).slice(-2); }
-        function tick(l) { var e = el('sec'), b2 = el('bar'), m = el('tm'); if (e) e.textContent = secText(l); if (b2) b2.style.width = bar(l); if (m) m.classList.toggle('low', l <= 5); }
-        /** my turn: the clock runs from `sec` (default spec.turn); at 0 the cue 'no' and out() — the game's auto move */
-        function clockStart(out, sec) {
-            clearInterval(clock); onOut = out; left = sec || TURN;
+        function tick(l) { var e = el('sec'), b2 = el('bar'), m = el('tm'); if (e) e.textContent = secText(l); if (b2) b2.style.width = bar(l); if (m) m.classList.toggle('low', l <= LOW); }
+        /** my turn: the clock runs from `sec` (default spec.turn); at 0 the cue 'no' and out() — the game's auto move.
+            `full` = the bar's 100 % (🔦 a room clock restarted after a penalty keeps its bar; default spec.turn) */
+        function clockStart(out, sec, full) {
+            clearInterval(clock); onOut = out; left = sec || TURN; FULL = full || 0;
             clock = setInterval(function () {
                 if (tour >= 0 || !shown()) return;   // the tour is open (or the popup hidden): the clock stands still
                 left--; tick(left);
-                if (left > 0) { if (left <= 5) cue('tick'); return; }
+                if (left > 0) { if (left <= TICKS) cue('tick'); return; }
                 var f = onOut; clockStop(); cue('no'); if (f) f();
             }, TICK);
         }
@@ -245,7 +252,7 @@
             return '<div class="' + P + '-endrow"><button type="button" class="' + P + '-x ' + P + '-back" id="' + id('games') + '" onclick="' + ME + (lob ? '.lobby()' : '.close()') + '" title="' + (lob ? (bn ? tt('Back to the lobby', 'กลับไปหน้าเริ่มเกม', '로비로') : tt('Players and bots', 'ผู้เล่นและบอท', '플레이어')) : tt('Back to the games', 'กลับไปหน้าเกม', '게임 목록으로')) + '">' + (lob ? '⬅ ' + esc(bn || 'Players') : '⬅ Games') + '</button>'
                 + '<button type="button" class="' + P + '-go" id="' + id('again') + '" onclick="' + ME + '.again()" title="' + tt('Play again', 'เล่นอีกครั้ง', '다시 하기') + '">↻ Play again</button></div>';
         }
-        function endBoard() { return window.GameTop && spec.game ? GameTop.endBoard(spec.game, true) : ''; }
+        function endBoard() { return window.GameTop && spec.game ? GameTop.endBoard(board(), true) : ''; }
         /** a whole end screen: header, the game's result HTML, 🏆 All time Top 5, ⬅ Games · ↻ Play again */
         function endHtml(title, inner) { return '<div class="' + P + ' ' + P + '-end">' + top(title) + (inner || '') + endBoard() + endRow() + '</div>'; }
         /** 🏆 won X of Y at this table (this phone): call once when a game against the bots ends */
