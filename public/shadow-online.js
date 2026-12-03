@@ -98,7 +98,7 @@
         var me = seatOf(g), ot = oth(me), o = g.players[ot], sec = left();
         var top = '<div class="bw-top"><h3 class="bwo-vs">⚫⚪ ' + face(g.players[me]) + ' vs ' + face(o) + '</h3>'
             + (g.status === 'playing' ? (g.live ? '<span class="bw-pill" id="bwo-clock">⏱ ' + sec + '</span>' : '<span class="bw-pill">' + Math.min(9, g.hist.length + 1) + '/9</span>') : '')
-            + '<span class="bw-pill sc" id="bw-score">คุณ ' + g.sc[me] + ' : ' + g.sc[ot] + '</span><button type="button" class="bw-x" onclick="BWOnline.leave()" aria-label="Back">✕</button></div>';
+            + '<span class="bw-pill sc" id="bw-score">คุณ ' + g.sc[me] + ' : ' + g.sc[ot] + '</span>' + (window.BW && BW._snd ? BW._snd() : '') + '<button type="button" class="bw-x" onclick="BWOnline.leave()" aria-label="Back">✕</button></div>';   // V101.444 🔊 / 🔇 in the room too
         var dots = '<div class="bw-dots">' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { var r = g.hist[i]; return '<i class="' + (r ? (r.res === 'draw' ? 'draw' : r.res === me ? 'win' : 'lose') + ' ' + r[ot + 'c'] : i === g.hist.length && g.status === 'playing' ? 'now' : '') + '"></i>'; }).join('') + '</div>';
         if (g.status === 'done') return endHtml(g, me, ot, top);
         var h = '<div class="bw">' + top + dots, L = g.hist[g.hist.length - 1];

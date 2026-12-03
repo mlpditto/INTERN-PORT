@@ -37,8 +37,32 @@
     function seen() { try { return !!localStorage.getItem('bwTourSeen'); } catch (e) { return true; } }
     /* V101.411 the tour is silent until asked (owner 2026-11-29: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): 🔈 Listen reads it, ⏹ Stop stops it; nothing is remembered */
     function ear(on) { return '<button type="button" class="bw-x" id="bw-listen" onclick="BW.listen()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '" style="width:auto;min-width:0;height:auto;min-height:0;font-size:.78em;font-weight:800;line-height:1.2;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:inherit;opacity:.85">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>'; }
-    function hush() { if (aud) { try { aud.pause(); } catch (e) { } aud = null; } }
-    function say(i) { hush(); try { aud = new Audio('shadow-voice/t' + (i + 1) + '.mp3'); var p = aud.play(); if (p && p.catch) p.catch(function () { /* the phone wants a tap first */ }); } catch (e) { aud = null; } }
+    function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; duck(false); } }
+    function say(i) {
+        hush();
+        try {
+            var x = aud = new Audio('shadow-voice/t' + (i + 1) + '.mp3'); duck(true);
+            x.onended = function () { if (aud === x) { aud = null; duck(false); } };
+            var p = x.play(); if (p && p.catch) p.catch(function () { /* the phone wants a tap first */ if (aud === x) { aud = null; duck(false); } });
+        } catch (e) { if (aud) { aud = null; duck(false); } }
+    }
+    /* 🎵 V101.444 background music (owner pick: shadow-b), the same as Liar's Ledger: only while this window is open (🤖, 📱 2 คน and
+       🌐 rooms alike), low (0.25), ducked to 0.08 while the ❓ voice speaks, paused when the page is hidden; it starts from a tap (the
+       open / 🔊) because phones and LINE block sound before a gesture. The 8-bit cues (shadow-sound.js) stay and sit on top of it; the
+       game's one 🔊 / 🔇 (shadowSound, BWSound.on) switches both, so there is no second button. */
+    var bgm = null, VOL = 0.25, DUCK = 0.08, ducks = 0;
+    function sndOn() { return !window.BWSound || BWSound.on(); }
+    function isOpen() { var m = document.getElementById('bwModal'); return !!(m && m.style.display === 'flex'); }
+    function music(on) {
+        if (!on || !sndOn() || !isOpen() || document.hidden) { if (bgm) { try { bgm.pause(); } catch (e) { } } return; }
+        try {
+            if (!bgm) { bgm = new Audio('assets/sounds/shadow-bgm.mp3'); bgm.loop = true; bgm.preload = 'auto'; }
+            bgm.volume = ducks > 0 ? DUCK : VOL;
+            var p = bgm.play(); if (p && p.catch) p.catch(function () { });
+        } catch (e) { }
+    }
+    function duck(on) { ducks = Math.max(0, ducks + (on ? 1 : -1)); if (bgm) bgm.volume = ducks > 0 ? DUCK : VOL; }
+    document.addEventListener('visibilitychange', function () { music(!document.hidden); });
     function tourHtml() {
         var i = tour, fig, cap, en;
         if (i === 0) { cap = 'คุณมีไพ่ 0–8 ใช้ได้ใบละครั้ง<br>เลขคู่ ⚫ · เลขคี่ ⚪'; en = 'Tiles 0–8, once each. Even ⚫, odd ⚪.';
@@ -323,7 +347,7 @@
     }
 
     window.BW = {
-        open: function () { g = null; toast = null; if (!seen()) return BW.tour(); render(); },
+        open: function () { g = null; toast = null; root().style.display = 'flex'; music(true); if (!seen()) return BW.tour(); render(); },   // V101.444 the tap that opened it starts the music
         tour: function () { tour = 0; listen = false; render(); },   // V101.374 ❓ · V101.411 silent until 🔈 Listen
         tourNext: function () { if (tour < 0) return; if (tour < 3) { tour++; render(); if (listen) say(tour); } else BW.tourEnd(); },
         listen: function () { if (tour < 0) return; listen = !listen; if (listen) say(tour); else hush(); render(); },   // V101.411 🔈 Listen / ⏹ Stop: this scene and the next ones
@@ -331,7 +355,8 @@
         lobby: function () { clearInterval(revT); g = null; nb = false; render(); },
         nb: function () { nb = !nb; render(); },
         showAll: function () { if (g && g.end && shown < g.hist.length) { clearInterval(revT); shown = g.hist.length; S(endKey()); render(); } },
-        sound: function () { if (window.BWSound && BWSound.toggle()) S('pick'); render(); },
+        sound: function () { if (window.BWSound && BWSound.toggle()) S('pick'); music(sndOn()); render(); },   // V101.444 the same 🔊 / 🔇 switches the music
+        _snd: function () { return snd(); },   // the same button in a 🌐 room's header (shadow-online.js)
         share: function () {   // V101.366: a Flex card via shareTargetPicker → the OS share sheet → the clipboard (as Cereal)
             if (!g || !g.end) return;
             var r = g.sc.me > g.sc.bot ? 'win' : g.sc.me < g.sc.bot ? 'lose' : 'draw', head = (r === 'win' ? '🏆 ชนะ ' : r === 'lose' ? '😞 แพ้ ' : '🤝 เสมอ ') + g.sc.me + ' : ' + g.sc.bot;
@@ -374,8 +399,9 @@
             render();
         },
         next: function () { var was = g && g.last; next(); if (was && !(g && g.two)) botSays(); },
-        close: function () { if (window.BWOnline) BWOnline.close(); clearInterval(revT); hush(); tour = -1; g = null; nb = false; var m = document.getElementById('bwModal'); if (m) m.style.display = 'none'; },
+        close: function () { if (window.BWOnline) BWOnline.close(); clearInterval(revT); hush(); tour = -1; g = null; nb = false; music(false); var m = document.getElementById('bwModal'); if (m) m.style.display = 'none'; },
         // for scripts/shadow-qa.cjs
+        _music: function () { return { on: !!(bgm && !bgm.paused), vol: bgm ? bgm.volume : 0, loop: !!(bgm && bgm.loop), src: bgm ? bgm.src : '' }; },
         _g: function () { return g; }, _rng: function (f) { rng = f; }, _odds: function () { return myOdds(); }, _botPick: function (c) { return botPick(c); }
     };
     window.bwOpen = function () { BW.open(); };

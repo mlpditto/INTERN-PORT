@@ -103,16 +103,36 @@
     var tour = -1, aud = null, tread = -1;
     /* V101.411 the tour is silent until asked (owner 2026-11-29: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): 🔈 Listen reads it, ⏹ Stop stops it; nothing is remembered */
     function ear(on) { return '<button type="button" class="r13-x" id="r13-voice" onclick="R13.voice()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '" style="width:auto;min-width:0;height:auto;min-height:0;font-size:.78em;font-weight:800;line-height:1.2;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:inherit;opacity:.85">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>'; }
-    function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; } tread = -1; }
+    function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; duck(false); } tread = -1; }
     function mark(i) { tread = i; var r = document.querySelectorAll('#r13-tour .r13-rule'); for (var k = 0; k < r.length; k++) r[k].classList.toggle('now', k === i); var b = document.getElementById('r13-voice'); if (b) b.outerHTML = ear(i >= 0); }
     function say(i) {   // reads line i, then the next one, to the end
         hush();
         try {
-            var a = aud = new Audio('rock13-voice/t' + (i + 1) + '.mp3'); mark(i);
-            a.onended = function () { if (aud !== a) return; aud = null; if (tour >= 0 && i < TOUR.length - 1) say(i + 1); else mark(-1); };
-            var p = a.play(); if (p && p.catch) p.catch(function () { if (aud === a) { aud = null; mark(-1); } });
-        } catch (e) { aud = null; mark(-1); }
+            var a = aud = new Audio('rock13-voice/t' + (i + 1) + '.mp3'); mark(i); duck(true);
+            a.onended = function () { if (aud !== a) return; aud = null; duck(false); if (tour >= 0 && i < TOUR.length - 1) say(i + 1); else mark(-1); };
+            var p = a.play(); if (p && p.catch) p.catch(function () { if (aud === a) { aud = null; duck(false); mark(-1); } });
+        } catch (e) { if (aud) { aud = null; duck(false); } mark(-1); }
     }
+    /* 🎵 V101.444 background music (owner pick: rock13-c), the same as Liar's Ledger: only while this window is open (🤖 and 🌐 rooms
+       alike), all game long, low (0.25), paused when the page is hidden; it starts from a tap (the open / 🔊) because phones and LINE
+       block sound before a gesture. It ducks to 0.08 while the ❓ voice reads AND while rock13-sound.js's own 13 s music box + heartbeat
+       plays on your turn (owner-approved plan; that loop and its heartbeat are unchanged), and comes back to 0.25 when the box stops.
+       The game's one 🔊 / 🔇 (r13Sound, R13Sound.on) switches everything, as before. */
+    var bgm = null, VOL = 0.25, DUCK = 0.08, ducks = 0;
+    function sndOn() { return !window.R13Sound || R13Sound.on(); }
+    function boxOn() { return !!(window.R13Sound && R13Sound.playing); }   // the music box (your turn) is playing
+    function vol() { return ducks > 0 || boxOn() ? DUCK : VOL; }
+    function shown() { var m = document.getElementById('r13Modal'); return !!(m && m.style.display === 'flex'); }
+    function music(on) {
+        if (!on || !sndOn() || !shown() || document.hidden) { if (bgm) { try { bgm.pause(); } catch (e) { } } return; }
+        try {
+            if (!bgm) { bgm = new Audio('assets/sounds/rock13-bgm.mp3'); bgm.loop = true; bgm.preload = 'auto'; }
+            bgm.volume = vol();
+            var p = bgm.play(); if (p && p.catch) p.catch(function () { });
+        } catch (e) { }
+    }
+    function duck(on) { ducks = Math.max(0, ducks + (on ? 1 : -1)); if (bgm) bgm.volume = vol(); }
+    document.addEventListener('visibilitychange', function () { music(!document.hidden); });
     function mini(st, a) { return '<div class="r13-c">' + carrier(st, a) + '<div class="r13-sum"><b style="color:' + COL[st] + '">' + R().sum(a) + '</b><small>/13</small></div></div>'; }
     var TOUR = [   // [Thai line (what the voice reads), English line, picture under the line (line 1 only)]
         ['คน 3 คนแบกกระดานหิน 🔴🟢🔵 · ห้ามให้ใครแบกถึง 13', '3 carriers — never let one reach 13.', function () { return '<div class="r13-st">' + mini('r', [5, 3]) + mini('g', [6, 4, 1]) + mini('b', [2]) + '</div>'; }],
@@ -249,6 +269,7 @@
         if (on && mine && !wasMine) S('turn');   // online: a chime when it comes to me
         wasMine = mine;
         if (window.R13Sound) R13Sound.music(mine);   // the soft loop only on your turn
+        if (bgm) bgm.volume = vol();   // V101.444 the music under it: 0.08 while the box plays, 0.25 when it stops
         if (!on && g && tour < 0 && window.GameLog) {
             var end = g.phase === 'end';
             GameLog.see('rock13', { id: id, n: g.round, done: end, mode: 'bot', win: end ? (R().ranking(g)[0] === 0 ? 'w' : 'l') : null, score: String(g.players[0].pen), res: [] });
@@ -277,7 +298,7 @@
     }
 
     window.R13 = {
-        open: function () { g = null; news = ''; if (!get('r13TourSeen')) return R13.tour(); render(); },
+        open: function () { g = null; news = ''; root().style.display = 'flex'; music(true); if (!get('r13TourSeen')) return R13.tour(); render(); },   // V101.444 the tap that opened it starts the music
         tour: function () { tour = 0; render(); },
         tourEnd: function () { hush(); tour = -1; put('r13TourSeen', '1'); render(); },
         voice: function () { if (tour < 0) return; if (tread >= 0) { hush(); render(); } else say(0); },   // V101.411 🔈 Listen / ⏹ Stop
@@ -304,12 +325,14 @@
             act(0, st); render(); run();
         },
         pass: function () { if (g && R().pass(g, 0)) { news = '⏭ คุณ Pass · วางท้าย'; S('pass'); render(); run(); } },
-        sound: function () { if (window.R13Sound) R13Sound.toggle(); render(); },
+        sound: function () { if (window.R13Sound) R13Sound.toggle(); render(); music(sndOn()); },   // V101.444 one 🔊 / 🔇 for the cues, the music box and the music
+        _snd: function () { return SND(); },   // the same button in a 🌐 room's header (rock13-online.js)
         online: function (v) { multi = !!v; g = null; news = ''; if (!multi && window.R13Online) R13Online.close(); render(); },   // V101.389 🤖 │ 🌐
-        close: function () { if (window.R13Online) R13Online.close(); clearTimeout(timer); timer = null; hush(); if (window.R13Sound) R13Sound.music(false); tour = -1; var m = document.getElementById('r13Modal'); if (m) m.style.display = 'none'; },
+        close: function () { if (window.R13Online) R13Online.close(); clearTimeout(timer); timer = null; hush(); if (window.R13Sound) R13Sound.music(false); music(false); tour = -1; var m = document.getElementById('r13Modal'); if (m) m.style.display = 'none'; },
         // for scripts/rock13-qa.cjs
         _render: function () { render(); }, _cfg: function () { return cfg; },
         _stands: function (G, tap, fn) { var keep = g; g = G; try { return stands(tap, fn); } finally { g = keep; } },   // the carriers for rock13-online.js
+        _music: function () { return { on: !!(bgm && !bgm.paused), vol: bgm ? bgm.volume : 0, loop: !!(bgm && bgm.loop), src: bgm ? bgm.src : '' }; },
         _g: function () { return g; }, _rng: function (f) { rng = f; }, _speed: function (ms) { SPEED = ms; }
     };
     window.rock13Open = function () { R13.open(); };

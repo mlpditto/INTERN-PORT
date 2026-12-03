@@ -6,6 +6,9 @@
 // turn" pulses there and "<name>'s turn" + 👋 Nudge (?r13=1) everywhere else; English apart from names; 🌈 taps a carrier; played to
 // the end the same winner shows on every phone and each logs rock13 mode 'live'; a late turn is played on by a waiting phone; 🏳 the
 // leaver's face becomes 🤖; 320 px fits.
+// V101.444 🎵 music in a room (rock13.js plays it while the window is open, all game long): on for every phone; under the music box
+// (rock13-sound.js, while the room waits on me: my secret pick, my turn to place) it is at 0.08, otherwise 0.25; the game's one 🔊 / 🔇
+// (r13Sound) in the room's header too stops the box and the music (the waiting header still fits at 320 px); off when the game closes.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -36,7 +39,9 @@ async function phone(browser, auth) {
   await page.addInitScript((auth) => {
     for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'r13TourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
     localStorage.setItem('r13Cfg', JSON.stringify({ n: 5, rounds: 7 }));
-    window.__clip = null; window.__logs = []; window.__plays = [];
+    window.__clip = null; window.__logs = []; window.__plays = []; localStorage.setItem('intern_theme', 'off');
+    window.__auds = []; window.Audio = function (src) { const a = { src: String(src || ''), loop: false, volume: 1, paused: true, onended: null, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; } }; window.__auds.push(a); return a; };
+    window.__bgm = () => window.__auds.find((a) => /rock13-bgm/.test(a.src));
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } }, configurable: true });
     const poll = (get, cb) => { let last = '@'; const f = async () => { const v = await get(); const j = JSON.stringify(v); if (j !== last) { last = j; cb(v); } }; f(); const t = setInterval(f, 120); return () => clearInterval(t); };
@@ -85,6 +90,10 @@ const full = (rk) => { const r = store.get(rk), G = clone(r.g); if (G.phase === 
   await A.click('#r13o-start');
   for (const X of [A, B, C]) await until(X, () => !!document.getElementById('r13o-row'));
   const [rk] = roomOf(code), order = store.get(rk).order;
+  // 🎵 the music plays in the room on every phone; everyone picks in secret = everyone's music box plays, the music under it at 0.08
+  const mix = (X) => X.evaluate(() => { const b = window.__bgm(); return b && { on: !b.paused, loop: b.loop, vol: b.volume, box: R13Sound.playing }; });
+  for (const X of [A, B, C]) assert.deepEqual(await mix(X), { on: true, loop: true, vol: 0.08, box: true }, 'music on in the room, under the music box while I pick');
+  assert.ok(await B.$('#r13Modal .r13-top #r13-snd'), '🔊 in the room header');
 
   // the secret pick: rings round everyone still picking; my pick only on my phone
   for (const X of [A, B, C]) {
@@ -95,6 +104,10 @@ const full = (rk) => { const r = store.get(rk), G = clone(r.g); if (G.phase === 
   assert.equal(await text(A, '#r13o-send'), '▸ Send 5 · 🔵');
   await A.click('#r13o-send');
   await until(A, () => /🔒 You sent 5 · 🔵/.test((document.getElementById('r13o-sent') || {}).textContent || ''));
+  assert.deepEqual(await mix(A), { on: true, loop: true, vol: 0.25, box: false }, 'sent: the box stops, the music is back to 0.25');
+  await B.click('#r13-snd'); assert.deepEqual(await mix(B).then((m) => [m.on, m.box]), [false, false], '🔇 in the room stops the box and the music');
+  assert.equal(await B.evaluate(() => localStorage.getItem('r13Sound')), 'off', 'the one switch of the game, kept');
+  await B.click('#r13-snd'); assert.deepEqual(await mix(B), { on: true, loop: true, vol: 0.08, box: true }, '🔊 brings both back, the music under the box');
   await until(B, () => document.querySelectorAll('#r13o-row .r13o-ring').length === 2);
   assert.equal(await A.$eval('#r13o-turn', (e) => e.textContent), 'Waiting for 2');
   assert.equal(await B.$('#r13o-row [data-seat="0"] .r13o-ring'), null, 'my ring is gone on their phones (sent)');
@@ -129,6 +142,11 @@ const full = (rk) => { const r = store.get(rk), G = clone(r.g); if (G.phase === 
       if (G.subs[t].chip !== 'w') { const pv = Rules.preview(G, t, G.subs[t].chip); assert.equal(await text(X, '#r13o-put'), '▸ Place ' + (pv.take ? '💥 🪨' + pv.take : '→ ' + pv.total), 'lean: the outcome is in the button'); }
       assert.equal(await X.$('#r13o-pv'), null, 'no separate preview line');
       assert.deepEqual(wait, { h: G.players[t].name + "'s turn", nudge: '👋 Nudge', put: false });
+      assert.deepEqual(await mix(X), { on: true, loop: true, vol: 0.08, box: true }, 'my turn to place: the box plays, the music under it');
+      assert.deepEqual(await mix(W), { on: true, loop: true, vol: 0.25, box: false }, 'waiting: no box, the music at 0.25');
+      await W.setViewportSize({ width: 320, height: 640 });
+      assert.ok(await W.evaluate(() => { const t = document.querySelector('#r13Modal .r13-top'); return !!t.querySelector('#r13-snd') && !!t.querySelector('#r13o-nudge') && t.scrollWidth <= t.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; }), '320 px: the waiting room header (👋 Nudge + round + 🔊 + ✕) fits');
+      await W.setViewportSize({ width: 390, height: 844 });
       await shot(X, 'online-mine'); await shot(W, 'online-wait');
       const faces = await W.$$eval('#r13o-row .r13o-f small', (e) => e.map((x) => x.textContent));
       assert.ok(faces.every((f) => /^⏭?[🔴🟢🔵🌈]\d 🪨\d+$/u.test(f)), 'each face: chip + card · 🪨 — ' + faces);
@@ -144,6 +162,7 @@ const full = (rk) => { const r = store.get(rk), G = clone(r.g); if (G.phase === 
   }
   assert.ok(rainbow, 'a 🌈 was placed by tapping a carrier');
   for (const X of [A, B, C]) await until(X, () => !!document.getElementById('r13o-final'));
+  for (const X of [A, B, C]) assert.deepEqual(await mix(X), { on: true, loop: true, vol: 0.25, box: false }, 'the end: no box, the music on at 0.25');
   const finals = await Promise.all([A, B, C].map((X) => text(X, '#r13o-final')));
   const own = ['มายด์', 'ต้นข้าว', 'ภูมิ'], norm = finals.map((f, i) => f.replace('🏆 You win', '🏆 ' + own[i]));
   assert.equal(new Set(norm).size, 1, 'the same winner on every phone: ' + finals);
@@ -174,7 +193,9 @@ const full = (rk) => { const r = store.get(rk), G = clone(r.g); if (G.phase === 
   assert.ok(await C.$eval('#r13Modal .modal-content', (e) => e.scrollWidth <= e.clientWidth + 1), '320 px fits the lobby');
   await A.setViewportSize({ width: 320, height: 640 });
   if (store.get(rk2).status === 'playing') assert.ok(await A.$eval('#r13Modal .modal-content', (e) => e.scrollWidth <= e.clientWidth + 1), '320 px fits the room');
+  assert.ok((await mix(C)).on, 'back at the rooms: the window is still open, the music goes on');
+  for (const X of [A, C]) { await X.evaluate(() => R13.close()); assert.deepEqual([(await mix(X)).on, (await mix(X)).box], [false, false], '✕ closing the game stops the box and the music'); }
   for (const X of [A, B, C]) assert.deepEqual(X.errors, []);
   await browser.close();
-  console.log('rock13-online-qa: OK — 🤖 │ 🌐 rail; room 7 rounds ⚡ 60 s, 🤖 fill shown, 📤 ?r13=<code>, join by code, only the host starts; secret pick: rings on everyone picking (no … / ✓), 🔒 You sent only on my phone; placing: ▸ Place → n in the button, one ring on the placer, 👉 Your turn pulses, Name\'s turn + 👋 Nudge (?r13=1), faces chip+card · 🪨; English; 🌈 taps a carrier; same winner on 3 phones, logged live; late pick drawn by a waiting phone; 🏳 seat → 🤖; 320 px');
+  console.log('rock13-online-qa: OK — 🤖 │ 🌐 rail; room 7 rounds ⚡ 60 s, 🤖 fill shown, 📤 ?r13=<code>, join by code, only the host starts; secret pick: rings on everyone picking (no … / ✓), 🔒 You sent only on my phone; placing: ▸ Place → n in the button, one ring on the placer, 👉 Your turn pulses, Name\'s turn + 👋 Nudge (?r13=1), faces chip+card · 🪨; English; 🌈 taps a carrier; same winner on 3 phones, logged live; late pick drawn by a waiting phone; 🏳 seat → 🤖; 320 px; 🎵 music on in the room on every phone, 0.08 under the music box (my pick / my turn) and 0.25 otherwise, the one 🔇 / 🔊 in the room header, ✕ stops it');
 })().catch((e) => { console.error(e); process.exit(1); });

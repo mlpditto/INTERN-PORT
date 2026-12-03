@@ -6,6 +6,8 @@
 // same winner, and each logs mode 'online' with its own win; 📤 สะกิด; past 1 h the waiter gets ⏰ รับชนะ and wins; 🔢: a 4-digit
 // code, the creator lands in the game when the friend joins, a ⏱ clock, and a turn that runs out is played for the late player
 // (its lowest tile) by the waiting phone; ✕ back to the rooms; 🏳 resign; 320 px fits.
+// V101.444 🎵 music in a room (shadow.js plays it while the window is open): on for both phones, the game's one 🔊 / 🔇 (shadowSound)
+// in the room's header too (the 🌐 and the ⚡ live headers still fit at 320 px), on after ✕ back to the rooms, off when the game closes.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -35,7 +37,9 @@ async function phone(browser, auth) {
   await page.exposeFunction('__list', (col, uid) => [...store.keys()].filter((k) => k.startsWith(col + '/') && !k.slice(col.length + 1).includes('/') && (store.get(k).authUids || []).includes(uid)).map((k) => Object.assign({ __id: k.split('/').pop() }, clone(store.get(k)))));
   await page.addInitScript((auth) => {
     for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
-    window.__clip = null; window.__logs = [];
+    window.__clip = null; window.__logs = []; localStorage.setItem('intern_theme', 'off');
+    window.__auds = []; window.Audio = function (src) { const a = { src: String(src || ''), loop: false, volume: 1, paused: true, onended: null, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; } }; window.__auds.push(a); return a; };
+    window.__bgm = () => window.__auds.find((a) => /shadow-bgm/.test(a.src));
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } }, configurable: true });
     const poll = (get, cb) => { let last = '@'; const f = async () => { const v = await get(); const j = JSON.stringify(v); if (j !== last) { last = j; cb(v); } }; f(); const t = setInterval(f, 120); return () => clearInterval(t); };
@@ -77,6 +81,15 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 5000 });
   await until(B, () => !!document.getElementById('bw-table'));
   await until(A, () => !!document.querySelector('[data-room]'));
   await A.click('[data-room]'); await until(A, () => !!document.getElementById('bw-table'));
+  // 🎵 the music plays in the room on both phones; 🔇 / 🔊 sit in the room's header
+  const on = (X) => X.evaluate(() => !!(window.__bgm() && !window.__bgm().paused && window.__bgm().loop && window.__bgm().volume === 0.25));
+  const fits = (X) => X.evaluate(() => { const t = document.querySelector('#bwModal .bw-top'); return !!t.querySelector('#bw-snd') && t.scrollWidth <= t.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; });
+  assert.ok(await on(A) && await on(B), 'music on in the room, both phones');
+  assert.ok(await B.$('#bwModal .bw-top #bw-snd'), '🔊 in the room header');
+  await B.click('#bw-snd'); assert.equal(await B.evaluate(() => window.__bgm().paused), true, '🔇 in the room stops it');
+  assert.equal(await B.evaluate(() => localStorage.getItem('shadowSound')), 'off', 'the one switch of the game, kept');
+  await B.click('#bw-snd'); assert.ok(await on(B), '🔊 starts it again');
+  await A.setViewportSize({ width: 320, height: 640 }); assert.ok(await fits(A), '320 px: the room header fits'); await A.setViewportSize({ width: 390, height: 844 });
 
   // a full game by taps
   const P = { a: A, b: B };
@@ -103,7 +116,9 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 5000 });
   const la = (await A.evaluate(() => window.__logs)).filter((x) => x.g === 'bw'), lb = (await B.evaluate(() => window.__logs)).filter((x) => x.g === 'bw');
   assert.equal(la[0].mode, 'online'); assert.equal(lb[0].mode, 'online');
   assert.deepEqual([la[0].win, lb[0].win].sort(), la[0].win === 'd' ? ['d', 'd'] : ['l', 'w'], 'each logs its own win → 🏆');
+  assert.ok(await on(A) && await on(B), 'music on to the end of the room game');
   await A.click('#bw-final ~ .bw-act .bw-go'); await until(A, () => !!document.getElementById('bwo-new'));
+  assert.ok(await on(A), 'back at the rooms: the window is still open, the music goes on');
 
   // 🌐 past 1 h: ⏰ รับชนะ; 📤 สะกิด
   await A.click('#bwo-new'); await until(A, () => !!document.getElementById('bwo-open'));
@@ -128,6 +143,7 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 5000 });
   await B.evaluate(() => { BWOnline.leave(); BW.who('live'); }); await until(B, () => !!document.getElementById('bwo-code'));
   await B.fill('#bwo-code', code3); await B.click('#bwo-join');
   await until(A, () => !!document.getElementById('bwo-clock')); await until(B, () => !!document.getElementById('bwo-clock'));
+  for (const X of [A, B]) { await X.setViewportSize({ width: 320, height: 640 }); assert.ok(await fits(X), '320 px: the ⚡ live room header (⏱ + score + 🔊) fits'); await X.setViewportSize({ width: 390, height: 844 }); }
   const id3 = [...store.keys()].find((k) => /^rooms\/[^/]+$/.test(k) && store.get(k).code === code3).split('/')[1];
   const r3 = store.get('rooms/' + id3), lateAuth = r3.turn === 'a' ? 'authA' : 'authB';
   assert.ok(r3.turnDeadline - Date.now() <= 30000 && r3.turnDeadline - Date.now() > 20000, '30 s a turn');
@@ -143,7 +159,8 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 5000 });
   await until(A, () => !!document.getElementById('bwo-new'));
   assert.ok(await A.$eval('#bwModal .modal-content', (e) => e.scrollWidth <= e.clientWidth + 1), '320 px fits');
   assert.equal(new Set(await A.$$eval('[aria-label="Who"] button', (b) => b.map((x) => Math.round(x.getBoundingClientRect().top)))).size, 1, 'the 4 choices on one line at 320 px');
+  for (const X of [A, B]) { await X.evaluate(() => BW.close()); assert.equal(await X.evaluate(() => window.__bgm().paused), true, '✕ closing the game stops the music'); }
   assert.deepEqual(A.errors, []); assert.deepEqual(B.errors, []);
   await browser.close();
-  console.log('shadow-online-qa: OK — 🤖 · 📱 · 🌐 · 🔢 rail; 🌐 invite link ?bw=<code>, join by code, a full game on two phones (hand only for the turn holder, colours only for the other, my face-down tile to me), same result + all numbers at the end, each logs online + its win; 📤 สะกิด; ⏰ win after 1 h; 🔢 code → both in, ⏱ 30 s, a late turn played for them; 🏳 resign; 320 px');
+  console.log('shadow-online-qa: OK — 🤖 · 📱 · 🌐 · 🔢 rail; 🌐 invite link ?bw=<code>, join by code, a full game on two phones (hand only for the turn holder, colours only for the other, my face-down tile to me), same result + all numbers at the end, each logs online + its win; 📤 สะกิด; ⏰ win after 1 h; 🔢 code → both in, ⏱ 30 s, a late turn played for them; 🏳 resign; 320 px; 🎵 music on in the room on both phones, 🔇 / 🔊 in the room header, ✕ stops it');
 })().catch((e) => { console.error(e); process.exit(1); });

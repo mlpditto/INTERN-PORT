@@ -29,6 +29,7 @@
             + '#r13Modal .r13o-f .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#r13Modal .r13o-f small{color:#64748b;font-weight:700;white-space:nowrap}#r13Modal .r13o-f small b{color:#16a34a}'
             + '#r13Modal .r13o-fr{position:relative;width:32px;height:32px;display:flex;align-items:center;justify-content:center}#r13Modal .r13o-fr svg{position:absolute;inset:0;width:32px;height:32px;transform:rotate(-90deg)}#r13Modal .r13o-fr svg circle{fill:none;stroke-width:3.5}'
             + '#r13Modal .r13-top h3.r13o-mine{color:#b45309;animation:r13oPop 1.6s ease-in-out infinite}@keyframes r13oPop{50%{transform:scale(1.04)}}@media (prefers-reduced-motion:reduce){#r13Modal .r13-top h3.r13o-mine{animation:none}}'
+            + '#r13Modal .r13o-snd{display:contents}#r13Modal .r13o-snd .r13-x{font-size:1em;padding:2px 1px}#r13Modal .r13-top h3#r13o-turn{min-width:0;overflow:hidden;text-overflow:ellipsis}'   // V101.444 the room header with 🔊 fits 320 px (a long "Name's turn" ends in …)
             + '#r13Modal .r13o-pill{border:1px solid #fcd34d;background:#fff;color:#78350f;border-radius:999px;padding:3px 9px;font-size:.78em;font-weight:800;white-space:nowrap}'
             + '#r13Modal .r13o-room{display:flex;align-items:center;gap:8px;border:1px solid #e2e8f0;border-radius:14px;padding:8px 10px;background:#fff;text-align:left;width:100%;font-weight:800;font-size:.9em}#r13Modal .r13o-room small{display:block;font-weight:600;color:#64748b;font-size:.8em}#r13Modal .r13o-room .go{margin-left:auto;color:#b45309;white-space:nowrap}#r13Modal .r13o-room .wait{margin-left:auto;color:#64748b;white-space:nowrap}'
             + '#r13Modal .r13o-code{display:flex;gap:6px;justify-content:center}#r13Modal .r13o-code span{width:44px;height:52px;border-radius:12px;background:#fffbeb;border:1px solid #fcd34d;color:#b45309;font-size:28px;font-weight:900;display:flex;align-items:center;justify-content:center}'
@@ -109,7 +110,7 @@
     }
     function html() {
         css();
-        var g = st.room, X = '<button type="button" class="r13-x" onclick="R13Online.leave()" aria-label="Back">✕</button>';
+        var g = st.room, X = (window.R13 && R13._snd ? '<span class="r13o-snd">' + R13._snd() + '</span>' : '') + '<button type="button" class="r13-x" onclick="R13Online.leave()" aria-label="Back">✕</button>';   // V101.444 🔊 / 🔇 in the room too
         if (!g) return '<div class="r13"><div class="r13-note">Loading…</div></div>';
         if (g.status === 'lobby') {
             var host = g.creatorAuth === st.uid, n = g.order.length, bots = Math.max(0, 3 - n);
