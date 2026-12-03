@@ -88,9 +88,16 @@
                 + '<em>💰 ' + p.chips + '</em><i>⭐ ' + p.stars + '</i>' + (g.phase === 'bid' ? '<span class="st">' + (done ? '✅' : '⏳') + '</span>' : '') + '</div>';
         }).join('') + '</div>';
     }
-    function prizeCard(roll) {
-        return '<div class="sb-prize" id="sb-prize"><small>PRIZE · round ' + g.round + ' of ' + R().rounds(g) + '</small><b>⭐ ' + (g.res ? g.res.stake : R().stake(g)) + '</b>'
-            + ((g.res ? g.res.pot : g.pot) ? '<span class="roll" title="ราคาสูงสุดเสมอรอบก่อน · ทบมาแล้ว&#10;지난 라운드 동점 · 이월">＋ ' + (g.res ? g.res.pot : g.pot) + ' rolled over</span>' : '') + (roll || '') + '</div>';
+    // V101.440 (owner pick A): the round is in the header, so the card says PRIZE only; on the bid screen it also holds the next
+    // prize (or LAST PRIZE) and the clock with a bar that runs down, instead of a separate row under the card
+    function clockBar(l) { return Math.max(0, Math.min(100, l / 20 * 100)) + '%'; }
+    function prizeCard(roll, bid) {
+        var np = bid ? R().nextPrize(g) : 0;
+        return '<div class="sb-prize' + (bid ? ' sb-pz-bid' : '') + '" id="sb-prize"><small>PRIZE</small><b>⭐ ' + (g.res ? g.res.stake : R().stake(g)) + '</b>'
+            + (bid ? '<span class="nx' + (np ? '' : ' last') + '" id="sb-next" title="' + (np ? 'รางวัลรอบถัดไป&#10;다음 상품' : 'รางวัลสุดท้าย&#10;마지막 상품') + '">' + (np ? 'next: ⭐ ' + np : 'last prize') + '</span>' : '')
+            + ((g.res ? g.res.pot : g.pot) ? '<span class="roll" title="ราคาสูงสุดเสมอรอบก่อน · ทบมาแล้ว&#10;지난 라운드 동점 · 이월">＋ ' + (g.res ? g.res.pot : g.pot) + ' rolled over</span>' : '') + (roll || '')
+            + (bid ? '<div class="tm' + (ui.left <= 5 ? ' low' : '') + '" id="sb-tm"><i><u id="sb-bar" style="width:' + clockBar(ui.left) + '"></u></i><span class="t" id="sb-sec">⏱ 0:' + (ui.left < 10 ? '0' : '') + ui.left + '</span></div>' : '')
+            + '</div>';
     }
 
     // ---- screens ---------------------------------------------------------------------------------------------------------------
@@ -108,10 +115,9 @@
             + '<button type="button" class="sb-go" id="sb-start" onclick="SB.start()">▸ Start</button></div>';
     }
     function bidHtml() {
-        var c = g.players[0].chips, v = ui.bid, sealed = g.bids[0] !== null, np = R().nextPrize(g);
+        var c = g.players[0].chips, v = ui.bid, sealed = g.bids[0] !== null;
         var quick = [['0', 0], ['+1', v + 1], ['+3', v + 3], ['+5', v + 5], ['All', c]];
-        return '<div class="sb sb-play">' + top('💰 Round ' + g.round + '/' + R().rounds(g)) + seats() + prizeCard()
-            + '<div class="sb-row"><span class="nx" id="sb-next">' + (np ? 'next: ⭐ ' + np : 'last prize') + '</span><span class="t' + (ui.left <= 5 ? ' low' : '') + '" id="sb-sec">⏱ 0:' + (ui.left < 10 ? '0' : '') + ui.left + '</span></div>'
+        return '<div class="sb sb-play">' + top('💰 Round ' + g.round + '/' + R().rounds(g)) + seats() + prizeCard('', true)
             + (sealed ? '<div class="sb-sealed" id="sb-mybid">🔒 Your bid 💰 ' + g.bids[0] + '<small>waiting for ' + waitNames() + '</small></div>'
                 : '<div class="sb-bid"><button type="button" id="sb-minus" onclick="SB.add(-1)" aria-label="One less"' + (v <= 0 ? ' disabled' : '') + '>−</button><div id="sb-val" aria-live="polite">' + v + '<small>of your 💰 ' + c + '</small></div><button type="button" id="sb-plus" onclick="SB.add(1)" aria-label="One more"' + (v >= c ? ' disabled' : '') + '>＋</button></div>'
                 + '<div class="sb-quick" role="group" aria-label="Quick picks">' + quick.map(function (q, i) { return '<button type="button" id="sb-q' + i + '" onclick="SB.to(' + Math.min(c, q[1]) + ')"' + (i && Math.min(c, q[1]) === v ? ' disabled' : '') + '>' + q[0] + '</button>'; }).join('') + '</div>')
@@ -165,6 +171,14 @@
         + '#sbModal .sb-prize{align-self:center;min-width:170px;border-radius:18px;padding:10px 12px;text-align:center;background:linear-gradient(160deg,#78350f,#2b1f63);box-shadow:0 0 0 1px #f59e0b,0 0 24px rgba(245,158,11,.4);color:#fff}'
         + '#sbModal .sb-prize small{display:block;font-weight:800;color:#fde68a;font-size:.74em}#sbModal .sb-prize b{display:block;font-size:2.1em;line-height:1.15}#sbModal .sb-prize .roll{display:inline-block;margin-top:3px;font-size:.72em;font-weight:800;background:#b91c1c;border-radius:999px;padding:1px 9px}'
         + '#sbModal .sb-row{display:flex;justify-content:space-between;font-size:.82em;font-weight:800;color:#8b87c9}#sbModal .sb-row .t{color:#fca5a5}#sbModal .sb-row .t.low{color:#f87171}'
+        + '#sbModal .sb-pz-bid{align-self:stretch;display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:10px;row-gap:6px;padding:9px 14px;text-align:left}'
+        + '#sbModal .sb-pz-bid>small{grid-column:1}#sbModal .sb-pz-bid>b{grid-column:2;text-align:center;font-size:1.9em;line-height:1.1}'
+        + '#sbModal .sb-pz-bid .nx{grid-column:3;font-size:.78em;font-weight:800;color:#c4b5fd;background:rgba(0,0,0,.28);border-radius:999px;padding:2px 9px;white-space:nowrap}'
+        + '#sbModal .sb-pz-bid .nx.last{color:#fde68a;background:rgba(185,28,28,.55);text-transform:uppercase;letter-spacing:.03em}'
+        + '#sbModal .sb-pz-bid .roll{grid-column:1/-1;justify-self:center;margin:0}#sbModal .sb-pz-bid .tm{grid-column:1/-1;display:flex;align-items:center;gap:8px}'
+        + '#sbModal .sb-pz-bid .tm i{flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}#sbModal .sb-pz-bid .tm u{display:block;height:100%;background:#fbbf24;border-radius:999px;transition:width .9s linear}'
+        + '#sbModal .sb-pz-bid .tm .t{font-size:.82em;font-weight:800;color:#fde68a;font-variant-numeric:tabular-nums;white-space:nowrap}'
+        + '#sbModal .sb-pz-bid .tm.low u{background:#ef4444}#sbModal .sb-pz-bid .tm.low .t{color:#f87171}'
         + '#sbModal .sb-bid{display:flex;align-items:center;gap:8px}#sbModal .sb-bid button{width:56px;height:56px;border-radius:14px;border:1px solid #4c3fa3;background:#1d1a3d;color:#e9d5ff;font-weight:900;font-size:1.4em}#sbModal .sb-bid button:disabled{opacity:.35;cursor:default}'
         + '#sbModal .sb-bid div{flex:1;text-align:center;font-weight:900;font-size:2.3em;color:#fff;line-height:1}#sbModal .sb-bid div small{display:block;font-size:.33em;color:#a5b4fc;font-weight:700;margin-top:4px}'
         + '#sbModal .sb-quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#sbModal .sb-quick button{border:1px solid #2e2a5a;background:#1d1a3d;color:#fcd34d;border-radius:10px;padding:9px 0;font-weight:900;min-height:42px}#sbModal .sb-quick button:disabled{opacity:.4;cursor:default}'
@@ -222,7 +236,7 @@
     function second() {
         if (!g || tour >= 0 || demo || net() || g.phase !== 'bid' || g.bids[0] !== null) return;
         ui.left--;
-        var e = document.getElementById('sb-sec'); if (e) { e.textContent = '⏱ 0:' + (ui.left < 10 ? '0' : '') + Math.max(0, ui.left); e.classList.toggle('low', ui.left <= 5); }
+        SB._tick(ui.left);
         if (ui.left > 0) { if (ui.left <= 5) cue('tick'); return; }
         ui.auto = g.round; cue('no'); seal(0);   // out of time = bid 0
     }
@@ -290,6 +304,10 @@
         },
         _net: { cue: function (k) { cue(k); }, render: function () { render(); }, reset: function () { stop(); g = null; } },   // for sealed-online.js
         // for scripts/sealed-qa.cjs
+        _tick: function (l) {   // V101.440 the clock and its bar in the prize card (also called by sealed-online.js)
+            l = Math.max(0, l); var e = document.getElementById('sb-sec'), b = document.getElementById('sb-bar'), m = document.getElementById('sb-tm');
+            if (e) e.textContent = '⏱ 0:' + (l < 10 ? '0' : '') + l; if (b) b.style.width = clockBar(l); if (m) m.classList.toggle('low', l <= 5);
+        },
         _g: function () { return g; }, _ui: function () { return ui; }, _bots: function (lo, hi) { BOTMS = [lo, hi]; }, _clock: function (sec, ms) { TURN = sec; if (ms != null) TICK = ms; if (ui) ui.left = sec; }, _render: function () { render(); }
     };
     window.sealedOpen = function () { SB.open(); };

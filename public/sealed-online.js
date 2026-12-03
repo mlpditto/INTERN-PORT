@@ -126,7 +126,7 @@
         st.tick = setInterval(function () {
             var g = st.room; if (!g || g.status !== 'playing' || !g.g || !g.turnDeadline) return;
             var l = left(), e = document.getElementById('sb-sec');
-            if (e) { e.textContent = '⏱ 0:' + (l < 10 ? '0' : '') + l; e.classList.toggle('low', l <= 5); }
+            if (e && window.SB && SB._tick) SB._tick(l);   // V101.440 the clock + its bar live in the prize card
             var over = Date.now() - g.turnDeadline, me = seatOf(g, st.uid);
             if (over < 0 || st.busy) return;
             if (over > 600 + 600 * Math.max(0, me) && !st.claiming) { st.claiming = true; call({ action: 'claim', roomId: st.open }).then(function () { st.claiming = false; }, function () { st.claiming = false; }); }
