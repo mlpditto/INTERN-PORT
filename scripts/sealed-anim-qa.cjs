@@ -4,8 +4,11 @@
 // ends → the next plays) while the state moves as the voices say (my +5 and 🔒 Seal, Mint and Poom seal while Fern thinks, Poom's 7
 // takes ⭐ 4, the tie at 6 rolls ⭐ 3 over, ⭐ 3 + 3 = ⭐ 6, the end with ⭐ +3 for the most 💰 left); ⏸ stops the voice and ▶ goes on;
 // ⏭ and ↺; 📄 Rules opens the one-page rules and ✕ there comes back; ✕ / ▸ Play end it for good (sbAnimSeen) and the next open goes to
-// the lobby; ❓ replays it; a real round in progress is not touched by it and goes on afterwards; the demo buttons do nothing; no music
-// file is played; reduced motion = no movement; 320 px: nothing sideways.
+// the lobby; ❓ replays it; a real round in progress is not touched by it and goes on afterwards; the demo buttons do nothing;
+// reduced motion = no movement; 320 px: nothing sideways.
+// V101.442 🎵 music (owner pick sealed-b2), as in liar-anim-qa: starts on the open (a tap), assets/sounds/sealed-bgm.mp3, loops, 0.25,
+// 0.08 while any voice plays (the tutorial's and the 📄 Rules 🔈 Listen), 🔇 stops it (kept as sbSound), 🔊 starts it again, the page
+// hidden pauses it, ✕ closing the game stops it; the file is there.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -15,6 +18,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 for (const f of ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'p2', 'p4', 'p5']) assert.ok(fs.statSync(path.resolve('public/sealed-voice/' + f + '.mp3')).size > 10000, 'sealed-voice/' + f + '.mp3 is there');
 const html = fs.readFileSync(path.resolve('public/index.html'), 'utf8');
 assert.ok(html.indexOf('<script src="sealed-anim.js?v=V') > html.indexOf('<script src="sealed.js?v=V'), 'sealed-anim.js is loaded after sealed.js');
+assert.ok(fs.statSync(path.resolve('public/assets/sounds/sealed-bgm.mp3')).size > 50000, 'the music file is there');
 
 (async () => {
   const browser = await chromium.launch();
@@ -22,13 +26,14 @@ assert.ok(html.indexOf('<script src="sealed-anim.js?v=V') > html.indexOf('<scrip
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: reduced ? 'reduce' : 'no-preference' });
     page.errors = []; page.on('pageerror', (e) => page.errors.push(e.message));
     await page.addInitScript(() => {
-      for (const k of ['internGuideSeen', 'journalTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('intern_theme', 'off'); localStorage.setItem('sbSound', 'off');
+      for (const k of ['internGuideSeen', 'journalTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('intern_theme', 'off');
       window.firebase = { auth: () => ({ currentUser: { uid: 'u1' }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }), functions: () => ({ httpsCallable: () => () => Promise.resolve({ data: {} }) }), firestore: Object.assign(() => ({}), { FieldValue: { serverTimestamp: () => 0 } }) };
       const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 15000) return 0; return st.call(this, fn, ms, ...a); };
       // a fake <audio>: records what plays; a test ends a voice with __end()
       window.__auds = []; window.Audio = function (src) { const a = { src: String(src || ''), loop: false, volume: 1, paused: true, onended: null, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; } }; window.__auds.push(a); return a; };
       window.__voice = () => window.__auds.filter((a) => /sealed-voice\//.test(a.src) && !a.paused).slice(-1)[0];
       window.__end = () => { const v = window.__voice(); if (v && v.onended) { v.paused = true; v.onended(); } };
+      window.__bgm = () => window.__auds.find((a) => /sealed-bgm/.test(a.src));
     });
     await page.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
     await page.goto(pathToFileURL(path.resolve('public/index.html')).href, { waitUntil: 'load' });
@@ -39,7 +44,7 @@ assert.ok(html.indexOf('<script src="sealed-anim.js?v=V') > html.indexOf('<scrip
   const v = () => page.evaluate(() => {
     const t = (q) => { const e = document.querySelector('#sba ' + q); return e ? e.textContent.replace(/\s+/g, ' ').trim() : null; }, g = SBAnim._st().g;
     return { i: SBAnim._i(), cap: t('#sba-cap'), voice: (window.__voice() || {}).src || null, val: (document.querySelector('#sba #sb-val') || {}).firstChild ? document.querySelector('#sba #sb-val').firstChild.textContent : null,
-      prize: t('#sb-prize b'), seats: [...document.querySelectorAll('#sba .sb-seat .st')].map((e) => e.textContent).join(''), out: t('#sb-out'), phase: g.phase, round: g.round, bids: g.bids.join() };
+      vol: (window.__bgm() || {}).volume, prize: t('#sb-prize b'), seats: [...document.querySelectorAll('#sba .sb-seat .st')].map((e) => e.textContent).join(''), out: t('#sb-out'), phase: g.phase, round: g.round, bids: g.bids.join() };
   });
   const file = (s) => s && s.replace(/^.*sealed-voice\//, '');
 
@@ -48,7 +53,9 @@ assert.ok(html.indexOf('<script src="sealed-anim.js?v=V') > html.indexOf('<scrip
   assert.ok(await page.isVisible('#sba'), 'the first open plays the tutorial');
   assert.ok(await page.isVisible('#sba #sb-seats') && await page.isVisible('#sba #sb-prize') && await page.isVisible('#sba .sb-quick'), 'on the real round screen');
   assert.deepEqual(await page.$$eval('#sba .sb-seat .nm', (e) => e.map((x) => x.textContent)), ['You', 'Mint', 'Poom', 'Fern']);
-  let s = await v(); assert.equal(s.i, 0); assert.equal(file(s.voice), 'a1.mp3'); assert.equal(s.prize, '⭐ 4'); assert.equal(await page.textContent('#sba span#sb-next'), 'next: ⭐ 3');
+  const bgm = await page.evaluate(() => { const b = window.__bgm(); return b && { src: b.src, loop: b.loop, paused: b.paused }; });
+  assert.deepEqual(bgm, { src: 'assets/sounds/sealed-bgm.mp3', loop: true, paused: false }, 'the music starts on the open, loops');
+  let s = await v(); assert.equal(s.i, 0); assert.equal(file(s.voice), 'a1.mp3'); assert.equal(s.vol, 0.08, 'ducked under the voice'); assert.equal(s.prize, '⭐ 4'); assert.equal(await page.textContent('#sba span#sb-next'), 'next: ⭐ 3');
   assert.match(s.cap, /^Everyone has 💰 25/);
   const tip = await page.$eval('#sba-cap', (e) => e.title); assert.ok(/[฀-๿]/.test(tip) && /[가-힯]/.test(tip), 'caption: Thai + Korean on hover');
   assert.ok(await page.$eval('#sba #sb-prize', (e) => e.classList.contains('sba-hl')), 'the prize is marked');
@@ -63,7 +70,7 @@ assert.ok(html.indexOf('<script src="sealed-anim.js?v=V') > html.indexOf('<scrip
     if (cur === 'a2.mp3' || cur === 'p2.mp3') assert.equal((await v()).phase, 'bid');
   }
   assert.deepEqual(order, ['a1', 'a2', 'p2', 'a3', 'p4', 'a4', 'p5', 'a5', 'a6', 'a7'].map((x) => x + '.mp3'), 'the voices in order: teacher and players');
-  s = await v(); assert.equal(s.i, 6); assert.equal(s.phase, 'end');
+  s = await v(); assert.equal(s.i, 6); assert.equal(s.phase, 'end'); assert.equal(s.vol, 0.25, 'back to 0.25 once the voice ends');
   assert.match(await page.textContent('#sba #sb-final'), /You win.*most 💰 left gets ⭐ \+3/);
   assert.match(await page.textContent('#sba #sb-rank'), /You💰 16 · ⭐ \+3⭐ 11/, 'the most 💰 left gets ⭐ +3');
   assert.ok(await page.isVisible('#sba-play') && await page.isVisible('#sba-try'), 'the last step waits on ▸ Play / ▸ Try it');
@@ -82,6 +89,9 @@ assert.ok(html.indexOf('<script src="sealed-anim.js?v=V') > html.indexOf('<scrip
   await page.click('#sba-again'); assert.equal((await v()).i, 0, '↺ from the top');
   // 📄 Rules and back
   await page.click('#sba-rules'); assert.ok(await page.isVisible('#sb-tour'), '📄 the one-page rules');
+  assert.equal((await v()).vol, 0.25, 'no voice: 0.25');
+  await page.click('#sb-voice'); assert.equal((await v()).vol, 0.08, '🔈 Listen on the rules ducks it too');
+  await page.click('#sb-voice'); assert.equal((await v()).vol, 0.25, '⏹ Stop: back to 0.25');
   await page.click('#sb-tnext'); assert.ok(await page.isVisible('#sba'), '▸ there comes back to the tutorial');
   // ✕: for good; the next open = the lobby; ❓ replays
   await page.click('#sba-skip'); assert.equal(await page.evaluate(() => localStorage.getItem('sbAnimSeen')), '1');
@@ -92,7 +102,20 @@ assert.ok(html.indexOf('<script src="sealed-anim.js?v=V') > html.indexOf('<scrip
   await page.click('#sb-help'); assert.ok(await page.isVisible('#sba'), '❓ replays the tutorial');
   await page.click('#sba-skip'); assert.ok(await page.isVisible('#sb-seats') && !(await page.$('#sba')), 'back in my round');
   assert.deepEqual(await page.evaluate(() => [SB._g().round, SB._g().bids[0], SB._ui().bid, SB._g().players[0].chips]), [1, null, 4, 25], 'my round untouched');
-  assert.equal(await page.evaluate(() => window.__auds.filter((a) => !/sealed-voice\//.test(a.src)).length), 0, 'no music');
+  assert.deepEqual(await page.evaluate(() => window.__auds.filter((a) => !/sealed-voice\//.test(a.src)).map((a) => a.src)), ['assets/sounds/sealed-bgm.mp3'], 'one music player, nothing else');
+  assert.deepEqual(await page.evaluate(() => SB._music()), { on: true, vol: 0.25, loop: true, src: 'assets/sounds/sealed-bgm.mp3' }, 'SB._music()');
+  // music: 🔇 / 🔊, hidden page, close
+  await page.click('#sb-snd'); assert.equal(await page.evaluate(() => window.__bgm().paused), true, '🔇 stops the music');
+  assert.equal(await page.evaluate(() => localStorage.getItem('sbSound')), 'off');
+  await page.evaluate(() => { SB.close(); sealedOpen(); }); assert.equal(await page.evaluate(() => window.__bgm().paused), true, '🔇 is kept: the next open stays quiet');
+  await page.click('#sb-snd'); assert.equal(await page.evaluate(() => window.__bgm().paused), false, '🔊 starts it again');
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  assert.equal(await page.evaluate(() => window.__bgm().paused), true, 'the page hidden pauses it');
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+  assert.equal(await page.evaluate(() => window.__bgm().paused), false, 'and it comes back');
+  await page.evaluate(() => SB.close()); assert.equal(await page.evaluate(() => window.__bgm().paused), true, '✕ closing the game stops it');
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+  assert.equal(await page.evaluate(() => window.__bgm().paused), true, 'and the page coming back does not start it while the game is closed');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.deepEqual(page.errors, []);
 
@@ -104,5 +127,5 @@ assert.ok(html.indexOf('<script src="sealed-anim.js?v=V') > html.indexOf('<scrip
   for (let k = 0; k < 7; k++) { assert.ok(await rp.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('#sbModal .modal-content').scrollWidth <= document.querySelector('#sbModal .modal-content').clientWidth + 1), '320 px: nothing sideways, step ' + k); await rp.evaluate(() => SBAnim.next()); }
   assert.deepEqual(rp.errors, []);
   await browser.close();
-  console.log('sealed-anim-qa: OK — first open = the tutorial on the real screens, 7 steps, captions TH + KR, voices a1…a7 / p2 p4 p5 in order with the state moving (+5, 🔒 Seal, Mint + Poom seal, Poom 7 takes ⭐ 4, tie 6 rolls over, ⭐ 3 + 3 = 6, end ⭐ +3), ⏸ ▶ ⏭ ↺, 📄 Rules and back, ✕ = for good, ❓ replays, a real round untouched, no music; reduced motion; 320 px');
+  console.log('sealed-anim-qa: OK — first open = the tutorial on the real screens, 7 steps, captions TH + KR, voices a1…a7 / p2 p4 p5 in order with the state moving (+5, 🔒 Seal, Mint + Poom seal, Poom 7 takes ⭐ 4, tie 6 rolls over, ⭐ 3 + 3 = 6, end ⭐ +3), music sealed-bgm loops at 0.25, 0.08 under voices, 🔇 (kept) / 🔊 / hidden / close; ⏸ ▶ ⏭ ↺, 📄 Rules and back, ✕ = for good, ❓ replays, a real round untouched, no music; reduced motion; 320 px');
 })().catch((e) => { console.error(e); process.exit(1); });

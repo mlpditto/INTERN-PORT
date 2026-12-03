@@ -62,7 +62,7 @@
     function note() { return st.msg ? '<div class="' + (/^📋/.test(st.msg) ? 'cg-note' : 'cg-err') + '" id="cgo-msg">' + esc(st.msg) + '</div>' : ''; }
     function seatOf(g, u) { return (g.order || []).indexOf(u); }
     function left() { var g = st.room; return g && g.turnDeadline ? Math.max(0, Math.ceil((g.turnDeadline - Date.now()) / 1000)) : 0; }
-    function top(t, extra) { return '<div class="cg-top"><h3>' + t + '</h3>' + (extra || '') + '<button type="button" class="cg-x" onclick="CGOnline.leave()" aria-label="Back to the rooms">✕</button></div>'; }
+    function top(t, extra) { return '<div class="cg-top"><h3>' + t + '</h3>' + (extra || '') + (window.CG && CG._snd ? CG._snd() : '') + '<button type="button" class="cg-x" onclick="CGOnline.leave()" aria-label="Back to the rooms">✕</button></div>'; }
 
     /** the rooms list + ＋ New room + join by code (inside the Count Fast lobby, under 🌐 Friends) */
     function lobbyHtml() {

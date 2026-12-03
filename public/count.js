@@ -24,8 +24,33 @@
     var aud = null, listen = false;   // V101.373: the ❓ voice now playing
     /* V101.411 the tour is silent until asked (owner 2026-11-29: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): 🔈 Listen reads it, ⏹ Stop stops it; nothing is remembered */
     function ear(on) { return '<button type="button" class="cg-x" id="cg-voice" onclick="CG.voice()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '" style="width:auto;min-width:0;height:auto;min-height:0;font-size:.78em;font-weight:800;line-height:1.2;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:inherit;opacity:.85">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>'; }
-    function hush() { if (aud) { try { aud.pause(); } catch (e) { } aud = null; } }
-    function say(i) { hush(); try { aud = new Audio('count-voice/t' + (i + 1) + '.mp3'); var p = aud.play(); if (p && p.catch) p.catch(function () { /* the phone wants a tap first */ }); } catch (e) { aud = null; } }
+    function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; duck(false); } }
+    function say(i) {
+        hush();
+        try {
+            var x = aud = new Audio('count-voice/t' + (i + 1) + '.mp3'); duck(true);
+            x.onended = function () { if (aud === x) { aud = null; duck(false); } };
+            var p = x.play(); if (p && p.catch) p.catch(function () { /* the phone wants a tap first */ if (aud === x) { aud = null; duck(false); } });
+        } catch (e) { if (aud) { aud = null; duck(false); } }
+    }
+    /* 🎵 V101.442 background music (owner pick: count-a2), the same as Liar's Ledger: only while this window is open (🤖 Solo and
+       🌐 Friends rooms alike), low (0.25), ducked to 0.08 while the ❓ voice speaks, paused when the page is hidden; it starts from a tap
+       (the open / 🔊) because phones and LINE block sound before a gesture. Count Fast had no sound switch (its only sound was the ❓ voice,
+       silent until 🔈 Listen), so this adds 🔊 / 🔇 to the header, kept on the phone as countSound = 'off' (like llSound / sbSound). */
+    var bgm = null, VOL = 0.25, DUCK = 0.08, ducks = 0;
+    function sndOn() { try { return localStorage.getItem('countSound') !== 'off'; } catch (e) { return true; } }
+    function snd() { return '<button type="button" class="cg-x" id="cg-snd" onclick="CG.sound()" style="font-size:1em;padding:2px 1px" aria-label="Music" aria-pressed="' + sndOn() + '" title="เพลง · 음악">' + (sndOn() ? '🔊' : '🔇') + '</button>'; }
+    function shown() { var m = document.getElementById('countModal'); return !!(m && m.style.display === 'flex'); }
+    function music(on) {
+        if (!on || !sndOn() || !shown() || document.hidden) { if (bgm) { try { bgm.pause(); } catch (e) { } } return; }
+        try {
+            if (!bgm) { bgm = new Audio('assets/sounds/count-bgm.mp3'); bgm.loop = true; bgm.preload = 'auto'; }
+            bgm.volume = ducks > 0 ? DUCK : VOL;
+            var p = bgm.play(); if (p && p.catch) p.catch(function () { });
+        } catch (e) { }
+    }
+    function duck(on) { ducks = Math.max(0, ducks + (on ? 1 : -1)); if (bgm) bgm.volume = ducks > 0 ? DUCK : VOL; }
+    document.addEventListener('visibilitychange', function () { music(!document.hidden); });
     var rng = Math.random, g = null, tick = null, multi = false;   // V101.429 multi = the 🌐 Friends tab
     // V101.375 (owner "เกมนี้ควรมีให้เลือกระดับความยากด้วย", pick A = a 🥄 rail like ไพ่เงา): the level moves the 5 questions' range —
     // 🥄 easy = puzzle levels 0 0 1 1 2 · 🥄🥄 = 0–4 (as before) · 🥄🥄🥄 = 2–6. Kept on the phone (countLv); 🥄🥄 keeps the old best keys.
@@ -181,7 +206,7 @@
     function dots() { var h = '<div class="cg-dots" aria-label="Questions">'; for (var i = 0; i < Q; i++) h += '<i class="' + (i < g.res.length ? (g.res[i] ? 'ok' : 'no') : i === g.i && !g.done ? 'now' : '') + '"></i>'; return h + '</div>'; }
     function lobbyHtml() {
         var free = get('countFree') === 1, lv = lvNow();
-        return '<div class="cg"><div class="cg-top"><h3 title="นับไว · 빨리 세기">🧊 Count Fast</h3>' + q() + x() + '</div>'
+        return '<div class="cg"><div class="cg-top"><h3 title="นับไว · 빨리 세기">🧊 Count Fast</h3>' + q() + snd() + x() + '</div>'
             + (window.GameTop ? GameTop.line('count') : '')   // V101.375 🏆 Top 3 (game-top.js)
             + (window.CGOnline ? '<div class="cg-rail" role="group" aria-label="Play with" id="cg-with"><button type="button" id="cg-solo" class="' + (multi ? '' : 'on') + '" aria-pressed="' + !multi + '" onclick="CG.online(0)" title="เล่นคนเดียว · 혼자">🤖 Solo</button><button type="button" id="cg-friends" class="' + (multi ? 'on' : '') + '" aria-pressed="' + multi + '" onclick="CG.online(1)" title="เล่นกับเพื่อน 2–6 คน · 친구와 2–6명">🌐 Friends</button></div>' : '')
             + (multi && window.CGOnline ? CGOnline.lobbyHtml() + '</div>' : '')
@@ -193,7 +218,7 @@
     }
     function playHtml() {
         var p = g.p, d = g.done, m = MODES[g.mode];
-        var h = '<div class="cg"><div class="cg-top"><h3>' + m.e + ' ' + (g.i + 1) + '/' + Q + '</h3>' + (g.free ? '<span class="cg-pill t up" id="cg-clock">⏱ ' + mmss(g.el) + '</span><span class="cg-pill" id="cg-right">✓ ' + g.right + '</span>' : '<span class="cg-pill t" id="cg-clock">⏱ 0:' + (g.left < 10 ? '0' : '') + g.left + '</span><span class="cg-pill">🏆 ' + g.score + '</span>') + q() + x() + '</div>' + dots()
+        var h = '<div class="cg"><div class="cg-top"><h3>' + m.e + ' ' + (g.i + 1) + '/' + Q + '</h3>' + (g.free ? '<span class="cg-pill t up" id="cg-clock">⏱ ' + mmss(g.el) + '</span><span class="cg-pill" id="cg-right">✓ ' + g.right + '</span>' : '<span class="cg-pill t" id="cg-clock">⏱ 0:' + (g.left < 10 ? '0' : '') + g.left + '</span><span class="cg-pill">🏆 ' + g.score + '</span>') + q() + snd() + x() + '</div>' + dots()
             + '<div class="cg-fig" id="cg-fig"' + (d && p.mode === 'rect' ? ' style="display:none"' : '') + '>' + (p.mode === 'rect' ? rectSvg(p) : d ? cubeAnswer(p) : cubeSvg(p, false)) + '</div>';
         if (!d) {
             h += '<div class="cg-ask" id="cg-ask">' + m.ask + '<small>' + m.sub + '</small></div>'
@@ -213,7 +238,7 @@
         if (g.free) {   // V101.371 🧘: right · total · average, each question's seconds; a best total only for 5/5
             var tot = g.qt.reduce(function (a, b) { return a + b; }, 0), fk = bk('countFreeBest_', g.mode, g.lv || 2), fb = get(fk), fnb = g.right === Q && (!fb || tot < fb);
             if (fnb) set(fk, tot);
-            return '<div class="cg"><div class="cg-top"><h3>' + MODES[g.mode].e + ' จบรอบ · 🧘 ' + '🥄'.repeat(g.lv || 2) + '</h3>' + x() + '</div>'
+            return '<div class="cg"><div class="cg-top"><h3>' + MODES[g.mode].e + ' จบรอบ · 🧘 ' + '🥄'.repeat(g.lv || 2) + '</h3>' + snd() + x() + '</div>'
                 + '<div class="cg-stats" id="cg-stats"><div>✓ ' + g.right + '/' + Q + '<small>ถูก</small></div><div>' + mmss(tot) + '<small>เวลารวม</small></div><div>' + Math.round(tot / Q) + ' วิ<small>เฉลี่ย/ข้อ</small></div></div>'
                 + qtRow()
                 + (window.GameTop ? GameTop.endBoard('count') : '')   // V101.427 🏆 All time Top 5 (game-top.js)
@@ -221,7 +246,7 @@
                 + '<div class="cg-endrow" id="cg-endrow"><button type="button" class="cg-x cg-back" onclick="CG.lobby()" title="เลือกเกม · 게임 선택">⬅ เกม</button><button type="button" class="cg-go" onclick="CG.start(\'' + g.mode + '\')">↻ เล่นอีก</button></div></div>';
         }
         var bkey = bk('countBest_', g.mode, g.lv || 2), best = get(bkey), nb = g.score > best; if (nb) set(bkey, g.score);
-        return '<div class="cg"><div class="cg-top"><h3>' + MODES[g.mode].e + ' จบรอบ · ' + '🥄'.repeat(g.lv || 2) + '</h3>' + x() + '</div>'
+        return '<div class="cg"><div class="cg-top"><h3>' + MODES[g.mode].e + ' จบรอบ · ' + '🥄'.repeat(g.lv || 2) + '</h3>' + snd() + x() + '</div>'
             + '<div class="cg-ans" id="cg-final">🏆 ' + g.score + '</div><div class="cg-note">✓ ' + g.right + '/' + Q + (nb ? ' · 🎉 สถิติใหม่' : best ? ' · สถิติ ' + best : '') + '</div>' + qtRow()
             + (window.GameTop ? GameTop.endBoard('count') : '')   // V101.427 🏆 All time Top 5 (the board ranks 🥄🥄🥄 ✓ 5/5 time)
             + '<div class="cg-endrow" id="cg-endrow"><button type="button" class="cg-x cg-back" onclick="CG.lobby()" title="เลือกเกม · 게임 선택">⬅ เกม</button><button type="button" class="cg-go" onclick="CG.start(\'' + g.mode + '\')">↻ เล่นอีก</button></div></div>';
@@ -269,7 +294,7 @@
     }
 
     window.CG = {
-        open: function () { g = null; if (!get('countTourSeen')) tourScene(0); else render(); },   // V101.367: the tour on the first open
+        open: function () { g = null; root().style.display = 'flex'; music(true); if (!get('countTourSeen')) tourScene(0); else render(); },   // V101.367: the tour on the first open · V101.442 the tap that opened it starts the music
         tour: function () { listen = false; tourScene(0); },   // V101.411 silent until 🔈 Listen
         tourNext: function () { if (!tour) return; if (tour.i < 2) tourScene(tour.i + 1); else CG.tourEnd(); },
         tourEnd: function () { clearInterval(tourT); hush(); listen = false; tour = null; set('countTourSeen', 1); render(); },   // back to the lobby / the same question
@@ -288,9 +313,12 @@
         },
         ok: function () { if (g && !g.done && g.typed !== '') { answer(); } },
         next: function () { if (!g || !g.done) return; if (g.i + 1 >= Q) { g.end = true; remember(); render(); return; } g.i++; newQ(); render(); },
+        sound: function () { try { localStorage.setItem('countSound', sndOn() ? 'off' : 'on'); } catch (e) { } music(sndOn()); var b = document.querySelectorAll('#cg-snd'); for (var i = 0; i < b.length; i++) { b[i].textContent = sndOn() ? '🔊' : '🔇'; b[i].setAttribute('aria-pressed', sndOn()); } },   // V101.442 🔊 / 🔇 the music, kept
+        _snd: snd,   // the same button in a 🌐 room's header (count-online.js)
         voice: function () { if (!tour) return; listen = !listen; if (listen) tourScene(tour.i); else { hush(); render(); } },   // V101.411 🔈 Listen / ⏹ Stop: this scene and the next ones
-        close: function () { clearInterval(tick); clearInterval(tourT); hush(); tour = null; g = null; if (window.CGOnline) CGOnline.close(); var m = document.getElementById('countModal'); if (m) m.style.display = 'none'; },
+        close: function () { clearInterval(tick); clearInterval(tourT); hush(); tour = null; g = null; music(false); if (window.CGOnline) CGOnline.close(); var m = document.getElementById('countModal'); if (m) m.style.display = 'none'; },
         // for scripts/count-game-qa.cjs
+        _music: function () { return { on: !!(bgm && !bgm.paused), vol: bgm ? bgm.volume : 0, loop: !!(bgm && bgm.loop), src: bgm ? bgm.src : '' }; },
         _g: function () { return g; }, _rng: function (f) { rng = f; }, _rects: rectsIn, _count: count
     };
     window.countOpen = function () { CG.open(); };

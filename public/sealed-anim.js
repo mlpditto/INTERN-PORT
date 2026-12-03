@@ -32,11 +32,11 @@
     }
     function voice1(f, then) {   // one line, then `then`
         clear(); played.push('sealed-voice/' + f + '.mp3'); speaking = 'a';
-        var done = function () { if (aud) { aud.onended = null; aud = null; } speaking = ''; if (then) then(); };
+        var done = function () { if (aud) { aud.onended = null; aud = null; D().duck(false); } speaking = ''; if (then) then(); };
         try {
-            var x = aud = new Audio('sealed-voice/' + f + '.mp3'); x.onended = function () { if (aud === x) done(); };
-            var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud.onended = null; aud = null; speaking = ''; } });
-        } catch (e) { aud = null; speaking = ''; }
+            var x = aud = new Audio('sealed-voice/' + f + '.mp3'); D().duck(true); x.onended = function () { if (aud === x) done(); };
+            var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud.onended = null; aud = null; D().duck(false); speaking = ''; } });
+        } catch (e) { aud = null; D().duck(false); speaking = ''; }
     }
     function tryGo(k) {
         tri = k; tcap = TRY[k]; fx = k === 1 || k === 3 ? 'sba-flip' : 'sba-pop';
@@ -108,7 +108,7 @@
         if (sc === 'deal') { hl('#sb-seats'); hl('#sb-prize'); } if (sc === 'bid') hl(st.ui.bid === 5 ? '#sb-seal' : '#sb-q3');
         if (sc === 'wait') hl('#sb-seats'); if (sc === 'show' || sc === 'tie') hl('#sb-out'); if (sc === 'roll') hl('#sb-prize'); if (sc === 'end') hl('#sb-final');
     }
-    function clear() { timers.forEach(clearTimeout); timers = []; if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; } speaking = ''; }
+    function clear() { timers.forEach(clearTimeout); timers = []; if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; D().duck(false); } speaking = ''; }
     function paint() { D().render(); }
     /** say the voice lines of this step one after another, then go on */
     function say(list, k) {
@@ -116,13 +116,13 @@
         if (k >= list.length) { timers.push(setTimeout(function () { if (on && !paused) go(i + 1); }, 700)); return; }
         var f = list[k], len = (STEPS[i][2] || '').length;
         speaking = f.charAt(0); var w = document.getElementById('sba-who'); if (w) w.textContent = who();
-        var next = function () { if (aud) { aud.onended = null; aud = null; } beat(f); say(list, k + 1); };
+        var next = function () { if (aud) { aud.onended = null; aud = null; D().duck(false); } beat(f); say(list, k + 1); };
         played.push('sealed-voice/' + f + '.mp3');
         try {
-            var x = aud = new Audio('sealed-voice/' + f + '.mp3');
+            var x = aud = new Audio('sealed-voice/' + f + '.mp3'); D().duck(true);
             x.onended = function () { if (aud === x) next(); };
-            var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud.onended = null; aud = null; timers.push(setTimeout(next, 1200 + len * 45)); } });
-        } catch (e) { aud = null; timers.push(setTimeout(next, 1200 + len * 45)); }
+            var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud.onended = null; aud = null; D().duck(false); timers.push(setTimeout(next, 1200 + len * 45)); } });
+        } catch (e) { aud = null; D().duck(false); timers.push(setTimeout(next, 1200 + len * 45)); }
     }
     /** what moves after a voice line: your +5, your seal */
     function beat(f) {

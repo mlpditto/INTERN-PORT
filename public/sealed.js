@@ -41,16 +41,32 @@
         } catch (e) { }
     }
 
+    // ---- 🎵 V101.442 background music (owner pick: sealed-b2), the same as Liar's Ledger: only while this game is open, low (0.25),
+    // ducked to 0.08 while a voice speaks (the tour and sealed-anim.js through _demo.duck), off with 🔇 (sbSound, kept), paused when
+    // the page is hidden; it starts from a tap (open / 🔊) because phones and LINE block sound before a gesture
+    var bgm = null, VOL = 0.25, DUCK = 0.08, ducks = 0;
+    function shown() { var m = document.getElementById('sbModal'); return !!(m && m.style.display !== 'none'); }
+    function music(on) {
+        if (!on || !sndOn() || !shown() || document.hidden) { if (bgm) { try { bgm.pause(); } catch (e) { } } return; }
+        try {
+            if (!bgm) { bgm = new Audio('assets/sounds/sealed-bgm.mp3'); bgm.loop = true; bgm.preload = 'auto'; }
+            bgm.volume = ducks > 0 ? DUCK : VOL;
+            var p = bgm.play(); if (p && p.catch) p.catch(function () { });
+        } catch (e) { }
+    }
+    function duck(on) { ducks = Math.max(0, ducks + (on ? 1 : -1)); if (bgm) bgm.volume = ducks > 0 ? DUCK : VOL; }
+    document.addEventListener('visibilitychange', function () { music(!document.hidden); });
+
     // ---- ❓ the tour: the rules only, one page, silent until 🔈 Listen (V101.411); the voice reads line after line --------------
     function ear(on) { return '<button type="button" class="sb-x sb-ear" id="sb-voice" onclick="SB.voice()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>'; }
-    function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; } tread = -1; }
+    function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; duck(false); } tread = -1; }
     function mark(i) { tread = i; var r = document.querySelectorAll('#sb-tour .sb-rule'); for (var k = 0; k < r.length; k++) r[k].classList.toggle('now', k === i); var x = document.getElementById('sb-voice'); if (x) x.outerHTML = ear(i >= 0); }
     function say(i) {   // reads line i, then the next one, to the end
         hush();
         try {
-            var x = aud = new Audio('sealed-voice/t' + (i + 1) + '.mp3'); mark(i);
-            x.onended = function () { if (aud !== x) return; aud = null; if (tour >= 0 && i < TOUR.length - 1) say(i + 1); else mark(-1); };
-            var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud = null; mark(-1); } });
+            var x = aud = new Audio('sealed-voice/t' + (i + 1) + '.mp3'); mark(i); duck(true);
+            x.onended = function () { if (aud !== x) return; aud = null; duck(false); if (tour >= 0 && i < TOUR.length - 1) say(i + 1); else mark(-1); };
+            var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud = null; duck(false); mark(-1); } });
         } catch (e) { aud = null; mark(-1); }
     }
     var TOUR = [   // [Thai line (what the voice reads), English line]
@@ -260,7 +276,7 @@
 
     window.SB = {
         open: function () {
-            stop(); g = null;
+            stop(); g = null; root().style.display = 'flex'; music(true);   // V101.442 the tap that opened the game starts the music
             if (!get('sbAnimSeen') && window.SBAnim && SBAnim.start()) return;   // V101.439 the first open: the animated tutorial
             if (!get('sbTourSeen')) return SB.tour(); render();
         },
@@ -274,7 +290,7 @@
             render();
         },
         voice: function () { if (tour < 0) return; if (tread >= 0) { hush(); render(); } else say(0); },   // 🔈 Listen / ⏹ Stop
-        sound: function () { put('sbSound', sndOn() ? 'off' : 'on'); var x = document.getElementById('sb-snd'); if (x) { x.textContent = sndOn() ? '🔊' : '🔇'; x.setAttribute('aria-pressed', sndOn()); } },
+        sound: function () { put('sbSound', sndOn() ? 'off' : 'on'); music(sndOn()); var x = document.getElementById('sb-snd'); if (x) { x.textContent = sndOn() ? '🔊' : '🔇'; x.setAttribute('aria-pressed', sndOn()); } },
         set: function (k, v) { if (k === 'n' && v >= 3 && v <= 6) { cfg.n = v; put('sbSeats', String(v)); } if (k === 'lv' && v >= 1 && v <= 3) { cfg.lv = v; put('sbLevel', String(v)); } render(); },
         lobby: function () { stop(); g = null; render(); },
         start: function (seed) {
@@ -296,9 +312,9 @@
             if (g.phase === 'end') { stop(); record(); return render(); }
             round();
         },
-        close: function () { if (window.SBAnim) SBAnim.stop(true); demo = null; stop(); hush(); tour = -1; if (window.SBOnline) SBOnline.close(); var m = document.getElementById('sbModal'); if (m) m.style.display = 'none'; },
+        close: function () { if (window.SBAnim) SBAnim.stop(true); demo = null; stop(); hush(); tour = -1; music(false); if (window.SBOnline) SBOnline.close(); var m = document.getElementById('sbModal'); if (m) m.style.display = 'none'; },
         _demo: {   // V101.439 for sealed-anim.js
-            set: function (d) { demo = d; if (d) stop(); render(); }, render: function () { render(); }, cue: function (k) { cue(k); }, get: get, put: put,
+            set: function (d) { demo = d; if (d) stop(); render(); }, render: function () { render(); }, cue: function (k) { cue(k); }, duck: duck, get: get, put: put,
             view: function (gs, us) { var og = g, ou = ui; g = gs; ui = us; try { return g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : bidHtml(); } finally { g = og; ui = ou; } },
             resume: function () { demo = null; SB.tourEnd(); }   // back to the lobby, or to a round in progress (its clock goes on)
         },
@@ -308,6 +324,7 @@
             l = Math.max(0, l); var e = document.getElementById('sb-sec'), b = document.getElementById('sb-bar'), m = document.getElementById('sb-tm');
             if (e) e.textContent = '⏱ 0:' + (l < 10 ? '0' : '') + l; if (b) b.style.width = clockBar(l); if (m) m.classList.toggle('low', l <= 5);
         },
+        _music: function () { return { on: !!(bgm && !bgm.paused), vol: bgm ? bgm.volume : 0, loop: !!(bgm && bgm.loop), src: bgm ? bgm.src : '' }; },
         _g: function () { return g; }, _ui: function () { return ui; }, _bots: function (lo, hi) { BOTMS = [lo, hi]; }, _clock: function (sec, ms) { TURN = sec; if (ms != null) TICK = ms; if (ui) ui.left = sec; }, _render: function () { render(); }
     };
     window.sealedOpen = function () { SB.open(); };

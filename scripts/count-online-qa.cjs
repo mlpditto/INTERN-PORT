@@ -5,6 +5,8 @@
 // shows only to me, the other phone sees that I answered; when both answered the reveal shows each answer ✓ / ✗ and the right one; only
 // the host goes on; time up → the reveal with no answers; 🏳 leaving takes me back to the rooms; played to the end: the ranking,
 // ⬅ Rooms, game_plays count 'live'; 360 px fits.
+// V101.442 🎵 music in a room (count.js plays it while the window is open): on for both phones in the room, 🔊 / 🔇 in the room's
+// header too (320 px still fits), on after 🏳 back to the rooms, off when the game is closed.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -36,6 +38,8 @@ async function phone(browser, auth) {
     for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'r13TourSeen', 'spotTourSeen', 'mmTourSeen', 'sbTourSeen', 'llTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
     localStorage.setItem('llSound', 'off'); localStorage.setItem('intern_theme', 'off');
     window.__clip = null; window.__logs = [];
+    window.__auds = []; window.Audio = function (src) { const a = { src: String(src || ''), loop: false, volume: 1, paused: true, onended: null, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; } }; window.__auds.push(a); return a; };
+    window.__bgm = () => window.__auds.find((a) => /count-bgm/.test(a.src));
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } }, configurable: true });
     const poll = (get, cb) => { let last = '@'; const f = async () => { const v = await get(); const j = JSON.stringify(v); if (j !== last) { last = j; cb(v); } }; f(); const t = setInterval(f, 100); return () => clearInterval(t); };
@@ -98,6 +102,15 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 8000 });
   assert.equal(figA, figB, 'the same picture on both phones');
   const want = C.count(C.picture('cube', C.LV[3][0], g.seeds[0]));
   assert.match(await text(A, '#cgo-sec'), /^⏱ 0:[23]\d$/, '30 s by the room clock');
+  // 🎵 the music plays in the room on both phones; 🔇 / 🔊 sit in the room's header
+  const on = (X) => X.evaluate(() => !!(window.__bgm() && !window.__bgm().paused && window.__bgm().loop && window.__bgm().volume === 0.25));
+  assert.ok(await on(A) && await on(B), 'music on in the room, both phones');
+  assert.ok(await B.$('#countModal .cg-top #cg-snd'), '🔊 in the room header');
+  await B.click('#cg-snd'); assert.equal(await B.evaluate(() => window.__bgm().paused), true, '🔇 in the room stops it');
+  await B.click('#cg-snd'); assert.ok(await on(B), '🔊 starts it again');
+  await A.setViewportSize({ width: 320, height: 640 });
+  assert.ok(await A.evaluate(() => { const t = document.querySelector('#countModal .cg-top'); return t.scrollWidth <= t.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; }), '320 px: the room header fits');
+  await A.setViewportSize({ width: 390, height: 844 });
   await shotC(A, 'countroom-question');
 
   // A answers right: only "who" shows; B answers wrong → the reveal on both
@@ -126,6 +139,8 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 8000 });
 
   // B leaves: A plays on alone to the end
   await B.evaluate(() => CGOnline.resign()); await until(B, () => !!document.getElementById('cgo-new'));
+  assert.ok(await on(B), 'back at the rooms: the window is still open, the music goes on');
+  await B.evaluate(() => CG.close()); assert.equal(await B.evaluate(() => window.__bgm().paused), true, '✕ closing the game stops it');
   for (let q = 2; q < 5; q++) {
     await A.evaluate(() => CGOnline.next()); await until(A, (q) => !!document.getElementById('cg-ask') || (window.CGOnline && CGOnline._st().room && CGOnline._st().room.g.q === q), q);
     await until(A, () => !!document.getElementById('cg-ask'));
@@ -140,9 +155,11 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 8000 });
   await until(A, () => window.__logs.some((x) => x.g === 'count'));
   const log = await A.evaluate(() => window.__logs.find((x) => x.g === 'count'));
   assert.deepEqual([log.mode, log.win], ['live', 'w'], 'game_plays: count, live');
+  assert.ok(await on(A), 'music on to the end of the room game');
 
   // fits 360 × 640
   for (const X of [A]) { await X.setViewportSize({ width: 360, height: 640 }); assert.ok(await X.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '360 px: nothing sideways'); }
+  await A.evaluate(() => CG.close()); assert.equal(await A.evaluate(() => window.__bgm().paused), true, '✕ closing the game in a room stops the music');
   assert.deepEqual(A.errors, []); assert.deepEqual(B.errors, []);
   await browser.close();
   console.log('count-online-qa: OK — 🤖 Solo │ 🌐 Friends rail; room code, 📤 ?count=, join by code, host picks 🧊 🥄🥄🥄 and starts; both phones draw the same picture from the room seed, ⏱ 30 s; answers stay hidden (only who), the reveal shows each ✓ / ✗ and the answer; only the host goes on; time up → no answers; 🏳 leave; played to the end: ranking, ⬅ Rooms, game_plays count live; 360 px');
