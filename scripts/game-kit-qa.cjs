@@ -1,6 +1,6 @@
 // 🧰 Game kit (docs/features/game-kit.md) on the REAL index.html, 390×844, through a small fake game defined here only
 // (🧪 Kit Demo: 3 rounds, everyone picks 1 · 2 · 3 in secret, the highest number nobody else picked scores; not shipped).
-// Proves: index.html loads the kit before the first kit game (V101.453 🎲 House Rule); GameKit.create checks the key; the popup header (title with an English · Thai ·
+// Proves: index.html loads the kit once, before the kit games (♟ grid.js V101.454, 🎲 house.js V101.453); GameKit.create checks the key; the popup header (title with an English · Thai ·
 // Korean hover, 🔊/🔇 kept as kdSound, ❓, ✕); the first open = the one-page tour, silent until 🔈 Listen, read line after
 // line, the music ducked under it; the music as #2562 (0.25, loop, a duck counter to 0.08, 🔇 / 🔊, hidden page pauses, ✕ stops);
 // the lobby (🏆 Top 5 line from GameTop, 🧑‍🎨 face row, the rule, players 3–6 and 🥄 1–3 kept, the clock note); bot names +
@@ -14,7 +14,8 @@ const path = require('node:path');
 const H = require('./lib/game-kit-harness.cjs');
 
 const html = fs.readFileSync(path.resolve(H.ROOT, 'public/index.html'), 'utf8');
-assert.ok(html.includes('<script src="game-kit.js?v=V') && html.indexOf('game-kit.js') < html.indexOf('house.js'), 'V101.453: index.html loads the kit before the first kit game (🎲 house.js)');
+assert.ok(html.includes('<script src="game-kit.js?v=V') && html.split('game-kit.js?v=').length === 2, 'index.html loads the kit once');
+assert.ok(html.indexOf('game-kit.js?v=') < html.indexOf('"grid.js?v=') && html.indexOf('game-kit.js?v=') < html.indexOf('"house.js?v='), 'V101.453 / V101.454: the kit comes before the kit games (♟ grid.js, 🎲 house.js)');
 
 // ---- the fake game: everything a kit game writes itself (count its lines for the "half a day" estimate) --------------------
 function demo() {
@@ -159,5 +160,5 @@ const DEMO_LINES = demo.toString().split('\n').length;
   await p.click('#kd-games');
   assert.equal(await p.isVisible('#kdModal'), false, '⬅ Games closes the popup');
   assert.equal((await t.music('kd')).on, false, 'closing stops the music');
-  await t.done('game-kit-qa: OK — index.html loads it before 🎲; header 🔊 ❓ ✕ (EN · TH · KO hover, kdSound kept); first open = one-page tour, silent until 🔈 Listen, line after line, ducks the music; music 0.25 loop, duck counter 0.08, 🔇/🔊, hidden pauses, close stops; cues; lobby Top 5 line, faces, rule, 3–6 × 🥄 1–3 kept, clock note; bot names + faces, bots ⏳ → ✅; clock ticks, out of time = auto move, still while ❓ open (bot moves held); end = result + All time Top 5 + ⬅ Games · ↻ Play again one row; game_plays kitdemo 4p-l2 × 3; won X of Y; 6 seats fit 320 / 360 px; demo game ' + DEMO_LINES + ' lines');
+  await t.done('game-kit-qa: OK — index.html loads it once, before ♟ and 🎲; header 🔊 ❓ ✕ (EN · TH · KO hover, kdSound kept); first open = one-page tour, silent until 🔈 Listen, line after line, ducks the music; music 0.25 loop, duck counter 0.08, 🔇/🔊, hidden pauses, close stops; cues; lobby Top 5 line, faces, rule, 3–6 × 🥄 1–3 kept, clock note; bot names + faces, bots ⏳ → ✅; clock ticks, out of time = auto move, still while ❓ open (bot moves held); end = result + All time Top 5 + ⬅ Games · ↻ Play again one row; game_plays kitdemo 4p-l2 × 3; won X of Y; 6 seats fit 320 / 360 px; demo game ' + DEMO_LINES + ' lines');
 })().catch((e) => { console.error(e); process.exit(1); });

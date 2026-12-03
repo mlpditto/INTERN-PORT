@@ -33,7 +33,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
   // the doorway: the 5th tile in the games row; the first open = the tour, read aloud
   const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => x.textContent.replace(/\s+/g, '')));
-  assert.equal(tiles.length, 11); assert.match(tiles[1], /🔢Secret/);
+  assert.equal(tiles.length, 12); assert.match(tiles[1], /🔢Secret/);
   await page.click('#u-games-row .u-game:nth-child(2)');
   const bgm = () => page.evaluate(() => window.__bgm && { src: window.__bgm.src, loop: window.__bgm.loop, paused: window.__bgm.paused, vol: window.__bgm.volume });
   assert.deepEqual(await bgm(), { src: 'assets/sounds/secret-bgm.mp3', loop: true, paused: false, vol: 0.25 }, 'the tap on the tile starts the music, loops at 0.25');

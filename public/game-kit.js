@@ -1,7 +1,9 @@
 /* 🧰 Game kit (2026-12-03): the shared parts of the newest games (💰 sealed.js, 🃏 liar.js, 🌙 midnight.js, 🧊 count.js), so a new
-   game (11–32) writes only its rules and its own screens. Not loaded by index.html yet: the first game that uses it adds
-   <script src="game-kit.js?v=…" defer> before its own file. docs/features/game-kit.md · scripts/game-kit-qa.cjs.
-   One call makes a game's kit:  var K = GameKit.create({ key: 'bg', game: 'blind', name: 'Blind Grid', icon: '🔲', … });
+   game (11–32) writes only its rules and its own screens. Loaded by index.html since V101.453 (🎲 House Rule; ♟ Blind Grid V101.454); the tag
+   <script src="game-kit.js?v=…" defer> sits once, before the kit games (grid.js, house.js). docs/features/game-kit.md · scripts/game-kit-qa.cjs.
+   One call makes a game's kit:  var K = GameKit.create({ key: 'bgr', game: 'grid', name: 'Blind Grid', icon: '♟', … });
+   V101.454 ♟ Blind Grid (index.html loads the kit right before grid.js, then house.js); it added: seats [2, 2] = a duel
+   (no seat pick), spec.unit ("20 s a round"), spec.backName ("⬅ Lobby").
    What it gives (the same behaviour as the games it was taken from):
    - the popup #<key>Modal: a header (title with a Thai + Korean hover, 🔊/🔇 kept as <key>Sound, ❓, ✕), open / close, CSS scoped to
      #<key>Modal and .<key>-… that fits 320 px; a tap on the dark backdrop closes it;
@@ -84,11 +86,11 @@
      *   game: 'blind'             game_plays game id and the 🏆 GameTop board
      *   name, icon                'Blind Grid', '🔲' (English); th, ko: the name in Thai / Korean for the hover
      *   rule: [en, th, ko]        the rule in 2 lines under the faces (en may hold one <br>)
-     *   tour: [[th, en], …]       the ❓ page, one line each; voice: 'blind-voice/t' → t1.mp3 … tN.mp3 (optional: no 🔈 Listen without)
+     *   tour: [[th, en, ko], …]   the ❓ page, one line each (ko optional: the line's hover); voice: 'blind-voice/t' → t1.mp3 … tN.mp3 (optional: no 🔈 Listen without)
      *   music: 'assets/sounds/blind-bgm.mp3' (optional)
-     *   seats: [3, 6], seat: 4    players at the table (you + bots) and the first pick; levels: false hides 🥄 (default shown), level: 2
+     *   seats: [3, 6], seat: 4    players at the table (you + bots) and the first pick; [2, 2] = a duel, no seat pick; levels: false hides 🥄 (default shown), level: 2
      *   bots: [['Baron', '1320211'], …]  one per bot seat: name + PixelAvatar code (7 digits)
-     *   turn: 20, timeout: [en, th, ko]  seconds a turn and what happens at 0 ("out of time = bid 0")
+     *   turn: 20, timeout: [en, th, ko]  seconds a turn and what happens at 0 ("out of time = bid 0"); unit: 'round' (the lobby note says "20 s a round", default 'turn')
      *   botMs: [600, 2600]        a bot moves at a random moment in this window (K.bot)
      *   cues: { name: [[hz, s], …] }  more cues (or new notes for one of tap seal say seat call win tie lose tick no)
      *   theme: { bg, card, line, accent, hi, title, text, soft, mute, ink }  colours; css: '…'  the game's own CSS (scope it to #<key>Modal)
@@ -98,7 +100,7 @@
      *   log(K)     → GameLog state { id, n, done, mode, win, score, res } while a game is on, or null
      *   after(K)   after each draw (optional)   tutorial(K) → true when it started an animated tutorial (optional)
      *   net()      → the 🌐 room client when the game has one: { active(), lobbyHtml(), view(), leave(), close(), face(s, sz) } (optional)
-     *   back: 'close' (default: ⬅ Games closes the popup) | 'lobby' (⬅ Players: back to the lobby, as 💰 🃏 🌙)
+     *   back: 'close' (default: ⬅ Games closes the popup) | 'lobby' (⬅ Players: back to the lobby, as 💰 🃏 🌙); backName: 'Lobby' → ⬅ Lobby
      * }
      */
     function create(spec) {
@@ -153,7 +155,7 @@
         function tourHtml() {
             return '<div class="' + P + ' ' + P + '-tour" id="' + id('tour') + '"><div class="' + P + '-top"><h3 title="How to play · วิธีเล่น · 게임 방법">' + esc(spec.icon || '') + ' ' + esc(spec.name) + '</h3>' + ear(tread >= 0)
                 + '<button type="button" class="' + P + '-x" onclick="' + ME + '.tourEnd()" aria-label="Close the tour">✕</button></div>'
-                + '<ol class="' + P + '-rules">' + TOUR.map(function (s, i) { return '<li class="' + P + '-rule' + (i === tread ? ' now' : '') + '"><i aria-hidden="true">' + (i + 1) + '</i><div><b>' + s[1] + '</b><small>' + s[0] + '</small></div></li>'; }).join('') + '</ol>'
+                + '<ol class="' + P + '-rules">' + TOUR.map(function (s, i) { return '<li class="' + P + '-rule' + (i === tread ? ' now' : '') + '"' + (s[2] ? ' title="' + esc(s[2]) + '"' : '') + '><i aria-hidden="true">' + (i + 1) + '</i><div><b>' + s[1] + '</b><small>' + s[0] + '</small></div></li>'; }).join('') + '</ol>'
                 + '<button type="button" class="' + P + '-go" id="' + id('tnext') + '" onclick="' + ME + '.tourEnd()">▸ Start</button></div>';
         }
 
@@ -188,6 +190,7 @@
 
         // ---- the lobby --------------------------------------------------------------------------------------------------------
         function seatPick() {
+            if (SEATS[0] === SEATS[1]) return '';   // a duel (♟ Blind Grid): nothing to pick
             var ks = []; for (var k = SEATS[0]; k <= SEATS[1]; k++) ks.push(k);
             return '<div class="' + P + '-lab" title="' + tt('Players at the table', 'จำนวนผู้เล่น', '플레이어 수') + '">Players at the table</div><div class="' + P + '-pick" role="group" aria-label="Players">' + ks.map(function (k) { return '<button type="button" id="' + id('n' + k) + '" class="' + (cfg.n === k ? 'on' : '') + '" aria-pressed="' + (cfg.n === k) + '" onclick="' + ME + '.set(\'n\',' + k + ')">' + k + '<small>you + ' + (k - 1) + ' 🤖</small></button>'; }).join('') + '</div>';
         }
@@ -205,7 +208,7 @@
         function wonLine() { var st = stats()[mode()]; return st && st.n ? '<div class="' + P + '-won" id="' + id('won') + '" title="' + tt('', 'ชนะ ' + st.w + ' จาก ' + st.n + ' เกมที่โต๊ะนี้ (เครื่องนี้)', '이 테이블에서 ' + st.n + '판 중 ' + st.w + '승') + '">🏆 won ' + st.w + ' of ' + st.n + ' at this table</div>' : ''; }
         function clockNote() {
             var o = spec.timeout || ['out of time = a move is made for you', 'หมดเวลา = ระบบเดินให้', '시간 초과 = 자동 진행'];
-            return '<div class="' + P + '-note" id="' + id('clock') + '" title="' + tt('', 'แต่ละตามีเวลา ' + TURN + ' วินาที · ' + o[1], '차례마다 ' + TURN + '초 · ' + o[2]) + '">⏱ ' + TURN + ' s a turn · ' + esc(o[0]) + '</div>';
+            return '<div class="' + P + '-note" id="' + id('clock') + '" title="' + tt('', 'แต่ละตามีเวลา ' + TURN + ' วินาที · ' + o[1], '차례마다 ' + TURN + '초 · ' + o[2]) + '">⏱ ' + TURN + ' s a ' + esc(spec.unit || 'turn') + ' · ' + esc(o[0]) + '</div>';
         }
         function lobbyHtml() {
             var head = top(esc(spec.icon || '') + ' ' + esc(spec.name)) + topLine() + faceRow() + ruleLine() + modePick();
@@ -238,8 +241,8 @@
         // ---- the end ----------------------------------------------------------------------------------------------------------
         function endRow() {
             if (net()) return '<button type="button" class="' + P + '-go" id="' + id('rooms') + '" onclick="' + ME + '.leave()">⬅ Rooms</button>';
-            var lob = spec.back === 'lobby';
-            return '<div class="' + P + '-endrow"><button type="button" class="' + P + '-x ' + P + '-back" id="' + id('games') + '" onclick="' + ME + (lob ? '.lobby()' : '.close()') + '" title="' + (lob ? tt('Players and bots', 'ผู้เล่นและบอท', '플레이어') : tt('Back to the games', 'กลับไปหน้าเกม', '게임 목록으로')) + '">' + (lob ? '⬅ Players' : '⬅ Games') + '</button>'
+            var lob = spec.back === 'lobby', bn = spec.backName;   // ⬅ Players (💰 🃏 🌙) or the game's own word (♟ ⬅ Lobby)
+            return '<div class="' + P + '-endrow"><button type="button" class="' + P + '-x ' + P + '-back" id="' + id('games') + '" onclick="' + ME + (lob ? '.lobby()' : '.close()') + '" title="' + (lob ? (bn ? tt('Back to the lobby', 'กลับไปหน้าเริ่มเกม', '로비로') : tt('Players and bots', 'ผู้เล่นและบอท', '플레이어')) : tt('Back to the games', 'กลับไปหน้าเกม', '게임 목록으로')) + '">' + (lob ? '⬅ ' + esc(bn || 'Players') : '⬅ Games') + '</button>'
                 + '<button type="button" class="' + P + '-go" id="' + id('again') + '" onclick="' + ME + '.again()" title="' + tt('Play again', 'เล่นอีกครั้ง', '다시 하기') + '">↻ Play again</button></div>';
         }
         function endBoard() { return window.GameTop && spec.game ? GameTop.endBoard(spec.game, true) : ''; }

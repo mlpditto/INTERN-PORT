@@ -16,7 +16,7 @@ assert.ok(fs.existsSync(path.resolve(H.ROOT, 'public/assets/sounds/house-bgm.mp3
 const html = fs.readFileSync(path.resolve(H.ROOT, 'public/index.html'), 'utf8');
 for (const f of ['game-kit.js', 'house-rules.js', 'house.js']) assert.ok(html.includes('<script src="' + f + '?v=V'), f + ' is loaded with a version');
 assert.ok(html.indexOf('"game-kit.js') < html.indexOf('"house.js'), 'the kit before the game');
-assert.ok(/'liar', 'house'\]/.test(fs.readFileSync(path.resolve(H.ROOT, 'firestore.rules'), 'utf8')), 'firestore.rules lets game_plays take game house');
+assert.ok(/'liar', ('grid', )?'house'\]/.test(fs.readFileSync(path.resolve(H.ROOT, 'firestore.rules'), 'utf8')), 'firestore.rules lets game_plays take game house');
 for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) assert.ok(require(path.resolve(H.ROOT, f)).GAMES.includes('house'), f + ': a 🏆 board for house');
 
 (async () => {
@@ -24,7 +24,7 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) asser
   const p = t.page, G = () => p.evaluate(() => JSON.parse(JSON.stringify(HR._g()))), UI = () => p.evaluate(() => JSON.parse(JSON.stringify(HR._ui())));
   const myTurn = () => p.waitForFunction(() => { const g = HR._g(); return g && (g.over || g.turn === 0); }, null, { timeout: 15000 });
 
-  // the doorway: the 12th tile (11th until ♟ Blind Grid merges), hover, the PC tile and menu, 🔒 LV.8
+  // the doorway: the 12th tile (after ♟ Blind Grid), hover, the PC tile and menu, 🔒 LV.8
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
   const last = tiles[tiles.length - 1];
   assert.equal(last.id, 'sch-house-btn', 'House Rule is the last tile'); assert.equal(last.t, '🎲House'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');

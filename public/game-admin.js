@@ -8,7 +8,7 @@
 (function () {
     'use strict';
     var WEEK = 7 * 864e5, last = 0, plays = [], pick = null, view = 'time', per = 'week', all = null, allAt = 0;
-    var GAMES = [['count', '🧊', 'Count Fast', 'นับไว · 빨리 세기'], ['secret', '🔢', 'Secret number', 'เลขลับ · 비밀 숫자'], ['secretOn', '🔢🌐', 'Secret number online', 'เลขลับ หลายคน · 비밀 숫자 온라인'], ['bw', '⚫', 'Shadow tiles', 'ไพ่เงา · 그림자 패'], ['rock13', '🪨', 'Carry 13'], ['cereal', '🥣', 'Cereal'], ['spot', '🪞', 'Memory Fracture'], ['wolf', '🐺', 'Werewolf', 'มนุษย์หมาป่า · 늑대인간'], ['midnight', '🌙', 'Midnight Market', 'ตลาดเที่ยงคืน · 미드나잇 마켓'], ['sealed', '💰', 'Sealed Bid', 'ประมูลลับ · 실드 비드'], ['liar', '🃏', "Liar's Ledger", 'ไลเออร์ เลดเจอร์ · 라이어스 레저'], ['house', '🎲', 'House Rule', 'กฎบ้าน · 하우스 룰']];   // V102.714: English names; g[3] = the Thai · Korean name on hover
+    var GAMES = [['count', '🧊', 'Count Fast', 'นับไว · 빨리 세기'], ['secret', '🔢', 'Secret number', 'เลขลับ · 비밀 숫자'], ['secretOn', '🔢🌐', 'Secret number online', 'เลขลับ หลายคน · 비밀 숫자 온라인'], ['bw', '⚫', 'Shadow tiles', 'ไพ่เงา · 그림자 패'], ['rock13', '🪨', 'Carry 13'], ['cereal', '🥣', 'Cereal'], ['spot', '🪞', 'Memory Fracture'], ['wolf', '🐺', 'Werewolf', 'มนุษย์หมาป่า · 늑대인간'], ['midnight', '🌙', 'Midnight Market', 'ตลาดเที่ยงคืน · 미드나잇 마켓'], ['sealed', '💰', 'Sealed Bid', 'ประมูลลับ · 실드 비드'], ['liar', '🃏', "Liar's Ledger", 'ไลเออร์ เลดเจอร์ · 라이어스 레저'], ['grid', '♟', 'Blind Grid', 'ตารางลับ · 블라인드 그리드'], ['house', '🎲', 'House Rule', 'กฎบ้าน · 하우스 룰']];   // V102.714: English names; g[3] = the Thai · Korean name on hover
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function is(p, g) { return window.GameTopRank ? GameTopRank.is(p, g) : p.game === g; }   // V102.708 🔢🌐 its own chip
     function avg(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 0; }
@@ -54,7 +54,7 @@
         var have = GAMES.filter(function (g) { return src.some(function (p) { return is(p, g[0]); }); });
         if (!have.length) return '';
         if (!pick || !have.some(function (g) { return g[0] === pick; })) pick = have[0][0];
-        var rs = rows(plays, pick), unit = pick === 'count' ? 'ข้อ' : pick === 'bw' || pick === 'house' ? 'ตา' : pick === 'secret' ? '🎫' : pick === 'rock13' || pick === 'spot' || pick === 'midnight' || pick === 'sealed' || pick === 'liar' ? 'รอบ' : 'วัน';
+        var rs = rows(plays, pick), unit = pick === 'count' ? 'ข้อ' : pick === 'bw' || pick === 'house' ? 'ตา' : pick === 'secret' ? '🎫' : pick === 'rock13' || pick === 'spot' || pick === 'midnight' || pick === 'sealed' || pick === 'liar' || pick === 'grid' ? 'รอบ' : 'วัน';
         var top = '<div class="gt-chips" role="group" aria-label="View">' + chip(view === 'time', "gameAdmin.view('time')", '⏱ เวลา') + chip(view === 'rank', "gameAdmin.view('rank')", '🏆 อันดับ')
             + (view === 'rank' ? '<span style="width:8px"></span>' + chip(per === 'week', "gameAdmin.per('week')", 'สัปดาห์นี้') + chip(per === 'all', "gameAdmin.per('all')", 'ตลอดกาล') : '') + '</div>';
         var games = '<div class="gt-chips" role="group" aria-label="Game">' + have.map(function (g) {
@@ -93,7 +93,7 @@
     // 🏆 wins + a bar (🧊: ✓ right), ⌛ seconds per round with 🐢 / ⚡ against the others of the last 7 days (the Dashboard's read,
     // 3+ people), the best result, the last time; then the days played over the last 14 days, a row per game.
     var uCache = {}, uId = null, uWin = 30;
-    var UNIT = { count: 'question', bw: 'turn', secret: '🎫', secretOn: 'game', rock13: 'round', spot: 'round', midnight: 'heist', sealed: 'round', liar: 'round', house: 'turn', cereal: 'day', wolf: 'day' };
+    var UNIT = { count: 'question', bw: 'turn', secret: '🎫', secretOn: 'game', rock13: 'round', spot: 'round', midnight: 'heist', sealed: 'round', liar: 'round', grid: 'round', house: 'turn', cereal: 'day', wolf: 'day' };
     function dur(s) { s = Math.round(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + ' h ' + ('0' + m).slice(-2) + ' m' : m ? m + ' m ' + ('0' + s % 60).slice(-2) + ' s' : s + ' s'; }
     function day0(ms) { var d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
     function ago(ms, now) { var d = Math.round((day0(now) - day0(ms)) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 14 ? d + ' d ago' : Math.floor(d / 7) + ' wk ago'; }
@@ -109,6 +109,7 @@
         if (game === 'bw') { var d = function (p) { var x = String(p.score).split(':'); return (+x[0] || 0) - (+x[1] || 0); }; b = ps.filter(function (p) { return /^\d+:\d+$/.test(String(p.score)); }).sort(function (x, y) { return d(y) - d(x); })[0]; return b ? String(b.score).replace(':', ' : ') : '—'; }
         if (game === 'secret') { b = pick(function (x, y) { return num(x) - num(y); }); return b ? '🎫 ' + num(b) : '—'; }
         if (game === 'rock13') { b = pick(function (x, y) { return num(x) - num(y); }); return b ? '🪨 ' + num(b) : '—'; }
+        if (game === 'grid') { b = pick(function (x, y) { return num(y) - num(x); }); return b ? '▣ ' + num(b) : '—'; }   // V102.730 ♟ the largest group
         if (game === 'house') { b = ps.filter(function (p) { return p.win === 'w' && p.rounds && p.rounds.length; }).sort(function (x, y) { return x.rounds.length - y.rounds.length; })[0]; return b ? '🎲 ' + b.rounds.length + ' turns' : '—'; }   // V102.729 fewest turns to a win
         if (game === 'spot' || game === 'midnight' || game === 'sealed' || game === 'secretOn') { b = pick(function (x, y) { return num(y) - num(x); }); return b ? '⭐ ' + String(num(b)).replace('-', '−') : '—'; }
         return '—';
