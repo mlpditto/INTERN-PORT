@@ -20,6 +20,7 @@ const TIPS = [
   "Liar's Ledger · บลัฟยอดรวมไพ่ลับ จับโกหกให้ทัน\n라이어스 레저 · 숨긴 카드 합으로 블러핑, 거짓말을 잡아요\n👥 🤖 2–6",
   'Blind Grid · เลือกช่องลับพร้อมกัน ต่อกลุ่มให้ใหญ่ที่สุด\n블라인드 그리드 · 동시에 비밀로 칸을 골라 가장 큰 무리를 만들어요\n👥 🤖 2',   // V101.454 ♟
   'House Rule · กฎลับของบ้าน วางไพ่ให้เข้ากฎแล้วทายให้ถูก\n하우스 룰 · 숨은 규칙에 맞게 카드를 내고 규칙을 맞혀요\n👥 🤖 2–4',   // V101.453 🎲
+  'Half-Lit Room · ห้องครึ่งแสง หนีออกจากห้องด้วยกัน แต่ละเครื่องเห็นคำใบ้แค่ครึ่งเดียว\n반쯤 밝은 방 · 함께 방을 탈출해요, 휴대폰마다 단서의 절반만 보여요\n👥 🤖 1 · 🌐 2–4',   // V101.455 🔦
 ];
 
 (async () => {
@@ -42,9 +43,9 @@ const TIPS = [
 
   // phone row: short English names, Thai + Korean on hover
   let r = await read('#u-games-row button');
-  assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed', '🃏 Liar', '♟ Grid', '🎲 House'], 'phone row: English names');
+  assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed', '🃏 Liar', '♟ Grid', '🎲 House', '🔦 Half-Lit'], 'phone row: English names');
   assert.deepEqual(r.map((x) => x.tip), TIPS, 'phone row: hover = a Thai line + a Korean line + 👥 players');
-  assert.deepEqual(r.map((x) => x.aria), ['Count Fast game', 'Secret number game', 'Shadow tiles game', 'Carry 13 game', 'Cereal Killer game', 'Memory Fracture game', 'Werewolf game', 'Midnight Market game', 'Sealed Bid game', "Liar's Ledger game", 'Blind Grid game', 'House Rule game'], 'the English name stays for screen readers');
+  assert.deepEqual(r.map((x) => x.aria), ['Count Fast game', 'Secret number game', 'Shadow tiles game', 'Carry 13 game', 'Cereal Killer game', 'Memory Fracture game', 'Werewolf game', 'Midnight Market game', 'Sealed Bid game', "Liar's Ledger game", 'Blind Grid game', 'House Rule game', 'Half-Lit Room game'], 'the English name stays for screen readers');
   assert.ok(r.every((x) => !x.swap), 'no data-th-title / data-kr-title: the language button cannot rewrite the hover');
   for (const w of [390, 360, 320]) {
     await page.setViewportSize({ width: w, height: 800 });
@@ -57,7 +58,7 @@ const TIPS = [
     await page.evaluate(() => window.cycleLang());
     r = await read('#u-games-row button');
     assert.deepEqual(r.map((x) => x.tip), TIPS, 'language state ' + (i + 1) + ': the hover is the same');
-    assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed', '🃏 Liar', '♟ Grid', '🎲 House']);
+    assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed', '🃏 Liar', '♟ Grid', '🎲 House', '🔦 Half-Lit']);
   }
   await page.evaluate(() => window.cycleLang());   // back to EN
 
@@ -73,7 +74,7 @@ const TIPS = [
   await page.setViewportSize({ width: 1024, height: 800 });
   await page.click('#u-games-chip');
   r = await read('#u-games-menu button');
-  assert.deepEqual(r.map((x) => x.name), ['🧊 Count Fast count shapes', '🔢 Secret number guess 1–100', '⚫ Shadow tiles number duel', '🪨 Carry 13 stay under 13', '🥣 Cereal 2-player detective', '🪞 Memory Fracture spot changes', '🐺 Werewolf hidden roles', '🌙 Midnight Market swap & match', '💰 Sealed Bid bid in secret', "🃏 Liar's Ledger bluff the total", '♟ Blind Grid secret squares', '🎲 House Rule guess the rule'], 'PC menu: English names and English subtitles (V101.394)');
+  assert.deepEqual(r.map((x) => x.name), ['🧊 Count Fast count shapes', '🔢 Secret number guess 1–100', '⚫ Shadow tiles number duel', '🪨 Carry 13 stay under 13', '🥣 Cereal 2-player detective', '🪞 Memory Fracture spot changes', '🐺 Werewolf hidden roles', '🌙 Midnight Market swap & match', '💰 Sealed Bid bid in secret', "🃏 Liar's Ledger bluff the total", '♟ Blind Grid secret squares', '🎲 House Rule guess the rule', '🔦 Half-Lit Room escape together'], 'PC menu: English names and English subtitles (V101.394)');
   assert.deepEqual(r.map((x) => x.tip), TIPS, 'PC menu: hover = a Thai line + a Korean line + 👥 players');
   assert.ok(r.every((x) => x.h <= 44 && x.h === r[0].h && !x.swap), 'PC menu: every row stays one line (40 px, 44 px on a touch screen) ' + JSON.stringify(r.map((x) => x.h)));
 

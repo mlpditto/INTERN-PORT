@@ -4,6 +4,7 @@
      LV.3 🪞 Memory Fracture · 🐺 Werewolf                      LV.4 🌙 Midnight Market
      LV.5 💰 Sealed Bid (V101.412)                               LV.6 🃏 Liar's Ledger (V101.422)
      LV.7 ♟ Blind Grid (V101.454)                               LV.8 🎲 House Rule (V101.453)
+     LV.9 🔦 Half-Lit Room (V101.455; its 🌐 room badge comes with stage 3)
    The lock sits on the doors only — the phone row (#u-games-row), the PC 🎮 Games section (#section-games) and the PC 🎮 menu:
    a locked tile is grey with "🔒 LV.n" (its label says "locked, opens at level n"), a tap opens a small sheet (the LV it needs, the points to go, ▸ Do a quiz = the Mission
    section) instead of the game. The game's own open function is untouched, so an invite link (?spot=, ?mm=, …) still joins a
@@ -16,9 +17,9 @@
    window.GameLock. */
 (function () {
     'use strict';
-    var NEED = { count: 1, sn: 1, bw: 1, r13: 2, cereal: 2, spot: 3, wolf: 3, mm: 4, sb: 5, liar: 6, grid: 7, house: 8 };
-    var GAMES = { cereal: ['🥣', 'Cereal'], wolf: ['🐺', 'Werewolf'], count: ['🧊', 'Count Fast'], bw: ['⚫', 'Shadow tiles'], sn: ['🔢', 'Secret number'], r13: ['🪨', 'Carry 13'], spot: ['🪞', 'Memory Fracture'], mm: ['🌙', 'Midnight Market'], sb: ['💰', 'Sealed Bid'], liar: ['🃏', "Liar's Ledger"], grid: ['♟', 'Blind Grid'], house: ['🎲', 'House Rule'] };
-    var ORDER = ['count', 'sn', 'bw', 'r13', 'cereal', 'spot', 'wolf', 'mm', 'sb', 'liar', 'grid', 'house'], KEY = 'gameLvMax', PER = 10, KNOWN = 'gameKnown';   // V101.421: the doors' order (by LV)
+    var NEED = { count: 1, sn: 1, bw: 1, r13: 2, cereal: 2, spot: 3, wolf: 3, mm: 4, sb: 5, liar: 6, grid: 7, house: 8, esc: 9 };
+    var GAMES = { cereal: ['🥣', 'Cereal'], wolf: ['🐺', 'Werewolf'], count: ['🧊', 'Count Fast'], bw: ['⚫', 'Shadow tiles'], sn: ['🔢', 'Secret number'], r13: ['🪨', 'Carry 13'], spot: ['🪞', 'Memory Fracture'], mm: ['🌙', 'Midnight Market'], sb: ['💰', 'Sealed Bid'], liar: ['🃏', "Liar's Ledger"], grid: ['♟', 'Blind Grid'], house: ['🎲', 'House Rule'], esc: ['🔦', 'Half-Lit Room'] };
+    var ORDER = ['count', 'sn', 'bw', 'r13', 'cereal', 'spot', 'wolf', 'mm', 'sb', 'liar', 'grid', 'house', 'esc'], KEY = 'gameLvMax', PER = 10, KNOWN = 'gameKnown';   // V101.421: the doors' order (by LV)
     var TILES = '#u-games-row .u-game, #section-games .gs-tile, #u-games-menu .btn-sm';
     // V101.425 friends badge E (owner 2026-12-02): the games with a friends room and the most players it takes (functions/room-*.js SEATS;
     // ⚫ is a duel, 🥣 2–3). Painted on the phone row and the PC section; a game gets it when its room ships.

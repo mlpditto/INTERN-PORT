@@ -6,12 +6,15 @@
    V101.414 💰 Sealed Bid (owner 2026-11-30 "จะมีกระดาน 🏆 Top 3 ของตัวเอง") = games won against 🧠 Hard bots (mode '<n>p-l3') or in a 🌐 room
    (mode 'live'); a shared first place counts as a win. V101.422 🃏 Liar's Ledger: the same (wins against 🧠 Hard bots, later a room).
    V101.453 🎲 House Rule: the same (wins against 🧠 Hard bots; a shared 40-turn win counts).
-   V101.454 ♟ Blind Grid (owner 2026-12-03: 🏆 Top 5 like every game) = games won against the 🧠 Hard bot (mode 'l3'). */
+   V101.454 ♟ Blind Grid (owner 2026-12-03: 🏆 Top 5 like every game) = games won against the 🧠 Hard bot (mode 'l3').
+   V101.455 🔦 Half-Lit Room (owner 2026-12-03): one board per level, escape1 / escape2 / escape3, made from game 'escape' by the
+   '-l<lv>' at the end of mode (solo 'solo-l2', later friends 'live3-l2' together) = the fastest escape: score (seconds used,
+   penalties included) of a play with win 'w', lower is better, one row per person (their best), a tie goes to the earlier play. */
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.GameTopRank = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var GAMES = ['cereal', 'wolf', 'count', 'bw', 'secret', 'secretOn', 'rock13', 'sealed', 'liar', 'grid', 'house'], BKK = 7 * 3600e3, TOP = 5;   // V101.427 Top 5 (owner)
+    var GAMES = ['cereal', 'wolf', 'count', 'bw', 'secret', 'secretOn', 'rock13', 'sealed', 'liar', 'grid', 'house', 'escape1', 'escape2', 'escape3'], BKK = 7 * 3600e3, TOP = 5;   // V101.427 Top 5 (owner)
 
     /** Monday 00:00 Bangkok of the week holding `now`, as epoch ms */
     function weekStart(now) {
@@ -20,7 +23,11 @@
     }
     function multi(p) { var m = String(p.mode || ''); return m === 'online' || m === 'live'; }
     /** does play p belong to board g ('secretOn' = เลขลับ หลายคน, 'secret' = practice only) */
-    function is(p, g) { return g === 'secretOn' ? p.game === 'secret' && multi(p) : p.game === g && !(g === 'secret' && multi(p)); }
+    function is(p, g) {
+        var e = /^escape([1-3])$/.exec(g);
+        if (e) return p.game === 'escape' && new RegExp('-l' + e[1] + '$').test(String(p.mode || ''));   // 🔦 a board per level
+        return g === 'secretOn' ? p.game === 'secret' && multi(p) : p.game === g && !(g === 'secret' && multi(p));
+    }
     /** one play's value, or null when it does not count */
     function value(p, g) {
         if (g === 'secretOn') return p.win === 'w' ? 1 : null;
@@ -29,6 +36,7 @@
             return right > 0 && right === of && p.sec > 0 && / l3\b/.test(String(p.mode || '')) ? p.sec : null;   // ยาก only (owner pick)
         }
         if (p.game === 'sealed' || p.game === 'liar' || p.game === 'house') { var md = String(p.mode || ''); return p.win === 'w' && (/p-l3$/.test(md) || md === 'live') ? 1 : null; }   // 💰 🃏 (V101.422) 🧠 Hard or a room
+        if (p.game === 'escape') { var sc = +p.score; return p.win === 'w' && sc > 0 ? sc : null; }   // 🔦 (V101.455) seconds used, fewest first
         if (p.game === 'grid') return p.win === 'w' && String(p.mode || '') === 'l3' ? 1 : null;   // ♟ (V101.454) 🧠 Hard
         if (p.game === 'secret') { var t = +p.score; return p.win === 'w' && t > 0 && String(p.mode || '') === 'h4' ? t : null; }   // 🧠 only
         return p.win === 'w' ? 1 : null;
@@ -36,7 +44,7 @@
     /** [{ userId, v, at, n }] best first for one game (n = games played in the period); keepZero (the admin) also lists who played
         and never counted (v null, last) */
     function board(plays, game, skip, keepZero) {
-        var by = {}, asc = game === 'count' || game === 'secret';
+        var by = {}, asc = game === 'count' || game === 'secret' || /^escape/.test(game);   // 🔦 lower is better
         plays.forEach(function (p) {
             if (!is(p, game) || !p.userId || (skip && skip(p.userId))) return;
             var r = by[p.userId] || (by[p.userId] = { userId: p.userId, v: null, at: 0, n: 0 }), v = value(p, game), at = +p.endedAt || 0;

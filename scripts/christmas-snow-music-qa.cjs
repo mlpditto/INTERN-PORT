@@ -94,7 +94,7 @@ async function open(browser, opts = {}) {
         // V101.369 (owner: "เสียง theme Christmas ไม่ควรแทรกมาเมื่อกดเกม"): the same for each game popup (they are made on first open)
         // V101.419 (owner: "หน้าสอนเล่นจริง ไม่ควรมีหิมะตกผ่าน หรือเมื่อเล่นเกม"): every game, and no snow while it is open
         const snowShown = () => page.evaluate(() => { const s = document.querySelector('.xm-snow'); return !!s && getComputedStyle(s).display !== 'none'; });
-        for (const [open, id] of [['cerealOpen', 'cerealModal'], ['wolfOpen', 'wolfModal'], ['countOpen', 'countModal'], ['bwOpen', 'bwModal'], ['secretOpen', 'snModal'], ['rock13Open', 'r13Modal'], ['spotOpen', 'spModal'], ['midnightOpen', 'mmModal'], ['sealedOpen', 'sbModal'], ['liarOpen', 'llModal'], ['gridOpen', 'bgrModal'], ['houseOpen', 'hrModal']]) {
+        for (const [open, id] of [['cerealOpen', 'cerealModal'], ['wolfOpen', 'wolfModal'], ['countOpen', 'countModal'], ['bwOpen', 'bwModal'], ['secretOpen', 'snModal'], ['rock13Open', 'r13Modal'], ['spotOpen', 'spModal'], ['midnightOpen', 'mmModal'], ['sealedOpen', 'sbModal'], ['liarOpen', 'llModal'], ['gridOpen', 'bgrModal'], ['houseOpen', 'hrModal'], ['escapeOpen', 'escModal']]) {
             await page.evaluate((f) => window[f](), open); await page.waitForTimeout(50);
             assert.equal(await page.evaluate(() => window.xmMusic.isOn()), false, open + ': game open = music paused');
             await page.waitForTimeout(500); assert.equal(await snowShown(), false, open + ': no snow over the game or its tour');
@@ -118,7 +118,7 @@ async function open(browser, opts = {}) {
         // V101.283: iPhone — the first tap's touchstart is refused, its touchend starts the music (one tap is enough) — on a device that turned it on
         const w = await open(browser, { webkit: true, music: true });
         await w.page.evaluate(() => applySeasonTheme('xm')); await w.page.waitForTimeout(100);
-        await w.page.tap('#main-app'); await w.page.waitForTimeout(150);
+        await w.page.tap('#main-app', { position: { x: 3, y: 3 } }); await w.page.waitForTimeout(150);   // V101.455: a corner, not the middle (the 13th tile moved a game door under the middle of the page)
         assert.equal(await w.page.evaluate(() => window.xmMusic.isOn()), true, 'music starts on the first tap on iPhone: ' + JSON.stringify(await w.page.evaluate(() => window.__calls)));
         await w.ctx.close();
         // V101.286: the first tap of the session lands inside an open quiz → no music until the quiz closes

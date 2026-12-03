@@ -3,13 +3,15 @@
    it. Data = the gameTop callable (functions/game-top-rank.js over game_plays), asked at most every 2 minutes and after each finished
    game; nothing shows until it answers or when it fails. Each game's lobby calls GameTop.line(game, dark). window.GameTop.
    V101.427 (owner 2026-12-02): Top 5 (was 3), and every ranked game's end screen shows the 🏆 All time board (GameTop.endBoard): five rows
-   (medal / rank · face · name · value) and my place under them when I am not in the five; it asks again right after a game ends. */
+   (medal / rank · face · name · value) and my place under them when I am not in the five; it asks again right after a game ends.
+   V101.455 🔦 Half-Lit Room: a board per level (escape1–3) = the fastest escape, shown as m:ss like 🧊. */
 (function () {
     'use strict';
     var data = null, at = 0, busy = false, open = {}, per = 'week', dirty = 0;
     var MED = ['🥇', '🥈', '🥉', '4', '5'];
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-    function fmt(game, v) { if (game === 'secret') return v + '🎫'; if (game !== 'count') return String(v); v = Math.round(v); return Math.floor(v / 60) + ':' + ('0' + (v % 60)).slice(-2); }
+    function tm(game) { return game === 'count' || /^escape[1-3]$/.test(game); }   // V101.455 🔦 a time board
+    function fmt(game, v) { if (game === 'secret') return v + '🎫'; if (!tm(game)) return String(v); v = Math.round(v); return Math.floor(v / 60) + ':' + ('0' + (v % 60)).slice(-2); }
     function av(p) { if (p.px && window.PixelAvatar && PixelAvatar.ok(p.px)) return PixelAvatar.face(p.px, 20, 'gtop-av'); return p.pic ? '<img class="gtop-av" src="' + esc(p.pic) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="gtop-av">' + esc((p.name || '?').slice(0, 1)) + '</span>'; }
     function css() {
         if (document.getElementById('gtop-css')) return;
@@ -40,7 +42,7 @@
     }
     function inner(game) {
         var b = data && data[game] && data[game][per]; if (!b) return '';
-        var unit = game === 'count' || game === 'secret' ? '' : ' ชนะ', me = b.me ? '<span class="gtop-me">คุณ #' + b.me.r + '</span>' : '';
+        var unit = tm(game) || game === 'secret' ? '' : ' ชนะ', me = b.me ? '<span class="gtop-me">คุณ #' + b.me.r + '</span>' : '';
         if (!open[game]) {
             if (!b.top.length) return '';   // V101.397 an empty week shows nothing (DESIGN 2.2: hide the empty); .gtop:empty is display:none
             return '<div class="gtop-l">🏆 ' + b.top.map(function (p, i) { return '<span class="gtop-c">' + av(p) + MED[i] + fmt(game, p.v) + '</span>'; }).join('') + me + '</div>';
@@ -48,14 +50,14 @@
         return '<div class="gtop-b"><div class="gtop-rail" role="group" aria-label="Period">' + [['week', 'สัปดาห์นี้'], ['all', 'ตลอดกาล']].map(function (k) {
             return '<button type="button" class="' + (per === k[0] ? 'on' : '') + '" aria-pressed="' + (per === k[0]) + '" onclick="event.stopPropagation();GameTop.per(\'' + k[0] + '\')">' + k[1] + '</button>';
         }).join('') + '</div>'
-            + (game === 'count' ? '<div class="gtop-e" style="text-align:center">🥄🥄🥄 ยาก · ✓ 5/5 เวลาดีสุด</div>' : game === 'sealed' ? '<div class="gtop-e" style="text-align:center">🧠 Hard · 🌐 ห้องเพื่อน · นับเกมที่ชนะ</div>' : game === 'liar' || game === 'grid' || game === 'house' ? '<div class="gtop-e" style="text-align:center">🧠 Hard · นับเกมที่ชนะ</div>' : game === 'secret' ? '<div class="gtop-e" style="text-align:center">🧠 ไม่มีตัวช่วย · 🎫 น้อยสุด</div>' : '')   // V101.375 the board counts ยาก only
+            + (game === 'count' ? '<div class="gtop-e" style="text-align:center">🥄🥄🥄 ยาก · ✓ 5/5 เวลาดีสุด</div>' : game === 'sealed' ? '<div class="gtop-e" style="text-align:center">🧠 Hard · 🌐 ห้องเพื่อน · นับเกมที่ชนะ</div>' : game === 'liar' || game === 'grid' || game === 'house' ? '<div class="gtop-e" style="text-align:center">🧠 Hard · นับเกมที่ชนะ</div>' : game === 'secret' ? '<div class="gtop-e" style="text-align:center">🧠 ไม่มีตัวช่วย · 🎫 น้อยสุด</div>' : /^escape[1-3]$/.test(game) ? '<div class="gtop-e" style="text-align:center">' + ['🥄', '🥄🥄', '🥄🥄🥄'][+game.slice(-1) - 1] + ' · หนีออกเร็วสุด</div>' : '')   // V101.375 the board counts ยาก only
             + (b.top.length ? b.top.map(function (p, i) { return '<div class="gtop-r"><b>' + MED[i] + '</b>' + av(p) + '<span class="nm">' + esc(p.name) + '</span><b>' + fmt(game, p.v) + unit + '</b></div>'; }).join('') : '<div class="gtop-e" style="text-align:center">ยังว่าง · ชนะก่อนได้ 🥇</div>')
             + (b.me ? '<div class="gtop-me" style="text-align:center">คุณ #' + b.me.r + ' · ' + fmt(game, b.me.v) + unit + '</div>' : '') + '</div>';
     }
     /** V101.427 the end-screen board: 🏆 All time, five rows, my place under them when I am outside the five */
     function endInner(game) {
         var b = data && data[game] && data[game].all; if (!b || !b.top.length) return '';
-        var unit = game === 'count' || game === 'secret' ? '' : ' wins', mine = b.me && b.me.r <= b.top.length ? b.me.r : 0;
+        var unit = tm(game) || game === 'secret' ? '' : ' wins', mine = b.me && b.me.r <= b.top.length ? b.me.r : 0;
         return '<div class="gtop-h" title="ตลอดกาล · 전체 기간">🏆 All time</div>'
             + b.top.map(function (p, i) { return '<div class="gtop-r' + (mine === i + 1 ? ' me' : '') + '"><b>' + MED[i] + '</b>' + av(p) + '<span class="nm">' + esc(p.name) + '</span><b>' + fmt(game, p.v) + unit + '</b></div>'; }).join('')
             + (b.me && !mine ? '<div class="gtop-me" style="text-align:center" title="อันดับของคุณ · 내 순위">You #' + b.me.r + ' · ' + fmt(game, b.me.v) + unit + '</div>' : '');
