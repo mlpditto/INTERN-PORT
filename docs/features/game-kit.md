@@ -2,7 +2,7 @@
 
 Plan 2026-12-03: games 11–32 should take about half a day each. The newest games (💰 `sealed.js`, 🃏 `liar.js`, 🌙 `midnight.js`, 🧊 `count.js`) repeat the same ~170 lines: the popup, 🔊 / ❓ / ✕, the 🎵 music of #2562, the one-page ❓ tour with its voice, the lobby picks, the bot seats, the turn clock, the end row, 🏆 Top 5 and `GameLog`. The kit is those parts, taken from those files, in one place.
 
-- `public/game-kit.js` → `window.GameKit`. **Not in `index.html` yet**: the first game that uses it (🔲 Blind Grid) adds `<script src="game-kit.js?v=V…" defer>` right before its own file.
+- `public/game-kit.js` → `window.GameKit`. **In `index.html` since V101.453** (🎲 House Rule, the first kit game): `<script src="game-kit.js?v=V…" defer>` right before the first kit game's files. (♟ Blind Grid adds the same tag in its own PR; keep one.)
 - `scripts/lib/game-kit-harness.cjs` → opens the real `index.html` for a kit game's test and holds the checks every kit game repeats.
 - `scripts/game-kit-qa.cjs` → proves the kit through a small fake game written inside the test (🧪 Kit Demo, not shipped).
 - No existing game is changed or moved onto the kit (see "Could move later").
@@ -71,7 +71,7 @@ window.blindOpen = function () { K.open(); };
 
 ## What usually lies
 
-- **"The kit is live."** It is not: `index.html` does not load `game-kit.js` until the first kit game ships. `game-kit-qa` loads it by path and asserts index.html does not mention it; that assert must be **removed** in the PR that adds the script tag.
+- **"The kit is live."** Since V101.453 it is (🎲 loads it). `game-kit-qa` asserts index.html loads it before `house.js`.
 - **The music src.** The fake Audio keeps the path as given (`assets/sounds/…`); a real `Audio` returns the absolute URL. Compare with `endsWith` on a real page.
 - **A clock that runs during ❓.** The kit's clock stands still while the tour is open, but a game that keeps its own `setInterval` does not — use `K.clockStart`.
 - **Bot moves during ❓.** `K.bot` / `K.later` hold them; a raw `setTimeout` in the game does not, and a bot can move behind the tour.
