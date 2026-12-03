@@ -77,7 +77,8 @@
     function clock() { var l = left(); return '<span class="ww-pill wwo-sec' + (l <= 10 ? ' low' : '') + '" id="wwo-sec">⏱ ' + l + '</span>'; }
     function top(title, pills) {
         var on = WWOnline.playing();
-        return '<div class="ww-top"><h3>' + title + '</h3>' + (pills || '') + (on ? '<button type="button" class="ww-x" id="wwo-resign" onclick="WWOnline.resign()" title="Leave the game · a 🤖 takes your seat" aria-label="Leave the game">🏳</button>' : '')
+        var snd = window.WW && WW._snd ? WW._snd() : '';   // V101.447 🔊 / 🔇 in the room too: the game's one switch for the cues and the music
+        return '<div class="ww-top"><h3>' + title + '</h3>' + (pills || '') + snd + (on ? '<button type="button" class="ww-x" id="wwo-resign"' + (snd ? ' style="margin-left:6px"' : '') + ' onclick="WWOnline.resign()" title="Leave the game · a 🤖 takes your seat" aria-label="Leave the game">🏳</button>' : '')
             + '<button type="button" class="ww-x" style="margin-left:6px" onclick="WWOnline.leave()" aria-label="Back to the rooms">✕</button></div>';
     }
 
