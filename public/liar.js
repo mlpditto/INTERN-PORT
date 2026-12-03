@@ -19,7 +19,7 @@
     function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
     var a = +get('llSeats'), b = +get('llLevel'); if (a >= 2 && a <= 6) cfg.n = a; if (b >= 1 && b <= 3) cfg.lv = b;
-    var BOTS = [['Mint', '1320211'], ['Poom', '0102031'], ['Fern', '3211102'], ['Bank', '1111111'], ['Nan', '0000000']];   // 🤖 names + pixel faces
+    var BOTS = [['Ace', '1320211'], ['Joker', '0102031'], ['Dealer', '3211102'], ['Shark', '1111111'], ['Queen', '0000000']];   // 🤖 V101.443 character names (owner) + pixel faces
     var LV = [['🥄', 'Easy'], ['🥄🥄', 'Medium'], ['🥄🥄🥄', 'Hard 🧠']];
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function stats() { try { return JSON.parse(get('llStats') || '{}') || {}; } catch (e) { return {}; } }   // { '4p-l2': { w, n } } on this phone

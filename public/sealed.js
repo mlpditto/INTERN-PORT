@@ -20,7 +20,7 @@
     function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
     var a = +get('sbSeats'), b = +get('sbLevel'); if (a >= 3 && a <= 6) cfg.n = a; if (b >= 1 && b <= 3) cfg.lv = b;
-    var BOTS = [['Mint', '1320211'], ['Poom', '0102031'], ['Fern', '3211102'], ['Bank', '1111111'], ['Nan', '0000000']];   // 🤖 names + pixel faces
+    var BOTS = [['Baron', '1320211'], ['Duchess', '0102031'], ['Broker', '3211102'], ['Collector', '1111111'], ['Heiress', '0000000']];   // 🤖 V101.443 character names (owner) + pixel faces
     var LV = [['🥄', 'Easy'], ['🥄🥄', 'Medium'], ['🥄🥄🥄', 'Hard 🧠']];
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function stats() { try { return JSON.parse(get('sbStats') || '{}') || {}; } catch (e) { return {}; } }   // { '4p-l2': { w, n } } on this phone
@@ -99,8 +99,8 @@
     }
     function seats() {
         return '<div class="sb-seats" id="sb-seats">' + g.players.map(function (p, s) {
-            var done = g.phase === 'bid' && g.bids[s] !== null;
-            return '<div class="sb-seat' + (s === 0 ? ' me' : '') + (done ? ' done' : '') + '" id="sb-seat-' + s + '">' + av(s, 22) + '<span class="nm">' + nm(s) + '</span>'
+            var done = g.phase === 'bid' && g.bids[s] !== null, lg = s > 0 && g.players.length >= 5 && String(p.name || '').length >= 7;   // V101.443 Duchess · Collector · Heiress fit 6 seats
+            return '<div class="sb-seat' + (s === 0 ? ' me' : '') + (done ? ' done' : '') + '" id="sb-seat-' + s + '">' + av(s, 22) + '<span class="nm' + (lg ? ' lg' : '') + '">' + nm(s) + '</span>'
                 + '<em>💰 ' + p.chips + '</em><i>⭐ ' + p.stars + '</i>' + (g.phase === 'bid' ? '<span class="st">' + (done ? '✅' : '⏳') + '</span>' : '') + '</div>';
         }).join('') + '</div>';
     }
@@ -183,7 +183,7 @@
         + '#sbModal .sb-av{border-radius:50%;background:#25224a;display:inline-flex;align-items:center;justify-content:center;flex:none;overflow:hidden;font-weight:900;font-size:.8em;color:#e9d5ff}'
         + '#sbModal .sb-seats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}'
         + '#sbModal .sb-seat{min-width:0;background:#1d1a3d;border:1px solid #2e2a5a;border-radius:12px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.72em;color:#c4b5fd;font-weight:700;line-height:1.2}'
-        + '#sbModal .sb-seat .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e9d5ff}#sbModal .sb-seat em{font-style:normal;color:#fcd34d}#sbModal .sb-seat i{font-style:normal;color:#86efac}#sbModal .sb-seat.me{border-color:#f59e0b;box-shadow:inset 0 0 0 1px #f59e0b}#sbModal .sb-seat .st{font-size:1.05em}'
+        + '#sbModal .sb-seat .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e9d5ff}#sbModal .sb-seat .nm.lg{font-size:.8em;letter-spacing:-.3px}#sbModal .sb-seat em{font-style:normal;color:#fcd34d}#sbModal .sb-seat i{font-style:normal;color:#86efac}#sbModal .sb-seat.me{border-color:#f59e0b;box-shadow:inset 0 0 0 1px #f59e0b}#sbModal .sb-seat .st{font-size:1.05em}'
         + '#sbModal .sb-prize{align-self:center;min-width:170px;border-radius:18px;padding:10px 12px;text-align:center;background:linear-gradient(160deg,#78350f,#2b1f63);box-shadow:0 0 0 1px #f59e0b,0 0 24px rgba(245,158,11,.4);color:#fff}'
         + '#sbModal .sb-prize small{display:block;font-weight:800;color:#fde68a;font-size:.74em}#sbModal .sb-prize b{display:block;font-size:2.1em;line-height:1.15}#sbModal .sb-prize .roll{display:inline-block;margin-top:3px;font-size:.72em;font-weight:800;background:#b91c1c;border-radius:999px;padding:1px 9px}'
         + '#sbModal .sb-row{display:flex;justify-content:space-between;font-size:.82em;font-weight:800;color:#8b87c9}#sbModal .sb-row .t{color:#fca5a5}#sbModal .sb-row .t.low{color:#f87171}'
