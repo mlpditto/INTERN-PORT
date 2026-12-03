@@ -77,8 +77,13 @@ global.setTimeout = (fn, ms, ...a) => { timers.push(ms); return realSetTimeout(f
         NAMES.forEach(n => assert.ok(!providerPrompt.includes(n), 'What is hidden: ' + feature + ' — the provider never sees ' + n));
         assert.ok(providerPrompt.includes('[ชื่อ1]') && providerPrompt.includes('[HN1]') && providerPrompt.includes('[โทร1]') && providerPrompt.includes('amoxicillin') && providerPrompt.includes('อายุ 67 ปี'), 'What is kept: age, dates, drug names, disease names, places and hospital or shop names — ' + feature);
         assert.equal(r.code, 200);
-        assert.equal(r.data.text, 'สรุป: นางสมศรี ใจดี แพ้ amoxicillin; โทรหา มาลี ที่ 081-234-5678 (HN 6512345)',
-            'Names come back: placeholders in the AI\'s reply are swapped back to the real text on our server before it reaches the admin\'s browser. A placeholder the AI changed, such as `[ชื่อ 1]`, is still matched.');
+        if (['case_article', 'case_card_ask', 'case_to_quiz'].includes(feature)) {
+            assert.equal(r.data.text, 'สรุป: [ชื่อ 1] แพ้ amoxicillin; โทรหา [ชื่อ2] ที่ [โทร1] ([HN1])',
+                '`case_article`, `case_card_ask` and `case_to_quiz` keep the placeholders (`[ชื่อ1]`, `[HN1]` …) in their reply, because their output reaches interns and must stay anonymous — ' + feature);
+        } else {
+            assert.equal(r.data.text, 'สรุป: นางสมศรี ใจดี แพ้ amoxicillin; โทรหา มาลี ที่ 081-234-5678 (HN 6512345)',
+                'Names come back: placeholders in the AI\'s reply are swapped back to the real text on our server before it reaches the admin\'s browser. A placeholder the AI changed, such as `[ชื่อ 1]`, is still matched.');
+        }
         assert.deepEqual({ ...r.data.pii }, { names: 2, hn: 1, id: 0, phone: 1 }, 'the reply carries pii: {names, hn, id, phone}');
         // What is logged
         assert.equal(usage[4], feature);

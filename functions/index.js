@@ -1063,7 +1063,7 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
         // 🔒 PDPA: a masked call gets the real text back here, on the server; its counts (never the names) ride on the reply and the usage record.
         let pii = null;
         res.json = (payload) => {
-            if (pii) payload = piiMask.restoreReply(payload, pii, !!isJson);
+            if (pii) payload = piiMask.restoreReply(payload, pii, !!isJson, feature);   // case_article / case_card_ask / case_to_quiz keep the placeholders
             if (payload && !payload.error) {
                 recordAiUsage(usageProvider, payload.model || model, payload.tokens, callerIsAdmin, feature, pii ? { ...(payload.usage || {}), pii: pii.counts } : (payload.usage || {}));
             }

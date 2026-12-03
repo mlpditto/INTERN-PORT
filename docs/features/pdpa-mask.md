@@ -29,7 +29,7 @@ Interns see nothing new: their AI path is translation only, and that is not touc
   - an HN (`HN` followed by digits), a 13-digit Thai ID card number (with or without dashes) and a phone number (0x-xxx-xxxx and variants) become `[HN1]`, `[เลขบัตร1]` and `[โทร1]`, numbered so that two different HNs come back correctly.
 - **What is kept:** age, dates, drug names, disease names, places and hospital or shop names. They matter to the review and do not name a person.
 - **Same name, same placeholder:** the same person gets the same placeholder everywhere in one request, so the AI can follow the story.
-- **Names come back:** placeholders in the AI's reply are swapped back to the real text on our server before it reaches the admin's browser. A placeholder the AI changed, such as `[ชื่อ 1]`, is still matched.
+- **Names come back:** placeholders in the AI's reply are swapped back to the real text on our server before it reaches the admin's browser. A placeholder the AI changed, such as `[ชื่อ 1]`, is still matched. `case_article`, `case_card_ask` and `case_to_quiz` keep the placeholders (`[ชื่อ1]`, `[HN1]` …) in their reply, because their output reaches interns and must stay anonymous; the grey 🔒 count line or toast still shows for them.
 - **Fail closed:** if the mask service fails or takes longer than 10 s, no text goes to the AI, and the admin gets the offline message.
 - **What is logged:** only counts per kind (names, HN, ID, phone), stored beside the usage record. Never the names.
 - **Credit:** AI API Settings ▸ Usage shows the line "Thai name finder: OpenThai 2.0 NLP Core Lite by OpenThai × iApp (CC BY-SA 4.0)" with a link to the model page.

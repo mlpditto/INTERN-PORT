@@ -38,6 +38,15 @@ assert.equal(ok.tokens, 5); assert.equal(ok.model, 'm');
 const bad = pii.restoreReply({ error: 'Model returned incomplete output. Starts: [ชื่อ1] แพ้' }, { map, counts });
 assert.equal(bad.error, 'Model returned incomplete output. Starts: นางสมศรี ใจดี แพ้', NAMES_BACK + ' — the error text too');
 assert.equal(bad.pii, undefined, 'an error carries no counts');
+// the three tags whose output reaches interns keep the placeholders; the counts still come back for the grey line / toast
+const KEEP = '`case_article`, `case_card_ask` and `case_to_quiz` keep the placeholders (`[ชื่อ1]`, `[HN1]` …) in their reply, because their output reaches interns and must stay anonymous';
+assert.deepEqual([...pii.KEEP_PLACEHOLDERS].sort(), ['case_article', 'case_card_ask', 'case_to_quiz'], KEEP);
+const art = pii.restoreReply({ text: '{"title":"ป้า [ชื่อ1] กับยาแก้ไอ","body":"[HN1] [ชื่อ 1]"}' }, { map, counts }, true, 'case_article');
+assert.equal(art.text, '{"title":"ป้า [ชื่อ1] กับยาแก้ไอ","body":"[HN1] [ชื่อ 1]"}', KEEP);
+assert.deepEqual(art.pii, counts, KEEP + '; the grey 🔒 count line or toast still shows for them');
+for (const f of ['case_card_ask', 'case_to_quiz']) assert.equal(pii.restoreReply({ text: '[ชื่อ1] [โทร1]' }, { map, counts }, false, f).text, '[ชื่อ1] [โทร1]', KEEP + ' — ' + f);
+for (const f of pii.FEATURES.filter(f => !pii.KEEP_PLACEHOLDERS.includes(f))) assert.equal(pii.restoreReply({ text: '[ชื่อ1]' }, { map, counts }, false, f).text, 'นางสมศรี ใจดี', NAMES_BACK + ' — ' + f);
+
 const same = { text: 'x' };
 assert.equal(pii.restoreReply(same, null), same, 'an unmasked call is passed through untouched');
 

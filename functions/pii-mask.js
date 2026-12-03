@@ -11,6 +11,9 @@ const FEATURES = [
     "reflective_feedback", "writing_analysis", "learning_entry", "learning_summary",
     "case_to_quiz"
 ];
+// masked, but their reply keeps the placeholders: an article, the case card's "Ask next" list and quiz questions reach interns
+// and must stay anonymous (owner, 2026-12-03). The counts still come back for the grey line / toast.
+const KEEP_PLACEHOLDERS = ["case_article", "case_card_ask", "case_to_quiz"];
 const URL = "https://us-central1-intern-port-edfa7.cloudfunctions.net/piiMask";
 const TIMEOUT_MS = 10000;
 const OFFLINE = "🔒 Name check is offline · AI not sent · try again in a minute";
@@ -51,14 +54,17 @@ function restore(text, map, json = false) {
     });
 }
 
-// the reply payload -> the same payload with `text` (and an error's "Starts: …" head) restored and the counts added
-function restoreReply(payload, masked, json = false) {
+// the reply payload -> the same payload with `text` (and an error's "Starts: …" head) restored and the counts added.
+// A KEEP_PLACEHOLDERS feature gets the counts but keeps every placeholder.
+function restoreReply(payload, masked, json = false, feature = "") {
     if (!payload || typeof payload !== "object" || !masked) return payload;
     const out = { ...payload };
-    if (typeof out.text === "string") out.text = restore(out.text, masked.map, json);
-    if (typeof out.error === "string") out.error = restore(out.error, masked.map, false);
+    if (!KEEP_PLACEHOLDERS.includes(feature)) {
+        if (typeof out.text === "string") out.text = restore(out.text, masked.map, json);
+        if (typeof out.error === "string") out.error = restore(out.error, masked.map, false);
+    }
     if (!out.error) out.pii = { ...masked.counts };
     return out;
 }
 
-module.exports = { FEATURES, URL, TIMEOUT_MS, OFFLINE, mask, restore, restoreReply };
+module.exports = { FEATURES, KEEP_PLACEHOLDERS, URL, TIMEOUT_MS, OFFLINE, mask, restore, restoreReply };
