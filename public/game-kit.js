@@ -1,0 +1,316 @@
+/* 🧰 Game kit (2026-12-03): the shared parts of the newest games (💰 sealed.js, 🃏 liar.js, 🌙 midnight.js, 🧊 count.js), so a new
+   game (11–32) writes only its rules and its own screens. Not loaded by index.html yet: the first game that uses it adds
+   <script src="game-kit.js?v=…" defer> before its own file. docs/features/game-kit.md · scripts/game-kit-qa.cjs.
+   One call makes a game's kit:  var K = GameKit.create({ key: 'bg', game: 'blind', name: 'Blind Grid', icon: '🔲', … });
+   What it gives (the same behaviour as the games it was taken from):
+   - the popup #<key>Modal: a header (title with a Thai + Korean hover, 🔊/🔇 kept as <key>Sound, ❓, ✕), open / close, CSS scoped to
+     #<key>Modal and .<key>-… that fits 320 px; a tap on the dark backdrop closes it;
+   - 🎵 music (#2562 / V101.442): only while the popup is open, loop, 0.25, ducked to 0.08 while any voice plays (a counter), paused
+     when the page is hidden, started from the tap that opens the game or 🔊; short cues made in the phone (no files);
+   - ❓ a one-page tour of the rules (English line first, Thai under it), silent until 🔈 Listen, then read line after line;
+     the first open shows it (<key>TourSeen), or the game's animated tutorial first (spec.tutorial, <key>AnimSeen);
+   - the lobby: 🏆 Top 5 line (GameTop), 🧑‍🎨 face row (PixelAvatar), the rule in 2 lines, 🤖 Bots │ 🌐 Friends (when spec.net),
+     players min–max, 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard 🧠 (both kept: <key>Seats, <key>Level), "🏆 won X of Y at this table"
+     (<key>Stats), the clock note, ▸ Start;
+   - bot seat names + pixel faces, bot moves at random moments, a turn clock (bar + ⏱ 0:ss, a tick in the last 5 s) that calls
+     the game's auto move at 0 and stands still while the tour is open;
+   - the end: the game's result + 🏆 All time Top 5 (GameTop.endBoard) + ⬅ Games · ↻ Play again on one row; GameLog.see(game, …)
+     after every render of a game in progress (spec.log), so game_plays gets one doc when it ends.
+   English first; hover titles = English · Thai · Korean. window.GameKit. */
+(function () {
+    'use strict';
+    if (window.GameKit) return;
+    var VOL = 0.25, DUCK = 0.08, all = {};
+    function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* blocked */ } }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    /** a hover title: English · Thai · Korean, one a line (attribute-safe) */
+    function tt() { return [].slice.call(arguments).filter(function (x) { return x; }).map(esc).join('&#10;'); }
+
+    // ---- short cues made in the phone (the same notes as sealed.js / liar.js) -------------------------------------------------
+    var CUES = { tap: [[620, .04]], seal: [[440, .06], [660, .09]], say: [[523, .05], [659, .07]], seat: [[880, .03]], call: [[330, .08], [262, .16]],
+        win: [[523, .08], [659, .08], [784, .16]], tie: [[300, .12], [220, .18]], lose: [[392, .1], [330, .14]], tick: [[1000, .03]], no: [[180, .18]] };
+    var SQUARE = { no: 1, tie: 1, call: 1 }, ac = null;
+    function beep(notes, square) {
+        try {
+            ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+            var t = ac.currentTime;
+            notes.forEach(function (p) {
+                var o = ac.createOscillator(), v = ac.createGain(); o.type = square ? 'square' : 'sine'; o.frequency.value = p[0];
+                v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.08, t + .01); v.gain.exponentialRampToValueAtTime(.0001, t + p[1]);
+                o.connect(v); v.connect(ac.destination); o.start(t); o.stop(t + p[1] + .02); t += p[1];
+            });
+        } catch (e) { /* no sound on this phone */ }
+    }
+
+    var LV = [['🥄', 'Easy', 'ง่าย · 쉬움'], ['🥄🥄', 'Medium', 'กลาง · 보통'], ['🥄🥄🥄', 'Hard 🧠', 'ยาก · 어려움']];
+    var THEME = { bg: '#14122b', card: '#1d1a3d', line: '#2e2a5a', accent: '#b45309', hi: '#f59e0b', title: '#fde68a', text: '#e2e8f0', soft: '#a5b4fc', mute: '#8b87c9', ink: '#e9d5ff' };
+
+    function css(P, T) {
+        var M = '#' + P + 'Modal', p = '.' + P + '-';
+        return M + '{z-index:10000}' + M + ' .modal-content{max-width:440px;width:calc(100% - 20px);box-sizing:border-box;padding:14px 14px calc(16px + env(safe-area-inset-bottom));border-radius:20px;background:' + T.bg + ';color:' + T.text + ';box-shadow:inset 0 0 0 1px ' + T.line + ';max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow:auto;text-align:left}'
+            + M + ' .' + P + '{display:flex;flex-direction:column;gap:10px;font-variant-numeric:tabular-nums;min-width:0}' + M + ' button{font-family:inherit;width:auto;min-height:0;margin:0;box-shadow:none;cursor:pointer}' + M + ' button:focus-visible{outline:3px solid ' + T.hi + ';outline-offset:2px}'
+            + M + ' ' + p + 'top{display:flex;align-items:center;gap:4px;min-width:0}' + M + ' ' + p + 'top h3{margin:0;flex:1;min-width:0;font-size:1.05em;color:' + T.title + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+            + M + ' ' + p + 'x{background:none;border:0;color:' + T.mute + ';font-size:1.1em;padding:2px 4px;min-width:32px;min-height:32px;flex:none}'
+            + M + ' ' + p + 'ear{font-size:.78em;font-weight:800;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:' + T.title + ';min-width:0}'
+            + M + ' ' + p + 'rule1{font-size:.82em;color:' + T.title + ';text-align:center;line-height:1.5}' + M + ' ' + p + 'note{font-size:.78em;color:' + T.soft + ';text-align:center;font-weight:700}' + M + ' ' + p + 'won{font-size:.8em;color:' + T.soft + ';text-align:center;margin-top:-4px;font-weight:700}'
+            + M + ' ' + p + 'lab{font-size:.72em;font-weight:900;color:' + T.mute + ';letter-spacing:.08em;text-transform:uppercase;margin-bottom:-6px}' + M + ' ' + p + 'err{color:#fca5a5;font-weight:800;text-align:center;font-size:.85em}'
+            + M + ' ' + p + 'pick{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}' + M + ' ' + p + 'pick button{min-width:0;border:1px solid ' + T.line + ';background:' + T.card + ';color:' + T.ink + ';border-radius:12px;padding:7px 2px 6px;font-weight:900;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:48px}'
+            + M + ' ' + p + 'pick button small{font-size:.68em;font-weight:700;color:' + T.soft + ';white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}' + M + ' ' + p + 'pick button.on{background:' + T.accent + ';border-color:' + T.accent + ';color:#fff}' + M + ' ' + p + 'pick button.on small{color:' + T.title + '}'
+            + M + ' ' + p + 'mode button{min-height:40px;flex-direction:row;gap:6px;font-size:.95em}'
+            + M + ' ' + p + 'go{border:0;border-radius:14px;background:' + T.accent + ';color:#fff;font-weight:900;font-size:1.05em;padding:12px;min-height:48px;white-space:nowrap}' + M + ' ' + p + 'go:disabled{opacity:.45;cursor:default}'
+            + M + ' ' + p + 'endrow{display:flex;gap:8px;align-items:stretch}' + M + ' ' + p + 'endrow ' + p + 'go{flex:1;min-width:0}' + M + ' ' + p + 'endrow ' + p + 'back{border:1px solid ' + T.line + ';border-radius:14px;padding:0 14px;min-height:48px;white-space:nowrap;font-size:.9em;font-weight:800}'
+            + M + ' ' + p + 'av{border-radius:50%;background:' + T.card + ';display:inline-flex;align-items:center;justify-content:center;flex:none;overflow:hidden;font-weight:900;font-size:.8em;color:' + T.ink + '}'
+            + M + ' ' + p + 'seats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}'
+            + M + ' ' + p + 'seat{min-width:0;background:' + T.card + ';border:1px solid ' + T.line + ';border-radius:12px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.72em;color:' + T.soft + ';font-weight:700;line-height:1.2}'
+            + M + ' ' + p + 'seat .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:' + T.ink + '}' + M + ' ' + p + 'seat .nm.lg{font-size:.8em;letter-spacing:-.3px}' + M + ' ' + p + 'seat.me{border-color:' + T.hi + ';box-shadow:inset 0 0 0 1px ' + T.hi + '}' + M + ' ' + p + 'seat.now{box-shadow:0 0 0 2px ' + T.hi + '}'
+            + M + ' ' + p + 'tm{display:flex;align-items:center;gap:8px}' + M + ' ' + p + 'tm i{flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}' + M + ' ' + p + 'tm u{display:block;height:100%;background:#fbbf24;border-radius:999px;transition:width .9s linear}'
+            + M + ' ' + p + 'tm .t{font-size:.82em;font-weight:800;color:' + T.title + ';white-space:nowrap}' + M + ' ' + p + 'tm.low u{background:#ef4444}' + M + ' ' + p + 'tm.low .t{color:#f87171}'
+            + M + ' ' + p + 'rev{display:flex;flex-direction:column;gap:5px}' + M + ' ' + p + 'rev>div{display:flex;align-items:center;gap:8px;background:' + T.card + ';border:1px solid ' + T.line + ';border-radius:12px;padding:6px 10px;font-weight:800;color:' + T.ink + ';min-width:0}'
+            + M + ' ' + p + 'rev .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' + M + ' ' + p + 'rev small{color:' + T.soft + ';font-weight:700;font-size:.8em;white-space:nowrap}' + M + ' ' + p + 'rev b{font-size:1.1em;color:#fcd34d;min-width:30px;text-align:right;white-space:nowrap}' + M + ' ' + p + 'rev .rk{min-width:20px;text-align:center}'
+            + M + ' ' + p + 'rev>div.me{box-shadow:inset 4px 0 0 ' + T.hi + '}' + M + ' ' + p + 'rev>div.win{background:#1c3a2a;border-color:#22c55e}' + M + ' ' + p + 'rev>div.win b{color:#86efac}'
+            + M + ' ' + p + 'res{border-radius:14px;padding:10px;text-align:center;font-weight:900;background:' + T.card + ';color:' + T.ink + '}' + M + ' ' + p + 'res.win{background:#1c3a2a;color:#86efac}' + M + ' ' + p + 'res small{display:block;font-weight:700;font-size:.8em;color:' + T.text + ';margin-top:2px}'
+            + M + ' ' + p + 'rules{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}' + M + ' ' + p + 'rule{display:flex;gap:10px;align-items:center;background:' + T.card + ';border:1px solid ' + T.line + ';border-radius:12px;padding:6px 10px}'
+            + M + ' ' + p + 'rule>i{flex:none;width:24px;height:24px;border-radius:50%;background:' + T.accent + ';color:#fff;font-style:normal;font-weight:900;font-size:.8em;line-height:24px;text-align:center}' + M + ' ' + p + 'rule.now{border-color:' + T.hi + ';box-shadow:0 0 0 2px rgba(245,158,11,.45)}'
+            + M + ' ' + p + 'rule>div{min-width:0;flex:1}' + M + ' ' + p + 'rule b{display:block;font-weight:700;font-size:.86em;line-height:1.3;color:#fff}' + M + ' ' + p + 'rule small{display:block;font-size:.72em;font-weight:600;line-height:1.35;color:' + T.soft + '}'
+            + M + ' .pxa-row{background:' + T.card + ';border-color:' + T.line + '}' + M + ' .pxa-row b{color:#fff}' + M + ' .pxa-row small{color:' + T.soft + '}'
+            + '@media (max-width:359px){' + M + ' .modal-content{padding-left:10px;padding-right:10px}' + M + ' ' + p + 'seat{font-size:.64em}' + M + ' ' + p + 'pick button small{font-size:.6em}' + M + ' ' + p + 'endrow ' + p + 'back{padding:0 10px}}'
+            + '@media (prefers-reduced-motion:reduce){' + M + ' *{transition:none!important;animation:none!important}}';
+    }
+
+    /**
+     * spec = {
+     *   key: 'bg'                 2–8 lowercase letters/digits: ids (bg-…), classes (.bg-…), #bgModal, kept keys (bgSound, bgSeats, …)
+     *   game: 'blind'             game_plays game id and the 🏆 GameTop board
+     *   name, icon                'Blind Grid', '🔲' (English); th, ko: the name in Thai / Korean for the hover
+     *   rule: [en, th, ko]        the rule in 2 lines under the faces (en may hold one <br>)
+     *   tour: [[th, en], …]       the ❓ page, one line each; voice: 'blind-voice/t' → t1.mp3 … tN.mp3 (optional: no 🔈 Listen without)
+     *   music: 'assets/sounds/blind-bgm.mp3' (optional)
+     *   seats: [3, 6], seat: 4    players at the table (you + bots) and the first pick; levels: false hides 🥄 (default shown), level: 2
+     *   bots: [['Baron', '1320211'], …]  one per bot seat: name + PixelAvatar code (7 digits)
+     *   turn: 20, timeout: [en, th, ko]  seconds a turn and what happens at 0 ("out of time = bid 0")
+     *   botMs: [600, 2600]        a bot moves at a random moment in this window (K.bot)
+     *   cues: { name: [[hz, s], …] }  more cues (or new notes for one of tap seal say seat call win tie lose tick no)
+     *   theme: { bg, card, line, accent, hi, title, text, soft, mute, ink }  colours; css: '…'  the game's own CSS (scope it to #<key>Modal)
+     *   view(K)    → the HTML of the game in progress, or '' for the lobby
+     *   start(K, seed)  make a new game (K.players() are the seats); the kit draws it after
+     *   reset(K)   forget the game (back to the lobby)          lobby(K) → more lobby HTML above the clock note (optional)
+     *   log(K)     → GameLog state { id, n, done, mode, win, score, res } while a game is on, or null
+     *   after(K)   after each draw (optional)   tutorial(K) → true when it started an animated tutorial (optional)
+     *   net()      → the 🌐 room client when the game has one: { active(), lobbyHtml(), view(), leave(), close(), face(s, sz) } (optional)
+     *   back: 'close' (default: ⬅ Games closes the popup) | 'lobby' (⬅ Players: back to the lobby, as 💰 🃏 🌙)
+     * }
+     */
+    function create(spec) {
+        if (!spec || !/^[a-z][a-z0-9]{1,7}$/.test(spec.key || '')) throw new Error('GameKit.create: key must be 2–8 lowercase letters / digits');
+        if (all[spec.key]) return all[spec.key];
+        var P = spec.key, ME = 'GameKit.all.' + P, T = Object.assign({}, THEME, spec.theme || {});
+        var TOUR = spec.tour || [], BOTS = spec.bots || [], SEATS = spec.seats || [3, 6], LEVELS = spec.levels !== false;
+        var tour = -1, tread = -1, aud = null, bgm = null, ducks = 0, timers = [], held = [], clock = null, onOut = null, left = 0;
+        var TURN = spec.turn || 20, TICK = 1000, BOTMS = (spec.botMs || [600, 2600]).slice(), multi = false;
+        var cfg = { n: Math.max(SEATS[0], Math.min(SEATS[1], spec.seat || 4)), lv: spec.level || 2 };
+        var a = +get(P + 'Seats'), b = +get(P + 'Level'); if (a >= SEATS[0] && a <= SEATS[1]) cfg.n = a; if (b >= 1 && b <= 3) cfg.lv = b;
+        function id(x) { return P + '-' + x; }
+        function el(x) { return document.getElementById(id(x)); }
+        function net() { var N = spec.net && spec.net(); return N && N.active && N.active() ? N : null; }
+        function shown() { var m = document.getElementById(P + 'Modal'); return !!(m && m.style.display !== 'none'); }
+        function stats() { try { return JSON.parse(get(P + 'Stats') || '{}') || {}; } catch (e) { return {}; } }
+
+        // ---- sound ------------------------------------------------------------------------------------------------------------
+        function sndOn() { return get(P + 'Sound') !== 'off'; }
+        function cue(k) { if (!sndOn()) return; var n = (spec.cues && spec.cues[k]) || CUES[k]; if (n) beep(n, !!SQUARE[k]); }
+        function music(on) {
+            if (!spec.music) return;
+            if (!on || !sndOn() || !shown() || document.hidden) { if (bgm) { try { bgm.pause(); } catch (e) { } } return; }
+            try {
+                if (!bgm) { bgm = new Audio(spec.music); bgm.loop = true; bgm.preload = 'auto'; }
+                bgm.volume = ducks > 0 ? DUCK : VOL;
+                var p = bgm.play(); if (p && p.catch) p.catch(function () { });
+            } catch (e) { }
+        }
+        function duck(on) { ducks = Math.max(0, ducks + (on ? 1 : -1)); if (bgm) bgm.volume = ducks > 0 ? DUCK : VOL; }
+        document.addEventListener('visibilitychange', function () { music(!document.hidden); });
+        function sndBtn() { return '<button type="button" class="' + P + '-x ' + P + '-snd" id="' + id('snd') + '" onclick="' + ME + '.sound()" aria-label="Sound" aria-pressed="' + sndOn() + '" title="' + tt('Sound on / off', 'เปิด / ปิดเสียง', '소리 켜기 / 끄기') + '">' + (sndOn() ? '🔊' : '🔇') + '</button>'; }
+        /** one voice clip (a tutorial line, a hint): the music ducks under it; then() when it ends or cannot play */
+        function voiceClip(src, then) {
+            var x = null, done = function () { if (!x) return; x.onended = null; x = null; duck(false); if (then) then(); };
+            try { x = new Audio(src); duck(true); x.onended = done; var p = x.play(); if (p && p.catch) p.catch(done); } catch (e) { if (x) done(); else if (then) then(); }
+            return { stop: function () { if (x) { x.onended = null; try { x.pause(); } catch (e) { } x = null; duck(false); } } };
+        }
+
+        // ---- ❓ the tour: one page, silent until 🔈 Listen, the voice reads line after line ------------------------------------
+        function ear(on) { return spec.voice ? '<button type="button" class="' + P + '-x ' + P + '-ear" id="' + id('voice') + '" onclick="' + ME + '.voice()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>' : ''; }
+        function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; duck(false); } tread = -1; }
+        function mark(i) { tread = i; var r = document.querySelectorAll('#' + id('tour') + ' .' + P + '-rule'); for (var k = 0; k < r.length; k++) r[k].classList.toggle('now', k === i); var x = el('voice'); if (x) x.outerHTML = ear(i >= 0); }
+        function say(i) {
+            hush();
+            try {
+                var x = aud = new Audio(spec.voice + (i + 1) + '.mp3'); mark(i); duck(true);
+                x.onended = function () { if (aud !== x) return; aud = null; duck(false); if (tour >= 0 && i < TOUR.length - 1) say(i + 1); else mark(-1); };
+                var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud = null; duck(false); mark(-1); } });
+            } catch (e) { aud = null; mark(-1); }
+        }
+        function tourHtml() {
+            return '<div class="' + P + ' ' + P + '-tour" id="' + id('tour') + '"><div class="' + P + '-top"><h3 title="How to play · วิธีเล่น · 게임 방법">' + esc(spec.icon || '') + ' ' + esc(spec.name) + '</h3>' + ear(tread >= 0)
+                + '<button type="button" class="' + P + '-x" onclick="' + ME + '.tourEnd()" aria-label="Close the tour">✕</button></div>'
+                + '<ol class="' + P + '-rules">' + TOUR.map(function (s, i) { return '<li class="' + P + '-rule' + (i === tread ? ' now' : '') + '"><i aria-hidden="true">' + (i + 1) + '</i><div><b>' + s[1] + '</b><small>' + s[0] + '</small></div></li>'; }).join('') + '</ol>'
+                + '<button type="button" class="' + P + '-go" id="' + id('tnext') + '" onclick="' + ME + '.tourEnd()">▸ Start</button></div>';
+        }
+
+        // ---- the header -------------------------------------------------------------------------------------------------------
+        /** the header of every screen: title, the game's extra buttons, 🔊, ❓, ✕ (in a 🌐 room ✕ = back to the rooms) */
+        function top(title, extra) {
+            var N = net();
+            return '<div class="' + P + '-top"><h3 title="' + tt(spec.name, spec.th, spec.ko) + '">' + title + '</h3>' + (extra || '') + sndBtn()
+                + '<button type="button" class="' + P + '-x" id="' + id('help') + '" onclick="' + ME + '.help()" aria-label="How to play" title="' + tt('How to play', 'วิธีเล่น', '게임 방법') + '">❓</button>'
+                + (N ? '<button type="button" class="' + P + '-x" id="' + id('back') + '" onclick="' + ME + '.leave()" aria-label="Back to the rooms">✕</button>'
+                    : '<button type="button" class="' + P + '-x" id="' + id('close') + '" onclick="' + ME + '.close()" aria-label="Close">✕</button>') + '</div>';
+        }
+
+        // ---- seats: names and faces -------------------------------------------------------------------------------------------
+        function myName() { var PA = window.PixelAvatar; try { return (PA && PA.name && PA.name()) || 'You'; } catch (e) { return 'You'; } }
+        function players() {
+            var ps = [{ id: 'me', name: myName() }];
+            for (var i = 1; i < cfg.n; i++) { var B = BOTS[(i - 1) % (BOTS.length || 1)] || ['Bot ' + i, '']; ps.push({ id: 'bot' + i, name: B[0], px: B[1], bot: true, level: cfg.lv }); }
+            return ps;
+        }
+        function name(s, ps) { if (s === 0) return 'You'; var p = ps && ps[s], B = BOTS[s - 1]; return esc((p && p.name) || (B && B[0]) || 'Bot ' + s); }
+        function face(s, sz, ps) {
+            var PA = window.PixelAvatar, f = '', N = net(), c = P + '-av';
+            sz = sz || 22;
+            if (N && N.face) f = N.face(s, sz);
+            else if (PA) { try { var px = s === 0 ? null : (ps && ps[s] && ps[s].px) || (BOTS[s - 1] && BOTS[s - 1][1]); f = s === 0 ? (PA.myFace ? PA.myFace(sz, c) : PA.face(PA.mine(), sz, c)) : px && PA.ok(px) ? PA.face(px, sz, c) : ''; } catch (e) { f = ''; } }
+            return f || '<span class="' + c + '" style="width:' + sz + 'px;height:' + sz + 'px">' + (s === 0 ? 'Y' : name(s, ps).charAt(0)) + '</span>';
+        }
+        /** the name in a seat box: long bot names are a little smaller at 5+ seats, so 6 seats fit 320 px (as sealed.js V101.443) */
+        function seatName(s, ps) { var n = name(s, ps), lg = s > 0 && (ps ? ps.length : cfg.n) >= 5 && n.length >= 7; return '<span class="nm' + (lg ? ' lg' : '') + '">' + n + '</span>'; }
+        function mode() { return cfg.n + 'p-l' + cfg.lv; }
+
+        // ---- the lobby --------------------------------------------------------------------------------------------------------
+        function seatPick() {
+            var ks = []; for (var k = SEATS[0]; k <= SEATS[1]; k++) ks.push(k);
+            return '<div class="' + P + '-lab" title="' + tt('Players at the table', 'จำนวนผู้เล่น', '플레이어 수') + '">Players at the table</div><div class="' + P + '-pick" role="group" aria-label="Players">' + ks.map(function (k) { return '<button type="button" id="' + id('n' + k) + '" class="' + (cfg.n === k ? 'on' : '') + '" aria-pressed="' + (cfg.n === k) + '" onclick="' + ME + '.set(\'n\',' + k + ')">' + k + '<small>you + ' + (k - 1) + ' 🤖</small></button>'; }).join('') + '</div>';
+        }
+        function levelPick() {
+            if (!LEVELS) return '';
+            return '<div class="' + P + '-lab" title="' + tt('Bots', 'บอท', '봇') + '">Bots</div><div class="' + P + '-pick" role="group" aria-label="Bot level">' + LV.map(function (x, i) { var k = i + 1; return '<button type="button" id="' + id('lv' + k) + '" class="' + (cfg.lv === k ? 'on' : '') + '" aria-pressed="' + (cfg.lv === k) + '" title="' + tt(x[1], x[2].split(' · ')[0], x[2].split(' · ')[1]) + '" onclick="' + ME + '.set(\'lv\',' + k + ')">' + x[0] + '<small>' + x[1] + '</small></button>'; }).join('') + '</div>';
+        }
+        function modePick() {
+            if (!spec.net || !spec.net()) return '';
+            return '<div class="' + P + '-pick ' + P + '-mode" role="group" aria-label="Mode">' + [[0, '🤖 Bots', 'เล่นกับบอท · 봇과 플레이'], [1, '🌐 Friends', 'เล่นกับเพื่อน · 친구와 플레이']].map(function (k) { var on = !!k[0] === multi; return '<button type="button" id="' + id('mode-' + k[0]) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" title="' + esc(k[2]) + '" onclick="' + ME + '.online(' + k[0] + ')">' + k[1] + '</button>'; }).join('') + '</div>';
+        }
+        function topLine() { return window.GameTop && spec.game ? GameTop.line(spec.game, true) : ''; }
+        function faceRow() { var PA = window.PixelAvatar; try { return PA && PA.lobbyRow ? PA.lobbyRow() : ''; } catch (e) { return ''; } }
+        function ruleLine() { var r = spec.rule; return r ? '<div class="' + P + '-rule1" id="' + id('rule1') + '" title="' + tt(r[1], r[2]) + '">' + r[0] + '</div>' : ''; }
+        function wonLine() { var st = stats()[mode()]; return st && st.n ? '<div class="' + P + '-won" id="' + id('won') + '" title="' + tt('', 'ชนะ ' + st.w + ' จาก ' + st.n + ' เกมที่โต๊ะนี้ (เครื่องนี้)', '이 테이블에서 ' + st.n + '판 중 ' + st.w + '승') + '">🏆 won ' + st.w + ' of ' + st.n + ' at this table</div>' : ''; }
+        function clockNote() {
+            var o = spec.timeout || ['out of time = a move is made for you', 'หมดเวลา = ระบบเดินให้', '시간 초과 = 자동 진행'];
+            return '<div class="' + P + '-note" id="' + id('clock') + '" title="' + tt('', 'แต่ละตามีเวลา ' + TURN + ' วินาที · ' + o[1], '차례마다 ' + TURN + '초 · ' + o[2]) + '">⏱ ' + TURN + ' s a turn · ' + esc(o[0]) + '</div>';
+        }
+        function lobbyHtml() {
+            var head = top(esc(spec.icon || '') + ' ' + esc(spec.name)) + topLine() + faceRow() + ruleLine() + modePick();
+            if (multi && spec.net && spec.net()) return '<div class="' + P + ' ' + P + '-lobby">' + head + spec.net().lobbyHtml() + '</div>';
+            return '<div class="' + P + ' ' + P + '-lobby">' + head + seatPick() + levelPick() + (spec.lobby ? spec.lobby(K) || '' : '') + wonLine() + clockNote()
+                + '<button type="button" class="' + P + '-go" id="' + id('start') + '" onclick="' + ME + '.start()">▸ Start</button></div>';
+        }
+
+        // ---- timers: bot moves and my turn clock ------------------------------------------------------------------------------
+        /** run fn after ms; while the ❓ tour is open it waits, and runs when the tour closes */
+        function later(fn, ms) { var h = setTimeout(function () { timers.splice(timers.indexOf(h), 1); if (tour >= 0) held.push(fn); else fn(); }, ms); timers.push(h); return h; }
+        function bot(fn) { return later(fn, BOTMS[0] + Math.random() * (BOTMS[1] - BOTMS[0])); }
+        function clockStop() { clearInterval(clock); clock = null; onOut = null; }
+        function stopAll() { timers.forEach(clearTimeout); timers = []; held = []; clockStop(); }
+        function bar(l) { return Math.max(0, Math.min(100, l / TURN * 100)) + '%'; }
+        function clockHtml() { return '<div class="' + P + '-tm' + (left <= 5 ? ' low' : '') + '" id="' + id('tm') + '"><i><u id="' + id('bar') + '" style="width:' + bar(left) + '"></u></i><span class="t" id="' + id('sec') + '">' + secText(left) + '</span></div>'; }
+        function secText(l) { l = Math.max(0, l); return '⏱ ' + Math.floor(l / 60) + ':' + ('0' + (l % 60)).slice(-2); }
+        function tick(l) { var e = el('sec'), b2 = el('bar'), m = el('tm'); if (e) e.textContent = secText(l); if (b2) b2.style.width = bar(l); if (m) m.classList.toggle('low', l <= 5); }
+        /** my turn: the clock runs from `sec` (default spec.turn); at 0 the cue 'no' and out() — the game's auto move */
+        function clockStart(out, sec) {
+            clearInterval(clock); onOut = out; left = sec || TURN;
+            clock = setInterval(function () {
+                if (tour >= 0 || !shown()) return;   // the tour is open (or the popup hidden): the clock stands still
+                left--; tick(left);
+                if (left > 0) { if (left <= 5) cue('tick'); return; }
+                var f = onOut; clockStop(); cue('no'); if (f) f();
+            }, TICK);
+        }
+
+        // ---- the end ----------------------------------------------------------------------------------------------------------
+        function endRow() {
+            if (net()) return '<button type="button" class="' + P + '-go" id="' + id('rooms') + '" onclick="' + ME + '.leave()">⬅ Rooms</button>';
+            var lob = spec.back === 'lobby';
+            return '<div class="' + P + '-endrow"><button type="button" class="' + P + '-x ' + P + '-back" id="' + id('games') + '" onclick="' + ME + (lob ? '.lobby()' : '.close()') + '" title="' + (lob ? tt('Players and bots', 'ผู้เล่นและบอท', '플레이어') : tt('Back to the games', 'กลับไปหน้าเกม', '게임 목록으로')) + '">' + (lob ? '⬅ Players' : '⬅ Games') + '</button>'
+                + '<button type="button" class="' + P + '-go" id="' + id('again') + '" onclick="' + ME + '.again()" title="' + tt('Play again', 'เล่นอีกครั้ง', '다시 하기') + '">↻ Play again</button></div>';
+        }
+        function endBoard() { return window.GameTop && spec.game ? GameTop.endBoard(spec.game, true) : ''; }
+        /** a whole end screen: header, the game's result HTML, 🏆 All time Top 5, ⬅ Games · ↻ Play again */
+        function endHtml(title, inner) { return '<div class="' + P + ' ' + P + '-end">' + top(title) + (inner || '') + endBoard() + endRow() + '</div>'; }
+        /** 🏆 won X of Y at this table (this phone): call once when a game against the bots ends */
+        function record(won) { var s = stats(), k = mode(), x = s[k] || { w: 0, n: 0 }; x.n++; if (won) x.w++; s[k] = x; put(P + 'Stats', JSON.stringify(s)); }
+
+        // ---- the popup --------------------------------------------------------------------------------------------------------
+        function root() {
+            var m = document.getElementById(P + 'Modal');
+            if (!m) {
+                if (!document.getElementById(P + '-css')) { var st = document.createElement('style'); st.id = P + '-css'; st.textContent = css(P, T) + (spec.css || ''); document.head.appendChild(st); }
+                m = document.createElement('div'); m.id = P + 'Modal'; m.className = 'modal lang-no-toggle'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', spec.name);
+                m.innerHTML = '<div class="modal-content"><div id="' + id('body') + '"></div></div>';
+                m.addEventListener('click', function (e) { if (e.target === m) K.close(); });
+                document.body.appendChild(m);
+            }
+            return m;
+        }
+        function render() {
+            var m = root(), N = tour < 0 ? net() : null, v = N && N.view ? N.view() : '', html;
+            html = tour >= 0 ? tourHtml() : v || (spec.view && spec.view(K)) || lobbyHtml();
+            document.getElementById(id('body')).innerHTML = html;
+            m.style.display = 'flex';
+            if (tour < 0 && spec.after) spec.after(K);
+            if (tour < 0 && !N && spec.log && window.GameLog) { var s = spec.log(K); if (s) GameLog.see(spec.game, s); }
+        }
+
+        var K = {
+            key: P, spec: spec, cfg: cfg, esc: esc, tt: tt, get: get, put: put, id: id, el: el,
+            // the popup
+            open: function () {
+                stopAll(); if (spec.reset) spec.reset(K); root().style.display = 'flex'; music(true);   // the tap that opened the game starts the music
+                if (spec.tutorial && !get(P + 'AnimSeen') && spec.tutorial(K)) return;
+                if (TOUR.length && !get(P + 'TourSeen')) return K.tour();
+                render();
+            },
+            close: function () { stopAll(); hush(); tour = -1; music(false); var N = spec.net && spec.net(); if (N && N.close) N.close(); if (spec.onClose) spec.onClose(K); var m = document.getElementById(P + 'Modal'); if (m) m.style.display = 'none'; },
+            render: render, shown: shown, top: top, net: net,
+            // sound
+            sound: function () { put(P + 'Sound', sndOn() ? 'off' : 'on'); music(sndOn()); document.querySelectorAll('#' + P + 'Modal .' + P + '-snd').forEach(function (x) { x.textContent = sndOn() ? '🔊' : '🔇'; x.setAttribute('aria-pressed', sndOn()); }); },
+            soundOn: sndOn, cue: cue, music: music, duck: duck, voiceClip: voiceClip,
+            // ❓
+            help: function () { hush(); if (spec.tutorial && spec.tutorial(K)) return; K.tour(); },
+            tour: function () { tour = 0; render(); },
+            tourEnd: function () { hush(); tour = -1; put(P + 'TourSeen', '1'); var h = held; held = []; render(); h.forEach(function (f) { f(); }); },
+            voice: function () { if (tour < 0 || !spec.voice) return; if (tread >= 0) { hush(); render(); } else say(0); },
+            touring: function () { return tour >= 0; },
+            // the lobby
+            set: function (k, v) { if (k === 'n' && v >= SEATS[0] && v <= SEATS[1]) { cfg.n = v; put(P + 'Seats', String(v)); } if (k === 'lv' && v >= 1 && v <= 3) { cfg.lv = v; put(P + 'Level', String(v)); } render(); },
+            online: function (v) { stopAll(); multi = !!v; if (spec.reset) spec.reset(K); var N = spec.net && spec.net(); if (!multi && N && N.close) N.close(); render(); },
+            leave: function () { var N = spec.net && spec.net(); if (N && N.leave) N.leave(); else K.lobby(); },
+            lobby: function () { stopAll(); if (spec.reset) spec.reset(K); render(); },
+            lobbyHtml: lobbyHtml, seatPick: seatPick, levelPick: levelPick, modePick: modePick, topLine: topLine, faceRow: faceRow, ruleLine: ruleLine, wonLine: wonLine, clockNote: clockNote,
+            start: function (seed) { stopAll(); spec.start(K, seed || Math.floor(Math.random() * 2147483647) + 1); render(); },
+            again: function () { K.start(); },
+            // seats
+            players: players, name: name, seatName: seatName, face: face, mode: mode, newId: function () { return Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); },
+            // timers
+            later: later, bot: bot, stop: stopAll, clockStart: clockStart, clockStop: clockStop, clockHtml: clockHtml, left: function () { return left; }, tick: tick,
+            // the end
+            endRow: endRow, endBoard: endBoard, endHtml: endHtml, record: record, stats: stats,
+            // test hooks (scripts/game-kit-qa.cjs and each game's own test)
+            _music: function () { return { on: !!(bgm && !bgm.paused), vol: bgm ? bgm.volume : 0, loop: !!(bgm && bgm.loop), src: bgm ? bgm.src : '' }; },
+            _ducks: function () { return ducks; },
+            _clock: function (sec, ms) { TURN = sec; if (ms != null) TICK = ms; },
+            _bots: function (lo, hi) { BOTMS = [lo, hi]; }
+        };
+        all[P] = K;
+        return K;
+    }
+    window.GameKit = { create: create, all: all, esc: esc, tt: tt, VOL: VOL, DUCK: DUCK, cues: Object.keys(CUES), version: 1 };
+})();

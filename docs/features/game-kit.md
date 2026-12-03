@@ -1,0 +1,98 @@
+# 🧰 Game kit · shared shell, sound, tour, lobby, timer and end screen for new games (lib only, not loaded yet)
+
+Plan 2026-12-03: games 11–32 should take about half a day each. The newest games (💰 `sealed.js`, 🃏 `liar.js`, 🌙 `midnight.js`, 🧊 `count.js`) repeat the same ~170 lines: the popup, 🔊 / ❓ / ✕, the 🎵 music of #2562, the one-page ❓ tour with its voice, the lobby picks, the bot seats, the turn clock, the end row, 🏆 Top 5 and `GameLog`. The kit is those parts, taken from those files, in one place.
+
+- `public/game-kit.js` → `window.GameKit`. **Not in `index.html` yet**: the first game that uses it (🔲 Blind Grid) adds `<script src="game-kit.js?v=V…" defer>` right before its own file.
+- `scripts/lib/game-kit-harness.cjs` → opens the real `index.html` for a kit game's test and holds the checks every kit game repeats.
+- `scripts/game-kit-qa.cjs` → proves the kit through a small fake game written inside the test (🧪 Kit Demo, not shipped).
+- No existing game is changed or moved onto the kit (see "Could move later").
+
+## How to get to it (user POV)
+
+The user is a developer starting a new game. Nothing in the app changes until a game uses the kit.
+
+1. Write `public/<game>-rules.js` (pure rules + bots, as `sealed-rules.js`).
+2. Write `public/<game>.js`: one `GameKit.create({...})` and the game's own screens. The demo game in `scripts/game-kit-qa.cjs` is the smallest whole example (27 lines).
+3. `K.open()` from the game's tile opens the popup: first the ❓ tour, then the lobby; ▸ Start calls your `start`; your `view` draws the rounds; `K.endHtml()` draws the end.
+4. Write `scripts/<game>-qa.cjs` with the harness: `H.open` → `H.tour` → `H.shell` → `H.music` → your rules → `H.endRow` → `H.fit` → `t.done()`.
+
+```js
+var g = null, K = GameKit.create({
+    key: 'bg', game: 'blind', name: 'Blind Grid', icon: '🔲', th: 'ตารางมืด', ko: '블라인드 그리드',
+    rule: ['line one<br>line two', 'Thai', 'Korean'], tour: [['Thai line', 'English line'], …], voice: 'blind-voice/t', music: 'assets/sounds/blind-bgm.mp3',
+    seats: [3, 6], turn: 20, timeout: ['out of time = …', 'หมดเวลา = …', '시간 초과 = …'], bots: [['Baron', '1320211'], …],
+    reset: function () { g = null; }, start: function (K, seed) { g = BlindRules.create(K.players(), seed); … },
+    view: function (K) { return !g ? '' : … }, log: function (K) { return g && { id, n, done, mode: K.mode(), win, score, res }; }
+});
+window.blindOpen = function () { K.open(); };
+```
+
+## What the kit does (the rules a kit game gets)
+
+- **Popup** `#<key>Modal` (class `modal lang-no-toggle`, `role=dialog`), z-index 10000, max 440 px wide, `calc(100% - 20px)` on phones, scrolls inside; a tap on the dark backdrop closes it. CSS is made once (`#<key>-css`), every rule scoped to `#<key>Modal` and `.<key>-…`; colours from `theme` (default: the 💰 purple).
+- **Header** on every screen (`K.top(title, extra)`): the title (hover = English · Thai · Korean), the game's extra buttons, 🔊/🔇 (kept as `<key>Sound`, `'off'` = off), ❓ (the tour, or the game's animated tutorial when `tutorial` returns true), ✕ (closes; in a 🌐 room it is "back to the rooms").
+- **🎵 Music** (exactly #2562 / V101.442): only while the popup is open; `loop`, volume **0.25**; a duck **counter** — while any voice plays it is **0.08**, back to 0.25 when the last one ends; paused when the page is hidden, back when it shows; started from the tap that opens the game or turns 🔊 on (phones and LINE block sound before a gesture); stopped by ✕ / ⬅ Games; 🔇 stops it and is kept. `K._music()` → `{ on, vol, loop, src }`. No `music` → no music player at all.
+- **Cues** made in the phone (no files): `tap seal say seat call win tie lose tick no` (the notes of 💰 / 🃏), more or other notes through `cues`. Silent when 🔇.
+- **❓ Tour**: one page, one line a row, English bold first and Thai under it; **silent until 🔈 Listen** (V101.411), then the voice reads `voice` + 1…N `.mp3` line after line, the line read is lit, ⏹ Stop stops; the music ducks under it. ▸ Start or ✕ closes it and keeps `<key>TourSeen`. The first open shows it (or the tutorial first, kept as `<key>AnimSeen` by the game).
+- **Lobby** (`K.lobbyHtml()` when `view` returns `''`): header · 🏆 Top 5 line (`GameTop.line(game, true)`) · 🧑‍🎨 face row (`PixelAvatar.lobbyRow()`) · the rule in 2 lines (Thai + Korean hover) · 🤖 Bots │ 🌐 Friends (only with `net`) · "Players at the table" `min`–`max` ("you + n 🤖") · Bots 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard 🧠 (`levels: false` hides it) · the game's `lobby(K)` HTML · "🏆 won X of Y at this table" (this phone, per `<n>p-l<lv>`) · "⏱ N s a turn · out of time = …" (Thai + Korean hover) · ▸ Start. Seats and level are kept (`<key>Seats`, `<key>Level`).
+- **Seats**: `K.players()` = me (`PixelAvatar.name()` or "You") + one bot a seat with the game's names and pixel faces (`bots`, in order). `K.name(s)` = "You" for seat 0. `K.face(s, size)` = my pixel / LINE photo, the bot's pixel, the 🌐 room's face, or the initial. `K.seatName(s)` makes long bot names a little smaller at 5+ seats so 6 seats fit 320 px.
+- **Bot moves** `K.bot(fn)` at a random moment in `botMs` (default 600–2600 ms); `K.later(fn, ms)` for any other delay. While ❓ is open they **wait** and run when it closes. `K.stop()` clears all of them and the clock (▸ Start, ⬅, ✕ and the lobby do it for you).
+- **Turn clock** `K.clockStart(out, sec)`: `K.clockHtml()` = a bar + "⏱ 0:20"; every second it moves, red at 5 s and below with a `tick` cue; at 0 the cue `no` and `out()` = the game's **auto move** (the lobby note says what it is). It **stands still while ❓ is open**. `K.clockStop()` when I move in time.
+- **End** `K.endHtml(title, resultHtml)`: header · the game's result · 🏆 **All time Top 5** (`GameTop.endBoard(game, true)`, empty until the board answers) · **⬅ Games · ↻ Play again on one row**. ⬅ Games closes the popup; `back: 'lobby'` makes it ⬅ Players (back to the lobby, as 💰 🃏 🌙). In a 🌐 room the row is ⬅ Rooms. `K.record(won)` once a bot game ends feeds "won X of Y".
+- **Logging**: after every draw of a game in progress (not the tour, not a 🌐 room) the kit calls `GameLog.see(game, log(K))`; `game_plays` gets one doc when `done` turns true (GameLog keeps the seconds per round). `K.mode()` = `<seats>p-l<level>`, the mode every board reads.
+- **Words**: English on screen; every hover title is English · Thai · Korean on separate lines (`K.tt(en, th, ko)`); the popup is `lang-no-toggle` like the other games.
+
+## Kit API
+
+| Part | You give (`GameKit.create`) | You call / get (`K.`) |
+|---|---|---|
+| Shell | `key game name icon th ko theme css` | `open() close() render() top(title, extra) shown() esc() tt()` |
+| Sound | `music cues` | `cue(k) duck(on) voiceClip(src, then) soundOn() _music()` |
+| Tour | `tour voice tutorial` | `help() tour() tourEnd() touring()` |
+| Lobby | `rule seats seat levels level lobby net` | `lobbyHtml() seatPick() levelPick() topLine() faceRow() online(v) cfg` |
+| Seats | `bots` | `players() name(s) seatName(s) face(s, sz) mode() newId()` |
+| Timer | `turn timeout botMs` | `clockStart(out, sec) clockStop() clockHtml() bot(fn) later(fn, ms) stop() _clock() _bots()` |
+| End | `back` | `endHtml(title, html) endRow() endBoard() record(won)` |
+| Game | `start(K, seed) view(K) reset(K) log(K) after(K)` | `start() again() lobby()` |
+
+## How to add game N in 6 steps
+
+1. **Files**: `public/<g>-rules.js` (+ `functions/<g>-rules.js` copy if it gets a room), `public/<g>.js` on the kit, `public/<g>-voice/t1…tN.mp3`, `public/assets/sounds/<g>-bgm.mp3` (the BGM skill), `docs/features/<g>.md`. In `index.html`: `game-kit.js?v=` once (before the first kit game), then `<g>-rules.js?v=` and `<g>.js?v=`, and bump the version.
+2. **`public/game-lock.js`**: `NEED.<k>` (the LV), `GAMES.<k>` (emoji + English name), `ORDER` (by LV), `ROOM.<k>` only when its 🌐 room ships; update the LV list in the header comment.
+3. **Three tiles in `index.html`**, all with the same `onclick="<g>Open()"`, English text and a `title` of English · Thai · Korean (`&#10;`) + "👥 🤖 3–6": the phone row `#u-games-row` (`id="sch-<k>-btn" class="u-game"`), the PC 🎮 Games section (`id="gs-<k>" class="gs-tile"`), the PC 🎮 menu `#u-games-menu` (`id="u-<k>-chip" class="btn-sm"`). These ids are how game-lock finds the door (🔒 LV, NEW, 🌐 badge).
+4. **Admin chip**: `public/game-admin.js` — `GAMES` (`[game, emoji, English, 'Thai · Korean']`), `UNIT`, the unit in the table, and the "best" rule.
+5. **Data**: `firestore.rules` — add the game to the `game_plays` `game in [...]` list (and **deploy the rules**); `functions/game-top-rank.js` — `GAMES` and which plays count for the 🏆 board (deploy functions); the 🏆 board's note in `game-top.js` if it needs one.
+6. **Tests**: `scripts/<g>-rules-check.cjs` (rules, bot games, level order) and `scripts/<g>-qa.cjs` on the harness; add the new tile to the lists in `game-lock-qa`, `game-names-qa`, `games-row-qa`, `games-section-qa`, `cereal-header-qa`, `settings-in-info-qa`; name the scripts in `docs/features/<g>.md` and in `docs/features/README.md`.
+
+## Scripts that drive it
+
+- `scripts/game-kit-qa.cjs` — the real `index.html` + the kit loaded by path + 🧪 Kit Demo: index.html does not load the kit; a bad key is refused, one kit per key; header (title hover EN · TH · KO, 🔊/🔇 kept, ❓, ✕); first open = the tour, silent until 🔈 Listen, line after line, ⏹ Stop, the voice ducks the music, `kdTourSeen`; music (open starts it, 0.25, loop, duck counter 0.08, 🔇 / 🔊, hidden pauses, one player, ✕ stops); cues made in the phone, none when 🔇; lobby (Top 5 line, face row, rule in 2 lines + hover, players 3–6, 🥄 1–3, both kept, the clock note); the Top 5 hook (`GameTop._set` → the lobby line and the end board with "You #7"); bot names + pixel faces, bots ⏳ → ✅ while I wait; out of time = the game's auto move with ticks and `no`; ❓ during a round: clock still, bot moves held, both go on after; end = result → Top 5 → ⬅ Games · ↻ Play again on one row; one finished `game_plays` (`kitdemo`, `4p-l2`, 3 rounds); ↻ = a new game id; "won X of 1"; lobby, a 6-seat round (no scroll at 360 × 640) and the end fit 320 / 360 px; ⬅ Games closes and stops the music; no page errors.
+- `scripts/lib/game-kit-harness.cjs` — not run by `qa.yml` (only `scripts/*-qa.cjs` / `*-check.cjs` are); `game-kit-qa` runs every helper in it.
+
+## What usually lies
+
+- **"The kit is live."** It is not: `index.html` does not load `game-kit.js` until the first kit game ships. `game-kit-qa` loads it by path and asserts index.html does not mention it; that assert must be **removed** in the PR that adds the script tag.
+- **The music src.** The fake Audio keeps the path as given (`assets/sounds/…`); a real `Audio` returns the absolute URL. Compare with `endsWith` on a real page.
+- **A clock that runs during ❓.** The kit's clock stands still while the tour is open, but a game that keeps its own `setInterval` does not — use `K.clockStart`.
+- **Bot moves during ❓.** `K.bot` / `K.later` hold them; a raw `setTimeout` in the game does not, and a bot can move behind the tour.
+- **`view` must return `''` for the lobby.** Anything truthy is drawn instead of the lobby.
+- **`round()` must draw.** `K.start` draws after `start`, but a later round started from a button must call `K.render()` itself.
+- **`GameLog` only writes when `done` flips with rounds counted.** `n` must grow by one each round, the `id` must stay the same for one game and change for the next (`K.newId()`).
+- **⬅ Games vs ⬅ Players.** The kit's default closes the popup (back to the games). 💰 🃏 🌙 go back to their lobby: use `back: 'lobby'` for that.
+- **320 px.** Six seats with long bot names are cut unless the seat name goes through `K.seatName`. A game's own CSS must be scoped to `#<key>Modal`.
+- **Top 5 empty.** The board only fills for games listed in `functions/game-top-rank.js`; until then `GameTop` shows nothing (by design, not a bug).
+- **Hover titles.** Thai + Korean live in `title`, not `data-th-title` (game-names-qa checks the tiles).
+
+## Left out (for now)
+
+- **🌐 Friends rooms.** The kit only has the hooks (`net` → `active lobbyHtml view leave close face`, the 🤖 │ 🌐 switch, ✕ / ⬅ Rooms). The room client (`*-online.js`: list, code, invite, listeners) and the referee (`functions/room-*.js`) stay per game: each referee owns its hidden state and the server changes need their own review and deploy.
+- **The animated tutorial** (`sealed-anim.js`, `liar-anim.js`): game-specific scenes. The kit gives the hooks (`tutorial`, `K.duck`, `K.voiceClip`).
+- **Rules and bots**: pure per game (`<g>-rules.js`).
+
+## Could move later (not in this PR)
+
+- 💰 Sealed Bid and 🃏 Liar's Ledger: almost the same skeleton as the kit (they are its source) — the easiest, after the tutorial hooks are proved by a new game.
+- 🌙 Midnight Market: the same shell, tour and lobby; its heist screens stay.
+- 🧊 Count Fast: the 🔊 + music and ❓ parts only (no bots, its own lobby).
+- 🔢 Secret number, ⚫ Shadow tiles, 🪨 Carry 13: older shells; the tour and music parts could move.
+- 🥣 Cereal, 🐺 Werewolf, 🪞 Memory Fracture: their own flows (pass-and-play, day/night, art scenes); not worth moving.
