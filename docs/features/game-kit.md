@@ -1,10 +1,10 @@
-# 🧰 Game kit · shared shell, sound, tour, lobby, timer and end screen for new games (lib only, not loaded yet)
+# 🧰 Game kit · shared shell, sound, tour, lobby, timer and end screen for new games (live since V101.453 with 🎲 House Rule; ♟ Blind Grid V101.454)
 
 Plan 2026-12-03: games 11–32 should take about half a day each. The newest games (💰 `sealed.js`, 🃏 `liar.js`, 🌙 `midnight.js`, 🧊 `count.js`) repeat the same ~170 lines: the popup, 🔊 / ❓ / ✕, the 🎵 music of #2562, the one-page ❓ tour with its voice, the lobby picks, the bot seats, the turn clock, the end row, 🏆 Top 5 and `GameLog`. The kit is those parts, taken from those files, in one place.
 
-- `public/game-kit.js` → `window.GameKit`. **In `index.html` since V101.453** (🎲 House Rule, the first kit game): `<script src="game-kit.js?v=V…" defer>` right before the first kit game's files. (♟ Blind Grid adds the same tag in its own PR; keep one.)
+- `public/game-kit.js` → `window.GameKit`. **In `index.html` since V101.453** (🎲 House Rule, [house-rule.md](house-rule.md)): `<script src="game-kit.js?v=V…" defer>` sits once, right before the kit games' files — ♟ Blind Grid (V101.454, [blind-grid.md](blind-grid.md): `grid-rules.js`, `grid.js`), then 🎲 House Rule (`house-rules.js`, `house.js`).
 - `scripts/lib/game-kit-harness.cjs` → opens the real `index.html` for a kit game's test and holds the checks every kit game repeats.
-- `scripts/game-kit-qa.cjs` → proves the kit through a small fake game written inside the test (🧪 Kit Demo, not shipped).
+- `scripts/game-kit-qa.cjs` → proves the kit through a small fake game written inside the test (🧪 Kit Demo, not shipped); `scripts/grid-qa.cjs` is the first real game on the harness.
 - No existing game is changed or moved onto the kit (see "Could move later").
 
 ## How to get to it (user POV)
@@ -71,7 +71,7 @@ window.blindOpen = function () { K.open(); };
 
 ## What usually lies
 
-- **"The kit is live."** Since V101.453 it is (🎲 loads it). `game-kit-qa` asserts index.html loads it before `house.js`.
+- **"The kit is live."** Since V101.453 it is: `index.html` loads `game-kit.js` once, before `grid.js` and `house.js`, and `game-kit-qa` asserts that order. A test that opens the page with the harness gets the kit twice (once from the page, once by path); `GameKit` guards itself (`if (window.GameKit) return;`), and a kit game's own test can pass `kit: false`.
 - **The music src.** The fake Audio keeps the path as given (`assets/sounds/…`); a real `Audio` returns the absolute URL. Compare with `endsWith` on a real page.
 - **A clock that runs during ❓.** The kit's clock stands still while the tour is open, but a game that keeps its own `setInterval` does not — use `K.clockStart`.
 - **Bot moves during ❓.** `K.bot` / `K.later` hold them; a raw `setTimeout` in the game does not, and a bot can move behind the tour.
@@ -96,3 +96,19 @@ window.blindOpen = function () { K.open(); };
 - 🧊 Count Fast: the 🔊 + music and ❓ parts only (no bots, its own lobby).
 - 🔢 Secret number, ⚫ Shadow tiles, 🪨 Carry 13: older shells; the tour and music parts could move.
 - 🥣 Cereal, 🐺 Werewolf, 🪞 Memory Fracture: their own flows (pass-and-play, day/night, art scenes); not worth moving.
+
+## The first real game (♟ Blind Grid, V101.454): what was missing or awkward
+
+Added to the kit in the same PR (all optional, the 🧪 demo and the defaults are unchanged):
+- `seats: [2, 2]` → a duel: no "Players at the table" pick (it showed one lone "2" button).
+- `unit: 'round'` → the lobby note says "⏱ 20 s a **round**" (it always said "a turn").
+- `backName: 'Lobby'` → the end row's back button says ⬅ Lobby (only ⬅ Games / ⬅ Players existed); the harness `endRow` accepts it.
+- `tour: [[th, en, ko]]` → a Korean hover per tour line (the approved doc asks for it).
+
+Still awkward, left as is (notes for game 12+):
+- `K.mode()` is always `<seats>p-l<level>`. Blind Grid's doc asked for `l<level>` in `game_plays`, so `grid.js` sends its own mode in `log()`; `bgrStats` (from `K.record`) stays keyed `2p-l<level>`.
+- The harness logs every `GameLog.see` call, so a game that redraws its end screen (the 🏆 board answering) shows the finished state more than once; count finished game **ids**, not rows (GameLog itself writes once).
+- There is no hook for a round's reveal: the game keeps its own phase (`pick` → `flip` → next) and uses `K.later` so the reveal also waits while ❓ is open.
+- `K.top(title, extra)` has one title; a round counter goes in `extra` (it competes for width with 🔊 ❓ ✕ at 320 px — keep it short).
+- The kit's theme colours cover the shell; the end-screen 🏆 board (`game-top.js`) stays purple-dark whatever the theme.
+- The kit's `K.later` / `K.bot` use `Math.random` timing; a seeded test still needs `_bots(lo, hi)` and a way to shorten the game's own delays (Blind Grid adds `BGR._flip(ms)`).

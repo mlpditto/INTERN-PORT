@@ -36,11 +36,11 @@
     }
     // V101.286 (owner): quiet while a quiz is open — #quizModal shown = the music pauses; it comes back when the quiz closes
     // V101.369 (owner: "เสียง theme Christmas ไม่ควรแทรกมาเมื่อกดเกม"): the 4 game popups too — they have their own sounds
-    var QUIET = ['quizModal', 'cerealModal', 'wolfModal', 'countModal', 'bwModal', 'snModal', 'r13Modal', 'spModal', 'mmModal', 'sbModal', 'llModal', 'hrModal'];   // V101.419 every game (was the first four) · V101.422 🃏 · V101.453 🎲
+    var QUIET = ['quizModal', 'cerealModal', 'wolfModal', 'countModal', 'bwModal', 'snModal', 'r13Modal', 'spModal', 'mmModal', 'sbModal', 'llModal', 'bgrModal', 'hrModal'];   // V101.419 every game (was the first four) · V101.422 🃏 · V101.453 🎲 · V101.454 ♟
     function inQuiz() { return QUIET.some(function (id) { var q = document.getElementById(id); return !!(q && getComputedStyle(q).display !== 'none'); }); }
     var quizQuiet = false;
     // V101.377 (owner "หิมะควรหยุดตก ตอนเปิดเกม"): the flakes hide while one of the 4 game popups is open (a quiz keeps its snow)
-    var GAMES = ['cerealModal', 'cerealTour', 'wolfModal', 'wolfTour', 'countModal', 'bwModal', 'snModal', 'r13Modal', 'spModal', 'mmModal', 'sbModal', 'llModal', 'hrModal'];   // V101.419 every game + the two tours outside a popup (was the first four) · V101.422 🃏 · V101.453 🎲
+    var GAMES = ['cerealModal', 'cerealTour', 'wolfModal', 'wolfTour', 'countModal', 'bwModal', 'snModal', 'r13Modal', 'spModal', 'mmModal', 'sbModal', 'llModal', 'bgrModal', 'hrModal'];   // V101.419 every game + the two tours outside a popup (was the first four) · V101.422 🃏 · V101.453 🎲 · V101.454 ♟
     function inGame() { return GAMES.some(function (id) { var q = document.getElementById(id); return !!(q && getComputedStyle(q).display !== 'none'); }); }
     function snowSync() { if (snow) snow.style.display = inGame() ? 'none' : ''; }
     function quizSync() {

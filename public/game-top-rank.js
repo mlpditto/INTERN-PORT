@@ -5,12 +5,13 @@
    the admin page (public/, window.GameTopRank) — scripts/game-top-qa.cjs checks the two copies are the same.
    V101.414 💰 Sealed Bid (owner 2026-11-30 "จะมีกระดาน 🏆 Top 3 ของตัวเอง") = games won against 🧠 Hard bots (mode '<n>p-l3') or in a 🌐 room
    (mode 'live'); a shared first place counts as a win. V101.422 🃏 Liar's Ledger: the same (wins against 🧠 Hard bots, later a room).
-   V101.453 🎲 House Rule: the same (wins against 🧠 Hard bots; a shared 40-turn win counts). */
+   V101.453 🎲 House Rule: the same (wins against 🧠 Hard bots; a shared 40-turn win counts).
+   V101.454 ♟ Blind Grid (owner 2026-12-03: 🏆 Top 5 like every game) = games won against the 🧠 Hard bot (mode 'l3'). */
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.GameTopRank = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var GAMES = ['cereal', 'wolf', 'count', 'bw', 'secret', 'secretOn', 'rock13', 'sealed', 'liar', 'house'], BKK = 7 * 3600e3, TOP = 5;   // V101.427 Top 5 (owner)
+    var GAMES = ['cereal', 'wolf', 'count', 'bw', 'secret', 'secretOn', 'rock13', 'sealed', 'liar', 'grid', 'house'], BKK = 7 * 3600e3, TOP = 5;   // V101.427 Top 5 (owner)
 
     /** Monday 00:00 Bangkok of the week holding `now`, as epoch ms */
     function weekStart(now) {
@@ -28,6 +29,7 @@
             return right > 0 && right === of && p.sec > 0 && / l3\b/.test(String(p.mode || '')) ? p.sec : null;   // ยาก only (owner pick)
         }
         if (p.game === 'sealed' || p.game === 'liar' || p.game === 'house') { var md = String(p.mode || ''); return p.win === 'w' && (/p-l3$/.test(md) || md === 'live') ? 1 : null; }   // 💰 🃏 (V101.422) 🧠 Hard or a room
+        if (p.game === 'grid') return p.win === 'w' && String(p.mode || '') === 'l3' ? 1 : null;   // ♟ (V101.454) 🧠 Hard
         if (p.game === 'secret') { var t = +p.score; return p.win === 'w' && t > 0 && String(p.mode || '') === 'h4' ? t : null; }   // 🧠 only
         return p.win === 'w' ? 1 : null;
     }

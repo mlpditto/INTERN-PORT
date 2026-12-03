@@ -121,10 +121,10 @@ async function fit(t, { key, sizes = [[320, 568], [360, 640]], cut = '', down = 
   return out;
 }
 
-/** the end row: ⬅ Games (or ⬅ Players) and ↻ Play again side by side */
+/** the end row: ⬅ Games (or ⬅ Players / ⬅ Lobby) and ↻ Play again side by side */
 async function endRow(t, { key }) {
   const r = await t.page.evaluate((k) => { const a = document.getElementById(k + '-games'), b = document.getElementById(k + '-again'); return a && b ? [a.textContent, b.textContent, Math.abs(a.getBoundingClientRect().top - b.getBoundingClientRect().top) < 4] : null; }, key);
-  assert.ok(r, 'the end row is there'); assert.match(r[0], /^⬅ (Games|Players)$/); assert.equal(r[1], '↻ Play again'); assert.equal(r[2], true, 'on one row');
+  assert.ok(r, 'the end row is there'); assert.match(r[0], /^⬅ (Games|Players|Lobby)$/); assert.equal(r[1], '↻ Play again'); assert.equal(r[2], true, 'on one row');
 }
 
 module.exports = { open, shell, tour, music, fit, endRow, TH, KO, ROOT };
