@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.455)</title>
+    <title>Internship Portfolio (V101.456)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -25515,6 +25515,7 @@ async function archiveDoneCard(cardId) {
             if (/^\d{4}$/.test(params.get('liar') || '')) setTimeout(() => { if (window.liarOpen) { liarOpen(); if (window.LL) { LL.tourEnd(); LL.online(1); } if (window.LLOnline) LLOnline.deepLink(params.get('liar')); } }, 400);   // V101.428 🃏 ?liar=<code> a friend's room
             if (/^\d{4}$/.test(params.get('count') || '')) setTimeout(() => { if (window.countOpen) { countOpen(); if (window.CG) { if (CG.tourEnd) CG.tourEnd(); CG.online(1); } if (window.CGOnline) CGOnline.deepLink(params.get('count')); } }, 400);   // V101.429 ?count=<code> joins a 🧊 room
             if (/^\d{4}$/.test(params.get('wolf') || '')) setTimeout(() => { if (window.wolfOpen) { wolfOpen(); if (window.WWTour && WWTour.isOpen && WWTour.isOpen()) WWTour.close(); if (window.WW) WW.online(1); if (window.WWOnline) WWOnline.deepLink(params.get('wolf')); } }, 400);   // V101.430 🐺 ?wolf=<code>: open the room
+            if (/^\d{4}$/.test(params.get('esc') || '')) setTimeout(() => { if (window.escapeOpen && window.ESC) { escapeOpen(); ESC.K.tourEnd(); ESC.K.online(1); if (window.EscOnline) EscOnline.deepLink(params.get('esc')); } }, 400);   // V101.456 🔦 ?esc=<code> a friend's Half-Lit Room (any LV)
             if (params.get('bw') != null) setTimeout(() => { if (window.bwOpen) bwOpen(); const c = params.get('bw'); if (/^\d{4}$/.test(c) && window.BWOnline) { BW.online(); BWOnline.deepLink(c); } }, 400);   // V101.379 ?bw=<code> joins a room
             if (tab !== 'history' && tab !== 'quiz' && !quizId) return;
             setTimeout(() => {
@@ -28416,14 +28417,15 @@ async function archiveDoneCard(cardId) {
 <script src="liar.js?v=V101.443" defer></script>
 <script src="liar-anim.js?v=V101.443" defer></script>
 <script src="liar-online.js?v=V101.449" defer></script>
-<script src="game-kit.js?v=V101.455" defer></script>
+<script src="game-kit.js?v=V101.456" defer></script>
 <script src="grid-rules.js?v=V101.454" defer></script>
 <script src="grid.js?v=V101.454" defer></script>
 <script src="house-rules.js?v=V101.453" defer></script>
 <script src="house.js?v=V101.453" defer></script>
 <script src="escape-gen.js?v=V101.455" defer></script>
-<script src="escape.js?v=V101.455" defer></script>
-<script src="game-lock.js?v=V101.455" defer></script>
+<script src="escape.js?v=V101.456" defer></script>
+<script src="escape-online.js?v=V101.456" defer></script>
+<script src="game-lock.js?v=V101.456" defer></script>
 <script src="tester-join.js?v=V101.384" defer></script>
 <script src="intern-guide.js?v=V101.136" defer></script>
 <script src="complete-moments.js?v=V101.212" defer></script>

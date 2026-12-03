@@ -1,5 +1,8 @@
 /* V101.455 🔦 Half-Lit Room · co-op escape, game 13 — stage 2: 🤖 solo with Pip on the 🧰 game kit (game-kit.js). Owner approved
    2026-12-03 (docs/features/escape.md), "start stage 2" 2026-12-04. Opens at LV.9 (game-lock.js).
+   V101.456 stage 3 ("start stage 3" 2026-12-04): 🤖 Solo │ 🌐 Friends — rooms of 2–4 (escape-online.js + functions/room-escape.js);
+   the same panels draw the room as this phone may see it (ESC.live: my share only, the server clock, faces + 👀 ✅ ❓ pings,
+   ⤵ take a quiet player's clues, 🏳 leave); game_plays mode 'live<n>-l<lv>', every player still in the room logs the team's time.
    The lights in a small room have failed: each phone lights only part of the clues. Solo = you + 🤖 Pip, who holds the other half
    and answers fixed question chips (no free text, no AI; Pip never lies — EscapeGen.pip over Pip's own share, never the answer).
    One room = 🥄 3 puzzle locks + 🚪 · 🥄🥄 / 🥄🥄🥄 4 + 🚪, opened in order (escape-gen.js makes them from a seed). One clock for the room:
@@ -75,6 +78,13 @@
         + M + ' .esc-res{border-radius:14px;padding:12px 10px;text-align:center;font-weight:900;font-size:1.15em;background:#1c1917;color:#fafaf9}' + M + ' .esc-res.win{background:radial-gradient(ellipse at 50% 0%,rgba(251,191,36,.35),#1c3a2a 75%);color:#fef3c7}' + M + ' .esc-res.out{background:#0a0a0a;color:#a8a29e;border:1px solid #292524}'
         + M + ' .esc-res small{display:block;font-weight:700;font-size:.72em;color:#d6c7a1;margin-top:3px}' + M + ' .esc-ans{font-size:.84em;font-weight:800;color:#fde68a;text-align:center;background:#1c1917;border:1px dashed #57472c;border-radius:12px;padding:8px}'
         + M + ' .esc-pen{font-size:.78em;color:#a8a29e;text-align:center;font-weight:700}'
+        + M + ' .esc-team{border-top:0;padding-top:0;border-bottom:1px solid #3a332c;padding-bottom:8px}' + M + ' .esc-mates{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}'
+        + M + ' .esc-mate{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;font-size:.72em;font-weight:800;color:#fafaf9;line-height:1.2}' + M + ' .esc-mate .fr{position:relative;display:inline-flex;border-radius:50%;box-shadow:0 0 0 2px #3a332c}'
+        + M + ' .esc-mate.me .fr{box-shadow:0 0 0 2px #fbbf24}' + M + ' .esc-mate.away .fr,' + M + ' .esc-mate.gone .fr{opacity:.45}' + M + ' .esc-mate .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' + M + ' .esc-mate small{color:#a8a29e;font-weight:700;min-height:1.2em;white-space:nowrap}'
+        + M + ' .esc-mate .png{position:absolute;right:-8px;top:-8px;font-style:normal;font-size:1.25em;background:#292524;border:1px solid #fbbf24;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center}'
+        + M + ' .esc-pings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}' + M + ' .esc-pings .esc-chip{padding:6px 4px;text-align:center}'
+        + M + ' .esc-take{border:1px dashed #fbbf24;background:#292524;color:#fde68a;border-radius:12px;min-height:44px;padding:4px 10px;font-weight:800;font-size:.82em;white-space:normal}'
+        + M + ' .esc-t.dk{color:#44403c;background:#0c0a09}'
         + '@media (max-width:359px){' + M + ' .esc-strip i{width:21px;height:24px;font-size:.78em}' + M + ' .esc-hb{padding:0 6px}' + M + ' .esc-chip{padding:5px 9px;font-size:.76em}' + M + ' .esc-code i{width:36px}' + M + ' .esc-gl{grid-template-columns:minmax(0,1fr)}}';
 
     var K = GameKit.create({
@@ -90,7 +100,8 @@
         voice: 'escape-voice/t', music: 'assets/sounds/escape-bgm.mp3',
         seats: [2, 2], seat: 2, level: 2, levelLab: 'Level', low: 60, ticks: 10, turn: 720, bots: [PIP], back: 'lobby',
         board: function (K) { return 'escape' + (g && ui ? ui.lv : K.cfg.lv); },
-        net: function () { return window.EscOnline || null; },   // 🌐 stage 3 (not shipped yet: no room client, no 🤖 │ 🌐 switch)
+        net: function () { return window.EscOnline || null; },   // 🌐 stage 3 (V101.456): escape-online.js, the 🤖 Solo │ 🌐 Friends switch
+        modes: [[0, '🤖 Solo', 'Solo with Pip · เล่นคนเดียวกับพิป · 핍과 혼자'], [1, '🌐 Friends', 'Friends 2–4 · เล่นกับเพื่อน 2–4 คน · 친구 2–4명']],
         lobby: function (K) { return '<div class="esc-duo" id="esc-duo">' + K.face(0, 26) + '<b>You</b><span>+</span><b>🤖 ' + PIP[0] + '</b>' + K.face(1, 26) + '</div>'; },
         won: function (K) {
             var st = K.stats()[K.mode()];
@@ -125,7 +136,11 @@
     }
     function lock() { return g && g.locks[ui.at]; }
     /** what this phone may see of the active lock (stage 3: the room client gives the same shape) */
-    function lockSeen() { var l = lock(); return { lock: l, mine: l.clues.filter(function (c) { return c.seat === 0; }), lines: l.seats[0].lines }; }
+    function lockSeen() {
+        var l = lock();
+        if (g.live) return { lock: l, mine: l.clues || [], lines: l.lines || [] };   // 🌐 my hand doc: only my seat(s)' clues
+        return { lock: l, mine: l.clues.filter(function (c) { return c.seat === 0; }), lines: l.seats[0].lines };
+    }
     function enter(k) {
         ui.at = k; var l = g.locks[k];
         ui.L = { start: k === 0 ? g.limit : K.left(), h: 0, inp: freshInput(l), msg: '', tone: '', rest: false, hints: [], fix: {}, card: 0, pick: null, pipRead: null, tried: null, confirm: false, offer: false };
@@ -183,6 +198,7 @@
     var act = {
         try: function (ans) {
             if (!g || ui.over || ui.L.rest || ans == null || ans === '') return;
+            if (g.live) return liveAct('try', { lock: ui.at, answer: String(ans) });   // 🌐 only the referee checks
             var l = lock();
             if (E.check(l, ans)) return opened();
             var r = ui.locks[ui.at]; r.x++;
@@ -195,6 +211,7 @@
         },
         hint: function () {
             if (!hintOk()) return;
+            if (g.live) { ui.L.confirm = false; return liveAct('hint', { lock: ui.at, k: ui.L.h + 1 }); }   // 🌐 k = 1 or 2: the same k twice costs once
             var l = lock(), L = ui.L, h = l.hints[L.h];
             ui.hintsLeft--; L.h++; ui.locks[ui.at].h = L.h; L.confirm = false; L.offer = false;
             L.hints.push(h.text); reveal(l, h.reveal); K.cue('call');
@@ -202,7 +219,7 @@
             K.render();
         }
     };
-    function hintOk() { return !!(g && !ui.over && ui.hintsLeft > 0 && ui.L.h < 2 && K.left() >= 60); }
+    function hintOk() { return !!(g && !ui.over && ui.hintsLeft > 0 && ui.L.h < 2 && K.left() >= 60 && !ui.sending && !(g.live && lock().wait)); }
     function reveal(l, r) {
         if (!r) return; var L = ui.L;
         if (l.t === 'T1') { L.inp.lamps[r.lamp - 1] = COLS.indexOf(r.colour); L.fix.lamp = r.lamp - 1; }
@@ -344,6 +361,136 @@
         return p.d.length >= need ? p.d : null;
     }
 
+    // ---- 🌐 friends rooms (stage 3, V101.456): escape-online.js gives the room as this phone may see it (rooms/{id} + my hand doc);
+    // the same panels draw it, the moves go to the referee (functions/room-escape.js). The clock counts down to the server's deadline
+    // (it never pauses); the input on each phone is its own, the shared part (hints, ✗, the rest, the lock) comes from the room.
+    var LIVE = null, AWAY_MS = 45000, PING_MS = 4000;
+    var PINGS = { look: ['👀', 'Look at mine', 'ดูของฉัน', '내 거 봐'], ok: ['✅', 'Got it', 'เข้าใจแล้ว', '알았어'], stuck: ['❓', 'I’m stuck', 'ติดอยู่', '막혔어'] };
+    function who(u) { var p = LIVE && LIVE.room.players[u]; return u === LIVE.uid ? 'You' : (p && p.name) || '?'; }
+    function seatWho(s) { var st = LIVE.room.g.seat || {}, k; for (k in st) if (st[k] === s) return k; return null; }
+    function possOf(s) { var o = (LIVE.room.g.own || {})[LIVE.uid] || []; return o.indexOf(s) >= 0 ? 'your' : who(seatWho(s)) + '’s'; }
+    function pface(p, sz) {
+        var PA = window.PixelAvatar;
+        if (p && p.px && PA && PA.ok(p.px)) return PA.face(p.px, sz, 'esc-av');
+        if (p && p.pic) return '<img class="esc-av" style="width:' + sz + 'px;height:' + sz + 'px;object-fit:cover" src="' + esc(p.pic) + '" alt="" referrerpolicy="no-referrer">';
+        return '<span class="esc-av" style="width:' + sz + 'px;height:' + sz + 'px">' + esc(((p && p.name) || '?').slice(0, 1)) + '</span>';
+    }
+    /** my lines: one seat as dealt; seats taken over get a "Nan’s:" head */
+    function linesOf(h) {
+        if (h.lines.length === 1) return h.lines[0].lines;
+        var out = []; h.lines.forEach(function (x) { var u = seatWho(x.seat); out.push(u === LIVE.uid ? 'Yours:' : who(u) + '’s:'); out = out.concat(x.lines); });
+        return out;
+    }
+    /** the half maps I hold, as one map with the columns I cannot see dark */
+    function mapOf(mine) {
+        var ms = mine.filter(function (c) { return /^map/.test(c.part); });
+        if (!ms.length) return null;
+        if (ms.length === 1 && ms[0].part === 'map') return ms[0];
+        var m = { start: null, walls: [], symbols: [], cols: {} };
+        ms.forEach(function (c) {
+            if (c.start) m.start = c.start;
+            (c.walls || []).forEach(function (w) { if (m.walls.indexOf(w) < 0) m.walls.push(w); });
+            m.symbols = m.symbols.concat(c.symbols || []);
+            (c.part === 'mapL' ? [0, 1, 2] : c.part === 'mapR' ? [3, 4] : [0, 1, 2, 3, 4]).forEach(function (x) { m.cols[x] = 1; });
+        });
+        return m;
+    }
+    function hintText(h) { return h.tpl && h.seat != null ? h.tpl.replace('{name}', possOf(h.seat)) : h.text; }
+    /** ✅ Lock n open · 🔑 🟥 7 drops on your phone (the digit shows when my hand has it) / … drops on Nan’s phone */
+    function openText(m) {
+        var mine = ((LIVE.room.g.own || {})[LIVE.uid] || []).indexOf(m.tokSeat) >= 0, t = ui.mine.filter(function (x) { return x.lock === m.lock; })[0];
+        return '✅ Lock ' + (m.lock + 1) + ' open' + (m.colour ? ' · 🔑 ' + m.colour + (mine ? ' ' + (t ? t.digit + ' ' : '') + 'drops on your phone' : ' drops on ' + who(seatWho(m.tokSeat)) + '’s phone') : '');
+    }
+    /** a room event, said on every phone: ✗ · ✅ + where the 🔑 went · 💡 · ⤵ · 🏳 */
+    function event(m) {
+        var L = ui.L, by = m.by === LIVE.uid, name = who(m.by);
+        if (m.k === 'x' && m.lock === ui.at) { L.msg = (by ? '✗ Not yet' : '✗ ' + name + ': not yet') + ' · −0:30'; L.tone = 'no'; K.cue('no'); }
+        else if (m.k === 'open') { L.open = m; L.msg = openText(m); L.tone = 'ok'; K.cue('win'); }
+        else if (m.k === 'hint' && m.lock === ui.at) { L.msg = '💡 ' + (by ? 'Hint' : name + ' took a hint') + ' · −1:00'; L.tone = ''; K.cue('call'); }
+        else if (m.k === 'take') { L.msg = '⤵ ' + name + ' took ' + (m.of === LIVE.uid ? 'a copy of your' : who(m.of) + '’s') + ' clues'; L.tone = ''; }
+        else if (m.k === 'left') { L.msg = '🏳 ' + name + ' left · their clues went to ' + (m.to === LIVE.uid ? 'you' : who(m.to)); L.tone = ''; K.cue('call'); }
+    }
+    /** ctx = { id, uid, room, hand, now() server ms, act(action, data) → Promise, guest } — called on every draw of a room in play / over */
+    function liveSync(ctx) {
+        LIVE = ctx;
+        var room = ctx.room, G = room.g, h = ctx.hand, now = ctx.now(), fresh = !g || !g.live || g.id !== ctx.id;
+        if (!G) return;
+        if (fresh) {
+            g = { live: true, id: ctx.id, limit: G.limit, locks: [] };
+            ui = { id: ctx.id, lv: G.lv, at: -1, hintsLeft: G.hintsLeft, over: null, used: 0, mine: [], locks: [], busy: false, sending: false, msgT: G.msg ? G.msg.t : 0, clk: 0, pingT: {}, claimed: 0 };
+            Object.keys(G.pings || {}).forEach(function (u) { ui.pingT[u] = G.pings[u].at; });
+        }
+        var mine = h && !h.gone && h.at === G.at ? h : null;
+        g.limit = G.limit;
+        g.locks = G.locks.map(function (x, k) {
+            var o = { t: x.t, code: x.code, name: x.name, icon: x.icon };
+            if (k === G.at && G.cur) { o.shared = G.cur.shared; o.clues = mine ? mine.clues : []; o.lines = mine ? linesOf(mine) : []; o.wait = !mine; }
+            return o;
+        });
+        ui.locks = G.locks.map(function (x) { return { code: x.code, name: x.name, icon: x.icon, x: x.x, h: x.h, sec: x.sec, open: x.open, bang: !!x.bang }; });
+        ui.lv = G.lv; ui.hintsLeft = G.hintsLeft; ui.n = G.n;
+        ui.mine = h && h.tokens ? h.tokens.map(function (t) { return { lock: t.lock, colour: t.colour, digit: t.digit }; }) : [];
+        if (G.at !== ui.at) { ui.at = G.at; ui.L = { start: 0, h: 0, inp: freshInput(g.locks[G.at]), msg: '', tone: '', rest: false, hints: [], fix: {}, card: 0, pick: null, tried: null, srvTried: null, confirm: false, restT: 0 }; }
+        var L = ui.L, l = lock();
+        while (L.h < G.cur.hints.length) { var hh = G.cur.hints[L.h]; L.hints.push(hintText(hh)); reveal(l, hh.reveal); L.h++; }
+        if (G.cur.tried !== L.srvTried) { L.srvTried = G.cur.tried; L.tried = G.cur.tried; }   // T5: the lamps a wrong ▸ Try made, on every phone
+        L.rest = now < G.restUntil;
+        if (L.rest && L.restT !== G.restUntil) { L.restT = G.restUntil; var ru = L; K.later(function () { if (ui && ui.L === ru) K.render(); }, G.restUntil - now + 50); }
+        if (G.msg && G.msg.t > ui.msgT) { ui.msgT = G.msg.t; event(G.msg); }
+        else if (L.open && L.msg.indexOf('✅') === 0) L.msg = openText(L.open);   // my 🔑 arrived after the room
+        Object.keys(G.pings || {}).forEach(function (u) { var p = G.pings[u]; if (p.at > (ui.pingT[u] || 0)) { ui.pingT[u] = p.at; if (u !== ctx.uid && !fresh) K.cue('seat'); } });
+        if (room.status === 'done') {
+            var r = room.result || {};
+            if (!ui.over) { ui.over = r.win === 'w' ? 'w' : 'l'; ui.used = r.used || G.limit; ui.reason = r.reason; ui.reveal = r.reveal || null; K.clockStop(); if (!fresh) K.cue(ui.over === 'w' ? 'win' : 'lose'); }
+        } else {
+            var left = Math.ceil((G.deadline - now) / 1000);
+            if (left <= 0) { K.clockStop(); liveOut(); }
+            else if (ui.clk !== G.deadline || Math.abs(K.left() - left) > 1) { ui.clk = G.deadline; K.clockStart(liveOut, left, G.limit); }
+        }
+        liveLog();
+    }
+    /** the room clock reached 0 on this phone: ask the referee (it alone decides lights out) */
+    function liveOut() { if (!LIVE || !ui || ui.over || Date.now() - ui.claimed < 3000) return; ui.claimed = Date.now(); LIVE.act('claim', {}).then(null, function () { }); }
+    function liveAct(action, data) {
+        if (ui.sending) return;
+        var L = ui.L; ui.sending = true; K.render();
+        LIVE.act(action, data).then(function () { if (ui) ui.sending = false; K.render(); }, function (e) {
+            if (!ui) return; ui.sending = false;
+            if (ui.L === L) { L.msg = (e && e.message) || 'Failed · try again'; L.tone = 'no'; }
+            K.render();
+        });
+    }
+    /** game_plays (registered players): escape · live<n>-l<lv>; at the end every player still in the room logs the team's time */
+    function liveLog(left) {
+        if (!window.GameLog || !LIVE || LIVE.guest || !g || !g.live) return;
+        var done = !!ui.over || !!left, w = ui.over === 'w' && !left, reached = done ? (w ? ui.locks.length : ui.at + 1) : ui.at;
+        var s = { id: 'esc-' + g.id, n: reached, done: false, mode: 'live' + ui.n + '-l' + ui.lv, win: null, score: '', res: ui.locks.slice(0, ui.at).map(resCode) };
+        var sent = []; try { sent = JSON.parse(K.get('escLogged') || '[]') || []; } catch (e) { sent = []; }
+        if (sent.indexOf(g.id) >= 0) return;
+        try {
+            if (!done) return GameLog.see('escape', s);
+            GameLog.see('escape', Object.assign({}, s, { n: Math.max(0, reached - 1) }));   // a phone that opens a finished room still logs it
+            GameLog.see('escape', Object.assign(s, { n: reached, done: true, win: w ? 'w' : 'l', score: String(w ? ui.used : g.limit), res: ui.locks.slice(0, reached).map(resCode) }));
+            sent.push(g.id); K.put('escLogged', JSON.stringify(sent.slice(-30)));
+        } catch (e) { }
+    }
+    function teamHtml() {
+        var R = LIVE.room, G = R.g, now = LIVE.now(), me = LIVE.uid, mineSeats = (G.own || {})[me] || [];
+        var mates = R.order.map(function (u, i) {
+            var p = R.players[u] || {}, pg = (G.pings || {})[u], fresh = pg && now - pg.at < PING_MS, gone = (G.gone || {})[u], away = !gone && u !== me && now - ((G.seen || {})[u] || 0) >= AWAY_MS;
+            return '<div class="esc-mate' + (u === me ? ' me' : '') + (away ? ' away' : '') + (gone ? ' gone' : '') + '" id="esc-mate' + i + '"><span class="fr">' + pface(p, 34) + (fresh ? '<i class="png" id="esc-png' + i + '" title="' + esc(PINGS[pg.k][1]) + '">' + PINGS[pg.k][0] + '</i>' : '') + '</span>'
+                + '<span class="nm">' + esc(who(u)) + '</span><small>' + (gone ? '🏳 left' : away ? '📡 away' : p.guest ? 'guest' : u === R.creatorAuth ? 'host' : '') + '</small></div>';
+        }).join('');
+        var takes = R.order.map(function (u, i) {
+            if (u === me || (G.gone || {})[u] || now - ((G.seen || {})[u] || 0) < AWAY_MS) return '';
+            if (((G.own || {})[u] || []).every(function (s) { return mineSeats.indexOf(s) >= 0; })) return '';
+            var n = esc(who(u));
+            return '<button type="button" class="esc-take" id="esc-take' + i + '" onclick="ESC.live.take(' + i + ')" title="' + K.tt('Copy their clues to your phone (they keep them too)', 'คัดลอกคำใบ้ของเพื่อนที่หายไปมาที่เครื่องนี้', '자리 비운 친구의 단서 가져오기') + '">📡 ' + n + ' is away · ⤵ Take ' + n + '’s clues</button>';
+        }).join('');
+        var pings = '<div class="esc-pings" id="esc-pings" role="group" aria-label="Ping your team">' + ['look', 'ok', 'stuck'].map(function (k) { var P = PINGS[k]; return '<button type="button" class="esc-chip" id="esc-ping-' + k + '" onclick="ESC.live.ping(\'' + k + '\')" title="' + K.tt(P[1], P[2], P[3]) + '">' + P[0] + ' ' + P[1] + '</button>'; }).join('') + '</div>';
+        return '<div class="esc-pip esc-team" id="esc-team"><div class="esc-mates" id="esc-mates">' + mates + '</div>' + pings + takes + '</div>';
+    }
+
     // ---- screens ----------------------------------------------------------------------------------------------------------------
     function stripHtml() {
         return '<div class="esc-strip" id="esc-strip" aria-label="Locks">' + g.locks.map(function (l, k) {
@@ -374,11 +521,11 @@
         for (var row = 1; row <= 5; row++) {
             h += '<span>' + row + '</span>';
             for (var cc = 0; cc < 5; cc++) {
-                var t = 'ABCDE'.charAt(cc) + row, st = c.start === t;
-                h += '<div class="esc-t' + (walls[t + 'r'] ? ' wr' : '') + (walls[t + 'd'] ? ' wd' : '') + (st ? ' st' : '') + (ring === t ? ' ring' : '') + '" data-t="' + t + '" title="' + t + '">' + (st ? '★' : sym[t] || '') + '</div>';
+                var t = 'ABCDE'.charAt(cc) + row, st = c.start === t, dark = c.cols && !c.cols[cc];   // 🌐 a half map: the other columns are dark
+                h += '<div class="esc-t' + (walls[t + 'r'] ? ' wr' : '') + (walls[t + 'd'] ? ' wd' : '') + (st ? ' st' : '') + (ring === t ? ' ring' : '') + (dark ? ' dk' : '') + '" data-t="' + t + '" title="' + t + (dark ? ' · not on your map' : '') + '">' + (dark ? '▒' : st ? '★' : sym[t] || '') + '</div>';
             }
         }
-        return h + '</div><div class="esc-sn">★ start · ▮ amber edge = wall · a bump = stay</div>';
+        return h + '</div><div class="esc-sn">★ start · ▮ amber edge = wall · a bump = stay' + (c.cols ? ' · ▒ on another phone' : '') + '</div>';
     }
     function keypad(l) {
         var L = ui.L, max = keyMax(l), slots = '';
@@ -386,10 +533,12 @@
         var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0'].map(function (d) { return '<button type="button" class="esc-k" id="esc-key' + d + '" onclick="ESC.in.key(\'' + d + '\')"' + (L.rest ? ' disabled' : '') + ' aria-label="' + (d === 'del' ? 'Delete' : d) + '">' + (d === 'del' ? '⌫' : d) + '</button>'; }).join('');
         return '<div class="esc-code" id="esc-code" aria-label="Your answer">' + slots + '</div><div class="esc-keys">' + keys + tryBtn(l) + '</div>';
     }
-    function tryBtn(l) { var a = answerOf(l); return '<button type="button" class="esc-try" id="esc-try" onclick="ESC.in.go()"' + (a == null || ui.L.rest ? ' disabled' : '') + '>▸ Try</button>'; }
+    function tryBtn(l) { var a = answerOf(l); return '<button type="button" class="esc-try" id="esc-try" onclick="ESC.in.go()"' + (a == null || ui.L.rest || ui.sending ? ' disabled' : '') + '>▸ Try</button>'; }
     function panel() {
         var S = lockSeen(), l = S.lock, L = ui.L, s = l.shared, body = '', inp = '';
         var title = '<div class="esc-ph" id="esc-ph">' + l.icon + ' ' + esc(l.name.toUpperCase()) + ' <small>· ' + (l.t === 'T1' ? 'set the ' + s.lamps + ' lamps' : HEAD[l.t]) + '</small>' + (ui.locks[ui.at].x ? '<span class="esc-wx" id="esc-wrong">✗ ' + ui.locks[ui.at].x + '</span>' : '') + '</div>';
+        if (g.live && l.wait) return '<div class="esc-in" id="esc-panel">' + title + cluesBox('YOUR CLUES', '<div class="esc-sn">Your torch is coming on…</div>') + '</div>';   // 🌐 my hand arrives a moment after the room
+        var others = g.live ? 'The others hold the rest.' : '';
         if (l.t === 'T1') {
             body = cluesBox('YOUR CARDS', bullets(S.lines)) + '<div class="esc-sn">' + esc(s.note) + '</div>';
             inp = '<div class="esc-row" id="esc-lamps">' + L.inp.lamps.map(function (v, i) { return '<button type="button" class="esc-k' + (L.fix.lamp === i ? ' fix' : '') + '" id="esc-lamp' + i + '" onclick="ESC.in.lamp(' + i + ')"' + (L.rest ? ' disabled' : '') + ' aria-label="Lamp ' + (i + 1) + (v >= 0 ? ' ' + COLS[v] : ' dark') + '"><small>' + (i + 1) + '</small>' + (v >= 0 ? cl(v) : '·') + '</button>'; }).join('') + '</div>' + tryBtn(l);
@@ -402,13 +551,16 @@
                     + '<button type="button" class="esc-k" style="min-height:40px" id="esc-dn' + i + '" onclick="ESC.in.wheel(' + i + ',-1)"' + dis + ' aria-label="' + sy + ' down">▼</button></div>';
             }).join('') + '</div>' + tryBtn(l);
         } else if (l.t === 'T3') {
-            var m = S.mine.filter(function (c) { return /^map/.test(c.part); })[0], rt = S.mine.filter(function (c) { return c.moves; });
-            body = cluesBox('YOUR PART · THE MAP', m ? mapHtml(m, L.fix.tile) : '') + (rt.length ? cluesBox('YOUR PART · THE ROUTE', bullets(rt[0].lines)) : '') + '<div class="esc-sn">' + esc(s.note) + ' ' + PIP[0] + ' has the route (' + s.moves + ' moves).</div>';
+            var m = mapOf(S.mine), rt = S.mine.filter(function (c) { return c.moves; });
+            body = (m ? cluesBox('YOUR PART · THE MAP', mapHtml(m, L.fix.tile)) : '') + rt.map(function (c) { return cluesBox('YOUR PART · ' + esc(c.text.toUpperCase()), bullets(c.lines)); }).join('')
+                + '<div class="esc-sn">' + esc(s.note) + ' ' + (g.live ? 'The route has ' + s.moves + ' moves. ' + others : PIP[0] + ' has the route (' + s.moves + ' moves).') + '</div>';
             inp = '<div class="esc-lab" style="font-size:.72em;font-weight:900;color:#a8a29e">IT ENDS ON</div><div class="esc-keys" style="grid-template-columns:repeat(5,minmax(0,1fr))" id="esc-pad">' + s.pad.map(function (x, j) { return '<button type="button" class="esc-k' + (L.inp.sym === x ? ' on' : '') + '" id="esc-sym' + j + '" onclick="ESC.in.sym(' + j + ')"' + (L.rest ? ' disabled' : '') + ' aria-pressed="' + (L.inp.sym === x) + '">' + x + '</button>'; }).join('') + '</div>' + tryBtn(l);
         } else if (l.t === 'T4') {
-            var code = S.mine.filter(function (c) { return c.kind === 'code'; }).sort(function (a, b) { return a.pos - b.pos; });
-            body = cluesBox('YOUR PART · THE LOCK FACE', '<div class="esc-gl" id="esc-glyphs">' + code.map(function (c) { return '<div>' + glyphSvg(c.g, 38) + '<small><b>' + (c.pos + 1) + '</b> ' + esc(c.text.replace(/^Glyph \d: /, '')) + '</small></div>'; }).join('') + '</div>')
-                + '<div class="esc-sn">' + esc(s.note) + ' ' + PIP[0] + ' has the key card.</div>';
+            var code = S.mine.filter(function (c) { return c.kind === 'code'; }).sort(function (a, b) { return a.pos - b.pos; }), key = S.mine.filter(function (c) { return c.kind === 'key'; });
+            var rule = S.lines.filter(function (x) { return /^The key shows/.test(x); })[0];
+            body = (code.length ? cluesBox('YOUR PART · THE LOCK FACE', '<div class="esc-gl" id="esc-glyphs">' + code.map(function (c) { return '<div>' + glyphSvg(c.g, 38) + '<small><b>' + (c.pos + 1) + '</b> ' + esc(c.text.replace(/^Glyph \d: /, '')) + '</small></div>'; }).join('') + '</div>') : '')
+                + (key.length ? cluesBox('YOUR PART · THE KEY CARD', '<div class="esc-gl" id="esc-keycard">' + key.map(function (c) { return '<div>' + glyphSvg(c.g, 38) + '<small><b>= ' + c.digit + '</b> ' + esc(c.text.replace(/ = \d+$/, '')) + '</small></div>'; }).join('') + '</div>' + (rule ? '<div class="esc-sn" style="margin-top:4px">' + esc(rule) + '</div>' : '')) : '')
+                + '<div class="esc-sn">' + esc(s.note) + ' ' + (g.live ? others : PIP[0] + ' has the key card.') + '</div>';
             inp = keypad(l);
         } else if (l.t === 'T5') {
             body = cluesBox('YOUR WIRING CARDS', bullets(S.lines))
@@ -429,7 +581,7 @@
                 + '<div class="esc-row" id="esc-ps">' + s.shapes.map(function (x, i) { return '<button type="button" class="esc-k' + (p.s === i ? ' on' : '') + '" id="esc-ts' + i + '" onclick="ESC.in.tile(\'s\',' + i + ')"' + (L.rest ? ' disabled' : '') + '>' + x + '</button>'; }).join('') + '</div>'
                 + '<div class="esc-row" id="esc-pn">' + nn.map(function (x) { return '<button type="button" class="esc-k' + (p.n === x ? ' on' : '') + '" id="esc-tn' + x + '" onclick="ESC.in.tile(\'n\',' + x + ')"' + (L.rest ? ' disabled' : '') + '>' + x + '</button>'; }).join('') + '</div>' + tryBtn(l);
         } else if (l.t === 'T8') {
-            body = cluesBox('YOUR PART', bullets(S.lines.length ? S.lines : ['(nothing — ask ' + PIP[0] + ')'])) + '<div class="esc-sn">' + esc(s.note) + '</div>';
+            body = cluesBox('YOUR PART', bullets(S.lines.length ? S.lines : ['(nothing — ask ' + (g.live ? 'the others' : PIP[0]) + ')'])) + '<div class="esc-sn">' + esc(s.note) + '</div>';
             inp = keypad(l);
         }
         var hints = L.hints.length ? '<div class="esc-hints" id="esc-hints">' + L.hints.map(function (h, i) { return '<div>💡' + (i + 1) + ' ' + esc(h) + '</div>'; }).join('') + '</div>' : '';
@@ -453,26 +605,41 @@
     }
     function roomHtml() {
         var hb = '<button type="button" class="esc-hb" id="esc-hint" onclick="ESC.in.hint()"' + (hintOk() && !ui.L.confirm ? '' : ' disabled') + ' title="' + K.tt('Hint −1:00 · ' + ui.hintsLeft + ' left (2 a lock)', 'คำใบ้ เสีย 1 นาที', '힌트 −1:00') + '" aria-label="Hint, ' + ui.hintsLeft + ' left">💡' + ui.hintsLeft + '</button>';
-        return '<div class="esc esc-play">' + K.top('🔦 Half-Lit Room', '<span class="esc-rd" id="esc-rd">Lock ' + (ui.at + 1) + '/' + g.locks.length + '</span>')
+        var flag = g.live ? '<button type="button" class="esc-x" id="esc-flag" onclick="ESC.live.resign()" aria-label="Leave the game" title="' + K.tt('Leave the game · your clues go to the others', 'ออกจากเกม คำใบ้ของคุณจะไปอยู่กับเพื่อน', '게임 나가기 · 단서는 친구에게') + '">🏳</button>' : '';
+        return '<div class="esc esc-play">' + K.top('🔦 Half-Lit Room', '<span class="esc-rd" id="esc-rd">Lock ' + (ui.at + 1) + '/' + g.locks.length + '</span>' + flag)
             + '<div class="esc-bar">' + stripHtml() + '<div class="esc-clk">' + K.clockHtml() + '</div>' + hb + '</div>'
-            + panel() + pipHtml() + tokensHtml() + '</div>';
+            + (g.live ? teamHtml() + panel() : panel() + pipHtml()) + tokensHtml() + '</div>';
     }
     function endHtml() {
         var w = ui.over === 'w', done = ui.locks.filter(function (r) { return r.open; }).length, l = lock();
-        var head = w ? '🚪✨ ESCAPED in ' + mmss(ui.used) : '🌑 LIGHTS OUT · ' + done + ' of ' + g.locks.length + ' locks';
+        var head = w ? '🚪✨ ESCAPED in ' + mmss(ui.used) : (g.live && ui.reason === 'left' ? '🏳 EVERYONE LEFT · ' : '🌑 LIGHTS OUT · ') + done + ' of ' + g.locks.length + ' locks';
+        var team = g.live ? LIVE.room.order.filter(function (u) { return !(LIVE.room.g.gone || {})[u] || u === LIVE.uid; }).map(function (u) { return esc(who(u)); }).join(' + ') : 'You + 🤖 ' + PIP[0];
+        var rv = g.live ? ui.reveal : { icon: l.icon, name: l.name, text: l.answerText };   // 🌐 only the lock in progress, from the referee
         var xs = 0, hs = 0; ui.locks.forEach(function (r) { xs += r.x; hs += r.h; });
         var rows = ui.locks.map(function (r, k) {
             if (!r.open && !r.bang) return '';
             return '<div class="' + (r.bang ? 'bang' : '') + '"><span class="nm">' + r.icon + ' ' + esc(r.name) + '</span><span class="tm">' + (r.open ? mmss(r.sec) : '🌑') + '</span><span class="mk">' + (r.x ? '✗' + r.x + ' ' : '') + (r.h ? '💡' + r.h : '') + '</span></div>';
         }).join('');
-        var inner = '<div class="esc-res ' + (w ? 'win' : 'out') + '" id="esc-final">' + head + '<small>' + LV[ui.lv - 1] + ' · You + 🤖 ' + PIP[0] + '</small></div>'
-            + (w ? '' : '<div class="esc-ans" id="esc-reveal">The answer of ' + l.icon + ' ' + esc(l.name) + ': ' + esc(l.answerText) + '</div>')
+        var inner = '<div class="esc-res ' + (w ? 'win' : 'out') + '" id="esc-final">' + head + '<small>' + LV[ui.lv - 1] + ' · ' + team + '</small></div>'
+            + (w || !rv ? '' : '<div class="esc-ans" id="esc-reveal">The answer of ' + rv.icon + ' ' + esc(rv.name) + ': ' + esc(rv.text) + '</div>')
             + '<div class="esc-locks" id="esc-locks">' + rows + '</div>'
             + (xs || hs ? '<div class="esc-pen" id="esc-pen">penalties ' + (xs ? '−' + mmss(xs * PEN_X) + ' ✗' : '') + (xs && hs ? ' · ' : '') + (hs ? '−' + mmss(hs * PEN_H) + ' 💡' : '') + '</div>' : '');
         return K.endHtml(w ? '🔦 Escaped' : '🔦 Lights out', inner);
     }
 
-    window.ESC = { K: K, in: IN, pip: PIPC, act: act,
+    /** 🌐 the room client (escape-online.js) draws through these; the faces row's buttons call them */
+    var LIVEAPI = {
+        sync: liveSync,
+        html: function () { return g && g.live ? (ui.over ? endHtml() : roomHtml()) : ''; },
+        ping: function (k) { if (!g || !g.live || ui.over || !PINGS[k]) return; K.cue('tap'); LIVE.act('ping', { k: k }).then(null, function () { }); },
+        take: function (i) { if (!g || !g.live || ui.over) return; var u = LIVE.room.order[i]; if (u) liveAct('take', { target: u }); },
+        resign: function () {
+            if (!g || !g.live || ui.over || !window.confirm('Leave this game? Your clues go to the others.')) return;
+            var at = ui.at, lg = function () { if (ui && ui.at === at) liveLog(true); };
+            lg(); LIVE.resign();
+        }
+    };
+    window.ESC = { K: K, in: IN, pip: PIPC, act: act, live: LIVEAPI,
         state: function () { return { g: g, ui: ui }; }, answer: function () { return g && !ui.over ? answerOf(lock()) : null; },
         _pip: function (a) { PIPMS = a; }, _clock: function (sec) { if (g && !ui.over) K.clockStart(out, sec, g.limit); }, _rest: function (ms) { REST = ms; }, _offer: function (ms) { OFFER = ms; } };   // test hooks
     window.escapeOpen = function () { K.open(); };

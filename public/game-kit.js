@@ -7,6 +7,8 @@
    V101.455 🔦 Half-Lit Room (one room clock, a 🏆 board per level) added, all optional: spec.board(K) (the GameTop board id, default
    spec.game), spec.low / spec.ticks (red / tick from n s, default 5), K.clockStart(out, sec, full) (the bar's 100 %, default
    spec.turn), spec.levelLab ('Level', default 'Bots'), spec.won(K) / spec.note(K) (the lobby's "won X of Y" / clock lines).
+   V101.456 🔦 friends rooms (the first kit game with a room client, escape-online.js): spec.modes = the 🤖 │ 🌐 labels
+   ([[0, '🤖 Solo', hover], [1, '🌐 Friends', hover]], default 🤖 Bots │ 🌐 Friends).
    What it gives (the same behaviour as the games it was taken from):
    - the popup #<key>Modal: a header (title with a Thai + Korean hover, 🔊/🔇 kept as <key>Sound, ❓, ✕), open / close, CSS scoped to
      #<key>Modal and .<key>-… that fits 320 px; a tap on the dark backdrop closes it;
@@ -102,6 +104,7 @@
      *   reset(K)   forget the game (back to the lobby)          lobby(K) → more lobby HTML above the clock note (optional)
      *   log(K)     → GameLog state { id, n, done, mode, win, score, res } while a game is on, or null
      *   after(K)   after each draw (optional)   tutorial(K) → true when it started an animated tutorial (optional)
+     *   modes: [[0, '🤖 Solo', 'th · ko'], [1, '🌐 Friends', 'th · ko']]  the 🤖 │ 🌐 labels (optional, default 🤖 Bots │ 🌐 Friends)
      *   net()      → the 🌐 room client when the game has one: { active(), lobbyHtml(), view(), leave(), close(), face(s, sz) } (optional)
      *   back: 'close' (default: ⬅ Games closes the popup) | 'lobby' (⬅ Players: back to the lobby, as 💰 🃏 🌙); backName: 'Lobby' → ⬅ Lobby
      * }
@@ -204,7 +207,8 @@
         }
         function modePick() {
             if (!spec.net || !spec.net()) return '';
-            return '<div class="' + P + '-pick ' + P + '-mode" role="group" aria-label="Mode">' + [[0, '🤖 Bots', 'เล่นกับบอท · 봇과 플레이'], [1, '🌐 Friends', 'เล่นกับเพื่อน · 친구와 플레이']].map(function (k) { var on = !!k[0] === multi; return '<button type="button" id="' + id('mode-' + k[0]) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" title="' + esc(k[2]) + '" onclick="' + ME + '.online(' + k[0] + ')">' + k[1] + '</button>'; }).join('') + '</div>';
+            var ms = spec.modes || [[0, '🤖 Bots', 'เล่นกับบอท · 봇과 플레이'], [1, '🌐 Friends', 'เล่นกับเพื่อน · 친구와 플레이']];   // V101.456 🔦 '🤖 Solo'
+            return '<div class="' + P + '-pick ' + P + '-mode" role="group" aria-label="Mode">' + ms.map(function (k) { var on = !!k[0] === multi; return '<button type="button" id="' + id('mode-' + k[0]) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" title="' + esc(k[2]) + '" onclick="' + ME + '.online(' + k[0] + ')">' + k[1] + '</button>'; }).join('') + '</div>';
         }
         function board() { return (spec.board && spec.board(K)) || spec.game; }   // V101.455 🔦 one 🏆 board per level
         function topLine() { return window.GameTop && spec.game ? GameTop.line(board(), true) : ''; }
