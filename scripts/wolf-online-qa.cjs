@@ -5,6 +5,9 @@
 // and a wolf sees its mates; night picks, the 🧪, the day's tags (seen by the others), ready → vote, votes secret until counted, the clock;
 // 🏳 leaving hands the seat to a 🤖 and takes me back to the rooms; the game ends on every phone with every role and You win / lose;
 // game_plays logs wolf 'live'; the 👥 10 friends badge.
+// V101.447 🎵 music in a room (wolf.js plays it while the Werewolf window is open): on at 0.25 for every phone; the game's one 🔊 / 🔇
+// (wolfSound) sits in the room header too, stops the cues and the music (kept) and fits at 320 px at night / day / vote; the room's
+// nightfall howl and morning bells (WW._net.cue) duck it to 0.08 for 2.2 s, short cues do not; ✕ closing the game stops it.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -34,8 +37,11 @@ async function phone(browser, auth) {
   await page.exposeFunction('__list', (col, uid) => [...store.keys()].filter((k) => k.startsWith(col + '/') && !k.slice(col.length + 1).includes('/') && (store.get(k).authUids || []).includes(uid)).map((k) => Object.assign({ __id: k.split('/').pop() }, clone(store.get(k)))));
   await page.addInitScript((auth) => {
     for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'r13TourSeen', 'spotTourSeen', 'mmTourSeen', 'sbTourSeen', 'llTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
-    localStorage.setItem('wolfSound', 'off'); localStorage.setItem('ww_sound', 'off'); localStorage.setItem('intern_theme', 'off');
+    localStorage.setItem('wolfSound', 'on'); localStorage.setItem('ww_sound', 'off'); localStorage.setItem('intern_theme', 'off');   // V101.447 🔊 on: the music plays in the room
     window.__clip = null; window.__logs = [];
+    window.__auds = []; window.Audio = function (src) { const a = { src: String(src || ''), loop: false, volume: 1, paused: true, preload: '', onended: null, onerror: null, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; } }; window.__auds.push(a); return a; };
+    window.__bgm = () => window.__auds.find((a) => /wolf-bgm/.test(a.src));
+    window.__cues = []; window.addEventListener('DOMContentLoaded', () => { const S = window.WWSound, p = S && S.play; if (p) S.play = function (k) { const b = window.__bgm(); window.__cues.push([k, b && !b.paused ? b.volume : null]); return p.apply(this, arguments); }; });
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } }, configurable: true });
     const poll = (get, cb) => { let last = '@'; const f = async () => { const v = await get(); const j = JSON.stringify(v); if (j !== last) { last = j; cb(v); } }; f(); const t = setInterval(f, 100); return () => clearInterval(t); };
@@ -98,6 +104,25 @@ const shot = (X, n) => (process.env.WW_SHOTS ? X.locator('#wolfModal .modal-cont
   let r = room();
   assert.deepEqual([r.status, r.order.length, r.g.players.filter((p) => p.bot).length, r.g.extras], ['playing', 6, 3, ['hunter', 'cupid']]);
   assert.ok(r.g.players.every((p) => p.role === null), 'the room never shows a living role');
+  // 🎵 the music plays in the room on every phone; 🔊 / 🔇 in the room header
+  const mix = (X) => X.evaluate(() => { const b = window.__bgm(); return b && { on: !b.paused, loop: b.loop, vol: b.volume, src: b.src }; });
+  const M = (vol, on = true) => ({ on, loop: true, vol, src: 'assets/sounds/wolf-bgm.mp3' });
+  const calm = (X) => X.waitForFunction(() => window.__bgm().volume === 0.25, null, { timeout: 4000 });
+  for (const X of [A, B, C]) { await calm(X); assert.deepEqual(await mix(X), M(0.25), 'music on in the room at 0.25'); }
+  assert.ok(await B.$('#wolfModal .ww-top #ww-snd'), '🔊 in the room header');
+  await B.click('#ww-snd'); assert.deepEqual([await text(B, '#ww-snd'), await B.evaluate(() => localStorage.getItem('wolfSound')), (await mix(B)).on], ['🔇', 'off', false], '🔇 in the room stops the music, the one switch of the game, kept');
+  await B.click('#ww-snd'); assert.deepEqual([await text(B, '#ww-snd'), await mix(B)], ['🔊', M(0.25)], '🔊 brings it back');
+  // the room's cues come through WW._net.cue: the howl and the bells duck it for 2.2 s, short cues do not
+  for (const k of ['night', 'morning']) { const t0 = Date.now(); await B.evaluate((x) => WW._net.cue(x), k); assert.equal((await mix(B)).vol, 0.08, k + ': ducked'); await calm(B); const dt = Date.now() - t0; assert.ok(dt >= 1900 && dt < 3800, k + ': back to 0.25 after ' + dt + ' ms'); }
+  for (const k of ['bite', 'vote', 'out']) { await B.evaluate((x) => WW._net.cue(x), k); assert.equal((await mix(B)).vol, 0.25, k + ': no duck'); }
+  /** 320 px: the room header with 🔊 + 🏳 + ✕ stays on one row */
+  const fits320 = async (X, at) => {
+    await X.setViewportSize({ width: 320, height: 640 });
+    const v = await X.evaluate(() => { const t = document.querySelector('#wolfModal .ww-top'), r = t.getBoundingClientRect(), ok = [...t.children].every((c) => { const b = c.getBoundingClientRect(); return b.right <= r.right + 1 && Math.abs(b.top + b.height / 2 - (r.top + r.height / 2)) < 12; }); return { snd: !!t.querySelector('#ww-snd'), x: t.querySelectorAll('.ww-x').length, ok, over: t.scrollWidth - t.clientWidth, page: document.documentElement.scrollWidth <= innerWidth }; });
+    await X.setViewportSize({ width: 390, height: 844 });
+    assert.ok(v.snd && v.ok && v.over <= 1 && v.page, '320 px ' + at + ': the room header (🔊 + 🏳 + ✕) fits on one row ' + JSON.stringify(v));
+  };
+  await fits320(A, 'night');
 
   // every phone: its own role, its mates only if a wolf, a 6-seat table with "You" on my own seat
   const R2 = { A: handOf('A').role, B: handOf('B').role, C: handOf('C').role };
@@ -154,7 +179,7 @@ const shot = (X, n) => (process.env.WW_SHOTS ? X.locator('#wolfModal .modal-cont
     for (const x of resigned ? ['A', 'B'] : ['A', 'B', 'C']) { if (await act(x)) { acted = true; break; } }
     const g = room().g;
     if (g.phase === 'day' && !sawDay) {
-      sawDay = true; await until(A, () => /☀️ Day/.test(document.querySelector('#wolfModal h3').textContent)); await shot(A, 'wolfroom-day');
+      sawDay = true; await until(A, () => /☀️ Day/.test(document.querySelector('#wolfModal h3').textContent)); await shot(A, 'wolfroom-day'); await fits320(A, 'day');
       { // V101.438: a seat a 🤖 took over shows one public line (the log only; injected here, the referee keeps it)
         const rk = roomKey(), d = clone(store.get(rk)); d.g.idled = [{ s: 5, day: d.g.day }]; store.set(rk, d);
         await until(A, () => !!document.querySelector('#wolfModal .wwo-idle'));
@@ -168,7 +193,7 @@ const shot = (X, n) => (process.env.WW_SHOTS ? X.locator('#wolfModal .modal-cont
     }
     if (g.phase === 'vote' && !sawVote) {
       sawVote = true; await until(A, () => /^🗳 Day/.test(document.querySelector('#wolfModal h3').textContent));
-      assert.ok(!JSON.stringify(g).includes('ballot'), 'nobody sees the votes before they are counted'); await shot(A, 'wolfroom-vote');
+      assert.ok(!JSON.stringify(g).includes('ballot'), 'nobody sees the votes before they are counted'); await shot(A, 'wolfroom-vote'); await fits320(A, 'vote');
       if (!resigned && handOf('C').alive) {   // 🏳 C leaves: a 🤖 takes the seat, C is back at the rooms
         await C.click('#wwo-resign'); await until(C, () => !!document.getElementById('wwo-new')); resigned = true;
         assert.equal(room().players.authC.left, true);
@@ -196,9 +221,17 @@ const shot = (X, n) => (process.env.WW_SHOTS ? X.locator('#wolfModal .modal-cont
     assert.match(await A.getAttribute('#wwo-cap', 'title'), /ครบ 12 รอบ[\s\S]*12라운드/);
   }
   assert.deepEqual(await A.evaluate(() => window.__logs.filter((x) => x.g === 'wolf').map((x) => [x.mode, x.win])), [['live', won ? 'w' : 'l']], 'game_plays: wolf live');
+  // 🎵 every nightfall howl / morning bells the room played: the music under it at 0.08; at the end it goes on at 0.25; ✕ stops it
+  for (const X of [A, B]) {
+    const big = (await X.evaluate(() => window.__cues)).filter(([k]) => k === 'night' || k === 'morning');
+    assert.deepEqual(big.filter(([, v]) => v !== 0.08), [], 'the room\'s howls and bells: the music at 0.08 (' + big.length + ')');
+    await calm(X); assert.deepEqual(await mix(X), M(0.25), 'the end: the music on at 0.25');
+  }
+  assert.ok((await mix(C)).on, 'back at the rooms: the window is still open, the music goes on');
+  for (const X of [A, B, C]) { await X.evaluate(() => WW.close()); assert.equal((await mix(X)).on, false, '✕ closing the game stops the music'); }
   // the friends badge
   assert.equal(await A.evaluate(() => GameLock.room('wolf')), 12);   // V101.431: up to 12
   for (const X of [A, B, C]) assert.deepEqual(X.errors, []);
   await browser.close();
-  console.log('wolf-online-qa: OK — 🤖 │ 🌐 rail; host opens a room (code, 📤 ?wolf=), 2 friends join by code, only the host starts (6 seats, 🤖 3 at 🌆); roles stay secret, each phone its own role, wolves see mates; night picks, 🧪, day tags seen by the others, ready → vote, votes secret until counted; 🏳 → 🤖 and back to the rooms; the game ends on every phone with the roles, You win / lose, ⬅ Rooms; game_plays wolf live; 👥 12 badge; seats 5–12, 🎲 extras ticked + kept, grey with the reason, 🏹 💘 played');
+  console.log('wolf-online-qa: OK — 🤖 │ 🌐 rail; host opens a room (code, 📤 ?wolf=), 2 friends join by code, only the host starts (6 seats, 🤖 3 at 🌆); roles stay secret, each phone its own role, wolves see mates; night picks, 🧪, day tags seen by the others, ready → vote, votes secret until counted; 🏳 → 🤖 and back to the rooms; the game ends on every phone with the roles, You win / lose, ⬅ Rooms; game_plays wolf live; 👥 12 badge; seats 5–12, 🎲 extras ticked + kept, grey with the reason, 🏹 💘 played; 🎵 music on in the room at 0.25 on every phone, 0.08 for 2.2 s under the howl / bells, the one 🔇 / 🔊 in the room header (320 px fits), ✕ stops it');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -92,9 +92,14 @@
     function voice(name, hint) {   // V101.411: a scene of the tour reads only after 🔈 Listen; a first-turn hint (hint) keeps the game's 🔊
         stopVoice();
         if (!VOICE || (hint ? !window.WWSound || !WWSound.on() : !st.listen)) return;
-        try { st.audio = new Audio('wolf-voice/' + name + '.mp3'); var p = st.audio.play(); if (p && p.catch) p.catch(function () { /* the phone wants a tap first */ }); } catch (_) { /* no audio */ }
+        try {
+            var a = st.audio = new Audio('wolf-voice/' + name + '.mp3'); duck(true);   // V101.447 the music ducks while a clip speaks
+            a.onended = a.onerror = function () { if (st.audio === a) { st.audio = null; duck(false); } };
+            var p = a.play(); if (p && p.catch) p.catch(function () { /* the phone wants a tap first */ if (st.audio === a) { st.audio = null; duck(false); } });
+        } catch (_) { /* no audio */ if (st.audio) { st.audio = null; duck(false); } }
     }
-    function stopVoice() { if (st.audio) { try { st.audio.pause(); } catch (_) {} st.audio = null; } }
+    function duck(on) { if (window.WW && WW._duck) WW._duck(on); }   // wolf.js's background music: 0.08 under a clip, 0.25 after
+    function stopVoice() { if (st.audio) { st.audio.onended = st.audio.onerror = null; try { st.audio.pause(); } catch (_) {} st.audio = null; duck(false); } }
     function ensureCss() { if (document.getElementById('wolfTourCss')) return; var s = document.createElement('style'); s.id = 'wolfTourCss'; s.textContent = css; document.head.appendChild(s); }
     function paint(el) {
         var sc = SCENES[st.i], last = st.i === SCENES.length - 1, on = window.WWSound ? WWSound.on() : true;

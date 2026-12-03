@@ -94,7 +94,31 @@
             saves: 0, heals: 0, poisoned: null, result: null };
     }
     // V101.357 sound (owner pick B, wolf-sound.js): every cue comes from a tap
-    function snd(k) { if (window.WWSound) WWSound.play(k); }
+    // V101.447 the nightfall howl and the two morning bells duck the music for as long as they sound (the music has howls of its own);
+    // the other cues are short and play over it. wolf-sound.js is unchanged; the room's cues come through here too (WW._net.cue).
+    var CUE_DUCK = { night: 2200, morning: 2200 };   // the howl: a 2.2 s saw sweep · the bells: at 0 and 0.6 s, 1.6 s each = 2.2 s
+    function snd(k) {
+        if (CUE_DUCK[k] && sndOn()) { duck(true); setTimeout(function () { duck(false); }, CUE_DUCK[k]); }
+        if (window.WWSound) WWSound.play(k);
+    }
+    /* 🎵 V101.447 background music (owner pick: wolf-d4), the same as Liar's Ledger and Carry 13: only while this window is open (🤖 and
+       🌐 rooms alike), loops low (0.25), paused when the page is hidden; it starts from a tap (the open / 🔊) because phones and LINE block
+       sound before a gesture. It ducks to 0.08 while a voice clip plays (the 📖 tour and the first-turn hints, wolf-tutorial.js via
+       WW._duck) and under the nightfall howl and the morning bells (snd above). The game's one 🔊 / 🔇 (wolfSound, WWSound.on) switches
+       the cues and the music together; nothing in the game listens to audio, so the music's own howls are only heard. */
+    var bgm = null, VOL = 0.25, DUCK = 0.08, ducks = 0;
+    function sndOn() { return !window.WWSound || WWSound.on(); }
+    function shown() { var m = document.getElementById('wolfModal'); return !!(m && m.style.display === 'flex'); }
+    function music(on) {
+        if (!on || !sndOn() || !shown() || document.hidden) { if (bgm) { try { bgm.pause(); } catch (e) { } } return; }
+        try {
+            if (!bgm) { bgm = new Audio('assets/sounds/wolf-bgm.mp3'); bgm.loop = true; bgm.preload = 'auto'; }
+            bgm.volume = ducks > 0 ? DUCK : VOL;
+            var p = bgm.play(); if (p && p.catch) p.catch(function () { });
+        } catch (e) { }
+    }
+    function duck(on) { ducks = Math.max(0, ducks + (on ? 1 : -1)); if (bgm) bgm.volume = ducks > 0 ? DUCK : VOL; }
+    document.addEventListener('visibilitychange', function () { music(!document.hidden); });
     function finishIf() {
         var w = W.winner(g.st); if (!w) return false;
         g.status = 'finished'; g.phase = 'over'; g.result = { winner: w, day: g.day };
@@ -440,9 +464,11 @@
     // ---- actions ----------------------------------------------------------------------------------------
     function put() { store.games = store.games.filter(function (x) { return x.id !== g.id; }); store.games.unshift(g); store.games = store.games.slice(0, MAX_GAMES); save(); }
     window.WW = {
-        open: function () { store = load(); g = null; sel = null; ui.peek = false; render(); root().style.display = 'flex'; if (window.WWTour && !WWTour.seen()) WWTour.open(); },
-        snd: function () { if (window.WWSound) WWSound.toggle(); render(); },
-        close: function () { if (window.WWOnline) WWOnline.close(); if (window.WWTour && WWTour.isOpen && WWTour.isOpen()) WWTour.close(); if (g) put(); else save(); var m = document.getElementById('wolfModal'); if (m) m.style.display = 'none'; },
+        open: function () { store = load(); g = null; sel = null; ui.peek = false; render(); root().style.display = 'flex'; music(true); if (window.WWTour && !WWTour.seen()) WWTour.open(); },   // V101.447 the tap that opened it starts the music
+        snd: function () { if (window.WWSound) WWSound.toggle(); render(); music(sndOn()); },   // V101.447 one 🔊 / 🔇 for the cues and the music
+        _snd: function () { var on = sndOn(); return '<button type="button" class="ww-x" id="ww-snd" onclick="WW.snd()" aria-label="Sound" aria-pressed="' + on + '">' + (on ? '🔊' : '🔇') + '</button>'; },   // the same button in a 🌐 room's header (wolf-online.js)
+        _duck: function (on) { duck(!!on); },   // a voice clip starts (true) / ends (false): wolf-tutorial.js
+        close: function () { if (window.WWOnline) WWOnline.close(); if (window.WWTour && WWTour.isOpen && WWTour.isOpen()) WWTour.close(); if (g) put(); else save(); music(false); var m = document.getElementById('wolfModal'); if (m) m.style.display = 'none'; },
         back: function () { if (net()) { WWOnline.leave(); return; } if (ui.peek) { ui.peek = false; render(); return; } if (g) { put(); g = null; sel = null; render(); } else WW.close(); },
         peek: function (on) { ui.peek = !!on; render(); },
         tg: function () { ui.tg = !ui.tg; render(); },
@@ -488,7 +514,8 @@
         toVote: function () { toVote(); put(); render(); },
         vote: function () { castVote(sel); sel = null; put(); render(); },
         // for scripts/wolf-solo-qa.cjs
-        _game: function () { return g; }, _rng: function (f) { rng = f; }
+        _game: function () { return g; }, _rng: function (f) { rng = f; },
+        _music: function () { return { on: !!(bgm && !bgm.paused), vol: bgm ? bgm.volume : 0, loop: !!(bgm && bgm.loop), src: bgm ? bgm.src : '' }; }
     };
     window.wolfOpen = function () { WW.open(); };
 })();

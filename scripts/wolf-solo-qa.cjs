@@ -5,6 +5,12 @@
 // tag or stays quiet, tapping a seat offers 🤨 / 👍 / 🔮, my tag lands on my seat; the vote shows the bots' counts on the seats
 // and ⏭; the dead show their role; the end lists every player and goes back to a lobby row with a green / red bar; the game
 // survives a close + reopen (wolf_v1_<user>); nothing scrolls sideways at 320 px; no page errors.
+// V101.447 🎵 music (owner pick wolf-d4), as rock13-qa / liar-anim-qa: the tap on 🐺 starts assets/sounds/wolf-bgm.mp3, looped at 0.25;
+// 0.08 while a voice clip of the 📖 tour reads (back to 0.25 when it ends or on ⏹ Stop); 0.08 for the 2.2 s of the nightfall howl and of
+// the morning bells (every night / morning cue of every game played here), the short cues (bite, vote …) leave it at 0.25; wolf-sound.js
+// is unchanged; the one 🔇 (wolfSound) stops the cues and the music, kept, also on the next open; 🔊 brings it back; the page hidden
+// pauses it, ✕ stops it; nothing in the wolf files listens to audio; the file is there.
+const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -19,6 +25,11 @@ const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
   await page.addInitScript(() => {
     for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen']) localStorage.setItem(k, '1');
     localStorage.setItem('wolfTourSeen', '1'); localStorage.setItem('wolfCoachSeen', 'all');   // V101.357: the tour / hints are tested in wolf-tutorial-qa
+    localStorage.setItem('intern_theme', 'off');   /* no season theme: 🎄 / 🎃 turn on by the date (music, photo hold) */
+    // V101.447 🎵 a fake Audio: the music (wolf-bgm) and the voice clips are kept apart; every cue is logged with the music's volume at that moment
+    window.__auds = []; window.Audio = function (src) { const a = { src: String(src || ''), loop: false, volume: 1, paused: true, preload: '', onended: null, onerror: null, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; } }; window.__auds.push(a); return a; };
+    window.__bgm = () => window.__auds.find((a) => /wolf-bgm/.test(a.src)); window.__voice = () => window.__auds.filter((a) => /wolf-voice/.test(a.src)).pop();
+    window.__cues = []; window.addEventListener('DOMContentLoaded', () => { const S = window.WWSound, p = S && S.play; if (p) S.play = function (k) { const b = window.__bgm(); window.__cues.push([k, b && !b.paused ? b.volume : null]); return p.apply(this, arguments); }; });
     window.firebase = { auth: () => ({ currentUser: { uid: 'u1' }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }), functions: () => ({ httpsCallable: () => () => Promise.resolve({ data: {} }) }), firestore: Object.assign(() => ({}), { FieldValue: { serverTimestamp: () => 0 } }) };
     const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 15000) return 0; return st.call(this, fn, ms, ...a); };
   });
@@ -288,7 +299,52 @@ const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
     assert.ok(over <= 1, 'no sideways scroll at 320 px (' + over + ')');
   }
 
+  // V101.447 🎵 the music (owner pick wolf-d4)
+  await page.setViewportSize({ width: 390, height: 844 });
+  const bgm = () => page.evaluate(() => { const b = window.__bgm(); return b && { src: b.src, loop: b.loop, on: !b.paused, vol: b.volume }; });
+  const M = (vol, on = true) => ({ src: 'assets/sounds/wolf-bgm.mp3', loop: true, on, vol });
+  const calm = () => page.waitForFunction(() => window.__bgm().volume === 0.25, null, { timeout: 4000 });
+  // every nightfall howl and every pair of morning bells in the games above: the music was ducked to 0.08 under it; the short cues played too
+  const cues = await page.evaluate(() => window.__cues), big = cues.filter(([k]) => k === 'night' || k === 'morning');
+  assert.ok(cues.some(([k]) => k === 'night') && cues.some(([k]) => k === 'morning'), 'the games had nightfall and morning cues');
+  assert.deepEqual(big.filter(([, v]) => v !== 0.08), [], 'under every nightfall howl and morning bells the music was at 0.08 (' + big.length + ' cues)');
+  assert.ok(['bite', 'vote'].every((k) => cues.some(([x]) => x === k)), 'the short cues still play: ' + [...new Set(cues.map(([k]) => k))].join(' '));
+  assert.deepEqual(await page.evaluate(() => WWSound.keys), ['night', 'bite', 'seeGood', 'seeWolf', 'guard', 'heal', 'poison', 'morning', 'death', 'vote', 'out', 'win', 'lose'], 'wolf-sound.js cues unchanged');
+  await page.evaluate(() => WW.close()); assert.equal((await bgm()).on, false, '✕ closing the game stops the music');
+  await page.click('#sch-wolf-btn'); await calm();
+  assert.deepEqual(await bgm(), M(0.25), 'the tap on 🐺 starts the music, loops at 0.25');
+  assert.equal(await page.evaluate(() => window.__auds.filter((a) => /wolf-bgm/.test(a.src)).length), 1, 'one music player, reused');
+  // a voice clip of the 📖 tour: 0.08 while it reads, line after line; 0.25 when it ends, on ⏹ Stop and when the tour closes
+  await page.evaluate(() => WWTour.open()); assert.deepEqual(await bgm(), M(0.25), 'the tour opens silent: no duck');
+  await page.click('#wt-snd'); assert.match(await page.evaluate(() => window.__voice().src), /wolf-voice\/s1\.mp3$/); assert.equal((await bgm()).vol, 0.08, 'ducked under the voice');
+  await page.click('#wt-next'); assert.match(await page.evaluate(() => window.__voice().src), /s2\.mp3$/); assert.equal((await bgm()).vol, 0.08, 'still ducked on the next scene');
+  await page.evaluate(() => { const v = window.__voice(); v.paused = true; v.onended(); }); assert.equal((await bgm()).vol, 0.25, 'the clip ended: back to 0.25');
+  await page.click('#wt-next'); assert.equal((await bgm()).vol, 0.08); await page.click('#wt-snd'); assert.equal((await bgm()).vol, 0.25, '⏹ Stop: back to 0.25');
+  await page.click('#wt-snd'); assert.equal((await bgm()).vol, 0.08); await page.evaluate(() => WWTour.close()); assert.deepEqual(await bgm(), M(0.25), 'closing the tour mid-clip: back to 0.25');
+  // the nightfall howl (a tap on 🌙) and the morning bells: 0.08 for their 2.2 s, then 0.25; a short cue leaves it alone
+  await page.evaluate(() => { WW.set('n', 7); WW.start(); });
+  let t0 = Date.now(); await page.click('#ww-go');
+  assert.deepEqual([(await bgm()).vol, (await page.evaluate(() => window.__cues.slice(-1)[0]))], [0.08, ['night', 0.08]], '🌙 the howl: the music ducks');
+  await calm(); let dt = Date.now() - t0; assert.ok(dt >= 1900 && dt < 3800, 'back to 0.25 after the howl (' + dt + ' ms)');
+  t0 = Date.now(); await page.evaluate(() => WW._net.cue('morning')); assert.equal((await bgm()).vol, 0.08, '☀️ the bells: the music ducks');
+  await calm(); dt = Date.now() - t0; assert.ok(dt >= 1900 && dt < 3800, 'back to 0.25 after the bells (' + dt + ' ms)');
+  for (const k of ['bite', 'vote', 'seeGood', 'out']) { await page.evaluate((x) => WW._net.cue(x), k); assert.equal((await bgm()).vol, 0.25, 'a short cue (' + k + ') plays over the music, no duck'); }
+  await page.evaluate(() => { WW._net.cue('night'); WW._net.cue('morning'); }); assert.equal((await bgm()).vol, 0.08, 'overlapping: ducked'); await calm();
+  // the one 🔇: cues and music, kept on the phone and on the next open; 🔊 brings it back
+  await page.click('#ww-snd'); assert.deepEqual([await page.textContent('#ww-snd'), await page.evaluate(() => localStorage.getItem('wolfSound')), (await bgm()).on], ['🔇', 'off', false], '🔇 stops the music, kept');
+  await page.evaluate(() => WW._net.cue('night')); assert.deepEqual([(await bgm()).on, (await bgm()).vol], [false, 0.25], '🔇: a cue neither plays nor ducks');
+  await page.evaluate(() => { WW.close(); wolfOpen(); }); assert.equal((await bgm()).on, false, '🔇 is kept: the next open stays quiet');
+  await page.click('#wolfModal .ww-game.cur'); await page.click('#ww-snd');
+  assert.deepEqual([await page.textContent('#ww-snd'), await page.evaluate(() => localStorage.getItem('wolfSound'))], ['🔊', 'on']); assert.deepEqual(await bgm(), M(0.25), '🔊 brings the music back');
+  assert.deepEqual(await page.evaluate(() => WW._music()), { on: true, vol: 0.25, loop: true, src: 'assets/sounds/wolf-bgm.mp3' }, 'WW._music()');
+  const hide = (h) => page.evaluate((x) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); }, h);
+  await hide(true); assert.equal((await bgm()).on, false, 'the page hidden pauses it'); await hide(false); assert.deepEqual(await bgm(), M(0.25), 'and it comes back');
+  await page.evaluate(() => WW.close()); assert.equal((await bgm()).on, false, '✕ stops it');
+  await hide(true); await hide(false); assert.equal((await bgm()).on, false, 'the page coming back does not start it while the game is closed');
+  assert.ok(fs.statSync('public/assets/sounds/wolf-bgm.mp3').size > 50000, 'the music file is there');
+  for (const f of ['wolf.js', 'wolf-online.js', 'wolf-sound.js', 'wolf-tutorial.js', 'wolf-ai.js', 'wolf-rules.js']) assert.doesNotMatch(fs.readFileSync('public/' + f, 'utf8'), /getUserMedia|createAnalyser|AnalyserNode|createMediaElementSource|SpeechRecognition|getByteFrequencyData/, f + ': nothing listens to audio (the music\'s howls are not cues)');
+
   assert.deepEqual(errors, [], 'no page errors');
   await browser.close();
-  console.log('wolf-solo-qa: OK — ' + games + ' games, roles ' + [...roles].join(' ') + ', ' + JSON.stringify(seen));
+  console.log('wolf-solo-qa: OK — ' + games + ' games, roles ' + [...roles].join(' ') + ', ' + JSON.stringify(seen) + '; 🎵 wolf-bgm from the tap at 0.25, 0.08 under the tour voice and for 2.2 s under every nightfall howl / morning bells, short cues not ducked, the one 🔇 (wolfSound) kept / 🔊 / hidden / close');
 })().catch((e) => { console.error(e); process.exit(1); });
