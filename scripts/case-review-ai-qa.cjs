@@ -34,6 +34,7 @@ const css = [...admin.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].slice(0, 2).
         window.callUniversalAI = (model, prompt, isJson, v, k, opts) => { window.calls.push({ model, prompt, isJson, opts }); return window.hold ? window.hold.then(() => window.answer()) : Promise.resolve(window.answer()); };
     });
     await page.addScriptTag({ path: 'public/lang-toggle.js' });   // the real language toggle: it wraps + hides Thai runs outside .lang-no-toggle
+    await page.addScriptTag({ path: 'public/pii-mask.js' });   // 🔒 PDPA helper, loaded before it on admin.html
     await page.addScriptTag({ content: js });
     const OK = { missing: ['ระยะเวลาอาการ', 'ประวัติแพ้ยา'], reply: 'Note ละเอียดดี ครั้งหน้าลองเพิ่ม ระยะเวลาอาการ และประวัติแพ้ยา เพื่อให้ครบ', ask: ['ปวดสัมพันธ์มื้ออาหาร', '<img src=x onerror=window.pwned=1>'], ddx: ['GERD', 'Dyspepsia'], followUp: '2 สัปดาห์', meds: ['PPI', 'Antacid'], privacy: 'ทำงานเกี่ยวกับฮอนด้า', score: 0.2, scoreWhy: 'ครบ' };
     const CASE = { id: 'c1', displayName: 'Bew', caseId: '26955', note: '2. Case ช อายุ 40ปลายๆ ทำงานเกี่ยวกับฮอนด้า มีลมในท้องเยอะ เป็นมา 2-3 วัน', disease: 'GI', diseaseSystemLabel: 'GI / ระบบทางเดินอาหาร' };

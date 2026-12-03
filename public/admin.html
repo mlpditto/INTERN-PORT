@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.727)</title>
+    <title>Nika Admin (V102.728)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
@@ -9106,14 +9106,15 @@
     <!-- V93.08: cache-bust on taxonomy.js for the LP Firestore overlay rollout -->
     <script src="ai-model-registry.js?v=V102.688"></script>
     <script src="ai-model-ui.js?v=V102.726"></script>
-    <script defer src="lnr-ai.js?v=V102.722"></script>
+    <script src="pii-mask.js?v=V102.728"></script>
+    <script defer src="lnr-ai.js?v=V102.728"></script>
     <script src="ollama-local.js?v=V102.109"></script>
 <script src="case-dup.js?v=V102.569"></script>
-<script src="case-article.js?v=V102.395"></script>
+<script src="case-article.js?v=V102.728"></script>
 <script src="dca-ai-trail.js?v=V102.726"></script>
 <script src="pk-card-batch.js?v=V102.654"></script>
 <script src="dxa-ai-trail.js?v=V102.726"></script>
-<script src="case-review-ai.js?v=V102.595"></script>
+<script src="case-review-ai.js?v=V102.728"></script>
 <script src="case-file-review.js?v=V102.713"></script>
 <link rel="stylesheet" href="case-import.css?v=V102.560">
 <link rel="stylesheet" href="case-jev-system.css?v=V102.565">
@@ -9122,7 +9123,7 @@
 <script src="up-next.js?v=V102.650"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
 <script src="game-top-rank.js?v=V102.727"></script>
-<script src="game-admin.js?v=V102.727"></script>
+<script src="game-admin.js?v=V102.728"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9133,7 +9134,7 @@
     <link rel="stylesheet" href="quiz-resource-cards.css?v=V102.344">
     <link rel="stylesheet" href="case-split-studio.css?v=V102.594">
     <script src="case-studio-steps.js?v=V102.592" defer></script>
-    <script src="case-card-ask-next.js?v=V102.594" defer></script>
+    <script src="case-card-ask-next.js?v=V102.728" defer></script>
     <script src="case-studio-tour.js?v=V102.597" defer></script>
     <script src="quiz-term-ai.js?v=V102.405" defer></script>
     <link rel="stylesheet" href="reflection-compact.css?v=V101.83">
@@ -19112,6 +19113,8 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                             <div id="quota-list" style="font-size:0.9em;"><div style="color:#999; font-style:italic;">Click Check Quota to fetch limits...</div></div>
                             <button onclick="checkAllQuota()" style="width:100%; margin-top:8px; background:linear-gradient(135deg,#667eea,#764ba2); color:white; border:none; font-size:0.9em; padding:6px; border-radius:6px; cursor:pointer;"><i class="fa-solid fa-rotate"></i> Check Quota</button>
                         </div>
+                        <!-- 🔒 PDPA name mask before AI (docs/features/pdpa-mask.md): the model's licence asks for credit -->
+                        <div id="pii-credit" class="lang-no-toggle" style="border-top:1px solid #ddd; margin-top:10px; padding-top:8px; color:#888;">🔒 Thai name finder: <a href="https://huggingface.co/iapp/OpenThai2.0-NLP-Core-Lite" target="_blank" rel="noopener" style="color:#888;">OpenThai 2.0 NLP Core Lite</a> by OpenThai × iApp (CC BY-SA 4.0)</div>
                     </div>
                     </div>
                 </div>
@@ -19292,6 +19295,9 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                 generationOptions = Object.keys(restGenOpts).length ? restGenOpts : null;
             }
 
+            // 🔒 PDPA (docs/features/pdpa-mask.md): a masked call goes through the server only — no browser fallback with local keys,
+            // so a failed proxy call fails closed instead of sending unmasked text. pii-mask.js missing = treat every call as masked.
+            const piiOn = window.piiAi ? window.piiAi.FEATURES.includes(aiFeature) : true;
             if (['case_to_quiz', 'kb_to_quiz', 'quiz_suggestion', 'quiz_regen_suggestion', 'quiz_image_generate'].includes(aiFeature)) {
                 if (!window.QUIZ_GENERATION_RULES) throw new Error('Question rules failed to load. Refresh before generating.');
                 prompt += '\n' + window.QUIZ_GENERATION_RULES;
@@ -19352,6 +19358,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
             }
             // V99.24: the Audit trial uses one authenticated server request, with no local-key fallback.
             if (generationOptions && generationOptions.signal) { generationOptions = { ...generationOptions }; delete generationOptions.signal; } // V102.109: an AbortSignal is only for Ollama; keep it out of every cloud request body
+            if (piiOn && !proxyProvider) throw new Error('🔒 ' + modelName + ' has no server route, so names cannot be hidden from it — pick another model.');   // 🔒 PDPA: no route = no call
             if (modelName === 'gemini-3.8-flash' && (proxyProvider === 'gemini' || proxyProvider === 'gemini-aistudio')) {
                 const response = await fetch(PROXY_URL, {
                     method: 'POST',
@@ -19406,7 +19413,8 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                 || (proxyProvider === 'openrouter' && /image/i.test(modelName))
                 || (proxyProvider === 'gemini-aistudio' && /^gemini-omni/i.test(modelName)) // V102.291: Omni video (Grand Line Clips) — the server is its only path
                 || (proxyProvider === 'openrouter' && !!(generationOptions && generationOptions.video)) // V102.350: OpenRouter video too — a proxy error fell back to chat/completions and hid it ("cannot be used with the chat/completions endpoint")
-                || (proxyProvider === 'openai' && /^gpt-image-/.test(modelName));
+                || (proxyProvider === 'openai' && /^gpt-image-/.test(modelName))
+                || piiOn;   // 🔒 PDPA: the server is the only path for a masked call
             // V101.72: the proxy's own error when it DID answer (non-2xx). Without it a definite answer
             // such as OpenRouter's "No endpoints found that support image input" (DeepSeek V4 Pro + an
             // image) fell through the local-key fallbacks and surfaced as "proxy is unreachable".
@@ -19922,16 +19930,26 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
         const _callUniversalAIRaw = window.callUniversalAI;
         window.callUniversalAI = async function(modelName, prompt, isJson, visionData, quickApiKey, generationOptions) {
             const feature = (generationOptions && generationOptions.feature) || '';
+            // 🔒 PDPA (docs/features/pdpa-mask.md): piiBtn = the caller's ✨ button (a DOM node, never sent). A masked call shows the one
+            // busy state on it; the reply's counts come back as r.pii for the grey line.
+            const piiBtn = generationOptions && generationOptions.piiBtn;
+            let piiDone = null;
+            if (piiBtn) {
+                generationOptions = { ...generationOptions }; delete generationOptions.piiBtn;
+                if (window.piiAi.on(feature, modelName)) piiDone = window.piiAi.busy(piiBtn);
+            }
             const t0 = performance.now();
             try {
-                const r = await _callUniversalAIRaw.apply(this, arguments);
+                const r = await _callUniversalAIRaw.call(this, modelName, prompt, isJson, visionData, quickApiKey, generationOptions);
                 const ms = performance.now() - t0;
                 if (feature) window.recordAiLatency(feature, (r && r.model) || modelName, ms, true);
-                if (r && typeof r === 'object') r.ms = Math.round(ms);
+                if (r && typeof r === 'object') { r.ms = Math.round(ms); r.pii = (r.raw && r.raw.pii) || null; }
                 return r;
             } catch (e) {
                 if (feature) window.recordAiLatency(feature, modelName, 0, false);
                 throw e;
+            } finally {
+                if (piiDone) piiDone();
             }
         };
 
@@ -21929,10 +21947,10 @@ RULES:
             const prompt = buildCaseToQuizPrompt(note);
 
             try {
-                let result = null, raw = '', model_used = '', tokens = 0;
+                let result = null, raw = '', model_used = '', tokens = 0, pii = null;
                 for (let attempt = 1; attempt <= 2; attempt++) {
                     const aiResp = await callUniversalAI(model, prompt, true, null, '', { feature: 'case_to_quiz' });
-                    raw = aiResp.text; model_used = aiResp.model; tokens = aiResp.tokens;
+                    raw = aiResp.text; model_used = aiResp.model; tokens = aiResp.tokens; pii = aiResp.pii;
                     result = safeJsonParse(raw);
                     if (result && Array.isArray(result.questions) && result.questions.length > 0) break;
                     if (attempt === 1) console.warn('[generateQuizFromCase] attempt 1 non-JSON, retrying');
@@ -21974,10 +21992,11 @@ RULES:
                         showToast(`⚠️ Possible PII detected (${piiHits.join(', ')}) — review before saving`);
                         console.warn('[Case-to-Quiz] PII sweep hits:', piiHits, '— admin to review');
                     } else {
-                        showToast(`✅ Draft quiz ready (${quizData.questions.length} Q · ${model_used}, ${tokens.toLocaleString()} tok)`);
+                        showToast(`✅ Draft quiz ready (${quizData.questions.length} Q · ${model_used}, ${tokens.toLocaleString()} tok)` + (window.piiAi.text(pii) ? ' · ' + window.piiAi.text(pii) : ''));
                     }
                 }, 350);
             } catch (e) {
+                if (window.piiAi.isOffline(e)) { window.piiAi.ask(() => generateQuizFromCase(caseId)); return; }   // 🔒 PDPA: AI not sent
                 console.error('Case-to-Quiz error:', e);
                 alert('Generation failed: ' + e.message);
             }
@@ -24269,7 +24288,9 @@ Rules:
                 if (typeof setReflectiveQuillText === 'function') setReflectiveQuillText(cleaned); else if (textarea) textarea.value = cleaned;
                 rrNoteDraft(to, true);
                 setReflectiveReviewStatus('Translated ' + src + ' → ' + to, 'success');
+                window.piiAi.note(document.getElementById('reflective-review-ai-status'), result.pii);   // 🔒 PDPA grey line
             } catch (err) {
+                if (window.piiAi.isOffline(err)) { setReflectiveReviewStatus(' ', 'error'); window.piiAi.offline(document.getElementById('reflective-review-ai-status'), () => rrTranslateDraft(from, to)); return; }   // 🔒 PDPA: AI not sent
                 console.error('Translate error:', err);
                 setReflectiveReviewStatus('Translate failed: ' + (err && err.message ? err.message : 'Unknown error') + ' · text unchanged', 'error');
             } finally {
@@ -25089,7 +25110,7 @@ Rules:
 - Preserve the original supportive tone and meaning
 - Output only the rewritten feedback. No explanation, no quotes, no preamble.`;
 
-                const result = await window.callUniversalAI(modelName, prompt, false, null, '', { feature: 'reflective_feedback' });
+                const result = await window.callUniversalAI(modelName, prompt, false, null, '', { feature: 'reflective_feedback', piiBtn: btn });
                 if (result && result.text) {
                     const cleaned = result.text.trim().replace(/^["']+|["']+$/g, '');
                     // [V93.35] Route through Quill setter (syncs hidden textarea + chip state)
@@ -25100,8 +25121,10 @@ Rules:
                     }
                     if (typeof rrNoteDraft === 'function') rrNoteDraft(targetLang, true);   // V102.378
                     setReflectiveReviewStatus('✨ Rewritten — ' + intent, 'success');
+                    window.piiAi.note(document.getElementById('reflective-review-ai-status'), result.pii);   // 🔒 PDPA grey line
                 }
             } catch (err) {
+                if (window.piiAi.isOffline(err)) { setReflectiveReviewStatus(' ', 'error'); window.piiAi.offline(document.getElementById('reflective-review-ai-status'), () => btn.click()); return; }   // 🔒 PDPA: AI not sent
                 console.error('Rewrite error:', err);
                 const msg = err && err.message ? err.message : 'Unknown error';
                 setReflectiveReviewStatus('Rewrite failed: ' + msg, 'error');
@@ -25183,7 +25206,7 @@ Respond ONLY with valid JSON (no markdown, no code fences, no preamble):
                 const guardrail = skipGrammar ? { risky: false, checked: false } : await checkWritingInjectionRisk(grammarSource);
                 const blockedByGuardrail = guardrail.risky;
                 const [feedbackResult, grammarResult] = await Promise.allSettled([
-                    (((!skipGrammar && !blockedByGuardrail) ? rrGaLoading(true, grammarModel) : null), window.callUniversalAI(selectedModelName, feedbackPrompt, true, null, '', { feature: 'reflective_feedback' })),   // V102.645 (#7): fade the earlier Writing Analysis while this run reads
+                    (((!skipGrammar && !blockedByGuardrail) ? rrGaLoading(true, grammarModel) : null), window.callUniversalAI(selectedModelName, feedbackPrompt, true, null, '', { feature: 'reflective_feedback', piiBtn: btn })),   // V102.645 (#7): fade the earlier Writing Analysis while this run reads
                     // V94.09: isJson=true → proxy sets responseMimeType:application/json
                     // so the grammar response is raw JSON (no ```json markdown fences).
                     (skipGrammar || blockedByGuardrail) ? Promise.resolve(null) : window.callUniversalAI(grammarModel, grammarPrompt, true, null, '', { feature: 'writing_analysis' })
@@ -25213,6 +25236,7 @@ Respond ONLY with valid JSON (no markdown, no code fences, no preamble):
                     }
                     if (typeof rrNoteDraft === 'function') rrNoteDraft(targetLang, true);   // V102.378
                     setReflectiveReviewStatus(existingDraft ? `AI refined your draft in ${targetLang}.` : `AI suggestion ready in ${targetLang}.`, 'success');
+                    window.piiAi.note(document.getElementById('reflective-review-ai-status'), feedbackResult.value.pii);   // 🔒 PDPA grey line
                     showToast(existingDraft ? "✨ AI refined your draft → " + targetLang : "✨ AI suggested feedback!");
                     if (typeof updateReflectiveRewriteChipsState === 'function') updateReflectiveRewriteChipsState();
                 } else {
@@ -25230,8 +25254,12 @@ Respond ONLY with valid JSON (no markdown, no code fences, no preamble):
                     renderGrammarGuardrailBlocked(guardrail.probability);
                 } else if (grammarResult.status === 'fulfilled') {
                     renderGrammarAnalysis(grammarResult.value.text, grammarSource);
+                    window.piiAi.note(document.getElementById('reflective-grammar-content'), grammarResult.value.pii);   // 🔒 PDPA grey line
                     saveGrammarCache(grammarResult.value.text, grammarSource);
                     persistGrammarGrade(grammarResult.value.text, grammarModel);
+                } else if (window.piiAi.isOffline(grammarResult.reason)) {
+                    const gc = document.getElementById('reflective-grammar-card'); if (gc) gc.style.display = '';
+                    window.piiAi.offline(document.getElementById('reflective-grammar-content'), () => runGrammarOnly(null));   // 🔒 PDPA: AI not sent
                 } else {
                     // V93.77: surface grammar failures instead of silent-hiding the card.
                     // V93.94: fall back to cached grammar (if any, same content) before showing the error banner —
@@ -25248,6 +25276,7 @@ Respond ONLY with valid JSON (no markdown, no code fences, no preamble):
                 }
 
             } catch (error) {
+                if (window.piiAi.isOffline(error)) { setReflectiveReviewStatus(' ', 'error'); window.piiAi.offline(document.getElementById('reflective-review-ai-status'), () => getAISuggestion(btn)); return; }   // 🔒 PDPA: AI not sent
                 console.error("AI Error:", error);
                 const rawMessage = error && error.message ? String(error.message) : 'Unknown error';
                 const friendlyMessage = /NetworkError|Failed to fetch|Load failed|fetch resource/i.test(rawMessage)
@@ -25541,12 +25570,14 @@ SELF-CHECK before responding: re-read the LANGUAGE CONTRACT above. If any string
                 // V94.18: honor chip rail selection on Retry too — admin can switch Flash→Pro and re-run.
                 const grammarModel = getGrammarModel();
                 rrGaLoading(true, grammarModel);
-                const result = await window.callUniversalAI(grammarModel, buildGrammarPrompt(grammarSource, detectLanguage(grammarSource)), true, null, '', { feature: 'writing_analysis' });
+                const result = await window.callUniversalAI(grammarModel, buildGrammarPrompt(grammarSource, detectLanguage(grammarSource)), true, null, '', { feature: 'writing_analysis', piiBtn: btn });
                 renderGrammarAnalysis(result.text, grammarSource);
+                window.piiAi.note(document.getElementById('reflective-grammar-content'), result.pii);   // 🔒 PDPA grey line
                 saveGrammarCache(result.text, grammarSource);
                 persistGrammarGrade(result.text, grammarModel);
                 setReflectiveReviewStatus('');
             } catch (err) {
+                if (window.piiAi.isOffline(err)) { window.piiAi.offline(document.getElementById('reflective-grammar-content'), () => runGrammarOnly(null)); return; }   // 🔒 PDPA: AI not sent
                 const reason = (err && err.message) || String(err || 'Unknown error');
                 console.error(`[reflective-grammar] retry failed (${getGrammarModel()}):`, err);
                 renderGrammarAnalysisError(reason);
@@ -46064,14 +46095,16 @@ They can connect again from LINE.
                     '',
                     sourceText
                 ].join('\n');
-                const { text } = await window.callUniversalAI(textAIModel('case-note-ai-model'), prompt, true, null, '', { feature: 'case_note_translate' });
-                const result = (typeof safeJsonParse === 'function' ? safeJsonParse(text) : null) || {};
+                const ai = await window.callUniversalAI(textAIModel('case-note-ai-model'), prompt, true, null, '', { feature: 'case_note_translate', piiBtn: btn });
+                const result = (typeof safeJsonParse === 'function' ? safeJsonParse(ai.text) : null) || {};
                 const enText = String(result.en || '').trim() || '(translation unavailable)';
                 const koText = String(result.ko || '').trim() || '(번역 없음)';
                 previewEl.innerHTML =
                     `<div style="margin-bottom:8px;"><b style="color:#a16207;">EN</b><div style="margin-top:2px; color:#1f2937; white-space:pre-wrap;">${escapeHtml(enText)}</div></div>` +
-                    `<div><b style="color:#a16207;">KO</b><div style="margin-top:2px; color:#1f2937; white-space:pre-wrap;">${escapeHtml(koText)}</div></div>`;
+                    `<div><b style="color:#a16207;">KO</b><div style="margin-top:2px; color:#1f2937; white-space:pre-wrap;">${escapeHtml(koText)}</div></div>` +
+                    window.piiAi.line(ai.pii);   // 🔒 PDPA grey line
             } catch (e) {
+                if (window.piiAi.isOffline(e)) { window.piiAi.offline(previewEl, translateEditCaseNote); return; }   // 🔒 PDPA: AI not sent
                 previewEl.innerHTML = `<span style="color:#dc2626;">Translation failed: ${escapeHtml(e.message || String(e))}</span>`;
             } finally {
                 if (btn) { btn.disabled = false; btn.innerHTML = oldBtnHtml; }
@@ -70989,8 +71022,14 @@ Return a JSON object (no markdown, no code blocks):
 
 Entries:
 ${weekEntries.map(e => `[${e.date}] ${e.title}: ${(e.contentMarkdown || '').slice(0, 300)}`).join('\n')}`;
-            const { text: summary } = await callUniversalAI(resolveTrialTextAIModel(document.getElementById('lp-ai-model').value), prompt, false, null, '', { maxOutputTokens: 400, feature: 'learning_summary' });
-            if (output) output.value = summary;
+            let ai;
+            try {
+                ai = await callUniversalAI(resolveTrialTextAIModel(document.getElementById('lp-ai-model').value), prompt, false, null, '', { maxOutputTokens: 400, feature: 'learning_summary', piiBtn: document.querySelector('[onclick="generateWeeklySummary()"]') });
+            } catch (e) {
+                if (window.piiAi.isOffline(e)) { window.piiAi.offline(output, generateWeeklySummary); return; }   // 🔒 PDPA: AI not sent
+                throw e;
+            }
+            if (output) { output.value = ai.text; window.piiAi.note(output, ai.pii); }   // 🔒 PDPA grey line
         };
 
         window.aiEnhanceLpEntry = async function() {
@@ -71010,8 +71049,14 @@ Knowledge Gaps:
 • ...
 
 Recommended Review: X days`;
-            const { text: result } = await callUniversalAI(resolveTrialTextAIModel(document.getElementById('lp-ai-model').value), prompt, false, null, '', { maxOutputTokens: 400, feature: 'learning_entry' });
-            if (output) output.value = result;
+            let ai;
+            try {
+                ai = await callUniversalAI(resolveTrialTextAIModel(document.getElementById('lp-ai-model').value), prompt, false, null, '', { maxOutputTokens: 400, feature: 'learning_entry', piiBtn: document.querySelector('[onclick="aiEnhanceLpEntry()"]') });
+            } catch (e) {
+                if (window.piiAi.isOffline(e)) { window.piiAi.offline(output, aiEnhanceLpEntry); return; }   // 🔒 PDPA: AI not sent
+                throw e;
+            }
+            if (output) { output.value = ai.text; window.piiAi.note(output, ai.pii); }   // 🔒 PDPA grey line
         };
 
         window.lpAppendAiToContent = function() {

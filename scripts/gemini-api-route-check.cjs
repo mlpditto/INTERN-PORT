@@ -11,7 +11,7 @@ const handler = backend.slice(start, backend.indexOf('\n});', start) + 4);
 let request, usage, vertexAuth;
 const ctx = {
     aiModelRegistry: { models: [] }, runModernAI: null,
-    exports: {}, onRequest: (_, fn) => fn, process: { env: { GEMINI_API_KEY: 'test-only' } },
+    exports: {}, onRequest: (_, fn) => fn, piiMask: require('../functions/pii-mask'), process: { env: { GEMINI_API_KEY: 'test-only' } },
     verifyIdTokenFromHeader: async () => ({}), isAdminToken: () => true,
     recordAiUsage: (...args) => { usage = args; },
     GoogleAuth: function () { vertexAuth = true; this.getClient = async () => ({ getAccessToken: async () => ({ token: 't' }) }); },

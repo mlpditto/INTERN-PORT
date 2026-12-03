@@ -25,6 +25,17 @@
                                          "firebase-debug.log",
                                          "firebase-functions-test"
                                      ]
+                      },
+                      {
+                          "source":  "functions-py",
+                          "codebase":  "pii",
+                          "runtime":  "python314",
+                          "ignore":  [
+                                         "venv",
+                                         "__pycache__",
+                                         ".git",
+                                         "firebase-debug.log"
+                                     ]
                       }
                   ],
     "firestore":  {

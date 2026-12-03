@@ -1,6 +1,7 @@
 
 const admin = require("firebase-admin");
 const { registry: aiModelRegistry, imagePart, runModernAI, extractJson } = require("./modern-ai");
+const piiMask = require("./pii-mask");   // 🔒 PDPA: names → placeholders before ✨ AI (docs/features/pdpa-mask.md)
 admin.initializeApp();
 
 // Import migration function (wrapped in try-catch to prevent timeout)
@@ -575,6 +576,9 @@ async function recordAiUsage(provider, model, tokens, isAdmin, feature, usage = 
         // Clips Phase 5: a provider that reports no cost (Gemini Omni video) is booked as an ESTIMATE in its own field — never mixed into the real costUsd
         const est = usage && typeof usage.estCostUsd === "number" && Number.isFinite(usage.estCostUsd) && usage.estCostUsd >= 0 ? usage.estCostUsd : null;
         const estInc = est === null ? {} : { estCostUsd: inc(est) };
+        // 🔒 PDPA (docs/features/pdpa-mask.md): how many names / HN / ID / phone numbers were hidden from the AI — counts only, never the text
+        const p = usage && usage.pii;
+        const piiInc = p ? { pii: { calls: inc(1), ...Object.fromEntries(["names", "hn", "id", "phone"].map(k => [k, inc(Number(p[k]) || 0)])) } } : {};
         await admin.firestore().collection("ai_usage").doc(day).set({
             date: day,
             updatedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -595,7 +599,8 @@ async function recordAiUsage(provider, model, tokens, isAdmin, feature, usage = 
             } },
             providers: { [prov]: { tokens: inc(t), count: inc(1), ...costInc, ...estInc } },
             roles: { [role]: { tokens: inc(t), count: inc(1) } },
-            features: { [feat]: { tokens: inc(t), count: inc(1), ...costInc, ...estInc } }
+            features: { [feat]: { tokens: inc(t), count: inc(1), ...costInc, ...estInc, ...piiInc } },
+            ...piiInc
         }, { merge: true });
     } catch (e) {
         console.warn("recordAiUsage failed:", e && e.message);
@@ -1016,14 +1021,14 @@ function orVideoUrl(data, id) {
  * 🤖 AI Proxy Function (V89.19)
  * Handles: Gemini, OpenAI, Anthropic, OpenRouter, AI Studio, ThaiLLM, Typhoon, Cloud TTS, iApp Chinda TTS
  */
-exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "TYPHOON_API_KEY", "THAILLM_API_KEY", "JEV_AI_API_KEY", "IAPP_API_KEY", "PAXA_API_KEY"], timeoutSeconds: 540, memory: "512MiB" }, async (req, res) => { // V101.09: 300 -> 540, see postWithRetry
+exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "TYPHOON_API_KEY", "THAILLM_API_KEY", "JEV_AI_API_KEY", "IAPP_API_KEY", "PAXA_API_KEY", "PII_MASK_KEY"], timeoutSeconds: 540, memory: "512MiB" }, async (req, res) => { // V101.09: 300 -> 540, see postWithRetry
     try {
         // 1. Auth: Firebase ID token (replaces the public x-mlp-secret gate).
         const decoded = await verifyIdTokenFromHeader(req, res);
         if (!decoded) return; // 401 already sent
         const callerIsAdmin = isAdminToken(decoded);
 
-        const { provider, prompt, isJson, visionData, generationOptions = {}, feature, state, questions } = req.body;
+        const { provider, isJson, visionData, generationOptions = {}, feature, state, questions } = req.body;
         let { model } = req.body;
         // V100.51: accept stale clients without calling retired Google models.
         if (provider === "gemini" || provider === "gemini-aistudio") {
@@ -1038,6 +1043,7 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
             };
             model = googleModelAliases[model] || model;
         }
+        let { prompt } = req.body;   // becomes the masked text for a 🔒 PDPA tag (below)
         if (!provider || (provider !== "cloud_tts" && provider !== "iapp_tts" && provider !== "iapp_ocr" && provider !== "paxa_tts" && provider !== "jev" && !prompt)) {
             return res.status(400).json({ error: "Missing provider or prompt" });
         }
@@ -1054,12 +1060,28 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
         // Skips error payloads. Best-effort fire-and-forget — never blocks/breaks the reply.
         const _sendJson = res.json.bind(res);
         let usageProvider = provider; // V101.60: `gemini` 3.x is served by the Gemini API branch and recorded as such
+        // 🔒 PDPA: a masked call gets the real text back here, on the server; its counts (never the names) ride on the reply and the usage record.
+        let pii = null;
         res.json = (payload) => {
+            if (pii) payload = piiMask.restoreReply(payload, pii, !!isJson, feature);   // case_article / case_card_ask / case_to_quiz keep the placeholders
             if (payload && !payload.error) {
-                recordAiUsage(usageProvider, payload.model || model, payload.tokens, callerIsAdmin, feature, payload.usage || {});
+                recordAiUsage(usageProvider, payload.model || model, payload.tokens, callerIsAdmin, feature, pii ? { ...(payload.usage || {}), pii: pii.counts } : (payload.usage || {}));
             }
             return _sendJson(payload);
         };
+
+        // 🔒 PDPA name mask before AI (docs/features/pdpa-mask.md): for the listed feature tags, names, HN, ID card and phone numbers
+        // become [ชื่อ1] / [HN1] / [เลขบัตร1] / [โทร1] before the provider sees the prompt. Fail closed: piiMask down or slower
+        // than 10 s = no provider call, a 503 with the offline message.
+        if (piiMask.FEATURES.includes(feature) && typeof prompt === "string" && prompt) {
+            try {
+                pii = await piiMask.mask(prompt, { key: process.env.PII_MASK_KEY, post: axios.post });
+            } catch (e) {
+                console.warn("piiMask failed, AI not sent:", e && e.message);
+                return res.status(503).json({ error: piiMask.OFFLINE, piiOffline: true });
+            }
+            prompt = pii.text;
+        }
 
         const registeredModel = aiModelRegistry.models.find(m => m.id === model);
         if (registeredModel && ['responses', 'messages'].includes(registeredModel.adapter)) {
