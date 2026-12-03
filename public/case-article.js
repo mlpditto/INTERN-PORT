@@ -53,7 +53,7 @@
         const model = modelId(), old = btn ? btn.innerHTML : '';
         try {
             if (btn) { btn.disabled = true; btn.innerHTML = '⏳'; }
-            const ask = async () => { const r = await window.callUniversalAI(model, prompt(c), true, null, '', { feature: 'case_article' }); return [r, parse((r && r.text) ? r.text : (typeof r === 'string' ? r : ''))]; };
+            const ask = async () => { const r = await window.callUniversalAI(model, prompt(c), true, null, '', { feature: 'case_article', piiBtn: btn }); return [r, parse((r && r.text) ? r.text : (typeof r === 'string' ? r : ''))]; };
             const ok = x => x && x.title && x.body && typeof x.title === 'object' && typeof x.body === 'object';
             let [resp, parsed] = await ask();
             if (!ok(parsed)) { [resp, parsed] = await ask(); if (!ok(parsed)) throw new Error('AI returned invalid JSON after retry.'); }
@@ -75,9 +75,10 @@
             const ref = await db.collection('articles').add(doc);
             await db.collection('cases').doc(id).update({ articleId: ref.id, articleTitle: title.en || str(c.disease) });
             c.articleId = ref.id; c.articleTitle = title.en || str(c.disease);
-            if (typeof showToast === 'function') showToast('📰 Draft article “' + c.articleTitle + '” — review it in Articles, then schedule');
+            if (typeof showToast === 'function') showToast('📰 Draft article “' + c.articleTitle + '” — review it in Articles, then schedule' + (window.piiAi.text(resp && resp.pii) ? ' · ' + window.piiAi.text(resp.pii) : ''));
             openArticle(ref.id);
         } catch (e) {
+            if (window.piiAi.isOffline(e)) { window.piiAi.ask(() => write(id, btn)); return; }   // 🔒 PDPA: AI not sent
             if (typeof showToast === 'function') showToast('📰 ' + ((e && e.message) || 'Could not write the article'));
         } finally { if (btn) { btn.disabled = false; btn.innerHTML = old; } }
     }

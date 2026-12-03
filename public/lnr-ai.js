@@ -111,19 +111,22 @@
         var my = ++runId, t0 = Date.now();
         btn.disabled = true; btn.textContent = '⏳';
         out.innerHTML = '<div class="lnr-ai-card lnr-ai-wait">✨ ' + esc(modelName(model)) + ' …</div>';
-        var res = null, err = '';
+        var res = null, err = '', pii = null;
         try {
             for (var i = 0; i < 2 && !res; i++) {
-                var r = await window.callUniversalAI(model, buildPrompt(n, steer, have), true, null, '', { feature: 'lnr_ai_review', maxOutputTokens: 4096 });
+                var r = await window.callUniversalAI(model, buildPrompt(n, steer, have), true, null, '', { feature: 'lnr_ai_review', maxOutputTokens: 4096, piiBtn: btn });
                 var raw = r && r.text ? r.text : (typeof r === 'string' ? r : '');
+                pii = r && r.pii;
                 res = normalize(window.safeJsonParse ? window.safeJsonParse(raw) : null, have);
                 if (!res && i === 1) err = 'The AI did not return the expected format. First 200 chars: ' + String(raw || '').slice(0, 200);
             }
         } catch (e) { err = (e && e.message) || String(e); }
         if (my !== runId) return;   // the modal moved on (closed, another note, another run)
         btn.disabled = false; btn.textContent = '✨ Run';
+        if (!res && window.piiAi.isOffline(err)) { window.piiAi.offline(out, run); return; }   // 🔒 PDPA: AI not sent
         if (!res) { out.innerHTML = '<div class="lnr-ai-err">⚠️ ' + esc(err || 'No answer') + '</div>'; return; }
         render(res, model, Math.round((Date.now() - t0) / 1000), steer);
+        out.insertAdjacentHTML('beforeend', window.piiAi.line(pii));   // 🔒 PDPA grey line
     }
 
     function render(r, model, secs, steer) {

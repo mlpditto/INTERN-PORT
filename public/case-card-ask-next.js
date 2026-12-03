@@ -58,11 +58,13 @@
         busy = true; paint(); status('Drafting…');
         try {
             var model = ($('cs-ask-model') || {}).value || 'gpt-6-luna';
-            var r = await window.callUniversalAI(model, draftPrompt(sum), true, null, '', { feature: 'case_card_ask', temperature: 0.2, maxTokens: 1400 });
+            var r = await window.callUniversalAI(model, draftPrompt(sum), true, null, '', { feature: 'case_card_ask', temperature: 0.2, maxTokens: 1400, piiBtn: fold && fold.querySelector('.cs-ask-draft') });
             var d = parseJson(r && r.text);
             if (!d || typeof d !== 'object') throw new Error('The model did not return the list');
             data = take(d); status(''); save(); applyPrompt();
+            if (statusEl) statusEl.innerHTML = window.piiAi.line(r.pii);   // 🔒 PDPA grey line
         } catch (e) {
+            if (window.piiAi.isOffline(e)) { window.piiAi.offline(statusEl, draft); return; }   // 🔒 PDPA: AI not sent
             status('⚠️ ' + clean((e && e.message) || 'Draft failed', 90));
         } finally { busy = false; paint(); }
     }

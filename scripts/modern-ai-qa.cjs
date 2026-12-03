@@ -32,7 +32,7 @@ const { registry, runModernAI } = require('../functions/modern-ai');
     }
     const backend=fs.readFileSync('functions/index.js','utf8');const start=backend.indexOf('exports.callAIProxy =');
     let role=true,auth=true,called=0;
-    const c={exports:{},onRequest:(_,fn)=>fn,aiModelRegistry:registry,runModernAI:async()=>{called++;return {text:'OK',model:'claude-sonnet-5',tokens:1};},process:{env:{}},postWithRetry(){},recordAiUsage(){},verifyIdTokenFromHeader:async(_,res)=>auth?{}:(res.status(401).json({error:'unauthorized'}),null),isAdminToken:()=>role,console,sanitizeProxyErrorMessage:()=>'',getSafeProviderError:()=>({})};
+    const c={exports:{},onRequest:(_,fn)=>fn,piiMask:require('../functions/pii-mask'),aiModelRegistry:registry,runModernAI:async()=>{called++;return {text:'OK',model:'claude-sonnet-5',tokens:1};},process:{env:{}},postWithRetry(){},recordAiUsage(){},verifyIdTokenFromHeader:async(_,res)=>auth?{}:(res.status(401).json({error:'unauthorized'}),null),isAdminToken:()=>role,console,sanitizeProxyErrorMessage:()=>'',getSafeProviderError:()=>({})};
     vm.createContext(c);vm.runInContext(backend.slice(start,backend.indexOf('\n});',start)+4),c);
     async function call(provider='anthropic'){const res={status(n){this.code=n;return this},json(d){this.data=d;return this}};await c.exports.callAIProxy({body:{provider,model:'claude-sonnet-5',prompt:'test'}},res);return res;}
     assert.equal((await call()).data.model,'claude-sonnet-5');assert.equal(called,1);

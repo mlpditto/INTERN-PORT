@@ -119,6 +119,7 @@ const { chromium } = require('playwright');
         await page.locator('#dynamic-model-tests .text-ai-chips').last().locator('[data-value="gpt-6.2-sol"]').evaluate(b => b.click());
         assert.equal(await page.evaluate(() => _compareModelB()), 'gpt-6.2-sol');
         const lpStart = html.indexOf('        window.generateWeeklySummary =');
+        await page.addScriptTag({ path: 'public/pii-mask.js' });   // 🔒 PDPA helper, loaded before the page scripts on admin.html
         await page.addScriptTag({ content: html.slice(lpStart, html.indexOf('        window.lpAppendAiToContent =', lpStart)) });
         await page.evaluate(async () => {
             window._lp = { ownerId: 'fixture', entries: [{ date: new Date().toISOString().slice(0, 10), title: 'Practice', contentMarkdown: 'Test entry' }] };

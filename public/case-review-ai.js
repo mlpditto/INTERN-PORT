@@ -98,14 +98,15 @@
         if (note.length < 10) { head('err', 'Note สั้นเกินไป · the note is too short'); el.hidden = true; btnHook(); return; }
         head('run'); el.innerHTML = '';
         try {
-            const r = await window.callUniversalAI(MODEL(), buildPrompt(caseItem), true, null, '', { feature: 'case_review_ai', temperature: 0.2, maxTokens: 800, signal: abort.signal });
+            const r = await window.callUniversalAI(MODEL(), buildPrompt(caseItem), true, null, '', { feature: 'case_review_ai', temperature: 0.2, maxTokens: 800, signal: abort.signal, piiBtn: document.getElementById('case-review-ai-btn') });
             if (mine !== run) return;
             const d = parse(r && r.text);
             if (!d || typeof d !== 'object') throw new Error('The model did not return JSON.');
-            head('idle'); el.innerHTML = '<div class="crai-finds">' + render(d) + '</div>';
+            head('idle'); el.innerHTML = '<div class="crai-finds">' + render(d) + '</div>' + window.piiAi.line(r.pii);   // 🔒 PDPA grey line
             applyScore(d); replyDraft(d);
         } catch (e) {
             if (mine !== run || (e && e.reviewCancelled)) return;
+            if (window.piiAi.isOffline(e)) { head('idle'); window.piiAi.offline(el, () => start(caseItem)); btnHook(); return; }   // 🔒 PDPA: AI not sent
             head('err', (e && e.message) || ''); el.hidden = true; el.innerHTML = '';
         }
         btnHook();

@@ -14,6 +14,7 @@
 | **SMOKE-ADMIN** | Try admin V102.46 → V102.48 (language button, feedback labels, issues) and check the ❌ quiz | ⬜ open | 2 |
 | **RIVER** | River flow C.2 / C.13 / C.29B (V101.56): functions deployed 2026-10-03 and first run OK (`C.2=2186 C.13=2500 C.29B=2382`); remaining: merge #1565 so the card shows it, then look at it on a phone in LINE | ⬜ open — merge + phone check | 2 |
 | **DEADLINE-ALERTS** | Quiz deadline LINE alerts (admin V102.480): deploy `firestore:rules` and `functions:notifyQuizDeadlines` after merge; then watch the first day of `line_usage` | ⬜ open — after merge | 2 |
+| **PII-MASK** | 🔒 PDPA name mask before AI (admin V102.728, [pdpa-mask](features/pdpa-mask.md)): in this order — set secret `PII_MASK_KEY`, deploy the `pii` codebase (`piiMask`, Python 3.14), deploy `callAIProxy`; the steps and the check are in the PR body. Until `callAIProxy` is deployed the text still goes out unmasked, as today; deploying it before `piiMask` turns those 10 ✨ AI calls "offline" | ⬜ open — after merge | 1 |
 | **LINE-WATCH** | Deploy `watchLineQuota` (daily LINE quota check + mail when the tier rises) | ⬜ open — code merged, not deployed | 2 |
 | **CLOUD** | Finish the Claude Code on the web setup at claude.ai/code | ⬜ optional | 3 |
 | WOLF-CLOCK | 🐺 Werewolf ⏳ per phase (Cloud Tasks): API enabled, queue `wolf-phase` created, `wolfBot` / `wolfTick` / `wolfPhase` deployed | ✅ 2026-11-26 (with names by DM and 🤖 bot players) — first live game with the countdown not played yet | — |

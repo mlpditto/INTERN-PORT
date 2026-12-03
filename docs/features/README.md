@@ -68,3 +68,4 @@ Walk the areas top to bottom for a broad regression: intern surfaces first, then
 - [alabasta](alabasta.md): The admin case / product review inbox: lean panes, status rail, reject chips, bulk delete, product photo tools.
 - [grand-line-deck](grand-line-deck.md): The admin design / video hub: composer, deck workflow stepper, styles, image engines, clips with captions, the deck guide, Log Pose knowledge search.
 - [ai-models](ai-models.md): functions/index.js + modern-ai.js routing (Gemini, Haiku, Typhoon, Grok, Ollama), the registry-driven rails on every page, AI settings and usage.
+- [pdpa-mask](pdpa-mask.md): 🔒 names, HN, ID and phone numbers hidden before the case / note / journal ✨ AI calls (piiMask, OpenThai 2.0 NLP Core Lite) and put back in the reply.

@@ -36,7 +36,8 @@ const ctx = {
     db: { collection: (n) => ({ add: async (d) => { log.added.push([n, d]); return { id: 'newArt' }; }, doc: (id) => ({ update: async (d) => { log.updated.push([n, id, d]); } }) }) },
     Articles: { load: async () => {}, open: () => log.opened.push('open'), edit: (id) => log.opened.push('edit:' + id), _defaultWindow: () => ({ start: 1000, end: 2000 }) }
 };
-ctx.window = ctx; vm.createContext(ctx); vm.runInContext(js, ctx);
+ctx.window = ctx; ctx.document = { createElement: () => ({}), head: { appendChild() {} } };   // 🔒 PDPA helper (pii-mask.js) loads first, as on admin.html
+vm.createContext(ctx); vm.runInContext(fs.readFileSync('public/pii-mask.js', 'utf8'), ctx); vm.runInContext(js, ctx);
 const OK = JSON.stringify({ title: { en: 'Green discharge? Ask first 🩺', th: 'ตกขาวสีเขียว ถามก่อน', ko: '녹색 분비물 먼저 묻기' }, body: { en: 'Line one\nLine two\nLine three', th: 'บรรทัดหนึ่ง\nสอง\nสาม', ko: '하나\n둘\n셋' }, emoji: '🩺' });
 const reset = () => { Object.values(log).forEach(a => { a.length = 0; }); CONFIRM = true; };
 

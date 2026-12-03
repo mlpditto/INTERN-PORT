@@ -9,7 +9,7 @@ let request, authenticated = true, admin = true;
 let providerData;
 const ctx = {
     ...{ aiModelRegistry: require('../functions/modern-ai').registry, runModernAI: require('../functions/modern-ai').runModernAI },
-    exports: {}, onRequest: (_, fn) => fn, process: { env: { GEMINI_API_KEY: 'test-only', OPENAI_API_KEY: 'test-only' } },
+    exports: {}, onRequest: (_, fn) => fn, piiMask: require('../functions/pii-mask'), process: { env: { GEMINI_API_KEY: 'test-only', OPENAI_API_KEY: 'test-only' } },
     verifyIdTokenFromHeader: async (_, res) => authenticated ? {} : (res.status(401).json({error:'Unauthorized'}), null),
     isAdminToken: () => admin, recordAiUsage() {},
     postWithRetry: async (url, body) => { request = {url, body}; return {data: providerData}; },

@@ -5,7 +5,7 @@ const backend = fs.readFileSync('functions/index.js', 'utf8');
 const start = backend.indexOf('exports.callAIProxy =');
 let request, admin = true;
 const context = {
-    exports: {}, onRequest: (_, fn) => fn, aiModelRegistry: { models: [] },
+    exports: {}, onRequest: (_, fn) => fn, aiModelRegistry: { models: [] }, piiMask: require('../functions/pii-mask'),
     process: { env: { ANTHROPIC_API_KEY: 'test' } },
     postWithRetry: async (url, body) => { request = body; return { data: { content: [{ type: 'text', text: '{"ok":true}' }], usage: { input_tokens: 2, output_tokens: 3 } } }; },
     recordAiUsage() {}, verifyIdTokenFromHeader: async () => ({}), isAdminToken: () => admin,
