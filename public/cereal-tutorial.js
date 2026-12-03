@@ -151,17 +151,20 @@
     // ---- 🔊 voice (V101.343) ----
     var VOICE_V = 'V101.343', au = null, voiceBlocked = false, listen = false;   // V101.411 listen: the tour reads only after 🔈 Listen (owner: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"); the first-turn hints keep the game's 🔊
     function voiceOn() { return window.CKSound ? CKSound.on() : get('cerealSound') !== 'off'; }
-    function stopVoice() { if (au) { au.onended = null; try { au.pause(); } catch (_) { /* not started */ } } }
+    /* 🎵 V101.446 the game's music (cereal.js) ducks to 0.08 while a clip speaks: t = the card voice, c = the hint voice; each counts once */
+    var ducked = { t: false, c: false };
+    function duckV(k, on) { if (ducked[k] === on) return; ducked[k] = on; if (window.CK && CK._duck) CK._duck(on); }
+    function stopVoice() { if (au) { au.onended = null; try { au.pause(); } catch (_) { /* not started */ } } duckV('t', false); }
     function playVoice() {
         stopVoice();
         if (!listen || !root) return;
         if (!au) { try { au = new Audio(); } catch (_) { return; } au.preload = 'auto'; }
         au.src = 'cereal-voice/s' + (cur + 1) + '.mp3?v=' + VOICE_V;
-        au.onended = function () { if (root && autoOn() && !SCENES[cur].last) { clearTimeout(timer); timer = setTimeout(function () { go(1); }, 800); } };
-        var p; try { p = au.play(); } catch (_) { p = null; }
+        au.onended = function () { duckV('t', false); if (root && autoOn() && !SCENES[cur].last) { clearTimeout(timer); timer = setTimeout(function () { go(1); }, 800); } };
+        var p; try { p = au.play(); duckV('t', true); } catch (_) { p = null; }
         voiceBlocked = false; paintVoice();
-        if (p && p.catch) p.catch(function () { voiceBlocked = true; paintVoice(); arm(); });   // no tap yet (iPhone / LINE): the chip pulses, a tap plays
-        au.onerror = function () { arm(); };   // a clip that cannot load never holds ▶ auto
+        if (p && p.catch) { var x = au, src = au.src; p.catch(function () { if (au === x && au.src === src) duckV('t', false); voiceBlocked = true; paintVoice(); arm(); }); }   // no tap yet (iPhone / LINE): the chip pulses, a tap plays
+        au.onerror = function () { duckV('t', false); arm(); };   // a clip that cannot load never holds ▶ auto
     }
     function paintVoice() {
         var b = root && root.querySelector('.ct-voice'); if (!b) return;
@@ -248,13 +251,14 @@
         lend: { ring: '#ck-lola-ans, #ck-lola-end', k: 'ตาแรกของ Lola · 3 / 3', t: 'คำตอบเห็นคนเดียว 🔒 แล้ว ▸ จบเทิร์น', b: 'Lola พูดไม่ได้ · ห้ามบอกใคร · คำตอบเก็บใน 🔒 สมุด Lola', en: 'Your answer is yours alone; then end the turn.' }
     };
     var croot = null, ckey = null, raf = 0, cau = null;
-    function stopCoachVoice() { if (cau) { try { cau.pause(); } catch (_) { /* not started */ } } }
+    function stopCoachVoice() { if (cau) { try { cau.pause(); } catch (_) { /* not started */ } } duckV('c', false); }
     function playCoachVoice(key) {   // V101.343: the hint reads itself; coach() runs after a tap re-rendered the game, so the phone allows it
         stopCoachVoice(); if (!voiceOn()) return;
         if (!cau) { try { cau = new Audio(); } catch (_) { return; } }
         cau.src = 'cereal-voice/c-' + key + '.mp3?v=' + VOICE_V;
-        var p; try { p = cau.play(); } catch (_) { p = null; }
-        if (p && p.catch) p.catch(function () { /* refused: the text is on screen */ });
+        cau.onended = cau.onerror = function () { duckV('c', false); };   // V101.446 the music comes back to 0.25
+        var p; try { p = cau.play(); duckV('c', true); } catch (_) { p = null; }
+        if (p && p.catch) { var src = cau.src; p.catch(function () { if (cau.src === src) duckV('c', false); /* refused: the text is on screen */ }); }
     }
     function coachSeen() { var v = get(COACH); if (v === 'all') return { all: true }; try { return JSON.parse(v || '{}') || {}; } catch (_) { return {}; } }
     function markCoach(key) { var s = coachSeen(); if (s.all) return; s[key] = 1; set(COACH, JSON.stringify(s)); }

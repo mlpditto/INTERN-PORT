@@ -8,6 +8,9 @@
 // room on, and when the 🔍 time ends my taps go by themselves; played to the end the same winner shows on every phone and each
 // logs spot mode 'live'; 🏳 a leaver's face greys out and the last one wins; ?spot=<code> joins; 360 × 640 with the biggest shelf
 // fits without scrolling; 320 px nothing sideways.
+// V101.446 🎵 music in a room (spot.js plays it while the window is open): every phone starts with 🔇 kept (spotSound 'off'), so it is
+// quiet; the game's one 🔊 / 🔇 is in the room headers now (lobby, round, end) and still fits 320 px; 🔊 there turns it on (0.25, loop,
+// kept), 🔇 stops it; it goes on through the rounds to the end; ✕ closing the game stops it.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -38,7 +41,9 @@ async function phone(browser, auth) {
   await page.addInitScript((auth) => {
     for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'r13TourSeen', 'spotTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
     localStorage.setItem('spotLevel', '1'); localStorage.setItem('spotSound', 'off');
-    window.__clip = null; window.__logs = []; window.__plays = [];
+    window.__clip = null; window.__logs = []; window.__plays = []; localStorage.setItem('intern_theme', 'off');
+    window.__auds = []; window.Audio = function (src) { const a = { src: String(src || ''), loop: false, volume: 1, paused: true, onended: null, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; } }; window.__auds.push(a); return a; };
+    window.__bgm = () => window.__auds.find((a) => /spot-bgm/.test(a.src));
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } }, configurable: true });
     const poll = (get, cb) => { let last = '@'; const f = async () => { const v = await get(); const j = JSON.stringify(v); if (j !== last) { last = j; cb(v); } }; f(); const t = setInterval(f, 100); return () => clearInterval(t); };
@@ -87,8 +92,23 @@ const fmt = (n) => String(Math.round(n * 10) / 10);
   assert.equal(await B.$('#spo-start'), null, 'only the host starts'); assert.equal(await text(B, '.sp-note'), '⏳ Waiting for the host');
   await until(A, () => /Start · 3$/.test((document.getElementById('spo-start') || {}).textContent || ''));
   await shot(A, 'r2-room-waiting');
+  // 🎵 the room header has the game's 🔊 / 🔇 and fits 320 px (title + 📤 Invite + 🔊 + ✕)
+  assert.ok(await A.$('#spModal .sp-top #sp-snd'), '🔊 in the room lobby header');
+  await A.setViewportSize({ width: 320, height: 640 });
+  assert.ok(await A.evaluate(() => { const t = document.querySelector('#spModal .sp-top'); return !!t.querySelector('#spo-invite') && [...t.children].every((c) => c.getBoundingClientRect().right <= t.getBoundingClientRect().right + 1) && t.scrollWidth <= t.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; }), '320 px: the room lobby header with 🔊 fits');
+  await A.setViewportSize({ width: 390, height: 844 });
   await A.click('#spo-start');
   for (const X of all) await phase(X, 'look', 1);
+  const mix = (X) => X.evaluate(() => { const b = window.__bgm(); return b ? { on: !b.paused, loop: b.loop, vol: b.volume } : { on: false }; });
+  for (const X of all) assert.equal((await mix(X)).on, false, '🔇 kept: no music in the room');
+  assert.ok(await B.$('#spModal .sp-top #sp-snd'), '🔊 in the round header');
+  await B.click('#sp-snd'); assert.deepEqual([await mix(B), await B.evaluate(() => localStorage.getItem('spotSound'))], [{ on: true, loop: true, vol: 0.25 }, 'on'], '🔊 in the room header: music on at 0.25, kept');
+  await B.click('#sp-snd'); assert.deepEqual([(await mix(B)).on, await B.evaluate(() => localStorage.getItem('spotSound'))], [false, 'off'], '🔇 in the room stops it, kept');
+  await B.click('#sp-snd'); assert.deepEqual(await mix(B), { on: true, loop: true, vol: 0.25 }, '🔊 brings it back');
+  assert.deepEqual(await B.evaluate(() => SP._music()), { on: true, vol: 0.25, loop: true, src: 'assets/sounds/spot-bgm.mp3' }, 'SP._music()');
+  await B.setViewportSize({ width: 320, height: 640 });
+  assert.ok(await B.evaluate(() => { const t = document.querySelector('#spModal .sp-top'); return !!t.querySelector('#sp-snd') && !!t.querySelector('#spo-gem') && t.scrollWidth <= t.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; }), '320 px: the round header (Round + 💎 + 🔊 + ✕) fits');
+  await B.setViewportSize({ width: 390, height: 844 });
   const [rk] = roomOf(code), order = store.get(rk).order, sec = () => store.get(rk + '/secret/scene'), G = () => store.get(rk).g;
   const seat = (X) => order.indexOf(Object.keys(PG).find((k) => PG[k] === X));
 
@@ -169,6 +189,8 @@ const fmt = (n) => String(Math.round(n * 10) / 10);
   assert.equal(await text(A, '#spo-next'), '▸ Result');
   await A.click('#spo-next');
   for (const X of all) await until(X, () => !!document.getElementById('spo-final'));
+  assert.deepEqual(await mix(B), { on: true, loop: true, vol: 0.25 }, 'the music went on through the rounds to the end');
+  assert.ok(await B.$('#spModal .sp-top #sp-snd'), '🔊 in the end header');
   const done = store.get(rk), win = done.result.rank[0];
   assert.deepEqual([done.status, done.result.reason], ['done', 'score']);
   for (const X of all) {
@@ -203,7 +225,8 @@ const fmt = (n) => String(Math.round(n * 10) / 10);
   assert.equal(await text(A, '#spo-row [data-seat="2"] small'), '🏳'); assert.equal(await C.$('#spo-done'), null, 'the leaver has nothing to send');
   await B.click('#spo-resign');
   await until(A, () => !!document.getElementById('spo-final')); assert.equal(await text(A, '#spo-final'), '🏆 You win');
+  await B.evaluate(() => SP.close()); assert.equal((await mix(B)).on, false, '✕ closing the game stops the music');
   for (const X of all) assert.deepEqual(X.errors, []);
   await browser.close();
-  console.log('spot-online-qa: OK — 🤖 │ 🌐 rail, the 🥄 row is the host\'s pick; room code, 📤 ?spot=, join by code + deep link, host starts; 👀 same shelf, ✓ faces, all Ready moves on; 🎲 my bet only on my phone; 🔍 taps toggle / cap, 🔒 Sent; 📊 same ranking everywhere, my marks, host ▸; the clock alone moves the room on, late taps go by themselves; 3 rounds → same winner, logged live; 🏳 face out, last one wins; 360 × 640 🥄🥄🥄: 👀 🎲 🔍 fit; 320 px');
+  console.log('spot-online-qa: OK — 🤖 │ 🌐 rail, the 🥄 row is the host\'s pick; room code, 📤 ?spot=, join by code + deep link, host starts; 👀 same shelf, ✓ faces, all Ready moves on; 🎲 my bet only on my phone; 🔍 taps toggle / cap, 🔒 Sent; 📊 same ranking everywhere, my marks, host ▸; the clock alone moves the room on, late taps go by themselves; 3 rounds → same winner, logged live; 🏳 face out, last one wins; 360 × 640 🥄🥄🥄: 👀 🎲 🔍 fit; 320 px; 🎵 music in the room: 🔇 kept → quiet, 🔊 / 🔇 in the room headers (fit 320 px), on to the end, ✕ stops it');
 })().catch((e) => { console.error(e); process.exit(1); });
