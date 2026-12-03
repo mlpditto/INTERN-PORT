@@ -52,10 +52,14 @@ async function handle(request, deps) {
         const uid = link.exists && (link.data() || {}).effectiveUserId;
         if (!uid) throw new HttpsError('permission-denied', 'Open the app from LINE first');
         const u = await db.collection('users').doc(uid).get();
-        if (!u.exists) throw new HttpsError('permission-denied', 'Open the app from LINE first');
+        if (!u.exists) {   // 👥 a LINE user who has not registered in the app plays as a guest (owner 2026-12-03: "ให้เล่นได้แบบแขก")
+            const l = link.data() || {}, nm = String(l.displayName || '').trim().slice(0, 20);
+            return { uid, authUid, name: nm || 'Guest', pic: /^https:\/\//.test(l.pictureUrl || '') ? String(l.pictureUrl).slice(0, 500) : '', px: '', guest: true };
+        }
         const x = u.data() || {};
         return { uid, authUid, name: String(x.nickName || x.firstName || x.displayName || 'Intern').slice(0, 20), pic: /^https:\/\//.test(x.pictureUrl || '') ? String(x.pictureUrl).slice(0, 500) : '', px: /^\d{7}$/.test(x.pixel || '') ? x.pixel : '' };   // V101.392 🧑‍🎨 users.pixel
     }
+    if (d.action === 'kick') return kick();   // 👥 the same lobby shape in every room game: one implementation
     if (d.game === 'secret') return require('./room-secret.js').handle(request, deps, me);   // V101.380 🔢 เลขลับ หลายคน
     if (d.game === 'rock13') return require('./room-rock13.js').handle(request, deps, me);   // V101.389 🪨 Carry 13 online
     if (d.game === 'spot') return require('./room-spot.js').handle(request, deps, me);   // 🪞 Memory Fracture with friends
@@ -65,6 +69,33 @@ async function handle(request, deps) {
     if (d.game === 'count') return require('./room-count.js').handle(request, deps, me);   // 🧊 Count Fast with friends (V101.429)
     if (d.game === 'wolf') return require('./room-wolf.js').handle(request, deps, me);   // 🐺 Werewolf with friends
     const rooms = db.collection('rooms');
+
+    /** 👥 the host removes a player, only while the room is still waiting (owner 2026-12-03: "เฉพาะห้องรอก่อนเริ่ม"). The player leaves
+        authUids / order / players and goes into kicked: [authUid], which every game's `join` refuses (code 'kicked'). */
+    async function kick() {
+        const id = String(d.roomId || ''), target = String(d.target || '');
+        if (!/^[A-Za-z0-9]{6,40}$/.test(id)) bad('roomId');
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(target)) bad('target');
+        const ref = db.collection('rooms').doc(id);
+        return db.runTransaction(async (tx) => {
+            const gs = await tx.get(ref);
+            if (!gs.exists) fail('no-room', 'No such room');
+            const g = gs.data();
+            if ((g.game || 'bw') !== d.game) bad('game');
+            if (!(g.authUids || []).includes(authUid)) throw new HttpsError('permission-denied', 'Not your room');
+            if (g.status !== 'lobby') fail('started', 'Players can be removed only in the waiting room');
+            if (g.creatorAuth !== authUid) fail('not-host', 'Only the host removes players');
+            if (target === g.creatorAuth) fail('host', 'The host cannot be removed');
+            if (!g.authUids.includes(target)) fail('not-in-room', 'That player is not in the room');
+            const players = Object.assign({}, g.players || {});
+            if (d.game === 'bw') Object.keys(players).forEach((s) => { if (players[s] && players[s].authUid === target) players[s] = null; });
+            else delete players[target];
+            const up = { authUids: g.authUids.filter((u) => u !== target), players, kicked: (g.kicked || []).filter((u) => u !== target).concat([target]), updatedAt: now };
+            if (Array.isArray(g.order)) up.order = g.order.filter((u) => u !== target);
+            tx.update(ref, up);
+            return { ok: true };
+        });
+    }
 
     if (d.action === 'create') {
         const p = await me(), live = d.live === true;
@@ -96,6 +127,7 @@ async function handle(request, deps) {
         return db.runTransaction(async (tx) => {
             const g = (await tx.get(ref)).data();
             if (g.status !== 'lobby') fail('started', 'Already started');
+            if ((g.kicked || []).includes(authUid)) fail('kicked', 'The host removed you from this room');
             if (g.authUids.includes(authUid)) fail('own-room', 'This is your own room');
             const lead = deps.rand() < 0.5 ? 'a' : 'b';
             tx.set(ref.collection('hand').doc(authUid), { seat: 'b', tiles: ALL.slice(), mine: [], pend: null });

@@ -14,7 +14,7 @@
     function call(data) { return Promise.resolve(window.ensureAuthLink && ensureAuthLink()).then(function () { return firebase.functions().httpsCallable('roomAct')(Object.assign({ game: 'bw' }, data)); }).then(function (r) { return r.data || {}; }); }   // V101.383 link this sign-in first
     function msg(e) {
         var c = e && e.details && e.details.code;
-        return { 'no-room': 'No open room with that code', 'own-room': 'This is your own room', started: 'Already started', 'not-your-turn': 'Not your turn', early: 'They still have time', 'no-tile': 'That tile is used' }[c]
+        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', 'own-room': 'This is your own room', started: 'Already started', 'not-your-turn': 'Not your turn', early: 'They still have time', 'no-tile': 'That tile is used' }[c]
             || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
     }
     function seatOf(g) { return !g || !g.players ? null : g.players.a && g.players.a.authUid === st.uid ? 'a' : g.players.b && g.players.b.authUid === st.uid ? 'b' : null; }
@@ -130,7 +130,7 @@
             + '<div class="bw-act"><button type="button" class="bw-go" onclick="BWOnline.leave()">⬅ ห้องอื่น</button></div></div>';
     }
     function log(g, me, w) {
-        if (st.seenEnd[st.open] || !window.GameLog) return; st.seenEnd[st.open] = 1;
+        if (st.seenEnd[st.open] || !window.GameLog || isGuest()) return; st.seenEnd[st.open] = 1;
         try { GameLog.see('bw', { id: st.open, n: g.hist.length, done: true, mode: g.live ? 'live' : 'online', win: w === 'win' ? 'w' : w === 'lose' ? 'l' : 'd', score: g.sc[me] + ':' + g.sc[oth(me)], res: g.hist.map(function (x) { return x.res === 'draw' ? 'draw' : x.res === me ? 'win' : 'lose'; }) }); } catch (e) { }
     }
     function liveTick() {   // 🔢: the clock in the header, and the waiting phone asks the referee when the turn runs out
@@ -160,6 +160,15 @@
     function myName() { var r = st.list[0], s = r && seatOf(r); return (r && s && r.players[s].name) || 'เพื่อน'; }
     function busy(p) { st.busy = true; st.msg = ''; rr(); return p.then(function (x) { st.busy = false; rr(); return x; }, function (e) { st.busy = false; st.msg = msg(e); rr(); return null; }); }
 
+    // 👥 guests (docs/features/room-guest-kick.md). A guest (LINE, not registered in the app) plays
+    // but writes no game_plays (no 🏆 Top 5). ⚫⚪ has no waiting room with a second player (their join starts the game), so no ✕ here.
+    var KICKED = 'The host removed you from this room';
+    function isGuest() { var g = st.room, s = g && g.players && seatOf(g); return !!(s && g.players[s] && g.players[s].guest); }
+    /** removed by the host: the room no longer lists me, or can no longer be read → back to the rooms with the message */
+    function kickedOut() { BWOnline.leave(); st.room = null; st.msg = KICKED; rr(); }
+    function gone(s) { var x = s && s.exists ? s.data() : null; if (!x || !st.uid || (x.authUids || []).indexOf(st.uid) >= 0) return false; kickedOut(); return true; }
+    function lost(e) { if (!(st.room && st.room.status === 'lobby' && e && e.code === 'permission-denied')) return false; kickedOut(); return true; }
+
     window.BWOnline = {
         lobbyHtml: lobbyHtml, html: html,
         active: function () { return !!st.open; },
@@ -181,10 +190,11 @@
             if (!st.uid) { st.pending = code; start(); return; }
             return busy(call({ action: 'join', code: code })).then(function (r) { if (r && r.roomId) BWOnline.open(r.roomId); });
         },
+        kick: function (u) { var g = st.room; if (!g || !st.open) return; var s = ['a', 'b'].filter(function (k) { return g.players[k] && g.players[k].authUid === u; })[0], n = (s && g.players[s].name) || 'this player'; if (!window.confirm('Remove ' + n + ' from the room?')) return; return busy(call({ action: 'kick', roomId: st.open, target: u })); },
         cancel: function (id) { st.waitLive = null; return busy(call({ action: 'cancel', roomId: id })); },
         open: function (id) {
             BWOnline.close(); st.open = id; st.sel = null; st.msg = ''; st.room = null; st.hand = null;
-            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) { st.room = s.exists ? s.data() : null; if (st.room && st.room.status === 'playing' && st.room.turn !== seatOf(st.room)) st.sel = null; rr(); if (window.GameLog && st.room && st.room.status === 'playing') { try { GameLog.see('bw', { id: id, n: st.room.hist.length, done: false, mode: st.room.live ? 'live' : 'online', win: null, score: '', res: [] }); } catch (e) { } } }, function () { st.msg = 'Could not load the room'; rr(); });
+            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) { if (gone(s)) return; st.room = s.exists ? s.data() : null; if (st.room && st.room.status === 'playing' && st.room.turn !== seatOf(st.room)) st.sel = null; rr(); if (window.GameLog && !isGuest() && st.room && st.room.status === 'playing') { try { GameLog.see('bw', { id: id, n: st.room.hist.length, done: false, mode: st.room.live ? 'live' : 'online', win: null, score: '', res: [] }); } catch (e) { } } }, function (e) { if (lost(e)) return; st.msg = 'Could not load the room'; rr(); });
             st.unHand = db.collection('rooms').doc(id).collection('hand').doc(st.uid).onSnapshot(function (s) { st.hand = s.exists ? s.data() : null; rr(); }, function () { });
             liveTick(); rr();
         },

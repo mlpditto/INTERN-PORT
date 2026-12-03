@@ -17,7 +17,7 @@
     function call(data) { return Promise.resolve(window.ensureAuthLink && ensureAuthLink()).then(function () { return firebase.functions().httpsCallable('roomAct')(Object.assign({ game: 'secret' }, data)); }).then(function (r) { return r.data || {}; }); }   // V101.383 link this sign-in first
     function msg(e) {
         var c = e && e.details && e.details.code;
-        return { 'no-room': 'No open room with that code', full: 'Room full (6)', started: 'Already started', 'not-your-turn': 'Not your turn', out: 'That player is out', 'no-ticket': 'No 🎫 left', alone: 'Need 1 more player', early: 'They still have time' }[c]
+        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (6)', started: 'Already started', 'not-your-turn': 'Not your turn', out: 'That player is out', 'no-ticket': 'No 🎫 left', alone: 'Need 1 more player', early: 'They still have time' }[c]
             || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
     }
     function face(p, sz) { sz = sz || 28; if (p && p.px && window.PixelAvatar && PixelAvatar.ok(p.px)) return PixelAvatar.face(p.px, sz, 'sno-av'); return p && p.pic ? '<img class="sno-av" style="width:' + sz + 'px;height:' + sz + 'px" src="' + esc(p.pic) + '" alt="" referrerpolicy="no-referrer">' : '<span class="sno-av" style="width:' + sz + 'px;height:' + sz + 'px">' + esc(((p && p.name) || '?').slice(0, 1)) + '</span>'; }
@@ -99,7 +99,7 @@
             var host = g.creatorAuth === st.uid;
             return '<div class="sn"><div class="sn-top"><h3>🔢 Room</h3><span class="sn-pill">' + (g.live ? '⚡ 60 s' : '⏱ 1 h') + '</span><span class="sn-pill">' + g.order.length + '/6</span>' + X + '</div>'
                 + '<div class="sno-code" id="sno-roomcode">' + g.code.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>'
-                + '<div class="sn-log" id="sno-seats">' + g.order.map(function (u) { return '<div><span>' + face(g.players[u], 22) + ' ' + name(g, u) + (u === g.creatorAuth ? ' · host' : '') + '</span><b class="yes">✓</b></div>'; }).join('') + '</div>'
+                + '<div class="sn-log" id="sno-seats">' + g.order.map(function (u) { return '<div><span>' + face(g.players[u], 22) + ' ' + name(g, u) + gtag(g, u) + (u === g.creatorAuth ? ' · host' : '') + '</span>' + kickBtn(g, u) + '<b class="yes">✓</b></div>'; }).join('') + '</div>'
                 + (st.msg ? '<div class="' + (/^📋/.test(st.msg) ? 'sn-note' : 'sno-err') + '">' + esc(st.msg) + '</div>' : '')
                 + (host ? '<div class="sn-row"><button type="button" class="sn-go alt" id="sno-invite" onclick="SNOnline.invite()" aria-label="Invite in LINE">📤</button><button type="button" class="sn-go" style="flex:1" id="sno-start" onclick="SNOnline.startGame()"' + (g.order.length < 2 || st.busy ? ' disabled' : '') + '>▸ Start · ' + (g.order.length < 2 ? 'needs 2' : g.order.length) + '</button></div>'
                     + '<button type="button" class="sn-x" style="align-self:center;font-size:.8em" onclick="SNOnline.cancel()">✕ Close room</button>' : '<div class="sn-note">⏳ Waiting for the host</div>')
@@ -145,10 +145,10 @@
         game_plays doc only for a game it saw being played; the room used to tell it only the end, so nothing was written and the
         admin's 🎮 Games showed no room games. */
     function moves(g) { return (g.log || []).filter(function (L) { return (L.k === 'ask' || L.k === 'guess') && L.by === st.uid; }).length; }
-    function timed(g) { if (window.GameLog && !st.logged[st.open]) { try { GameLog.see('secret', { id: st.open, n: moves(g), done: false, mode: g.live ? 'live' : 'online', win: null, score: '', res: [] }); } catch (e) { } } }
+    function timed(g) { if (window.GameLog && !isGuest() && !st.logged[st.open]) { try { GameLog.see('secret', { id: st.open, n: moves(g), done: false, mode: g.live ? 'live' : 'online', win: null, score: '', res: [] }); } catch (e) { } } }
     function endHtml(g, X) {
         var r = g.result || {}, won = (r.winners || []).indexOf(st.uid) >= 0;
-        if (!st.logged[st.open] && window.GameLog && r.reason !== 'cancelled') {
+        if (!st.logged[st.open] && window.GameLog && !isGuest() && r.reason !== 'cancelled') {
             st.logged[st.open] = 1;
             try { GameLog.see('secret', { id: st.open, n: Math.max(1, moves(g)), done: true, mode: g.live ? 'live' : 'online', win: won ? 'w' : 'l', score: String(g.score[st.uid] || 0), res: [] }); } catch (e) { }
         }
@@ -183,6 +183,21 @@
     }
     function link(q) { return 'https://liff.line.me/' + (typeof USER_LIFF_ID !== 'undefined' ? USER_LIFF_ID : '') + '?sn=' + q; }
 
+    // 👥 guests + the host's ✕ in the waiting room (docs/features/room-guest-kick.md). A guest (LINE, not registered in the app) plays
+    // but writes no game_plays (no 🏆 Top 5). The host removes a player before the start; the removed phone goes back to the rooms.
+    var KICKED = 'The host removed you from this room';
+    function isGuest() { var g = st.room; return !!(g && g.players && (g.players[st.uid] || {}).guest); }
+    function gtag(g, u) { return (g.players[u] || {}).guest ? ' · guest' : ''; }
+    function kickBtn(g, u) {
+        if (g.status !== 'lobby' || g.creatorAuth !== st.uid || u === st.uid || u === g.creatorAuth) return '';
+        var n = esc((g.players[u] || {}).name || '?');
+        return '<button type="button" class="ip-kick" data-kick="' + esc(u) + '" aria-label="Remove ' + n + '" title="Remove ' + n + '" onclick="SNOnline.kick(&quot;' + esc(u) + '&quot;)" style="flex:none;border:0;background:#fee2e2;color:#b91c1c;border-radius:50%;width:20px;height:20px;padding:0;font-size:11px;font-weight:900;line-height:20px;cursor:pointer">✕</button>';
+    }
+    /** removed by the host: the room no longer lists me, or can no longer be read → back to the rooms with the message */
+    function kickedOut() { SNOnline.leave(); st.room = null; st.msg = KICKED; rr(); }
+    function gone(s) { var x = s && s.exists ? s.data() : null; if (!x || !st.uid || (x.authUids || []).indexOf(st.uid) >= 0) return false; kickedOut(); return true; }
+    function lost(e) { if (!(st.room && st.room.status === 'lobby' && e && e.code === 'permission-denied')) return false; kickedOut(); return true; }
+
     window.SNOnline = {
         lobbyHtml: lobbyHtml, html: html,
         active: function () { return !!st.open; },
@@ -196,7 +211,7 @@
         },
         open: function (id) {
             SNOnline.close(); st.open = id; st.room = null; st.hand = null; st.to = null; st.q = null; st.msg = '';
-            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) { st.room = s.exists ? s.data() : null; rr(); }, function () { st.msg = 'Could not load the room'; rr(); });
+            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) { if (gone(s)) return; st.room = s.exists ? s.data() : null; rr(); }, function (e) { if (lost(e)) return; st.msg = 'Could not load the room'; rr(); });
             st.unHand = db.collection('rooms').doc(id).collection('hand').doc(st.uid).onSnapshot(function (s) { st.hand = s.exists ? s.data() : null; rr(); }, function () { });
             tick(); rr();
         },
@@ -205,6 +220,7 @@
         invite: function () { var g = st.room; if (!g) return; var nm = (g.players[g.creatorAuth] || {}).name || 'A friend'; return share('🔢 ' + nm + ' invites you to Secret number · code ' + g.code, nm + ' invites you', '🔑 ' + g.code, '▸ Join', link(g.code)); },
         startGame: function () { return busy(call({ action: 'start', roomId: st.open })); },
         cancel: function () { return busy(call({ action: 'cancel', roomId: st.open })); },
+        kick: function (u) { var g = st.room; if (!g || !st.open) return; var n = (g.players[u] || {}).name || 'this player'; if (!window.confirm('Remove ' + n + ' from the room?')) return; return busy(call({ action: 'kick', roomId: st.open, target: u })); },
         target: function (u) { st.to = u; st.msg = ''; rr(); },
         pick: function (q) { st.q = q; st.msg = ''; rr(); var f = document.getElementById('sno-a'); if (f) f.focus(); },
         ask: function () {

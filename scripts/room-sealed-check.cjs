@@ -150,5 +150,6 @@ function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { ass
     assert.equal(e.order.length, Math.max(3, n));
     if (i % 50 === 0) sound(c.roomId);
   }
-  console.log('room-sealed-check: OK — rules copy matches; code, live, one room per host; 2–6 people, 🤖 up to 3 seats, the 7th refused; while bidding the room shows who sealed, never an amount / prizes to come / moods / dice; my hand holds my bid only; bids once, 0 … 💰, whole; the last bid opens the round (tie pays + rolls over); 20 s: claim → late bids 0 (auto); reveal 30 s, host or claim; 8 prizes → ⭐ +3, ranked; 🏳 → 🤖, last out ends it; cancel; 300 rooms straight');
+  await require('./room-kick-lib.cjs').kickChecks({ R, db, HttpsError, game: 'sealed', now: T, rand, start: (c, id, x) => c(x, { action: 'start', roomId: id }) });   // 👥 guests + the host's ✕
+  console.log('room-sealed-check: OK — rules copy matches; code, live, one room per host; 2–6 people, 🤖 up to 3 seats, the 7th refused; while bidding the room shows who sealed, never an amount / prizes to come / moods / dice; my hand holds my bid only; bids once, 0 … 💰, whole; the last bid opens the round (tie pays + rolls over); 20 s: claim → late bids 0 (auto); reveal 30 s, host or claim; 8 prizes → ⭐ +3, ranked; 🏳 → 🤖, last out ends it; cancel; 300 rooms straight · 👥 guests join (link, no users doc), no link refused; host-only ✕ in the waiting room, never the host, kicked cannot rejoin');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -162,6 +162,28 @@ const shot = (X, n) => (process.env.LL_SHOTS ? X.locator('#llModal .modal-conten
     assert.deepEqual([log.g, log.mode], ['liar', 'live']); assert.equal(log.win, room.result.win.includes('authA') ? 'w' : 'l');
   }
 
+  // 👥 a guest (LINE link, no users doc) joins; the host ✕ in the waiting room; the removed phone goes back to the rooms
+  store.set('user_auth_links/authG', { effectiveUserId: 'UG', displayName: 'Guest Gal' });
+  const G = await phone(browser, 'authG'), KICKED = 'The host removed you from this room';
+  if (await A.$('#ll-rooms')) await A.click('#ll-rooms');
+  await until(A, () => !!document.getElementById('llo-new'));
+  await A.click('#llo-new'); await until(A, () => !!document.getElementById('llo-roomcode'));
+  const codeK = (await text(A, '#llo-roomcode')).replace(/\D/g, '');
+  await G.evaluate(() => { liarOpen(); LL.online(1); }); await until(G, () => !!document.getElementById('llo-code'));
+  await G.fill('#llo-code', codeK); await G.click('#llo-join');
+  await until(A, () => document.querySelectorAll('#llo-seats .llo-f').length === 2); await until(G, () => !!document.getElementById('llo-seats'));
+  assert.deepEqual(await A.$$eval('#llo-seats .llo-f', (r) => r.map((x) => { const k = x.querySelector('.ip-kick'); return k ? k.getAttribute('aria-label') : null; })), [null, 'Remove Guest Gal'], 'the host: ✕ on the guest, none on their own seat');
+  assert.match(await text(A, '#llo-seats'), /Guest Gal✓ · guest/, '· guest on the guest seat');
+  assert.equal(await G.$('#llo-seats .ip-kick'), null, 'only the host sees ✕');
+  let askedK = ''; A.once('dialog', (d) => { askedK = d.message(); }); await A.click('#llo-seats [data-kick="authG"]');
+  await until(G, (m) => !!document.getElementById('llo-new') && ((document.getElementById('llo-msg') || {}).textContent || '') === m, KICKED);
+  assert.equal(askedK, 'Remove Guest Gal from the room?');
+  await until(A, () => document.querySelectorAll('#llo-seats .llo-f').length === 1);
+  assert.equal(await G.$('.llo-room'), null, 'the room is gone from their list');
+  await G.evaluate(() => { LLOnline._st().msg = ''; }); await G.fill('#llo-code', codeK); await G.click('#llo-join');
+  await until(G, (m) => ((document.getElementById('llo-msg') || {}).textContent || '') === m, KICKED);
+  await A.evaluate(() => LLOnline.leave());
+
   // 360 × 640: a turn fits without scrolling (a new room, 2 people)
   if (await A.$('#ll-rooms')) await A.click('#ll-rooms');
   await until(A, () => !!document.getElementById('llo-new'));
@@ -172,7 +194,7 @@ const shot = (X, n) => (process.env.LL_SHOTS ? X.locator('#llModal .modal-conten
   await A.setViewportSize({ width: 360, height: 640 });
   const fit = await A.$eval('#llModal .modal-content', (c) => ({ side: c.scrollWidth <= c.clientWidth + 1, down: c.scrollHeight <= c.clientHeight + 1 }));
   assert.ok(fit.side && fit.down, '360 × 640 fits ' + JSON.stringify(fit));
-  for (const X of [A, B]) assert.deepEqual(X.errors, []);
+  for (const X of [A, B, G]) assert.deepEqual(X.errors, []);
   await browser.close();
-  console.log('liar-online-qa: OK — 🤖 Bots │ 🌐 Friends; room, code, 📤 ?liar=; join by code; host starts + adds a 🤖 at a level; my seat first on both phones; my own cards only (no hand in the room); only the mover gets Raise / Liar; claims show on both; 🤥 → the same reveal (every hand, total) on both; host-only Next (⏳ Host); time out → +1 (⏱); 🏳 → 🤖, back to rooms; ranking + ⬅ Rooms + game_plays liar live; 360 × 640 fits');
+  console.log('liar-online-qa: OK — 👥 a guest joins (· guest), host-only ✕ with confirm, the removed phone back at the rooms with the message, no rejoin; 🤖 Bots │ 🌐 Friends; room, code, 📤 ?liar=; join by code; host starts + adds a 🤖 at a level; my seat first on both phones; my own cards only (no hand in the room); only the mover gets Raise / Liar; claims show on both; 🤥 → the same reveal (every hand, total) on both; host-only Next (⏳ Host); time out → +1 (⏱); 🏳 → 🤖, back to rooms; ranking + ⬅ Rooms + game_plays liar live; 360 × 640 fits');
 })().catch((e) => { console.error(e); process.exit(1); });

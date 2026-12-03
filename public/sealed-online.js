@@ -16,7 +16,7 @@
     function call(data) { return Promise.resolve(window.ensureAuthLink && ensureAuthLink()).then(function () { return firebase.functions().httpsCallable('roomAct')(Object.assign({ game: 'sealed' }, data)); }).then(function (r) { return r.data || {}; }); }
     function msg(e) {
         var c = e && e.details && e.details.code;
-        return { 'no-room': 'No open room with that code', full: 'Room full (6)', started: 'Already started', few: 'Needs 2 players', early: 'There is still time', sealed: 'Your bid is sealed', 'bad-bid': 'Bid 0 to your chips', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game' }[c]
+        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (6)', started: 'Already started', few: 'Needs 2 players', early: 'There is still time', sealed: 'Your bid is sealed', 'bad-bid': 'Bid 0 to your chips', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game' }[c]
             || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
     }
     function pface(p, sz) {
@@ -84,7 +84,7 @@
         var host = g.creatorAuth === st.uid, n = g.order.length;
         return '<div class="sb sbo"><div class="sb-top"><h3>💰 Room</h3>' + (host ? '<button type="button" class="sbo-pill" id="sbo-invite" onclick="SBOnline.invite()">📤 Invite</button>' : '') + BACK + '</div>'
             + '<div class="sbo-code" id="sbo-roomcode">' + g.code.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>'
-            + '<div class="sbo-row" id="sbo-seats">' + g.order.map(function (u) { return '<div class="sbo-f' + (u === st.uid ? ' me' : '') + '"><div class="fr">' + pface(g.players[u], 30) + '</div><span class="nm">' + pname(g, u) + '</span><small>' + (u === g.creatorAuth ? 'host' : '✓') + '</small></div>'; }).join('') + '</div>'
+            + '<div class="sbo-row" id="sbo-seats">' + g.order.map(function (u) { return '<div class="sbo-f' + (u === st.uid ? ' me' : '') + '"><div class="fr">' + pface(g.players[u], 30) + '</div><span class="nm">' + pname(g, u) + '</span><small>' + (u === g.creatorAuth ? 'host' : '✓') + gtag(g, u) + '</small>' + kickBtn(g, u) + '</div>'; }).join('') + '</div>'
             + '<div class="sb-note" id="sbo-room-key">8 prizes · 💰 25 each · 👥 2–6' + (n < 3 ? ' · + 🤖 ' + (3 - n) : '') + ' · ⏱ 20 s a round</div>' + note()
             + (host ? '<button type="button" class="sb-go" id="sbo-start" onclick="SBOnline.startGame()"' + (n < 2 || st.busy ? ' disabled' : '') + '>▸ Start · ' + (n < 2 ? 'needs 2' : n) + '</button>'
                 + '<button type="button" class="sb-x sb-back" onclick="SBOnline.cancel()">✕ Close room</button>' : '<div class="sb-note" id="sbo-wait">⏳ Waiting for the host</div>') + '</div>';
@@ -113,7 +113,7 @@
         var ui = st.ui = st.ui || { id: st.open, bid: 0, left: 0, shown: {}, pend: {}, hist: [], busy: false, seen: 0, live: true };
         ui.left = left(); ui.busy = st.busy; ui.msg = st.msg; ui.host = g.creatorAuth === st.uid;
         if (V.phase === 'bid') ui.bid = Math.max(0, Math.min(V.players[0].chips, ui.bid));
-        if (window.GameLog && !g.players[st.uid].left && !st.logged[st.open]) {   // the time I spend, a round at a time; one game_plays doc at the end
+        if (window.GameLog && !isGuest() && !g.players[st.uid].left && !st.logged[st.open]) {   // the time I spend, a round at a time; one game_plays doc at the end
             var done = G.phase === 'end', meRes = (G.hist || []).map(function (r) { return (r.win === me ? 'w' : (r.tie || []).indexOf(me) >= 0 ? 't' : '') + r.bids[me]; });
             try { GameLog.see('sealed', { id: st.open, n: (G.hist || []).length, done: done, mode: 'live', win: done ? ((g.result && g.result.win) || []).indexOf(st.uid) >= 0 ? 'w' : 'l' : null, score: done ? String(G.final[me]) : '', res: meRes }); } catch (e) { }
             if (done) st.logged[st.open] = 1;
@@ -147,6 +147,21 @@
     }
     function link(q) { return 'https://liff.line.me/' + (typeof USER_LIFF_ID !== 'undefined' ? USER_LIFF_ID : '') + '?sb=' + q; }
 
+    // 👥 guests + the host's ✕ in the waiting room (docs/features/room-guest-kick.md). A guest (LINE, not registered in the app) plays
+    // but writes no game_plays (no 🏆 Top 5). The host removes a player before the start; the removed phone goes back to the rooms.
+    var KICKED = 'The host removed you from this room';
+    function isGuest() { var g = st.room; return !!(g && g.players && (g.players[st.uid] || {}).guest); }
+    function gtag(g, u) { return (g.players[u] || {}).guest ? ' · guest' : ''; }
+    function kickBtn(g, u) {
+        if (g.status !== 'lobby' || g.creatorAuth !== st.uid || u === st.uid || u === g.creatorAuth) return '';
+        var n = esc((g.players[u] || {}).name || '?');
+        return '<button type="button" class="ip-kick" data-kick="' + esc(u) + '" aria-label="Remove ' + n + '" title="Remove ' + n + '" onclick="SBOnline.kick(&quot;' + esc(u) + '&quot;)" style="flex:none;border:0;background:#fee2e2;color:#b91c1c;border-radius:50%;width:20px;height:20px;padding:0;font-size:11px;font-weight:900;line-height:20px;cursor:pointer">✕</button>';
+    }
+    /** removed by the host: the room no longer lists me, or can no longer be read → back to the rooms with the message */
+    function kickedOut() { SBOnline.leave(); st.room = null; st.msg = KICKED; rr(); }
+    function gone(s) { var x = s && s.exists ? s.data() : null; if (!x || !st.uid || (x.authUids || []).indexOf(st.uid) >= 0) return false; kickedOut(); return true; }
+    function lost(e) { if (!(st.room && st.room.status === 'lobby' && e && e.code === 'permission-denied')) return false; kickedOut(); return true; }
+
     window.SBOnline = {
         lobbyHtml: lobbyHtml, view: view,
         active: function () { return !!st.open; },
@@ -164,7 +179,7 @@
         },
         open: function (id) {
             SBOnline.close(); st.open = id; st.room = null; st.hand = null; st.msg = ''; st.key = ''; st.ui = null;
-            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) {
+            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) { if (gone(s)) return;
                 st.room = s.exists ? s.data() : null;
                 var g = st.room, G = g && g.g, key = (g && g.wait) || '';
                 if (G && key !== st.key) {   // a new round / reveal: the sound, my stepper back to 0, the message goes
@@ -173,7 +188,7 @@
                     st.key = key; st.msg = '';
                 }
                 rr();
-            }, function () { st.msg = 'Could not load the room'; rr(); });
+            }, function (e) { if (lost(e)) return; st.msg = 'Could not load the room'; rr(); });
             st.unHand = db.collection('rooms').doc(id).collection('hand').doc(st.uid).onSnapshot(function (s) { st.hand = s.exists ? s.data() : null; rr(); }, function () { });
             tick(); rr();
         },
@@ -182,6 +197,7 @@
         invite: function () { var g = st.room; if (!g) return; var nm = (g.players[g.creatorAuth] || {}).name || 'A friend'; return share('💰 ' + nm + ' invites you to Sealed Bid · code ' + g.code, nm + ' invites you', '🔑 ' + g.code, '▸ Join', link(g.code)); },
         startGame: function () { return busy(call({ action: 'start', roomId: st.open })); },
         cancel: function () { return busy(call({ action: 'cancel', roomId: st.open })); },
+        kick: function (u) { var g = st.room; if (!g || !st.open) return; var n = (g.players[u] || {}).name || 'this player'; if (!window.confirm('Remove ' + n + ' from the room?')) return; return busy(call({ action: 'kick', roomId: st.open, target: u })); },
         bid: function (v) { if (st.busy) return; return busy(call({ action: 'bid', roomId: st.open, v: v })).then(function (r) { if (r) cue('seal'); }); },
         next: function () { if (st.busy) return; return busy(call({ action: 'next', roomId: st.open })); },
         resign: function () { if (!st.open || !window.confirm('Leave this game? A 🤖 takes your seat.')) return; return busy(call({ action: 'resign', roomId: st.open })).then(function (r) { if (r) SBOnline.leave(); }); },

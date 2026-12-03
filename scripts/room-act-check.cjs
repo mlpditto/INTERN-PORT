@@ -103,5 +103,6 @@ class HttpsError extends Error { constructor(code, msg, details) { super(msg); t
     await refused(call('authA', { action: 'play', roomId: c.roomId, n: 0 }), 'not-playing');
   }
   assert.ok(fives > 30, 'some games end at 5: ' + fives);
-  console.log('room-act-check: OK — roomAct export + rules; 4-digit code, one open room per creator; deadlines 1 h 🌐 / 30 s 🔢; 300 games keep the rules and never put a hand number in the public doc; the end reveals all; refusals; claim (🌐 win / 🔢 auto-play); resign; cancel');
+  await require('./room-kick-lib.cjs').kickChecks({ R, db, HttpsError, game: 'bw', now: T, rand });   // 👥 guests + the host's ✕
+  console.log('room-act-check: OK — roomAct export + rules; 4-digit code, one open room per creator; deadlines 1 h 🌐 / 30 s 🔢; 300 games keep the rules and never put a hand number in the public doc; the end reveals all; refusals; claim (🌐 win / 🔢 auto-play); resign; cancel · 👥 guests join (link, no users doc), no link refused; host-only ✕ in the waiting room, never the host, kicked cannot rejoin');
 })().catch((e) => { console.error(e); process.exit(1); });
