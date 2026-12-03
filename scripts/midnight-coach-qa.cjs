@@ -14,7 +14,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
     localStorage.setItem('intern_theme', 'off');
-    for (const k of ['internGuideSeen', 'journalTourSeen', 'mmTourSeen']) localStorage.setItem(k, '1');
+    for (const k of ['internGuideSeen', 'journalTourSeen', 'mmTourSeen', 'mmAnimSeen']) localStorage.setItem(k, '1');
     localStorage.setItem('mmSound', 'off');
     window.firebase = { auth: () => ({ currentUser: { uid: 'u1' }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }), functions: () => ({ httpsCallable: () => () => Promise.reject(new Error('off')) }), firestore: Object.assign(() => ({}), { FieldValue: { serverTimestamp: () => 0 } }) };
     const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 15000) return 0; return st.call(this, fn, ms, ...a); };
