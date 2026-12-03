@@ -1,6 +1,6 @@
 # ♟ Blind Grid · practice with bots · Lite (V101.454)
 
-Status: **APPROVED by the owner 2026-12-03** (อนุมัติแล้ว), with 🏆 Top 5. Game 11 on the grid, opens at **LV.7**. **Built in V101.454** — the first game on the 🧰 game kit (`public/game-kit.js`, [game-kit.md](game-kit.md)). Files: `public/grid-rules.js` (rules + bots), `public/grid.js` (the screens, `window.gridOpen`), `public/grid-voice/t1…t5.mp3`, `public/assets/sounds/grid-bgm.mp3` (provisional, see rule 23).
+Status: **APPROVED by the owner 2026-12-03** (อนุมัติแล้ว), with 🏆 Top 5. Game 11 on the grid, opens at **LV.7**. **Built in V101.454** — the first game on the 🧰 game kit (`public/game-kit.js`, [game-kit.md](game-kit.md)). Files: `public/grid-rules.js` (rules + bots), `public/grid.js` (the screens, `window.gridOpen`), `public/grid-voice/t1…t5.mp3`, `public/assets/sounds/grid-bgm.mp3` (owner pick: C "cat and mouse").
 
 Owner 2026-12-02 (`docs/NEXT-GAMES-PLAN.md` §10, OneDrive copy, untracked): Blind Grid is game 2 of the next three (after 🃏 Liar's Ledger, before 🎲 House Rule). A 2-player duel where both pick a square in secret at the same time. Our own name, rules and drawings; it copies no show or board game.
 
@@ -89,7 +89,7 @@ Later, not in this release (ทำทีหลัง):
 
 ### Lock, music and the tour
 22. 🔒 opens at **LV.7** (`game-lock.js` ORDER gets `grid` after `liar`); a friend's invite will enter when rooms exist (not in Lite).
-23. 🎵 `public/assets/sounds/grid-bgm.mp3` (our own synth loop, owner picks from 2–3 samples via the BGM skill; **V101.454 ships sample A as a placeholder** — A "clock in the dark", B "thinking time", C "cat and mouse", 19.2 s, 48 kHz mono 96 kbps, −24.3 LUFS): starts on the open tap, loops, **volume 0.25, 0.08 while a voice speaks**, 🔇 kept in `bgrSound`, paused on a hidden page, stopped by ✕.
+23. 🎵 `public/assets/sounds/grid-bgm.mp3` (our own synth loop, owner picks from 2–3 samples via the BGM skill; **owner picked sample C "cat and mouse" (2026-12-03)** — A "clock in the dark", B "thinking time", C "cat and mouse", 19.2 s, 48 kHz mono 96 kbps, −24.3 LUFS): starts on the open tap, loops, **volume 0.25, 0.08 while a voice speaks**, 🔇 kept in `bgrSound`, paused on a hidden page, stopped by ✕.
 24. ❓ tour: one page, **5 lines**, English first with the Thai line the voice reads under it (Korean on hover); voice files `public/grid-voice/t1…t5.mp3` (Gemini TTS, voice **Kore**, 64 kbps mono, about −16 LUFS, as 💰). Silent until 🔈 Listen; ⏹ Stop. Rules only, no tactics.
 
    | # | Line (EN) | Thai (voice) |
