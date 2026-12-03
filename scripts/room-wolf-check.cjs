@@ -32,7 +32,7 @@ class HttpsError extends Error { constructor(code, msg, details) { super(msg); t
 function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { assert.ok(!Array.isArray(x), 'an array inside an array at ' + where); noNestedArrays(x, where); }); else if (v && typeof v === 'object') Object.keys(v).forEach((k) => noNestedArrays(v[k], where + '.' + k)); }
 
 (async () => {
-  const db = fakeDb(); const U = 'ABCDEFGHIJKL'.split('');
+  const db = fakeDb(); const U = 'ABCDEFGHIJKLMNOPQRSUV'.split('');   // V101.438: + M–V for the idle tests
   U.forEach((x) => { db.store.set('user_auth_links/auth' + x, { effectiveUserId: 'U' + x }); db.store.set('users/U' + x, { nickName: 'N' + x }); });
   let T = 1e12, seed = 7; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const call = (x, data) => R.handle({ auth: { uid: 'auth' + x }, data: Object.assign({ game: 'wolf' }, data) }, { db, HttpsError, now: T, rand });
@@ -243,7 +243,7 @@ function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { ass
     assert.deepEqual(hand(rid, 'I').wolves, [2, 3], '😈 sees the wolves');
     assert.deepEqual(hand(rid, 'J').mates, [4], '🧱 sees the other mason');
     assert.equal(RW.handOf(G, 2).mates.indexOf(0), -1, 'the wolves do not know the minion'); }
-  // 🏹 a person hunter voted out shoots (a wolf here), and out of time shoots nobody
+  // 🏹 a person hunter voted out shoots (a wolf here); out of time a 🤖 shoots for them (V101.438)
   for (const late of [false, true]) {
     const rid = await room2(late ? 'K' : 'A', late ? 'L' : 'B', 6, ['hunter']), host = late ? 'K' : 'A', other = late ? 'L' : 'B', G = full(rid);
     G.st = W.newState({ s0: 'hunter', s1: 'villager', s2: 'wolf', s3: 'wolf', s4: 'seer', s5: 'guard' });
@@ -259,8 +259,9 @@ function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { ass
       assert.deepEqual([pub(rid).g.lastShot.by, pub(rid).g.lastShot.t], [0, 2]);
     } else {
       T = pub(rid).turnDeadline + 1; await call(other, { action: 'claim', roomId: rid });
-      assert.ok(!pub(rid).g.deaths.some((d) => d.how === 'shot'), 'out of time: no shot');
-      assert.deepEqual([pub(rid).g.lastShot.by, pub(rid).g.lastShot.t], [0, null]);
+      // V101.438: out of time, a 🤖 shoots for the hunter (one missed phase: the seat stays a person)
+      assert.equal(pub(rid).g.lastShot.by, 0); assert.ok(pub(rid).g.lastShot.t !== null, 'out of time: a 🤖 shoots for them');
+      assert.equal(full(rid).players[0].bot, false, 'one miss: still a person');
     }
     assert.ok(pub(rid).g.phase !== 'shot' && (pub(rid).g.phase === 'end' || pub(rid).g.day === 2), 'then the next night (bots may already have finished it)'); sound(rid);
   }
@@ -283,5 +284,69 @@ function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { ass
     wonBy[e.g.winner] = (wonBy[e.g.winner] || 0) + 1;
   }
   assert.ok(wonBy.wolf && wonBy.village && wonBy.jester, 'wolves, village and the jester all win sometimes ' + JSON.stringify(wonBy));
-  console.log('room-wolf-check: OK — create (code, live, apart from 🃏, one open per host) · join · host-only start, 2+ people, 5–12 seats with 🤖 at 1–3, 🎲 extras (ticks checked, 💘 pair, 🏹 shot + timeout, 😈 🧱 hands, 🃏 win, 240 rooms); roles secret, wolves know wolves; night picks checked, 🔮 answer in the seer\'s hand only; witch; day tags + bots talk, host → vote, votes secret until counted; the clock moves the game on; 🏳 → 🤖; cancel; 300 rooms end (🐺 ' + wolves + '/300)');
+  // ---- V101.438 idle players → 🤖, ⏱ 12-round limit (owner 2026-12-03: games that never end) -----------------------------
+  { // a person wolf who never bites: out of time a 🤖 bites for them; a 2nd miss in a row → the seat is a 🤖 for good, a public line
+    const rid = await room2('M', 'N', 6, []), G = full(rid);
+    G.st = W.newState({ s0: 'wolf', s1: 'villager', s2: 'villager', s3: 'seer', s4: 'guard', s5: 'villager' }); G.players[2].bot = true; G.picks = { wolf: {} }; put(rid, G);
+    T = pub(rid).turnDeadline + 1; await call('N', { action: 'claim', roomId: rid });
+    let F = full(rid);
+    assert.equal(F.idle.s0, 1, 'one miss counted'); assert.equal(F.players[0].bot, false, 'one miss: still a person');
+    assert.ok(pub(rid).g.lastNight && pub(rid).g.lastNight.length === 1 || F.st.lovers || pub(rid).g.deaths.length >= 1 || F.lastNight !== null, 'the 🤖 bit for the idle wolf (somebody died or was saved)');
+    // the day and the vote: N speaks/votes, M (the wolf) never does
+    for (let i = 0; i < 6 && pub(rid).status === 'playing' && !full(rid).players[0].bot; i++) { T = (pub(rid).turnDeadline || T) + 1; await call('N', { action: 'claim', roomId: rid }); }
+    F = full(rid);
+    if (pub(rid).status === 'playing' || F.players[0].bot) {
+      assert.equal(F.players[0].bot, true, 'a 2nd miss in a row: the seat plays as a 🤖');
+      assert.deepEqual(pub(rid).g.idled.map((x) => x.s), [0], 'a public line names the idle seat');
+      await refused(call('M', { action: 'vote', roomId: rid, target: 1 }), 'left');
+    }
+    sound(rid);
+  }
+  { // the takeover itself: the 🤖 picks a legal bite for the idle wolf; a 2nd night in a row → a 🤖 for good
+    const rid = await room2('M', 'N', 6, []), G = full(rid);
+    G.st = W.newState({ s0: 'wolf', s1: 'villager', s2: 'villager', s3: 'seer', s4: 'guard', s5: 'villager' }); G.players[2].bot = G.players[3].bot = G.players[4].bot = G.players[5].bot = true; G.phase = 'night'; G.picks = { wolf: {} }; G.idle = {}; G.idled = [];
+    assert.deepEqual(RW.waiting(G), ['s0']);
+    assert.deepEqual(RW.takeover(G), ['s0']); assert.ok(G.picks.wolf.s0 && !W.pickError(G.st, 's0', 'wolf', G.picks.wolf.s0), 'a legal bite made for them');
+    assert.equal(G.players[0].bot, false); G.picks = { wolf: {} }; RW.takeover(G);
+    assert.deepEqual([G.players[0].bot, G.idled.map((x) => x.s)], [true, [0]], '2nd night in a row: a 🤖 for good, a public line');
+  }
+  { // a press resets the count; a missed vote counts toward it (and stays ⏭ skip)
+    const rid = await room2('O', 'P', 6, []), G = full(rid);
+    G.st = W.newState({ s0: 'villager', s1: 'villager', s2: 'wolf', s3: 'seer', s4: 'guard', s5: 'villager' }); G.players[2].bot = true; G.phase = 'vote'; G.ballot = {}; G.voted = {}; put(rid, G);
+    await call('P', { action: 'vote', roomId: rid, target: 'skip' });
+    T = pub(rid).turnDeadline + 1; await call('P', { action: 'claim', roomId: rid });
+    assert.equal(full(rid).idle.s0, 1, 'a missed vote counts'); assert.equal(full(rid).idle.s1 || 0, 0, 'a vote resets');
+    assert.equal(full(rid).votes.filter((v) => v.by === 's0').slice(-1)[0].t, 'skip', 'the missed vote is ⏭ skip');
+  }
+  { // ⏱ the round limit: after round 12 the game ends, decided by who is left
+    const rid = await room2('Q', 'R', 6, []), G = full(rid);
+    G.st = W.newState({ s0: 'wolf', s1: 'villager', s2: 'villager', s3: 'seer', s4: 'guard', s5: 'villager' }); G.day = W.MAX_ROUNDS;
+    RW.nextDay(G);
+    assert.deepEqual([G.phase, G.winner, G.capped], ['end', 'village', true], '1 wolf vs 5: the village');
+    const H = full(rid); H.st = W.newState({ s0: 'wolf', s1: 'wolf', s2: 'villager', s3: 'seer', s4: 'guard', s5: 'villager' }); H.st.alive.s5 = false; H.day = W.MAX_ROUNDS; RW.nextDay(H);
+    assert.deepEqual([H.winner, H.capped], ['wolf', true], '2 wolves vs 3: at least half → the wolves');
+    assert.equal(W.capWinner(W.newState({ a: 'wolf', b: 'villager', c: 'villager', d: 'villager' })), 'village');
+    assert.equal(RW.split(G).pub.capped, true, 'the room shows the limit');
+  }
+  // 300 rooms where every person goes idle from the start: all end — by the 🤖 that took over, or by the limit
+  const idleEnd = { bots: 0, cap: 0 };
+  for (let k = 0; k < 300; k++) {
+    const P = ['S', 'U', 'V'].slice(0, 2 + (k % 2)), seats = 5 + (k % 8);
+    const c = await call(P[0], { action: 'create' });
+    for (const x of P.slice(1)) await call(x, { action: 'join', code: c.code });
+    await call(P[0], { action: 'start', roomId: c.roomId, seats, level: 1 + (k % 3), extras: k % 4 ? [] : ['hunter'].filter((r) => !W.countsError(RW.countsFor(seats, [r]), seats)) });
+    for (let i = 0; i < 80 && pub(c.roomId).status === 'playing'; i++) { T = (pub(c.roomId).turnDeadline || T) + 1; await call(P[0], { action: 'claim', roomId: c.roomId }); }
+    assert.equal(pub(c.roomId).status, 'done', 'all-idle room ' + k + ' ends');
+    idleEnd[pub(c.roomId).g.capped ? 'cap' : 'bots']++;
+  }
+  // normal bot play: how often the limit is reached
+  let capped = 0; const NB = 500;
+  for (let k = 0; k < NB; k++) {
+    const seats = 5 + (k % 8), players = Array.from({ length: seats }, (x, i) => ({ name: 'b' + i, bot: true }));
+    const G = RW.create(players, 1 + (k % 3), 1000 + k, k % 3 ? [] : ['hunter', 'cupid'].filter((r) => !W.countsError(RW.countsFor(seats, [r]), seats)));
+    RW.settle(G); for (let i = 0; i < 400 && G.phase !== 'end'; i++) { RW.step(G); RW.settle(G); }
+    assert.equal(G.phase, 'end', 'bot game ' + k + ' ends'); if (G.capped) capped++;
+  }
+  console.log('V101.438 idle: 300 all-idle rooms → ' + JSON.stringify(idleEnd) + ' · ' + NB + ' bot games → round limit ' + capped);
+  console.log('room-wolf-check: OK — create (code, live, apart from 🃏, one open per host) · join · host-only start, 2+ people, 5–12 seats with 🤖 at 1–3, 🎲 extras (ticks checked, 💘 pair, 🏹 shot + timeout (a 🤖 shoots for them, V101.438), idle → 🤖 after 2 misses, ⏱ 12-round limit, 😈 🧱 hands, 🃏 win, 240 rooms); roles secret, wolves know wolves; night picks checked, 🔮 answer in the seer\'s hand only; witch; day tags + bots talk, host → vote, votes secret until counted; the clock moves the game on; 🏳 → 🤖; cancel; 300 rooms end (🐺 ' + wolves + '/300)');
 })().catch((e) => { console.error(e); process.exit(1); });

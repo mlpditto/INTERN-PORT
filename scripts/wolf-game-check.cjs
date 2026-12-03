@@ -178,7 +178,7 @@ async function game(n, lazy) {
   const last = groupTexts[groupTexts.length - 1];
   assert.match(last, /หมาป่าชนะ|ฝั่งชาวบ้านชนะ/);
   for (const [id, p] of Object.entries(g.players)) assert.ok(last.includes(W.EMOJI[st.roles[id]] + ' ' + p.name), 'the end shows ' + p.name + '\'s role');
-  groupTexts.slice(0, -1).filter((t) => !t.startsWith('🐺 เกมเริ่ม')).forEach((t) => assert.ok(!ROLE_TEXT.test(t), 'no role in a group text before the end (Q4): ' + t));
+  groupTexts.slice(0, -1).filter((t) => !t.startsWith('🐺 เกมเริ่ม')).forEach((t) => assert.ok(!ROLE_TEXT.test(noBotTalk(t)), 'no role in a group text before the end (Q4): ' + t));
   assert.equal(store.get('wolf_chats/-1001').game, null, 'the chat is free');
   Object.keys(g.players).forEach((id) => assert.equal(store.get('wolf_tg/' + id).game, null, 'players are free'));
   // a press after the end is refused, a new room opens
@@ -186,6 +186,8 @@ async function game(n, lazy) {
   await say(user(1), GROUP, '/werewolf'); assert.match(take()[0].body.text, /ห้อง [A-Z0-9]{6}\n👥 0\/12/);
 }
 
+// V101.438: a 🤖 now plays an idle person's seat; its 🤖 talk line (a claim, true or fake) is play, not the engine naming a role
+const noBotTalk = (t) => t.split('\n').filter((l) => !l.startsWith('🤖 ')).join('\n');
 (async () => {
   for (let i = 0; i < 90; i++) { seed = i * 7919 + 3; await game(5 + (i % 6), i % 3 !== 0); }
   assert.ok(stats.wolf > 5 && stats.village > 5, 'both sides win sometimes ' + JSON.stringify(stats));

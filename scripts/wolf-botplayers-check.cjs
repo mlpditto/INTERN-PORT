@@ -179,8 +179,9 @@ async function runOut(code, from) {
     const btns = ballot.body.reply_markup.inline_keyboard.flat();
     for (const b of liveBots) assert.ok(btns.some((x) => x.callback_data.endsWith(':' + b) && / 🤖$/.test(x.text)), 'a bot button carries 🤖');
     // a human may vote a bot; a bot's ballot stands until the close
-    await press(2, 'v:' + code + ':1:' + liveBots[0]); out = take();
-    assert.match(out.find((x) => x.method === 'answerCallbackQuery').body.text, /โหวต .* 🤖/);
+    const voter = Object.keys(st3.alive).find((id) => !isBot(id) && st3.alive[id]);   // V101.438: a 🤖 bite for idle wolves may take Mint
+    if (voter) { await press(+voter - 500, 'v:' + code + ':1:' + liveBots[0]); out = take();
+      assert.match(out.find((x) => x.method === 'answerCallbackQuery').body.text, /โหวต .* 🤖/); }
   }
   const end = await runOut(code, G(code).deadline || T0);
   assert.equal(end.status, 'over');

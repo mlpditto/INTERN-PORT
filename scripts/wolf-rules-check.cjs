@@ -245,4 +245,11 @@ assert.equal(W.countsError(W.addExtra(W.defaultCounts(6), 'mason'), 6), 'masons-
   assert.equal(W.winner(five), null, '2 🐺 vs 😈 🃏 👤 = on');
   assert.equal(W.winner(W.eliminate(W.eliminate(st, 'p1', 'shot'), 'p2', 'shot')), 'village', 'no wolves = village, the minion loses');
 }
-console.log('wolf-rules-check: OK (decks 5–12, picks, night order, votes, win, 2 scripted games, 🏹 extra + shot, 💘 lovers, 😈 🃏 🧱, public copy)');
+// ⏱ V101.438 the round limit: capWinner = the winner if any, else wolves ≥ half of the living non-wolves → wolves, else the village
+assert.equal(W.MAX_ROUNDS, 12);
+assert.equal(W.capWinner(W.newState({ a: 'wolf', b: 'villager', c: 'villager', d: 'seer' })), 'village', '1 vs 3');
+assert.equal(W.capWinner(W.newState({ a: 'wolf', b: 'villager', c: 'villager' })), 'wolf', '1 vs 2 = half');
+assert.equal(W.capWinner(W.newState({ a: 'wolf', b: 'wolf', c: 'villager', d: 'villager', e: 'seer' })), 'wolf', '2 vs 3');
+assert.equal(W.capWinner(W.newState({ a: 'wolf', b: 'wolf', c: 'villager', d: 'villager', e: 'seer', f: 'guard', g: 'villager' })), 'village', '2 vs 5');
+{ const x = W.newState({ a: 'wolf', b: 'villager' }); assert.equal(W.capWinner(x), W.winner(x), 'an existing winner stands'); }
+console.log('wolf-rules-check: OK (⏱ capWinner, decks 5–12, picks, night order, votes, win, 2 scripted games, 🏹 extra + shot, 💘 lovers, 😈 🃏 🧱, public copy)');

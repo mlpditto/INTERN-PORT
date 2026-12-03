@@ -14,6 +14,9 @@
 // vote; everyone's role at the end. rooms/{id}/hand/{login} holds my seat, my role, my wolf mates (and their bites tonight), my own 🔮
 // checks, the bite when I am the 🧪 deciding. Bots act inside the same call. Out of time (anyone may `claim` after the deadline): a
 // missing night pick = none, a missing vote = ⏭ skip, the day goes to the vote. 🏳 leaving turns that seat into a 🤖. Takes `deps`.
+// V101.438 (owner 2026-12-03, games that never end): out of time, a 🤖 at the room's level makes the missing night pick, the 🧪
+// choice and the 🏹 shot for the person (a missing vote stays ⏭ skip); two missed phases in a row (night or vote; any press resets it)
+// turn that seat into a 🤖 for good, with a public line. ⏱ A game still on after round W.MAX_ROUNDS (12) ends: W.capWinner decides.
 const W = require('./wolf-rules.js');
 const AI = require('./wolf-ai.js');
 const SEATS = W.MAX_PLAYERS, MIN_SEATS = 5, MIN_PEOPLE = 2;
@@ -46,7 +49,7 @@ function create(players, level, seed, extras) {
     if (err) throw new Error('extras: ' + err);
     const G = { n, level, seed, rs: seed >>> 0, ids: players.map((p, s) => sid(s)), players: players.map((p) => ({ name: p.name, bot: !!p.bot })),
         day: 1, phase: 'night', st: null, checks: {}, claims: [], said: [], votes: [], picks: null, bite: null, tags: {}, ready: {}, voted: {}, ballot: {},
-        deaths: [], lastNight: null, lastVote: null, winner: null, extras, shot: false, shooter: null, after: null };
+        deaths: [], lastNight: null, lastVote: null, winner: null, extras, shot: false, shooter: null, after: null, idle: {}, idled: [], capped: false };
     G.st = W.newState(W.deal(G.ids, counts, rngOf(G)));
     beginNight(G);
     return G;
@@ -81,7 +84,7 @@ function waiting(G) {
 }
 /** move on while nobody is waiting (bots act on the way) */
 function settle(G) {
-    for (let guard = 0; guard < 50 && G.phase !== 'end' && !waiting(G).length; guard++) step(G);
+    for (let guard = 0; guard < 200 && G.phase !== 'end' && !waiting(G).length; guard++) step(G);   // V101.438: a table of 🤖 plays to the end (≤ 12 rounds)
 }
 /** the phase is over (everyone acted, or the time ran out): the next one */
 function step(G) {
@@ -122,8 +125,35 @@ function shoot(G, t, inline) {
     if (inline) return;
     if (endIf(G)) return;
     if (G.after === 'day') return toDay(G);
-    G.day++; beginNight(G);
+    nextDay(G);
 }
+/** the next round, or ⏱ the round limit (V101.438): after round W.MAX_ROUNDS the game ends, decided by who is left */
+function nextDay(G) {
+    G.day++;
+    if (G.day > W.MAX_ROUNDS) { G.phase = 'end'; G.winner = W.capWinner(G.st); G.capped = true; return; }
+    beginNight(G);
+}
+/** V101.438 out of time: the people who did not act. A 🤖 at the room's level makes the night pick / the 🧪 choice for them (the 🏹
+ *  shot: the caller); a missing vote stays ⏭ skip. A 2nd missed phase in a row turns the seat into a 🤖 for good (a public line). */
+function takeover(G) {
+    if (G.phase === 'day' || G.phase === 'end') return [];
+    const miss = waiting(G);
+    if (!miss.length) return [];
+    G.idle = G.idle || {}; G.idled = G.idled || [];
+    miss.forEach((id) => { G.idle[id] = (G.idle[id] || 0) + 1; });
+    if (G.phase === 'night') {
+        miss.forEach((id) => { G.players[num(id)].bot = true; });
+        botsNight(G);
+        miss.forEach((id) => { G.players[num(id)].bot = false; });
+    } else if (G.phase === 'witch') {
+        const w = miss[0], p = AI.witchPick(aiView(G), w, G.bite, rngOf(G));
+        G.picks.heal = !!(p.heal && G.bite && !W.pickError(G.st, w, 'heal', G.bite)); G.picks.poison = p.poison && !W.pickError(G.st, w, 'poison', p.poison) ? p.poison : null;
+    }
+    miss.forEach((id) => { if (G.idle[id] >= 2 && !isBot(G, id)) { G.players[num(id)].bot = true; G.idled.push({ s: num(id), day: G.day }); } });
+    return miss;
+}
+/** a person acted: their missed-in-a-row count starts again */
+function acted(G, id) { if (G.idle) G.idle[id] = 0; }
 function toDay(G) { G.phase = 'day'; G.tags = {}; G.ready = {}; talk(G); }
 function endNight(G) {
     const p = G.picks, seer = holder(G, 'seer'), guard = holder(G, 'guard');
@@ -160,7 +190,7 @@ function endVote(G) {
     if (endIf(G)) return;   // 🃏 voted out wins at once (no 🏹 shot after that)
     if (hunterDied(G, 'night')) return;
     if (endIf(G)) return;
-    G.day++; beginNight(G);
+    nextDay(G);
 }
 function endIf(G) {
     const w = W.winner(G.st); if (!w) return false;
@@ -183,9 +213,9 @@ function split(G) {
         tags: clone(G.tags), ready: clone(G.ready), voted: clone(G.voted), deaths: clone(G.deaths), lastNight: G.lastNight ? G.lastNight.slice() : null, lastVote: G.lastVote ? clone(G.lastVote) : null,
         wins: end ? winners(G) : null, claims: G.claims.map((c) => ({ by: num(c.by), day: c.day, t: num(c.t), wolf: !!c.wolf })),
         extras: G.extras.slice(), counts: countsFor(G.n, G.extras), shooter: G.phase === 'shot' && G.shooter ? num(G.shooter) : null, lastShot: G.lastShot ? clone(G.lastShot) : null,
-        lovers: end && G.st.lovers ? G.st.lovers.map(num) : null };
+        lovers: end && G.st.lovers ? G.st.lovers.map(num) : null, idled: clone(G.idled || []), capped: !!G.capped };
     const secret = { seed: G.seed, rs: G.rs, ids: G.ids, st: clone(G.st), checks: clone(G.checks), claims: clone(G.claims), said: clone(G.said), votes: clone(G.votes),
-        picks: clone(G.picks || {}), bite: G.bite || null, ballot: clone(G.ballot), bots: G.players.map((p) => !!p.bot), shot: !!G.shot, shooter: G.shooter || null, after: G.after || null };
+        picks: clone(G.picks || {}), bite: G.bite || null, ballot: clone(G.ballot), bots: G.players.map((p) => !!p.bot), shot: !!G.shot, shooter: G.shooter || null, after: G.after || null, idle: clone(G.idle || {}) };
     return { pub, secret: JSON.parse(JSON.stringify(secret, (k, v) => (v === undefined ? null : v))) };
 }
 /** the full game again, from the room and the secret */
@@ -194,7 +224,8 @@ function join(pub, sec) {
         players: pub.players.map((p, s) => ({ name: p.name, bot: !!sec.bots[s] })), st: clone(sec.st), checks: clone(sec.checks || {}), claims: clone(sec.claims || []),
         said: clone(sec.said || []), votes: clone(sec.votes || []), picks: clone(sec.picks || { wolf: {} }), bite: sec.bite || null, ballot: clone(sec.ballot || {}),
         tags: clone(pub.tags || {}), ready: clone(pub.ready || {}), voted: clone(pub.voted || {}), deaths: clone(pub.deaths || []), lastNight: pub.lastNight, lastVote: pub.lastVote,
-        extras: (pub.extras || []).slice(), shot: !!sec.shot, shooter: sec.shooter || null, after: sec.after || null, lastShot: pub.lastShot || null };
+        extras: (pub.extras || []).slice(), shot: !!sec.shot, shooter: sec.shooter || null, after: sec.after || null, lastShot: pub.lastShot || null,
+        idle: clone(sec.idle || {}), idled: clone(pub.idled || []), capped: !!pub.capped };
     G.picks.wolf = G.picks.wolf || {};
     ['seer', 'guard', 'heal', 'poison', 'cupid'].forEach((k) => { if (G.picks[k] === undefined) delete G.picks[k]; });
     return G;
@@ -319,6 +350,7 @@ async function handle(request, deps, me) {
             if (e) fail('bad-pick', e);
             if (role === 'seer' && (G.checks[my] || {})[t] !== undefined) fail('bad-pick', 'checked');
             if (role === 'wolf') G.picks.wolf[my] = t; else G.picks[role] = t;
+            acted(G, my);
             settle(G);
             return save(G, order);
         }
@@ -328,7 +360,7 @@ async function handle(request, deps, me) {
             if ('cupid' in G.picks) fail('done', 'Already chosen tonight');
             const a = seatArg(d.a), b = seatArg(d.b), e = W.loversError(G.st, a, b);
             if (e) fail('bad-pick', e);
-            G.picks.cupid = [a, b];
+            G.picks.cupid = [a, b]; acted(G, my);
             settle(G);
             return save(G, order);
         }
@@ -337,7 +369,7 @@ async function handle(request, deps, me) {
             if (G.phase !== 'shot' || G.shooter !== my) fail('not-now', 'Not your shot');
             const t = d.target == null ? null : seatArg(d.target);
             if (t && W.shotError(G.st, my, t)) fail('bad-pick', W.shotError(G.st, my, t));
-            shoot(G, t); settle(G);
+            acted(G, my); shoot(G, t); settle(G);
             return save(G, order);
         }
         if (d.action === 'witch') {   // 🧪 { heal: bool, poison: seat|null }
@@ -346,7 +378,7 @@ async function handle(request, deps, me) {
             const heal = !!d.heal, poison = d.poison == null ? null : seatArg(d.poison);
             if (heal && (!G.bite || W.pickError(G.st, my, 'heal', G.bite))) fail('bad-pick', 'heal');
             if (poison && W.pickError(G.st, my, 'poison', poison)) fail('bad-pick', 'poison');
-            G.picks.heal = heal; G.picks.poison = poison;
+            G.picks.heal = heal; G.picks.poison = poison; acted(G, my);
             settle(G);
             return save(G, order);
         }
@@ -385,14 +417,20 @@ async function handle(request, deps, me) {
             if (G.voted[seat]) fail('done', 'Already voted');
             const t = d.target === 'skip' ? 'skip' : seatArg(d.target);
             if (t !== 'skip' && (t === my || !G.st.alive[t])) fail('bad-pick', 'target');
-            G.ballot[my] = t; G.voted[seat] = true;
+            G.ballot[my] = t; G.voted[seat] = true; acted(G, my);
             settle(G);
             return save(G, order);
         }
         if (d.action === 'claim') {   // the time ran out: the phase ends without the missing picks / votes
             if (!room.turnDeadline || now < room.turnDeadline) fail('early', 'They still have time');
             if (G.phase === 'end') fail('not-now', 'Over');
-            step(G); settle(G);
+            if (G.phase === 'shot') {   // 🏹 V101.438: a 🤖 shoots for the hunter who did not
+                const h = G.shooter; G.idle[h] = (G.idle[h] || 0) + 1;
+                if (G.idle[h] >= 2 && !isBot(G, h)) { G.players[num(h)].bot = true; G.idled.push({ s: num(h), day: G.day }); }
+                shoot(G, AI.hunterPick(aiView(G), h)); settle(G);
+                return save(G, order);
+            }
+            takeover(G); step(G); settle(G);
             return save(G, order);
         }
         if (d.action === 'resign') {   // 🏳 my seat turns into a 🤖 and the game goes on; nobody left → it ends
@@ -413,4 +451,4 @@ async function handle(request, deps, me) {
     });
 }
 
-module.exports = { handle, create, step, settle, waiting, split, join, handOf, waitKey, winners, aiView, countsFor, EXTRAS, MS, SEATS, MIN_SEATS, MIN_PEOPLE };
+module.exports = { handle, create, step, settle, waiting, takeover, nextDay, split, join, handOf, waitKey, winners, aiView, countsFor, EXTRAS, MS, SEATS, MIN_SEATS, MIN_PEOPLE };

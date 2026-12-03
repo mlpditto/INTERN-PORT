@@ -22,6 +22,8 @@ const EMOJI = { wolf: '🐺', seer: '🔮', guard: '🛡️', witch: '🧪', hun
 const DECK_ROLES = ['wolf', 'seer', 'guard', 'witch', 'villager'];   // what DECKS counts; extras start at 0
 const MIN_PLAYERS = 5, MAX_PLAYERS = 12;   // V101.431 (owner 2026-12-02): up to 12 (was 10)
 const NIGHT_SEC = 90, VOTE_SEC = 60, TALK_SEC = [120, 180, 300], TALK_DEFAULT = 180;
+// V101.438 (owner 2026-12-03): a game still on after round MAX_ROUNDS ends — capWinner decides from who is left
+const MAX_ROUNDS = 12;
 // The default deck per player count (plan §3): [wolf, seer, guard, witch, villager]
 const DECKS = {
   5: [1, 1, 1, 0, 2], 6: [2, 1, 1, 0, 2], 7: [2, 1, 1, 1, 2],
@@ -234,8 +236,17 @@ function winner(state) {
   return null;
 }
 
+/** ⏱ The round limit (V101.438): the usual winner when there is one; else 'wolf' when the living wolves are at least half of the
+ *  living non-wolves (😈 counts as a non-wolf, as in winner), else 'village'. */
+function capWinner(state) {
+  const w0 = winner(state);
+  if (w0) return w0;
+  const live = aliveIds(state.alive), w = live.filter((id) => state.roles[id] === 'wolf').length;
+  return w * 2 >= live.length - w ? 'wolf' : 'village';
+}
+
 return {
-  ROLES, EMOJI, MIN_PLAYERS, MAX_PLAYERS, NIGHT_SEC, VOTE_SEC, TALK_SEC, TALK_DEFAULT, DECKS,
+  ROLES, EMOJI, MIN_PLAYERS, MAX_PLAYERS, MAX_ROUNDS, capWinner, NIGHT_SEC, VOTE_SEC, TALK_SEC, TALK_DEFAULT, DECKS,
   defaultCounts, countsError, addExtra, deal, newState, nightTurns, pickError, wolfTarget, resolveNight,
   tallyVotes, shotError, loversError, setLovers, eliminate, winner, aliveIds, withRole,
 };

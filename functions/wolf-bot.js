@@ -115,13 +115,20 @@ const RULES = [   // owner pick R1: a line per role + the flow + the win rule, p
   '🏆 🐺 หมด = ชาวบ้านชนะ · 🐺 ≥ คนที่เหลือ = 🐺 ชนะ',
   '💀 ตายแล้วขอเงียบในกลุ่ม · เริ่ม /werewolf',
 ].join('\n');
-const REMIND = (code) => '💤 ไม่ได้กด 2 รอบติดแล้ว · ยังเล่นอยู่ไหม?\nกดในข้อความถัดไปได้เลย · ห้อง ' + code;   // owner pick D1
+// V101.438 (owner 2026-12-03, games that never end): the 2nd miss in a row no longer only reminds — a 🤖 plays that seat from now on
+// (st.auto), the group is told, the player gets a DM. Out of time, a 🤖 also makes the missing night pick / 🧪 choice / 🏹 shot.
+const REMIND = (code) => '💤 ไม่ได้กด 2 รอบติดแล้ว · 🤖 บอทเล่นแทนคุณจนจบเกม · ห้อง ' + code;
+const IDLE_LINE = (name) => '🤖 ' + name + ' ไม่ได้กด 2 รอบติด · บอทเล่นแทนจนจบเกม';
+const CAP_LINE = '⏱ ครบ ' + W.MAX_ROUNDS + ' รอบ · ตัดสินจากคนที่เหลือ';
 
 const nameOf = (u) => (((u.first_name || '') + ' ' + (u.last_name || '')).trim() || u.username || 'ผู้เล่น').slice(0, 24);
 const cleanName = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 24);
 const hostNm = (g) => ((g.players || {})[g.host] || {}).name || g.hostName;   // the host may have renamed since opening the room
 const seated = (g) => Object.entries(g.players || {}).sort((a, b) => a[1].seat - b[1].seat);
 const bots = (g) => seated(g).filter(([id]) => isBotId(id));
+/** V101.438: a 🤖 seat, a person a 🤖 now plays for (st.auto, 2 misses in a row), or one it covers for this phase only (st.tmp) */
+const isBot = (st, id) => isBotId(id) || !!(st && ((st.auto && st.auto[id]) || (st.tmp && st.tmp.includes(id))));
+const botsIn = (g, st) => seated(g).filter(([id]) => isBot(st, id));
 const humans = (g) => seated(g).filter(([id]) => !isBotId(id));
 const isGroup = (chat) => chat && (chat.type === 'group' || chat.type === 'supergroup');
 const rows2 = (btns) => { const r = []; for (let i = 0; i < btns.length; i += 2) r.push(btns.slice(i, i + 2)); return r; };
@@ -296,37 +303,37 @@ const nm = (g, id) => (g.players[id] ? g.players[id].name + (isBotId(id) ? ' �
 function aiView(g, st) {
   const ids = seated(g).map(([id]) => id);
   st.ai = st.ai || { checks: {}, claims: [], said: [], votes: [] };
-  return { id: g.code, me: '-', bots: ids.filter(isBotId), level: g.level || 2, day: g.round, ids, st, checks: st.ai.checks, claims: st.ai.claims, said: st.ai.said, votes: st.ai.votes };
+  return { id: g.code, me: '-', bots: ids.filter((id) => isBot(st, id)), level: g.level || 2, day: g.round, ids, st, checks: st.ai.checks, claims: st.ai.claims, said: st.ai.said, votes: st.ai.votes };
 }
 /* The bots' night: every bot with a night role picks now (the 🧪 waits for the bite, see afterWolves). */
 function botNight(g, st, out, rng) {
-  if (!bots(g).length) return;
+  if (!botsIn(g, st).length) return;
   const v = aiView(g, st), p = st.picks;
-  const cupid = Object.keys(W.nightTurns(st)).find((id) => isBotId(id) && W.nightTurns(st)[id] === 'cupid');
+  const cupid = Object.keys(W.nightTurns(st)).find((id) => isBot(st, id) && W.nightTurns(st)[id] === 'cupid');
   if (cupid) { const pr = AI.cupidPick(v, cupid, rng); if (pr && !W.loversError(st, pr[0], pr[1])) { Object.assign(st, W.setLovers(st, pr[0], pr[1])); loversDm(g, st, out); } }
   const wv = AI.wolfVotes(v, rng);
   Object.keys(wv).forEach((b) => {
     let x = wv[b];
     if (x === loverOf(st, b)) x = liveIds(st).find((id) => st.roles[id] !== 'wolf' && id !== x) || null;   // never bite your lover
-    if (x && !W.pickError(st, b, 'wolf', x)) p.wolf[b] = x;
+    if (x && !W.pickError(st, b, 'wolf', x) && !(b in p.wolf)) p.wolf[b] = x;   // V101.438: a pick already made stays
   });
   const t = W.nightTurns(st);
   for (const id of Object.keys(t)) {
-    if (!isBotId(id)) continue;
+    if (!isBot(st, id)) continue;
     if (t[id] === 'seer' && !p.seer) {
       const x = AI.seerPick(v, id, rng);
       if (x && !W.pickError(st, id, 'seer', x)) { p.seer = x; st.ai.checks[id] = Object.assign(st.ai.checks[id] || {}, { [x]: st.roles[x] === 'wolf' }); } else p.seer = 'none';
     }
     if (t[id] === 'guard' && !p.guard) { const x = AI.guardPick(v, id, rng); p.guard = x && !W.pickError(st, id, 'guard', x) ? x : 'none'; }
   }
-  if (wolvesDone(st)) afterWolves(g, st, out, rng);   // every wolf is a bot: the bite is fixed now, a human 🧪 gets her menu
+  if (wolvesDone(st) && !st.tmp) afterWolves(g, st, out, rng);   // every wolf is a bot: the bite is fixed now, a human 🧪 gets her menu
 }
 /* One line of table talk for the ☀️ message (owner pick 2B): the solo tags, bots that stay quiet are not named. */
 function botTalk(g, st) {
-  if (!bots(g).length) return '';
+  if (!botsIn(g, st).length) return '';
   const v = aiView(g, st), t = AI.talk(v), parts = [];
-  t.claims.forEach((c) => { if (isBotId(c.by)) st.ai.claims.push(c); });
-  for (const [id, p] of bots(g)) {
+  t.claims.forEach((c) => { if (isBot(st, c.by)) st.ai.claims.push(c); });
+  for (const [id, p] of botsIn(g, st)) {
     const tag = st.alive[id] ? t.tags[id] : null;
     if (!tag || tag.k === 'quiet') continue;
     if (tag.k === 'claim') parts.push(p.name + ' 🔮 ' + nm(g, tag.t) + (tag.wolf ? ' = 🐺' : ' ไม่ใช่ 🐺'));
@@ -336,9 +343,9 @@ function botTalk(g, st) {
 }
 /* The bots' ballots, cast the moment the vote opens (owner pick 3). */
 function botVote(g, st) {
-  if (!bots(g).length) return;
+  if (!botsIn(g, st).length) return;
   const vt = AI.votes(aiView(g, st));
-  bots(g).forEach(([id]) => {
+  botsIn(g, st).forEach(([id]) => {
     if (!st.alive[id] || !vt[id]) return;
     const t = vt[id] !== 'skip' && st.alive[vt[id]] && vt[id] !== id && vt[id] !== loverOf(st, id) ? vt[id] : 'skip';   // never vote your lover
     st.ballot[id] = t; st.ai.votes.push({ day: g.round, by: id, t });
@@ -383,7 +390,7 @@ function nightDone(st) {
 function afterWolves(g, st, out, rng) {
   st.picks.bite = W.wolfTarget(st.picks.wolf, rng);
   const witch = W.withRole(st.roles, st.alive, 'witch')[0];
-  if (witch && isBotId(witch)) {
+  if (witch && isBot(st, witch)) {
     const wp = AI.witchPick(aiView(g, st), witch, st.picks.bite, rng);
     st.picks.heal = !!(wp.heal && st.picks.bite); st.picks.poison = wp.poison && !W.pickError(st, witch, 'poison', wp.poison) ? wp.poison : null; st.picks.witchDone = true;
     return;
@@ -406,7 +413,7 @@ function beginNight(g, st, now, out, rng) {
   const turns = W.nightTurns(st);
   for (const id of Object.keys(turns)) {
     const k = turns[id];
-    if (k === 'witch' || isBotId(id)) continue;   // the witch after the wolves; bots picked above
+    if (k === 'witch' || isBot(st, id)) continue;   // the witch after the wolves; bots picked above
     const btns = menu(g, st, id, k);
     if (!btns.length) { if (k === 'guard') st.picks.guard = 'none'; if (k === 'seer') st.picks.seer = 'none'; continue; }
     let ask = ASK[k];
@@ -435,10 +442,41 @@ function countMiss(st, acted) {
   st.miss = st.miss || {};
   return Object.keys(acted).filter((id) => { st.miss[id] = acted[id] ? 0 : (st.miss[id] || 0) + 1; return st.miss[id] === 2; });
 }
-const remind = (g, st, ids, out) => ids.filter((id) => st.alive[id]).forEach((id) => out.push({ method: 'sendMessage', body: { chat_id: id, text: REMIND(g.code) } }));
+/** V101.438: the 2nd miss in a row → a 🤖 plays the seat for good: a DM to the player, one line in the group */
+function remind(g, st, ids, out) {
+  ids.filter((id) => !isBot(st, id)).forEach((id) => {
+    st.auto = st.auto || {}; st.auto[id] = true;
+    if (st.alive[id]) out.push({ method: 'sendMessage', body: { chat_id: id, text: REMIND(g.code) } });
+    out.push({ method: 'sendMessage', body: { chat_id: g.chatId, text: IDLE_LINE(nm(g, id)) } });
+  });
+}
+/** V101.438 out of time at night: a 🤖 makes the picks the people missed (this night only; st.tmp), then the bite and the 🧪 */
+function nightTakeover(g, st, acted, out, rng) {
+  const idle = Object.keys(acted).filter((id) => !acted[id]);
+  if (!idle.length) return;
+  const p = st.picks;
+  st.tmp = idle;
+  botNight(g, st, out, rng);
+  if (!p.bite && Object.keys(p.wolf).length) p.bite = W.wolfTarget(p.wolf, rng);
+  const witch = W.withRole(st.roles, st.alive, 'witch')[0];
+  if (witch && idle.includes(witch) && p.witchAsked && !p.witchDone) {
+    const wp = AI.witchPick(aiView(g, st), witch, p.bite, rng);
+    p.heal = !!(wp.heal && p.bite && st.witch.heal); p.poison = wp.poison && !W.pickError(st, witch, 'poison', wp.poison) ? wp.poison : null; p.witchDone = true;
+  }
+  delete st.tmp;
+}
+/** V101.438 out of time for the 🏹: a 🤖 aims for them (the miss counts toward the 2) */
+function shotTimeout(g, st, out) {
+  const h = g.shot && g.shot.who;
+  if (!h) return null;
+  st.miss = st.miss || {}; st.miss[h] = (st.miss[h] || 0) + 1;
+  if (st.miss[h] === 2) remind(g, st, [h], out);
+  return AI.hunterPick(aiView(g, st), h);
+}
 function finishNight(g, st, now, out, rng) {
   const p = st.picks;
-  const missed = countMiss(st, nightActed(st));
+  const acted0 = nightActed(st), missed = countMiss(st, acted0);
+  nightTakeover(g, st, acted0, out, rng);
   if (!st.lovers && W.withRole(st.roles, st.alive, 'cupid').length) {   // 💘 the cupid never pressed: the clock pairs at random
     const ids = liveIds(st), i = Math.floor(rng() * ids.length), a = ids.splice(i, 1)[0], b = ids[Math.floor(rng() * ids.length)];
     Object.assign(st, W.setLovers(st, a, b)); loversDm(g, st, out);
@@ -493,7 +531,7 @@ function shotLine(g, st, hunter, target) {
 /* The hunter just died. A bot shoots at once (returns the line); a human gets SHOT_SEC and a DM menu (status 'shot', returns
    null) — then = 'day' (died at night, lead = the morning line) or 'night' (voted out). */
 function hunterTurn(g, st, now, out, hunter, then, lead) {
-  if (isBotId(hunter)) return shotLine(g, st, hunter, AI.hunterPick(aiView(g, st), hunter));
+  if (isBot(st, hunter)) return shotLine(g, st, hunter, AI.hunterPick(aiView(g, st), hunter));
   g.status = 'shot'; g.deadline = now + SHOT_SEC * 1000; g.shot = { who: hunter, then, lead };
   out.push({ method: 'sendMessage', body: Object.assign({ chat_id: g.chatId }, shotView(g, SHOT_SEC)), save: 'phaseMsgId' });
   const btns = seated(g).map(([id]) => id).filter((id) => !W.shotError(st, hunter, id)).map((id) => ({ text: nm(g, id), callback_data: 'h:' + g.code + ':' + g.round + ':' + id }));
@@ -513,8 +551,7 @@ function resolveShot(g, st, now, out, target, rng) {
   } else {
     edit(line);
     if (endIf(g, st, out, line)) return;
-    g.round += 1; g.voteMsgId = null;
-    beginNight(g, st, now, out, rng);
+    nextRound(g, st, now, out, rng);
   }
 }
 function voteView(g, st, left) {
@@ -557,13 +594,19 @@ function finishVote(g, st, now, out, rng) {
     if (endIf(g, st, out, line)) return;
     out.push({ method: 'sendMessage', body: { chat_id: g.chatId, text: line } });
   }
+  nextRound(g, st, now, out, rng);
+}
+/* V101.438 the next round, or ⏱ the round limit: after round W.MAX_ROUNDS the game ends, decided by who is left. */
+function nextRound(g, st, now, out, rng) {
+  if (g.round + 1 > W.MAX_ROUNDS) { endIf(g, st, out, CAP_LINE, true); return; }
   g.round += 1; g.voteMsgId = null;
   beginNight(g, st, now, out, rng);
 }
-/* The end: the winner and every role (the only group text that ever names roles). */
-function endIf(g, st, out, lead) {
-  const w = W.winner(st);
+/* The end: the winner and every role (the only group text that ever names roles). cap = ⏱ the round limit decides. */
+function endIf(g, st, out, lead, cap) {
+  const w = W.winner(st) || (cap ? W.capWinner(st) : null);
   if (!w) return false;
+  if (cap && !W.winner(st)) g.capped = true;
   g.status = 'over'; g.deadline = null; g.winner = w;
   const faked = (id) => !!(st.ai && st.ai.claims.some((c) => c.fake && c.by === id));
   const inLove = (id) => !!(st.lovers && st.lovers.includes(id));
@@ -873,7 +916,7 @@ async function phase(body, deps) {
     }
     if (g.status === 'night') finishNight(g, st, deps.now, out, deps.rng);
     else if (g.status === 'day') beginVote(g, st, deps.now, out);
-    else if (g.status === 'shot') resolveShot(g, st, deps.now, out, null, deps.rng);
+    else if (g.status === 'shot') resolveShot(g, st, deps.now, out, shotTimeout(g, st, out), deps.rng);
     else finishVote(g, st, deps.now, out, deps.rng);
     commit(tx, db, gRef, g, st, deps.now);
     return { g, out };
@@ -902,7 +945,7 @@ async function tick(deps) {
       }
       if (g.status === 'night') finishNight(g, st, deps.now, out, deps.rng);
       else if (g.status === 'day') beginVote(g, st, deps.now, out);
-      else if (g.status === 'shot') resolveShot(g, st, deps.now, out, null, deps.rng);
+      else if (g.status === 'shot') resolveShot(g, st, deps.now, out, shotTimeout(g, st, out), deps.rng);
       else finishVote(g, st, deps.now, out, deps.rng);
       commit(tx, db, gRef, g, st, deps.now);
       return { g, out };
