@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.731)</title>
+    <title>Nika Admin (V102.732)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
@@ -6382,15 +6382,19 @@
             #dashboard-workspace { grid-template-columns:minmax(0,1fr); }
             #dashboard-work .kanban-board { grid-template-columns:minmax(0,1fr); }
         }
-        /* V102.634 (owner pick E): a Certificate Request card = one row — 🎓 name (= Hub) · status pill · next step · ⋯ (📄 💬 🗑) */
+        /* V102.720 (owner pick: 2 rows, labelled): a Certificate Request card — row 1 👤 name (= Hub) · 🎓 Certificate tag;
+           row 2 the status in words (⏳ Waiting n d / ✅ Issued · No. 0008 / ✔ Done) · ONE labelled next step · ⋯ (📄 💬 🗑) */
         .kanban-card.cr1-card { padding:8px 10px; }
-        .cr1 { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-        .cr1-nm { flex:1 1 0; min-width:0; width:auto; min-height:0; margin:0; padding:4px 2px; border:0; background:none; color:var(--text-main); font-weight:800; font-size:0.95em; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+        .cr1 { display:flex; flex-direction:column; gap:6px; }
+        .cr1-r { display:flex; align-items:center; gap:6px; min-width:0; }
+        .cr1-nm { flex:1 1 0; min-width:0; width:auto; min-height:0; margin:0; padding:2px; border:0; background:none; color:var(--text-main); font-weight:800; font-size:0.95em; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
         .cr1-nm:hover:not(:disabled) { text-decoration:underline; }
-        .cr1-p { flex:none; padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:800; white-space:nowrap; }
-        .cr1-p.ok { background:#dcfce7; color:#166534; } .cr1-p.wait { background:#fef3c7; color:#92400e; }
+        .cr1-tag { flex:none; padding:2px 8px; border-radius:999px; background:#eef2ff; color:#3730a3; font-size:11px; font-weight:800; white-space:nowrap; }
+        .cr1-p { flex:1 1 0; min-width:0; font-size:12px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#64748b; }
+        .cr1-p.ok { color:#166534; } .cr1-p.wait { color:#92400e; }
         .cr1-b { flex:none; width:32px; height:30px; min-height:0; margin:0; padding:0; border:1px solid #e2e8f0; border-radius:9px; background:#fff; color:#374151; font-size:14px; line-height:1; display:inline-grid; place-items:center; cursor:pointer; }
-        .cr1-b.go { background:#4361ee; border-color:#4361ee; } .cr1-b.ok { background:#16a34a; border-color:#16a34a; color:#fff; font-weight:900; }
+        .cr1-b.act { width:auto; padding:0 10px; font-size:12px; font-weight:800; white-space:nowrap; }
+        .cr1-b.go { background:#4361ee; border-color:#4361ee; color:#fff; } .cr1-b.ok { background:#16a34a; border-color:#16a34a; color:#fff; }
         .cr1-b.del { border-color:#fecaca; color:#ef4444; } .cr1-b:disabled { opacity:.45; cursor:default; }
         .cr1-x { display:none; gap:4px; flex-basis:100%; justify-content:flex-end; } .cr1.open .cr1-x { display:flex; } .cr1.open .more { background:#f1f5f9; }
     </style>
@@ -9122,8 +9126,8 @@
 <script src="case-import.js?v=V102.560"></script>
 <script src="up-next.js?v=V102.650"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.731"></script>
-<script src="game-admin.js?v=V102.731"></script>
+<script src="game-top-rank.js?v=V102.732"></script>
+<script src="game-admin.js?v=V102.732"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9663,7 +9667,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     <div id="kb-done-head" role="button" tabindex="0" aria-expanded="false" aria-controls="Done" title="Show / hide the done cards" onclick="kbDoneToggle(event)" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); kbDoneToggle(event); }" style="font-weight:bold; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
                         <span>✅ Done</span>
                         <div style="display:flex;align-items:center;gap:6px;">
-                            <button id="btn-kanban-archive" onclick="toggleKanbanArchive()" style="font-size:0.68em;padding:2px 8px;border-radius:12px;border:1px solid #94a3b8;background:transparent;color:#64748b;cursor:pointer;font-weight:700;" title="Show archived quests">📥</button>
+                            <button id="btn-kanban-archive" onclick="toggleKanbanArchive()" style="font-size:0.68em;padding:2px 8px;border-radius:12px;border:1px solid #94a3b8;background:transparent;color:#64748b;cursor:pointer;font-weight:700;" title="Show archived cards" aria-label="Show archived cards">🗄 Archived</button>
                             <span class="badge" style="background:#ebfbee; color:#087f5b; border:1px solid #b2f2bb;" id="cnt-Done">0</span>
                             <span id="kb-done-chev" aria-hidden="true" style="color:#64748b; font-size:0.9em; width:14px; text-align:center;">▸</span>
                         </div>
@@ -63848,9 +63852,10 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
                         }
 
                         const escapedTitle = (q.title || "").replace(/'/g, "\\'");
-                        // V102.634 (owner pick E, mockup-cert-card-lean): a Certificate Request card = ONE row per intern — tap the name = User Hub;
-                        // the right side says where it stands (⏳ n d waiting · ✅ number once the final one is out) and holds the one next step:
-                        // 🎓 = open the Certificate modal, ✓ = close the card once issued, 📥 = archive when Done; ⋯ shows 📄 💬 🗑.
+                        // V102.720 (owner pick: 2 rows, labelled; was V102.634 one icon row): a Certificate Request card —
+                        // row 1: 👤 name (tap = User Hub) · 🎓 Certificate tag (what this card is);
+                        // row 2: where it stands in words (🆕 New request / ⏳ Waiting n d / ✅ Issued · No. 0008 / ✔ Done) and ONE labelled next step:
+                        // 🎓 Issue = open the Certificate modal, ✓ Close card once issued, 📥 Archive when Done; ⋯ shows 📄 💬 🗑.
                         let crRow = '';
                         if (q.isCertificateRequest && q.requestedBy) {
                             const cu = usersData.find(x => x.id === q.requestedBy);
@@ -63858,12 +63863,15 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
                             const issued = cu && cu.certApproved && cu.certNo ? escapeHtml(cu.certNo) : '';
                             const who = escapeKanbanText((cu && (cu.displayName || cu.fullName)) || String(q.title || '').replace(/^Certificate Request\s*-\s*/i, '') || 'Intern');
                             const made = q.createdAt ? (q.createdAt.toMillis ? q.createdAt.toMillis() : new Date(q.createdAt).getTime()) : 0, days = made ? Math.floor((Date.now() - made) / 864e5) : 0;
-                            const pill = issued ? `<span class="cr1-p ok" title="Sent · ${issued}">✅ ${issued.split('-')[2] || issued}</span>` : q.status !== 'Done' && days > 0 ? `<span class="cr1-p wait" title="Waiting ${days} d">⏳ ${days}d</span>` : '';
-                            const go = q.status === 'Done' ? `<button type="button" class="cr1-b" onclick="event.stopPropagation(); archiveSQ('${id}')" title="Archive" aria-label="Archive">📥</button>`
-                                : issued ? `<button type="button" class="cr1-b ok" onclick="event.stopPropagation(); crCardDone('${id}')" title="Issued — close this card" aria-label="Close this card">✓</button>`
-                                : `<button type="button" class="cr1-b go" onclick="event.stopPropagation(); openCertModal('${uidJs}')" title="Open the Certificate modal for this intern — Approve issues it"${cu ? '' : ' disabled'} aria-label="Issue certificate">🎓</button>`;
-                            crRow = `<div class="cr1"><button type="button" class="cr1-nm" onclick="event.stopPropagation(); openUserHub('${uidJs}')" title="User Hub"${cu ? '' : ' disabled'}>🎓 ${who}</button>${pill}${go}`
-                                + `<button type="button" class="cr1-b more" onclick="event.stopPropagation(); this.parentElement.classList.toggle('open')" title="More" aria-label="More">⋯</button>`
+                            const pill = issued ? `<span class="cr1-p ok" title="Sent to the intern · ${issued}">✅ Issued · No. ${issued.split('-')[2] || issued}</span>`
+                                : q.status === 'Done' ? `<span class="cr1-p">✔ Done</span>`
+                                : days > 0 ? `<span class="cr1-p wait" title="Requested ${days} d ago">⏳ Waiting ${days} d</span>` : `<span class="cr1-p wait">🆕 New request</span>`;
+                            const go = q.status === 'Done' ? `<button type="button" class="cr1-b act" onclick="event.stopPropagation(); archiveSQ('${id}')" title="Move this card to the archive — the certificate stays issued" aria-label="Archive">📥 Archive</button>`
+                                : issued ? `<button type="button" class="cr1-b act ok" onclick="event.stopPropagation(); crCardDone('${id}')" title="Issued — move this card to Done" aria-label="Close this card">✓ Close card</button>`
+                                : `<button type="button" class="cr1-b act go" onclick="event.stopPropagation(); openCertModal('${uidJs}')" title="Open the Certificate modal for this intern — Approve issues it"${cu ? '' : ' disabled'} aria-label="Issue certificate">🎓 Issue</button>`;
+                            crRow = `<div class="cr1"><div class="cr1-r"><button type="button" class="cr1-nm" onclick="event.stopPropagation(); openUserHub('${uidJs}')" title="Open User Hub"${cu ? '' : ' disabled'}>👤 ${who}</button><span class="cr1-tag">🎓 Certificate</span></div>`
+                                + `<div class="cr1-r">${pill}${go}`
+                                + `<button type="button" class="cr1-b more" onclick="event.stopPropagation(); this.closest('.cr1').classList.toggle('open')" title="More" aria-label="More">⋯</button></div>`
                                 + `<span class="cr1-x">` + (issued ? `<button type="button" class="cr1-b" disabled data-cert-file="${issued}" onclick="event.stopPropagation()" title="Open the PDF the intern gets" aria-label="PDF">📄</button><small data-file-status hidden></small>` : '')
                                 + `<button type="button" class="cr1-b" onclick="event.stopPropagation(); openChat('${id}','${escapedTitle}')" title="Chat" aria-label="Chat">💬</button>`
                                 + `<button type="button" class="cr1-b del" onclick="event.stopPropagation(); startDeleteCard('${id}')" title="Delete" aria-label="Delete">🗑</button></span></div>`;

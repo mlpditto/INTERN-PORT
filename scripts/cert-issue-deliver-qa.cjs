@@ -36,43 +36,53 @@ const slice = (src, a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); 
     assert.ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), 'auth → LINE token → user doc → owner → cert checks → URL: ' + order);
     assert.ok(fn.includes("bucket('intern-port-edfa7.firebasestorage.app')"), 'the real bucket');
 
-    // ---- 3. admin card: V102.634 (owner pick E) ONE row per intern — 🎓 name (= Hub) · status pill · next step · ⋯ (📄 💬 🗑) ----
-    assert.ok(Number((/<title>Nika Admin \(V102\.(\d+)\)/.exec(admin) || [])[1]) >= 634, 'admin V102.634 or later');
+    // ---- 3. admin card: V102.720 (owner pick: 2 rows, labelled) — row 1 👤 name (= Hub) · 🎓 Certificate; row 2 status in words · one labelled step · ⋯ (📄 💬 🗑) ----
+    assert.ok(Number((/<title>Nika Admin \(V102\.(\d+)\)/.exec(admin) || [])[1]) >= 720, 'admin V102.720 or later');
     const rowSrc = slice(admin, "                        let crRow = '';", '                        if (crRow) {');
-    const rowCss = slice(admin, '        /* V102.634 (owner pick E)', '    </style>');
+    const rowCss = slice(admin, '        /* V102.720 (owner pick: 2 rows, labelled)', '    </style>');
     assert.ok(!/cr-rail|crRail/.test(admin), 'the old chip rail is gone');
+    assert.match(admin, /id="btn-kanban-archive"[^>]*>🗄 Archived<\/button>/, 'the column toggle says Archived — no longer the same 📥 as the card button');
     const DAY = 864e5;
     const render = (q, users) => { const ctx = { q, id: 'T1', escapedTitle: 'Certificate Request - AMY', usersData: users, Date, String, Math,
         escapeHtml: s => String(s).replace(/</g, '&lt;'), escapeKanbanText: s => String(s).replace(/</g, '&lt;') }; vm.runInNewContext(rowSrc + '\nthis.out = crRow;', ctx); return ctx.out; };
     const ago = d => ({ toMillis: () => Date.now() - d * DAY - 60e3 });
     assert.equal(render({ isCertificateRequest: false }, []), '', 'other cards keep their full layout');
     const pending = render({ isCertificateRequest: true, requestedBy: 'Uamy', status: 'Backlog', createdAt: ago(3), title: 'Certificate Request - AMY' }, [{ id: 'Uamy', displayName: 'AMY' }]);
+    const fresh = render({ isCertificateRequest: true, requestedBy: 'Uamy', status: 'Backlog', createdAt: ago(0) }, [{ id: 'Uamy', displayName: 'AMY' }]);
     const issued = render({ isCertificateRequest: true, requestedBy: 'Uamy', status: 'In Progress', createdAt: ago(5) }, [{ id: 'Uamy', displayName: 'AMY', certApproved: true, certNo: 'MLP-2026-0042-ABCD' }]);
+    const doneIssued = render({ isCertificateRequest: true, requestedBy: 'Uamy', status: 'Done', createdAt: ago(9) }, [{ id: 'Uamy', displayName: 'AMY', certApproved: true, certNo: 'MLP-2026-0008-WXYZ' }]);
     const done = render({ isCertificateRequest: true, requestedBy: 'Uamy', status: 'Done', createdAt: ago(9) }, [{ id: 'Uamy', displayName: 'AMY' }]);
     const gone = render({ isCertificateRequest: true, requestedBy: "U'x", status: 'Backlog', title: 'Certificate Request - BEN' }, []);
     const browser = await chromium.launch();
     try {
-        const page = await browser.newPage({ viewport: { width: 520, height: 400 } });
+        const page = await browser.newPage({ viewport: { width: 520, height: 700 } });
         const card = h => `<div class="kanban-card cr1-card" style="width:280px;border:1px solid #ddd;margin:6px">${h}</div>`;
-        await page.setContent(`<meta charset="utf-8"><style>:root{--text-main:#1e293b}button{width:100%;min-height:48px}${rowCss}</style><div id="a">${card(pending)}</div><div id="b">${card(issued)}</div><div id="d">${card(done)}</div><div id="c">${card(gone)}</div>`);
+        await page.setContent(`<meta charset="utf-8"><style>:root{--text-main:#1e293b}button{width:100%;min-height:48px}${rowCss}</style><div id="a">${card(pending)}</div><div id="f">${card(fresh)}</div><div id="b">${card(issued)}</div><div id="e">${card(doneIssued)}</div><div id="d">${card(done)}</div><div id="c">${card(gone)}</div>`);
         await page.evaluate(() => { window.calls = []; ['openCertModal', 'openUserHub', 'openChat', 'startDeleteCard', 'crCardDone', 'archiveSQ'].forEach(n => window[n] = (...a) => calls.push([n, ...a])); });
-        const row = s => page.$eval(s + ' .cr1', r => [...r.children].filter(x => getComputedStyle(x).display !== 'none').map(x => (x.textContent || '').trim()).filter(Boolean));
-        assert.deepEqual(await row('#a'), ['🎓 AMY', '⏳ 3d', '🎓', '⋯'], 'waiting: name · ⏳ 3d · 🎓 · ⋯');
-        assert.deepEqual(await row('#b'), ['🎓 AMY', '✅ 0042', '✓', '⋯'], 'issued: ✅ the running number (full one in the tooltip) · ✓');
-        assert.deepEqual(await row('#d'), ['🎓 AMY', '📥', '⋯'], 'Done: 📥 archive');
-        assert.ok(await page.$eval('#a .cr1-card, #a .kanban-card', c => c.getBoundingClientRect().height < 52), 'one row');
-        await page.click('#a .cr1-nm'); await page.click('#a .cr1-b.go'); await page.click('#b .cr1-b.ok'); await page.click('#d .cr1-b');
+        const rows = s => page.$$eval(s + ' .cr1 > .cr1-r', rs => rs.map(r => [...r.children].filter(x => getComputedStyle(x).display !== 'none').map(x => (x.textContent || '').trim()).filter(Boolean)));
+        assert.deepEqual(await rows('#a'), [['👤 AMY', '🎓 Certificate'], ['⏳ Waiting 3 d', '🎓 Issue', '⋯']], 'waiting: words, not ⏳ 3d · 🎓');
+        assert.deepEqual(await rows('#f'), [['👤 AMY', '🎓 Certificate'], ['🆕 New request', '🎓 Issue', '⋯']], 'same day: New request');
+        assert.deepEqual(await rows('#b'), [['👤 AMY', '🎓 Certificate'], ['✅ Issued · No. 0042', '✓ Close card', '⋯']], 'issued: says Issued and No.');
+        assert.deepEqual(await rows('#e'), [['👤 AMY', '🎓 Certificate'], ['✅ Issued · No. 0008', '📥 Archive', '⋯']], 'Done + issued: the number stays, 📥 says Archive');
+        assert.deepEqual(await rows('#d'), [['👤 AMY', '🎓 Certificate'], ['✔ Done', '📥 Archive', '⋯']], 'Done without a number: ✔ Done');
+        for (const s of ['#a', '#b', '#e']) {
+            const r = await page.$eval(s + ' .cr1', c => [...c.querySelectorAll(':scope > .cr1-r')].map(x => x.getBoundingClientRect()).map(b => [b.top, b.height]));
+            assert.ok(r.length === 2 && r[1][0] >= r[0][0] + r[0][1] - 1, s + ': two rows, status under the name');
+            assert.ok(await page.$eval(s + ' .kanban-card', c => c.getBoundingClientRect().height < 90), s + ': still a compact card');
+            assert.ok(await page.$eval(s + ' .cr1-p', p => p.scrollWidth <= p.clientWidth + 1), s + ': the status text fits a 280px card');
+        }
+        await page.click('#a .cr1-nm'); await page.click('#a .cr1-b.go'); await page.click('#b .cr1-b.ok'); await page.click('#d .cr1-b.act');
         assert.equal(await page.$eval('#a .cr1-x', x => getComputedStyle(x).display), 'none', '💬 🗑 wait under ⋯');
         await page.click('#a .more');
         assert.deepEqual(await page.$$eval('#a .cr1-x button', bs => bs.map(b => b.textContent)), ['💬', '🗑']);
         await page.click('#a .cr1-x button[aria-label="Chat"]'); await page.click('#a .cr1-x .del');
         assert.deepEqual(await page.evaluate(() => calls), [['openUserHub', 'Uamy'], ['openCertModal', 'Uamy'], ['crCardDone', 'T1'], ['archiveSQ', 'T1'], ['openChat', 'T1', 'Certificate Request - AMY'], ['startDeleteCard', 'T1']]);
-        assert.equal(await page.$eval('#b .cr1-p', p => p.title), 'Sent · MLP-2026-0042-ABCD');
+        assert.equal(await page.$eval('#b .cr1-p', p => p.title), 'Sent to the intern · MLP-2026-0042-ABCD');
         assert.ok(await page.$eval('#b .cr1-nm', b => b.scrollWidth <= b.clientWidth + 1), 'the name still fits');
         assert.equal(await page.$eval('#b .cr1-x [data-cert-file]', b => b.dataset.certFile), 'MLP-2026-0042-ABCD', '📄 PDF under ⋯ once issued');
-        assert.deepEqual(await page.$eval('#c .cr1', r => [r.querySelector('.cr1-nm').textContent.trim(), r.querySelector('.cr1-nm').disabled, r.querySelector('.go').disabled]), ['🎓 BEN', true, true], 'user gone → name from the title, 🎓 disabled');
+        assert.deepEqual(await page.$eval('#c .cr1', r => [r.querySelector('.cr1-nm').textContent.trim(), r.querySelector('.cr1-nm').disabled, r.querySelector('.go').disabled]), ['👤 BEN', true, true], 'user gone → name from the title, Issue disabled');
         assert.ok(!gone.includes("U'x"), 'the uid is sanitised before it goes into onclick');
-        if (process.env.OUTDIR) await page.screenshot({ path: process.env.OUTDIR + '/cert-card-e.png', clip: { x: 0, y: 0, width: 300, height: 230 } });
+        if (process.env.OUTDIR) await page.screenshot({ path: process.env.OUTDIR + '/cert-card-2rows.png', clip: { x: 0, y: 0, width: 300, height: 560 } });
         await page.close();
 
         // ---- 4. intern sheet ----
@@ -117,6 +127,6 @@ const slice = (src, a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); 
         assert.deepEqual(await p2.evaluate(() => log), [['toast', '📱 Open in LINE to download · เปิดใน LINE เพื่อดาวน์โหลด']], 'outside LINE: no call');
         await p2.click('#certSheet .cs-x');
         assert.equal(await p2.$('#certSheet'), null, '✕ closes');
-        console.log('PASS: cert issue + deliver (C + 1) — getMyCertificate helpers (LINE token, owner, valid cert, newest certificate-files/ path) and order; Certificate Request card = one row (🎓 name = Hub · ⏳ n d / ✅ number · 🎓 / ✓ / 📥 · ⋯ 📄 💬 🗑); 🎓✓ sheet ⬇️ opens the PDF outside LINE, 📤 shares only the verify link, errors → toasts');
+        console.log('PASS: cert issue + deliver (C + 1) — getMyCertificate helpers (LINE token, owner, valid cert, newest certificate-files/ path) and order; Certificate Request card = 2 labelled rows (👤 name = Hub · 🎓 Certificate / ⏳ Waiting n d · ✅ Issued · No. · 🎓 Issue / ✓ Close card / 📥 Archive · ⋯ 📄 💬 🗑); 🎓✓ sheet ⬇️ opens the PDF outside LINE, 📤 shares only the verify link, errors → toasts');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
