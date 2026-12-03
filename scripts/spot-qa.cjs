@@ -4,6 +4,9 @@
 // no tactics; the level rail is remembered; a round walks 👀 → 🎲 → 🔍 → 📊 on the rail with the seconds in the step you are in, by the
 // clock too (look → bet → ×1 → find → reveal); bets you cannot pay are greyed; taps toggle and stop at changes + 2; the reveal marks
 // found / missed / wrong and names every change; 3 rounds end with game_plays game 'spot' mode 'l<level>'; 320 px fits.
+// V101.446 🎵 music (owner pick spot-b), as in rock13-qa / secret-qa: starts on the open (a tap), assets/sounds/spot-bgm.mp3, loops, 0.25,
+// 0.08 while the ❓ voice reads (line after line), back to 0.25 when it stops; the five short cues are not ducked under; the one 🔇
+// (spotSound) stops it, kept over a reopen; 🔊 brings it back; the page hidden pauses it, ✕ closing the game stops it; the file is there.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -60,9 +63,9 @@ for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/spot-v
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => { localStorage.setItem('intern_theme', 'off');   /* no season theme: 🎄 / 🎃 turn on by the date (music, photo hold) */ 
     for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'r13TourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
-    window.__played = []; window.Audio = function (src) { this.src = src; this.paused = true; window.__aud = this; };
-    window.Audio.prototype.play = function () { this.paused = false; window.__played.push(this.src); return Promise.resolve(); };
-    window.Audio.prototype.pause = function () { if (!this.paused) window.__played.push('stop'); this.paused = true; };
+    window.__played = []; window.Audio = function (src) { this.src = src; this.paused = true; this.volume = 1; this.loop = false; if (/spot-bgm/.test(src)) window.__bgm = this; else window.__aud = this; };   /* the music is kept apart from __played */
+    window.Audio.prototype.play = function () { this.paused = false; if (this !== window.__bgm) window.__played.push(this.src); return Promise.resolve(); };
+    window.Audio.prototype.pause = function () { if (!this.paused && this !== window.__bgm) window.__played.push('stop'); this.paused = true; };
     window.firebase = { auth: () => ({ currentUser: { uid: 'u1' }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }), functions: () => ({ httpsCallable: () => () => Promise.reject(new Error('off')) }), firestore: Object.assign(() => ({}), { FieldValue: { serverTimestamp: () => 0 } }) };
     const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 15000) return 0; return st.call(this, fn, ms, ...a); };
   });
@@ -77,6 +80,9 @@ for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/spot-v
   const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => x.textContent.replace(/\s+/g, '')));
   assert.equal(tiles.length, 10); assert.match(tiles[5], /🪞Memory/);
   await page.click('#sch-spot-btn');
+  const bgm = () => page.evaluate(() => window.__bgm && { src: window.__bgm.src, loop: window.__bgm.loop, paused: window.__bgm.paused, vol: window.__bgm.volume });
+  const M = (paused, vol) => ({ src: 'assets/sounds/spot-bgm.mp3', loop: true, paused, vol });
+  assert.deepEqual(await bgm(), M(false, 0.25), 'the tap on the tile starts the music, loops at 0.25');
   assert.ok(await page.isVisible('#sp-tour'), 'first open = the tour');
   // one page: 5 lines (English, the Thai line the voice reads under it), ▸ Start, no paging, no scrolling at 390 × 844
   const one = () => page.evaluate(() => { const c = document.querySelector('#spModal .modal-content'), r = c.getBoundingClientRect(), rs = [...document.querySelectorAll('#sp-tour .sp-rule')]; return { rules: rs.length, now: rs.findIndex((x) => x.classList.contains('now')), paging: !!document.querySelector('#sp-tour .sp-dots, #sp-tour .sp-skip, #sp-tour .sp-pill'), start: document.getElementById('sp-tnext').textContent, head: document.querySelector('#sp-tour h3').textContent, fits: r.top >= 0 && r.bottom <= innerHeight && c.scrollHeight <= c.clientHeight + 1, h: Math.round(r.height), gap: Math.round(document.getElementById('sp-tnext').getBoundingClientRect().top - rs[rs.length - 1].getBoundingClientRect().bottom), en: rs.map((x) => x.querySelector(':scope > div > b').textContent) }; });
@@ -86,18 +92,20 @@ for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/spot-v
   assert.deepEqual(await ear(), ['🔈 Listen', 'false', true], '🔈 Listen, Thai + Korean on hover');
   await page.click('#sp-voice');
   assert.deepEqual(await ear(), ['⏹ Stop', 'true', true]); assert.deepEqual(await page.evaluate(() => window.__played), ['spot-voice/t1.mp3'], '🔈 Listen reads from line 1');
+  assert.equal((await bgm()).vol, 0.08, 'ducked under the voice');
   let t = await one();
   assert.deepEqual({ rules: t.rules, now: t.now, paging: t.paging, start: t.start, head: t.head, fits: t.fits }, { rules: 5, now: 0, paging: false, start: '▸ Start', head: '🪞 Memory Fracture', fits: true }, 'one page: 5 lines, line 1 framed while it is read, ▸ Start, no scrolling ' + JSON.stringify(t));
   assert.ok(t.gap >= 0 && t.gap <= 16 && t.h < 600, 'no empty block: ▸ Start sits right under line 5 ' + JSON.stringify({ gap: t.gap, h: t.h }));
   assert.equal(t.en[0], 'Remember the shelf in 60 s.');
   assert.ok(!(await page.textContent('#sp-tcap')).match(/เคล็ด|กับดัก|ควร|ทริค|เทคนิค|tip/i), 'the tour teaches rules only, no tactics');
   for (let i = 1; i < 5; i++) { await page.evaluate(() => { window.__aud.paused = true; window.__aud.onended(); }); assert.equal((await one()).now, i, 'the end of line ' + i + ' starts line ' + (i + 1)); }
-  await page.evaluate(() => { window.__aud.paused = true; window.__aud.onended(); }); assert.equal((await one()).now, -1, 'after line 5 no line is framed');
+  assert.equal((await bgm()).vol, 0.08, 'still ducked on line 5');
+  await page.evaluate(() => { window.__aud.paused = true; window.__aud.onended(); }); assert.equal((await one()).now, -1, 'after line 5 no line is framed'); assert.equal((await bgm()).vol, 0.25, 'the last line ended: back to 0.25');
   assert.deepEqual(await page.evaluate(() => window.__played), ['spot-voice/t1.mp3', 'spot-voice/t2.mp3', 'spot-voice/t3.mp3', 'spot-voice/t4.mp3', 'spot-voice/t5.mp3'], 't1…t5 once each, in order');
   await page.click('#sp-tnext');
   assert.ok(await page.isVisible('#sp-start')); assert.equal(await page.evaluate(() => localStorage.getItem('spotTourSeen')), '1');
   assert.equal(await page.textContent('#spModal .sp-note'), '👀 remember → 🔍 spot the changes · 3 rounds', 'the lobby line is English');
-  await page.click('#sp-help'); assert.equal((await one()).now, -1, '❓ opens silent again'); await page.click('#sp-voice'); assert.equal((await one()).now, 0, '🔈 Listen reads from line 1'); await page.click('#sp-voice'); assert.deepEqual(await ear(), ['🔈 Listen', 'false', true]); assert.equal(await page.evaluate(() => localStorage.getItem('spotVoice')), null, 'nothing is remembered'); assert.equal((await one()).now, -1, '⏹ Stop: no line framed');
+  await page.click('#sp-help'); assert.equal((await one()).now, -1, '❓ opens silent again'); await page.click('#sp-voice'); assert.equal((await one()).now, 0, '🔈 Listen reads from line 1'); assert.equal((await bgm()).vol, 0.08); await page.click('#sp-voice'); assert.equal((await bgm()).vol, 0.25, '⏹ Stop: back to 0.25'); assert.deepEqual(await ear(), ['🔈 Listen', 'false', true]); assert.equal(await page.evaluate(() => localStorage.getItem('spotVoice')), null, 'nothing is remembered'); assert.equal((await one()).now, -1, '⏹ Stop: no line framed');
   await page.evaluate(() => { window.__played = []; }); await page.click('#sp-tnext'); await page.click('#sp-help'); assert.deepEqual(await page.evaluate(() => window.__played), [], '❓ opens silent');
   await page.setViewportSize({ width: 320, height: 568 });
   assert.ok(await page.evaluate(() => { const b = document.getElementById('sp-tnext').getBoundingClientRect(), c = document.querySelector('#spModal .modal-content').getBoundingClientRect(); return b.top >= c.top && b.bottom <= c.bottom + 1 && b.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth; }), '320 × 568: the lines scroll, ▸ Start stays in sight');
@@ -165,7 +173,23 @@ for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/spot-v
   assert.ok(await fit(), '360 × 640 🥄🥄🥄: 👀 fits, no scrolling'); await page.evaluate(() => SP.ready());
   assert.ok(await fit(), '360 × 640 🥄🥄🥄: 🎲 fits, no scrolling'); await page.evaluate(() => SP.bet(1));
   assert.ok(await fit(), '360 × 640 🥄🥄🥄: 🔍 fits, no scrolling'); await page.evaluate(() => { SP.lobby(); SP.level(2); });
+  // 🎵 the game's one 🔊 / 🔇 (spotSound) switches the music with the cues
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.deepEqual(await bgm(), M(false, 0.25), 'the music went on all game long at 0.25 (no ducking under the cues)');
+  await page.click('#sp-snd'); assert.deepEqual([(await bgm()).paused, await page.evaluate(() => localStorage.getItem('spotSound')), await page.textContent('#sp-snd')], [true, 'off', '🔇'], '🔇 stops the music, kept');
+  await page.evaluate(() => { SP.start(); SP.lobby(); }); assert.equal((await bgm()).paused, true, '🔇: a new round does not bring it back');
+  await page.evaluate(() => { SP.close(); spotOpen(); }); assert.equal((await bgm()).paused, true, '🔇 is kept: the next open stays quiet');
+  await page.click('#sp-snd'); assert.deepEqual(await bgm(), M(false, 0.25), '🔊 brings it back at 0.25');
+  assert.deepEqual(await page.evaluate(() => SP._music()), { on: true, vol: 0.25, loop: true, src: 'assets/sounds/spot-bgm.mp3' }, 'SP._music()');
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  assert.equal((await bgm()).paused, true, 'the page hidden pauses it');
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+  assert.deepEqual(await bgm(), M(false, 0.25), 'and it comes back');
+  await page.evaluate(() => SP.close()); assert.equal((await bgm()).paused, true, '✕ closing the game stops it');
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+  assert.equal((await bgm()).paused, true, 'and the page coming back does not start it while the game is closed');
+  assert.ok(fs.statSync('public/assets/sounds/spot-bgm.mp3').size > 50000, 'the music file is there');
   assert.deepEqual(errors, []);
   await browser.close();
-  console.log('spot-qa: OK — changes real (3 levels × 300 seeds), LASA to its partner, scoring + 💎; 7th tile; one-page tour (5 lines, rules only) read line after line t1…t5; level kept; the clock walks 👀 → 🎲 → 🔍 → 📊; bets greyed when unpaid; taps toggle, capped; reveal marks + names; game_plays spot l2; 320 px; 360 × 640 🥄🥄🥄 the timed steps fit without scrolling');
+  console.log('spot-qa: OK — changes real (3 levels × 300 seeds), LASA to its partner, scoring + 💎; 7th tile; one-page tour (5 lines, rules only) read line after line t1…t5; level kept; the clock walks 👀 → 🎲 → 🔍 → 📊; bets greyed when unpaid; taps toggle, capped; reveal marks + names; game_plays spot l2; 320 px; 360 × 640 🥄🥄🥄 the timed steps fit without scrolling; 🎵 music spot-bgm on open at 0.25 (loop), 0.08 under the voice, the one 🔇 (spotSound) / 🔊 / hidden / close');
 })().catch((e) => { console.error(e); process.exit(1); });

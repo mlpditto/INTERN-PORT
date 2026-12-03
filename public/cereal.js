@@ -45,6 +45,24 @@
     function ansTh(q, a) { return q === 'dir' ? dirWord(a) : ({ yes: 'ใช่', no: 'ไม่ใช่', even: 'คู่', odd: 'คี่', city: '🏙 เมือง', suburb: '🏡 ชานเมือง' }[a] || a); }
     function mapOf(game) { return R.buildMap(M, game.citySide, game.suburbSide || null); }   // V101.346: 3 คน adds the suburb under the city
     function snd(k, d) { if (window.CKSound) CKSound.play(k, d); }   // V101.333
+    /* 🎵 V101.446 background music (owner pick: cereal-a), the same as Liar's Ledger: only while this window is open (📱, 🤖 and 🌐 rooms
+       alike), low (0.25), ducked to 0.08 while a voice speaks (the How to play card voice and the first-turn hint voice, cereal-tutorial.js
+       through CK._duck), paused when the page is hidden; it starts from a tap (the open / 🔊) because phones and LINE block sound before a
+       gesture. The 12 cues (cereal-sound.js, unchanged) sit on top of it: the heartbeat and the ticks are short one-shots (< 1.5 s), not
+       loops, so the music does not duck under them. The game's one 🔊 / 🔇 (cerealSound, CKSound.on) switches both. */
+    var bgm = null, VOL = 0.25, DUCK = 0.08, ducks = 0;
+    function sndOn() { return !window.CKSound || CKSound.on(); }
+    function isOpen() { var m = document.getElementById('cerealModal'); return !!(m && m.style.display === 'flex'); }
+    function music(on) {
+        if (!on || !sndOn() || !isOpen() || document.hidden) { if (bgm) { try { bgm.pause(); } catch (e) { } } return; }
+        try {
+            if (!bgm) { bgm = new Audio('assets/sounds/cereal-bgm.mp3'); bgm.loop = true; bgm.preload = 'auto'; }
+            bgm.volume = ducks > 0 ? DUCK : VOL;
+            var p = bgm.play(); if (p && p.catch) p.catch(function () { });
+        } catch (e) { }
+    }
+    function duck(on) { ducks = Math.max(0, ducks + (on ? 1 : -1)); if (bgm) bgm.volume = ducks > 0 ? DUCK : VOL; }
+    document.addEventListener('visibilitychange', function () { music(!document.hidden); });
     var DAYC = ['#f97316', '#2563eb', '#7c3aed', '#16a34a', '#db2777', '#0891b2', '#ca8a04'];   // V101.333: one colour per day on the reveal
     /* V101.333 (owner pick 1A): true when a day without a victim today loses the game — the calendar minimum, or as many kills
        still owed as days left (today included). */
@@ -89,7 +107,7 @@
         store = load(); g = null; ui.arrest = null; ui.rules = false;
         if (window.CKOnline) CKOnline.leave();   // V101.351: the last online game's listener would pull the lobby back into it on its next change
         render();
-        root().style.display = 'flex';
+        root().style.display = 'flex'; music(true);   // V101.446 the tap that opened it starts the music
         if (window.CKTour && !CKTour.seen()) CKTour.open();   // V101.329: How to play, the first time on this device
     }
     function close() {
@@ -98,6 +116,7 @@
         save();
         if (window.CKTour) CKTour.hideCoach();
         var m = document.getElementById('cerealModal'); if (m) m.style.display = 'none';
+        music(false);   // V101.446
     }
     function render(keep) {   // keep = stay where the reader is (V101.363: a log row opening, ▶ walking)
         root();
@@ -683,7 +702,7 @@
         undo: function () { if (!g) return; if (g.phase === 'killer') undo(); else if (g.phase === 'lola') { if (!g.lola.dd.used && g.lola.dd.path.length > 1) { g.lola.dd.path.pop(); save(); render(); } } else if (g.dd.path.length > 1) { g.dd.path.pop(); save(); render(); } },
         kill: kill, witness: witness, lock: lock,
         hand: function () { if (!g) return; g.hand = null; ui.lolaPick = null; ui.lolaBite = null; snd(g.phase === 'killer' ? 'heartbeat' : 'tick'); save(); render(); },
-        sound: function () { if (window.CKSound) CKSound.toggle(); render(); },
+        sound: function () { if (window.CKSound) CKSound.toggle(); render(); music(sndOn()); },   // V101.446 one 🔊 / 🔇 for the cues and the music
         ask: ask, arrestMode: arrestMode, arrest: arrest, cancelArrest: cancelArrest, endTurn: endTurn,
         side: function (s) { readNames(); ui.side = s; render(); },
         rules: function () { readNames(); if (window.CKTour) { CKTour.open(); return; } ui.rules = !ui.rules; render(); },
@@ -708,6 +727,8 @@
         },
         close: close,
         game: function () { return g; },   // read by the QA harness
+        _duck: duck,   // V101.446 cereal-tutorial.js: a voice clip starts (true) / ends (false)
+        _music: function () { return { on: !!(bgm && !bgm.paused), vol: bgm ? bgm.volume : 0, loop: !!(bgm && bgm.loop), src: bgm ? bgm.src : '' }; },
         // V101.335: what cereal-online.js needs from this file (the same screens draw an online game)
         _: { get: function () { return g; }, set: function (x) { g = x; }, render: render, ui: ui, topHtml: topHtml, pills: pills, boardHtml: boardHtml, publicExtra: publicExtra, logHtml: logHtml, L: L, snd: snd, kposOf: kpos }
     };

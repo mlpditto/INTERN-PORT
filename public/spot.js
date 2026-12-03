@@ -33,6 +33,22 @@
     // ---- sound: short cues made in the phone (no files) ----------------------------------------------------------------------
     var ac = null;
     function sndOn() { return get('spotSound') !== 'off'; }
+    /* 🎵 V101.446 background music (owner pick: spot-b), the same as Liar's Ledger: only while this window is open (🤖 and 🌐 rooms
+       alike), low (0.25), ducked to 0.08 while the ❓ voice reads, paused when the page is hidden; it starts from a tap (the open / 🔊)
+       because phones and LINE block sound before a gesture. The five short cues below (ok, no, tick, gone, go) stay and sit on top of it
+       (no ducking under them); the game's one 🔊 / 🔇 (spotSound) switches both, now also in the 🌐 room header. */
+    var bgm = null, VOL = 0.25, DUCK = 0.08, ducks = 0;
+    function isOpen() { var m = document.getElementById('spModal'); return !!(m && m.style.display === 'flex'); }
+    function music(on) {
+        if (!on || !sndOn() || !isOpen() || document.hidden) { if (bgm) { try { bgm.pause(); } catch (e) { } } return; }
+        try {
+            if (!bgm) { bgm = new Audio('assets/sounds/spot-bgm.mp3'); bgm.loop = true; bgm.preload = 'auto'; }
+            bgm.volume = ducks > 0 ? DUCK : VOL;
+            var p = bgm.play(); if (p && p.catch) p.catch(function () { });
+        } catch (e) { }
+    }
+    function duck(on) { ducks = Math.max(0, ducks + (on ? 1 : -1)); if (bgm) bgm.volume = ducks > 0 ? DUCK : VOL; }
+    document.addEventListener('visibilitychange', function () { music(!document.hidden); });
     function cue(k) {
         if (!sndOn()) return;
         try {
@@ -49,15 +65,15 @@
     // ---- ❓ the tour: the rules only, one page; the voice reads the 5 lines one after another and frames the one it is on -------
     /* V101.411 the tour is silent until asked (owner 2026-11-29: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): 🔈 Listen reads it, ⏹ Stop stops it; nothing is remembered */
     function ear(on) { return '<button type="button" class="sp-x" id="sp-voice" onclick="SP.voice()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '" style="width:auto;min-width:0;height:auto;min-height:0;font-size:.78em;font-weight:800;line-height:1.2;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:inherit;opacity:.85">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>'; }
-    function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; } tread = -1; }
+    function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; duck(false); } tread = -1; }
     function mark(i) { tread = i; var r = document.querySelectorAll('#sp-tour .sp-rule'); for (var k = 0; k < r.length; k++) r[k].classList.toggle('now', k === i); var b = document.getElementById('sp-voice'); if (b) b.outerHTML = ear(i >= 0); }
     function say(i) {   // reads line i, then the next one, to the end
         hush();
         try {
-            var a = aud = new Audio('spot-voice/t' + (i + 1) + '.mp3'); mark(i);
-            a.onended = function () { if (aud !== a) return; aud = null; if (tour >= 0 && i < TOUR.length - 1) say(i + 1); else mark(-1); };
-            var p = a.play(); if (p && p.catch) p.catch(function () { if (aud === a) { aud = null; mark(-1); } });
-        } catch (e) { aud = null; mark(-1); }
+            var a = aud = new Audio('spot-voice/t' + (i + 1) + '.mp3'); mark(i); duck(true);
+            a.onended = function () { if (aud !== a) return; aud = null; duck(false); if (tour >= 0 && i < TOUR.length - 1) say(i + 1); else mark(-1); };
+            var p = a.play(); if (p && p.catch) p.catch(function () { if (aud === a) { aud = null; duck(false); mark(-1); } });
+        } catch (e) { if (aud) { aud = null; duck(false); } mark(-1); }
     }
     var TOUR = [   // [Thai line (what the voice reads), English line]
         ['👀 จำชั้นยาให้ได้ใน 60 วินาที · ดูชื่อยา ขนาดยา สี และจำนวน', 'Remember the shelf in 60 s.'],
@@ -210,11 +226,12 @@
     }
 
     window.SP = {
-        open: function () { stop(); g = null; if (!get('spotTourSeen')) return SP.tour(); render(); },
+        open: function () { stop(); g = null; root().style.display = 'flex'; music(true); if (!get('spotTourSeen')) return SP.tour(); render(); },   // V101.446 the tap that opened it starts the music
         tour: function () { stop(); tour = 0; render(); },
         tourEnd: function () { hush(); tour = -1; put('spotTourSeen', '1'); g = null; render(); },
         voice: function () { if (tour < 0) return; if (tread >= 0) { hush(); render(); } else say(0); },   // V101.411 🔈 Listen / ⏹ Stop
-        sound: function () { put('spotSound', sndOn() ? 'off' : 'on'); var b = document.getElementById('sp-snd'); if (b) { b.textContent = sndOn() ? '🔊' : '🔇'; b.setAttribute('aria-pressed', sndOn()); } },
+        sound: function () { put('spotSound', sndOn() ? 'off' : 'on'); music(sndOn()); var b = document.getElementById('sp-snd'); if (b) { b.textContent = sndOn() ? '🔊' : '🔇'; b.setAttribute('aria-pressed', sndOn()); } },   // V101.446 the same 🔊 / 🔇 switches the music
+        _snd: function () { return SND(); },   // the same button in a 🌐 room's header (spot-online.js)
         level: function (n) { if (n >= 1 && n <= 3) { level = n; put('spotLevel', String(n)); render(); } },
         cat: function (v) { cat = v === 'art' ? 'art' : 'shelf'; put('spotCat', cat); stop(); g = null; render(); },   // V101.407 💊 │ 🖼
         lobby: function () { stop(); g = null; render(); },
@@ -235,8 +252,9 @@
             cue(c.res.n ? 'ok' : 'no'); phase('show', 0);
         },
         next: function () { if (!g || g.phase !== 'show') return; if (g.round < S().ROUNDS) { g.round++; newRound(); } else phase('end', 0); },
-        close: function () { stop(); hush(); tour = -1; if (g && g.phase === 'load') g = null; if (window.SPOnline) SPOnline.close(); var m = document.getElementById('spModal'); if (m) m.style.display = 'none'; },
+        close: function () { stop(); hush(); tour = -1; if (g && g.phase === 'load') g = null; if (window.SPOnline) SPOnline.close(); music(false); var m = document.getElementById('spModal'); if (m) m.style.display = 'none'; },
         // for scripts/spot-qa.cjs
+        _music: function () { return { on: !!(bgm && !bgm.paused), vol: bgm ? bgm.volume : 0, loop: !!(bgm && bgm.loop), src: bgm ? bgm.src : '' }; },
         _g: function () { return g; }, _step: function (ms) { STEP = ms; }, _render: function () { render(); },
         _ui: { rail: rail, cue: cue, level: function () { return level; } }   // for spot-online.js
     };

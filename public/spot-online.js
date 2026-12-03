@@ -94,14 +94,15 @@
             return '<div class="spo-f' + (u === st.uid ? ' me' : '') + (G.out[s] ? ' out' : done[s] ? ' ok' : '') + '" data-seat="' + s + '"><div class="spo-fr">' + face(g.players[u], 26) + '</div><span class="nm">' + name(g, u) + '</span><small>' + (G.out[s] ? '🏳' : '💎 ' + G.gem[s]) + '</small></div>';
         }).join('') + '</div>';
     }
+    function snd() { return window.SP && SP._snd ? SP._snd() : ''; }   // V101.446 🔊 / 🔇 (music + cues) in the room header too
     function head(g) {
         var G = g.g, me = seatOf(g, st.uid);
         return '<div class="sp-top"><h3 id="spo-round">🪞 Round ' + G.round + '/' + G.rounds + '</h3><span class="sp-pill" id="spo-gem">💎 ' + (me >= 0 ? G.gem[me] : 0) + '</span>'
-            + '<button type="button" class="sp-x" onclick="SPOnline.leave()" aria-label="Back">✕</button></div>';
+            + snd() + '<button type="button" class="sp-x" onclick="SPOnline.leave()" aria-label="Back">✕</button></div>';
     }
     function html() {
         css();
-        var g = st.room, X = '<button type="button" class="sp-x" onclick="SPOnline.leave()" aria-label="Back">✕</button>';
+        var g = st.room, X = snd() + '<button type="button" class="sp-x" onclick="SPOnline.leave()" aria-label="Back">✕</button>';
         if (!g) return '<div class="sp"><div class="sp-note">Loading…</div></div>';
         if (g.status === 'lobby') {
             var host = g.creatorAuth === st.uid, n = g.order.length;

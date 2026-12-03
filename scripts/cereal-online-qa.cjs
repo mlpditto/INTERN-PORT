@@ -6,6 +6,9 @@
 // screen shows "⏳ ตา …" and the public board only; the killer's notebook comes back from mySecret and the killer's path is NEVER in
 // the detective's DOM; ask gets the referee's answer; a missed arrest turns the day; after 1 hour the waiting player ⏳ เคลม and both
 // pages land on the reveal with the revealed path; the pages never write Firestore directly.
+// V101.446 🎵 music in a room (cereal.js plays it while the window is open): both phones start with 🔇 kept (cerealSound 'off'), so it is
+// quiet; 🔊 in the room header turns it on (0.25, loop) and is kept; 🔇 there stops it; it goes on through the turns, the waiting screen
+// and the reveal; ✕ closing the game stops it.
 const path = require('node:path'), assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -39,7 +42,9 @@ async function open(browser, authUid) {
     await page.exposeFunction('__mine', async (uid) => JSON.stringify([...store.keys()].filter(k => /^cereal_games\/[^/]+$/.test(k) && (store.get(k).authUids || []).includes(uid)).map(k => Object.assign({ __id: k.split('/')[1] }, store.get(k)))));
     await page.addInitScript((authUid) => {
         if (!sessionStorage.getItem('__init')) { sessionStorage.setItem('__init', '1'); localStorage.setItem('internGuideSeen', '1'); localStorage.setItem('journalTourSeen', '1'); localStorage.setItem('cerealTourSeen', '1'); localStorage.setItem('cerealCoachSeen', 'all'); localStorage.setItem('cerealSound', 'off'); }
-        window.__authUid = authUid;
+        window.__authUid = authUid; localStorage.setItem('intern_theme', 'off');
+        window.__auds = []; window.Audio = function (src) { const a = { src: String(src || ''), loop: false, volume: 1, paused: true, preload: '', onended: null, onerror: null, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; } }; window.__auds.push(a); return a; };
+        window.__bgm = () => window.__auds.find((a) => /cereal-bgm/.test(a.src));
         window.firebase = { auth: () => ({ currentUser: { uid: authUid }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }),
             functions: () => ({ httpsCallable: (name) => async (data) => { if (name !== 'cerealAct') return { data: {} }; const r = JSON.parse(await window.__act(JSON.stringify(data))); if (r.err) { const e = new Error(r.err.message); e.code = r.err.code; e.details = r.err.details; throw e; } return { data: r.ok }; } }),
             firestore: Object.assign(() => ({ collection: () => ({ doc: () => ({ get: () => Promise.resolve({ exists: false, data: () => ({}) }), onSnapshot: () => () => {} }), where: () => ({ get: () => Promise.resolve({ docs: [] }), onSnapshot: () => () => {} }), get: () => Promise.resolve({ docs: [] }), orderBy: () => ({ get: () => Promise.resolve({ docs: [] }) }) }) }), { FieldValue: { serverTimestamp: () => 0, delete: () => 0, increment: n => n } }) };
@@ -66,7 +71,8 @@ async function open(browser, authUid) {
 }
 const cell = id => `#cerealModal .ck-cell[data-id="${id}"]`;
 const txt = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; }, sel);
-const until = (page, fn, arg, msg) => page.waitForFunction(fn, arg, { timeout: 20000 })   // 5 s timed out on a loaded runner.catch(() => { throw new Error('timed out: ' + msg); });
+const mix = (page) => page.evaluate(() => { const b = window.__bgm(); return b ? { on: !b.paused, loop: b.loop, vol: b.volume } : null; });
+const until = (page, fn, arg, msg) => page.waitForFunction(fn, arg, { timeout: 20000 }).catch(() => { throw new Error('timed out: ' + msg); });   // 5 s timed out on a loaded runner · V101.446: this .catch had slipped into the comment (#2527), so the test below became an argument of until() and never ran
 
 (async () => {
     const browser = await chromium.launch({ headless: true });
@@ -88,6 +94,10 @@ const until = (page, fn, arg, msg) => page.waitForFunction(fn, arg, { timeout: 2
         await K.page.click('#ck-on-new'); await K.page.click('#ck-on-role-killer'); await K.page.click('#ck-on-create');
         await until(K.page, () => /^[A-Z2-9]{6}$/.test((document.getElementById('ck-on-room-code') || {}).textContent || ''), null, 'room code shown (pick C)');
         const code = await K.page.textContent('#ck-on-room-code');
+        // 🎵 🔇 is kept from before (cerealSound 'off'): quiet; 🔊 in the room header turns the music on with the cues
+        assert.equal((await mix(K.page) || { on: false }).on, false, '🔇 kept: no music in the room');
+        await K.page.click('#cerealModal #ck-snd');
+        assert.deepEqual([await mix(K.page), await K.page.evaluate(() => localStorage.getItem('cerealSound'))], [{ on: true, loop: true, vol: 0.25 }, 'on'], '🔊 in the room header: music on at 0.25, kept');
         if (process.env.QA_SHOTS) await K.page.screenshot({ path: process.env.QA_SHOTS + '/on-room.png' });
         assert.ok((await txt(K.page, '#cerealModal .seats')).includes('คุณ') && (await txt(K.page, '#cerealModal .seats')).includes('รอเพื่อน'), 'seats: me + waiting');
         // detective: 🌐 → 🔑 มีรหัสห้อง → join → both pages flip into the game
@@ -101,6 +111,10 @@ const until = (page, fn, arg, msg) => page.waitForFunction(fn, arg, { timeout: 2
         await until(D.page, () => !!document.getElementById('ck-on-wait'), null, 'detective waits for the killer');
         assert.ok((await txt(D.page, '#ck-on-wait')).includes('ตา Pond'), 'waiting card names the killer');
         assert.equal(await D.page.$('#ck-hand-go'), null, 'no hand-off screen online');
+        await D.page.click('#cerealModal #ck-snd'); assert.deepEqual(await mix(D.page), { on: true, loop: true, vol: 0.25 }, '🔊 on the waiting screen: music on');
+        await D.page.click('#cerealModal #ck-snd'); assert.deepEqual([(await mix(D.page)).on, await D.page.evaluate(() => localStorage.getItem('cerealSound'))], [false, 'off'], '🔇 in the room stops it, kept');
+        await D.page.click('#cerealModal #ck-snd'); assert.deepEqual(await mix(D.page), { on: true, loop: true, vol: 0.25 }, '🔊 brings it back');
+        assert.deepEqual(await D.page.evaluate(() => CK._music()).then((m) => [m.on, m.vol, m.loop, m.src]), [true, 0.25, true, 'assets/sounds/cereal-bgm.mp3'], 'CK._music()');
         if (process.env.QA_SHOTS) await D.page.screenshot({ path: process.env.QA_SHOTS + '/on-wait.png' });
         await until(K.page, () => document.querySelectorAll('#cerealModal .ck-cell:not([disabled])').length > 0, null, 'killer turn appears on the killer page');
         // killer day 1 through the referee
@@ -133,10 +147,15 @@ const until = (page, fn, arg, msg) => page.waitForFunction(fn, arg, { timeout: 2
         await until(D.page, () => !!document.querySelector('#cerealModal .ck-win'), null, 'detective reveal');
         await until(K.page, () => !!document.querySelector('#cerealModal .ck-win'), null, 'killer reveal');
         assert.ok((await txt(D.page, '#cerealModal .ck-nb')).includes('8 › 3 › 2 › 1'), 'the reveal shows the revealed path');
+        for (const P of [K, D]) assert.deepEqual(await mix(P.page), { on: true, loop: true, vol: 0.25 }, 'the music went on through the turns to the reveal');
+        await D.page.setViewportSize({ width: 320, height: 640 });
+        assert.ok(await D.page.evaluate(() => { const t = document.querySelector('#cerealModal .ck-top'); return !!t.querySelector('#ck-snd') && t.scrollWidth <= t.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; }), '320 px: the room header with 🔊 fits');
+        await D.page.setViewportSize({ width: 390, height: 800 });
         assert.equal(await K.page.evaluate(() => window.__writes) + await D.page.evaluate(() => window.__writes), 0, 'the pages never write Firestore (but game_plays + their own user_auth_links)');
         for (const P of [K, D]) { const [links, me] = await P.page.evaluate(() => [window.__links, window.__authUid]); assert.deepEqual(links, [me + '>u-' + me], 'V101.383: each page links its own sign-in once, before cerealAct'); }
         for (const P of [K, D]) assert.deepEqual(await P.page.evaluate(() => (window.__plays || []).map((p) => [p.game, /^online /.test(p.mode), p.rounds.length > 0])), [['cereal', true, true]], 'V101.370: each page logs its finished online game once (game_plays)');
+        for (const P of [K, D]) { await P.page.click('#cerealModal .ck-x'); assert.equal((await mix(P.page)).on, false, '✕ closing the game stops the music'); }
         assert.deepEqual(K.errors, []); assert.deepEqual(D.errors, []);
-        console.log('cereal-online-qa: OK — 📱/🌐 tabs, ＋ room code + seats, 🔑 join flips both pages, killer day 1 via cerealAct, ตาคุณ + badge, waiting card, mySecret notebook, path never on the detective page, referee answer, miss turns the day, ⏳ claim → both reveal, zero direct writes');
+        console.log('cereal-online-qa: OK — 📱/🌐 tabs, ＋ room code + seats, 🔑 join flips both pages, killer day 1 via cerealAct, ตาคุณ + badge, waiting card, mySecret notebook, path never on the detective page, referee answer, miss turns the day, ⏳ claim → both reveal, zero direct writes; 🎵 music in the room: 🔇 kept → quiet, 🔊 / 🔇 in the room header, on through turns and reveal, ✕ stops it');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
