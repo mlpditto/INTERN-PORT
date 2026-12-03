@@ -36,7 +36,26 @@
         }
         return out;
     }
-    function S(k) { if (window.BWSound && BWSound.on && BWSound.on() && BWSound.play) { try { BWSound.play(k); } catch (e) { } } }
+    function S(k) { if (sndOn() && window.BWSound && BWSound.on && BWSound.on() && BWSound.play) { try { BWSound.play(k); } catch (e) { } } }   // V101.444 this game's 🔇 silences its blips too
+
+    /* 🎵 V101.444 background music (owner pick: secret-c), the same as Liar's Ledger: only while this window is open (🤖 Practice and
+       🌐 Friends rooms alike), low (0.25), ducked to 0.08 while the ❓ voice reads, paused when the page is hidden; it starts from a tap
+       (the open / 🔊) because phones and LINE block sound before a gesture. Secret number had no sound switch of its own (its blips
+       follow ⚫⚪'s shadowSound), so this adds 🔊 / 🔇 to the header, kept on the phone as snSound = 'off' (like llSound / countSound). */
+    var bgm = null, VOL = 0.25, DUCK = 0.08, ducks = 0;
+    function sndOn() { try { return localStorage.getItem('snSound') !== 'off'; } catch (e) { return true; } }
+    function snd() { return '<button type="button" class="sn-x" id="sn-snd" onclick="SN.sound()" aria-label="Music" aria-pressed="' + sndOn() + '" title="เพลง · 음악">' + (sndOn() ? '🔊' : '🔇') + '</button>'; }
+    function shown() { var m = document.getElementById('snModal'); return !!(m && m.style.display === 'flex'); }
+    function music(on) {
+        if (!on || !sndOn() || !shown() || document.hidden) { if (bgm) { try { bgm.pause(); } catch (e) { } } return; }
+        try {
+            if (!bgm) { bgm = new Audio('assets/sounds/secret-bgm.mp3'); bgm.loop = true; bgm.preload = 'auto'; }
+            bgm.volume = ducks > 0 ? DUCK : VOL;
+            var p = bgm.play(); if (p && p.catch) p.catch(function () { });
+        } catch (e) { }
+    }
+    function duck(on) { ducks = Math.max(0, ducks + (on ? 1 : -1)); if (bgm) bgm.volume = ducks > 0 ? DUCK : VOL; }
+    document.addEventListener('visibilitychange', function () { music(!document.hidden); });
 
     // ---- ❓ the tour: ONE page (V101.395, owner pick A, mock-secret-tour/): the 5 rules as lines, read aloud one after another
     //      (public/secret-voice/t1…t5.mp3, Paxa foithong, made once); the line being read is framed -----------------------------------
@@ -44,15 +63,15 @@
     function seen() { try { return !!localStorage.getItem('snTourSeen'); } catch (e) { return true; } }
     /* V101.411 the tour is silent until asked (owner 2026-11-29: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): 🔈 Listen reads it, ⏹ Stop stops it; nothing is remembered */
     function ear(on) { return '<button type="button" class="sn-x" id="sn-voice" onclick="SN.voice()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '" style="width:auto;min-width:0;height:auto;min-height:0;font-size:.78em;font-weight:800;line-height:1.2;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:inherit;opacity:.85">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>'; }
-    function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; } tread = -1; }
+    function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; duck(false); } tread = -1; }
     function mark(i) { tread = i; var r = document.querySelectorAll('#sn-tour .sn-rule'); for (var k = 0; k < r.length; k++) r[k].classList.toggle('now', k === i); var b = document.getElementById('sn-voice'); if (b) b.outerHTML = ear(i >= 0); }
     function say(i) {   // reads line i, then the next one, to the end
         hush();
         try {
-            var a = aud = new Audio('secret-voice/t' + (i + 1) + '.mp3'); mark(i);
-            a.onended = function () { if (aud !== a) return; aud = null; if (tour >= 0 && i < TOUR.length - 1) say(i + 1); else mark(-1); };
-            var p = a.play(); if (p && p.catch) p.catch(function () { if (aud === a) { aud = null; mark(-1); } /* needs a tap first */ });
-        } catch (e) { aud = null; mark(-1); }
+            var a = aud = new Audio('secret-voice/t' + (i + 1) + '.mp3'); mark(i); duck(true);
+            a.onended = function () { if (aud !== a) return; aud = null; duck(false); if (tour >= 0 && i < TOUR.length - 1) say(i + 1); else mark(-1); };
+            var p = a.play(); if (p && p.catch) p.catch(function () { if (aud === a) { aud = null; duck(false); mark(-1); } /* needs a tap first */ });
+        } catch (e) { if (aud) { aud = null; duck(false); } mark(-1); }
     }
     var TOUR = [   // [Thai line (what the voice reads), English line]
         ['🤖 คิดเลขลับไว้ 1 ตัว · ตั้งแต่ 1 ถึง 100', 'The bot keeps a number from 1 to 100.'],
@@ -112,7 +131,7 @@
     var HQ = '<button type="button" class="sn-x" id="sn-help" onclick="SN.tour()" aria-label="How to play" title="How to play">❓</button>';
     function lobbyHtml() {
         var M = multi && window.SNOnline;   // V101.380
-        return '<div class="sn"><div class="sn-top"><h3 title="เลขลับ · 비밀 숫자">🔢 Secret number</h3>' + HQ + X + '</div>'
+        return '<div class="sn"><div class="sn-top"><h3 title="เลขลับ · 비밀 숫자">🔢 Secret number</h3>' + HQ + snd() + X + '</div>'
             + (window.GameTop ? GameTop.line(M ? 'secretOn' : 'secret') : '') + (window.PixelAvatar ? PixelAvatar.lobbyRow() : '')   // V101.392 🧑‍🎨 my pixel + ✏️
             + (window.SNOnline ? '<div class="sn-lvs" role="group" aria-label="Mode">' + [[0, '🤖 Practice'], [1, '🌐 Friends']].map(function (k) { var on = !!k[0] === !!multi; return '<button type="button" id="sn-mode-' + k[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" onclick="SN.multi(' + k[0] + ')">' + k[1] + '</button>'; }).join('') + '</div>' : '')
             + (M ? SNOnline.lobbyHtml() + '</div>' : '<div class="sn-note">🤖 picks 1–100 · 🎫 1 a question · fewest wins</div>'
@@ -134,7 +153,7 @@
     function playHtml() {
         var L = live(), h = '<div class="sn"><div class="sn-top"><h3 title="Secret number">🔢 ' + HELP[help][0] + '</h3>'
             + (help === 1 ? '<span class="sn-pill sn-left" id="sn-left" title="Still possible">' + L.length + ' <i><b style="width:' + L.length + '%"></b></i></span>' : '')
-            + '<span class="sn-pill" id="sn-used">🎫 ' + used() + '</span>' + HQ + X + '</div>';
+            + '<span class="sn-pill" id="sn-used">🎫 ' + used() + '</span>' + HQ + snd() + X + '</div>';
         if (toast) h += '<div class="sn-toast" id="sn-toast">' + toast + '</div>';
         if (help === 1 || help === 2) {
             h += '<div class="sn-grid" id="sn-grid" title="Tap a number to guess">';
@@ -160,7 +179,7 @@
     function endHtml() {
         var b = get('snBest_h' + help), nb = g.newBest, sec = Math.round((g.endAt - g.at) / 1000);
         var conf = nb ? '<div class="sn-conf" aria-hidden="true">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (i) { return '<i style="left:' + (6 + i * 8) + '%;top:' + (i * 13 % 30) + 'px;background:' + ['#14b8a6', '#f59e0b', '#a78bfa', '#f43f5e'][i % 4] + ';animation-delay:' + (i % 4) * 0.08 + 's"></i>'; }).join('') + '</div>' : '';
-        return '<div class="sn">' + conf + '<div class="sn-top"><h3>🔢 It was ' + g.n + ' · ' + HELP[help][0] + '</h3>' + X + '</div>'
+        return '<div class="sn">' + conf + '<div class="sn-top"><h3>🔢 It was ' + g.n + ' · ' + HELP[help][0] + '</h3>' + snd() + X + '</div>'
             + '<div class="sn-big" id="sn-final">🎯 ' + g.n + '</div>'
             + (nb ? '<div class="sn-badge" id="sn-best">🏅 New best · ' + b + ' 🎫</div>' : '<div class="sn-note" id="sn-best">Best ' + b + ' 🎫</div>')   // no tip on how to play (owner: no tactics)
             + '<div class="sn-stats" id="sn-stats"><div>' + used() + '<small>🎫 used</small></div><div>' + g.wrong.length + '<small>wrong</small></div><div>' + Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2) + '<small>time</small></div></div>'
@@ -183,7 +202,7 @@
     }
 
     window.SN = {
-        open: function () { g = null; toast = null; if (!seen()) return SN.tour(); render(); },
+        open: function () { g = null; toast = null; root().style.display = 'flex'; music(true); if (!seen()) return SN.tour(); render(); },   // V101.444 the tap that opened it starts the music
         tour: function () { tour = 0; render(); },
         tourEnd: function () { hush(); tour = -1; try { localStorage.setItem('snTourSeen', '1'); } catch (e) { } render(); },
         voice: function () { if (tour < 0) return; if (tread >= 0) { hush(); render(); } else say(0); },   // V101.411 🔈 Listen / ⏹ Stop
@@ -212,8 +231,11 @@
             try { window.open('https://line.me/R/share?text=' + encodeURIComponent(text), '_blank', 'noopener'); } catch (e) { }
             return text;
         },
-        close: function () { if (window.SNOnline) SNOnline.close(); hush(); tour = -1; g = null; var m = document.getElementById('snModal'); if (m) m.style.display = 'none'; },
+        sound: function () { try { localStorage.setItem('snSound', sndOn() ? 'off' : 'on'); } catch (e) { } music(sndOn()); var b = document.querySelectorAll('#sn-snd'); for (var i = 0; i < b.length; i++) { b[i].textContent = sndOn() ? '🔊' : '🔇'; b[i].setAttribute('aria-pressed', sndOn()); } },   // V101.444 🔊 / 🔇 the music, kept
+        _snd: snd,   // the same button in a 🌐 room's header (secret-online.js)
+        close: function () { if (window.SNOnline) SNOnline.close(); hush(); tour = -1; g = null; music(false); var m = document.getElementById('snModal'); if (m) m.style.display = 'none'; },
         // for scripts/secret-qa.cjs
+        _music: function () { return { on: !!(bgm && !bgm.paused), vol: bgm ? bgm.volume : 0, loop: !!(bgm && bgm.loop), src: bgm ? bgm.src : '' }; },
         _g: function () { return g; }, _rng: function (f) { rng = f; }, _live: function () { return live(); }, _qs: QS
     };
     window.secretOpen = function () { SN.open(); };

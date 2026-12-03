@@ -5,6 +5,8 @@
 // the others see the question with 🔒; a right guess on the grid = ⭐ +3 and that player is out (their number shown); played to the end
 // the same winner and every number show on every phone, each logs mode 'online'; ⚡ 60 วิ: a late turn is skipped by a waiting phone;
 // 🏳 leave; 320 px fits.
+// V101.444 🎵 music in a room (secret.js plays it while the window is open): on for every phone in the room, 🔊 / 🔇 in the room's
+// header too (320 px still fits), on after ⬅ back to the rooms, off when the game is closed.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -34,7 +36,9 @@ async function phone(browser, auth) {
   await page.exposeFunction('__list', (col, uid) => [...store.keys()].filter((k) => k.startsWith(col + '/') && !k.slice(col.length + 1).includes('/') && (store.get(k).authUids || []).includes(uid)).map((k) => Object.assign({ __id: k.split('/').pop() }, clone(store.get(k)))));
   await page.addInitScript((auth) => {
     for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
-    window.__clip = null; window.__logs = []; window.__plays = [];
+    window.__clip = null; window.__logs = []; window.__plays = []; localStorage.setItem('intern_theme', 'off');
+    window.__auds = []; window.Audio = function (src) { const a = { src: String(src || ''), loop: false, volume: 1, paused: true, onended: null, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; } }; window.__auds.push(a); return a; };
+    window.__bgm = () => window.__auds.find((a) => /secret-bgm/.test(a.src));
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } }, configurable: true });
     const poll = (get, cb) => { let last = '@'; const f = async () => { const v = await get(); const j = JSON.stringify(v); if (j !== last) { last = j; cb(v); } }; f(); const t = setInterval(f, 120); return () => clearInterval(t); };
@@ -81,6 +85,19 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 5000 });
   const [rk, room] = roomOf(code), rid = rk.split('/')[1], nums = store.get('rooms/' + rid + '/secret/hands').nums;
   for (const [u, X] of Object.entries(P)) assert.match(await X.textContent('.sn-top'), new RegExp('🔒 ' + nums[u] + '\\b'), 'each phone shows its own number');
   void room;
+  // 🎵 the music plays in the room on every phone; 🔇 / 🔊 sit in the room's header
+  const on = (X) => X.evaluate(() => !!(window.__bgm() && !window.__bgm().paused && window.__bgm().loop && window.__bgm().volume === 0.25));
+  for (const X of [A, B, C]) assert.ok(await on(X), 'music on in the room, every phone');
+  {
+    const w = P[Object.keys(P).find((u) => u !== store.get(rk).turn)];
+    assert.ok(await w.$('#snModal .sn-top #sn-snd'), '🔊 in the room header');
+    await w.click('#sn-snd'); assert.equal(await w.evaluate(() => window.__bgm().paused), true, '🔇 in the room stops it');
+    assert.equal(await w.evaluate(() => localStorage.getItem('snSound')), 'off', 'kept');
+    await w.click('#sn-snd'); assert.ok(await on(w), '🔊 starts it again');
+    await w.setViewportSize({ width: 320, height: 640 });
+    assert.ok(await w.evaluate(() => { const t = document.querySelector('#snModal .sn-top'); return !!t.querySelector('#sno-nudge') && t.scrollWidth <= t.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; }), '320 px: the room header (👋 Nudge + 🔒 + 🔊 + ✕) fits');
+    await w.setViewportSize({ width: 390, height: 844 });
+  }
   {
     const g0 = store.get(rk), holder = P[g0.turn], waiter = P[Object.keys(P).find((u) => u !== g0.turn)];
     const hold = await holder.evaluate((u) => ({ h: document.getElementById('sno-turn').textContent, mine: document.getElementById('sno-turn').classList.contains('sno-mine'), ring: !!document.querySelector('#sno-players [data-u="' + u + '"] #sno-ring'), rings: document.querySelectorAll('#sno-ring').length, nudge: !!document.getElementById('sno-nudge'), clock: !!document.getElementById('sno-clock') }), g0.turn);
@@ -129,6 +146,7 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 5000 });
     await X.waitForTimeout(300);
   }
   for (const X of [A, B, C]) await until(X, () => !!document.getElementById('sno-final'));
+  for (const X of [A, B, C]) assert.ok(await on(X), 'music on to the end of the room game');
   const finals = await Promise.all([A, B, C].map((X) => text(X, '#sno-final')));
   const own = ['มายด์', 'ต้นข้าว', 'ภูมิ'];   // each phone calls itself "You"
   const norm = finals.map((f, i) => f.replace('You', own[i]).replace(/^🏆 /, '').split(' · ').sort().join(','));
@@ -157,7 +175,9 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 5000 });
   await until(A, () => !!document.getElementById('sno-final'));
   await C.setViewportSize({ width: 320, height: 640 }); await C.evaluate(() => SNOnline.leave());
   assert.ok(await C.$eval('#snModal .modal-content', (e) => e.scrollWidth <= e.clientWidth + 1), '320 px fits');
+  assert.ok(await on(C), 'back at the rooms: the window is still open, the music goes on');
+  for (const X of [A, C]) { await X.evaluate(() => SN.close()); assert.equal(await X.evaluate(() => window.__bgm().paused), true, '✕ closing the game stops it'); }
   for (const X of [A, B, C]) assert.deepEqual(X.errors, []);
   await browser.close();
-  console.log('secret-online-qa: OK — V101.387 ring round the turn holder, 👉 Your turn, 👋 Nudge in the header, English; 🤖 │ 🌐 rail; room by host, 📤 ?sn=<code>, join by code, only the host starts; each phone its own number; an answer crosses only the asker\'s grid, others see 🔒; a right guess +3 and out; same winner + all numbers on every phone, logged online; ⚡ late turn skipped; 🏳; 320 px');
+  console.log('secret-online-qa: OK — V101.387 ring round the turn holder, 👉 Your turn, 👋 Nudge in the header, English; 🤖 │ 🌐 rail; room by host, 📤 ?sn=<code>, join by code, only the host starts; each phone its own number; an answer crosses only the asker\'s grid, others see 🔒; a right guess +3 and out; same winner + all numbers on every phone, logged online; ⚡ late turn skipped; 🏳; 320 px; 🎵 music on in the room on every phone, 🔇 / 🔊 in the room header, ✕ stops it');
 })().catch((e) => { console.error(e); process.exit(1); });
