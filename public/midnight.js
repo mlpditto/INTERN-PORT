@@ -17,16 +17,18 @@
    → the Bin (a 📡 in hand → a player at random). The lobby says so before the game.
    V101.404 🤖 Practice │ 🌐 Friends: the rooms are midnight-online.js (MMOnline). A room hands this file the game as I may see it,
    turned so that my seat is seat 0 (MMOnline.view() → { g, ui }), and the same table / reveal / result are drawn; taps go to
-   the room (swap, peek, next) and the room's clock replaces the local one. mode 'live' there. */
+   the room (swap, peek, next) and the room's clock replaces the local one. mode 'live' there.
+   V101.445 (the same kind as 💰 Sealed Bid and 🃏 Liar's Ledger) the first open plays the animated tutorial (midnight-anim.js,
+   mmAnimSeen) on these same screens through MM._demo, then ▸ Try it; ❓ replays it and its 📄 Rules is the one-page tour above. */
 (function () {
     'use strict';
     var NAME = 'Midnight Market', R = function () { return window.MidnightRules; };
-    var g = null, ui = null, tour = -1, aud = null, tread = -1, timer = null, clock = null, STEP = 900, TICK = 1000, TURN = 45, cfg = { n: 5, lv: 2 }, multi = false;
+    var g = null, ui = null, tour = -1, aud = null, tread = -1, timer = null, clock = null, STEP = 900, TICK = 1000, TURN = 45, cfg = { n: 5, lv: 2 }, multi = false, demo = null;   // demo: the tutorial paints the screens (midnight-anim.js)
     function net() { return window.MMOnline && MMOnline.active() ? MMOnline : null; }   // a 🌐 room is open
     function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
     var a = +get('mmSeats'), b = +get('mmLevel'); if (a >= 4 && a <= 7) cfg.n = a; if (b >= 1 && b <= 3) cfg.lv = b;
-    var BOTS = [['Mint', '1320211'], ['Poom', '0102031'], ['Fern', '3211102'], ['Bank', '1111111'], ['Nan', '0000000'], ['Tul', '2412034']];   // 🤖 names + pixel faces
+    var BOTS = [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Raven', '1111111'], ['Bat', '0000000'], ['Weasel', '2412034']];   // 🤖 names + pixel faces (V101.445 owner: character names; Thai จิ้งจอก นกฮูก แมว อีกา ค้างคาว เพียงพอน)
     var KIND = { J: ['💎', '#38bdf8', '#082f49', 'Jewels'], G: ['🪙', '#facc15', '#422006', 'Gold'], A: ['🖼', '#f472b6', '#500724', 'Art'], T: ['📡', '#7f1d1d', '#fff', 'Tracker'] };
     function num(n) { return n < 0 ? '−' + (-n) : String(n); }
 
@@ -46,18 +48,34 @@
         } catch (e) { }
     }
 
+    // ---- 🎵 V101.445 background music (owner pick: midnight-a2, our own synth loop), the same as 🃏 liar.js: only while this game is
+    // open, low (0.25), ducked to 0.08 while a voice speaks, off with 🔇 (kept), paused when the page is hidden; it starts from a tap
+    // (open / 🔊) because phones and LINE block sound before a gesture
+    var bgm = null, VOL = 0.25, DUCK = 0.08, ducks = 0;
+    function shown() { var m = document.getElementById('mmModal'); return !!(m && m.style.display !== 'none'); }
+    function music(on) {
+        if (!on || !sndOn() || !shown() || document.hidden) { if (bgm) { try { bgm.pause(); } catch (e) { } } return; }
+        try {
+            if (!bgm) { bgm = new Audio('assets/sounds/midnight-bgm.mp3'); bgm.loop = true; bgm.preload = 'auto'; }
+            bgm.volume = ducks > 0 ? DUCK : VOL;
+            var p = bgm.play(); if (p && p.catch) p.catch(function () { });
+        } catch (e) { }
+    }
+    function duck(on) { ducks = Math.max(0, ducks + (on ? 1 : -1)); if (bgm) bgm.volume = ducks > 0 ? DUCK : VOL; }
+    document.addEventListener('visibilitychange', function () { music(!document.hidden); });
+
     // ---- ❓ the tour: the rules only, one page; the voice reads the 5 lines one after another and frames the one it is on -------
     /* V101.411 the tour is silent until asked (owner 2026-11-29: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): 🔈 Listen reads it, ⏹ Stop stops it; nothing is remembered */
     function ear(on) { return '<button type="button" class="mm-x" id="mm-voice" onclick="MM.voice()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '" style="width:auto;min-width:0;height:auto;min-height:0;font-size:.78em;font-weight:800;line-height:1.2;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:inherit;opacity:.85">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>'; }
-    function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; } tread = -1; }
+    function hush() { if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; duck(false); } tread = -1; }
     function mark(i) { tread = i; var r = document.querySelectorAll('#mm-tour .mm-rule'); for (var k = 0; k < r.length; k++) r[k].classList.toggle('now', k === i); var b = document.getElementById('mm-voice'); if (b) b.outerHTML = ear(i >= 0); }
     function say(i) {   // reads line i, then the next one, to the end
         hush();
         try {
-            var x = aud = new Audio('midnight-voice/t' + (i + 1) + '.mp3'); mark(i);
-            x.onended = function () { if (aud !== x) return; aud = null; if (tour >= 0 && i < TOUR.length - 1) say(i + 1); else mark(-1); };
-            var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud = null; mark(-1); } });
-        } catch (e) { aud = null; mark(-1); }
+            var x = aud = new Audio('midnight-voice/t' + (i + 1) + '.mp3'); mark(i); duck(true);
+            x.onended = function () { if (aud !== x) return; aud = null; duck(false); if (tour >= 0 && i < TOUR.length - 1) say(i + 1); else mark(-1); };
+            var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud = null; duck(false); mark(-1); } });
+        } catch (e) { aud = null; duck(false); mark(-1); }
     }
     var TOUR = [   // [Thai line (what the voice reads), English line]
         ['🃏 ทุกคนได้ไพ่คว่ำคนละ 1 ใบ เห็นเฉพาะของตัวเอง · อีก 3 ใบอยู่ที่นายหน้า · 1 ใบอยู่ในถัง', 'One hidden card each · 3 at the 💼 Buyer · 1 in the 🗑 Bin.'],
@@ -76,7 +94,7 @@
 
     // ---- pieces ----------------------------------------------------------------------------------------------------------------
     var X = '<button type="button" class="mm-x" onclick="MM.close()" aria-label="Close">✕</button>';
-    var HQ = '<button type="button" class="mm-x" id="mm-help" onclick="MM.tour()" aria-label="How to play" title="How to play">❓</button>';
+    var HQ = '<button type="button" class="mm-x" id="mm-help" onclick="MM.help()" aria-label="How to play" title="How to play">❓</button>';
     function SND() { return '<button type="button" class="mm-x" id="mm-snd" onclick="MM.sound()" aria-label="Sound" aria-pressed="' + sndOn() + '">' + (sndOn() ? '🔊' : '🔇') + '</button>'; }
     function top(title, extra) {
         var N = net(), on = N && N.playing();
@@ -184,13 +202,13 @@
     function coachChosen() { var v = get('mmCoachOpen'); return v === '1' || v === '0' ? v : null; }
     function coachOpen() { var v = coachChosen(); if (v) return v === '1'; return !coachFit && (+get('mmCoachN') || 0) <= 2; }
     function coachBtn() {
-        if (!window.MidnightCoach) return '';
+        if (!window.MidnightCoach || demo) return '';
         var id = (ui && ui.id || '') + ':' + g.heist; if (!coachSeen[id]) { coachSeen[id] = 1; put('mmCoachN', String((+get('mmCoachN') || 0) + 1)); }   // count the heist before the toggle is drawn
         var open = coachOpen();
         return '<button type="button" class="mm-x mm-ch' + (open ? ' on' : '') + '" id="mm-coach-head" aria-expanded="' + open + '" aria-controls="mm-coach" onclick="MM.coach()" title="Coach · why your points, who could know what, a tip&#10;โค้ช · ทำไมได้แต้มนี้ ใครรู้อะไร และเคล็ดลับ&#10;코치 · 점수 이유, 누가 무엇을 알았나, 팁" aria-label="Coach">🧭</button>';
     }
     function coach() {
-        var C = window.MidnightCoach; if (!C) return '';
+        var C = window.MidnightCoach; if (!C || demo) return '';
         var L = C.lines(g, function (s) { return s === 0 ? 'You' : g.players[s].name; }); if (!L.length) return '';
         if (!coachOpen()) return '';
         var ic = { score: '⭐', buddy: '🤝', know: '👁', tip: '💡' };
@@ -262,7 +280,7 @@
         + '#mmModal .mm-sum{display:flex;align-items:center;gap:4px;font-size:.78em;font-weight:900;flex-wrap:wrap}#mmModal .mm>.mm-sum{justify-content:center}#mmModal .mm-sum .mm-you,#mmModal .mm-sum .mm-bud{min-height:26px}'
         + '#mmModal .mm-sum .eq{background:#0f172a;color:#facc15;border-radius:10px;padding:2px 8px;min-height:26px;display:inline-flex;align-items:center}#mmModal .mm-sum .op{color:#64748b}'
         + '#mmModal .mm-mine{display:flex;flex-direction:column;align-items:center;gap:2px}#mmModal .mm-mine .mm-card{box-shadow:0 0 0 3px #0d9488}#mmModal .mm-cap{font-size:.66em;font-weight:900;color:#0f766e;letter-spacing:.04em}'
-        + '@media (max-width:359px){#mmModal .mm-strip{gap:4px}#mmModal .mm-strip .q{gap:2px}#mmModal .mm-strip .w{padding:1px;border-width:1px}#mmModal .mm-strip .w .mm-av{width:18px!important;height:18px!important}#mmModal .mm-strip .w .mm-av svg{width:16px;height:16px}#mmModal .mm-strip .w.me{padding:1px 6px 1px 1px}}'
+        + '@media (max-width:359px){#mmModal .mm-strip{gap:4px}#mmModal .mm-strip .q{gap:2px}#mmModal .mm-strip .w{padding:1px;border-width:1px}#mmModal .mm-strip .w .mm-av{width:18px!important;height:18px!important}#mmModal .mm-strip .w .mm-av svg{width:16px;height:16px}#mmModal .mm-strip .w.me{padding:1px 6px 1px 1px}#mmModal .mm-seats{gap:2px}#mmModal .mm-seat .nm{font-size:.9em;letter-spacing:-.02em}}'   /* V101.445 "Weasel" fits 7 seats at 320 px */
         + '@media (max-height:620px){#mmModal .mm-play{gap:6px}#mmModal .mm-play .mm-felt{padding:8px 8px 6px;gap:8px}#mmModal .mm-play .mm-card.big{width:48px}#mmModal .mm-play .mm-card.big em{font-size:21px}#mmModal .mm-play .mm-card.big b{font-size:19px}#mmModal .mm-play .mm-go{min-height:44px;padding:8px 16px}#mmModal .mm-play .mm-guide{padding:4px 10px 7px}#mmModal .mm-play button.mm-chip{min-height:30px;padding:2px 10px}}'
         + '@media (max-height:700px){#mmModal .mm-show{gap:6px}#mmModal .mm-show .mm-felt{padding:7px 8px}#mmModal .mm-show .mm-fence .mm-card{width:32px;border-radius:7px}#mmModal .mm-show .mm-fence .mm-card em{font-size:14px}#mmModal .mm-show .mm-fence .mm-card b{font-size:13px}'
         + '#mmModal .mm-show .mm-rows{gap:3px}#mmModal .mm-show .mm-row{padding:2px 9px}#mmModal .mm-show .mm-row .mm-card{width:25px;border-radius:6px}#mmModal .mm-show .mm-row .mm-card em{font-size:11px}#mmModal .mm-show .mm-row .mm-card b{font-size:11px}#mmModal .mm-show .mm-go{min-height:44px;padding:8px 16px}}'
@@ -285,14 +303,15 @@
     function render() {
         var m = root(), N = tour < 0 ? net() : null, v = N ? N.view() : null;
         if (v && !v.html) { g = v.g; ui = v.ui; }
-        document.getElementById('mm-body').innerHTML = tour >= 0 ? tourHtml() : v && v.html ? v.html : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : playHtml();
+        document.getElementById('mm-body').innerHTML = tour >= 0 ? tourHtml() : demo ? demo.html() : v && v.html ? v.html : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : playHtml();
         m.style.display = 'flex';
-        if (g && g.phase === 'show' && tour < 0 && !coachChosen() && document.getElementById('mm-coach')) {   // open by default but the result would scroll: fold it
+        if (demo && tour < 0 && demo.after) demo.after();
+        if (g && g.phase === 'show' && tour < 0 && !demo && !coachChosen() && document.getElementById('mm-coach')) {   // open by default but the result would scroll: fold it
             var mc = m.querySelector('.modal-content');
             if (mc && mc.scrollHeight > mc.clientHeight + 1) { coachFit = true; document.getElementById('mm-body').innerHTML = showHtml(); }
         }
         if (g && g.phase !== 'show') coachFit = false;
-        if (g && tour < 0 && !N && window.GameLog) {
+        if (g && tour < 0 && !N && !demo && window.GameLog) {
             var end = g.phase === 'end';
             GameLog.see('midnight', { id: ui.id, n: ui.hist.length, done: end, mode: g.n + 'p-l' + cfg.lv, win: end ? (R().ranking(g)[0] === 0 ? 'w' : 'l') : null, score: end ? String(g.final[0]) : '', res: ui.hist });
         }
@@ -307,7 +326,7 @@
     }
     // my turn: TURN seconds, one tick a second; only the number and the bar change between renders
     function second() {
-        if (!g || tour >= 0 || net() || g.phase !== 'swap' || R().turn(g) !== 0) return;
+        if (!g || tour >= 0 || demo || net() || g.phase !== 'swap' || R().turn(g) !== 0) return;
         ui.left--;
         var e = document.getElementById('mm-sec'), b = document.getElementById('mm-bar');
         if (e) { e.textContent = ui.left; e.classList.toggle('low', ui.left <= 5); } if (b) b.style.width = Math.round(100 * ui.left / TURN) + '%';
@@ -317,7 +336,7 @@
         stop(); R().swap(g, 0, to); ui.auto = g.log.length; cue('no'); after();
     }
     function run() {
-        stop(); if (!g || tour >= 0 || net() || g.phase !== 'swap') return;
+        stop(); if (!g || tour >= 0 || demo || net() || g.phase !== 'swap') return;
         var s = R().turn(g); if (s === 0) { clock = setInterval(second, TICK); return; }
         timer = setTimeout(function () {
             timer = null; if (!g || g.phase !== 'swap' || R().turn(g) !== s) return;
@@ -328,12 +347,17 @@
     }
 
     window.MM = {
-        open: function () { stop(); g = null; if (!get('mmTourSeen')) return MM.tour(); render(); },
-        online: function (v) { stop(); multi = !!v; g = null; if (!multi && window.MMOnline) MMOnline.close(); render(); },   // V101.404 🤖 │ 🌐
+        open: function () {
+            stop(); g = null; root().style.display = 'flex'; music(true);   // the tap that opened the game starts the music
+            if (!get('mmAnimSeen') && window.MMAnim && MMAnim.start()) return;   // V101.445 the first open: the animated tutorial
+            if (!get('mmTourSeen')) return MM.tour(); render();
+        },
+        help: function () { stop(); hush(); if (window.MMAnim && MMAnim.start()) return; MM.tour(); },   // ❓ replays the animated tutorial
+        online: function (v) { if (demo && window.MMAnim) MMAnim.stop(true); demo = null; stop(); multi = !!v; g = null; if (!multi && window.MMOnline) MMOnline.close(); render(); },   // V101.404 🤖 │ 🌐
         tour: function () { stop(); tour = 0; render(); },
-        tourEnd: function () { hush(); tour = -1; put('mmTourSeen', '1'); render(); run(); },
+        tourEnd: function () { hush(); tour = -1; put('mmTourSeen', '1'); if (demo) return render(); render(); run(); },   // 📄 Rules from the tutorial: back to it
         voice: function () { if (tour < 0) return; if (tread >= 0) { hush(); render(); } else say(0); },   // V101.411 🔈 Listen / ⏹ Stop
-        sound: function () { put('mmSound', sndOn() ? 'off' : 'on'); var x = document.getElementById('mm-snd'); if (x) { x.textContent = sndOn() ? '🔊' : '🔇'; x.setAttribute('aria-pressed', sndOn()); } },
+        sound: function () { put('mmSound', sndOn() ? 'off' : 'on'); music(sndOn()); var x = document.getElementById('mm-snd'); if (x) { x.textContent = sndOn() ? '🔊' : '🔇'; x.setAttribute('aria-pressed', sndOn()); } },
         set: function (k, v) { if (k === 'n' && v >= 4 && v <= 7) { cfg.n = v; put('mmSeats', String(v)); } if (k === 'lv' && v >= 1 && v <= 3) { cfg.lv = v; put('mmLevel', String(v)); } render(); },
         lobby: function () { stop(); g = null; render(); },
         start: function (seed) {
@@ -345,19 +369,26 @@
             render(); run();
         },
         pick: function (key) {
+            if (demo) return demo.tap && demo.tap('pick', key);
             if (!g || g.phase !== 'swap' || R().turn(g) !== 0) return;
             var N = net();
             if (ui.peek) { if (N) { if (!R().canPeek(g, 0, key)) return; ui.peek = false; return N.peek(key); } if (!R().peek(g, 0, key)) return; ui.peek = false; cue('peek'); return render(); }
             if (R().targets(g, 0).indexOf(key) < 0) return;
             ui.sel = ui.sel === key ? null : key; render();
         },
-        peek: function () { if (!g || R().turn(g) !== 0 || g.players[0].peek < 1) return; ui.peek = !ui.peek; ui.sel = null; render(); },
-        swap: function () { if (!g || !ui.sel || R().turn(g) !== 0) return; var N = net(); if (N) return N.swap(ui.sel); if (!R().swap(g, 0, ui.sel)) return cue('no'); cue('swap'); after(); },
+        peek: function () { if (demo) return demo.tap && demo.tap('peek'); if (!g || R().turn(g) !== 0 || g.players[0].peek < 1) return; ui.peek = !ui.peek; ui.sel = null; render(); },
+        swap: function () { if (demo) return demo.tap && demo.tap('swap'); if (!g || !ui.sel || R().turn(g) !== 0) return; var N = net(); if (N) return N.swap(ui.sel); if (!R().swap(g, 0, ui.sel)) return cue('no'); cue('swap'); after(); },
         coach: function () { put('mmCoachOpen', coachOpen() ? '0' : '1'); render(); },   // V101.432 🧭 open / fold, kept (an explicit "open" may scroll)
-        next: function () { if (!g || g.phase !== 'show') return; var N = net(); if (N) return N.next(); R().next(g); ui.hit = null; ui.left = TURN; render(); run(); },
-        close: function () { stop(); hush(); tour = -1; if (window.MMOnline) MMOnline.close(); var m = document.getElementById('mmModal'); if (m) m.style.display = 'none'; },
+        next: function () { if (demo) return demo.tap && demo.tap('next'); if (!g || g.phase !== 'show') return; var N = net(); if (N) return N.next(); R().next(g); ui.hit = null; ui.left = TURN; render(); run(); },
+        close: function () { if (window.MMAnim) MMAnim.stop(true); demo = null; stop(); hush(); tour = -1; music(false); if (window.MMOnline) MMOnline.close(); var m = document.getElementById('mmModal'); if (m) m.style.display = 'none'; },
+        _demo: {   // V101.445 for midnight-anim.js
+            set: function (d) { demo = d; if (d) stop(); render(); }, render: function () { render(); }, cue: function (k) { cue(k); }, duck: duck, get: get, put: put,
+            view: function (gs, us) { var og = g, ou = ui; g = gs; ui = us; try { return g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : playHtml(); } finally { g = og; ui = ou; } },
+            resume: function () { demo = null; MM.tourEnd(); }   // back to the lobby, or to a heist in progress (its clock goes on)
+        },
         _net: { cue: function (k) { cue(k); }, render: function () { render(); }, reset: function () { stop(); g = null; }, TURN: function () { return TURN; } },   // for midnight-online.js
         // for scripts/midnight-qa.cjs
+        _music: function () { return { on: !!(bgm && !bgm.paused), vol: bgm ? bgm.volume : 0, loop: !!(bgm && bgm.loop), src: bgm ? bgm.src : '' }; },
         _g: function () { return g; }, _step: function (ms) { STEP = ms; }, _render: function () { render(); }, _clock: function (sec, ms) { TURN = sec; if (ms != null) TICK = ms; if (ui) ui.left = sec; }, _second: function () { second(); }, _left: function () { return ui ? ui.left : -1; }
     };
     window.midnightOpen = function () { MM.open(); };
