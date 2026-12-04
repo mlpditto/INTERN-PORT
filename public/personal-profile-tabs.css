@@ -1,8 +1,8 @@
-#personalInfoModal .pi-tabs{display:flex;gap:4px;margin:16px 0 20px;padding:5px;background:#f4efff;border-radius:14px}
-#personalInfoModal .pi-tabs button{flex:1;min-width:0;padding:10px 3px;border:0;border-radius:10px;font:inherit;font-size:11.5px;line-height:1.25;cursor:pointer;background:transparent;color:#624e80;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#personalInfoModal .pi-tabs{display:flex;gap:4px;margin:2px 0 5px;padding:3px;background:#f4efff;border-radius:14px}
+#personalInfoModal .pi-tabs button{flex:1;min-width:0;min-height:38px;padding:6px 3px;border:0;border-radius:10px;font:inherit;font-size:11.5px;line-height:1.25;cursor:pointer;background:transparent;color:#624e80;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #personalInfoModal .pi-tabs button[aria-selected=true]{background:#7c3aed;color:white;font-weight:bold}
 #personalInfoModal [hidden]{display:none!important}
-#personalInfoModal .pi-detail-card{padding:16px;margin:0 0 14px;border:1px solid #e3e7ef;border-radius:16px;background:#f7f8fc}
+#personalInfoModal .pi-detail-card{padding:9px 12px;margin:0 0 4px;border:1px solid #e3e7ef;border-radius:16px;background:#f7f8fc}
 #personalInfoModal .pi-detail-card h3{margin:0 0 14px;font-size:15px;color:#374151}
 #personalInfoModal .pi-detail-card summary,#personalInfoModal .pi-socials summary{cursor:pointer;font-size:15px;font-weight:bold;color:#624e80}
 #personalInfoModal details[open]>summary{margin-bottom:14px}
@@ -26,7 +26,7 @@
 #personalInfoModal .pi-detail-card>div:last-child{margin-bottom:0!important}
 #personalInfoModal .pi-detail-card input{min-width:0;box-sizing:border-box;background:white;color:#273449}
 #personalInfoModal .pi-detail-card>div>div{min-width:0}
-#personalInfoModal .pi-socials{border:1px solid #ded5f3;border-radius:14px;margin:14px 0;padding:14px;background:#faf7ff}
+#personalInfoModal .pi-socials{border:1px solid #ded5f3;border-radius:14px;margin:0 0 6px;padding:9px 12px;background:#faf7ff}
 #personalInfoModal .pi-socials legend{font-weight:bold;color:#7047b0;padding:0 6px}
 #personalInfoModal .pi-socials p{font-size:12px;color:#66567b;margin:0 0 10px}
 #personalInfoModal .pi-social-list{background:white;border:1px solid #e6e0f3;border-radius:12px;padding:2px 12px}
@@ -107,3 +107,13 @@
 #personalInfoModal .pi-inst-ic{flex:none;width:24px;text-align:center;font-size:18px;cursor:help}
 #personalInfoModal .pi-inst-row input{flex:1;width:auto;padding:9px;border:1px solid #ddd;border-radius:8px;font-size:.9em}
 #personalInfoModal .pi-inst-row input.pi-inst-id{flex:0 0 76px}
+/* V101.461 compact Info (owner 2026-12-04 "ปรับ UI ส่วนนี้ให้ compact ไม่ต้อง scroll down"): ~44 px folded cards (values above), a 24 px summary line,
+   Period's progress on the title line (smaller chip, shorter track), an open card keeps its own spacing */
+#personalInfoModal .pi-detail-card>summary,#personalInfoModal .pi-socials>summary{min-height:24px}
+#personalInfoModal .pi-card-period>summary{flex-wrap:nowrap}
+#personalInfoModal .pi-card-period>summary>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#personalInfoModal .pi-card-period>summary .pi-period-progress{flex:0 0 auto;font-size:11px;gap:5px}
+#personalInfoModal .pi-card-period>summary .pi-period-track{width:30px}
+#personalInfoModal #pi-period-badge{font-size:.72em!important;padding:1px 7px!important;margin-left:4px!important;vertical-align:1px}
+#personalInfoModal .pi-card-period>summary:has(#pi-hours-row:not([hidden])){flex-wrap:wrap}
+@media (max-width:520px){#personalInfoModal #pi-period-badge .pi-pb-t{display:none}}

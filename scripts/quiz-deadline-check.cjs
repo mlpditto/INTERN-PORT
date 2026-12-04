@@ -169,6 +169,7 @@ const context = {
     require: p => { assert.equal(p, './quiz-deadline'); return D; },
     admin: { firestore: Object.assign(() => fakeDb, { FieldValue: FV, FieldPath: { documentId: () => 'DOCID' } }) },
     resolveLineTargets: () => groupTargets,
+    tgLinkedIds: () => TG.linkedIds({ db: fakeDb, token: tgToken }),
     notifyIntern: (uid, o) => TG.notifyIntern(uid, o, { db: fakeDb, now: 0, token: tgToken,
         post: async (url, body) => { tgPosts.push(body); if (tgFail) { const e = new Error('x'); e.response = { status: tgFail, data: { description: 'Forbidden: bot was blocked by the user' } }; throw e; } return { data: { ok: true } }; } }),
     pushLineFlex: async (tag, targets, build, suffix) => targets.map(t => {
@@ -322,6 +323,19 @@ const quizAt = (ms, extra) => Object.assign({ isActive: true, title: 'Asthma 1',
     await run(NOW);
     assert.deepEqual(pushes.map(p => p.to).sort(), ['U2', 'U3'], 'Telegram refused → U2 falls back to LINE');
     assert.equal(Object.keys(DB.tg_links).length, 0, 'bot blocked (403) → unlinked');
+    // V101.461 (owner 2026-12-04): U4 ticked "Opt out of LINE" — linked → still chased on Telegram; Telegram fails → no LINE;
+    // unlinked → nothing, as before
+    tgFail = null; tgPosts = [];
+    fresh({ qa: quizAt(NOW + 1 * H) }); DB.tg_links = { U4: { chatId: '444', userId: 'U4' } };
+    await run(NOW);
+    assert.deepEqual([pushes.map(p => p.to).sort(), tgPosts.map(p => p.chat_id)], [['U2', 'U3'], ['444']], 'opted out + linked → Telegram; the rest LINE');
+    tgPosts = []; fresh({ qa: quizAt(NOW + 1 * H) }); DB.tg_links = { U4: { chatId: '444', userId: 'U4' } }; tgFail = 500;
+    await run(NOW);
+    assert.deepEqual([pushes.map(p => p.to).sort(), tgPosts.length], [['U2', 'U3'], 1], 'opted out + Telegram fails → no LINE for U4');
+    assert.ok(!(DB.quiz_deadline_alerts[Object.keys(DB.quiz_deadline_alerts).find(k => k[0] !== '_')].personalSent || []).includes('U4'), 'not marked: retried next hour');
+    tgFail = null; tgPosts = []; fresh({ qa: quizAt(NOW + 1 * H) }); DB.tg_links = {};
+    await run(NOW);
+    assert.deepEqual([pushes.map(p => p.to).sort(), tgPosts.length], [['U2', 'U3'], 0], 'opted out + unlinked → nothing, as before');
     tgFail = null; tgToken = '';
 
     // I. wiring pins

@@ -11,6 +11,7 @@
 - LINE sign-in stays. No sign-in or app opening from Telegram (a later idea, not in this feature). No Lark.
 - A new bot, separate from the admin-alerts bot (`functions/telegram.js`) and the 🐺 Werewolf bot. The owner created it: **@MLPint_bot**.
 - Plan: `plans/telegram-notify-plan.md` (approved 2026-12-04).
+- **Later the same day (intern V101.461):** "Opt out of LINE notifications" (`users.lineNotifyOptOut`) blocks **LINE only**. A linked intern who ticked it still gets all four notifications on Telegram. If that Telegram send fails, there is **no** LINE fallback — the failure is only logged (`TG_FAILED … → no LINE (opted out of LINE)`). An intern who is not linked: unchanged (opted out → no review reply / deadline push, as before).
 
 ## How to get to it (user POV)
 
@@ -27,7 +28,7 @@ Admin: the Users list shows **✈️** after the name of each intern who linked,
 
 - **Who gets Telegram:** only an intern whose `tg_links/{lineUserId}` exists **and** the bot token is set. Everyone else: the LINE push, byte-for-byte as before (pinned by `scripts/tg-notify-check.cjs`, which runs the real callables).
 - **Fallback:** any Telegram failure → the LINE push runs exactly as it would have. A 403 (the intern blocked the bot) or "chat not found" also **unlinks** them (✓ goes off), so later notifications go straight to LINE.
-- **The LINE opt-out still wins:** an intern with "Opt out of LINE notifications" on gets no review reply / deadline push on either channel (as today). Unchanged behaviour: the admin edit and the reminder never checked it and still do not.
+- **The LINE opt-out blocks LINE only (V101.461):** linked + opted out → Telegram for all four; Telegram fails → nothing is sent (logged; the callables answer `{ ok:false, code:'telegram-failed', channel:'none', lineOptOut:true }`; a 403 still unlinks). Not linked + opted out → as before: no review reply, no deadline push; the admin edit and the reminder never checked the opt-out and still send LINE. `notifyIntern(…, { lineOptOut })` takes a boolean or a lazy function (read only after a Telegram failure, so the unlinked path does no extra read).
 - **Deadline push and the LINE quota:** the monthly-quota stop (90 %), the 15-a-day cap and a LINE rate-limit stop only the **LINE** pushes. Telegram pushes are not counted against LINE (`line_usage` and the daily cap only count LINE). Quiet hours (22:00–07:00) apply to both.
 - **What the Telegram text says** (the intern's language, then the app link on the last line):
   - review reply: `💬 แอดมินตอบรีวิว` · admin name · state (⭐ / 🚀 / 🔄) · "open the app to read it". **Not** the review text (it is about a case), **not** the bonus points or stars.
@@ -45,11 +46,12 @@ Admin: the Users list shows **✈️** after the name of each intern who linked,
 - `functions/tg-notify.js` (no dependencies; Firestore, clock and HTTP are passed in): `issueCode`, `handleUpdate` (`/start <code>`, `/start`, `/stop`, anything else = a help line), `unlinkUser`, `unlinkChat`, `notifyIntern`, `scrub`.
 - `functions/index.js`:
   - callables `tgLinkCode`, `tgUnlink`; webhook `tgNotifyBot` (onRequest, same pattern as `wolfBot`);
-  - `notifyIntern(lineUserId, { tag, text, url, line })` — `line` is the old LINE push moved into a closure without changes; it runs when the intern is not linked or Telegram fails;
+  - `notifyIntern(lineUserId, { tag, text, url, line, lineOptOut })` — `line` is the old LINE push moved into a closure without changes; it runs when the intern is not linked or Telegram fails, unless `lineOptOut`;
+  - `tgNotify.isLinked()` / `tgNotify.linkedIds()` let the review reply and the deadline job send to an opted-out intern who is linked;
   - the four notifications call it; `runQuizDeadlines` uses `quizDeadline.buildPersonalText()` (`functions/quiz-deadline.js`) for the Telegram copy.
 - Secrets (declared, created by the owner): `TELEGRAM_NOTIFY_TOKEN` (the four notifications, `tgUnlink`, `tgNotifyBot`), `TELEGRAM_NOTIFY_HOOK_SECRET` (`tgNotifyBot`).
 - Bot username: the constant `TG_NOTIFY_BOT = 'MLPint_bot'` in `public/index.html`. Set it to `''` and the row disappears (nothing else changes).
-- Intern UI: `#pi-tg-row` inside `#pi-settings`; `renderTgRow(d)` paints it from the users doc; while waiting for Start a users-doc listener (max 10 min) turns it ✓. Admin UI: `userTgMarkHtml(d)` in the Users row, `renderUserTgCount()` → `#user-tg-count`.
+- Intern UI: `#pi-tg-row` inside `#pi-settings`; `renderTgRow(d)` paints it from the users doc; while waiting for Start a users-doc listener (max 10 min) turns it ✓. Since V101.461 the row is also repainted each time Info opens and when the app comes back to the front (`visibilitychange` re-reads `users/{id}`), so it no longer shows "Link" after linking. The Settings panel is compact (one line per item, 📖 / reload as 44 px icon buttons) so Info with ⚙ open fits a 375 × 597 screen without scrolling (`scripts/info-compact-qa.cjs`). Admin UI: `userTgMarkHtml(d)` in the Users row, `renderUserTgCount()` → `#user-tg-count`.
 
 ## After merge (owner / MLP-INT-GM)
 
@@ -57,7 +59,8 @@ See `docs/OWNER_ACTIONS.md` § TG-NOTIFY. In short: set the two secrets → depl
 
 ## QA
 
-- `scripts/tg-notify-check.cjs` — code issue / expiry / reuse / wrong code, `/start` links, `/stop` + `tgUnlink` unlink, blocked → unlink, linked → Telegram only, Telegram failure → LINE, unlinked → LINE unchanged (the real three callables run in vm), webhook 403 without the secret, no HN / patient / score text in Telegram.
-- `scripts/quiz-deadline-check.cjs` (section J) — the real `runQuizDeadlines`: linked → Telegram, not LINE, not counted against the cap; quota critical → Telegram still goes; 403 → LINE + unlinked.
+- `scripts/tg-notify-check.cjs` — code issue / expiry / reuse / wrong code, `/start` links, `/stop` + `tgUnlink` unlink, blocked → unlink, linked → Telegram only, Telegram failure → LINE, unlinked → LINE unchanged, opted out + linked → Telegram, opted out + Telegram fails → no LINE, opted out + unlinked → as before (the real three callables run in vm), webhook 403 without the secret, no HN / patient / score text in Telegram.
+- `scripts/quiz-deadline-check.cjs` (section J) — the real `runQuizDeadlines`: linked → Telegram, not LINE, not counted against the cap; quota critical → Telegram still goes; 403 → LINE + unlinked; opted out + linked → Telegram; opted out + Telegram fails → no LINE; opted out + unlinked → nothing.
 - `scripts/tg-notify-ui-qa.cjs` — the profile row (hidden without the bot / sign-in, Link → t.me, ✓ Linked · Unlink, 390 + 320 px) and the admin ✈️ + count.
+- `scripts/info-compact-qa.cjs` — Info + ⚙ Settings fits 390 × 730 and 375 × 597 with every item; the opt-out labels show one LINE (ไลน์ / 라인) in EN / TH / KR; ✓ re-read on open and on return.
 - `scripts/rules-tg-notify.emu.cjs` — emulator only (not in CI).
