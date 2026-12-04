@@ -180,6 +180,16 @@ function buildPersonalFlex(items, nowMs, lang) {
     return shell(tr('pTitle', lang), null, rows, tr('pBtn', lang), liffUri(shown.length === 1 ? shown[0].quizId : null), alt);
 }
 
+// 🔔 Telegram copy of the personal bubble (2026-12-04, tg-notify): title + one line per quiz (name · time left · closes),
+// no Beri line, no score. tg-notify adds the app link.
+function buildPersonalText(items, nowMs, lang) {
+    lang = ['en', 'th', 'kr'].includes(lang) ? lang : 'en';
+    const shown = items.slice(0, MAX_ROWS_PERSONAL);
+    const lines = [tr('pTitle', lang)].concat(shown.map(it => '• ' + it.name + ' — ⏳ ' + countdown(it.deadlineMs - nowMs, lang) + ' · ' + closesLabel(it.deadlineMs, nowMs, lang)));
+    if (items.length > shown.length) lines.push('+' + (items.length - shown.length) + ' ' + tr('more', lang));
+    return lines.join('\n');
+}
+
 // A malformed Flex costs the whole push (and an unsent alert is invisible), so
 // every bubble is checked before it leaves. Returns a list of problems.
 function validateFlex(msg) {
@@ -204,5 +214,5 @@ function validateFlex(msg) {
 module.exports = {
     HOUR, GROUP_LEAD_H, PERSONAL_LEAD_MS, BUNDLE_LEAD_H, MIN_REMAINING_MS,
     bkkHour, isQuietHour, personalStartMs, planDeadline, markerId, beatBeri,
-    closesLabel, countdown, buildGroupFlex, buildPersonalFlex, validateFlex, liffUri
+    closesLabel, countdown, buildGroupFlex, buildPersonalFlex, buildPersonalText, validateFlex, liffUri
 };

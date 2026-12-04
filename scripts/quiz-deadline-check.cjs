@@ -125,6 +125,9 @@ const src = [
 assert.ok(src.includes('const DEADLINE_GROUP_PUSH = false;'), 'the digest carries the group notice');
 
 let DB, pushes, failFor, groupTargets;
+// 🔔 2026-12-04 tg-notify: the REAL notifyIntern on the same fake Firestore. tgToken '' = the bot not set up = LINE as before.
+const TG = require('../functions/tg-notify.js');
+let tgToken = '', tgPosts = [], tgFail = null;
 const sentinel = (kind, v) => ({ __s: kind, v });
 const FV = { increment: n => sentinel('inc', n), arrayUnion: (...a) => sentinel('union', a), serverTimestamp: () => sentinel('ts') };
 const applySet = (cur, data) => {
@@ -152,7 +155,9 @@ const fakeDb = {
             },
             doc: id => ({
                 async get() { const d = col()[id]; return { exists: !!d, id, data: () => d }; },
-                async set(data, opts) { col()[id] = applySet(opts && opts.merge ? col()[id] || {} : {}, data); }
+                async set(data, opts) { col()[id] = applySet(opts && opts.merge ? col()[id] || {} : {}, data); },
+                async update(data) { if (!col()[id]) throw new Error('NOT_FOUND'); col()[id] = applySet(col()[id], data); },
+                async delete() { delete col()[id]; }
             })
         };
         return { where: (f, op, v) => Object.assign(Object.create(q), { filters: [] }).where(f, op, v), doc: q.doc, get: () => Object.assign(Object.create(q), { filters: [] }).get() };
@@ -164,6 +169,8 @@ const context = {
     require: p => { assert.equal(p, './quiz-deadline'); return D; },
     admin: { firestore: Object.assign(() => fakeDb, { FieldValue: FV, FieldPath: { documentId: () => 'DOCID' } }) },
     resolveLineTargets: () => groupTargets,
+    notifyIntern: (uid, o) => TG.notifyIntern(uid, o, { db: fakeDb, now: 0, token: tgToken,
+        post: async (url, body) => { tgPosts.push(body); if (tgFail) { const e = new Error('x'); e.response = { status: tgFail, data: { description: 'Forbidden: bot was blocked by the user' } }; throw e; } return { data: { ok: true } }; } }),
     pushLineFlex: async (tag, targets, build, suffix) => targets.map(t => {
         const flex = build(t);
         const fail = failFor && failFor(tag, t);
@@ -297,9 +304,29 @@ const quizAt = (ms, extra) => Object.assign({ isActive: true, title: 'Asthma 1',
     assert.ok(backend.includes('const scan = await scanQuizPending(db, qDoc.id, q, activeUsers);'), 'runQuizDigest calls the shared helper');
     assert.ok(!/const missing = eligible\.filter\(u => !doneIds/.test(backend), 'the digest no longer carries its own copy of the scan');
 
+    // J. 🔔 Telegram (tg-notify, 2026-12-04): a linked intern gets the bubble as Telegram text instead of LINE — no LINE push,
+    // no LINE quota, not stopped by the LINE quota; a failed Telegram send goes to LINE; the unlinked keep the LINE push.
+    tgToken = 'TOKEN'; tgPosts = []; tgFail = null;
+    fresh({ qa: quizAt(NOW + 1 * H) }); DB.tg_links = { U2: { chatId: '555', userId: 'U2' } };
+    r = await run(NOW);
+    assert.deepEqual(pushes.map(p => p.to), ['U3'], 'unlinked U3 on LINE only; U2 not on LINE');
+    assert.equal(tgPosts.length, 1); assert.equal(tgPosts[0].chat_id, '555');
+    assert.ok(tgPosts[0].text.startsWith('⏰ You still have a quiz to do\n• Asthma — ⏳ 1 h left · today 13:00'), tgPosts[0].text);
+    assert.ok(tgPosts[0].text.endsWith('\nhttps://liff.line.me/2008959998-yjcNpaGt?tab=quiz&quiz=qa'), 'app link');
+    assert.ok(!/Beri|\d{6,}/.test(tgPosts[0].text.split('\nhttps://')[0]), 'no Beri line, no long number');
+    assert.deepEqual([r.personal, r.telegram], [1, 1]); assert.equal(DB.quiz_deadline_alerts['_cap_2026-10-25'].personal, 1, 'Telegram does not use the LINE daily cap');
+    assert.deepEqual(DB.quiz_deadline_alerts[Object.keys(DB.quiz_deadline_alerts).find(k => k[0] !== '_')].personalSent.sort(), ['U2', 'U3'], 'both marked sent');
+    tgPosts = []; pushes = []; fresh({ qa: quizAt(NOW + 1 * H) }); DB.tg_links = { U2: { chatId: '555', userId: 'U2' } }; DB.line_usage['2026-10'] = { total: 270 };
+    await run(NOW); assert.deepEqual([pushes.length, tgPosts.length], [0, 1], 'LINE quota critical: LINE stops, Telegram still goes');
+    tgPosts = []; fresh({ qa: quizAt(NOW + 1 * H) }); DB.tg_links = { U2: { chatId: '555', userId: 'U2' } }; tgFail = 403;
+    await run(NOW);
+    assert.deepEqual(pushes.map(p => p.to).sort(), ['U2', 'U3'], 'Telegram refused → U2 falls back to LINE');
+    assert.equal(Object.keys(DB.tg_links).length, 0, 'bot blocked (403) → unlinked');
+    tgFail = null; tgToken = '';
+
     // I. wiring pins
     assert.ok(/exports\.notifyQuizDeadlines = onSchedule\(\{\s*schedule: '0 \* \* \* \*',\s*timeZone: 'Asia\/Bangkok'/.test(backend), 'hourly, Bangkok');
-    assert.ok(/exports\.notifyQuizDeadlines[\s\S]*?secrets: \['LINE_CHANNEL_ACCESS_TOKEN', 'ADMIN_LINE_USER_ID', 'ADMIN_LINE_GROUP_ID'\]/.test(backend), 'secrets declared');
+    assert.ok(/exports\.notifyQuizDeadlines[\s\S]*?secrets: \['LINE_CHANNEL_ACCESS_TOKEN', 'ADMIN_LINE_USER_ID', 'ADMIN_LINE_GROUP_ID', \.\.\.TG_NOTIFY_SECRETS\]/.test(backend), 'secrets declared (+ the Telegram notify token)');
     const rules = fs.readFileSync('firestore.rules', 'utf8');
     assert.ok(/match \/quiz_deadline_alerts\/\{id\} \{\s*allow read: if isAdmin\(\);\s*allow write: if false;\s*\}/.test(rules), 'rules: admin read, no client write');
     console.log('PASS quiz-deadline-check');

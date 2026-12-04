@@ -17,6 +17,7 @@ Walk the areas top to bottom for a broad regression: intern surfaces first, then
 - [app-shell](app-shell.md): What both pages do before any feature: script syntax, version banner, toasts, modal stacking.
 - [auth-registration](auth-registration.md): LIFF sign-in, enrollment code, Request Access, pre-register, and the admin end of those requests.
 - [intern-profile](intern-profile.md): The profile header, Info modal with ⚙ Settings, Personal Info persona cards, Know thyself, avatar.
+- [telegram-notify](telegram-notify.md): 🔔 interns link @MLPint_bot (Info ▸ ⚙) and get their 4 personal notifications on Telegram instead of LINE (LINE when it fails); admin ✈️ + count (intern V101.458 / admin V102.734).
 - [schedule](schedule.md): The intern Schedule page (week strip, month card, agenda buckets, check-in pill, FIN), goals, holidays on both sides.
 - [quiz-runner](quiz-runner.md): Quiz cards on the home Mission list, the start card, Read first page, the runner, term highlight.
 - [quiz-feedback](quiz-feedback.md): The "How was this quiz?" sheet, its AI next-topic chips, the reminder popup, and the admin feedback panel with bonus / repair.

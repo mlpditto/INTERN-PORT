@@ -92,12 +92,13 @@ service cloud.firestore {
       // rules) — an intern can no longer write score, beri, infoPts, the check-in streak or the streak-bonus day, not even on their
       // own doc. A new doc may start at score 0 at enrollment (claimEnrollment) and nothing else. beriShopUnlocked may only turn on
       // once the stored balance has reached 500 (the page persists "the shop never re-locks"). Admins keep every write.
+      // 🔔 2026-12-04: tgLinked / tgLinkedAtMs (Telegram ✓) are set by the tgNotifyBot webhook only — an intern cannot claim them.
       allow create: if isAdmin() || (isSelfOrLinked(userId)
-        && !request.resource.data.keys().hasAny(['gm', 'beri', 'infoPts', 'checkinCurrentStreak', 'checkinBestStreak', 'checkinLastDate', 'checkinTotalCount', 'activityBonusLastDate', 'beriShopUnlocked'])
+        && !request.resource.data.keys().hasAny(['gm', 'beri', 'infoPts', 'checkinCurrentStreak', 'checkinBestStreak', 'checkinLastDate', 'checkinTotalCount', 'activityBonusLastDate', 'beriShopUnlocked', 'tgLinked', 'tgLinkedAtMs'])
         && (!request.resource.data.keys().hasAny(['score'])
             || (request.resource.data.score == 0 && request.resource.data.keys().hasAll(['enrollmentCode', 'createdAt']))));
       allow update: if isAdmin() || (isSelfOrLinked(userId)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['gm', 'score', 'beri', 'infoPts', 'checkinCurrentStreak', 'checkinBestStreak', 'checkinLastDate', 'checkinTotalCount', 'activityBonusLastDate'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['gm', 'score', 'beri', 'infoPts', 'checkinCurrentStreak', 'checkinBestStreak', 'checkinLastDate', 'checkinTotalCount', 'activityBonusLastDate', 'tgLinked', 'tgLinkedAtMs'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['beriShopUnlocked'])
             || (request.resource.data.beriShopUnlocked == true && resource.data.get('beri', 0) >= 500)));
       allow delete: if isAdmin();
@@ -130,6 +131,15 @@ service cloud.firestore {
       match /secret/{doc} {
         allow read, write: if false;
       }
+    }
+    // 🔔 Telegram notifications (2026-12-04, docs/features/telegram-notify.md): the one-time link codes and the chat ids are the
+    // tgLinkCode / tgNotifyBot / tgUnlink functions' alone (admin SDK). No client reads or writes them — not the intern, not the
+    // admin page (it shows users.tgLinked, never a chat id). users.tgLinked / tgLinkedAtMs are server-written too (lists above).
+    match /tg_link_codes/{code} {
+      allow read, write: if false;
+    }
+    match /tg_links/{userId} {
+      allow read, write: if false;
     }
     // 🧪 tester codes (2026-11-27): the admin makes / pauses them; testers never read them — the claimTester callable checks
     // the code and creates the tester's account (admin SDK).
