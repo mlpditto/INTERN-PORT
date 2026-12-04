@@ -56,7 +56,8 @@ const sections = md.split(/\r?\n/).filter(l => /^## /.test(l));
 assert.ok(sections.length >= 5, 'guide has sections: ' + sections.length);
 const sectionsEn = mdEn.split(/\r?\n/).filter(l => /^## /.test(l));
 assert.equal(sectionsEn.length, sections.length, 'EN and TH guides have the same number of sections');
-assert.ok(/id="btn-intern-guide"[^>]*>\s*📖 Guide/.test(admin), 'the button reads 📖 Guide');
+// V101.461 compact Settings: 📖 is an icon button now, the name rides in title / aria-label
+assert.ok(/id="btn-intern-guide"[^>]*title="Guide[^"]*" aria-label="Guide">📖<\/button>/.test(admin), 'the button is 📖 with Guide in title / aria-label');
 
 const harness = `<!doctype html><meta charset="utf-8"><title>Internship Portfolio (V9.9)</title>
 <style>:root{--bg-card:#fff;--text-main:#1e293b;--text-sub:#64748b;--border-color:#e2e8f0;--col-bg:#f1f5f9;--primary:#4361ee}body{margin:0;font-family:sans-serif}</style>

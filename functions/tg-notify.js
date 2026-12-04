@@ -187,7 +187,10 @@ async function handleUpdate(update, d) {
 // The one sender for the intern notifications.
 //   opts.text = the headline in the intern's language (no patient text, no score) · opts.url = where the app opens
 //   opts.line = async () => <the LINE push exactly as before, its own result>, or null when LINE may not be used now
-// → { channel: 'telegram', ok: true } | { channel: 'line', result, fallback? } | { channel: 'none' }
+//   opts.lineOptOut = true (or an async () => boolean, asked only when needed): the intern ticked "Opt out of LINE notifications".
+//     Owner 2026-12-04 (V101.461): that box blocks LINE only — a linked intern still gets Telegram, and when Telegram fails
+//     there is NO LINE fallback (logged only). It never changes the unlinked path: there the caller decides, as before.
+// → { channel: 'telegram', ok: true } | { channel: 'line', result, fallback? } | { channel: 'none', lineOptOut? }
 async function notifyIntern(lineUserId, opts, d) {
     const o = opts || {}, tag = o.tag || 'notifyIntern';
     const viaLine = async (extra) => (o.line ? Object.assign({ channel: 'line', result: await o.line() }, extra || {}) : Object.assign({ channel: 'none' }, extra || {}));
@@ -203,15 +206,32 @@ async function notifyIntern(lineUserId, opts, d) {
     if (!text) return viaLine({ tgCode: 'empty' });
     const r = await sendTo(link.chatId, text, d);
     if (r.ok) { console.log(`[${tag}] TG_SENT  lineUserId=${lineUserId}`); return { channel: 'telegram', ok: true }; }
-    console.error(`[${tag}] TG_FAILED  status=${r.status || 'no-response'}  lineUserId=${lineUserId}  ${JSON.stringify(r.desc || r.code)} → LINE`);
+    let optOut = false;
+    try { optOut = typeof o.lineOptOut === 'function' ? !!(await o.lineOptOut()) : o.lineOptOut === true; }
+    catch (e) { console.warn(`[${tag}] opt-out lookup failed:`, e && e.message); }
+    console.error(`[${tag}] TG_FAILED  status=${r.status || 'no-response'}  lineUserId=${lineUserId}  ${JSON.stringify(r.desc || r.code)} → ${optOut ? 'no LINE (opted out of LINE)' : 'LINE'}`);
     if (r.status === 403 || (r.status === 400 && /chat not found/i.test(r.desc || ''))) {
         try { await unlinkChat(link.chatId, d); console.log(`[${tag}] TG_UNLINKED (bot blocked)  lineUserId=${lineUserId}`); }
         catch (e) { console.warn(`[${tag}] unlink after 403 failed:`, e && e.message); }
     }
+    if (optOut) return { channel: 'none', lineOptOut: true, tgCode: r.code };
     return viaLine({ fallback: true, tgCode: r.code });
+}
+
+// true when this id would get Telegram now (bot token set + a link) — lets a caller skip its LINE opt-out stop for linked interns
+async function isLinked(lineUserId, d) {
+    if (!lineUserId || !d.token) return false;
+    try { const s = await d.db.collection('tg_links').doc(String(lineUserId)).get(); return !!(s.exists && (s.data() || {}).chatId); }
+    catch (e) { console.warn('[tgNotify] tg_links read failed:', e && e.message); return false; }
+}
+// every linked id (for the hourly deadline run: one read instead of one per intern)
+async function linkedIds(d) {
+    if (!d.token) return new Set();
+    try { const s = await d.db.collection('tg_links').get(); return new Set(s.docs.filter(x => (x.data() || {}).chatId).map(x => x.id)); }
+    catch (e) { console.warn('[tgNotify] tg_links list failed:', e && e.message); return new Set(); }
 }
 
 module.exports = {
     APP_URL, CODE_TTL_MS, CODE_RE, TG_NOTIFY_SECRETS, TG_HOOK_SECRETS, T,
-    scrub, tgText, newCode, issueCode, unlinkUser, unlinkChat, handleUpdate, notifyIntern
+    scrub, tgText, newCode, issueCode, unlinkUser, unlinkChat, handleUpdate, notifyIntern, isLinked, linkedIds
 };

@@ -159,7 +159,8 @@ const tgStart = (chat, text, lang) => ({ update_id: 1, message: { message_id: 1,
             admin: { firestore: () => fakeDb(db2) }, HttpsError, requireAdminCallable: () => {}, TG_NOTIFY_SECRETS: TG.TG_NOTIFY_SECRETS,
             onCall: (opts, fn) => Object.assign(fn, { opts }),
             axios: { post: async (url, body) => { linePosts.push({ url, body }); return {}; } },
-            notifyIntern: (uid, o) => TG.notifyIntern(uid, o, Object.assign({}, D, { db: fakeDb(db2) }))
+            notifyIntern: (uid, o) => TG.notifyIntern(uid, o, Object.assign({}, D, { db: fakeDb(db2) })),
+            tgNotify: TG, tgNotifyDeps: () => Object.assign({}, D, { db: fakeDb(db2) })
         };
         vm.createContext(ctx); vm.runInContext(src, ctx);
         const E = ctx.exports;
@@ -204,6 +205,35 @@ const tgStart = (chat, text, lang) => ({ update_id: 1, message: { message_id: 1,
         const back = await calls.review();
         assert.deepEqual([posts.length, linePosts.length, back.ok, back.channel], [1, 1, true, undefined], 'Telegram failure → LINE');
         failWith = null;
+
+        // V101.461 (owner 2026-12-04): "Opt out of LINE notifications" blocks LINE only
+        db2.set('users/Uintern', { preferredLanguage: 'th', lineNotifyOptOut: true });
+        // opted out + linked → all three on Telegram
+        posts = []; linePosts = [];
+        for (const [k, f] of Object.entries(calls)) outs[k] = await f();
+        assert.deepEqual([posts.length, linePosts.length], [3, 0], 'opted out + linked → Telegram, no LINE');
+        assert.ok(Object.values(outs).every(o => o.channel === 'telegram'));
+        // opted out + linked + Telegram fails → no LINE fallback, logged
+        failWith = { status: 502, desc: 'Bad Gateway' }; posts = []; linePosts = [];
+        for (const [k, f] of Object.entries(calls)) outs[k] = await f();
+        assert.deepEqual([posts.length, linePosts.length], [3, 0], 'opted out: Telegram failure → NO LINE');
+        assert.ok(Object.values(outs).every(o => o.ok === false && o.code === 'telegram-failed' && o.channel === 'none'), JSON.stringify(outs));
+        assert.ok(logs.some(l => /TG_FAILED .*no LINE \(opted out of LINE\)/.test(l)), 'the failure is logged');
+        // blocked + opted out → unlinked, still no LINE
+        failWith = { status: 403, desc: 'Forbidden: bot was blocked by the user' }; posts = []; linePosts = [];
+        await calls.review();
+        assert.deepEqual([linePosts.length, db2.has('tg_links/Uintern')], [0, false], 'blocked → unlinked, no LINE');
+        failWith = null;
+        // opted out + unlinked → as before: the review reply is skipped, the reminder / admin edit still push LINE (they never checked it)
+        posts = []; linePosts = [];
+        assert.deepEqual(JSON.parse(JSON.stringify(await calls.review())), { skipped: true, reason: 'user-opt-out' }, 'unlinked + opted out: review skipped as today');
+        await calls.reminder(); await calls.edit();
+        assert.deepEqual([posts.length, linePosts.length], [0, 2], 'unlinked + opted out: reminder / edit unchanged (LINE), nothing on Telegram');
+        // the lazy opt-out lookup is only asked after a Telegram failure — an unlinked send never reads it
+        let asked = 0;
+        await TG.notifyIntern('Unobody', { tag: 't', text: 'x', line: async () => ({ ok: true }), lineOptOut: () => { asked++; return true; } }, Object.assign({}, D, { db: fakeDb(db2) }));
+        assert.equal(asked, 0, 'unlinked: the opt-out is not consulted');
+        db2.set('users/Uintern', { preferredLanguage: 'th' });
 
         // ---------- 3. the REAL webhook handler ----------
         const hook = cut('exports.tgNotifyBot = onRequest(', '\n});\n') + '\n});\n';

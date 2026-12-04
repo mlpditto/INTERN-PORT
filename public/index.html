@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.460)</title>
+    <title>Internship Portfolio (V101.461)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -725,26 +725,39 @@
         #personalInfoModal .pi-help[aria-expanded="true"] { background:#0369a1; color:#fff; }
         #personalInfoModal #pi-hint[hidden] { display:none; }
         @media (pointer: coarse) { #personalInfoModal .pi-gear { width:36px; height:36px; margin-top:-4px; } }
-        #personalInfoModal .pi-settings { display:flex; flex-direction:column; gap:8px; margin:0 0 12px; padding:10px 12px; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc; }
+        /* V101.461 compact Info: less padding, the title without its top margin, and on phones the popup may use the screen's height */
+        #personalInfoModal .modal-content { padding:12px 12px calc(12px + env(safe-area-inset-bottom)); }
+        #personalInfoModal .modal-content > h3 { margin-top:2px; }
+        @media (max-width: 520px) { #personalInfoModal .modal-content { width:calc(100% - 16px); max-height:calc(100vh - 16px); max-height:calc(100dvh - 16px); } }
+        /* V101.461 compact Settings (owner 2026-12-04 "compact ไม่ต้อง scroll down"): a grid — the two opt-outs on one line each (Thai / Korean
+           cut with … and whole in the hover), 📖 / ↻ as icon buttons beside them, the Telegram row across, the save status only when it says something. */
+        #personalInfoModal .pi-settings { clear:both; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:2px 8px; margin:0 0 6px; padding:3px 4px 4px 10px; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc; }
+        #personalInfoModal .pi-settings > label { grid-column:1; min-width:0; min-height:30px; white-space:nowrap; overflow:hidden; }
+        #personalInfoModal .pi-settings > label b { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+        #personalInfoModal .pi-settings > label span { flex:1 1 0; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+        #personalInfoModal .pi-settings > .pi-tg-row, #personalInfoModal .pi-settings > #settings-save-status { grid-column:1 / -1; }
+        #personalInfoModal #settings-save-status:empty { display:none; }
         #personalInfoModal .pi-settings[hidden] { display:none; }
-        #personalInfoModal .pi-settings label { display:flex; align-items:center; gap:8px; cursor:pointer; font-size:.9em; color:#334155; }
+        #personalInfoModal .pi-settings label { display:flex; align-items:center; gap:8px; cursor:pointer; font-size:.84em; color:#334155; }
         #personalInfoModal .pi-settings label input { flex-shrink:0; width:18px; height:18px; margin:0; cursor:pointer; }
         #personalInfoModal .pi-settings label b { font-weight:700; }
         #personalInfoModal .pi-settings label span { color:#94a3b8; font-size:.85em; }
-        #personalInfoModal .pi-settings-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding-top:8px; border-top:1px solid #e2e8f0; }
-        #personalInfoModal .pi-settings-row button { width:auto; min-height:32px; margin:0; padding:4px 12px; border:1px solid #e2e8f0; border-radius:10px; background:#fff; color:#475569; font-family:inherit; font-size:.85em; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
-        #personalInfoModal #settings-save-status { margin-left:auto; font-size:.78em; color:#10b981; font-weight:600; }
+        #personalInfoModal .pi-settings-row { grid-column:2; grid-row:1 / span 2; display:flex; align-items:center; gap:4px; }
+        #personalInfoModal .pi-settings-row button { width:36px; height:36px; min-height:0; margin:0; padding:0; border:1px solid #e2e8f0; border-radius:10px; background:#fff; color:#475569; font-family:inherit; font-size:1em; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
+        @media (pointer: coarse) { #personalInfoModal .pi-settings-row button { width:44px; height:44px; } }
+        #personalInfoModal #settings-save-status { justify-self:end; font-size:.74em; color:#10b981; font-weight:600; }
         /* 🔔 V101.458 Telegram alerts row (docs/features/telegram-notify.md): Link → a one-time code → t.me; ✓ Linked · Unlink. */
-        #personalInfoModal .pi-tg-row { display:flex; align-items:center; gap:8px; min-width:0; padding:6px 8px; border:1px solid #d6e9f8; border-radius:10px; background:#eff8ff; }
+        #personalInfoModal .pi-tg-row { display:flex; align-items:center; gap:8px; min-width:0; margin-top:2px; padding:3px 4px 3px 8px; border:1px solid #d6e9f8; border-radius:10px; background:#eff8ff; }
         #personalInfoModal .pi-tg-row[hidden] { display:none; }
         #personalInfoModal .pi-tg-row.is-linked { background:#ecfdf3; border-color:#c7ecd6; }
-        #personalInfoModal .pi-tg-text { flex:1; min-width:0; display:flex; flex-direction:column; font-size:.88em; font-weight:700; color:#0c4a6e; }
+        #personalInfoModal .pi-tg-text { flex:1; min-width:0; display:flex; flex-direction:column; font-size:.84em; font-weight:700; color:#0c4a6e; }
         #personalInfoModal .pi-tg-row.is-linked .pi-tg-text { color:#166534; }
-        #personalInfoModal .pi-tg-text b { font-weight:700; line-height:1.25; }
-        #personalInfoModal .pi-tg-text small { font-size:.8em; font-weight:500; color:#64748b; line-height:1.3; }
+        #personalInfoModal .pi-tg-text b { font-weight:700; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        #personalInfoModal .pi-tg-text small { font-size:.8em; font-weight:500; color:#64748b; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         #personalInfoModal .pi-tg-btn { flex:0 0 auto; width:auto; min-height:0; height:30px; margin:0; padding:0 12px; border:0; border-radius:15px; background:#229ed9; color:#fff; font-family:inherit; font-size:.82em; font-weight:700; cursor:pointer; }
         #personalInfoModal .pi-tg-row.is-linked .pi-tg-btn { background:#fff; color:#166534; border:1px solid #c7ecd6; }
         #personalInfoModal .pi-tg-btn:disabled { opacity:.6; cursor:default; }
+        @media (pointer: coarse) { #personalInfoModal .pi-tg-btn { height:44px; border-radius:22px; } }
         /* V101.31: the rail's ⋯ menu is gone — Leaderboard and the certificate live in
            the activity details (…) panel, the Enrollment Key match in Info → Social. */
         #activity-details .mp-inline-btn { width:auto; min-height:auto; margin:0; padding:2px 10px; border:1px solid #c7d2fe; border-radius:999px; background:#eef2ff; color:#3730a3; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer; box-shadow:none; }
@@ -2600,7 +2613,7 @@
         .qr-admin-note .qan-body { font-size:0.95em; line-height:1.55; white-space:pre-wrap; }
         .qr-admin-note .qan-bonus { display:flex; align-items:center; gap:5px; margin-top:8px; font-weight:800; font-size:0.85em; color:#b45309; }
     </style>
-<link rel="stylesheet" href="personal-profile-tabs.css?v=V101.328">
+<link rel="stylesheet" href="personal-profile-tabs.css?v=V101.461">
 <script src="personal-profile-tabs.js?v=V101.328"></script>
 <link rel="stylesheet" href="submit-system-grid.css?v=V101.133">
 <link rel="stylesheet" href="case-extras.css?v=V101.304">
@@ -6676,18 +6689,20 @@
             <p id="pi-hint" hidden style="font-size:0.85em; color:#888; margin-top:0; margin-bottom:10px;">
                 Please enter real info — used for contact and certificates กรุณากรอกข้อมูลจริงเพื่อใช้ในการติดต่อและออกใบรับรอง</p>
             <div id="pi-settings" class="pi-settings" hidden>
-                <label><input type="checkbox" id="settings-grammar-optout" data-field="grammarOptOut" onchange="saveSettingsPref(this)"><b>Opt out of writing analysis</b><span>ปิดการวิเคราะห์การเขียน 글쓰기 분석 끄기</span></label>
+                <label title="Opt out of writing analysis · ปิดการวิเคราะห์การเขียน · 글쓰기 분석 끄기"><input type="checkbox" id="settings-grammar-optout" data-field="grammarOptOut" onchange="saveSettingsPref(this)"><b>Opt out of writing analysis</b><span>ปิดการวิเคราะห์การเขียน 글쓰기 분석 끄기</span></label>
                 <!-- V94.81: γ.4b.5 — per-user opt-out for admin LINE review-reply notifications -->
-                <label><input type="checkbox" id="settings-line-notify-optout" data-field="lineNotifyOptOut" onchange="saveSettingsPref(this)"><b>Opt out of LINE notifications</b><span>ปิดการแจ้งเตือน LINE LINE 알림 끄기</span></label>
+                <!-- V101.461: "LINE" inside the Thai / Korean half stayed visible when that half was hidden ("ปิดการแจ้งเตือน LINE LINE") → ไลน์ / 라인.
+                     Owner 2026-12-04: this box stops LINE only — a Telegram-linked intern still gets Telegram. -->
+                <label title="Opt out of LINE notifications (Telegram still comes if linked) · ปิดการแจ้งเตือนไลน์ · 라인 알림 끄기"><input type="checkbox" id="settings-line-notify-optout" data-field="lineNotifyOptOut" onchange="saveSettingsPref(this)"><b>Opt out of LINE notifications</b><span>ปิดการแจ้งเตือนไลน์ 라인 알림 끄기</span></label>
                 <!-- 🔔 V101.458 (owner 2026-12-04): my notifications on Telegram instead of LINE (LINE again when Telegram fails). Hidden while TG_NOTIFY_BOT is ''. -->
                 <div id="pi-tg-row" class="pi-tg-row" hidden><span class="pi-tg-text"><b id="pi-tg-title">🔔 Telegram alerts · รับแจ้งเตือนทางเทเลแกรม · 텔레그램 알림</b><small id="pi-tg-sub">Instead of LINE · แทนไลน์ · 라인 대신</small></span><button type="button" id="pi-tg-btn" class="pi-tg-btn" onclick="tgLinkStart()">Link · เชื่อม · 연결</button></div>
                 <div class="pi-settings-row">
                     <!-- V101.98: the guide lives in Settings, not in the profile rail. It also opens once on its own the first time. -->
-                    <button type="button" id="btn-intern-guide" onclick="openInternGuide()">📖 Guide</button>
+                    <button type="button" id="btn-intern-guide" onclick="openInternGuide()" title="Guide · คู่มือ · 가이드" aria-label="Guide">📖</button>
                     <!-- The 🔄 left the profile rail; the reload lives here. -->
-                    <button type="button" id="settings-reload-btn" onclick="window.location.reload(true)"><i class="fa-solid fa-arrows-rotate"></i> Reload</button>
-                    <span id="settings-save-status" role="status"></span>
+                    <button type="button" id="settings-reload-btn" onclick="window.location.reload(true)" title="Reload · โหลดใหม่ · 새로고침" aria-label="Reload"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i></button>
                 </div>
+                <span id="settings-save-status" role="status"></span>
             </div>
 
             <div class="pi-tabs" role="tablist" aria-label="Profile sections">
@@ -6837,7 +6852,7 @@
             </div>
             <p id="pi-health-error" class="pi-health-msg" role="alert" hidden>Tick “I agree” to save health info, or clear the fields · ติ๊กยินยอมเพื่อบันทึก หรือลบข้อมูลสุขภาพออก · 저장하려면 동의에 체크하거나 내용을 지워 주세요</p>
             </details>
-            <details class="pi-detail-card pi-card-period"><summary><span>📅 Period <span id="pi-period-badge" class="lang-no-toggle" style="display:none; margin-left:6px; padding:2px 9px; border-radius:999px; background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; font-size:0.9em; font-weight:900;">🌱 Lifelong Journal</span></span><span class="pi-period-progress lang-no-toggle"><span class="pi-period-track" aria-hidden="true"><span id="pi-period-fill"></span></span><span id="pi-period-elapsed" aria-live="polite"></span></span><span class="pi-end"><span class="pi-dot" data-dot="period" hidden></span><span class="pi-chev" aria-hidden="true"></span></span><span id="pi-hours-row" class="pi-period-progress pi-hours-row lang-no-toggle" hidden><span class="pi-period-track pi-hours-track" aria-hidden="true"><span id="pi-hours-fill"></span></span><span id="pi-hours-label"></span></span></summary>
+            <details class="pi-detail-card pi-card-period"><summary><span>📅 Period <span id="pi-period-badge" class="lang-no-toggle" title="Lifelong Journal" style="display:none; margin-left:6px; padding:2px 9px; border-radius:999px; background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; font-size:0.9em; font-weight:900;">🌱<span class="pi-pb-t"> Lifelong Journal</span></span></span><span class="pi-period-progress lang-no-toggle"><span class="pi-period-track" aria-hidden="true"><span id="pi-period-fill"></span></span><span id="pi-period-elapsed" aria-live="polite"></span></span><span class="pi-end"><span class="pi-dot" data-dot="period" hidden></span><span class="pi-chev" aria-hidden="true"></span></span><span id="pi-hours-row" class="pi-period-progress pi-hours-row lang-no-toggle" hidden><span class="pi-period-track pi-hours-track" aria-hidden="true"><span id="pi-hours-fill"></span></span><span id="pi-hours-label"></span></span></summary>
             <!-- V97.28: internship period. It was only ever editable from the two
                  header inputs and the Schedule popup, neither of which reads as "your
                  details" — so people filled everything here and left the period alone,
@@ -9414,6 +9429,7 @@
                         document.getElementById('pi-social-' + k).value = _soc[k] || '';
                     });
                     renderGoogleLinkRow(d);
+                    if (typeof renderTgRow === 'function') renderTgRow(d);   // V101.461: the ✓ follows the doc each time Info opens (a Settings panel left open was never re-read)
                     window._bucketItems = Array.isArray(d.bucketList) ? d.bucketList : [];
                 } else {
                     window._bucketItems = [];
@@ -9520,6 +9536,13 @@
             btn.onclick = linked ? tgUnlinkNow : tgLinkStart;
             if (linked && _tgWait) { _tgWait(); _tgWait = null; }
         }
+        // V101.461: back from Telegram (the app was in the background while the intern tapped Start) → re-read the ✓ if Info is open
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState !== 'visible' || !userId || !window.db) return;
+            const m = document.getElementById('personalInfoModal');
+            if (!m || m.style.display !== 'flex' || !document.getElementById('pi-tg-row')) return;
+            db.collection('users').doc(userId).get().then(doc => renderTgRow((doc.exists ? doc.data() : {}) || {})).catch(() => {});
+        });
         function tgOpenUrl(url) {
             if (window.liff && liff.isInClient && liff.isInClient()) { liff.openWindow({ url: url, external: true }); return; }
             if (!window.open(url, '_blank')) location.href = url;

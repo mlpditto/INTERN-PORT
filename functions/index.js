@@ -477,6 +477,7 @@ const tgNotify = require('./tg-notify');
 const { TG_NOTIFY_SECRETS } = tgNotify;
 const tgNotifyDeps = () => ({ db: admin.firestore(), now: Date.now(), HttpsError, token: process.env.TELEGRAM_NOTIFY_TOKEN, post: (...a) => axios.post(...a) });
 function notifyIntern(lineUserId, opts) { return tgNotify.notifyIntern(lineUserId, opts, tgNotifyDeps()); }
+function tgLinkedIds() { return tgNotify.linkedIds(tgNotifyDeps()); }
 const { PLAIN, plainBody } = require("./plain-http");   // no Brotli for admin-typed URLs (CVE-2026-111497)
 
 
@@ -2009,7 +2010,10 @@ exports.notifyOnReviewMessage = onCall(
         return { skipped: true, reason: 'invalid-lineUserId' };
     }
 
-    if (await isLineNotifyOptedOut(lineUserId)) {
+    // 🔔 V101.461 (owner 2026-12-04): the LINE opt-out blocks LINE only — a Telegram-linked intern still gets this on Telegram
+    // (and no LINE fallback). Unlinked + opted out: skipped exactly as before.
+    const lineOptedOut = await isLineNotifyOptedOut(lineUserId);
+    if (lineOptedOut && !(await tgNotify.isLinked(lineUserId, tgNotifyDeps()))) {
         console.log(`[notifyOnReviewMessage] skip — user-opt-out lineUserId=${lineUserId}`);
         return { skipped: true, reason: 'user-opt-out' };
     }
@@ -2119,8 +2123,9 @@ exports.notifyOnReviewMessage = onCall(
         return { ok: false, code, status: status || null, lineUserId, submissionId, messageId };
     }
     };
-    const sent = await notifyIntern(lineUserId, { tag: 'notifyOnReviewMessage', text: tgLines.join('\n'), url: liffUri, line: linePush });
+    const sent = await notifyIntern(lineUserId, { tag: 'notifyOnReviewMessage', text: tgLines.join('\n'), url: liffUri, line: lineOptedOut ? null : linePush, lineOptOut: lineOptedOut });
     if (sent.channel === 'telegram') return { ok: true, pushed: true, channel: 'telegram', lineUserId, submissionId, messageId };
+    if (sent.channel === 'none') return { ok: false, code: 'telegram-failed', channel: 'none', lineOptOut: true, lineUserId, submissionId, messageId };
     return sent.result;
 });
 
@@ -2254,8 +2259,10 @@ exports.notifyQuizReminder = onCall(
         return { ok: false, code, status: status || null, lineUserId: userId };
     }
     };
-    const sent = await notifyIntern(userId, { tag: 'notifyQuizReminder', text: tgLines.join('\n'), url: liffUri, line: linePush });
+    // V101.461: opted out of LINE + linked + Telegram failed → no LINE (asked only then; the unlinked path is as before)
+    const sent = await notifyIntern(userId, { tag: 'notifyQuizReminder', text: tgLines.join('\n'), url: liffUri, line: linePush, lineOptOut: () => isLineNotifyOptedOut(userId) });
     if (sent.channel === 'telegram') return { ok: true, pushed: true, channel: 'telegram', lineUserId: userId };
+    if (sent.channel === 'none') return { ok: false, code: 'telegram-failed', channel: 'none', lineOptOut: true, lineUserId: userId };
     return sent.result;
 });
 
@@ -2450,7 +2457,8 @@ exports.notifyOnAdminEdit = onCall(
         return { ok: false, code, status: status || null, lineUserId, entryId };
     }
     };
-    const sent = await notifyIntern(lineUserId, { tag: 'notifyOnAdminEdit', text: altText.slice(0, 400), url: liffUri, line: linePush });
+    const sent = await notifyIntern(lineUserId, { tag: 'notifyOnAdminEdit', text: altText.slice(0, 400), url: liffUri, line: linePush, lineOptOut: () => isLineNotifyOptedOut(lineUserId) });   // V101.461
+    if (sent.channel === 'none') return { ok: false, code: 'telegram-failed', channel: 'none', lineOptOut: true, lineUserId, entryId };
     if (sent.channel === 'telegram') return { ok: true, pushed: true, channel: 'telegram', lineUserId, entryId, type: isDelete ? 'delete' : isRestore ? 'restore' : isRevert ? 'revert' : 'edit', changedCount };
     return sent.result;
 });
@@ -4858,6 +4866,8 @@ async function runQuizDeadlines(nowMs) {
             const capDoc = await capRef.get();
             let left = DEADLINE_DAILY_PERSONAL_CAP - (capDoc.exists ? Number((capDoc.data() || {}).personal) || 0 : 0);
             const byUser = new Map();                      // uid -> [{ item, mid }]
+            // V101.461 (owner 2026-12-04): "Opt out of LINE" blocks LINE only — a Telegram-linked intern is still chased, on Telegram
+            const tgLinked = await tgLinkedIds();
             for (const d of wantPersonal) {
                 const scan = await scanQuizPending(db, d.id, d.q, cohort);
                 const sent = new Set(Array.isArray(d.marker.personalSent) ? d.marker.personalSent : []);
@@ -4868,7 +4878,7 @@ async function runQuizDeadlines(nowMs) {
                 for (const u of scan.missing) {
                     if (sent.has(u.id) || !u.id.startsWith('U')) continue;
                     const meta = userMeta.get(u.id) || {};
-                    if (meta.optOut) continue;
+                    if (meta.optOut && !tgLinked.has(u.id)) continue;
                     if (!byUser.has(u.id)) byUser.set(u.id, []);
                     byUser.get(u.id).push({ item: item, mid: d.mid });
                 }
@@ -4894,9 +4904,10 @@ async function runQuizDeadlines(nowMs) {
                 const flex = quizDeadline.buildPersonalFlex(rows.map(r => r.item), nowMs, lang);
                 const problems = quizDeadline.validateFlex(flex);
                 if (problems.length) { console.error('[notifyQuizDeadlines] personal bubble invalid: ' + problems.join('; ')); continue; }
-                const linePush = lineStop ? null : () => pushLineFlex('quizDeadlineDM', [{ to: uid, label: 'intern', withScores: false }], () => flex, `quizzes=${rows.length}`);
+                const optOut = (userMeta.get(uid) || {}).optOut === true;
+                const linePush = (lineStop || optOut) ? null : () => pushLineFlex('quizDeadlineDM', [{ to: uid, label: 'intern', withScores: false }], () => flex, `quizzes=${rows.length}`);
                 const sent = await notifyIntern(uid, { tag: 'quizDeadlineDM', text: quizDeadline.buildPersonalText(rows.map(r => r.item), nowMs, lang),
-                    url: quizDeadline.liffUri(rows.length === 1 ? rows[0].item.quizId : null), line: linePush });
+                    url: quizDeadline.liffUri(rows.length === 1 ? rows[0].item.quizId : null), line: linePush, lineOptOut: optOut });
                 if (sent.channel === 'none') continue;   // not linked and LINE is stopped for this run — retried next hour, as before
                 const r = sent.channel === 'telegram' ? { ok: true } : ((sent.result || [])[0] || {});
                 if (r.ok) { if (sent.channel === 'telegram') tgSent++; else { left--; pushed++; } }
