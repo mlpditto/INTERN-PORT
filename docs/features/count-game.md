@@ -14,8 +14,8 @@ File: `public/count.js` (game + its own CSS).
 ## QA
 
 - `scripts/count-game-qa.cjs` — counter right on known drawings, every stack fair, doorways (phone + PC), pad, wrong → เฉลย + light-up, right = 100 + 5 × s, time out, best kept, 🧊 heights add up, 320 px, PC keys.
-- `scripts/count-tour-qa.cjs` — V101.367: the first open plays the ❓ tour inside the popup (① ② ③ step by step, at once with reduced motion; ถัดไป fixed), never again; ? replays it and the clock waits; the fuller question; ✓ beside the answer, grey → orange; 44 px keys; 5 round dots; 320 px.
-- `scripts/count-voice-qa.cjs` — V101.373: each ❓ scene reads itself in Thai (`public/count-voice/t1…t3.mp3`, Paxa foithong, made once, 40 kbps mono); 🔊/🔇 beside ✕ in the tour, kept as `countVoice`; ถัดไป / ข้าม / ✕ stop the clip; with the voice on scene 1 steps every 2.6 s. Audio is stubbed — real sound needs a phone
+- `scripts/count-tour-qa.cjs` — V101.367: the first open plays the ❓ tour inside the popup (V101.460: ① ② ③ at once and still — the steps play only after 🔈 Listen; ถัดไป fixed), never again; ? replays it and the clock waits; the fuller question; ✓ beside the answer, grey → orange; 44 px keys; 5 round dots; 320 px.
+- `scripts/count-voice-qa.cjs` — V101.373: each ❓ scene reads itself in Thai (`public/count-voice/t1…t3.mp3`, Paxa foithong, made once, 40 kbps mono); 🔊/🔇 beside ✕ in the tour, kept as `countVoice`; ถัดไป / ข้าม / ✕ stop the clip; scene 1 steps ① → ② → ③ only with the voice (after 🔈 Listen), every 2.6 s. Audio is stubbed — real sound needs a phone
 - `scripts/count-level-qa.cjs` — V101.375 🥄 levels: ง่าย · กลาง · ยาก under the timer rail (กลาง default, kept as `countLv`); the level moves the 5 questions' range (ง่าย = puzzle levels 0 0 1 1 2, กลาง = 0–4, ยาก = 2–6: rectangles past 30, 🧊 5×5); a best per level (กลาง keeps the old keys); the end says the level; game_plays mode ends ` l<n>`.
 
 ## What usually lies
@@ -49,3 +49,7 @@ QA: `scripts/count-free-qa.cjs` (new) and `scripts/count-game-qa.cjs` (now check
 - The timed end screen also shows `#cg-qt` (ข้อ1 12วิ …, green right / red wrong) under 🏆.
 - The ❓ tour last scene says `🧘 ไม่จับเวลาก็ได้`.
 - QA: count-game-qa, count-free-qa.
+
+## V101.460: nothing moves before a tap
+
+owner 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ". The ❓ tour used to light ① → ② → ③ on scene 1 by itself every 0.9 s when opened silent. Now it opens on the whole picture (③ = 3 รูป, all three chips lit, as with reduced motion) and stands still; 🔈 Listen (the user's tap) plays t1 and steps ① → ② → ③ in time with it (2.6 s a step), as before. QA: `count-tour-qa`, `count-voice-qa` (③ at once, unchanged after 2 s).

@@ -1,4 +1,5 @@
 // V101.445 🌙 Midnight Market · the animated tutorial (the same kind as 💰 Sealed Bid and 🃏 Liar's Ledger) on the REAL index.html, 390×844.
+// V101.460: every start (first open, ❓) opens PAUSED on step 1 and waits for ▶ Start tutorial (owner 2026-12-04).
 // Proves: the first open plays the tutorial on the real screens (the table, the queue, the turn box, your card, the reveal, the result),
 // 7 steps in order with their captions (English, Thai + Korean on hover) and voices (teacher a1…a7, players p3 · p4 · p5, in order: one
 // ends → the next plays) while the state moves as the voices say (Fox ↔ 🗑; Owl takes the 📡 from Cat = Cat +3; Cat ↔ Fox; you tap
@@ -49,6 +50,23 @@ assert.ok(html.indexOf('<script src="midnight-anim.js?v=V') > html.indexOf('<scr
   const file = (s) => s && s.replace(/^.*midnight-voice\//, '');
   const hl = (q) => page.$eval('#mma ' + q, (b) => b.classList.contains('mma-hl'));
 
+  // V101.460 (owner 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ"): every start opens PAUSED
+  // on step 1 — no voice made, no timers, nothing moves — with a big ▶ Start tutorial (+ ✕ and 📄 Rules); that tap plays the first voice inside it.
+  const waitsForTap = async (pg, what, rules) => {
+    const n0 = await pg.evaluate(() => window.__auds.filter((a) => /midnight-voice\//.test(a.src)).length);
+    const look = () => pg.evaluate(() => ({ i: MMAnim._i(), wait: MMAnim._wait(), played: MMAnim._played().length, voices: window.__auds.filter((a) => /midnight-voice\//.test(a.src)).length,
+      still: document.getElementById('mma').classList.contains('still'), start: !!document.getElementById('mma-start'), pause: !!document.getElementById('mma-pause'), st: JSON.stringify(MMAnim._st()) }));
+    const want = await look();
+    assert.deepEqual([want.i, want.wait, want.played, want.voices, want.still, want.start, want.pause], [0, true, 0, n0, true, true, false], what + ': opens paused on step 1 — no voice, the big ▶ Start tutorial, nothing moving');
+    await pg.waitForTimeout(3200);
+    assert.deepEqual(await look(), want, what + ': 3 s later still step 1, no voice made, the scene unchanged (no timers)');
+    assert.ok(await pg.isVisible('#mma-start') && await pg.isVisible('#mma-skip') && await pg.isVisible('#mma-rules'), what + ': ▶ Start tutorial, ✕ and 📄 Rules');
+    assert.equal(await pg.textContent('#mma-start'), '▶ Start tutorial'); assert.ok(/[฀-๿]/.test(await pg.$eval('#mma-start', (e) => e.title)), 'Thai on hover');
+    const b = await pg.$eval('#mma-start', (e) => e.getBoundingClientRect()); assert.ok(b.height >= 48 && b.width >= 200, what + ': a big button');
+    if (rules) { await pg.click('#mma-rules'); assert.ok(await pg.isVisible('#mm-tour'), '📄 Rules while waiting'); await rules(); assert.deepEqual(await look(), want, what + ': back from 📄 Rules, still waiting'); }
+    const tapped = await pg.evaluate(() => { document.getElementById('mma-start').click(); const v = window.__voice(); return { src: v && v.src.replace(/^.*\//, ''), i: MMAnim._i(), wait: MMAnim._wait(), paused: MMAnim._paused() }; });
+    assert.deepEqual(tapped, { src: 'a1.mp3', i: 0, wait: false, paused: false }, what + ': the tap plays the first voice inside it');
+  };
   // ---- first open: the tutorial on the real screens
   await page.click('#sch-mm-btn');
   assert.ok(await page.isVisible('#mma'), 'the first open plays the tutorial');
@@ -57,6 +75,7 @@ assert.ok(html.indexOf('<script src="midnight-anim.js?v=V') > html.indexOf('<scr
   assert.equal(await page.$eval('#mma .mm-seat.bud .nm', (e) => e.textContent), 'Cat', 'my 🤝 buddy is Cat');
   const bgm = await page.evaluate(() => { const b = window.__bgm(); return b && { src: b.src, loop: b.loop, paused: b.paused }; });
   assert.deepEqual(bgm, { src: 'assets/sounds/midnight-bgm.mp3', loop: true, paused: false }, 'the music starts on the open, loops');
+  await waitsForTap(page, 'first open', () => page.click('#mm-tnext'));
   let s = await v(); assert.equal(s.i, 0); assert.equal(file(s.voice), 'a1.mp3'); assert.equal(s.vol, 0.08, 'ducked under the voice'); assert.equal(s.mine, '🖼3', 'my card: 🖼 3'); assert.match(s.guide, /^Fox is choosing/);
   assert.match(s.cap, /^One hidden card each/);
   const tip = await page.$eval('#mma-cap', (e) => e.title); assert.ok(/[฀-๿]/.test(tip) && /[가-힯]/.test(tip), 'caption: Thai + Korean on hover');
@@ -118,6 +137,7 @@ assert.ok(html.indexOf('<script src="midnight-anim.js?v=V') > html.indexOf('<scr
   await page.waitForFunction(() => MM._g() && MidnightRules.turn(MM._g()) >= 0);
   const before = await page.evaluate(() => JSON.stringify([MM._g().log, MM._g().at, MM._g().ti]));
   await page.click('#mm-help'); assert.ok(await page.isVisible('#mma'), '❓ replays the tutorial');
+  await waitsForTap(page, '❓ replay');
   await page.click('#mma-skip'); assert.ok(await page.isVisible('#mm-guide') && !(await page.$('#mma')), 'back in my heist');
   assert.equal(await page.evaluate(() => JSON.stringify([MM._g().log, MM._g().at, MM._g().ti])), before, 'my heist untouched');
   assert.equal(await page.evaluate(() => window.__auds.filter((a) => !/midnight-voice\/|midnight-bgm/.test(a.src)).length), 0, 'no other sound file');
@@ -143,6 +163,8 @@ assert.ok(html.indexOf('<script src="midnight-anim.js?v=V') > html.indexOf('<scr
   const rp = await mk(true);
   await rp.evaluate(() => midnightOpen());
   assert.ok(await rp.$eval('#mma', (e) => e.classList.contains('still')), 'reduced motion: no movement');
+  assert.deepEqual(await rp.evaluate(() => [MMAnim._wait(), MMAnim._i(), MMAnim._played().length, !!window.__voice()]), [true, 0, 0, false], 'reduced motion: waits for the tap too');
+  await rp.click('#mma-start'); assert.match(await rp.evaluate(() => window.__voice().src), /a1\.mp3$/, 'reduced motion: the tap starts it');
   await rp.setViewportSize({ width: 320, height: 640 });
   await rp.evaluate(() => { MMAnim.next(); MMAnim.next(); }); await rp.evaluate(() => { const v = window.__voice(); if (v && v.onended) { v.paused = true; v.onended(); } });
   assert.deepEqual(await rp.$eval('#mma-who', (e) => [e.textContent, e.scrollWidth <= e.clientWidth + 1, e.getBoundingClientRect().height < 30]), ['🤖 Cat', true, true], '320 px: the speaker badge fits on one line');

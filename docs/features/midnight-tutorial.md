@@ -10,8 +10,8 @@ Files:
 
 ## How to get to it (user POV)
 
-- The first time you open 🌙 Midnight (games row, PC 🎮 menu or the Games section) it plays by itself.
-- ❓ in the game header plays it again, at any time, also during a heist (the heist waits and goes on afterwards).
+- The first time you open 🌙 Midnight (games row, PC 🎮 menu or the Games section) it opens on step 1 and waits for ▶ Start tutorial (V101.460).
+- ❓ in the game header opens it again (waiting for ▶ Start tutorial), at any time, also during a heist (the heist waits and goes on afterwards).
 - 📄 Rules in the caption box opens the one-page tour; ▸ Start or ✕ there comes back to the tutorial.
 - A friends-room link (`?mm=<code>`) goes straight to the 🌐 Friends tab; the tutorial does not play.
 
@@ -23,6 +23,11 @@ Files:
 - The round badge on the caption box names who is speaking, on one short line (fits 320 px): `🎓 Coach` for the teacher, `🤖 Cat` for the bot line p3, `🗣 You` for your own lines p4 / p5; `🎓 Coach` throughout Try it.
 - The game's own buttons on the demo screens do nothing (no real game starts, no game_plays row). No 🧭 Coach, no ▸ Heist 2, no ↻ Again in the demo.
 - Reduced motion: no movement, the same captions and voices.
+
+## Tap to start (V101.460)
+
+Since V101.460 (owner 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ") the animated tutorial **never starts by itself**. Every start — the first open (`mmAnimSeen` not set yet) and ❓ — opens **paused on step 1**: the first picture of the real screen, still (no deal / flip / glow movement), no voice made, no timers, the step stays 1. The caption box shows step 1's caption, 📄 Rules, ✕ skip, and a big **▶ Start tutorial** (Thai + Korean on hover: เริ่มสอน · 튜토리얼 시작). That tap starts it exactly as before (step 1's movement and voice, then voice → next step); the first voice is played inside the tap, so iPhone / LINE allow the sound. After that nothing changed: ⏸ / ▶, ⏭, ↺ (plays at once — the user has already tapped), ▸ Try it. ⏸ / ⏭ / ↺ called while waiting also start it. Reduced motion waits for the tap too. 📄 Rules while waiting comes back still waiting. The `mmAnimSeen` rule is unchanged (the first open still shows the tutorial). Code: `MMAnim.start()` opens waiting, `MMAnim.begin()` is the tap; QA `scripts/midnight-anim-qa.cjs` checks: opened → no voice, step 1 for 3 s with the scene unchanged, ▶ Start tutorial / ✕ / 📄 Rules shown, the tap plays a1 inside it — on the first open, on ❓, and with reduced motion.
+
 - 🎵 Background music, the same as 🃏 Liar's Ledger: it starts when the game opens (that tap is the gesture phones and LINE need), loops, volume 0.25, ducked to 0.08 while any voice speaks (the tutorial, Try it, the 🔈 Listen tour), back to 0.25 after. 🔇 in the game header stops it and is kept (`mmSound`), 🔊 starts it again; a hidden page pauses it and it comes back; ✕ closing the game stops it. It plays the whole time the game is open (lobby, heists, 🌐 rooms), not only in the tutorial.
 - 4 seats: You, Fox, Owl, Cat; your 🤝 buddy is Cat. V101.445 the game's 🤖 are character names (owner): Fox, Owl, Cat, Raven, Bat, Weasel (Thai จิ้งจอก, นกฮูก, แมว, อีกา, ค้างคาว, เพียงพอน), same pixel faces as before; at < 360 px the seat names are 10 % smaller so "Weasel" fits 7 seats.
 

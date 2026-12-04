@@ -1,6 +1,6 @@
 // V101.367 🧊 นับไว (owner "Build A + the ❓ tour", "คำถามสั้นไป", mockup-count-tour/) on the REAL index.html, 390×844 touch phone.
-// Proves: the first open plays the ❓ tour inside the popup (not the lobby); scene 1 lights ① → ② → ③ = 3 รูป with motion allowed (and
-// shows ③ at once with reduced motion); ถัดไป ▸ stays in one place across the 3 scenes (fixed height); ▸ เริ่ม / ข้าม / Esc end it and
+// Proves: the first open plays the ❓ tour inside the popup (not the lobby); scene 1 shows ① ② ③ = 3 รูป at once and stands still
+// (V101.460: the steps play only after 🔈 Listen; reduced motion too); ถัดไป ▸ stays in one place across the 3 scenes (fixed height); ▸ เริ่ม / ข้าม / Esc end it and
 // it never auto-opens again; ? replays it from the lobby and mid-question, where the clock waits and the same question comes back;
 // the question says what counts; ✓ sits beside the answer, grey until a number; the pad keys are 44 px; 5 round dots follow the answers.
 const assert = require('node:assert/strict');
@@ -29,8 +29,10 @@ const cap = (page) => page.$eval('#cg-tcap', (e) => e.textContent);
   const { page, errors } = await open(browser, true);
   await page.evaluate(() => countOpen());
   assert.ok(await page.$('#cg-tour'), 'the first open plays the tour'); assert.equal(await page.$('#cg-rect'), null, 'not the lobby');
-  assert.match(await cap(page), /^① ช่องซ้าย/);
-  await page.waitForFunction(() => /^③ รวมทั้งกรอบ = 3 รูป/.test(document.getElementById('cg-tcap').textContent), null, { timeout: 4000 });
+  // V101.460 (owner 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ"): opened silent = the whole
+  // ① ② ③ picture at once and it stands still; the ① → ② → ③ steps play only after 🔈 Listen (count-voice-qa)
+  assert.match(await cap(page), /^③ รวมทั้งกรอบ = 3 รูป/, 'opened: the whole picture at once');
+  await page.waitForTimeout(2200); assert.match(await cap(page), /^③ รวมทั้งกรอบ = 3 รูป/, 'and nothing steps by itself');
   assert.equal(await page.$$eval('.cg-tsteps span.on', (e) => e.length), 3, '① ② ③ all lit');
   assert.equal(await page.$$eval('#cg-tfig rect[stroke="#ea580c"]', (r) => r.length), 1, 'one rectangle lit at a time');
   const tops = [];
@@ -75,5 +77,5 @@ const cap = (page) => page.$eval('#cg-tcap', (e) => e.textContent);
   assert.ok(await r.page.$eval('#countModal .modal-content', (e) => e.scrollWidth <= e.clientWidth + 1), 'tour fits 320 px');
   assert.deepEqual([...errors, ...r.errors], []);
   await browser.close();
-  console.log('count-tour-qa: OK — first open = tour, ① ② ③ step by step (at once with reduced motion), ถัดไป fixed, never again, ? replays and the clock waits, fuller question, ✓ grey → orange beside the answer, 44 px keys, dots, 320 px');
+  console.log('count-tour-qa: OK — first open = tour, ① ② ③ at once and still (V101.460), ถัดไป fixed, never again, ? replays and the clock waits, fuller question, ✓ grey → orange beside the answer, 44 px keys, dots, 320 px');
 })().catch((e) => { console.error(e); process.exit(1); });

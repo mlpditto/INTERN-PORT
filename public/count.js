@@ -277,8 +277,11 @@
     }
     function tourScene(i) {
         clearInterval(tourT); var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-        tour = { i: i, step: i === 0 && !still ? 1 : 3 }; render(); if (listen) say(i);
-        if (i === 0 && !still) tourT = setInterval(function () { var m = document.getElementById('countModal'); if (!tour || tour.i !== 0 || !m || m.style.display !== 'flex') return clearInterval(tourT);   /* V101.374: a hidden popup stays hidden */ tour.step++; if (tour.step >= 3) clearInterval(tourT); render(); }, listen ? 2600 : 900);
+        // V101.460 (owner 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ"): opened silent, scene 1
+        // shows the whole ① ② ③ at once and stands still; the ① → ② → ③ steps play only with the voice, after the user's 🔈 Listen
+        var run = i === 0 && !still && listen;
+        tour = { i: i, step: run ? 1 : 3 }; render(); if (listen) say(i);
+        if (run) tourT = setInterval(function () { var m = document.getElementById('countModal'); if (!tour || tour.i !== 0 || !m || m.style.display !== 'flex') return clearInterval(tourT);   /* V101.374: a hidden popup stays hidden */ tour.step++; if (tour.step >= 3) clearInterval(tourT); render(); }, 2600);
     }
     function render() { var m = root(); document.getElementById('cg-body').innerHTML = tour ? tourHtml() : window.CGOnline && CGOnline.active() ? CGOnline.html() : !g ? lobbyHtml() : g.end ? endHtml() : playHtml(); m.style.display = 'flex';
         if (g && !tour && window.GameLog) GameLog.see('count', { id: g.gid || (g.gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), n: g.res.length, done: !!g.end, mode: g.mode + (g.free ? ' free' : '') + ' l' + (g.lv || 2), win: null, score: g.right + '/' + Q, res: g.res.map(function (x) { return x ? 'ok' : 'no'; }) });   // V101.370 🎮 game time for the admin (game-log.js)
