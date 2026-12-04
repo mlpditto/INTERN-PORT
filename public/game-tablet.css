@@ -4,7 +4,7 @@
    1. The 13 game popups: the same phone column scaled with CSS zoom; the factor per popup is --gz-<id> from game-tablet.js (1–1.8,
       ≤ 88 % of the width, the game's tallest screen fits the height). The popup's own max-height (vh) is replaced by --gvh-<id>, the
       screen height in the popup's zoomed px, because WebKit does not zoom vh and Chromium does.
-   2. The header buttons (❓ 🔊 ✕ …) at least 44 × 44 on screen (calc(45px / zoom): 1 px for sub-pixel rounding in the popup's px) — Count Fast's ❓ was 10 px wide.
+   2. The header buttons (❓ 🔊 ✕ …) and the ❓ tour's 🔈 Listen at least 44 × 44 on screen (calc(45px / zoom): 1 px for sub-pixel rounding in the popup's px) — Count Fast's ❓ was 10 px wide.
    3. Fonts: WebKit does not pass the page font to button / input / select / textarea (room code, the number input, the home game
       names showed a serif face); inherit it here. Scoped to tablets because on Chrome phones / PCs it would change the look. */
 @media (min-width: 700px) and (min-height: 600px) and (pointer: coarse) {
@@ -54,6 +54,23 @@
     :root #escModal .modal-content .esc-top button {
         min-width: calc(45px / var(--gz));
         min-height: calc(45px / var(--gz));
+    }
+    /* 🔈 Listen in the ❓ tours carries an inline min-width:0 / min-height:0 */
+    :root #cerealModal .modal-content button[id$="-voice"],
+    :root #wolfModal .modal-content button[id$="-voice"],
+    :root #countModal .modal-content button[id$="-voice"],
+    :root #bwModal .modal-content button[id$="-voice"],
+    :root #snModal .modal-content button[id$="-voice"],
+    :root #r13Modal .modal-content button[id$="-voice"],
+    :root #spModal .modal-content button[id$="-voice"],
+    :root #mmModal .modal-content button[id$="-voice"],
+    :root #sbModal .modal-content button[id$="-voice"],
+    :root #llModal .modal-content button[id$="-voice"],
+    :root #bgrModal .modal-content button[id$="-voice"],
+    :root #hrModal .modal-content button[id$="-voice"],
+    :root #escModal .modal-content button[id$="-voice"] {
+        min-width: calc(45px / var(--gz)) !important;
+        min-height: calc(45px / var(--gz)) !important;
     }
     /* 🧑‍🎨 the pixel-face button in the lobby headers says min-height:0 !important (pixel-avatar.js) */
     :root .modal-content .pxa-fb { min-width: calc(45px / var(--gz)) !important; min-height: calc(45px / var(--gz)) !important; }

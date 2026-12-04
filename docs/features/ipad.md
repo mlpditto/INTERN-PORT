@@ -11,7 +11,7 @@ Only a **tablet-size touch screen**: `(min-width: 700px) and (min-height: 600px)
 - `public/game-tablet.css` (loaded in `<head>` after `wolf.css`) + `public/game-tablet.js` (after `game-lock.js`). One shared place; no game file is changed.
 - **The 13 game popups** (`cerealModal wolfModal countModal bwModal snModal r13Modal spModal mmModal sbModal llModal bgrModal hrModal escModal`): the popup's `.modal-content` gets CSS `zoom` — the same layout, everything bigger. The factor per game = the largest that fits: ≤ 88 % of the screen width, the game's tallest in-popup screen still fits the height (table `G` in `game-tablet.js`: lobby, ❓ tour, play, end, 🌐 room measured in WebKit; 🥣 counts lobby + play only — its end screen already scrolled on its side), between ×1 and ×1.8. It is worked out again on resize / rotation.
 - The popup's own `max-height` (vh) is replaced by the screen height in the popup's zoomed px (`--gvh-<id>`): WebKit does not zoom `vh` inside a zoomed box, Chromium does. Same for ⚫'s 📓 bottom sheet (fixed, inside the popup).
-- **Header buttons** (every `<button>` in the game's `.<prefix>-top` row: ❓ 🔊 🔈 ✕ ⬅, the 🧑‍🎨 face): at least 44 × 44 on screen (`calc(45px / zoom)`). 🧊 Count Fast's ❓ was 10 × 26.
+- **Header buttons** (every `<button>` in the game's `.<prefix>-top` row: ❓ 🔊 🔈 ✕ ⬅, the 🧑‍🎨 face): at least 44 × 44 on screen (`calc(45px / zoom)`); the ❓ tours' 🔈 Listen (`#…-voice`, an inline `min-height:0` → `!important`) too. 🧊 Count Fast's ❓ was 10 × 26.
 - **Font**: `button, input, select, textarea { font-family: inherit }` — the page font in WebKit instead of serif. Only on tablets: on Chrome phones / PCs it would change how buttons look.
 
 ## Size by device (zoom · popup width as % of the screen)
@@ -41,8 +41,8 @@ Upright: 78–88 % of the width (🥣 87 %). On its side the height decides: the
 
 ## Known, left for per-game work / round B
 
-- On iPad mini on its side the tallest screens of ♟ Blind Grid and 🔦 Half-Lit Room (play) scroll a few px inside the popup: ×1.0 there, and the 44 px header row is taller than before.
-- 🥣 Cereal's end screen still scrolls on an iPad on its side (as before; "New game with the roles swapped" is below the fold on iPad mini landscape).
+- iPad mini on its side (×1.0 for the tall games): the play screens of 🧊 Count Fast, ♟ Blind Grid and 🔦 Half-Lit Room now scroll 20–41 px inside the popup, because the 44 px header row is taller than before.
+- 🥣 Cereal's end screen scrolls on an iPad on its side (as before on mini / Air; now also on Pro 13, 765 / 710 px): the zoom counts its lobby + play only. "New game with the roles swapped" stays below the fold on iPad mini landscape — a per-game layout.
 - Small text inside games (🎲 board 8 px, kit lobby "you + N 🤖" 8.6 px) grows with the zoom (×1.5–1.8 upright) but is not changed itself; 🔢's 1–100 grid cells (37 × 27 at ×1 → ~63 × 46 upright), 🐺 player-count buttons, 🎲 hand cards are per-game layouts.
 - Room code inputs low on the screen in landscape (on-screen keyboard), the 🔢 number box spinner — per game.
 - The orange ＋ on the right edge is a half-tab by design (V101.178), fully on screen — not changed.
