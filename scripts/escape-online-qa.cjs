@@ -60,7 +60,7 @@ async function phone(browser, auth, w) {
   return page;
 }
 const text = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, ' ').trim());
-// 20 s (was 8 s): four phones on a busy CI runner sometimes needed longer to see the next lock (timed out on #2576, #2577, #2579)
+// 20 s: four phones on a busy CI runner (#2581; the timeouts it was raised for were the wrong lock number below)
 const until = (p, fn, arg, ms) => p.waitForFunction(fn, arg, { timeout: ms || 20000 });
 const shot = (X, n) => (process.env.ESC_SHOTS ? X.locator('#escModal .modal-content').screenshot({ path: path.join(process.env.ESC_SHOTS, 'escape-friends-' + n + '.png') }) : null);
 const roomKey = () => [...store.keys()].filter((k) => /^rooms\/[^/]+$/.test(k) && store.get(k).game === 'escape').pop();
@@ -149,7 +149,7 @@ const poke = (rk, f) => { const r = clone(store.get(rk)); f(r); store.set(rk, r)
   await A.evaluate((w) => ESC.act.try(w), wrong);
   for (const X of [A, B, C]) await until(X, () => /✗ 1/.test((document.getElementById('esc-wrong') || {}).textContent || '') && /not yet · −0:30|Not yet · −0:30/i.test(document.getElementById('esc-msg').textContent));
   assert.match(await text(B, '#esc-msg'), /^✗ Mint: not yet · −0:30$/);
-  await until(C, () => ESC.state().ui.L.rest === true);
+  await until(C, (r) => ESC.state().ui.L.restT === r, store.get(rk).g.restUntil);   // C went into the team's rest (it may be over already on a slow runner)
   const dl = store.get(rk).g.deadline;
   await until(B, () => ESC.state().ui.L.rest === false, null, 6000);
   await B.click('#esc-hint'); await B.click('#esc-hyes');
@@ -173,6 +173,8 @@ const poke = (rk, f) => { const r = clone(store.get(rk)); f(r); store.set(rk, r)
   l = await ownShare(1);
 
   // ---- a quiet player: 📡 away, ⤵ Take copies their clues (they keep them)
+  // C goes quiet: its 20 s beat stops first (on a slow run that beat landed after the poke and Fern was back before ⤵ Take — 2/20 at 10 in parallel)
+  await C.evaluate(() => clearInterval(EscOnline._st().beat));
   poke(rk, (r) => { r.g.seen.authC = Date.now() - 50000; });
   await until(A, () => !!document.getElementById('esc-take2'));
   assert.match(await text(A, '#esc-take2'), /^📡 Fern is away · ⤵ Take Fern’s clues$/); assert.equal(await text(A, '#esc-mate2 small'), '📡 away');
@@ -182,16 +184,21 @@ const poke = (rk, f) => { const r = clone(store.get(rk)); f(r); store.set(rk, r)
   await until(B, () => /took Fern’s clues/.test(document.getElementById('esc-msg').textContent));
 
   // ---- ✕ back to the rooms and in again: the same room, the same clues
-  const bBefore = await B.$eval('#esc-panel', (e) => e.innerText);
+  // the panel's words, one text node at a time (innerText needs layout: under CPU load a read came back without its line breaks,
+  // "tileYOUR TILES🟡Y ● 1🔴R" — 9 of 20 runs at 4× throttle failed "back in: the same clues" on the same words)
+  const clues = () => { const p = document.getElementById('esc-panel'); if (!p) return null; const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), o = []; while (w.nextNode()) { const t = w.currentNode.nodeValue.replace(/\s+/g, ' ').trim(); if (t) o.push(t); } return o.join(' ').replace(/✅ Lock 1 open.*$/, '').replace(/⤵.*$/, '').trim(); };
+  const bBefore = await B.evaluate(clues);
   await B.click('#esc-back'); await until(B, () => !!document.getElementById('eso-new'));
   assert.match(await text(B, '#escModal .eso-room'), /▶ Lock 2\/4/);
-  await B.click('#escModal .eso-room'); await until(B, () => !!document.getElementById('esc-panel'));
-  assert.equal((await B.$eval('#esc-panel', (e) => e.innerText)).replace(/\s+/g, ' ').replace(/✅ Lock 1 open.*$/, '').trim(), bBefore.replace(/\s+/g, ' ').replace(/✅ Lock 1 open.*$/, '').replace(/⤵.*$/, '').trim(), 'back in: the same clues');
+  await B.click('#escModal .eso-room'); await until(B, () => !!document.getElementById('esc-panel') && !ESC.state().g.locks[ESC.state().ui.at].wait);
+  assert.equal(await B.evaluate(clues), bBefore, 'back in: the same clues');
 
   // ---- the rest of the room → the door → ESCAPED on every phone; registered players log the team time, the guest nothing
   for (let at = 1; at < F.locks.length; at++) {
     await until(B, (at) => ESC.state().ui && ESC.state().ui.at === at && !ESC.state().ui.L.rest && !(ESC.state().g.locks[at].wait), at);
-    if (at < F.locks.length - 1) { await enter(B, at); for (const X of [A, B, C]) await until(X, (n) => new RegExp('Lock ' + n + '/').test((document.getElementById('esc-rd') || {}).textContent || ''), at + 1); continue; }
+    // opening lock `at` moves the room to lock at + 1, shown as "Lock <at + 2>/" (was at + 1 = the lock just opened: it passed only
+    // while a phone had not yet polled the move, so a slow runner timed out — #2576, #2577, #2579, #2581)
+    if (at < F.locks.length - 1) { await enter(B, at); for (const X of [A, B, C]) await until(X, (n) => new RegExp('Lock ' + n + '/').test((document.getElementById('esc-rd') || {}).textContent || ''), at + 2); continue; }
     await ownShare(at);
     // B steps out to the rooms list (as if the app were closed) — A opens the door
     await B.click('#esc-back'); await until(B, () => !!document.getElementById('eso-new'));
