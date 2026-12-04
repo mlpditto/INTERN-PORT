@@ -16,11 +16,15 @@
    of heights beside the stack, each row's sum and "… = n ก้อน".
    V101.373 (owner "tutorial ครบ? ขอเสียงบรรยายไทยด้วย"): each ❓ scene reads itself in Thai — public/count-voice/t1…t3.mp3, made once
    with Paxa TTS (voice foithong, like 🥣 / 🐺; no call at play time). 🔊 / 🔇 beside ✕ in the tour, kept as countVoice; ข้าม / ✕ / the
-   next scene stop it; with the voice on, scene 1's three steps keep its pace (2.6 s each). */
+   next scene stop it; with the voice on, scene 1's three steps keep its pace (2.6 s each).
+   V101.462 (plan "ทุกเกมมีสอนเล่นแบบ step by step", script approved by the owner 2026-12-04): the step tutorial count-anim.js (CGAnim, on
+   the shared engine game-tutor.js) paints these same screens through CG._demo — the first open (countAnimSeen) shows it paused on step 1,
+   ? replays it, its 📄 Rules is the one-page tour above; a 🌐 invite link skips it. While it is open nothing is played or logged. */
 (function () {
     'use strict';
     var Q = 5, SEC = 30, MODES = { rect: { e: '🟥', n: 'สี่เหลี่ยม', ask: 'มีสี่เหลี่ยมกี่รูป?', sub: 'รวมรูปซ้อน · รวมกรอบนอก' }, cube: { e: '🧊', n: 'ลูกบาศก์', ask: 'มีลูกบาศก์กี่ก้อน?', sub: 'รวมก้อนที่ถูกบัง' } };
     var tour = null, tourT = null;   // V101.367: { i: scene, step: 1–3 on scene 1 }
+    var demo = null;   // V101.462 the step tutorial (count-anim.js) paints the screens from its own state
     var aud = null, listen = false;   // V101.373: the ❓ voice now playing
     /* V101.411 the tour is silent until asked (owner 2026-11-29: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): 🔈 Listen reads it, ⏹ Stop stops it; nothing is remembered */
     function ear(on) { return '<button type="button" class="cg-x" id="cg-voice" onclick="CG.voice()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '" style="width:auto;min-width:0;height:auto;min-height:0;font-size:.78em;font-weight:800;line-height:1.2;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:inherit;opacity:.85">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>'; }
@@ -103,7 +107,8 @@
             s += '<polygon fill="' + L[1] + '" points="' + [pt(x, y + 1, k + 1), pt(x + 1, y + 1, k + 1), pt(x + 1, y + 1, k), pt(x, y + 1, k)].join(' ') + '"/>';
             s += '<polygon fill="' + L[2] + '" points="' + [pt(x + 1, y, k + 1), pt(x + 1, y + 1, k + 1), pt(x + 1, y + 1, k), pt(x + 1, y, k)].join(' ') + '"/>';
         });
-        if (reveal) for (var r2 = 0; r2 < n; r2++) for (var c2 = 0; c2 < n; c2++) if (p.h[r2][c2]) {
+        var shown = 0;   // V101.462 reveal = a number: only the first that many columns' heights (the tutorial adds them one by one)
+        if (reveal) for (var r2 = 0; r2 < n; r2++) for (var c2 = 0; c2 < n; c2++) if (p.h[r2][c2] && (reveal === true || shown++ < reveal)) {
             var xy = pt(c2 + 0.5, r2 + 0.5, p.h[r2][c2]).split(',');
             s += '<text x="' + xy[0] + '" y="' + (+xy[1] + 5) + '" text-anchor="middle" font-size="14" font-weight="900" fill="#ea580c" stroke="none">' + p.h[r2][c2] + '</text>';
         }
@@ -147,7 +152,7 @@
         try { localStorage.setItem(SEEN, JSON.stringify(memo)); } catch (e) { /* blocked */ }
     }
     function newQ() { var lv = LV[g.lv || 2][g.i]; g.prev = g.p; g.p = fresh(lv); (g.ans = g.ans || [])[g.i] = count(g.p); g.typed = ''; g.left = SEC; g.el = 0; g.done = null; startTick(); }
-    function startTick() { clearInterval(tick); tick = setInterval(function () { if (!g || g.done) return clearInterval(tick); if (tour) return; if (g.free) { g.el++; return paintClock(); } g.left--; if (g.left <= 0) { g.left = 0; answer(); } else paintClock(); }, 1000); }
+    function startTick() { clearInterval(tick); tick = setInterval(function () { if (!g || g.done) return clearInterval(tick); if (tour || demo) return; if (g.free) { g.el++; return paintClock(); } g.left--; if (g.left <= 0) { g.left = 0; answer(); } else paintClock(); }, 1000); }
     function answer() {
         clearInterval(tick); var right = g.typed !== '' && +g.typed === count(g.p), pts = right && !g.free ? 100 + g.left * 5 : 0;
         g.score += pts; if (right) g.right++; g.res.push(right); g.qt.push(g.free ? g.el : SEC - g.left); g.done = { right: right, pts: pts, typed: g.typed }; render();
@@ -202,7 +207,7 @@
         return m;
     }
     function x() { return '<button type="button" class="cg-x" onclick="CG.close()" aria-label="Close">✕</button>'; }
-    function q() { return '<button type="button" class="cg-q" id="cg-help" onclick="CG.tour()" aria-label="How to count" title="How to count" data-th-title="วิธีนับ">?</button>'; }
+    function q() { return '<button type="button" class="cg-q" id="cg-help" onclick="CG.help()" aria-label="How to play" title="How to play" data-th-title="วิธีเล่น">?</button>'; }
     function dots() { var h = '<div class="cg-dots" aria-label="Questions">'; for (var i = 0; i < Q; i++) h += '<i class="' + (i < g.res.length ? (g.res[i] ? 'ok' : 'no') : i === g.i && !g.done ? 'now' : '') + '"></i>'; return h + '</div>'; }
     function lobbyHtml() {
         var free = get('countFree') === 1, lv = lvNow();
@@ -216,10 +221,10 @@
             + '<div class="cg-modes">' + ['rect', 'cube'].map(function (k) { var b = get(bk(free ? 'countFreeBest_' : 'countBest_', k, lv)); return '<button type="button" id="cg-' + k + '" onclick="CG.start(\'' + k + '\')"><i>' + MODES[k].e + '</i>' + MODES[k].n + '<small>' + (free ? (b ? '⏱ ดีสุด ' + mmss(b) : Q + ' ข้อ · ไม่จับเวลา') : b ? '🏆 ' + b : Q + ' ข้อ · ' + SEC + ' วิ') + '</small></button>'; }).join('') + '</div>'
             + '<div class="cg-note">' + (free ? 'ไม่มีนับถอยหลัง · จับเวลาไว้ดูทีหลัง' : 'ตอบแล้วดูเฉลยทุกข้อ') + '</div></div>');
     }
-    function playHtml() {
+    function playHtml(fig) {   // fig: the tutorial's own picture (a rectangle lit, the heights coming up)
         var p = g.p, d = g.done, m = MODES[g.mode];
-        var h = '<div class="cg"><div class="cg-top"><h3>' + m.e + ' ' + (g.i + 1) + '/' + Q + '</h3>' + (g.free ? '<span class="cg-pill t up" id="cg-clock">⏱ ' + mmss(g.el) + '</span><span class="cg-pill" id="cg-right">✓ ' + g.right + '</span>' : '<span class="cg-pill t" id="cg-clock">⏱ 0:' + (g.left < 10 ? '0' : '') + g.left + '</span><span class="cg-pill">🏆 ' + g.score + '</span>') + q() + snd() + x() + '</div>' + dots()
-            + '<div class="cg-fig" id="cg-fig"' + (d && p.mode === 'rect' ? ' style="display:none"' : '') + '>' + (p.mode === 'rect' ? rectSvg(p) : d ? cubeAnswer(p) : cubeSvg(p, false)) + '</div>';
+        var h = '<div class="cg"><div class="cg-top"><h3>' + m.e + ' ' + (g.i + 1) + '/' + Q + '</h3>' + (g.free ? '<span class="cg-pill t up" id="cg-clock">⏱ ' + mmss(g.el) + '</span><span class="cg-pill" id="cg-right">✓ ' + g.right + '</span>' : '<span class="cg-pill t" id="cg-clock">⏱ 0:' + (g.left < 10 ? '0' : '') + g.left + '</span><span class="cg-pill" id="cg-score">🏆 ' + g.score + '</span>') + q() + snd() + x() + '</div>' + dots()
+            + '<div class="cg-fig" id="cg-fig"' + (d && p.mode === 'rect' ? ' style="display:none"' : '') + '>' + (fig || (p.mode === 'rect' ? rectSvg(p) : d ? cubeAnswer(p) : cubeSvg(p, false))) + '</div>';
         if (!d) {
             h += '<div class="cg-ask" id="cg-ask">' + m.ask + '<small>' + m.sub + '</small></div>'
                 + '<div class="cg-row"><div class="cg-ans" id="cg-ans">' + g.typed + '</div><button type="button" class="cg-go" id="cg-ok" onclick="CG.ok()" aria-label="Answer"' + (g.typed === '' ? ' disabled' : '') + '>✓</button></div><div class="cg-pad">'
@@ -283,12 +288,14 @@
         tour = { i: i, step: run ? 1 : 3 }; render(); if (listen) say(i);
         if (run) tourT = setInterval(function () { var m = document.getElementById('countModal'); if (!tour || tour.i !== 0 || !m || m.style.display !== 'flex') return clearInterval(tourT);   /* V101.374: a hidden popup stays hidden */ tour.step++; if (tour.step >= 3) clearInterval(tourT); render(); }, 2600);
     }
-    function render() { var m = root(); document.getElementById('cg-body').innerHTML = tour ? tourHtml() : window.CGOnline && CGOnline.active() ? CGOnline.html() : !g ? lobbyHtml() : g.end ? endHtml() : playHtml(); m.style.display = 'flex';
-        if (g && !tour && window.GameLog) GameLog.see('count', { id: g.gid || (g.gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), n: g.res.length, done: !!g.end, mode: g.mode + (g.free ? ' free' : '') + ' l' + (g.lv || 2), win: null, score: g.right + '/' + Q, res: g.res.map(function (x) { return x ? 'ok' : 'no'; }) });   // V101.370 🎮 game time for the admin (game-log.js)
+    function render() { var m = root(); document.getElementById('cg-body').innerHTML = tour ? tourHtml() : demo ? demo.html() : window.CGOnline && CGOnline.active() ? CGOnline.html() : !g ? lobbyHtml() : g.end ? endHtml() : playHtml(); m.style.display = 'flex';
+        if (demo && !tour && demo.after) demo.after();
+        if (g && !tour && !demo && window.GameLog) GameLog.see('count', { id: g.gid || (g.gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), n: g.res.length, done: !!g.end, mode: g.mode + (g.free ? ' free' : '') + ' l' + (g.lv || 2), win: null, score: g.right + '/' + Q, res: g.res.map(function (x) { return x ? 'ok' : 'no'; }) });   // V101.370 🎮 game time for the admin (game-log.js)
     }
     function onKey(e) {
         var m = document.getElementById('countModal'); if (!m || m.style.display !== 'flex') return;
         if (tour) { if (e.key === 'Escape') CG.tourEnd(); else if (e.key === 'Enter') { e.preventDefault(); CG.tourNext(); } return; }
+        if (demo) { if (e.key === 'Escape') { if (window.CGAnim) CGAnim.stop(); } else if (/^[0-9]$/.test(e.key)) CG.key(+e.key); else if (e.key === 'Backspace') CG.key('del'); else if (e.key === 'Enter') { e.preventDefault(); CG.ok(); } return; }   // V101.462 the tutorial: Try it types with the keys too
         if (e.key === 'Escape') return CG.close();
         if (window.CGOnline && CGOnline.active()) { if (/^[0-9]$/.test(e.key)) CGOnline.key(+e.key); else if (e.key === 'Backspace') CGOnline.key('del'); else if (e.key === 'Enter') { e.preventDefault(); CGOnline.ok(); } return; }   // V101.429 the room
         if (!g || g.end) return;
@@ -297,29 +304,41 @@
     }
 
     window.CG = {
-        open: function () { g = null; root().style.display = 'flex'; music(true); if (!get('countTourSeen')) tourScene(0); else render(); },   // V101.367: the tour on the first open · V101.442 the tap that opened it starts the music
+        open: function () {
+            g = null; root().style.display = 'flex'; music(true);
+            if (window.CGAnim && CGAnim.first()) return;   // V101.462 the first open: the step tutorial, paused on step 1
+            if (!get('countTourSeen')) tourScene(0); else render();
+        },
+        help: function () { if (window.CGAnim && CGAnim.start()) return; CG.tour(); },   // V101.462 ? replays the step tutorial (its 📄 Rules = the tour)   // V101.367: the tour on the first open · V101.442 the tap that opened it starts the music
         tour: function () { listen = false; tourScene(0); },   // V101.411 silent until 🔈 Listen
         tourNext: function () { if (!tour) return; if (tour.i < 2) tourScene(tour.i + 1); else CG.tourEnd(); },
         tourEnd: function () { clearInterval(tourT); hush(); listen = false; tour = null; set('countTourSeen', 1); render(); },   // back to the lobby / the same question
-        lobby: function () { clearInterval(tick); g = null; render(); },
-        online: function (v) { multi = !!v; g = null; clearInterval(tick); render(); },   // V101.429 🤖 Solo │ 🌐 Friends
+        lobby: function () { if (demo) return; clearInterval(tick); g = null; render(); },
+        online: function (v) { if (demo && window.CGAnim) CGAnim.stop(true); demo = null; multi = !!v; g = null; clearInterval(tick); render(); },   // V101.462 a 🌐 invite link skips the tutorial   // V101.429 🤖 Solo │ 🌐 Friends
         _net: { render: function () { var m = document.getElementById('countModal'); if (m && m.style.display === 'flex' && !tour) render(); } },
         _svg: function (p) { return p.mode === 'rect' ? rectSvg(p) : cubeSvg(p, false); },   // a room's picture (count-online.js)
         _answer: function (p) { return p.mode === 'rect' ? ['', rectAnswer(p)] : [cubeAnswer(p), cubeEq(p)]; },   // [in the picture box, under it]
-        free: function (v) { set('countFree', v ? 1 : 0); render(); },   // V101.371: ⏱ / 🧘, kept on the phone
-        lv: function (n) { set('countLv', LV[n] ? n : 2); render(); },   // V101.375 🥄 level, kept on the phone
-        start: function (mode) { g = { mode: mode, lv: lvNow(), i: 0, score: 0, right: 0, res: [], qt: [], free: get('countFree') === 1 }; newQ(); render(); },
+        free: function (v) { if (demo) return; set('countFree', v ? 1 : 0); render(); },   // V101.371: ⏱ / 🧘, kept on the phone
+        lv: function (n) { if (demo) return; set('countLv', LV[n] ? n : 2); render(); },   // V101.375 🥄 level, kept on the phone
+        start: function (mode) { if (demo) return; g = { mode: mode, lv: lvNow(), i: 0, score: 0, right: 0, res: [], qt: [], free: get('countFree') === 1 }; newQ(); render(); },
         key: function (k) {
+            if (demo) return demo.tap && demo.tap('key', k);   // V101.462 ▸ Try it types on the real pad
             if (!g || g.done) return;
             g.typed = k === 'del' ? g.typed.slice(0, -1) : (g.typed + k).replace(/^0+(?=\d)/, '').slice(0, 2);
             var a = document.getElementById('cg-ans'); if (a) a.textContent = g.typed; var o = document.getElementById('cg-ok'); if (o) o.disabled = g.typed === '';
         },
-        ok: function () { if (g && !g.done && g.typed !== '') { answer(); } },
-        next: function () { if (!g || !g.done) return; if (g.i + 1 >= Q) { g.end = true; remember(); render(); return; } g.i++; newQ(); render(); },
+        ok: function () { if (demo) return demo.tap && demo.tap('ok'); if (g && !g.done && g.typed !== '') { answer(); } },
+        next: function () { if (demo) return; if (!g || !g.done) return; if (g.i + 1 >= Q) { g.end = true; remember(); render(); return; } g.i++; newQ(); render(); },
         sound: function () { try { localStorage.setItem('countSound', sndOn() ? 'off' : 'on'); } catch (e) { } music(sndOn()); var b = document.querySelectorAll('#cg-snd'); for (var i = 0; i < b.length; i++) { b[i].textContent = sndOn() ? '🔊' : '🔇'; b[i].setAttribute('aria-pressed', sndOn()); } },   // V101.442 🔊 / 🔇 the music, kept
         _snd: snd,   // the same button in a 🌐 room's header (count-online.js)
         voice: function () { if (!tour) return; listen = !listen; if (listen) tourScene(tour.i); else { hush(); render(); } },   // V101.411 🔈 Listen / ⏹ Stop: this scene and the next ones
-        close: function () { clearInterval(tick); clearInterval(tourT); hush(); tour = null; g = null; music(false); if (window.CGOnline) CGOnline.close(); var m = document.getElementById('countModal'); if (m) m.style.display = 'none'; },
+        close: function () { if (window.CGAnim) CGAnim.stop(true); demo = null; clearInterval(tick); clearInterval(tourT); hush(); tour = null; g = null; music(false); if (window.CGOnline) CGOnline.close(); var m = document.getElementById('countModal'); if (m) m.style.display = 'none'; },
+        _demo: {   // V101.462 for count-anim.js (the step tutorial on the shared engine game-tutor.js)
+            set: function (d) { demo = d; render(); }, render: function () { render(); }, duck: duck, put: function (k, v) { set(k, v); },
+            resume: function () { demo = null; render(); },   // back to the lobby, or to the question in progress (its clock goes on)
+            view: function (s) { var og = g, om = multi; g = s.g; multi = false; try { return g ? playHtml(s.fig) : lobbyHtml(); } finally { g = og; multi = om; } },
+            draw: { rect: rectSvg, cube: cubeSvg, rectAnswer: rectAnswer }
+        },
         // for scripts/count-game-qa.cjs
         _music: function () { return { on: !!(bgm && !bgm.paused), vol: bgm ? bgm.volume : 0, loop: !!(bgm && bgm.loop), src: bgm ? bgm.src : '' }; },
         _g: function () { return g; }, _rng: function (f) { rng = f; }, _rects: rectsIn, _count: count

@@ -12,7 +12,7 @@ async function open(browser, motion) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: motion ? 'no-preference' : 'reduce' });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
-    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('countVoice', 'off');   // V101.373: the voice slows scene 1 — count-voice-qa covers it
+    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countAnimSeen']) localStorage.setItem(k, '1');   /* V101.462 the step tutorial: count-tutorial-qa */ localStorage.setItem('countVoice', 'off');   // V101.373: the voice slows scene 1 — count-voice-qa covers it
     window.firebase = { auth: () => ({ currentUser: { uid: 'u1' }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }), functions: () => ({ httpsCallable: () => () => Promise.resolve({ data: {} }) }), firestore: Object.assign(() => ({}), { FieldValue: { serverTimestamp: () => 0 } }) };
     const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 15000) return 0; return st.call(this, fn, ms, ...a); };
   });
@@ -53,10 +53,10 @@ const cap = (page) => page.$eval('#cg-tcap', (e) => e.textContent);
 
   // ---- ? mid-question: the clock waits, the same question comes back ----
   const before = await page.evaluate(() => { const g = CG._g(); return { left: g.left, n: CG._count(g.p), typed: g.typed }; });
-  await page.click('#cg-help'); assert.ok(await page.$('#cg-tour'));
+  await page.click('#cg-help'); await page.click('#cga-rules'); assert.ok(await page.$('#cg-tour'));   // V101.462 ? = the step tutorial, its 📄 Rules = this tour
   await page.waitForTimeout(2300);
   assert.equal(await page.evaluate(() => CG._g().left), before.left, 'the clock waits during the tour');
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape'); await page.click('#cga-skip');   // the tour → the tutorial → ✕
   const after = await page.evaluate(() => { const g = CG._g(); return { left: g.left, n: CG._count(g.p), typed: g.typed, ans: document.getElementById('cg-ans').textContent }; });
   assert.deepEqual(after, { ...before, ans: before.typed }, 'Esc → the same question, what I typed kept');
   await page.evaluate(() => { const g = CG._g(); CG.key('del'); String(CG._count(g.p)).split('').forEach((d) => CG.key(+d)); CG.ok(); CG.next(); });
@@ -73,7 +73,7 @@ const cap = (page) => page.$eval('#cg-tcap', (e) => e.textContent);
   await r.page.evaluate(() => countOpen());
   assert.match(await cap(r.page), /^③ รวมทั้งกรอบ = 3 รูป/, 'reduced motion: the last step at once');
   await r.page.click('.cg-tskip'); assert.ok(await r.page.isVisible('#cg-rect'));
-  await r.page.setViewportSize({ width: 320, height: 640 }); await r.page.click('#cg-help');
+  await r.page.setViewportSize({ width: 320, height: 640 }); await r.page.click('#cg-help'); await r.page.click('#cga-rules');
   assert.ok(await r.page.$eval('#countModal .modal-content', (e) => e.scrollWidth <= e.clientWidth + 1), 'tour fits 320 px');
   assert.deepEqual([...errors, ...r.errors], []);
   await browser.close();
