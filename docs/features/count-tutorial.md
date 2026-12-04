@@ -7,17 +7,20 @@
 - Voice: the teacher (Kore) reads each step in Thai; captions on screen in English (Thai + Korean on hover). No bots — Count Fast is solo, the teacher plays.
 - Voices `public/count-voice/a1…a7.mp3` (steps) and `b1…b4.mp3` (Try it): Google Cloud TTS, Gemini `gemini-2.5-flash-tts`, Thai, voice Kore, normalised to about −16 LUFS, 24 kHz mono 64 kbps (the same as `sealed-voice/`). The tour's `t1…t3.mp3` are not touched. No music change (the game's own `count-bgm.mp3` ducks to 0.08 under a voice).
 
+
+เสียงครู: สุภาพ เป็นกันเอง ลงท้าย นะคะ/ค่ะ (เจ้าของขอ 2026-12-04) · Try it (b1–b4) ใช้น้ำเสียงเดียวกัน
+
 ## A · the demo (the teacher plays on the real game screens)
 
 | Step | On screen (highlighted) | The teacher says (voice) |
 |---|---|---|
-| 1 | the 🟥 Rectangles and 🧊 Cubes cards (the real lobby) | เกมนี้มีสองแบบ นับสี่เหลี่ยม หรือนับลูกบาศก์ เลือกได้เลย |
-| 2 | the 🥄 ง่าย · กลาง · ยาก and ⏱ / 🧘 rails | เลือกระดับ แล้วเลือกว่าจะแข่งเวลา สามสิบวินาที หรือเล่นแบบไม่จับเวลา |
-| 3 | a small rectangle drawing (8 × 6, 5 rectangles) — they light one by one | นับทุกสี่เหลี่ยมที่มีเส้นครบสี่ด้าน รวมรูปที่ซ้อนกัน และกรอบนอกด้วย |
-| 4 | the pad → the teacher types 5 → ✓ | พิมพ์จำนวนที่นับได้ แล้วกดเครื่องหมายถูก |
-| 5 | the answer screen: every rectangle numbered + the sum line | เฉลยจะแสดงทุกรูปพร้อมเลข และบอกวิธีรวม ดูว่าพลาดตรงไหน |
-| 6 | a cube stack → each column's height comes up on it | นับลูกบาศก์ ต้องรวมก้อนที่ถูกบังด้วย นับความสูงของแต่ละเสา แล้วบวกกัน |
-| 7 | the 5 round dots + ⏱ + 🏆 (question 3, 🏆 410) | หนึ่งรอบมีห้าข้อ ยากขึ้นเรื่อยๆ ตอบถูกได้หนึ่งร้อยแต้ม บวกห้าเท่าของวินาทีที่เหลือ |
+| 1 | the 🟥 Rectangles and 🧊 Cubes cards (the real lobby) | เกมนี้มีสองแบบนะคะ นับสี่เหลี่ยม หรือนับลูกบาศก์ เลือกได้เลยค่ะ |
+| 2 | the 🥄 ง่าย · กลาง · ยาก and ⏱ / 🧘 rails | เลือกระดับก่อนนะคะ แล้วเลือกว่าจะแข่งเวลา 30 วินาที หรือเล่นแบบไม่จับเวลาก็ได้ค่ะ |
+| 3 | a small rectangle drawing (8 × 6, 5 rectangles) — they light one by one | นับทุกสี่เหลี่ยมที่มีเส้นครบสี่ด้านนะคะ รวมรูปที่ซ้อนกัน และกรอบนอกด้วยค่ะ |
+| 4 | the pad → the teacher types 5 → ✓ | พิมพ์จำนวนที่นับได้ แล้วกด ✓ ได้เลยค่ะ |
+| 5 | the answer screen: every rectangle numbered + the sum line | เฉลยจะแสดงทุกรูปพร้อมเลข และบอกวิธีรวมนะคะ ลองดูว่าพลาดตรงไหนค่ะ |
+| 6 | a cube stack → each column's height comes up on it | นับลูกบาศก์ ต้องรวมก้อนที่ถูกบังด้วยนะคะ นับความสูงของแต่ละเสา แล้วบวกกันค่ะ |
+| 7 | the 5 round dots + ⏱ + 🏆 (question 3, 🏆 410) | หนึ่งรอบมีห้าข้อ ยากขึ้นเรื่อยๆ นะคะ ตอบถูกได้ 100 บวกห้าเท่าของวินาทีที่เหลือค่ะ |
 
 The last step: ▸ Play and ▸ Try it. ⏸ / ▶ · ⏭ · ↺ · 📄 Rules · ✕ as in every tutorial. The demo's cards, rails, pad and ✓ start nothing and change no setting.
 
