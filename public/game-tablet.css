@@ -1,0 +1,62 @@
+/* V101.457 📱 iPad round A (owner 2026-12-04: "ขยายหน้าเกม ขยายปุ่ม และแก้ฟอนต์ที่ส่วนกลางใน PR เดียว") — docs/features/ipad.md.
+   Only on a tablet-size touch screen: ≥ 700 px wide, ≥ 600 px tall (a phone on its side stays a phone), coarse pointer (a mouse PC
+   stays as it is). Phones and PCs never match, so they look exactly as before.
+   1. The 13 game popups: the same phone column scaled with CSS zoom; the factor per popup is --gz-<id> from game-tablet.js (1–1.8,
+      ≤ 88 % of the width, the game's tallest screen fits the height). The popup's own max-height (vh) is replaced by --gvh-<id>, the
+      screen height in the popup's zoomed px, because WebKit does not zoom vh and Chromium does.
+   2. The header buttons (❓ 🔊 ✕ …) at least 44 × 44 on screen (calc(45px / zoom): 1 px for sub-pixel rounding in the popup's px) — Count Fast's ❓ was 10 px wide.
+   3. Fonts: WebKit does not pass the page font to button / input / select / textarea (room code, the number input, the home game
+      names showed a serif face); inherit it here. Scoped to tablets because on Chrome phones / PCs it would change the look. */
+@media (min-width: 700px) and (min-height: 600px) and (pointer: coarse) {
+    button, input, select, textarea { font-family: inherit; }
+
+    #cerealModal { --gz: var(--gz-cerealModal, 1); --gvh: var(--gvh-cerealModal, 600px); }
+    #wolfModal { --gz: var(--gz-wolfModal, 1); --gvh: var(--gvh-wolfModal, 600px); }
+    #countModal { --gz: var(--gz-countModal, 1); --gvh: var(--gvh-countModal, 600px); }
+    #bwModal { --gz: var(--gz-bwModal, 1); --gvh: var(--gvh-bwModal, 600px); }
+    #snModal { --gz: var(--gz-snModal, 1); --gvh: var(--gvh-snModal, 600px); }
+    #r13Modal { --gz: var(--gz-r13Modal, 1); --gvh: var(--gvh-r13Modal, 600px); }
+    #spModal { --gz: var(--gz-spModal, 1); --gvh: var(--gvh-spModal, 600px); }
+    #mmModal { --gz: var(--gz-mmModal, 1); --gvh: var(--gvh-mmModal, 600px); }
+    #sbModal { --gz: var(--gz-sbModal, 1); --gvh: var(--gvh-sbModal, 600px); }
+    #llModal { --gz: var(--gz-llModal, 1); --gvh: var(--gvh-llModal, 600px); }
+    #bgrModal { --gz: var(--gz-bgrModal, 1); --gvh: var(--gvh-bgrModal, 600px); }
+    #hrModal { --gz: var(--gz-hrModal, 1); --gvh: var(--gvh-hrModal, 600px); }
+    #escModal { --gz: var(--gz-escModal, 1); --gvh: var(--gvh-escModal, 600px); }
+    :root #cerealModal > .modal-content,
+    :root #wolfModal > .modal-content,
+    :root #countModal > .modal-content,
+    :root #bwModal > .modal-content,
+    :root #snModal > .modal-content,
+    :root #r13Modal > .modal-content,
+    :root #spModal > .modal-content,
+    :root #mmModal > .modal-content,
+    :root #sbModal > .modal-content,
+    :root #llModal > .modal-content,
+    :root #bgrModal > .modal-content,
+    :root #hrModal > .modal-content,
+    :root #escModal > .modal-content {
+        zoom: var(--gz);
+        max-height: var(--gvh);
+    }
+    :root #cerealModal .modal-content .ck-top button,
+    :root #wolfModal .modal-content .ww-top button,
+    :root #countModal .modal-content .cg-top button,
+    :root #bwModal .modal-content .bw-top button,
+    :root #snModal .modal-content .sn-top button,
+    :root #r13Modal .modal-content .r13-top button,
+    :root #spModal .modal-content .sp-top button,
+    :root #mmModal .modal-content .mm-top button,
+    :root #sbModal .modal-content .sb-top button,
+    :root #llModal .modal-content .ll-top button,
+    :root #bgrModal .modal-content .bgr-top button,
+    :root #hrModal .modal-content .hr-top button,
+    :root #escModal .modal-content .esc-top button {
+        min-width: calc(45px / var(--gz));
+        min-height: calc(45px / var(--gz));
+    }
+    /* 🧑‍🎨 the pixel-face button in the lobby headers says min-height:0 !important (pixel-avatar.js) */
+    :root .modal-content .pxa-fb { min-width: calc(45px / var(--gz)) !important; min-height: calc(45px / var(--gz)) !important; }
+    /* ⚫ the hand-off / pick sheet is position:fixed inside the zoomed popup: its 70vh would be zoomed in Chromium */
+    :root #bwModal .modal-content .bw-sheet { max-height: calc(var(--gvh) * 0.7); }
+}
