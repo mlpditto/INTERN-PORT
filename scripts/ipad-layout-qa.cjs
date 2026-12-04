@@ -14,7 +14,7 @@ const { pathToFileURL } = require('node:url');
 const PW = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const BROWSER = process.env.IPAD_QA_BROWSER || 'chromium';   // CI installs Chromium only; locally IPAD_QA_BROWSER=webkit runs the same checks in Safari's engine
 
-const SEEN = ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'countAnimSeen', 'bwTourSeen', 'snTourSeen', 'r13TourSeen', 'spotTourSeen',
+const SEEN = ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'countAnimSeen', 'bwTourSeen', 'snTourSeen', 'snAnimSeen', 'r13TourSeen', 'spotTourSeen',
   'mmTourSeen', 'mmAnimSeen', 'sbTourSeen', 'sbAnimSeen', 'llTourSeen', 'llAnimSeen', 'bgrTourSeen', 'hrTourSeen', 'escTourSeen'];
 // id, header prefix, phone-column width (before), open, play (the games' own test hooks), close
 const GAMES = [
