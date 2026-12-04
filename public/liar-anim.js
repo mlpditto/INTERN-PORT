@@ -8,11 +8,14 @@
    gets a hint (voice b2 / b4); done (b5) → ▸ Play. ✕ skips it.
    V101.443 (owner): the bots are Ace · Joker · Dealer · Shark · Queen (the lines that say a name were re-recorded), and the badge on
    the caption box names the speaker: 🎓 Coach, or 🤖 <bot> while that bot's line plays (Try it = always 🎓 Coach).
+   V101.460 (owner 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ"): every start (the first open and ❓)
+   opens PAUSED on step 1 — the first picture still, no voice, no timers — with a big ▶ Start tutorial; that tap plays the first
+   voice (inside the tap, for iPhone / LINE) and from there it runs as before. Reduced motion waits for the tap too.
    window.LLAnim. */
 (function () {
     'use strict';
     var D = function () { return window.LL && LL._demo; }, R = function () { return window.LiarRules; };
-    var on = false, i = 0, paused = false, aud = null, timers = [], st = null, fx = '', played = [];
+    var on = false, wait = false, i = 0, paused = false, aud = null, timers = [], st = null, fx = '', played = [];
     var tri = -1, tcap = null, hints = 0;   // V101.434 ▸ Try it: the step (0 raise · 1 call · 2 done), its caption, wrong taps
     var TRY = [
         ['Your turn: Dealer says ≥ 6 · ＋ to 8, then Raise', 'ถึงตาคุณ: ดีลเลอร์พูด ≥ 6 · กด ＋ เป็น 8 แล้วกด Raise', '내 차례: 딜러 ≥ 6 · ＋로 8, 그리고 Raise'],
@@ -86,6 +89,11 @@
             + '<div class="lla-ctl"><span class="lla-dots">' + TRY.map(function (x, k) { return '<i class="' + (k === tri ? 'on' : k < tri ? 'dn' : '') + '"></i>'; }).join('') + '</span>'
             + '<button type="button" id="lla-skip" onclick="LLAnim.stop()" aria-label="Skip">✕</button></div>'
             + (tri === 2 ? '<button type="button" class="ll-go" id="lla-play" onclick="LLAnim.stop()">▸ Play</button>' : '') + '</div>';
+        if (wait) return '<div class="lla-bar lla-waitbar" id="lla-bar"><div class="lla-who" id="lla-who">🎓 Coach</div>' + cap()   // V101.460 opened, waiting for the tap
+            + '<div class="lla-ctl"><span class="lla-dots" aria-label="Step 1 of ' + STEPS.length + '">' + STEPS.map(function (x, k) { return '<i class="' + (k === 0 ? 'on' : '') + '"></i>'; }).join('') + '</span>'
+            + '<button type="button" id="lla-rules" onclick="LLAnim.rules()" title="The rules on one page · กติกาหน้าเดียว · 규칙 한 페이지">📄 Rules</button>'
+            + '<button type="button" id="lla-skip" onclick="LLAnim.stop()" aria-label="Skip the tutorial">✕</button></div>'
+            + '<button type="button" class="ll-go lla-start" id="lla-start" onclick="LLAnim.begin()" title="เริ่มสอน · 튜토리얼 시작">▶ Start tutorial</button></div>';
         var dots = STEPS.map(function (x, k) { return '<i class="' + (k === i ? 'on' : k < i ? 'dn' : '') + '"></i>'; }).join('');
         return '<div class="lla-bar" id="lla-bar"><div class="lla-who" id="lla-who">' + who() + '</div>' + cap()
             + '<div class="lla-ctl"><span class="lla-dots" aria-label="Step ' + (i + 1) + ' of ' + STEPS.length + '">' + dots + '</span>'
@@ -105,7 +113,7 @@
     }
     function html() {
         var sc = tri >= 0 ? 'try' : STEPS[i][4], view = D().view(st.g, st.ui, st.g.phase === 'show' ? 'show' : 'turn');
-        return '<div class="lla lla-' + sc + (fx ? ' ' + fx : '') + (reduced() ? ' still' : '') + '" id="lla">' + view + bar() + '</div>';
+        return '<div class="lla lla-' + sc + (fx ? ' ' + fx : '') + (reduced() || wait ? ' still' : '') + '" id="lla">' + view + bar() + '</div>';
     }
     function after() {   // marks on the real screen: what this step is about
         var sc = tri >= 0 ? 'try' : STEPS[i][4], hl = function (sel) { var e = document.querySelector('#lla ' + sel); if (e) e.classList.add('lla-hl'); };
@@ -166,19 +174,21 @@
         + '#llModal .lla-ctl #lla-rules{white-space:nowrap;font-size:.8em}'
         + '@media (max-width:359px){#llModal .lla-ctl{gap:3px}#llModal .lla-ctl button{min-width:32px;padding:0 5px}#llModal .lla-dots{gap:3px;min-width:0;flex-wrap:wrap}#llModal .lla-dots i{width:6px;height:6px}#llModal .lla-ctl #lla-rules{font-size:.72em}}'   // V101.443 the row fits 320 px (as in 💰)
         + '#llModal .lla-try .ll-step button,#llModal .lla-try .ll-acts .ll-go{pointer-events:auto}#llModal .lla-bar .ll-endrow #lla-play{min-height:48px}';
+    CSS += '#llModal .lla-bar .lla-start{width:100%;min-height:52px;font-size:1.1em;font-weight:900}';   // V101.460 the big ▶ Start tutorial
     function css() { if (document.getElementById('lla-css')) return; var s = document.createElement('style'); s.id = 'lla-css'; s.textContent = CSS; document.head.appendChild(s); }
     window.LLAnim = {
-        start: function () { if (!D() || !R()) return false; css(); on = true; paused = false; played = []; i = 0; tri = -1; hints = 0; st = stateAt(0); D().set({ html: html, after: after, tap: tap }); go(0); return true; },
-        tryIt: function () { if (!on) return; clear(); paused = false; hints = 0; st = tryState(); tryGo(0); },   // V101.434 ▸ Try it
+        start: function () { if (!D() || !R()) return false; css(); on = true; paused = true; wait = true; played = []; i = 0; tri = -1; hints = 0; st = stateAt(0); D().set({ html: html, after: after, tap: tap }); clear(); fx = ''; paint(); return true; },   // V101.460 opens paused on step 1: nothing plays until ▶ Start tutorial,
+        begin: function () { if (!on || !wait) return; wait = false; paused = false; go(0); },   // V101.460 the user's tap: the first voice plays inside it
+        tryIt: function () { if (!on) return; clear(); wait = false; paused = false; hints = 0; st = tryState(); tryGo(0); },   // V101.434 ▸ Try it
         stop: function (quiet) {   // ✕ / ▸ Play / the game closed: never again on its own
-            if (!on) return; clear(); on = false; tri = -1; D().put('llAnimSeen', '1'); if (!quiet) D().resume();
+            if (!on) return; clear(); on = false; wait = false; tri = -1; D().put('llAnimSeen', '1'); if (!quiet) D().resume();
         },
-        pause: function () { if (!on) return; paused = !paused; if (paused) clear(); paint(); if (!paused) say(STEPS[i][0], 0); },
-        next: function () { if (on) { paused = false; go(Math.min(i + 1, STEPS.length - 1)); } },
-        restart: function () { if (on) { paused = false; go(0); } },
+        pause: function () { if (!on) return; if (wait) return LLAnim.begin(); paused = !paused; if (paused) clear(); paint(); if (!paused) say(STEPS[i][0], 0); },
+        next: function () { if (on) { wait = false; paused = false; go(Math.min(i + 1, STEPS.length - 1)); } },
+        restart: function () { if (on) { wait = false; paused = false; go(0); } },
         rules: function () { if (!on) return; paused = true; clear(); D().put('llAnimSeen', '1'); LL.tour(); },   // the one-page rules; ✕ there comes back here
         active: function () { return on; },
         // for scripts/liar-anim-qa.cjs
-        _i: function () { return i; }, _try: function () { return tri; }, _hints: function () { return hints; }, _paused: function () { return paused; }, _played: function () { return played.slice(); }, _steps: STEPS, _st: function () { return st; }
+        _i: function () { return i; }, _try: function () { return tri; }, _hints: function () { return hints; }, _paused: function () { return paused; }, _wait: function () { return wait; }, _played: function () { return played.slice(); }, _steps: STEPS, _st: function () { return st; }
     };
 })();

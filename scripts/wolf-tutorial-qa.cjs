@@ -74,6 +74,13 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => WWTour.go(0)); await page.click('#wt-auto');
   assert.equal(await page.evaluate(() => localStorage.getItem('wolfTourAuto')), 'on', '▶ auto is remembered');
+  // V101.460 (owner 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ"): opened again with ▶ auto
+  // remembered = it stands still (no 👆 / ring loops, no advance) until the user's tap; a tap on ▶ auto starts it
+  await page.evaluate(() => WWTour.open());
+  assert.deepEqual(await page.$eval('#wolfTour', (e) => [e.classList.contains('wt-hold'), [...e.querySelectorAll('*')].every((x) => getComputedStyle(x).animationName === 'none'), document.getElementById('wt-auto').getAttribute('aria-pressed')]), [true, true, 'false'], 'opened: still, ▶ auto not running');
+  await page.waitForTimeout(6600); assert.match(await page.$eval('#wolfTour .wt-top', (e) => e.innerText), /1\/6/, 'no advance by itself (6 s)');
+  await page.click('#wt-auto'); assert.deepEqual(await page.$eval('#wt-auto', (b) => [b.getAttribute('aria-pressed'), b.classList.contains('on')]), ['true', true], 'the tap starts the remembered ▶ auto');
+  assert.equal(await page.evaluate(() => localStorage.getItem('wolfTourAuto')), 'on');
   await page.click('#wt-auto');
   await page.evaluate(() => WWTour.go(5)); await page.click('#wt-next');   // ▸ เริ่มเกม
   assert.equal(await page.$eval('#wolfTour', (e) => getComputedStyle(e).display), 'none');

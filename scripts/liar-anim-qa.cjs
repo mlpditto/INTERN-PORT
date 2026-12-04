@@ -1,4 +1,5 @@
 // V101.433 🃏 Liar's Ledger · 🎵 music + the animated tutorial (owner picks: liar-anime3 loop · tutorial A) on the REAL index.html, 390×844.
+// V101.460: every start (first open, ❓) opens PAUSED on step 1 and waits for ▶ Start tutorial (owner 2026-12-04).
 // Proves: the first open plays the tutorial on the real screens (seats, claim, my cards, the reveal), 7 steps in order with their
 // captions (English, Thai + Korean on hover) and voices (teacher a1…a7, players p2…p5, in order: one ends → the next plays) while the
 // state moves as the voices say (Dealer ≥ 5, my ＋ to 7 and Raise, Ace ≥ 14, Joker 🤥, the reveal 11 < 14, Ace loses a ❤); ⏸ stops the
@@ -41,6 +42,23 @@ assert.ok(fs.statSync(path.resolve('public/assets/sounds/liar-bgm.mp3')).size > 
     turn: LLAnim._st().g.turn, phase: LLAnim._st().g.phase, vol: (window.__bgm() || {}).volume }));
   const file = (s) => s && s.replace(/^.*liar-voice\//, '');
 
+  // V101.460 (owner 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ"): every start opens PAUSED
+  // on step 1 — no voice made, no timers, nothing moves — with a big ▶ Start tutorial (+ ✕ and 📄 Rules); that tap plays the first voice inside it.
+  const waitsForTap = async (pg, what, rules) => {
+    const n0 = await pg.evaluate(() => window.__auds.filter((a) => /liar-voice\//.test(a.src)).length);
+    const look = () => pg.evaluate(() => ({ i: LLAnim._i(), wait: LLAnim._wait(), played: LLAnim._played().length, voices: window.__auds.filter((a) => /liar-voice\//.test(a.src)).length,
+      still: document.getElementById('lla').classList.contains('still'), start: !!document.getElementById('lla-start'), pause: !!document.getElementById('lla-pause'), st: JSON.stringify(LLAnim._st()) }));
+    const want = await look();
+    assert.deepEqual([want.i, want.wait, want.played, want.voices, want.still, want.start, want.pause], [0, true, 0, n0, true, true, false], what + ': opens paused on step 1 — no voice, the big ▶ Start tutorial, nothing moving');
+    await pg.waitForTimeout(3200);
+    assert.deepEqual(await look(), want, what + ': 3 s later still step 1, no voice made, the scene unchanged (no timers)');
+    assert.ok(await pg.isVisible('#lla-start') && await pg.isVisible('#lla-skip') && await pg.isVisible('#lla-rules'), what + ': ▶ Start tutorial, ✕ and 📄 Rules');
+    assert.equal(await pg.textContent('#lla-start'), '▶ Start tutorial'); assert.ok(/[฀-๿]/.test(await pg.$eval('#lla-start', (e) => e.title)), 'Thai on hover');
+    const b = await pg.$eval('#lla-start', (e) => e.getBoundingClientRect()); assert.ok(b.height >= 48 && b.width >= 200, what + ': a big button');
+    if (rules) { await pg.click('#lla-rules'); assert.ok(await pg.isVisible('#ll-tour'), '📄 Rules while waiting'); await rules(); assert.deepEqual(await look(), want, what + ': back from 📄 Rules, still waiting'); }
+    const tapped = await pg.evaluate(() => { document.getElementById('lla-start').click(); const v = window.__voice(); return { src: v && v.src.replace(/^.*\//, ''), i: LLAnim._i(), wait: LLAnim._wait(), paused: LLAnim._paused() }; });
+    assert.deepEqual(tapped, { src: 'a1.mp3', i: 0, wait: false, paused: false }, what + ': the tap plays the first voice inside it');
+  };
   // ---- first open: the tutorial on the real screens, music on
   await page.evaluate(() => liarOpen());
   assert.ok(await page.isVisible('#lla'), 'the first open plays the tutorial');
@@ -48,6 +66,7 @@ assert.ok(fs.statSync(path.resolve('public/assets/sounds/liar-bgm.mp3')).size > 
   assert.deepEqual(await page.$$eval('#lla .ll-cards .ll-card', (c) => c.map((x) => x.textContent)), ['1', '3', '2'], 'my scripted hand');
   const bgm = await page.evaluate(() => { const b = window.__bgm(); return b && { src: b.src, loop: b.loop, paused: b.paused }; });
   assert.deepEqual(bgm, { src: 'assets/sounds/liar-bgm.mp3', loop: true, paused: false }, 'the music starts on the open, loops');
+  await waitsForTap(page, 'first open', () => page.evaluate(() => LL.tourEnd()));
   let s = await v(); assert.equal(s.i, 0); assert.equal(file(s.voice), 'a1.mp3'); assert.equal(s.vol, 0.08, 'ducked under the voice');
   assert.match(s.cap, /^Everyone gets 3 hidden cards/);
   const tip = await page.$eval('#lla-cap', (e) => e.title); assert.ok(/[฀-๿]/.test(tip) && /[가-힯]/.test(tip), 'caption: Thai + Korean on hover');
@@ -88,6 +107,7 @@ assert.ok(fs.statSync(path.resolve('public/assets/sounds/liar-bgm.mp3')).size > 
   // a real game: ❓ pauses it, the tutorial ends back in it
   await page.evaluate(() => { LL._bots(60000, 60000); LL.start(5); }); const before = await page.evaluate(() => JSON.stringify(LL._g().players.map((p) => p.hand)));
   await page.click('#ll-help'); assert.ok(await page.isVisible('#lla'), '❓ replays the tutorial');
+  await waitsForTap(page, '❓ replay');
   await page.click('#lla-skip'); assert.ok(await page.isVisible('#ll-seats') && !(await page.$('#lla')), 'back in my game');
   assert.equal(await page.evaluate(() => JSON.stringify(LL._g().players.map((p) => p.hand))), before, 'my game untouched');
   // music: 🔇 / 🔊, hidden page, close
@@ -106,6 +126,8 @@ assert.ok(fs.statSync(path.resolve('public/assets/sounds/liar-bgm.mp3')).size > 
   const rp = await mk(true);
   await rp.evaluate(() => liarOpen());
   assert.ok(await rp.$eval('#lla', (e) => e.classList.contains('still')), 'reduced motion: no movement');
+  assert.deepEqual(await rp.evaluate(() => [LLAnim._wait(), LLAnim._i(), LLAnim._played().length, !!window.__voice()]), [true, 0, 0, false], 'reduced motion: waits for the tap too');
+  await rp.click('#lla-start'); assert.match(await rp.evaluate(() => window.__voice().src), /a1\.mp3$/, 'reduced motion: the tap starts it');
   await rp.setViewportSize({ width: 320, height: 640 });
   assert.ok(await rp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '320 px: nothing sideways');
   // V101.443 at 320 px a bot's name fits the badge on one line (Dealer, the longest in the demo)

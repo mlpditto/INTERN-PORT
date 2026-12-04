@@ -69,6 +69,8 @@ const thai = /[฀-๿]/;
         let t = await tour(page);
         assert.ok(t.open, 'opens by itself on the first 🥣');
         assert.equal(t.step, '1 / 8'); assert.ok(thai.test(t.title) && !thai.test(t.en), 'Thai title, English line'); assert.equal(t.cells, 20);
+        // V101.460 (owner 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ"): opened = nothing moves until a tap
+        assert.ok(await page.$eval('#cerealTour', (e) => e.classList.contains('ct-hold') && [...e.querySelectorAll('*')].every((x) => getComputedStyle(x).animationName === 'none')), 'opened: the scene stands still');
         assert.equal(await page.evaluate(() => localStorage.getItem('cerealTourSeen')), '1', 'seen flag set on open');
         assert.ok(await page.evaluate(() => +getComputedStyle(document.getElementById('cerealTour')).zIndex > +getComputedStyle(document.getElementById('cerealModal')).zIndex), 'above the game sheet');
         await page.click('#cerealTour .next');
@@ -104,6 +106,15 @@ const thai = /[฀-๿]/;
         assert.equal((await tour(page)).auto, 'false');
         const held = (await tour(page)).step; await page.waitForTimeout(600);
         assert.equal((await tour(page)).step, held, 'auto off holds the scene');
+        // V101.460: a remembered ▶ auto does not start by itself when the tour opens — the scene stands still until the user's tap
+        await page.click('#cerealTour .skip'); await page.evaluate(() => localStorage.setItem('cerealTourAuto', '1'));
+        await page.click('#cerealModal .ck-top .ck-pill');
+        t = await tour(page); assert.deepEqual([t.step, t.auto, t.anim], ['1 / 8', 'false', 'none'], 'remembered ▶ auto: opened still, the button off');
+        await page.waitForTimeout(900); assert.equal((await tour(page)).step, '1 / 8', 'remembered ▶ auto: no advance before a tap');
+        await page.evaluate(() => document.querySelector('#cerealTour .auto').click());
+        assert.equal((await tour(page)).auto, 'true', 'the tap on ▶ auto starts it'); assert.equal(await page.evaluate(() => localStorage.getItem('cerealTourAuto')), '1', 'still remembered');
+        await page.waitForTimeout(700); assert.notEqual((await tour(page)).step, '1 / 8', 'then it advances');
+        await page.evaluate(() => document.querySelector('#cerealTour .auto').click());
         await page.click('#cerealTour .skip');
         assert.deepEqual(await page.evaluate(() => window.__writes), []); assert.deepEqual(errors, []);
 

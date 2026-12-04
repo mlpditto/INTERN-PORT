@@ -105,6 +105,8 @@
         + '#cerealCoach .ct-tip::before{content:"";position:absolute;left:40px;width:14px;height:14px;background:#fff;transform:rotate(45deg)}'
         + '#cerealCoach .ct-tip.up::before{top:-6px}#cerealCoach .ct-tip.down::before{bottom:-6px}'
         + '#cerealCoach .ct-fing{position:fixed;font-size:1.6em;pointer-events:none;animation:jt-tap 1.4s ease-in-out infinite;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}'
+        + '#cerealTour.ct-hold *,#cerealTour.ct-hold *::before{animation:none!important;transition:none!important}'   // V101.460 opened, no tap yet: nothing moves
+        + '#cerealTour.ct-hold .ct-cell.w{border-color:var(--acc)}#cerealTour.ct-hold .ct-cell.w .st,#cerealTour.ct-hold .tk.drop,#cerealTour.ct-hold .tk.pop,#cerealTour.ct-hold .ct-ans{opacity:1!important}#cerealTour.ct-hold .ct-cal span{background:#fff1f2;color:#be123c}'
         + '@media (prefers-reduced-motion: reduce){#cerealTour *,#cerealTour *::before,#cerealCoach *{animation:none!important;transition:none!important}#cerealTour .ct-fing,#cerealCoach .ct-fing{display:none}'
         + '#cerealTour .ct-cell.w{border-color:var(--acc)}#cerealTour .ct-cell.w .st,#cerealTour .tk.drop,#cerealTour .tk.pop,#cerealTour .ct-ans{opacity:1!important}#cerealTour .ct-cal span{background:#fff1f2;color:#be123c}}';
 
@@ -148,6 +150,9 @@
     ];
 
     var root = null, cur = 0, timer = 0, lastFocus = null;
+    /* V101.460 (owner 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ"): hold = opened, no tap yet —
+       the scene pictures stand still (the reduced-motion look) and a remembered ▶ auto does not run; the user's first tap or arrow key lets go */
+    var hold = false;
     // ---- 🔊 voice (V101.343) ----
     var VOICE_V = 'V101.343', au = null, voiceBlocked = false, listen = false;   // V101.411 listen: the tour reads only after 🔈 Listen (owner: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"); the first-turn hints keep the game's 🔊
     function voiceOn() { return window.CKSound ? CKSound.on() : get('cerealSound') !== 'off'; }
@@ -175,7 +180,7 @@
     function style() { if (!document.getElementById('ct-style')) { var st = document.createElement('style'); st.id = 'ct-style'; st.textContent = css; document.head.appendChild(st); } }
     function dots(n) { var h = '<div class="dots" aria-hidden="true">'; for (var i = 1; i <= 8; i++) h += '<i class="' + (i === n ? 'on' : '') + '"></i>'; return h + '</div>'; }
     function autoOn() { return get(AUTO) === '1'; }
-    function arm() { clearTimeout(timer); timer = 0; if (root && autoOn() && !SCENES[cur].last && !(listen && au && !voiceBlocked && !au.error)) timer = setTimeout(function () { go(1); }, INTERVAL); }   // a clip that plays turns the card at its end; refused / failed → the 6 s timer
+    function arm() { clearTimeout(timer); timer = 0; if (root && !hold && autoOn() && !SCENES[cur].last && !(listen && au && !voiceBlocked && !au.error)) timer = setTimeout(function () { go(1); }, INTERVAL); }   // a clip that plays turns the card at its end; refused / failed → the 6 s timer
     function render() {
         var sc = SCENES[cur];
         root.innerHTML = '<div class="ct"><div class="ct-top"><h3 title="How to play · วิธีเล่น · 게임 방법">🥣 Cereal Killer</h3><span class="ct-pill">' + (sc.last ? '🏁' : (cur + 1) + ' / 8') + '</span>'
@@ -188,12 +193,12 @@
             + (sc.last && window.CK ? '<div class="try"><button type="button" class="tk" data-ct="bot-killer">🔪 เป็นฆาตกร<small>vs 🤖 🥄</small></button><button type="button" class="td" data-ct="bot-detective">🕵️ เป็นนักสืบ<small>vs 🤖 🥄</small></button></div>' : '')
             + (sc.last ? '<p class="cr">Cereal Killer · Julián Tunni · Primigenio / Super Noob Games</p>' : '')   // V101.346 (owner): the game's credit lives here now
             + '<div class="f">' + dots(Math.min(cur + 1, 8))
-            + (sc.last ? '' : '<button type="button" class="auto" data-ct="auto" aria-pressed="' + (autoOn() ? 'true' : 'false') + '" title="เลื่อนฉากเองทุก 6 วินาที · auto-advance">▶ auto</button>')
+            + (sc.last ? '' : '<button type="button" class="auto" data-ct="auto" aria-pressed="' + (autoOn() && !hold ? 'true' : 'false') + '" title="เลื่อนฉากเองทุก 6 วินาที · auto-advance">▶ auto</button>')
             + (cur > 0 && !sc.last ? '<button type="button" class="back" data-ct="back" aria-label="ย้อนกลับ">‹</button>' : '')
             + (sc.last ? '' : '<button type="button" class="skip" data-ct="skip">ข้าม</button>')
             + (sc.last ? '<button type="button" class="skip" data-ct="close">ปิด</button>' : '<button type="button" class="next" data-ct="next">ถัดไป ›</button>')
             + '</div></div></div>';
-        root.scrollTop = 0;
+        root.classList.toggle('ct-hold', hold); root.scrollTop = 0;
         var next = root.querySelector('.next'); if (next) next.focus({ preventScroll: true });
         playVoice(); arm();
     }
@@ -207,6 +212,7 @@
     }
     function onKey(e) {
         if (!root) return;
+        if (hold && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { hold = false; root.classList.remove('ct-hold'); }
         if (e.key === 'Escape') { e.preventDefault(); close(); }
         else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
         else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
@@ -214,11 +220,13 @@
     function open() {
         if (root) return;
         set(SEEN, '1'); style();
-        lastFocus = document.activeElement; cur = 0; listen = false;
+        lastFocus = document.activeElement; cur = 0; listen = false; hold = true;
         root = document.createElement('div'); root.id = 'cerealTour'; root.className = 'lang-no-toggle';   // lang-toggle.js would wrap the Thai in .lang-th and hide it in EN mode
         root.addEventListener('click', function (e) {
             var b = e.target.closest('[data-ct]'); if (!b) return;
             var a = b.getAttribute('data-ct');
+            if (hold && a === 'auto' && autoOn()) { hold = false; root.classList.remove('ct-hold'); arm(); b.setAttribute('aria-pressed', 'true'); return; }   // V101.460 a remembered ▶ auto: the tap starts it
+            if (hold) { hold = false; root.classList.remove('ct-hold'); }
             if (a === 'skip' || a === 'close') close();
             else if (a === 'bot-killer' || a === 'bot-detective') { close(); var me = a.slice(4); CK.tab('local'); CK.vs('bot'); CK.level(me, 1); CK.start(); }
             else if (a === 'auto') { set(AUTO, autoOn() ? '0' : '1'); arm(); var ab = root.querySelector('[data-ct="auto"]'); if (ab) ab.setAttribute('aria-pressed', autoOn() ? 'true' : 'false'); }   // V101.343: no re-render, the clip keeps playing

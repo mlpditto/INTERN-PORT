@@ -1,4 +1,5 @@
 // V101.439 💰 Sealed Bid · the animated tutorial (owner: "Sealed Bid ควรมีสอนแบบ Liar's Ledger") on the REAL index.html, 390×844.
+// V101.460: every start (first open, ❓) opens PAUSED on step 1 and waits for ▶ Start tutorial (owner 2026-12-04).
 // Proves: the first open plays the tutorial on the real screens (seats, prize card, − / ＋ and quick picks, the reveal, the result),
 // 7 steps in order with their captions (English, Thai + Korean on hover) and voices (teacher a1…a7, players p2 · p4 · p5, in order: one
 // ends → the next plays) while the state moves as the voices say (my +5 and 🔒 Seal, Baron and Duchess seal while Broker thinks, Duchess's 7
@@ -48,6 +49,23 @@ assert.ok(fs.statSync(path.resolve('public/assets/sounds/sealed-bgm.mp3')).size 
   });
   const file = (s) => s && s.replace(/^.*sealed-voice\//, '');
 
+  // V101.460 (owner 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ"): every start opens PAUSED
+  // on step 1 — no voice made, no timers, nothing moves — with a big ▶ Start tutorial (+ ✕ and 📄 Rules); that tap plays the first voice inside it.
+  const waitsForTap = async (pg, what, rules) => {
+    const n0 = await pg.evaluate(() => window.__auds.filter((a) => /sealed-voice\//.test(a.src)).length);
+    const look = () => pg.evaluate(() => ({ i: SBAnim._i(), wait: SBAnim._wait(), played: SBAnim._played().length, voices: window.__auds.filter((a) => /sealed-voice\//.test(a.src)).length,
+      still: document.getElementById('sba').classList.contains('still'), start: !!document.getElementById('sba-start'), pause: !!document.getElementById('sba-pause'), st: JSON.stringify(SBAnim._st()) }));
+    const want = await look();
+    assert.deepEqual([want.i, want.wait, want.played, want.voices, want.still, want.start, want.pause], [0, true, 0, n0, true, true, false], what + ': opens paused on step 1 — no voice, the big ▶ Start tutorial, nothing moving');
+    await pg.waitForTimeout(3200);
+    assert.deepEqual(await look(), want, what + ': 3 s later still step 1, no voice made, the scene unchanged (no timers)');
+    assert.ok(await pg.isVisible('#sba-start') && await pg.isVisible('#sba-skip') && await pg.isVisible('#sba-rules'), what + ': ▶ Start tutorial, ✕ and 📄 Rules');
+    assert.equal(await pg.textContent('#sba-start'), '▶ Start tutorial'); assert.ok(/[฀-๿]/.test(await pg.$eval('#sba-start', (e) => e.title)), 'Thai on hover');
+    const b = await pg.$eval('#sba-start', (e) => e.getBoundingClientRect()); assert.ok(b.height >= 48 && b.width >= 200, what + ': a big button');
+    if (rules) { await pg.click('#sba-rules'); assert.ok(await pg.isVisible('#sb-tour'), '📄 Rules while waiting'); await rules(); assert.deepEqual(await look(), want, what + ': back from 📄 Rules, still waiting'); }
+    const tapped = await pg.evaluate(() => { document.getElementById('sba-start').click(); const v = window.__voice(); return { src: v && v.src.replace(/^.*\//, ''), i: SBAnim._i(), wait: SBAnim._wait(), paused: SBAnim._paused() }; });
+    assert.deepEqual(tapped, { src: 'a1.mp3', i: 0, wait: false, paused: false }, what + ': the tap plays the first voice inside it');
+  };
   // ---- first open: the tutorial on the real screens
   await page.click('#sch-sb-btn');
   assert.ok(await page.isVisible('#sba'), 'the first open plays the tutorial');
@@ -55,6 +73,7 @@ assert.ok(fs.statSync(path.resolve('public/assets/sounds/sealed-bgm.mp3')).size 
   assert.deepEqual(await page.$$eval('#sba .sb-seat .nm', (e) => e.map((x) => x.textContent)), ['You', 'Baron', 'Duchess', 'Broker']);
   const bgm = await page.evaluate(() => { const b = window.__bgm(); return b && { src: b.src, loop: b.loop, paused: b.paused }; });
   assert.deepEqual(bgm, { src: 'assets/sounds/sealed-bgm.mp3', loop: true, paused: false }, 'the music starts on the open, loops');
+  await waitsForTap(page, 'first open', null);
   let s = await v(); assert.equal(s.i, 0); assert.equal(file(s.voice), 'a1.mp3'); assert.equal(s.vol, 0.08, 'ducked under the voice'); assert.equal(s.prize, '⭐ 4'); assert.equal(await page.textContent('#sba span#sb-next'), 'next: ⭐ 3');
   assert.match(s.cap, /^Everyone has 💰 25/);
   const tip = await page.$eval('#sba-cap', (e) => e.title); assert.ok(/[฀-๿]/.test(tip) && /[가-힯]/.test(tip), 'caption: Thai + Korean on hover');
@@ -104,6 +123,7 @@ assert.ok(fs.statSync(path.resolve('public/assets/sounds/sealed-bgm.mp3')).size 
   // a real round: ❓ pauses it, the tutorial ends back in it
   await page.evaluate(() => { SB._bots(60000, 60000); SB.start(5); SB.to(4); });
   await page.click('#sb-help'); assert.ok(await page.isVisible('#sba'), '❓ replays the tutorial');
+  await waitsForTap(page, '❓ replay');
   await page.click('#sba-skip'); assert.ok(await page.isVisible('#sb-seats') && !(await page.$('#sba')), 'back in my round');
   assert.deepEqual(await page.evaluate(() => [SB._g().round, SB._g().bids[0], SB._ui().bid, SB._g().players[0].chips]), [1, null, 4, 25], 'my round untouched');
   assert.deepEqual(await page.evaluate(() => window.__auds.filter((a) => !/sealed-voice\//.test(a.src)).map((a) => a.src)), ['assets/sounds/sealed-bgm.mp3'], 'one music player, nothing else');
@@ -127,6 +147,8 @@ assert.ok(fs.statSync(path.resolve('public/assets/sounds/sealed-bgm.mp3')).size 
   const rp = await mk(true);
   await rp.evaluate(() => sealedOpen());
   assert.ok(await rp.$eval('#sba', (e) => e.classList.contains('still')), 'reduced motion: no movement');
+  assert.deepEqual(await rp.evaluate(() => [SBAnim._wait(), SBAnim._i(), SBAnim._played().length, !!window.__voice()]), [true, 0, 0, false], 'reduced motion: waits for the tap too');
+  await rp.click('#sba-start'); assert.match(await rp.evaluate(() => window.__voice().src), /a1\.mp3$/, 'reduced motion: the tap starts it');
   await rp.setViewportSize({ width: 320, height: 640 });
   for (let k = 0; k < 7; k++) { assert.ok(await rp.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('#sbModal .modal-content').scrollWidth <= document.querySelector('#sbModal .modal-content').clientWidth + 1), '320 px: nothing sideways, step ' + k); await rp.evaluate(() => SBAnim.next()); }
   // V101.443 at 320 px a bot's name fits the badge on one line (Duchess, the longest in the demo)

@@ -73,3 +73,7 @@ Names (2026-11-26, owner pick B): you join under your Telegram name; the join DM
 - "The warning is at 1:00 left": with Clock C1 it rides the 30 s step that first has ≤ 60 s left (a 90 s night: at 1:00); only a room without tasks falls back to the minute tick, where ⏳ lands with 0–60 s left or not at all.
 
 - A check that only calls `resolveNight` with legal picks: the bot must call `pickError` first, the engine trusts its input.
+
+## Tap first (V101.460)
+
+owner 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ". 📖 วิธีเล่น opens with the 👆 and ring loops standing still (`#wolfTour.wt-hold`) and a remembered ▶ auto (`wolfTourAuto`) does **not** run (its button off). The first tap (ถัดไป, ‹, a dot, ▶ auto, 🔈 Listen) lets go; ▶ auto tapped while remembered starts it. The voice was already silent until 🔈 Listen (V101.411). QA: `wolf-tutorial-qa` (opened still, no advance in 6.6 s, the tap starts ▶ auto).

@@ -53,7 +53,7 @@
         + '#wolfTour .wt-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}#wolfTour .wt-cards span{border-radius:11px;background:#fff;border:1px solid #e2e8f0;text-align:center;font-size:.72em;font-weight:800;padding:6px 0}#wolfTour .wt-cards span i{display:block;font-style:normal;font-size:1.7em}'
         + '#wolfTour .wt-side{display:flex;gap:6px}#wolfTour .wt-side div{flex:1;border-radius:12px;padding:9px;font-size:.8em;font-weight:800;text-align:center;line-height:1.4}#wolfTour .wt-side .v{background:#f0fdf4;color:#15803d}#wolfTour .wt-side .w{background:#fff1f2;color:#be123c}'
         + '#wolfTour .wt-chips{display:flex;gap:5px;flex-wrap:wrap}#wolfTour .wt-chips span{border:1px solid #e2e8f0;border-radius:999px;padding:5px 10px;font-size:.75em;font-weight:800;color:#475569;background:#fff}'
-        + '@media (prefers-reduced-motion: reduce){#wolfTour *{animation:none!important}}'
+        + '@media (prefers-reduced-motion: reduce){#wolfTour *{animation:none!important}}#wolfTour.wt-hold *{animation:none!important}'
         // coach marks inside the game sheet
         + '#wolfModal .ww-coach{position:relative;background:#6d28d9;color:#fff;border-radius:14px;padding:9px 12px;font-size:.82em;font-weight:800;line-height:1.45}'
         + '#wolfModal .ww-coach:after{content:"";position:absolute;left:28px;top:-7px;border:7px solid transparent;border-top:0;border-bottom-color:#6d28d9}'
@@ -85,7 +85,10 @@
         { t: '📖 พร้อมแล้ว', body: function () { return ''; },
           say: '💡 ครั้งแรกลอง 👥 7 · 🌙 เที่ยงคืน<br>ฟัง 🔮 ให้ดี · หมาป่ามักกล่าวหาคนอื่นก่อน', en: 'Try 7 players, midnight bots. ❓ in the lobby replays this.' }
     ];
-    var st = { i: 0, timer: null, audio: null, h: 0, listen: false };
+    var st = { i: 0, timer: null, audio: null, h: 0, listen: false, hold: false };
+    /* V101.460 (owner 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ"): hold = opened, no tap yet —
+       the 👆 / ring loops stand still and a remembered ▶ auto does not run; the user's first tap lets go */
+    function letGo() { st.hold = false; }
     /* V101.411 the tour is silent until asked (owner 2026-11-29: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): 🔈 Listen reads it, ⏹ Stop stops it; nothing is remembered */
     function ear(on) { return '<button type="button" class="wt-ib first" id="wt-snd" onclick="WWTour.sound()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '" style="width:auto;min-width:0;height:auto;min-height:0;font-size:.78em;font-weight:800;line-height:1.2;padding:5px 10px;border:1px solid currentColor;border-radius:999px;white-space:nowrap;color:inherit;opacity:.85">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>'; }
     function auto() { return get(AUTO) === 'on'; }
@@ -104,21 +107,21 @@
     function paint(el) {
         var sc = SCENES[st.i], last = st.i === SCENES.length - 1, on = window.WWSound ? WWSound.on() : true;
         var PREV = st.i ? '<button type="button" class="wt-ib wt-prev" id="wt-prev" onclick="WWTour.prev()" aria-label="Back">‹</button>' : '';   // V101.398 ‹ back, tappable dots
-        el.className = 'lang-no-toggle' + (sc.dark ? ' dark' : '');
+        el.className = 'lang-no-toggle' + (sc.dark ? ' dark' : '') + (st.hold ? ' wt-hold' : '');
         if (el.parentNode && el.parentNode.classList) el.parentNode.classList.toggle('wt-dark', !!sc.dark);
         el.innerHTML = '<div class="wt"' + (st.h ? ' style="min-height:' + st.h + 'px"' : '') + '><div class="wt-top"><h3>' + sc.t + '</h3>' + (sc.pill ? '<span class="wt-pill">' + sc.pill + '</span>' : '') + '<span class="wt-pill">' + (st.i + 1) + '/' + SCENES.length + '</span>'
             + ear(st.listen) + '<button type="button" class="wt-ib" onclick="WWTour.close()" aria-label="Close">✕</button></div>'
             + sc.body() + '<div class="wt-say" id="wt-say">' + sc.say + '<small>' + sc.en + '</small></div>'
             + '<div class="wt-dots">' + SCENES.map(function (x, i) { return '<button type="button" class="wt-dot' + (i === st.i ? ' on' : '') + '" aria-label="' + (i + 1) + '/' + SCENES.length + '" aria-pressed="' + (i === st.i) + '" onclick="WWTour.go(' + i + ')"></button>'; }).join('') + '</div>'
             + '<div class="wt-nav">' + (last ? '<button type="button" class="wt-skip" onclick="WWTour.go(0)">↺ ดูใหม่</button>' + PREV + '<button type="button" class="wt-next" id="wt-next" onclick="WWTour.close()">▸ เริ่มเกม</button>'
-                : '<button type="button" class="wt-auto' + (auto() ? ' on' : '') + '" id="wt-auto" onclick="WWTour.auto()">▶ auto</button><button type="button" class="wt-skip" onclick="WWTour.close()">ข้าม</button>' + PREV + '<button type="button" class="wt-next" id="wt-next" onclick="WWTour.next()">ถัดไป ▸</button>')
+                : '<button type="button" class="wt-auto' + (auto() && !st.hold ? ' on' : '') + '" id="wt-auto" aria-pressed="' + (auto() && !st.hold) + '" onclick="WWTour.auto()">▶ auto</button><button type="button" class="wt-skip" onclick="WWTour.close()">ข้าม</button>' + PREV + '<button type="button" class="wt-next" id="wt-next" onclick="WWTour.next()">ถัดไป ▸</button>')
             + '</div></div>';
         return last;
     }
     function draw() {
         var last = paint(document.getElementById('wolfTour'));
         clearTimeout(st.timer);
-        if (auto() && !last && !reduce()) st.timer = setTimeout(function () { WWTour.next(); }, INTERVAL);
+        if (auto() && !st.hold && !last && !reduce()) st.timer = setTimeout(function () { WWTour.next(); }, INTERVAL);
         voice('s' + (st.i + 1));
     }
     function coachSeen() { var v = get(COACH) || ''; return v === 'all' ? null : v.split(',').filter(Boolean); }
@@ -142,18 +145,18 @@
             box.classList.add('wt-on'); el.style.display = 'block';
             // fixed height = the tallest scene at this width, so the buttons never jump between scenes
             st.h = 0; var h = 0; for (st.i = 0; st.i < SCENES.length; st.i++) { paint(el); h = Math.max(h, el.firstChild.offsetHeight); } st.h = h;
-            st.i = 0; st.listen = false; draw();   // draw() keeps lang-no-toggle: lang-toggle.js hides Thai outside it
+            st.i = 0; st.listen = false; st.hold = true; draw();   // draw() keeps lang-no-toggle: lang-toggle.js hides Thai outside it
         },
         isOpen: function () { var el = document.getElementById('wolfTour'); return !!el && el.style.display === 'block'; },
         close: function () {
             clearTimeout(st.timer); stopVoice(); set(SEEN, '1'); var el = document.getElementById('wolfTour'); if (!el) return;
             el.style.display = 'none'; if (el.parentNode && el.parentNode.classList) el.parentNode.classList.remove('wt-on', 'wt-dark');
         },
-        next: function () { if (st.i < SCENES.length - 1) { st.i++; draw(); } },
-        prev: function () { if (st.i > 0) { st.i--; draw(); } },
-        go: function (i) { st.i = i; draw(); },
-        auto: function () { set(AUTO, auto() ? 'off' : 'on'); draw(); },
-        sound: function () { st.listen = !st.listen; draw(); },   // V101.411 🔈 Listen / ⏹ Stop: this scene and the next ones
+        next: function () { letGo(); if (st.i < SCENES.length - 1) { st.i++; draw(); } },
+        prev: function () { letGo(); if (st.i > 0) { st.i--; draw(); } },
+        go: function (i) { letGo(); st.i = i; draw(); },
+        auto: function () { if (st.hold && auto()) { letGo(); return draw(); } letGo(); set(AUTO, auto() ? 'off' : 'on'); draw(); },   // V101.460 a remembered ▶ auto: the tap starts it
+        sound: function () { letGo(); st.listen = !st.listen; draw(); },   // V101.411 🔈 Listen / ⏹ Stop: this scene and the next ones
         /** One hint for this moment of the real game (night-<role> · day · vote), once each. null = clear. */
         coach: function (k) {
             ensureCss();

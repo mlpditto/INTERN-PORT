@@ -41,6 +41,10 @@ Files:
 - **Result**: ranking with 🥇🥈🥉, 💰 left and the ⭐ +3, "🏆 You win" or "#n of N · 🏆 name". ↻ Play again · ⬅ Players.
 - **❓ How to play**: one page, 5 lines, English first + Thai; silent until 🔈 Listen (V101.411).
 
+## Animated tutorial (V101.439) · tap to start (V101.460)
+
+`public/sealed-anim.js` (`window.SBAnim`): a 7-step demo on the real round screen (teacher Kore + players Puck), then ▸ Try it; first open (`sbAnimSeen`) and ❓. Since V101.460 (owner 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ") the animated tutorial **never starts by itself**. Every start — the first open (`sbAnimSeen` not set yet) and ❓ — opens **paused on step 1**: the first picture of the real screen, still (no deal / flip / glow movement), no voice made, no timers, the step stays 1. The caption box shows step 1's caption, 📄 Rules, ✕ skip, and a big **▶ Start tutorial** (Thai + Korean on hover: เริ่มสอน · 튜토리얼 시작). That tap starts it exactly as before (step 1's movement and voice, then voice → next step); the first voice is played inside the tap, so iPhone / LINE allow the sound. After that nothing changed: ⏸ / ▶, ⏭, ↺ (plays at once — the user has already tapped), ▸ Try it. ⏸ / ⏭ / ↺ called while waiting also start it. Reduced motion waits for the tap too. 📄 Rules while waiting comes back still waiting. The `sbAnimSeen` rule is unchanged (the first open still shows the tutorial). Code: `SBAnim.start()` opens waiting, `SBAnim.begin()` is the tap; QA `scripts/sealed-anim-qa.cjs` checks: opened → no voice, step 1 for 3 s with the scene unchanged, ▶ Start tutorial / ✕ / 📄 Rules shown, the tap plays a1 inside it — on the first open, on ❓, and with reduced motion.
+
 ## Stats
 
 `game_plays` game `sealed` (firestore.rules lets it in — **deploy rules**), mode `<seats>p-l<level>`, 8 rounds (seconds each), score = my final ⭐, win `w` when I am first (a shared first counts), res per round `w<bid>` / `t<bid>` / `<bid>`. Admin 🎮 Games: the 💰 chip (V102.718), unit "round", best = most ⭐.

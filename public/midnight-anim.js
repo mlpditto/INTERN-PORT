@@ -9,12 +9,15 @@
    ⇄ Swap → 💎 6 × 1 = ⭐ 6. Each step waits for your own tap; a wrong one gets a hint (voice b2 / b4); done (b5) → ▸ Play.
    Shown on the first open (mmAnimSeen), ❓ replays it. Reduced motion: no movement, the same captions and voices. The game's music (midnight.js, assets/sounds/midnight-bgm.mp3)
    goes on underneath, ducked while a voice speaks.
+   V101.460 (owner 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ"): every start (the first open and ❓)
+   opens PAUSED on step 1 — the first picture still, no voice, no timers — with a big ▶ Start tutorial; that tap plays the first
+   voice (inside the tap, for iPhone / LINE) and from there it runs as before. Reduced motion waits for the tap too.
    window.MMAnim. */
 (function () {
     'use strict';
     var D = function () { return window.MM && MM._demo; }, R = function () { return window.MidnightRules; };
     var VO = 'midnight-voice/';
-    var on = false, i = 0, paused = false, aud = null, timers = [], st = null, fx = '', played = [], speaking = '';   // who speaks now: '🎓 Coach', '🤖 Cat', '🗣 You' or ''
+    var on = false, wait = false, i = 0, paused = false, aud = null, timers = [], st = null, fx = '', played = [], speaking = '';   // who speaks now: '🎓 Coach', '🤖 Cat', '🗣 You' or ''
     var SPK = { p3: '🤖 Cat', p4: '🗣 You', p5: '🗣 You' }, COACH = '🎓 Coach';
     var tri = -1, tcap = null, hints = 0;   // ▸ Try it: the step (0 peek · 1 swap · 2 done), its caption, wrong taps
     var PS = [{ id: 'me', name: 'You' }, { id: 'bot1', name: 'Fox', bot: true, level: 2 }, { id: 'bot2', name: 'Owl', bot: true, level: 2 }, { id: 'bot3', name: 'Cat', bot: true, level: 2 }];
@@ -111,6 +114,11 @@
             + '<div class="mma-ctl"><span class="mma-dots">' + TRY.map(function (x, k) { return '<i class="' + (k === tri ? 'on' : k < tri ? 'dn' : '') + '"></i>'; }).join('') + '</span>'
             + '<button type="button" id="mma-skip" onclick="MMAnim.stop()" aria-label="Skip">✕</button></div>'
             + (tri === 2 ? '<button type="button" class="mm-go" id="mma-play" onclick="MMAnim.stop()">▸ Play</button>' : '') + '</div>';
+        if (wait) return '<div class="mma-bar mma-waitbar" id="mma-bar"><div class="mma-who" id="mma-who">🎓 Coach</div>' + cap()   // V101.460 opened, waiting for the tap
+            + '<div class="mma-ctl"><span class="mma-dots" aria-label="Step 1 of ' + STEPS.length + '">' + STEPS.map(function (x, k) { return '<i class="' + (k === 0 ? 'on' : '') + '"></i>'; }).join('') + '</span>'
+            + '<button type="button" id="mma-rules" onclick="MMAnim.rules()" title="The rules on one page · กติกาหน้าเดียว · 규칙 한 페이지">📄 Rules</button>'
+            + '<button type="button" id="mma-skip" onclick="MMAnim.stop()" aria-label="Skip the tutorial">✕</button></div>'
+            + '<button type="button" class="mm-go mma-start" id="mma-start" onclick="MMAnim.begin()" title="เริ่มสอน · 튜토리얼 시작">▶ Start tutorial</button></div>';
         var dots = STEPS.map(function (x, k) { return '<i class="' + (k === i ? 'on' : k < i ? 'dn' : '') + '"></i>'; }).join('');
         return '<div class="mma-bar" id="mma-bar"><div class="mma-who" id="mma-who">' + who() + '</div>' + cap()
             + '<div class="mma-ctl"><span class="mma-dots" aria-label="Step ' + (i + 1) + ' of ' + STEPS.length + '">' + dots + '</span>'
@@ -123,7 +131,7 @@
     }
     function html() {
         var sc = tri >= 0 ? 'try mma-t' + tri : STEPS[i][4];
-        return '<div class="mma mma-' + sc + (fx ? ' ' + fx : '') + (reduced() ? ' still' : '') + '" id="mma">' + D().view(st.g, st.ui) + bar() + '</div>';
+        return '<div class="mma mma-' + sc + (fx ? ' ' + fx : '') + (reduced() || wait ? ' still' : '') + '" id="mma">' + D().view(st.g, st.ui) + bar() + '</div>';
     }
     function after() {   // marks on the real screen: what this step is about
         var sc = tri >= 0 ? 'try' : STEPS[i][4], u = st.ui, hl = function (sel) { var e = document.querySelector('#mma ' + sel); if (e) e.classList.add('mma-hl'); };
@@ -198,19 +206,21 @@
         + M + '.mma-ctl #mma-rules{white-space:nowrap;font-size:.8em}'
         + '@media (max-width:359px){' + M + '.mma-ctl{gap:3px}' + M + '.mma-ctl button{min-width:32px;padding:0 5px}' + M + '.mma-dots{gap:3px;min-width:0;flex-wrap:wrap}' + M + '.mma-dots i{width:6px;height:6px}' + M + '.mma-ctl #mma-rules{font-size:.72em}}'
         + M + '.mma-try .mm-card.back,' + M + '.mma-try #mm-swap,' + M + '.mma-try #mm-peek{pointer-events:auto}' + M + '.mma-bar .mma-endrow .mm-go,' + M + '.mma-bar #mma-play{min-height:48px}';
+    CSS += '#mmModal .mma-bar .mma-start{width:100%;min-height:52px;font-size:1.1em;font-weight:900}';   // V101.460 the big ▶ Start tutorial
     function css() { if (document.getElementById('mma-css')) return; var s = document.createElement('style'); s.id = 'mma-css'; s.textContent = CSS; document.head.appendChild(s); }
     window.MMAnim = {
-        start: function () { if (!D() || !R()) return false; css(); on = true; paused = false; played = []; i = 0; tri = -1; hints = 0; stateAt(0); D().set({ html: html, after: after, tap: tap }); go(0); return true; },
-        tryIt: function () { if (!on) return; clear(); paused = false; hints = 0; tryState(); tryGo(0); },
+        start: function () { if (!D() || !R()) return false; css(); on = true; paused = true; wait = true; played = []; i = 0; tri = -1; hints = 0; stateAt(0); D().set({ html: html, after: after, tap: tap }); clear(); fx = ''; paint(); return true; },   // V101.460 opens paused on step 1: nothing plays until ▶ Start tutorial,
+        begin: function () { if (!on || !wait) return; wait = false; paused = false; go(0); },   // V101.460 the user's tap: the first voice plays inside it
+        tryIt: function () { if (!on) return; clear(); wait = false; paused = false; hints = 0; tryState(); tryGo(0); },
         stop: function (quiet) {   // ✕ / ▸ Play / the game closed: never again on its own
-            if (!on) return; clear(); on = false; tri = -1; D().put('mmAnimSeen', '1'); if (!quiet) D().resume();
+            if (!on) return; clear(); on = false; wait = false; tri = -1; D().put('mmAnimSeen', '1'); if (!quiet) D().resume();
         },
-        pause: function () { if (!on) return; paused = !paused; if (paused) clear(); paint(); if (!paused) say(STEPS[i][0], 0); },
-        next: function () { if (on) { paused = false; go(Math.min(i + 1, STEPS.length - 1)); } },
-        restart: function () { if (on) { paused = false; go(0); } },
+        pause: function () { if (!on) return; if (wait) return MMAnim.begin(); paused = !paused; if (paused) clear(); paint(); if (!paused) say(STEPS[i][0], 0); },
+        next: function () { if (on) { wait = false; paused = false; go(Math.min(i + 1, STEPS.length - 1)); } },
+        restart: function () { if (on) { wait = false; paused = false; go(0); } },
         rules: function () { if (!on) return; paused = true; clear(); D().put('mmAnimSeen', '1'); MM.tour(); },   // the one-page rules; ✕ / ▸ there comes back here
         active: function () { return on; },
         // for scripts/midnight-anim-qa.cjs
-        _i: function () { return i; }, _try: function () { return tri; }, _hints: function () { return hints; }, _paused: function () { return paused; }, _played: function () { return played.slice(); }, _steps: STEPS, _st: function () { return st; }
+        _i: function () { return i; }, _try: function () { return tri; }, _hints: function () { return hints; }, _paused: function () { return paused; }, _wait: function () { return wait; }, _played: function () { return played.slice(); }, _steps: STEPS, _st: function () { return st; }
     };
 })();

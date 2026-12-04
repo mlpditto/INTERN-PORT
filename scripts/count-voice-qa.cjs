@@ -28,14 +28,14 @@ const played = (page) => page.evaluate(() => window.__played.slice());
 (async () => {
   const browser = await chromium.launch();
   const { page, errors } = await open(browser, true);
-  // V101.411 (owner: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): first open = silent, 🔈 Listen beside ✕, scene 1 at its quick pace
+  // V101.411 (owner: "tutorial ไม่ auto play ทันที ให้ user กด หากต้องการฟัง"): first open = silent, 🔈 Listen beside ✕, scene 1 still
   await page.evaluate(() => countOpen());
   const bgm = () => page.evaluate(() => window.__bgm && { src: window.__bgm.src, loop: window.__bgm.loop, paused: window.__bgm.paused, vol: window.__bgm.volume });
   assert.deepEqual(await bgm(), { src: 'assets/sounds/count-bgm.mp3', loop: true, paused: false, vol: 0.25 }, 'the music starts on the open, loops at 0.25');
   const ear = () => page.$eval('#cg-voice', (b) => [b.textContent, b.getAttribute('aria-pressed'), /[\u0E00-\u0E7F]/.test(b.title) && /[\uAC00-\uD7AF]/.test(b.title)]);
   assert.deepEqual(await played(page), [], 'the tour opens silent'); assert.deepEqual(await ear(), ['🔈 Listen', 'false', true]);
-  assert.match(await page.textContent('#cg-tcap'), /^① ช่องซ้าย/);
-  await page.waitForFunction(() => /^②/.test(document.getElementById('cg-tcap').textContent), null, { timeout: 2000 });   // silent: ② after 0.9 s
+  // V101.460 (owner 2026-12-04): nothing moves before a tap — scene 1 shows ③ (the whole picture) and stays
+  assert.match(await page.textContent('#cg-tcap'), /^③ รวมทั้งกรอบ/); await page.waitForTimeout(2000); assert.match(await page.textContent('#cg-tcap'), /^③ รวมทั้งกรอบ/, 'silent: scene 1 does not step by itself');
   // 🔈 Listen: t1, and scene 1 starts again at the voice's pace
   await page.click('#cg-voice');
   assert.deepEqual(await played(page), ['count-voice/t1.mp3']); assert.deepEqual(await ear(), ['⏹ Stop', 'true', true]);
