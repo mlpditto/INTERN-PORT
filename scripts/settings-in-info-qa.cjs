@@ -30,7 +30,8 @@ function grab(src, marker) {
     for (; k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) break; }
     return src.slice(i, k + 1);
 }
-const fns = ['function togglePiSettings(', 'function openSettingsModal(', 'function loadSettingsPrefs(', 'function saveSettingsPref('].map(m => grab(html, m)).join('\n');
+// V101.458 🔔: Settings also paints the Telegram alerts row (renderTgRow; tg-notify-ui-qa covers the row itself)
+const fns = "const TG_NOTIFY_BOT = 'MLPint_bot'; let _tgWait = null; function tgLinkStart() {} function tgUnlinkNow() {}\n" + ['function togglePiSettings(', 'function openSettingsModal(', 'function loadSettingsPrefs(', 'function saveSettingsPref(', 'function renderTgRow('].map(m => grab(html, m)).join('\n');
 const css = html.slice(html.indexOf('        /* V101.117: ⚙ Settings in the Info modal'), html.indexOf("        /* V101.31: the rail's ⋯ menu is gone"));
 const markup = html.slice(html.indexOf('<div id="personalInfoModal" class="modal">'), html.indexOf('<div class="pi-tabs"')) + '</div></div>';
 
@@ -58,6 +59,8 @@ const markup = html.slice(html.indexOf('<div id="personalInfoModal" class="modal
             await page.waitForFunction(() => document.getElementById('settings-grammar-optout').checked);
             assert.equal(await page.$eval('#settings-line-notify-optout', e => e.checked), false, 'prefs loaded from the user doc');
             assert.equal(await page.evaluate('gets'), 1);
+            assert.equal(await vis('#pi-tg-row'), true, '🔔 Telegram row shows in the panel (V101.458)');
+            assert.equal(await page.$eval('#pi-tg-btn', e => e.textContent), 'Link · เชื่อม · 연결', 'not linked → Link');
             const panel = await box('#pi-settings'), title = await box('#personalInfoModal h3');
             assert.ok(panel.t >= title.b - 1, 'panel is under the title');
             await page.click('#settings-line-notify-optout');

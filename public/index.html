@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.457)</title>
+    <title>Internship Portfolio (V101.458)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -734,6 +734,17 @@
         #personalInfoModal .pi-settings-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding-top:8px; border-top:1px solid #e2e8f0; }
         #personalInfoModal .pi-settings-row button { width:auto; min-height:32px; margin:0; padding:4px 12px; border:1px solid #e2e8f0; border-radius:10px; background:#fff; color:#475569; font-family:inherit; font-size:.85em; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
         #personalInfoModal #settings-save-status { margin-left:auto; font-size:.78em; color:#10b981; font-weight:600; }
+        /* 🔔 V101.458 Telegram alerts row (docs/features/telegram-notify.md): Link → a one-time code → t.me; ✓ Linked · Unlink. */
+        #personalInfoModal .pi-tg-row { display:flex; align-items:center; gap:8px; min-width:0; padding:6px 8px; border:1px solid #d6e9f8; border-radius:10px; background:#eff8ff; }
+        #personalInfoModal .pi-tg-row[hidden] { display:none; }
+        #personalInfoModal .pi-tg-row.is-linked { background:#ecfdf3; border-color:#c7ecd6; }
+        #personalInfoModal .pi-tg-text { flex:1; min-width:0; display:flex; flex-direction:column; font-size:.88em; font-weight:700; color:#0c4a6e; }
+        #personalInfoModal .pi-tg-row.is-linked .pi-tg-text { color:#166534; }
+        #personalInfoModal .pi-tg-text b { font-weight:700; line-height:1.25; }
+        #personalInfoModal .pi-tg-text small { font-size:.8em; font-weight:500; color:#64748b; line-height:1.3; }
+        #personalInfoModal .pi-tg-btn { flex:0 0 auto; width:auto; min-height:0; height:30px; margin:0; padding:0 12px; border:0; border-radius:15px; background:#229ed9; color:#fff; font-family:inherit; font-size:.82em; font-weight:700; cursor:pointer; }
+        #personalInfoModal .pi-tg-row.is-linked .pi-tg-btn { background:#fff; color:#166534; border:1px solid #c7ecd6; }
+        #personalInfoModal .pi-tg-btn:disabled { opacity:.6; cursor:default; }
         /* V101.31: the rail's ⋯ menu is gone — Leaderboard and the certificate live in
            the activity details (…) panel, the Enrollment Key match in Info → Social. */
         #activity-details .mp-inline-btn { width:auto; min-height:auto; margin:0; padding:2px 10px; border:1px solid #c7d2fe; border-radius:999px; background:#eef2ff; color:#3730a3; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer; box-shadow:none; }
@@ -6668,6 +6679,8 @@
                 <label><input type="checkbox" id="settings-grammar-optout" data-field="grammarOptOut" onchange="saveSettingsPref(this)"><b>Opt out of writing analysis</b><span>ปิดการวิเคราะห์การเขียน 글쓰기 분석 끄기</span></label>
                 <!-- V94.81: γ.4b.5 — per-user opt-out for admin LINE review-reply notifications -->
                 <label><input type="checkbox" id="settings-line-notify-optout" data-field="lineNotifyOptOut" onchange="saveSettingsPref(this)"><b>Opt out of LINE notifications</b><span>ปิดการแจ้งเตือน LINE LINE 알림 끄기</span></label>
+                <!-- 🔔 V101.458 (owner 2026-12-04): my notifications on Telegram instead of LINE (LINE again when Telegram fails). Hidden while TG_NOTIFY_BOT is ''. -->
+                <div id="pi-tg-row" class="pi-tg-row" hidden><span class="pi-tg-text"><b id="pi-tg-title">🔔 Telegram alerts · รับแจ้งเตือนทางเทเลแกรม · 텔레그램 알림</b><small id="pi-tg-sub">Instead of LINE · แทนไลน์ · 라인 대신</small></span><button type="button" id="pi-tg-btn" class="pi-tg-btn" onclick="tgLinkStart()">Link · เชื่อม · 연결</button></div>
                 <div class="pi-settings-row">
                     <!-- V101.98: the guide lives in Settings, not in the profile rail. It also opens once on its own the first time. -->
                     <button type="button" id="btn-intern-guide" onclick="openInternGuide()">📖 Guide</button>
@@ -9447,6 +9460,7 @@
         function loadSettingsPrefs() {
             const checkboxes = document.querySelectorAll('#pi-settings input[type="checkbox"][data-field]');
             const status = document.getElementById('settings-save-status');
+            renderTgRow(null);
             if (!checkboxes.length) return;
             if (status) status.textContent = '';
             if (!userId || !db) {
@@ -9460,6 +9474,7 @@
                     const field = cb.dataset.field;
                     cb.checked = !!(field && d[field]);
                 });
+                try { renderTgRow(d); } catch (e) { console.warn('[settings] telegram row:', e && e.message); }   // never un-ticks the prefs above
             }).catch(e => {
                 console.warn('[settings] load failed:', e.message);
                 checkboxes.forEach(cb => { cb.checked = false; });
@@ -9484,6 +9499,63 @@
                     console.warn(`[settings] ${field} write failed:`, e.message);
                     if (status) { status.style.color = '#dc2626'; status.textContent = 'Save failed บันทึกไม่สำเร็จ'; }
                 });
+        }
+
+        // 🔔 V101.458 Telegram alerts (owner 2026-12-04, docs/features/telegram-notify.md). The bot's username — '' hides the row.
+        // Link: tgLinkCode → a one-time code (10 min) → https://t.me/<bot>?start=<code>; the bot's webhook sets users.tgLinked (server only,
+        // the rules refuse it from here), and the row turns ✓ through a users listener while it waits. Unlink: tgUnlink.
+        const TG_NOTIFY_BOT = 'MLPint_bot';
+        let _tgWait = null;
+        function renderTgRow(d) {
+            const row = document.getElementById('pi-tg-row');
+            if (!row) return;
+            row.hidden = !TG_NOTIFY_BOT || !userId;
+            if (!d) return;
+            const linked = d.tgLinked === true;
+            row.classList.toggle('is-linked', linked);
+            document.getElementById('pi-tg-sub').textContent = linked ? '✓ Linked · เชื่อมแล้ว · 연결됨' : 'Instead of LINE · แทนไลน์ · 라인 대신';
+            const btn = document.getElementById('pi-tg-btn');
+            btn.disabled = false;
+            btn.textContent = linked ? 'Unlink · เลิก · 해제' : 'Link · เชื่อม · 연결';
+            btn.onclick = linked ? tgUnlinkNow : tgLinkStart;
+            if (linked && _tgWait) { _tgWait(); _tgWait = null; }
+        }
+        function tgOpenUrl(url) {
+            if (window.liff && liff.isInClient && liff.isInClient()) { liff.openWindow({ url: url, external: true }); return; }
+            if (!window.open(url, '_blank')) location.href = url;
+        }
+        async function tgLinkStart() {
+            const btn = document.getElementById('pi-tg-btn');
+            if (!TG_NOTIFY_BOT || !userId || !btn) return;
+            btn.disabled = true;
+            try {
+                const r = await firebase.functions().httpsCallable('tgLinkCode')({});
+                tgOpenUrl('https://t.me/' + TG_NOTIFY_BOT + '?start=' + encodeURIComponent(r.data.code));
+                document.getElementById('pi-tg-sub').textContent = 'Tap Start in Telegram · กดเริ่มในเทเลแกรม · 텔레그램에서 시작';
+                if (!_tgWait && window.db) {
+                    const stop = db.collection('users').doc(userId).onSnapshot(s => renderTgRow(s.data() || {}), () => {});
+                    const timer = setTimeout(() => { if (_tgWait) { _tgWait(); _tgWait = null; } }, 10 * 60 * 1000);
+                    _tgWait = () => { stop(); clearTimeout(timer); };
+                }
+            } catch (e) {
+                console.warn('[tgLinkCode]', e && e.message);
+                showToast('Could not start Telegram link — try again · เชื่อมเทเลแกรมไม่สำเร็จ ลองใหม่ · 텔레그램 연결 실패');
+            }
+            btn.disabled = false;
+        }
+        async function tgUnlinkNow() {
+            const btn = document.getElementById('pi-tg-btn');
+            if (!btn) return;
+            btn.disabled = true;
+            try {
+                await firebase.functions().httpsCallable('tgUnlink')({});
+                renderTgRow({ tgLinked: false });
+                showToast('Telegram unlinked — alerts go to LINE · เลิกเชื่อมแล้ว แจ้งเตือนกลับไปที่ไลน์ · 텔레그램 연결 해제');
+            } catch (e) {
+                console.warn('[tgUnlink]', e && e.message);
+                showToast('Unlink failed — try again · ยกเลิกไม่สำเร็จ · 해제 실패');
+                btn.disabled = false;
+            }
         }
 
         // V101.295 (owner): 🙈 hide my birthday from others (users.birthdayHidden) — getBirthdays leaves hidden ones out. Saved at once, no points.

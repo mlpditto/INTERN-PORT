@@ -73,7 +73,8 @@ const LINE_I18N = {
         escalated: { en: 'Escalated',             th: 'ส่งต่อ',              kr: '에스컬레이션' },
         revision:  { en: 'Revision',              th: 'แก้ไข',               kr: '수정 요청' },
         pts:       { en: 'pts',                   th: 'คะแนน',               kr: '점' },
-        noContent: { en: '(no content)',          th: '(ไม่มีเนื้อหา)',     kr: '(내용 없음)' }
+        noContent: { en: '(no content)',          th: '(ไม่มีเนื้อหา)',     kr: '(내용 없음)' },
+        tgOpen:    { en: 'Open the app to read it.', th: 'เปิดแอปเพื่ออ่านข้อความ', kr: '앱에서 확인하세요.' }   // 🔔 Telegram line (no review text there)
     },
     // V93.80 — Quiz Insight reminder push (closes pending items #3 + #5).
     // Used by notifyQuizReminder. Body text passes through verbatim from
@@ -470,6 +471,12 @@ exports.adjustQuizDeadline = onCall(async (request) => {
 const { GoogleAuth } = require("google-auth-library");
 const axios = require("axios");
 const { sendTelegram, TG_SECRETS } = require('./telegram');   // 2026-11-07: admin alerts also go to Telegram
+// 🔔 2026-12-04: interns who linked @MLPint_bot get their 4 personal notifications on Telegram instead of LINE (LINE when it fails).
+// See functions/tg-notify.js and docs/features/telegram-notify.md. Unlinked interns: the LINE push below each one, unchanged.
+const tgNotify = require('./tg-notify');
+const { TG_NOTIFY_SECRETS } = tgNotify;
+const tgNotifyDeps = () => ({ db: admin.firestore(), now: Date.now(), HttpsError, token: process.env.TELEGRAM_NOTIFY_TOKEN, post: (...a) => axios.post(...a) });
+function notifyIntern(lineUserId, opts) { return tgNotify.notifyIntern(lineUserId, opts, tgNotifyDeps()); }
 const { PLAIN, plainBody } = require("./plain-http");   // no Brotli for admin-typed URLs (CVE-2026-111497)
 
 
@@ -1930,7 +1937,7 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
 //     -> would push to LINE
 // ============================================================
 exports.notifyOnReviewMessage = onCall(
-    { secrets: ['LINE_CHANNEL_ACCESS_TOKEN'] },
+    { secrets: ['LINE_CHANNEL_ACCESS_TOKEN', ...TG_NOTIFY_SECRETS] },
     async (request) => {
     requireAdminCallable(request);
 
@@ -2076,6 +2083,12 @@ exports.notifyOnReviewMessage = onCall(
         }
     };
 
+    // 🔔 Telegram (2026-12-04): a linked intern gets the headline there instead — admin name + state, never the review text
+    // (it is about a case) nor the bonus / stars. linePush is the LINE push exactly as before; it runs when not linked or on failure.
+    const tgState = reviewState === 'featured' ? `⭐ ${lineT('reviewReply', 'featured', lang)}` : reviewState === 'escalated' ? `🚀 ${lineT('reviewReply', 'escalated', lang)}`
+        : reviewState === 'revision_requested' ? `🔄 ${lineT('reviewReply', 'revision', lang)}` : '';
+    const tgLines = [lineT('reviewReply', 'title', lang), adminName + (tgState ? ' · ' + tgState : ''), lineT('reviewReply', 'tgOpen', lang)];
+    const linePush = async () => {
     try {
         await axios.post('https://api.line.me/v2/bot/message/push', {
             to: lineUserId,
@@ -2105,6 +2118,10 @@ exports.notifyOnReviewMessage = onCall(
         console.error(`[notifyOnReviewMessage] PUSH_FAILED  code=${code}  status=${status || 'no-response'}  lineUserId=${lineUserId}  submission=${submissionId}  msg=${messageId}  message=${JSON.stringify(lineMessage)}`);
         return { ok: false, code, status: status || null, lineUserId, submissionId, messageId };
     }
+    };
+    const sent = await notifyIntern(lineUserId, { tag: 'notifyOnReviewMessage', text: tgLines.join('\n'), url: liffUri, line: linePush });
+    if (sent.channel === 'telegram') return { ok: true, pushed: true, channel: 'telegram', lineUserId, submissionId, messageId };
+    return sent.result;
 });
 
 // ============================================================
@@ -2131,7 +2148,7 @@ exports.notifyOnReviewMessage = onCall(
 // passes through verbatim — the i18n strings only cover chrome.
 // ============================================================
 exports.notifyQuizReminder = onCall(
-    { secrets: ['LINE_CHANNEL_ACCESS_TOKEN'] },
+    { secrets: ['LINE_CHANNEL_ACCESS_TOKEN', ...TG_NOTIFY_SECRETS] },
     async (request) => {
     requireAdminCallable(request);
 
@@ -2206,6 +2223,9 @@ exports.notifyQuizReminder = onCall(
         }
     };
 
+    // 🔔 Telegram (2026-12-04): title · quiz · the admin's text (tg-notify scrubs any HN / ID / phone) — LINE as before otherwise
+    const tgLines = [lineT('quizReminder', 'title', lang), subtitle, bodyText];
+    const linePush = async () => {
     try {
         await axios.post('https://api.line.me/v2/bot/message/push', {
             to: userId,
@@ -2233,6 +2253,10 @@ exports.notifyQuizReminder = onCall(
         console.error(`[notifyQuizReminder] PUSH_FAILED  code=${code}  status=${status || 'no-response'}  lineUserId=${userId}  message=${JSON.stringify(lineMessage)}`);
         return { ok: false, code, status: status || null, lineUserId: userId };
     }
+    };
+    const sent = await notifyIntern(userId, { tag: 'notifyQuizReminder', text: tgLines.join('\n'), url: liffUri, line: linePush });
+    if (sent.channel === 'telegram') return { ok: true, pushed: true, channel: 'telegram', lineUserId: userId };
+    return sent.result;
 });
 
 // ============================================================
@@ -2260,7 +2284,7 @@ exports.notifyQuizReminder = onCall(
 // Falls back to 'en' when field missing or invalid.
 // ============================================================
 exports.notifyOnAdminEdit = onCall(
-    { secrets: ['LINE_CHANNEL_ACCESS_TOKEN'] },
+    { secrets: ['LINE_CHANNEL_ACCESS_TOKEN', ...TG_NOTIFY_SECRETS] },
     async (request) => {
     requireAdminCallable(request);
 
@@ -2398,6 +2422,8 @@ exports.notifyOnAdminEdit = onCall(
         }
     };
 
+    // 🔔 Telegram (2026-12-04): the LINE altText (header + note title + n fields changed) — not the reason or the note text
+    const linePush = async () => {
     try {
         await axios.post('https://api.line.me/v2/bot/message/push', {
             to: lineUserId,
@@ -2423,6 +2449,10 @@ exports.notifyOnAdminEdit = onCall(
         console.error(`[notifyOnAdminEdit] PUSH_FAILED  code=${code}  status=${status || 'no-response'}  lineUserId=${lineUserId}  entry=${entryId}  message=${JSON.stringify(lineMessage)}`);
         return { ok: false, code, status: status || null, lineUserId, entryId };
     }
+    };
+    const sent = await notifyIntern(lineUserId, { tag: 'notifyOnAdminEdit', text: altText.slice(0, 400), url: liffUri, line: linePush });
+    if (sent.channel === 'telegram') return { ok: true, pushed: true, channel: 'telegram', lineUserId, entryId, type: isDelete ? 'delete' : isRestore ? 'restore' : isRevert ? 'revert' : 'edit', changedCount };
+    return sent.result;
 });
 
 // ============================================================
@@ -2942,6 +2972,29 @@ exports.awardAct = onCall({ timeoutSeconds: 30 }, async (request) => {
 // 🧪 Tester codes (owner 2026-11-27, pick B + C): a group code / LINE link → a minimal tester account, see functions/tester-claim.js.
 exports.claimTester = onCall({ timeoutSeconds: 30 }, async (request) => {
     return require('./tester-claim').handle(request, { db: admin.firestore(), HttpsError, now: Date.now(), FieldValue: admin.firestore.FieldValue });
+});
+
+// 🔔 Intern notifications on Telegram (owner 2026-12-04, docs/features/telegram-notify.md) — bot @MLPint_bot, its own two secrets.
+// tgLinkCode: a signed-in intern with a users doc gets a one-time code (10 min) for https://t.me/MLPint_bot?start=<code>.
+exports.tgLinkCode = onCall({ timeoutSeconds: 30 }, async (request) => {
+    return tgNotify.issueCode(request, tgNotifyDeps());
+});
+// tgUnlink: the app's Unlink button (tells the chat when the token is there).
+exports.tgUnlink = onCall({ secrets: TG_NOTIFY_SECRETS, timeoutSeconds: 30 }, async (request) => {
+    return tgNotify.unlinkUser(request, tgNotifyDeps());
+});
+// tgNotifyBot: the bot's webhook, same pattern as wolfBot — 403 without the secret_token set in setWebhook, 200 after it (so
+// Telegram never retries a bad update forever), the token never logged. /start <code> links, /stop unlinks.
+exports.tgNotifyBot = onRequest({ secrets: tgNotify.TG_HOOK_SECRETS, timeoutSeconds: 60 }, async (req, res) => {
+    const want = process.env.TELEGRAM_NOTIFY_HOOK_SECRET;
+    if (req.method !== 'POST' || !want || req.get('X-Telegram-Bot-Api-Secret-Token') !== want) return res.status(403).send('forbidden');
+    try {
+        const r = await tgNotify.handleUpdate(req.body, tgNotifyDeps());
+        console.log('[tgNotifyBot] ' + r.action);
+    } catch (e) {
+        console.error('[tgNotifyBot] ' + (e && e.message));
+    }
+    res.status(200).send('ok');
 });
 
 // 🐺 Werewolf Phase 1 (owner 2026-11-23, docs/WEREWOLF-PLAN.md): the Telegram game bot's webhook — a NEW bot, not the admin
@@ -4793,11 +4846,14 @@ async function runQuizDeadlines(nowMs) {
     }
 
     // 5. personal bubbles — only to interns who still owe the quiz
+    // 🔔 2026-12-04: an intern who linked Telegram gets it there (tg-notify) — no LINE quota, so the quota / daily cap / rate-limit
+    // stops below only stop LINE (lineStop); Telegram keeps going. Unlinked interns: exactly the LINE pushes as before.
     if (wantPersonal.length) {
         if (quotaCritical) {
             summary.skipped = 'quota-critical';
-            console.warn(`[notifyQuizDeadlines] LINE quota ${used}/${DEADLINE_LINE_MONTHLY_QUOTA} — personal pushes skipped`);
-        } else {
+            console.warn(`[notifyQuizDeadlines] LINE quota ${used}/${DEADLINE_LINE_MONTHLY_QUOTA} — personal LINE pushes skipped (Telegram still sent)`);
+        }
+        {
             const capRef = alerts.doc('_cap_' + day);
             const capDoc = await capRef.get();
             let left = DEADLINE_DAILY_PERSONAL_CAP - (capDoc.exists ? Number((capDoc.data() || {}).personal) || 0 : 0);
@@ -4830,29 +4886,33 @@ async function runQuizDeadlines(nowMs) {
             // soonest-closing first, so the cap never drops the most urgent
             const queue = [...byUser.entries()].sort((a, b) =>
                 Math.min(...a[1].map(x => x.item.deadlineMs)) - Math.min(...b[1].map(x => x.item.deadlineMs)));
-            let pushed = 0;
+            let pushed = 0, tgSent = 0, lineStop = quotaCritical;
             for (const [uid, rows] of queue) {
-                if (left <= 0) { summary.skipped = 'daily-cap'; break; }
+                if (!lineStop && left <= 0) { summary.skipped = 'daily-cap'; lineStop = true; }
                 rows.sort((a, b) => a.item.deadlineMs - b.item.deadlineMs);
                 const lang = (userMeta.get(uid) || {}).lang || 'en';
                 const flex = quizDeadline.buildPersonalFlex(rows.map(r => r.item), nowMs, lang);
                 const problems = quizDeadline.validateFlex(flex);
                 if (problems.length) { console.error('[notifyQuizDeadlines] personal bubble invalid: ' + problems.join('; ')); continue; }
-                const res = await pushLineFlex('quizDeadlineDM', [{ to: uid, label: 'intern', withScores: false }], () => flex, `quizzes=${rows.length}`);
-                const r = res[0] || {};
-                if (r.ok) { left--; pushed++; }
+                const linePush = lineStop ? null : () => pushLineFlex('quizDeadlineDM', [{ to: uid, label: 'intern', withScores: false }], () => flex, `quizzes=${rows.length}`);
+                const sent = await notifyIntern(uid, { tag: 'quizDeadlineDM', text: quizDeadline.buildPersonalText(rows.map(r => r.item), nowMs, lang),
+                    url: quizDeadline.liffUri(rows.length === 1 ? rows[0].item.quizId : null), line: linePush });
+                if (sent.channel === 'none') continue;   // not linked and LINE is stopped for this run — retried next hour, as before
+                const r = sent.channel === 'telegram' ? { ok: true } : ((sent.result || [])[0] || {});
+                if (r.ok) { if (sent.channel === 'telegram') tgSent++; else { left--; pushed++; } }
                 if (r.ok || DEADLINE_FINAL_CODES.includes(r.code)) {
                     for (const row of rows) {
                         await alerts.doc(row.mid).set({ quizId: row.item.quizId, deadlineMs: row.item.deadlineMs, personalSent: FV.arrayUnion(uid), personalAt: FV.serverTimestamp() }, { merge: true });
                     }
                 }
-                if (r.code === 'rate-limit' || r.code === 'token') { summary.skipped = r.code; break; }
+                if (sent.channel === 'line' && (r.code === 'rate-limit' || r.code === 'token')) { summary.skipped = r.code; lineStop = true; }
             }
             summary.personal = pushed;
+            summary.telegram = tgSent;
             if (pushed) await capRef.set({ day: day, personal: FV.increment(pushed) }, { merge: true });
         }
     }
-    console.log(`[notifyQuizDeadlines] group=${summary.group} personal=${summary.personal} skipped=${summary.skipped || '-'} quota=${used}/${DEADLINE_LINE_MONTHLY_QUOTA}`);
+    console.log(`[notifyQuizDeadlines] group=${summary.group} personal=${summary.personal} telegram=${summary.telegram || 0} skipped=${summary.skipped || '-'} quota=${used}/${DEADLINE_LINE_MONTHLY_QUOTA}`);
     return summary;
 }
 
@@ -4861,7 +4921,7 @@ exports.notifyQuizDeadlines = onSchedule({
     timeZone: 'Asia/Bangkok',
     region: 'us-central1',
     timeoutSeconds: 300,
-    secrets: ['LINE_CHANNEL_ACCESS_TOKEN', 'ADMIN_LINE_USER_ID', 'ADMIN_LINE_GROUP_ID']
+    secrets: ['LINE_CHANNEL_ACCESS_TOKEN', 'ADMIN_LINE_USER_ID', 'ADMIN_LINE_GROUP_ID', ...TG_NOTIFY_SECRETS]
 }, async (event) => {
     await runQuizDeadlines(Date.now());
 });

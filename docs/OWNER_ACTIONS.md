@@ -13,6 +13,7 @@
 | **SMOKE-LIFF** | Try the new intern features in LINE on a phone | ⬜ open | 2 |
 | **SMOKE-ADMIN** | Try admin V102.46 → V102.48 (language button, feedback labels, issues) and check the ❌ quiz | ⬜ open | 2 |
 | **RIVER** | River flow C.2 / C.13 / C.29B (V101.56): functions deployed 2026-10-03 and first run OK (`C.2=2186 C.13=2500 C.29B=2382`); remaining: merge #1565 so the card shows it, then look at it on a phone in LINE | ⬜ open — merge + phone check | 2 |
+| **TG-NOTIFY** | 🔔 Intern alerts on Telegram (intern V101.458 / admin V102.734, [telegram-notify](features/telegram-notify.md)): bot @MLPint_bot created ✅ 2026-12-04; after merge: set `TELEGRAM_NOTIFY_TOKEN` + `TELEGRAM_NOTIFY_HOOK_SECRET`, deploy rules + 7 functions, `setWebhook` with `secret_token`, try one account — steps below | ⬜ open — after merge | 2 |
 | **DEADLINE-ALERTS** | Quiz deadline LINE alerts (admin V102.480): deploy `firestore:rules` and `functions:notifyQuizDeadlines` after merge; then watch the first day of `line_usage` | ⬜ open — after merge | 2 |
 | **PII-MASK** | 🔒 PDPA name mask before AI (admin V102.728, [pdpa-mask](features/pdpa-mask.md)): in this order — set secret `PII_MASK_KEY`, deploy the `pii` codebase (`piiMask`, Python 3.14), deploy `callAIProxy`; the steps and the check are in the PR body. Until `callAIProxy` is deployed the text still goes out unmasked, as today; deploying it before `piiMask` turns those 10 ✨ AI calls "offline" | ⬜ open — after merge | 1 |
 | **LINE-WATCH** | Deploy `watchLineQuota` (daily LINE quota check + mail when the tier rises) | ⬜ open — code merged, not deployed | 2 |
@@ -36,6 +37,23 @@ The `paxa_tts` route needs a secret that does not exist yet — **`callAIProxy` 
 3. Quiz Editor ▸ 📖 │ 🎬 ▸ 🎬 Watch first ▸ **＋ Paxa** → pick a voice → tap the button again. Free plan: 100 credits (≈ 10,000 characters), 10 requests a minute, not for commercial use.
 
 Story lines only — never send personal data to Paxa (it may keep inputs).
+
+### TG-NOTIFY — intern alerts on Telegram (after the PR is merged)
+
+The owner made the bot in @BotFather (**@MLPint_bot**, "MLP-INT") and gave the token to MLP-INT-GM — never in chat, a file or a commit. Then MLP-INT-GM, **in this order** (the four notify functions declare `TELEGRAM_NOTIFY_TOKEN`, so they will not deploy before it exists):
+
+1. Secrets (paste at the prompt):
+   - `firebase functions:secrets:set TELEGRAM_NOTIFY_TOKEN --project intern-port-edfa7` (the bot token)
+   - `firebase functions:secrets:set TELEGRAM_NOTIFY_HOOK_SECRET --project intern-port-edfa7` (a new random string, 32+ chars of `A-Z a-z 0-9 _ -`, e.g. `openssl rand -hex 32`)
+2. `firebase deploy --only firestore:rules --project intern-port-edfa7`
+3. `firebase deploy --only functions:tgLinkCode,functions:tgUnlink,functions:tgNotifyBot,functions:notifyOnReviewMessage,functions:notifyOnAdminEdit,functions:notifyQuizReminder,functions:notifyQuizDeadlines --project intern-port-edfa7`
+4. Webhook (once; from a shell where the two values are in env vars, so they do not land in history):
+   `curl -s "https://api.telegram.org/bot$TOKEN/setWebhook" -d "url=https://us-central1-intern-port-edfa7.cloudfunctions.net/tgNotifyBot" -d "secret_token=$HOOK" -d 'allowed_updates=["message"]' -d drop_pending_updates=true`
+   then `curl -s "https://api.telegram.org/bot$TOKEN/getWebhookInfo"` → the url, no `last_error_message`.
+5. Optional, @BotFather ▸ /setcommands: `start - link this chat` · `stop - back to LINE`.
+6. Try it on one account (the owner's): app ▸ Info ▸ ⚙ ▸ 🔔 Telegram ▸ Link ▸ Start → "เชื่อมแล้ว ✓"; admin sends a quiz reminder → it arrives on Telegram, not LINE; `/stop` → the next one is on LINE. Then tell the interns.
+
+The bot username lives in `public/index.html` (`const TG_NOTIFY_BOT = 'MLPint_bot'`); `''` hides the row.
 
 ### DEADLINE-ALERTS — quiz deadline LINE alerts (after the PR is merged)
 **What it does:** every hour `notifyQuizDeadlines` looks at active quizzes with a deadline in the next 24 h. One bubble to the LINE group at about T-24 h, then a personal bubble at T-3 h to each intern who has not submitted. On for every quiz with a deadline; the quiz editor chip **Deadline alert (LINE)** turns one off. Quiet hours 22:00–07:00; max 15 personal pushes a day; personal pushes stop at 270/300 for the month.
