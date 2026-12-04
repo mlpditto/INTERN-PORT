@@ -4,7 +4,11 @@
    🏆 wins / games (นับไว: ✓ on average). One query (game_plays endedAt ≥ now − 7 d, written by game-log.js on the intern page), at most
    every 5 minutes; hidden when nobody played or the read fails. window.gameAdmin.
    V102.705 (owner 2026-11-26 "ADMIN จะทราบทั้งหมด"): ⏱ เวลา │ 🏆 อันดับ — every player of the game ranked like the interns' Top 3
-   (game-top-rank.js: wins, 🧊 best 5/5 time), สัปดาห์นี้ (from Monday) │ ตลอดกาล (all game_plays, read once when asked, 5 min). */
+   (game-top-rank.js: wins, 🧊 best 5/5 time), สัปดาห์นี้ (from Monday) │ ตลอดกาล (all game_plays, read once when asked, 5 min).
+   V102.735 📝 Patch notes (owner 2026-12-04: "ปรับให้แต่ละเกมมีเลข version ... และมีที่ให้ ADMIN อ่าน patch note ได้"; docs/features/game-patch.md):
+   a third chip on the card — the games in the same order, each with its version; a list "v1.12 · 261203 · title" (+ the Thai line, + the PR
+   link), newest first, the latest 20, scrolling inside the card. From game-patch-notes.json (scripts/game-patch-gen.cjs at deploy), read once
+   (?v= the admin version) when the card is first refreshed; no file = no chip. With notes the card shows even in a week nobody played. */
 (function () {
     'use strict';
     var WEEK = 7 * 864e5, last = 0, plays = [], pick = null, view = 'time', per = 'week', all = null, allAt = 0;
@@ -38,6 +42,35 @@
         var mx = Math.max.apply(null, r.concat([1])), hi = r.indexOf(mx);
         return '<span class="sp" title="' + r.map(fmt).join(' · ') + ' วิ">' + r.map(function (s, i) { return '<i' + (i === hi ? ' class="hi"' : '') + ' style="height:' + Math.max(15, Math.round(s / mx * 100)) + '%"></i>'; }).join('') + '</span>';
     }
+    // ---- V102.735 📝 Patch notes ----
+    var notesData = null, notesAsked = false, notePick = null;
+    var NOTE_KEY = { count: 'count', secret: 'sn', bw: 'bw', rock13: 'r13', cereal: 'cereal', spot: 'spot', wolf: 'wolf', midnight: 'mm', sealed: 'sb', liar: 'liar', grid: 'grid', house: 'house', escape: 'esc' };   // the card's games → the tile keys of the notes
+    function loadNotes() {
+        if (notesAsked || typeof fetch !== 'function') return; notesAsked = true;
+        var v = (/V\d+\.\d+/.exec(document.title || '') || [''])[0];
+        try {
+            fetch('game-patch-notes.json?v=' + encodeURIComponent(v)).then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (j) { if (j && typeof j === 'object' && !Array.isArray(j)) { notesData = j; render(); } }, function () { /* no notes = no chip */ });
+        } catch (e) { /* no notes */ }
+    }
+    function yymmdd(d) { var m = /^\d{2}(\d{2})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? m[1] + m[2] + m[3] : ''; }
+    function notesHtml() {
+        var gs = GAMES.filter(function (g) { var k = NOTE_KEY[g[0]]; return k && notesData[k] && Array.isArray(notesData[k].notes); });
+        if (!gs.length) return '<div class="gt-k">ยังไม่มี patch notes</div>';
+        if (!notePick || !gs.some(function (g) { return g[0] === notePick; })) notePick = gs[0][0];
+        var cur = notesData[NOTE_KEY[notePick]], list = cur.notes.slice(0, 20);
+        var chips = '<div class="gt-chips" role="group" aria-label="Patch notes game" id="gt-pn-games">' + gs.map(function (g) {
+            var on = g[0] === notePick, nv = notesData[NOTE_KEY[g[0]]].v;
+            return '<button type="button" class="gt-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-game="' + g[0] + '" onclick="gameAdmin.notes(\'' + g[0] + '\')"' + (g[3] ? ' title="' + g[3] + '"' : '') + '>' + g[1] + ' ' + esc(g[2]) + (nv ? ' <small>' + esc(nv) + '</small>' : '') + '</button>';
+        }).join('') + '</div>';
+        var rows = list.map(function (n) {
+            var pr = Number.isInteger(n.pr) && n.pr > 0 ? n.pr : 0;
+            return '<li><span class="pv">' + esc(n.v) + '</span> · <span class="pd">' + esc(yymmdd(n.date)) + '</span> · <span class="pt">' + esc(n.title) + '</span>'
+                + (pr ? ' <a href="https://github.com/mlpditto/INTERN-PORT/pull/' + pr + '" target="_blank" rel="noopener" title="Pull request #' + pr + '">#' + pr + '</a>' : '')
+                + (n.th ? '<div class="pth">' + esc(n.th) + '</div>' : '') + '</li>';
+        }).join('');
+        return chips + '<ol class="gt-pn" id="gt-pn" aria-label="Patch notes">' + rows + '</ol><div class="gt-k">ล่าสุดก่อน · ' + list.length + ' รายการล่าสุด · v&lt;major&gt;.&lt;patch&gt; นับจาก commit ที่แก้ไฟล์ของเกมนั้น</div>';
+    }
     function chip(on, js, label) { return '<button type="button" class="gt-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="' + js + '">' + label + '</button>'; }
     function rankHtml(src) {   // V102.705 🏆 everyone, best first
         var R = window.GameTopRank; if (!R) return '';
@@ -61,10 +94,12 @@
     function html() {
         var src = registered(view === 'rank' && per === 'all' ? (all || []) : plays);
         var have = GAMES.filter(function (g) { return src.some(function (p) { return is(p, g[0]); }); });
-        if (!have.length) return '';
+        if (!have.length && !notesData) return '';
+        var nb = notesData ? chip(view === 'notes' || !have.length, "gameAdmin.view('notes')", '📝 Patch notes') : '';
+        if (view === 'notes' || !have.length) return '<div class="gt-chips" role="group" aria-label="View">' + (have.length ? chip(false, "gameAdmin.view('time')", '⏱ เวลา') + chip(false, "gameAdmin.view('rank')", '🏆 อันดับ') : '') + nb + '</div>' + notesHtml();
         if (!pick || !have.some(function (g) { return g[0] === pick; })) pick = have[0][0];
         var rs = rows(registered(plays), pick), unit = pick === 'count' ? 'ข้อ' : pick === 'bw' || pick === 'house' ? 'ตา' : pick === 'secret' ? '🎫' : pick === 'escape' ? 'กุญแจ' : pick === 'rock13' || pick === 'spot' || pick === 'midnight' || pick === 'sealed' || pick === 'liar' || pick === 'grid' ? 'รอบ' : 'วัน';
-        var top = '<div class="gt-chips" role="group" aria-label="View">' + chip(view === 'time', "gameAdmin.view('time')", '⏱ เวลา') + chip(view === 'rank', "gameAdmin.view('rank')", '🏆 อันดับ')
+        var top = '<div class="gt-chips" role="group" aria-label="View">' + chip(view === 'time', "gameAdmin.view('time')", '⏱ เวลา') + chip(view === 'rank', "gameAdmin.view('rank')", '🏆 อันดับ') + nb
             + (view === 'rank' ? '<span style="width:8px"></span>' + chip(per === 'week', "gameAdmin.per('week')", 'สัปดาห์นี้') + chip(per === 'all', "gameAdmin.per('all')", 'ตลอดกาล') : '') + '</div>';
         var games = '<div class="gt-chips" role="group" aria-label="Game">' + have.map(function (g) {
             return '<button type="button" class="gt-chip' + (g[0] === pick ? ' on' : '') + '" aria-pressed="' + (g[0] === pick) + '" onclick="gameAdmin.pick(\'' + g[0] + '\')"' + (g[3] ? ' title="' + g[3] + '"' : '') + '>' + g[1] + ' ' + g[2] + '</button>';
@@ -84,6 +119,7 @@
     }
     function refresh(force) {
         if (typeof db === 'undefined' || !document.getElementById('gt-admin')) return;
+        loadNotes();   // V102.735 once
         if (!force && Date.now() - last < 5 * 60000) return;
         last = Date.now();
         db.collection('game_plays').where('endedAt', '>=', Date.now() - WEEK).get()
@@ -192,7 +228,8 @@
     }
     window.gameAdmin = { user: user, userStats: userStats, userWin: function (d) { uWin = d === 7 ? 7 : d === 30 ? 30 : 0; userRender(); }, _userSet: function (id, l) { uCache[id] = { at: Date.now(), list: l || [] }; uId = id; userRender(); },
         refresh: refresh, rows: rows, pick: function (g) { pick = g; render(); }, _set: function (l) { plays = l || []; render(); },
-        view: function (v) { view = v === 'rank' ? 'rank' : 'time'; if (view === 'rank' && per === 'all') loadAll(); else render(); },
+        notes: function (g) { notePick = g; view = 'notes'; render(); }, _setNotes: function (j) { notesData = j; notesAsked = true; render(); },
+        view: function (v) { view = v === 'rank' ? 'rank' : v === 'notes' ? 'notes' : 'time'; if (view === 'rank' && per === 'all') loadAll(); else render(); },
         per: function (k) { per = k === 'all' ? 'all' : 'week'; if (per === 'all') loadAll(); else render(); },
         _setAll: function (l) { all = l || []; allAt = Date.now(); render(); } };
 })();

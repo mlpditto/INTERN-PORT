@@ -1,0 +1,1015 @@
+{
+ "count": {
+  "v": "v1.15",
+  "notes": [
+   {
+    "date": "2026-12-04",
+    "v": "v1.15",
+    "title": "▶ Tutorials wait for a tap: 🃏 💰 🌙 open paused + ▶ Start tutorial; 🥣 🐺 🧊 tours still until a tap",
+    "pr": 2580
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.14",
+    "title": "👥 Friends rooms: guests can join, host can remove a player in the waiting room",
+    "pr": 2570
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.13",
+    "title": "🎵 Sealed Bid + Count Fast: background music",
+    "pr": 2562
+   },
+   {
+    "date": "2026-12-02",
+    "v": "v1.12",
+    "title": "🧊 Count Fast: 🌐 friends room — everyone races on the same 5 pictures",
+    "pr": 2551
+   },
+   {
+    "date": "2026-12-02",
+    "v": "v1.11",
+    "title": "🏆 All-time Top 5 on every game's end screen",
+    "pr": 2549
+   },
+   {
+    "date": "2026-12-02",
+    "v": "v1.10",
+    "title": "🧊 Count Fast: a replay never shows the same pictures, and ⬅ เกม + ↻ เล่นอีก on one row",
+    "pr": 2548
+   },
+   {
+    "date": "2026-11-30",
+    "v": "v1.9",
+    "title": "❓ How to play is silent until asked: 🔈 Listen in the eight voiced tours",
+    "pr": 2520
+   },
+   {
+    "date": "2026-11-28",
+    "v": "v1.8",
+    "title": "Game names in English, Thai + Korean on hover",
+    "pr": 2498
+   },
+   {
+    "date": "2026-11-26",
+    "v": "v1.7",
+    "title": "🏆 Top 3 per game + นับไว 🥄 levels",
+    "pr": 2468
+   },
+   {
+    "date": "2026-11-26",
+    "v": "v1.6",
+    "title": "นับไว + ไพ่เงา ❓ tutorials read aloud in Thai",
+    "pr": 2467
+   },
+   {
+    "date": "2026-11-25",
+    "v": "v1.5",
+    "title": "นับไว: ⏱ seconds per question on every answer + timed end screen",
+    "pr": 2465
+   },
+   {
+    "date": "2026-11-25",
+    "v": "v1.4",
+    "title": "นับไว: 🧘 no-timer mode with time stats, and answers that show how to count",
+    "pr": 2463
+   },
+   {
+    "date": "2026-11-25",
+    "v": "v1.3",
+    "title": "🎮 Game time for the admin: seconds per round in all 4 games → Dashboard table per person",
+    "pr": 2462
+   },
+   {
+    "date": "2026-11-25",
+    "v": "v1.2",
+    "title": "🧊 นับไว: ❓ tour, fuller question, lean pad + round dots",
+    "pr": 2458
+   },
+   {
+    "date": "2026-11-25",
+    "v": "v1.1",
+    "title": "🧊 นับไว: Count the Rectangles + Count the Cubes, solo",
+    "pr": 2452
+   }
+  ]
+ },
+ "sn": {
+  "v": "v1.17",
+  "notes": [
+   {
+    "date": "2026-12-03",
+    "v": "v1.17",
+    "title": "👥 Friends rooms: guests can join, host can remove a player in the waiting room",
+    "pr": 2570
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.16",
+    "title": "🎵 Secret Number + Black & White + Carry 13: background music",
+    "pr": 2565
+   },
+   {
+    "date": "2026-12-02",
+    "v": "v1.15",
+    "title": "🏆 All-time Top 5 on every game's end screen",
+    "pr": 2549
+   },
+   {
+    "date": "2026-12-01",
+    "v": "v1.14",
+    "title": "❓ How to play → the game's name on top of each one-page tour",
+    "pr": 2536
+   },
+   {
+    "date": "2026-11-30",
+    "v": "v1.13",
+    "title": "❓ How to play is silent until asked: 🔈 Listen in the eight voiced tours",
+    "pr": 2520
+   },
+   {
+    "date": "2026-11-29",
+    "v": "v1.12",
+    "title": "🎮 Room games of 🔢 🪨 🪞 are written to game_plays, so the admin sees them",
+    "pr": 2518
+   },
+   {
+    "date": "2026-11-29",
+    "v": "v1.11",
+    "title": "🌐 Friends rooms list: stop asking for the sign-in without end when nobody is signed in",
+    "pr": 2517
+   },
+   {
+    "date": "2026-11-28",
+    "v": "v1.10",
+    "title": "🔢 Secret number: How to play on one page",
+    "pr": 2500
+   },
+   {
+    "date": "2026-11-28",
+    "v": "v1.9",
+    "title": "Game names in English, Thai + Korean on hover",
+    "pr": 2498
+   },
+   {
+    "date": "2026-11-28",
+    "v": "v1.8",
+    "title": "🧑‍🎨 My pixel: build a pixel character, your face in the games",
+    "pr": 2497
+   },
+   {
+    "date": "2026-11-27",
+    "v": "v1.7",
+    "title": "Share buttons: no LINE login page when the player is not signed in to LINE",
+    "pr": 2491
+   },
+   {
+    "date": "2026-11-27",
+    "v": "v1.6",
+    "title": "🔢 Secret number online: C inline — timer ring round the turn holder's face, 👉 Your turn pulses, 👋 Nudge in the header, English only",
+    "pr": 2488
+   },
+   {
+    "date": "2026-11-27",
+    "v": "v1.5",
+    "title": "🔢 เลขลับ refresh: English first, count bar in the header (pick B), a no-number question once, no repeat charges, last-3 log, New best + Share, no tactic tip",
+    "pr": 2486
+   },
+   {
+    "date": "2026-11-27",
+    "v": "v1.4",
+    "title": "Online games: link the current sign-in to the LINE user before every room call",
+    "pr": 2484
+   },
+   {
+    "date": "2026-11-27",
+    "v": "v1.3",
+    "title": "🔢🌐 เลขลับ หลายคน: its own 🏆 board for online wins",
+    "pr": 2482
+   },
+   {
+    "date": "2026-11-27",
+    "v": "v1.2",
+    "title": "🔢 เลขลับ หลายคน: 2–6 friends, ask one person one question, only you see the answer",
+    "pr": 2481
+   },
+   {
+    "date": "2026-11-27",
+    "v": "v1.1",
+    "title": "🔢 เลขลับ · practice vs 🤖 + PC 🎮 games menu",
+    "pr": 2471
+   }
+  ]
+ },
+ "bw": {
+  "v": "v1.20",
+  "notes": [
+   {
+    "date": "2026-12-03",
+    "v": "v1.20",
+    "title": "👥 Friends rooms: guests can join, host can remove a player in the waiting room",
+    "pr": 2570
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.19",
+    "title": "🎵 Secret Number + Black & White + Carry 13: background music",
+    "pr": 2565
+   },
+   {
+    "date": "2026-12-02",
+    "v": "v1.18",
+    "title": "🏆 All-time Top 5 on every game's end screen",
+    "pr": 2549
+   },
+   {
+    "date": "2026-11-30",
+    "v": "v1.17",
+    "title": "❓ How to play is silent until asked: 🔈 Listen in the eight voiced tours",
+    "pr": 2520
+   },
+   {
+    "date": "2026-11-29",
+    "v": "v1.16",
+    "title": "⚫⚪ Shadow tiles: start screen layout A + 🧑‍🎨 Pixel │ 🖼 LINE photo as your face",
+    "pr": 2519
+   },
+   {
+    "date": "2026-11-29",
+    "v": "v1.15",
+    "title": "🌐 Friends rooms list: stop asking for the sign-in without end when nobody is signed in",
+    "pr": 2517
+   },
+   {
+    "date": "2026-11-28",
+    "v": "v1.14",
+    "title": "Game names in English, Thai + Korean on hover",
+    "pr": 2498
+   },
+   {
+    "date": "2026-11-28",
+    "v": "v1.13",
+    "title": "🧑‍🎨 My pixel: build a pixel character, your face in the games",
+    "pr": 2497
+   },
+   {
+    "date": "2026-11-27",
+    "v": "v1.12",
+    "title": "Share buttons: no LINE login page when the player is not signed in to LINE",
+    "pr": 2491
+   },
+   {
+    "date": "2026-11-27",
+    "v": "v1.11",
+    "title": "ไพ่เงา bot: 🥄 reads my colour only · 🥄🥄+ throws its lowest when beaten (🏳 on the end card, pick A) · 🥄🥄🥄 bluffs",
+    "pr": 2487
+   },
+   {
+    "date": "2026-11-27",
+    "v": "v1.10",
+    "title": "Online games: link the current sign-in to the LINE user before every room call",
+    "pr": 2484
+   },
+   {
+    "date": "2026-11-27",
+    "v": "v1.9",
+    "title": "ไพ่เงา 🌐 กับเพื่อน + 🔢 ห้องสด on one room referee roomAct",
+    "pr": 2480
+   },
+   {
+    "date": "2026-11-26",
+    "v": "v1.8",
+    "title": "ไพ่เงา 📱 2 คน: type the two names in the lobby (kept, shown everywhere); Christmas snow pauses while a game popup is open",
+    "pr": 2479
+   },
+   {
+    "date": "2026-11-26",
+    "v": "v1.7",
+    "title": "ไพ่เงา 📱 2 คน เครื่องเดียว: pass the phone, a cover screen between hands",
+    "pr": 2470
+   },
+   {
+    "date": "2026-11-26",
+    "v": "v1.6",
+    "title": "🏆 Top 3 per game + นับไว 🥄 levels",
+    "pr": 2468
+   },
+   {
+    "date": "2026-11-26",
+    "v": "v1.5",
+    "title": "นับไว + ไพ่เงา ❓ tutorials read aloud in Thai",
+    "pr": 2467
+   },
+   {
+    "date": "2026-11-25",
+    "v": "v1.4",
+    "title": "🎮 Game time for the admin: seconds per round in all 4 games → Dashboard table per person",
+    "pr": 2462
+   },
+   {
+    "date": "2026-11-25",
+    "v": "v1.3",
+    "title": "ไพ่เงา: 8-bit sounds (pick C) + end screen cards (pick B) + roomier popup; Christmas music quiet in games",
+    "pr": 2461
+   },
+   {
+    "date": "2026-11-25",
+    "v": "v1.2",
+    "title": "⚫⚪ ไพ่เงา look B: dark popup, 🤖 tile glows by colour, 📓 one bar → sheet, end screen opens tiles one by one + 📤 LINE",
+    "pr": 2457
+   },
+   {
+    "date": "2026-11-25",
+    "v": "v1.1",
+    "title": "⚫⚪ ไพ่เงา: hidden-number duel vs 🤖, 📓 notebook, 🧠 mode",
+    "pr": 2455
+   }
+  ]
+ },
+ "r13": {
+  "v": "v1.13",
+  "notes": [
+   {
+    "date": "2026-12-03",
+    "v": "v1.13",
+    "title": "👥 Friends rooms: guests can join, host can remove a player in the waiting room",
+    "pr": 2570
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.12",
+    "title": "🎵 Secret Number + Black & White + Carry 13: background music",
+    "pr": 2565
+   },
+   {
+    "date": "2026-12-02",
+    "v": "v1.11",
+    "title": "🏆 All-time Top 5 on every game's end screen",
+    "pr": 2549
+   },
+   {
+    "date": "2026-12-01",
+    "v": "v1.10",
+    "title": "❓ How to play → the game's name on top of each one-page tour",
+    "pr": 2536
+   },
+   {
+    "date": "2026-11-30",
+    "v": "v1.9",
+    "title": "❓ How to play is silent until asked: 🔈 Listen in the eight voiced tours",
+    "pr": 2520
+   },
+   {
+    "date": "2026-11-29",
+    "v": "v1.8",
+    "title": "🎮 Room games of 🔢 🪨 🪞 are written to game_plays, so the admin sees them",
+    "pr": 2518
+   },
+   {
+    "date": "2026-11-29",
+    "v": "v1.7",
+    "title": "🌐 Friends rooms list: stop asking for the sign-in without end when nobody is signed in",
+    "pr": 2517
+   },
+   {
+    "date": "2026-11-28",
+    "v": "v1.6",
+    "title": "🪨 Carry 13 lobby lean (owner pick A): face on the title row, one EN rules line, 👥 + 🔁 chips in one rail, ▸ Start",
+    "pr": 2502
+   },
+   {
+    "date": "2026-11-28",
+    "v": "v1.5",
+    "title": "🪨 Carry 13: How to play on one page, English first",
+    "pr": 2501
+   },
+   {
+    "date": "2026-11-28",
+    "v": "v1.4",
+    "title": "🧑‍🎨 My pixel: build a pixel character, your face in the games",
+    "pr": 2497
+   },
+   {
+    "date": "2026-11-28",
+    "v": "v1.3",
+    "title": "🏛 Carry 13 Greek C: toga carriers, marble stones, drop / 💥 animation",
+    "pr": 2493
+   },
+   {
+    "date": "2026-11-28",
+    "v": "v1.2",
+    "title": "🪨 Carry 13 online: live rooms with friends, layout B",
+    "pr": 2492
+   },
+   {
+    "date": "2026-11-27",
+    "v": "v1.1",
+    "title": "🪨 Carry 13 · practice vs 🤖: 3–7 players, ⏭ Pass, 🌈, rules-only tour + soft A2 loop",
+    "pr": 2483
+   }
+  ]
+ },
+ "cereal": {
+  "v": "v1.34",
+  "notes": [
+   {
+    "date": "2026-12-04",
+    "v": "v1.34",
+    "title": "▶ Tutorials wait for a tap: 🃏 💰 🌙 open paused + ▶ Start tutorial; 🥣 🐺 🧊 tours still until a tap",
+    "pr": 2580
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.33",
+    "title": "🎵 Cereal + Memory Fracture: background music",
+    "pr": 2566
+   },
+   {
+    "date": "2026-12-02",
+    "v": "v1.32",
+    "title": "🏆 All-time Top 5 on every game's end screen",
+    "pr": 2549
+   },
+   {
+    "date": "2026-12-01",
+    "v": "v1.31",
+    "title": "❓ How to play → the game's name on top of each one-page tour",
+    "pr": 2536
+   },
+   {
+    "date": "2026-11-30",
+    "v": "v1.30",
+    "title": "❓ How to play is silent until asked: 🔈 Listen in the eight voiced tours",
+    "pr": 2520
+   },
+   {
+    "date": "2026-11-27",
+    "v": "v1.29",
+    "title": "Share buttons: no LINE login page when the player is not signed in to LINE",
+    "pr": 2491
+   },
+   {
+    "date": "2026-11-27",
+    "v": "v1.28",
+    "title": "Online games: link the current sign-in to the LINE user before every room call",
+    "pr": 2484
+   },
+   {
+    "date": "2026-11-26",
+    "v": "v1.27",
+    "title": "🏆 Top 3 per game + นับไว 🥄 levels",
+    "pr": 2468
+   },
+   {
+    "date": "2026-11-25",
+    "v": "v1.26",
+    "title": "🎮 Game time for the admin: seconds per round in all 4 games → Dashboard table per person",
+    "pr": 2462
+   },
+   {
+    "date": "2026-11-25",
+    "v": "v1.25",
+    "title": "🥣 Cereal lobby pick A: big seat cards vs 🤖 · 🏆 ชนะ / 😞 แพ้ on finished games · 🥣 bowl when the list is empty",
+    "pr": 2454
+   },
+   {
+    "date": "2026-11-25",
+    "v": "v1.24",
+    "title": "🥣 Cereal: ↺ ถอย 44 px · one-line key under the board · case log rows tap open · ▶ walks a day on the end screen",
+    "pr": 2453
+   },
+   {
+    "date": "2026-11-24",
+    "v": "v1.23",
+    "title": "Cereal lobby: result bar on game rows, unfinished game framed, 📋 วาง in the code box, empty lines",
+    "pr": 2438
+   },
+   {
+    "date": "2026-11-23",
+    "v": "v1.22",
+    "title": "Cereal Killer: 🙋 self-reported achievements — ask on the game-over screen, the other players ✓ / ✕ (pick A)",
+    "pr": 2434
+   },
+   {
+    "date": "2026-11-23",
+    "v": "v1.21",
+    "title": "Cereal Killer Phase 4: 🏆 online wins + 🏅 ten achievements (pick B)",
+    "pr": 2433
+   },
+   {
+    "date": "2026-11-23",
+    "v": "v1.20",
+    "title": "Cereal Killer Phase 3 online: 🐕 Lola on three phones — 3-seat rooms, lolaUse / lolaEnd / lolaNotes on the referee",
+    "pr": 2432
+   },
+   {
+    "date": "2026-11-23",
+    "v": "v1.19",
+    "title": "Cereal Killer: Lola's first turn gets 3 hints with the Foi Thong voice — walk · one ability · the answer is yours alone",
+    "pr": 2431
+   },
+   {
+    "date": "2026-11-23",
+    "v": "v1.18",
+    "title": "Cereal Killer: 🐕 Lola vs 🤖 — pick 🔪 / 🐕 / 🕵️, the bot plays the other two seats (Lola bot brain)",
+    "pr": 2430
+   },
+   {
+    "date": "2026-11-23",
+    "v": "v1.17",
+    "title": "Cereal Killer Phase 3: 🐕 Lola on one phone + credit in How to play",
+    "pr": 2429
+   },
+   {
+    "date": "2026-11-23",
+    "v": "v1.16",
+    "title": "break-ui fixes: Leaderboard rows don't squeeze, LV as the header, 📝 n once, separators, Thai name kept; Cereal hand-off name once",
+    "pr": 2426
+   },
+   {
+    "date": "2026-11-23",
+    "v": "v1.15",
+    "title": "Cereal Killer 📱 lobby: one row 👤 | 🤖 … 🗺 A | B, seat cards 🔪 red / 🕵️ indigo one line each, 🥄 beside ▸ เริ่ม",
+    "pr": 2428
+   }
+  ]
+ },
+ "spot": {
+  "v": "v1.12",
+  "notes": [
+   {
+    "date": "2026-12-03",
+    "v": "v1.12",
+    "title": "👥 Friends rooms: guests can join, host can remove a player in the waiting room",
+    "pr": 2570
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.11",
+    "title": "🎵 Cereal + Memory Fracture: background music",
+    "pr": 2566
+   },
+   {
+    "date": "2026-12-02",
+    "v": "v1.10",
+    "title": "🪞 Memory Fracture shelf: directions, no gone/added, ⚠️ ×2",
+    "pr": 2544
+   },
+   {
+    "date": "2026-12-01",
+    "v": "v1.9",
+    "title": "❓ How to play → the game's name on top of each one-page tour",
+    "pr": 2536
+   },
+   {
+    "date": "2026-12-01",
+    "v": "v1.8",
+    "title": "🪞 Memory Fracture 🖼 Art: nothing disappears or appears — pictures change their look",
+    "pr": 2534
+   },
+   {
+    "date": "2026-11-30",
+    "v": "v1.7",
+    "title": "❓ How to play is silent until asked: 🔈 Listen in the eight voiced tours",
+    "pr": 2520
+   },
+   {
+    "date": "2026-11-29",
+    "v": "v1.6",
+    "title": "🎮 Room games of 🔢 🪨 🪞 are written to game_plays, so the admin sees them",
+    "pr": 2518
+   },
+   {
+    "date": "2026-11-29",
+    "v": "v1.5",
+    "title": "🌐 Friends rooms list: stop asking for the sign-in without end when nobody is signed in",
+    "pr": 2517
+   },
+   {
+    "date": "2026-11-29",
+    "v": "v1.4",
+    "title": "🪞 Memory Fracture: the 🖼 Art category — gallery wall → pharmacy jars → one painting in tiles",
+    "pr": 2516
+   },
+   {
+    "date": "2026-11-29",
+    "v": "v1.3",
+    "title": "🪞 Memory Fracture with friends: the 🌐 Friends screens",
+    "pr": 2508
+   },
+   {
+    "date": "2026-11-29",
+    "v": "v1.2",
+    "title": "🪞 Memory Fracture with friends: the room referee (functions only)",
+    "pr": 2506
+   },
+   {
+    "date": "2026-11-28",
+    "v": "v1.1",
+    "title": "🪞 Memory Fracture: practice mode, the 7th game",
+    "pr": 2505
+   }
+  ]
+ },
+ "wolf": {
+  "v": "v1.33",
+  "notes": [
+   {
+    "date": "2026-12-04",
+    "v": "v1.33",
+    "title": "▶ Tutorials wait for a tap: 🃏 💰 🌙 open paused + ▶ Start tutorial; 🥣 🐺 🧊 tours still until a tap",
+    "pr": 2580
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.32",
+    "title": "🎵 Werewolf: background music",
+    "pr": 2567
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.31",
+    "title": "👥 Friends rooms: guests can join, host can remove a player in the waiting room",
+    "pr": 2570
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.30",
+    "title": "🐺 Werewolf: idle players → bot, 12-round limit",
+    "pr": 2558
+   },
+   {
+    "date": "2026-12-02",
+    "v": "v1.29",
+    "title": "🐺 Werewolf: 🎲 extra roles + up to 12 players",
+    "pr": 2553
+   },
+   {
+    "date": "2026-12-02",
+    "v": "v1.28",
+    "title": "🐺 Werewolf: 🌐 friends room",
+    "pr": 2552
+   },
+   {
+    "date": "2026-12-02",
+    "v": "v1.27",
+    "title": "🏆 All-time Top 5 on every game's end screen",
+    "pr": 2549
+   },
+   {
+    "date": "2026-12-01",
+    "v": "v1.26",
+    "title": "🐺 Werewolf: the lobby header stays on one row on wider fonts — \"🤖 vs bots\" (Thai + Korean on hover)",
+    "pr": 2528
+   },
+   {
+    "date": "2026-11-30",
+    "v": "v1.25",
+    "title": "❓ How to play is silent until asked: 🔈 Listen in the eight voiced tours",
+    "pr": 2520
+   },
+   {
+    "date": "2026-11-29",
+    "v": "v1.24",
+    "title": "⚫⚪ Shadow tiles: start screen layout A + 🧑‍🎨 Pixel │ 🖼 LINE photo as your face",
+    "pr": 2519
+   },
+   {
+    "date": "2026-11-28",
+    "v": "v1.23",
+    "title": "🐺 Your seat is you: pixel face + Name in the pixel sheet (owner pick A); Telegram BOT_NAMES English",
+    "pr": 2504
+   },
+   {
+    "date": "2026-11-28",
+    "v": "v1.22",
+    "title": "🐺 Werewolf tour A: 👆 under the seat, tappable dots + ‹, vote count low, morning line; bots named Tom · Ann · Ben · Jo…",
+    "pr": 2503
+   },
+   {
+    "date": "2026-11-28",
+    "v": "v1.21",
+    "title": "Game names in English, Thai + Korean on hover",
+    "pr": 2498
+   },
+   {
+    "date": "2026-11-27",
+    "v": "v1.20",
+    "title": "Werewolf solo: any table of 5–10 (👥 chips 5 6 7 8 9 10, was 5 / 7 / 9)",
+    "pr": 2490
+   },
+   {
+    "date": "2026-11-27",
+    "v": "v1.19",
+    "title": "Werewolf: 🎲 แถวติ๊ก + 😈 สมุนรับใช้ · 🃏 คนบ้า · 🧱 ช่างก่ออิฐ ×2 (functions only)",
+    "pr": 2489
+   },
+   {
+    "date": "2026-11-26",
+    "v": "v1.18",
+    "title": "Werewolf Telegram: 🎲 second role · 💘 กามเทพ — chip cycles ปิด/🏹/💘/สุ่ม, night-1 pairing by DM, 💔 a dead lover takes the other, a mixed pair alone wins",
+    "pr": 2478
+   },
+   {
+    "date": "2026-11-26",
+    "v": "v1.17",
+    "title": "Werewolf Telegram: 🎲 extra role · 🏹 นักล่า — lobby chip swaps one 👤 from 6 seats, the dead hunter gets 30 s to shoot (shot phase, clock-armed), bot hunter shoots at once",
+    "pr": 2477
+   },
+   {
+    "date": "2026-11-26",
+    "v": "v1.16",
+    "title": "Werewolf Telegram: 🤖 bot players — host adds seats in the lobby (+1/−1, 🌆🌙🌕), bots pick at night, talk one line at dawn, vote at once; wolf-ai.js learns g.bots",
+    "pr": 2475
+   },
+   {
+    "date": "2026-11-26",
+    "v": "v1.15",
+    "title": "Werewolf Telegram Clock C1: live ⏳ per phase via Cloud Tasks every 30 s, phase ends on the second (wolfPhase); wolfTick stays as fallback",
+    "pr": 2474
+   },
+   {
+    "date": "2026-11-26",
+    "v": "v1.14",
+    "title": "Werewolf Telegram: type your in-game name to the bot (owner pick B) — kept for the next room, lobby + host tag follow",
+    "pr": 2473
+   }
+  ]
+ },
+ "mm": {
+  "v": "v1.12",
+  "notes": [
+   {
+    "date": "2026-12-04",
+    "v": "v1.12",
+    "title": "▶ Tutorials wait for a tap: 🃏 💰 🌙 open paused + ▶ Start tutorial; 🥣 🐺 🧊 tours still until a tap",
+    "pr": 2580
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.11",
+    "title": "👥 Friends rooms: guests can join, host can remove a player in the waiting room",
+    "pr": 2570
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.10",
+    "title": "🌙 Midnight Market: animated tutorial + try-along",
+    "pr": 2561
+   },
+   {
+    "date": "2026-12-02",
+    "v": "v1.9",
+    "title": "🌙 Midnight Market: 🧭 Coach explains each heist — why my points, who could know what, a tip",
+    "pr": 2554
+   },
+   {
+    "date": "2026-12-02",
+    "v": "v1.8",
+    "title": "🌙 Midnight Market: my seat uses my chosen face — the LINE photo when picked, not a bare initial",
+    "pr": 2545
+   },
+   {
+    "date": "2026-12-01",
+    "v": "v1.7",
+    "title": "❓ How to play → the game's name on top of each one-page tour",
+    "pr": 2536
+   },
+   {
+    "date": "2026-11-30",
+    "v": "v1.6",
+    "title": "❓ How to play is silent until asked: 🔈 Listen in the eight voiced tours",
+    "pr": 2520
+   },
+   {
+    "date": "2026-11-29",
+    "v": "v1.5",
+    "title": "🌐 Friends rooms list: stop asking for the sign-in without end when nobody is signed in",
+    "pr": 2517
+   },
+   {
+    "date": "2026-11-29",
+    "v": "v1.4",
+    "title": "🌙 Midnight Market with friends: the 🌐 Friends screens",
+    "pr": 2513
+   },
+   {
+    "date": "2026-11-29",
+    "v": "v1.3",
+    "title": "🌙 Midnight Market with friends: the room referee (functions only)",
+    "pr": 2512
+   },
+   {
+    "date": "2026-11-29",
+    "v": "v1.2",
+    "title": "🌙 Midnight Market: the clear table (E1, 45 s clock) + deck C",
+    "pr": 2510
+   },
+   {
+    "date": "2026-11-29",
+    "v": "v1.1",
+    "title": "🌙 Midnight Market: practice with bots, the 8th game",
+    "pr": 2507
+   }
+  ]
+ },
+ "sb": {
+  "v": "v1.14",
+  "notes": [
+   {
+    "date": "2026-12-04",
+    "v": "v1.14",
+    "title": "▶ Tutorials wait for a tap: 🃏 💰 🌙 open paused + ▶ Start tutorial; 🥣 🐺 🧊 tours still until a tap",
+    "pr": 2580
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.13",
+    "title": "👥 Friends rooms: guests can join, host can remove a player in the waiting room",
+    "pr": 2570
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.12",
+    "title": "🤖 Liar's Ledger + Sealed Bid: character bot names, speaker name in the tutorial",
+    "pr": 2563
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.11",
+    "title": "🎵 Sealed Bid + Count Fast: background music",
+    "pr": 2562
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.10",
+    "title": "💰 Sealed Bid: prize card holds the next prize and the clock with a time bar, one row less",
+    "pr": 2560
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.9",
+    "title": "💰 Sealed Bid: animated tutorial + try-along",
+    "pr": 2559
+   },
+   {
+    "date": "2026-12-02",
+    "v": "v1.8",
+    "title": "🏆 All-time Top 5 on every game's end screen",
+    "pr": 2549
+   },
+   {
+    "date": "2026-12-01",
+    "v": "v1.7",
+    "title": "💰 Sealed Bid result: says when 💰 left breaks a ⭐ tie; ⬅ Players + ↻ Play again on one row",
+    "pr": 2538
+   },
+   {
+    "date": "2026-12-01",
+    "v": "v1.6",
+    "title": "❓ How to play → the game's name on top of each one-page tour",
+    "pr": 2536
+   },
+   {
+    "date": "2026-11-30",
+    "v": "v1.5",
+    "title": "🏆 Top 3: gameTop reads the game mode (🧊 🔢 🔢🌐 boards were empty) + a 💰 Sealed Bid board",
+    "pr": 2525
+   },
+   {
+    "date": "2026-11-30",
+    "v": "v1.4",
+    "title": "💰 Sealed Bid with friends: the 🌐 Friends screens",
+    "pr": 2524
+   },
+   {
+    "date": "2026-11-30",
+    "v": "v1.3",
+    "title": "💰 Sealed Bid with friends: the room referee (functions only — deploy roomAct)",
+    "pr": 2523
+   },
+   {
+    "date": "2026-11-30",
+    "v": "v1.2",
+    "title": "💰 Sealed Bid: practice with bots, the 9th game (screen A, voiced tour, LV.5) + 🎮 GM opens every game",
+    "pr": 2522
+   },
+   {
+    "date": "2026-11-30",
+    "v": "v1.1",
+    "title": "💰 Sealed Bid: the rules + bots, tuned on bot games (25 💰 · ⭐ +3, no pts/beri) — rules only, nothing on the page yet",
+    "pr": 2521
+   }
+  ]
+ },
+ "liar": {
+  "v": "v1.10",
+  "notes": [
+   {
+    "date": "2026-12-04",
+    "v": "v1.10",
+    "title": "▶ Tutorials wait for a tap: 🃏 💰 🌙 open paused + ▶ Start tutorial; 🥣 🐺 🧊 tours still until a tap",
+    "pr": 2580
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.9",
+    "title": "👥 Friends rooms: guests can join, host can remove a player in the waiting room",
+    "pr": 2570
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.8",
+    "title": "🤖 Liar's Ledger + Sealed Bid: character bot names, speaker name in the tutorial",
+    "pr": 2563
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.7",
+    "title": "🃏 Liar's Ledger lean: ⏱ clock line inside ▸ Start, table total + who loses a ❤ side by side",
+    "pr": 2557
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.6",
+    "title": "🃏 Liar's Ledger: ▸ Try it — a guided round where you play",
+    "pr": 2556
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.5",
+    "title": "🃏 Liar's Ledger: 🎵 music + animated tutorial on the real screens",
+    "pr": 2555
+   },
+   {
+    "date": "2026-12-02",
+    "v": "v1.4",
+    "title": "🃏 Liar's Ledger: 🌐 friends room",
+    "pr": 2550
+   },
+   {
+    "date": "2026-12-02",
+    "v": "v1.3",
+    "title": "🏆 All-time Top 5 on every game's end screen",
+    "pr": 2549
+   },
+   {
+    "date": "2026-12-02",
+    "v": "v1.2",
+    "title": "🃏 Liar's Ledger: practice vs bots",
+    "pr": 2543
+   },
+   {
+    "date": "2026-12-01",
+    "v": "v1.1",
+    "title": "🃏 Liar's Ledger: rules + bots tuned on bot games (3 cards 0–5, ❤ 3) — rules only",
+    "pr": 2532
+   }
+  ]
+ },
+ "grid": {
+  "v": "v1.1",
+  "notes": [
+   {
+    "date": "2026-12-03",
+    "v": "v1.1",
+    "title": "♟ Blind Grid — game 11, practice vs bots",
+    "pr": 2571
+   }
+  ]
+ },
+ "house": {
+  "v": "v1.1",
+  "notes": [
+   {
+    "date": "2026-12-03",
+    "v": "v1.1",
+    "title": "🎲 House Rule: game 12, practice vs bots, the first game on the kit",
+    "pr": 2572
+   }
+  ]
+ },
+ "esc": {
+  "v": "v1.3",
+  "notes": [
+   {
+    "date": "2026-12-04",
+    "v": "v1.3",
+    "title": "🔦 Half-Lit Room — friends rooms 2–4",
+    "pr": 2575
+   },
+   {
+    "date": "2026-12-04",
+    "v": "v1.2",
+    "title": "🔦 Half-Lit Room — game 13, solo with Pip",
+    "pr": 2574
+   },
+   {
+    "date": "2026-12-03",
+    "v": "v1.1",
+    "title": "🔦 Half-Lit Room stage 1: puzzle generator + solver check (no UI yet)",
+    "pr": 2573
+   }
+  ]
+ }
+}

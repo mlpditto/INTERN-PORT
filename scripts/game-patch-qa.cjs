@@ -1,5 +1,5 @@
-// V101.459 🕒 "Update 261203" on the 🎮 Games section tiles (owner 2026-12-04: "อยากให้มี shadow เล็กๆ แจ้งวันที่อัพเดต patch ของแต่ละเกมด้วยครับ";
-// format "Update" + YYMMDD, the same in every language) on the REAL index.html served over http (fetch does not read file://).
+// V101.459 🕒 "v1.12 · Update 261203" on the 🎮 Games section tiles (owner 2026-12-04: "อยากให้มี shadow เล็กๆ แจ้งวันที่อัพเดต patch ของแต่ละเกมด้วยครับ";
+// format "Update" + YYMMDD, + the game's version "ปรับให้แต่ละเกมมีเลข version"; the same in every language) on the REAL index.html served over http (fetch does not read file://).
 // game-patch.json is stubbed: every tile shows its line under the subtitle — small, faint, one line; the last 3 days tinted; the same in
 // EN / TH / KR; asked once with the page version; the tiles are no taller than with no file; the line never touches the 👥 badge, NEW
 // or 🔒 LV.n (all forced onto every tile) at 768 / 1024 / 1280 px; no file or a broken file = no line and no error; a phone (390 / 320,
@@ -20,7 +20,8 @@ const server = http.createServer((req, res) => {
 const bkk = (offsetDays) => new Date(Date.now() + 7 * 3600e3 + offsetDays * 864e5).toISOString().slice(0, 10);
 const yymmdd = (d) => d.slice(2, 4) + d.slice(5, 7) + d.slice(8, 10);
 const IDS = ['count', 'sn', 'bw', 'r13', 'cereal', 'spot', 'wolf', 'mm', 'sb', 'liar', 'grid', 'house', 'esc'];
-const STUB = Object.fromEntries(IDS.map((k, i) => [k, i === 0 ? bkk(0) : i === 1 ? bkk(-2) : i === 2 ? bkk(-3) : '2026-11-2' + (i % 10)]));
+const STUB = Object.fromEntries(IDS.map((k, i) => [k, { date: i === 0 ? bkk(0) : i === 1 ? bkk(-2) : i === 2 ? bkk(-3) : '2026-11-2' + (i % 10), v: 'v' + (i === 4 ? 2 : 1) + '.' + (i * 3 + 1) }]));
+const LINE = (k) => STUB[k].v + ' · Update ' + yymmdd(STUB[k].date);
 
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -69,8 +70,8 @@ const STUB = Object.fromEntries(IDS.map((k, i) => [k, i === 0 ? bkk(0) : i === 1
   // PC 1280, EN: every tile, the day as YYMMDD, small + faint, under the subtitle, one line, nothing cut
   let p = await page({ width: 1280, height: 900 }, STUB);
   let v = await read(p);
-  assert.deepEqual(v.map((x) => x.text), IDS.map((k) => 'Update ' + yymmdd(STUB[k])), 'every tile: "Update" + YYMMDD');
-  assert.equal(v[0].text, 'Update ' + yymmdd(bkk(0)));
+  assert.deepEqual(v.map((x) => x.text), IDS.map(LINE), 'every tile: "v<major>.<patch> · Update" + YYMMDD');
+  assert.equal(v[0].text, 'v1.1 · Update ' + yymmdd(bkk(0))); assert.equal(v[4].text, 'v2.13 · Update ' + yymmdd(STUB.cereal.date));
   assert.ok(v.every((x) => x.visible && x.below && x.inTile && !x.cut), 'shown under the subtitle, inside the tile, not cut');
   assert.ok(v.every((x) => x.size <= 11 && x.size >= 9.5 && x.op < 1), 'small (≤ 11 px) and faint');
   assert.deepEqual(v.map((x) => x.fresh), IDS.map((k, i) => i < 2), 'the last 3 days (today, 2 days ago) tinted; 3 days ago not');
@@ -99,15 +100,15 @@ const STUB = Object.fromEntries(IDS.map((k, i) => [k, i === 0 ? bkk(0) : i === 1
   await none.context().close();
   const bad = await page({ width: 1280, height: 900 }, 'bad');
   assert.deepEqual((await read(bad)).map((x) => x.text), IDS.map(() => null), 'broken file: no line'); await bad.context().close();
-  const part = await page({ width: 1280, height: 900 }, { count: '2026-12-03', sn: 'soon' });
-  assert.deepEqual((await read(part)).map((x) => x.text), ['Update 261203'].concat(IDS.slice(1).map(() => null)), 'a missing or bad day: that tile has no line'); await part.context().close();
+  const part = await page({ width: 1280, height: 900 }, { count: { date: '2026-12-03', v: 'v1.14' }, sn: { date: 'soon', v: 'v1.2' }, bw: { date: '2026-12-01', v: 'x' }, r13: '2026-12-01' });
+  assert.deepEqual((await read(part)).map((x) => x.text), ['v1.14 · Update 261203', null, 'Update 261201', null].concat(IDS.slice(4).map(() => null)), 'a missing or bad day: no line; a bad version: the day alone'); await part.context().close();
 
   // TH / KR: the same text
   for (const lang of ['th', 'kr']) {
     const t = await page({ width: 1280, height: 900 }, STUB, lang);
     assert.ok(await t.evaluate((l) => document.body.classList.contains('lang-' + l + '-on'), lang), lang + ' mode is on');
     v = await read(t);
-    assert.deepEqual(v.map((x) => x.text), IDS.map((k) => 'Update ' + yymmdd(STUB[k])), lang + ': the same "Update YYMMDD"'); assert.ok(v.every((x) => x.visible));
+    assert.deepEqual(v.map((x) => x.text), IDS.map(LINE), lang + ': the same "v… · Update YYMMDD"'); assert.ok(v.every((x) => x.visible));
     await t.context().close();
   }
 
@@ -116,11 +117,11 @@ const STUB = Object.fromEntries(IDS.map((k, i) => [k, i === 0 ? bkk(0) : i === 1
     const ph = await page({ width: w, height: 844 }, STUB);
     assert.equal(await ph.$eval('#section-games', (s) => getComputedStyle(s).display), 'none');
     assert.equal(ph.asked.length, 0, w + ' px: the file is not asked for'); assert.equal(await ph.$$eval('.gs-up', (e) => e.length), 0);
-    if (w === 390) { await ph.setViewportSize({ width: 1024, height: 800 }); await ph.waitForTimeout(400); assert.equal(ph.asked.length, 1, 'wider: asked then'); assert.equal((await read(ph))[0].text, 'Update ' + yymmdd(STUB.count)); }
+    if (w === 390) { await ph.setViewportSize({ width: 1024, height: 800 }); await ph.waitForTimeout(400); assert.equal(ph.asked.length, 1, 'wider: asked then'); assert.equal((await read(ph))[0].text, LINE('count')); }
     await ph.context().close();
   }
 
   assert.deepEqual(errors, []);
   await browser.close(); server.close();
-  console.log('game-patch-qa: OK — 13 tiles "Update YYMMDD" (small, faint, under the subtitle, last 3 days tinted), EN = TH = KR, asked once with ?v=, no taller, clear of 👥 / NEW / 🔒 at 1280 / 1024 / 768; no / broken file = no line; phones never ask');
+  console.log('game-patch-qa: OK — 13 tiles "v1.12 · Update YYMMDD" (small, faint, under the subtitle, last 3 days tinted), EN = TH = KR, asked once with ?v=, no taller, clear of 👥 / NEW / 🔒 at 1280 / 1024 / 768; no / broken file = no line; phones never ask');
 })().catch((e) => { console.error(e); server.close(); process.exit(1); });
