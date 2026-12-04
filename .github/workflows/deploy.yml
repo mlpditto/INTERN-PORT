@@ -28,7 +28,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      
+        with:
+          fetch-depth: 0   # V101.459: full history — game-patch-gen.cjs dates each game by its last commit
+
+      # V101.459 🕒 "Update 261203" on the Games tiles: the last commit (Bangkok day) that touched each game's own files
+      # (before the regex fix below, so its local auto-commit cannot redate a game)
+      - name: Generate game patch dates
+        run: node scripts/game-patch-gen.cjs
+
       # 🔥 Fix regex corruption before deploy
       - name: Fix Regex Corruption
         run: |
