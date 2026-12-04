@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// V101.459 🕒 "v1.12 · Update 261203" on every 🎮 Games section tile + 📝 patch notes for admin (owner 2026-12-04: "อยากให้มี shadow เล็กๆ
+// V101.463 🕒 "v1.12 · Update 261203" on every 🎮 Games section tile + 📝 patch notes for admin (owner 2026-12-04: "อยากให้มี shadow เล็กๆ
 // แจ้งวันที่อัพเดต patch ของแต่ละเกมด้วยครับ"; "ปรับให้แต่ละเกมมีเลข version ... และมีที่ให้ ADMIN อ่าน patch note ได้"). docs/features/game-patch.md.
 //
 // A game's history = the commits on the production line (git log --first-parent) that touched the game's OWN files — the lists below.

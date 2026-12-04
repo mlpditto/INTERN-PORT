@@ -1,4 +1,4 @@
-// V101.459 🕒 game patch dates (owner 2026-12-04: "อยากให้มี shadow เล็กๆ แจ้งวันที่อัพเดต patch ของแต่ละเกมด้วยครับ"): scripts/game-patch-gen.cjs
+// V101.463 🕒 game patch dates (owner 2026-12-04: "อยากให้มี shadow เล็กๆ แจ้งวันที่อัพเดต patch ของแต่ละเกมด้วยครับ"): scripts/game-patch-gen.cjs
 // keeps one path list per game. This check fails when a 🎮 Games section tile has no list (a new game must bring its paths), when a
 // list names a game file that does not exist, when a list reaches a shared file (a version bump would redate every game), when the
 // committed public/game-patch.json / game-patch-notes.json do not match the tiles, when v<major>.<patch> or the notes are counted wrong

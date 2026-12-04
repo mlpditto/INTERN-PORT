@@ -1,7 +1,7 @@
 # 🕒 Game versions, patch dates and patch notes
 
 Owner 2026-12-04: "อยากให้มี shadow เล็กๆ แจ้งวันที่อัพเดต patch ของแต่ละเกมด้วยครับ" (format the same day: "Update 261203"), then
-"ปรับให้แต่ละเกมมีเลข version ... และมีที่ให้ ADMIN อ่าน patch note ได้". Intern V101.459 / admin V102.735.
+"ปรับให้แต่ละเกมมีเลข version ... และมีที่ให้ ADMIN อ่าน patch note ได้". Intern V101.463 / admin V102.735.
 
 ## What the intern sees
 - Each tile of the PC 🎮 Games section (`#section-games`, **≥ 768 px only** — owner: no phone change) has one small faint line under

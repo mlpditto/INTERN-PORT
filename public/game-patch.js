@@ -1,4 +1,4 @@
-/* V101.459 🕒 game patch dates (owner 2026-12-04: "อยากให้มี shadow เล็กๆ แจ้งวันที่อัพเดต patch ของแต่ละเกมด้วยครับ"; format "Update 261203";
+/* V101.463 🕒 game patch dates (owner 2026-12-04: "อยากให้มี shadow เล็กๆ แจ้งวันที่อัพเดต patch ของแต่ละเกมด้วยครับ"; format "Update 261203";
    + "ปรับให้แต่ละเกมมีเลข version"): each tile of the PC 🎮 Games section (#section-games) gets one small faint line under its
    subtitle — "v1.12 · Update 261203": the game's version and the day of its last patch as YYMMDD (Bangkok), the same text in every
    language. Within the last 3 days the line is tinted a little. game-patch.json { key: { date, v } } is made at deploy by

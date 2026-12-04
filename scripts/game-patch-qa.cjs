@@ -1,4 +1,4 @@
-// V101.459 🕒 "v1.12 · Update 261203" on the 🎮 Games section tiles (owner 2026-12-04: "อยากให้มี shadow เล็กๆ แจ้งวันที่อัพเดต patch ของแต่ละเกมด้วยครับ";
+// V101.463 🕒 "v1.12 · Update 261203" on the 🎮 Games section tiles (owner 2026-12-04: "อยากให้มี shadow เล็กๆ แจ้งวันที่อัพเดต patch ของแต่ละเกมด้วยครับ";
 // format "Update" + YYMMDD, + the game's version "ปรับให้แต่ละเกมมีเลข version"; the same in every language) on the REAL index.html served over http (fetch does not read file://).
 // game-patch.json is stubbed: every tile shows its line under the subtitle — small, faint, one line; the last 3 days tinted; the same in
 // EN / TH / KR; asked once with the page version; the tiles are no taller than with no file; the line never touches the 👥 badge, NEW
