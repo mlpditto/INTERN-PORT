@@ -45,7 +45,7 @@ async function handle(request, deps) {
     const authUid = request.auth.uid, d = request.data || {}, now = deps.now;
     const fail = (c, msg) => { throw new HttpsError('failed-precondition', msg, { code: c }); };
     const bad = (msg) => { throw new HttpsError('invalid-argument', msg); };
-    if (d.game !== 'bw' && d.game !== 'secret' && d.game !== 'rock13' && d.game !== 'spot' && d.game !== 'midnight' && d.game !== 'sealed' && d.game !== 'liar' && d.game !== 'count' && d.game !== 'wolf') bad('game');
+    if (d.game !== 'bw' && d.game !== 'secret' && d.game !== 'rock13' && d.game !== 'spot' && d.game !== 'midnight' && d.game !== 'sealed' && d.game !== 'liar' && d.game !== 'count' && d.game !== 'wolf' && d.game !== 'escape') bad('game');
 
     async function me() {   // the LINE identity behind the anonymous Firebase user (as cerealAct / askNika)
         const link = await db.collection('user_auth_links').doc(authUid).get();
@@ -68,6 +68,7 @@ async function handle(request, deps) {
     if (d.game === 'liar') return require('./room-liar.js').handle(request, deps, me);   // 🃏 Liar's Ledger with friends
     if (d.game === 'count') return require('./room-count.js').handle(request, deps, me);   // 🧊 Count Fast with friends (V101.429)
     if (d.game === 'wolf') return require('./room-wolf.js').handle(request, deps, me);   // 🐺 Werewolf with friends
+    if (d.game === 'escape') return require('./room-escape.js').handle(request, deps, me);   // 🔦 Half-Lit Room with friends (V101.456)
     const rooms = db.collection('rooms');
 
     /** 👥 the host removes a player, only while the room is still waiting (owner 2026-12-03: "เฉพาะห้องรอก่อนเริ่ม"). The player leaves

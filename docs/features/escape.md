@@ -4,7 +4,9 @@ Status: **APPROVED by the owner 2026-12-03** (อนุมัติแล้ว)
 
 Stage 1 (2026-12-03): the generator, the solvers, Pip's answers and the check are built (`public/escape-gen.js`, `scripts/escape-gen-check.cjs`; no screen yet). Six small rule changes were needed so every lock passes rule 4. They are marked **(stage 1)** below and listed in "Stage 1 results".
 
-Stage 2 (2026-12-04, intern V101.455): 🤖 solo with Pip is on the page (`public/escape.js`, `scripts/escape-qa.cjs`); the 🎵 is sample A, provisional. Small changes while building are listed in "Stage 2 results". 🌐 friends rooms are stage 3.
+Stage 2 (2026-12-04, intern V101.455): 🤖 solo with Pip is on the page (`public/escape.js`, `scripts/escape-qa.cjs`); the 🎵 is sample A "torch on the wall" (escape-a), owner pick A (2026-12-04). Small changes while building are listed in "Stage 2 results".
+
+Stage 3 (2026-12-04, intern V101.456, owner "start stage 3"): 🌐 friends rooms 2–4 — `functions/room-escape.js` (+ `functions/escape-gen.js`, a copy), `public/escape-online.js`, the `🤖 Solo │ 🌐 Friends` switch, `scripts/room-escape-check.cjs`, `scripts/escape-online-qa.cjs`. What differs from the rules is listed in "Stage 3 results". Deploy after merge: `roomAct` (no rules change, no `gameTop` change).
 
 Owner 2026-12-03: a **co-op escape game**, both modes: (a) friends 2–4, every phone sees **different clues**, so the players must talk; (b) solo with a bot partner that holds the other half of the clues. General puzzles only (logic, numbers, colours, symbols, patterns), **no pharmacy content** (no fact-check needed). Short: **10–15 minutes, one room, 4–5 locks**. Original: the name, the room, the 8 puzzle templates and their rules are our own (see "Distance from known games").
 
@@ -94,7 +96,7 @@ Later (not in this release): an animated tutorial + ▸ Try it; more templates; 
 26. **The room clock is the server's**: `deadline = startedAt + limit − penalties`. Phones count down to it (corrected by the server time each call returns). After the deadline any phone may `claim` → lights out. It never pauses (❓ included).
 
 ### Kept on the phone and logged
-27. `localStorage` (kit key **`esc`**): `escLevel`, `escSound`, `escTourSeen`, `escStats` (escaped / played per level, solo only), `escLast` (rule 2), `escMode` (🤖 / 🌐).
+27. `localStorage` (kit key **`esc`**): `escLevel`, `escSound`, `escTourSeen`, `escStats` (escaped / played per level, solo only), `escLast` (rule 2), `escMode` (🤖 / 🌐). *(stage 3)* `escMode` is not kept (the kit opens on 🤖 Solo, as every kit game); `escLogged` = the last 30 friends rooms this phone has logged to `game_plays` (no row twice).
 28. One `game_plays` row a finished game (registered players only; guests write none):
 
     | Field | Value |
@@ -112,7 +114,7 @@ Later (not in this release): an animated tutorial + ▸ Try it; more templates; 
 ### Lock, music and the tour
 30. 🔒 opens at **LV.9** (`game-lock.js`: `NEED.esc = 9`, `GAMES.esc = ['🔦', 'Half-Lit Room']`, `ORDER` gets `esc` after `house`; `ROOM.esc = 4` when stage 3 ships). Why LV.9: (a) it is the longest and wordiest game (10–15 min of reading clues aloud), better after players know short games; (b) the room flow (code, invite, waiting room) is learnt in earlier room games first; (c) LV.7 ♟ and LV.8 🎲 each hold one new game, so LV.9 continues the ladder (~3 games a level later, owner 2026-12-03); (d) the invite link bypasses the lock, so LV.9 never stops a mixed-level group from playing together.
 31. *(check, stage 1)* For every level × players 1–4: 2 000 rooms (every lock in them) pass rule 4; the solo chip-solver (a script that only uses Pip's chips at 🥄🥄🥄) reaches the single answer on every seed; every Pip answer is true for the secret.
-32. 🎵 `public/assets/sounds/escape-bgm.mp3` (**to be picked later** by the owner from 2–3 samples, BGM skill; a soft, ticking, low-light loop; stage 2 ships sample A "torch on the wall", provisional): starts on the open tap, loops, **0.25, 0.08 under a voice**, 🔇 kept in `escSound`, paused on a hidden page, stopped by ✕ — all by the kit.
+32. 🎵 `public/assets/sounds/escape-bgm.mp3` (owner pick A (2026-12-04): sample A "torch on the wall" (escape-a), a soft, ticking, low-light loop): starts on the open tap, loops, **0.25, 0.08 under a voice**, 🔇 kept in `escSound`, paused on a hidden page, stopped by ✕ — all by the kit.
 33. ❓ tour: one page, **5 lines**, English first with the Thai line the voice reads under it (Korean on hover); `public/escape-voice/t1…t5.mp3` (Gemini TTS, voice **Kore**, 64 kbps mono, about −16 LUFS); silent until 🔈 Listen; ⏹ Stop. Rules only, no puzzle tips.
 
     | # | Line (EN) | Thai (voice) |
@@ -425,7 +427,7 @@ Torn Strip rules drawn (1–2 players, 1 500 rooms a level): 🥄 `+k` 877 · `�
 
 ## Stage 2 results (2026-12-04, intern V101.455 / admin V102.731)
 
-🤖 Solo with Pip is playable: `public/escape.js` (`window.escapeOpen`, never `window.escape`) on the kit, `escape-gen.js` + `escape.js` loaded by index.html after house.js; the 13th tile (phone row, PC 🎮 section, 🎮 menu) with 🔒 LV.9; ❓ one-page tour with 5 voiced lines (`public/escape-voice/t1…t5.mp3`, Kore, −16 LUFS); 🎵 `public/assets/sounds/escape-bgm.mp3` = **sample A, provisional** until the owner picks; `game_plays` (`escape`, `solo-l<lv>`); 🏆 boards `escape1/2/3` in both `game-top-rank.js` copies (lower is better, m:ss); admin 🎮 🔦 chip (unit "lock", best = fastest escape); `firestore.rules` accepts `escape`; christmas.js QUIET / GAMES know `escModal`.
+🤖 Solo with Pip is playable: `public/escape.js` (`window.escapeOpen`, never `window.escape`) on the kit, `escape-gen.js` + `escape.js` loaded by index.html after house.js; the 13th tile (phone row, PC 🎮 section, 🎮 menu) with 🔒 LV.9; ❓ one-page tour with 5 voiced lines (`public/escape-voice/t1…t5.mp3`, Kore, −16 LUFS); 🎵 `public/assets/sounds/escape-bgm.mp3` = **sample A** (then provisional; owner pick A (2026-12-04)); `game_plays` (`escape`, `solo-l<lv>`); 🏆 boards `escape1/2/3` in both `game-top-rank.js` copies (lower is better, m:ss); admin 🎮 🔦 chip (unit "lock", best = fastest escape); `firestore.rules` accepts `escape`; christmas.js QUIET / GAMES know `escModal`.
 
 **Changes while building (flagged for the owner)**:
 1. The lobby has **no `🤖 Solo │ 🌐 Friends` switch yet** (it comes with stage 3; `spec.net` returns `window.EscOnline` when that file exists).
@@ -434,6 +436,21 @@ Torn Strip rules drawn (1–2 players, 1 500 rooms a level): 🥄 `+k` 877 · `�
 4. 💡 Switch Board: after a **wrong ▸ Try** the lamps show the pattern your switches made (so you can see what went wrong); they still never change while you flip.
 5. 🧭 Floor Tiles at 🥄🥄: Pip's chip is **`Next move`** (one walking step a tap, like `Read me a card` for the other templates).
 6. The kit got small optional parts (see `game-kit.md`); the 🧪 demo and the other kit games are unchanged.
+
+## Stage 3 results (2026-12-04, intern V101.456)
+
+🌐 Friends rooms are playable: the lobby switch `🤖 Solo │ 🌐 Friends` (kit `spec.modes`); the 🌐 tab has the level, my rooms (a room in play can be opened again), ＋ New room (at the 🥄 picked), Join by code; the waiting room shows the 4-digit code, 📤 Invite (`?esc=<code>`, LINE share card / clipboard), the people (`(host)`, `· guest`, the host's red ✕ — the shared `kick`, unchanged), `▸ Start (n players)` / `needs 2`, ✕ Close room; in the room the same 8 panels as solo with **my share only**, the server clock, 💡 / ✗ / the 3 s rest for the team, the faces row with 👀 ✅ ❓ pings (4 s on every phone), `📡 Nan is away · ⤵ Take Nan's clues`, 🏳 in the header; the end screen (ESCAPED / LIGHTS OUT / everyone left, the locks, the answer of the lock in progress only on lights out, 🏆 Top 5 of the level, ⬅ Rooms). Referee `functions/room-escape.js` (`roomAct`, game `escape`), the room made by `functions/escape-gen.js` (a copy of `public/escape-gen.js`; `room-escape-check` fails when they differ). `firestore.rules` unchanged (rooms / secret / hand already cover it; `game_plays` already takes `escape`); `game-top-rank.js` unchanged (`live<n>-l<lv>` already falls on `escape<lv>`). `game-lock.js`: `ROOM.esc = 4` (the 👥 badge).
+
+`scripts/room-escape-check.cjs`: 300 rooms at n = 2, 3, 4 and every level, every lock (≈ 1 400): the room doc never holds a clue text, an answer text or an answer field; every hand = exactly the clues of its seat(s) on the active lock + its 🔑; plus create / join (5th refused) / start / no late join / rejoin, wrong / rest / moved / right, hints, pings, take, resign, deadline, escaped time, Top 5 rows, `room-kick-lib`. `scripts/escape-online-qa.cjs`: 4 phones on the real page (two registered, two guests, one removed by the host).
+
+**Changes from the rules (flagged for the owner)**:
+1. **Each phone sets its own answer input** (lamps, wheels, switches, pads, keypad): taps are not mirrored to the other phones live. What is shared: the lock, the hints given and what they fix (a lamp, a value, a switch, a colour), the ✗ count, the 3 s rest, the last ▸ Try lamps of 💡 Switch Board. Rule 20 listed "the lamps / switches / pads to set" among the shared parts; mirroring every tap would mean a server write per tap.
+2. **Join after the start**: a stranger with the code gets `No open room with that code` (as every room game today), not `Already started`; a player of that room who types the code gets the room back.
+3. **⤵ Take** copies every seat the quiet player holds (also seats they took over); **🏳 Leave** gives the leaver's seats to the player holding the fewest seats, a tie goes to the host, then to the first in the room order.
+4. **Top 5 rows are written by each player's phone** (as every game): at the end every registered player still in the room (`result.team`) logs `escape · live<n>-l<lv> · w · the team time`; a phone that was not on the room when the door opened logs it the next time 🌐 Friends loads the rooms. A player who 🏳 left logs `l` (the full limit). Guests log nothing.
+5. `rooms/{id}/secret/puzzle` holds only `{ seed, lv, n }`: the referee makes the room again from the seed on every call (escape-gen is seeded and fast, ≤ 25 ms), instead of storing every lock (a Firestore doc cannot hold arrays inside arrays).
+6. The kit's ✕ in a room = back to the rooms (the room goes on; come back from the list); 🏳 is the only way to leave the game.
+7. `escMode` (rule 27) is not kept: the popup opens on 🤖 Solo like every kit game; 🌐 Friends is one tap (an invite link opens it).
 
 ## Scripts that test it
 

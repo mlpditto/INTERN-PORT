@@ -4,7 +4,7 @@
      LV.3 🪞 Memory Fracture · 🐺 Werewolf                      LV.4 🌙 Midnight Market
      LV.5 💰 Sealed Bid (V101.412)                               LV.6 🃏 Liar's Ledger (V101.422)
      LV.7 ♟ Blind Grid (V101.454)                               LV.8 🎲 House Rule (V101.453)
-     LV.9 🔦 Half-Lit Room (V101.455; its 🌐 room badge comes with stage 3)
+     LV.9 🔦 Half-Lit Room (V101.455; its 🌐 room badge 4 since V101.456, stage 3)
    The lock sits on the doors only — the phone row (#u-games-row), the PC 🎮 Games section (#section-games) and the PC 🎮 menu:
    a locked tile is grey with "🔒 LV.n" (its label says "locked, opens at level n"), a tap opens a small sheet (the LV it needs, the points to go, ▸ Do a quiz = the Mission
    section) instead of the game. The game's own open function is untouched, so an invite link (?spot=, ?mm=, …) still joins a
@@ -23,7 +23,7 @@
     var TILES = '#u-games-row .u-game, #section-games .gs-tile, #u-games-menu .btn-sm';
     // V101.425 friends badge E (owner 2026-12-02): the games with a friends room and the most players it takes (functions/room-*.js SEATS;
     // ⚫ is a duel, 🥣 2–3). Painted on the phone row and the PC section; a game gets it when its room ships.
-    var ROOM = { sn: 6, bw: 2, r13: 7, cereal: 3, spot: 7, mm: 7, sb: 6, liar: 6, count: 6, wolf: 12 };   // V101.428 + 🃏 · V101.429 + 🧊 · V101.430 + 🐺 · V101.431 🐺 12
+    var ROOM = { sn: 6, bw: 2, r13: 7, cereal: 3, spot: 7, mm: 7, sb: 6, liar: 6, count: 6, wolf: 12, esc: 4 };   // V101.428 + 🃏 · V101.429 + 🧊 · V101.430 + 🐺 · V101.431 🐺 12 · V101.456 + 🔦 4
     var FB_SVG = '<svg viewBox="0 0 24 16" aria-hidden="true"><circle cx="6" cy="5" r="2.6" fill="#a78bfa"/><path d="M1.5 14.5c0-2.8 2-4.6 4.5-4.6s4.5 1.8 4.5 4.6" fill="#a78bfa"/><circle cx="18" cy="5" r="2.6" fill="#a78bfa"/><path d="M13.5 14.5c0-2.8 2-4.6 4.5-4.6s4.5 1.8 4.5 4.6" fill="#a78bfa"/><circle cx="12" cy="4.2" r="3" fill="#7c3aed"/><path d="M6.8 15.5c0-3.3 2.3-5.4 5.2-5.4s5.2 2.1 5.2 5.4" fill="#7c3aed"/></svg>';
     function badges() {
         document.querySelectorAll('#u-games-row .u-game, #section-games .gs-tile').forEach(function (el) {
