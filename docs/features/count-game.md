@@ -53,3 +53,7 @@ QA: `scripts/count-free-qa.cjs` (new) and `scripts/count-game-qa.cjs` (now check
 ## V101.460: nothing moves before a tap
 
 owner 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ". The ❓ tour used to light ① → ② → ③ on scene 1 by itself every 0.9 s when opened silent. Now it opens on the whole picture (③ = 3 รูป, all three chips lit, as with reduced motion) and stands still; 🔈 Listen (the user's tap) plays t1 and steps ① → ② → ③ in time with it (2.6 s a step), as before. QA: `count-tour-qa`, `count-voice-qa` (③ at once, unchanged after 2 s).
+
+## V101.462: the step tutorial
+
+The first open (`countAnimSeen`) now shows the step tutorial ([count-tutorial](count-tutorial.md), `count-anim.js` on the shared engine [game-tutor](game-tutor.md)) paused on step 1, and **?** replays it; the ❓ tour above is its **📄 Rules** (and still opens on its own the first time after the tutorial was skipped, `countTourSeen`). A `?count=` invite link skips the tutorial. While it is open the clock of a question in progress waits and nothing is logged. `count.js`: `CG._demo` (the host), `CG.help()`, the buttons send their taps to the tutorial while it is open, `cubeSvg(p, n)` can show only the first n columns' heights, `#cg-score` on the 🏆 pill.
