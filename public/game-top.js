@@ -4,7 +4,8 @@
    game; nothing shows until it answers or when it fails. Each game's lobby calls GameTop.line(game, dark). window.GameTop.
    V101.427 (owner 2026-12-02): Top 5 (was 3), and every ranked game's end screen shows the 🏆 All time board (GameTop.endBoard): five rows
    (medal / rank · face · name · value) and my place under them when I am not in the five; it asks again right after a game ends.
-   V101.455 🔦 Half-Lit Room: a board per level (escape1–3) = the fastest escape, shown as m:ss like 🧊. */
+   V101.455 🔦 Half-Lit Room: a board per level (escape1–3) = the fastest escape, shown as m:ss like 🧊.
+   V101.464 🎪 Party Night: nights won against 🧠 Hard (the 🧠 Hard · นับเกมที่ชนะ note, as 🎲). */
 (function () {
     'use strict';
     var data = null, at = 0, busy = false, open = {}, per = 'week', dirty = 0;
@@ -50,7 +51,7 @@
         return '<div class="gtop-b"><div class="gtop-rail" role="group" aria-label="Period">' + [['week', 'สัปดาห์นี้'], ['all', 'ตลอดกาล']].map(function (k) {
             return '<button type="button" class="' + (per === k[0] ? 'on' : '') + '" aria-pressed="' + (per === k[0]) + '" onclick="event.stopPropagation();GameTop.per(\'' + k[0] + '\')">' + k[1] + '</button>';
         }).join('') + '</div>'
-            + (game === 'count' ? '<div class="gtop-e" style="text-align:center">🥄🥄🥄 ยาก · ✓ 5/5 เวลาดีสุด</div>' : game === 'sealed' ? '<div class="gtop-e" style="text-align:center">🧠 Hard · 🌐 ห้องเพื่อน · นับเกมที่ชนะ</div>' : game === 'liar' || game === 'grid' || game === 'house' ? '<div class="gtop-e" style="text-align:center">🧠 Hard · นับเกมที่ชนะ</div>' : game === 'secret' ? '<div class="gtop-e" style="text-align:center">🧠 ไม่มีตัวช่วย · 🎫 น้อยสุด</div>' : /^escape[1-3]$/.test(game) ? '<div class="gtop-e" style="text-align:center">' + ['🥄', '🥄🥄', '🥄🥄🥄'][+game.slice(-1) - 1] + ' · หนีออกเร็วสุด</div>' : '')   // V101.375 the board counts ยาก only
+            + (game === 'count' ? '<div class="gtop-e" style="text-align:center">🥄🥄🥄 ยาก · ✓ 5/5 เวลาดีสุด</div>' : game === 'sealed' ? '<div class="gtop-e" style="text-align:center">🧠 Hard · 🌐 ห้องเพื่อน · นับเกมที่ชนะ</div>' : game === 'liar' || game === 'grid' || game === 'house' || game === 'party' ? '<div class="gtop-e" style="text-align:center">🧠 Hard · นับเกมที่ชนะ</div>' : game === 'secret' ? '<div class="gtop-e" style="text-align:center">🧠 ไม่มีตัวช่วย · 🎫 น้อยสุด</div>' : /^escape[1-3]$/.test(game) ? '<div class="gtop-e" style="text-align:center">' + ['🥄', '🥄🥄', '🥄🥄🥄'][+game.slice(-1) - 1] + ' · หนีออกเร็วสุด</div>' : '')   // V101.375 the board counts ยาก only
             + (b.top.length ? b.top.map(function (p, i) { return '<div class="gtop-r"><b>' + MED[i] + '</b>' + av(p) + '<span class="nm">' + esc(p.name) + '</span><b>' + fmt(game, p.v) + unit + '</b></div>'; }).join('') : '<div class="gtop-e" style="text-align:center">ยังว่าง · ชนะก่อนได้ 🥇</div>')
             + (b.me ? '<div class="gtop-me" style="text-align:center">คุณ #' + b.me.r + ' · ' + fmt(game, b.me.v) + unit + '</div>' : '') + '</div>';
     }

@@ -6,6 +6,27 @@ Owner 2026-12-04: "เตรียมเกมแนว Family party" → picked
 A night is a few short mini-games everyone plays **at the same time** — no waiting for turns — with points after each one and a podium at the end. Easy for any age: every mini-game is one button or one tap, explained in one line.
 The mini-games are our own: 🎈 and 🐑 come from the concept cards 🎈 Balloon Pass and 🐑 Odd Flock (`games-plan/ideas-13-32.md`), ⏱ is a classic stopwatch idea.
 
+## Stage 1 changes (code forced, 2026-12-04)
+
+- **Rule 18 (fairness).** The drafted targets could not be met by any bot: in 🎈 the pop point (rule 6) and Easy's random 6–14 (rule 17) cap Hard vs Easy at **59.1 %** (tie = ½) whatever size Hard stops at; and with the bots as drafted (Medium 🎈 10–12, Medium 🐑 always avoiding the last crowded gate) Hard won **82.3 %** of nights against 3 Medium and Easy **22.1 %** (three Mediums herd into the same two gates, which a random pick beats). The owner relaxed the targets (2026-12-04, no player-facing rule changed): Hard vs 3 Medium **35–60 %** (was 35–55), per mini-game Hard beats Easy **≥ 55 %** with a tie as half (was ≥ 60). Easy ≤ 20 % and Medium 20–30 % are unchanged.
+- **Rule 17 (bots), tuned:** Medium 🎈 stops at a random **10–13** (was "around 11", drafted 10–12); Medium 🐑 follows its rule on **30 %** of picks, else a random gate; Hard 🐑 reads the habits on **70 %** of picks (else random), starting from "people lean away from a crowd".
+- Results (`scripts/party-rules-check.cjs`, 2000 nights a cell, 4 seats; `PARTY_SIM=1` prints them):
+
+  | | Target (new) | Drafted bots | Stage 1 bots |
+  |---|---|---|---|
+  | Hard vs 3 Medium | 35–60 % | 82.3 % | **59.4 %** |
+  | Easy vs 3 Medium | ≤ 20 % | 22.1 % | **12.5 %** |
+  | Medium vs 3 Medium | 20–30 % | 26.7 % | **27.2 %** |
+  | 🎈 Hard beats Easy (tie ½) | ≥ 55 % | 59.2 % | **59.2 %** |
+  | 🐑 Hard beats Easy (tie ½) | ≥ 55 % | 57.8 % | **56.0 %** |
+  | ⏱ Hard beats Easy (tie ½) | ≥ 55 % | 92.8 % | **92.9 %** |
+
+  (Hard beats Easy = a table of 1 Hard + 1 Easy + 2 Medium, 2000 rounds of each mini-game.)
+- **Rule 24** (🎬 step tutorial) moves to the next PR: its script goes to the owner for ✓ before the voice is recorded. Stage 1 ships the ❓ one-page tour (rule 25); the first open shows the tour.
+- **Rule 23**: the owner picked party-a 'Balloon Pop Groove' (2026-12-04); b and c stay in the agent's tools/party/bgm.
+- **Rule 11, read precisely**: the non-empty gates are placed by their count, fewest first, equal counts share the higher place; place 1 = 🌿 3, place 2 = 🌿 1, place 3 = 0. So with two non-empty gates the bigger one gets 🌿 1 (it is the "middle" place; the empty gate is not counted).
+- **🎈 / ⏱ "last"**: popped balloons (and ⏱ with no stop) all take the last place n (with 3 seats that is 3rd = 1 point, as rule 2 says).
+
 ## Scope (ขอบเขต)
 
 Stage 1 (this doc, one PR):
@@ -18,7 +39,7 @@ Later (owner picks): more mini-games, one PR each (ideas: 🎨 colour reflex, �
 ## How to get to it (user POV)
 
 1. Games grid / 🎮 Games / 🎮 menu ▸ **🎪 Party Night** (14th tile). Below its LV: `🔒 LV.n` and the lock sheet.
-2. First open: the 🎬 step tutorial, paused on step 1 until **▶ Start tutorial** (as 🧊). ❓ replays it; 📄 Rules = the one page.
+2. First open: the 🎬 step tutorial, paused on step 1 until **▶ Start tutorial** (as 🧊). ❓ replays it; 📄 Rules = the one page. *(Stage 1 PR: the 🎬 tutorial is the next PR; until then the first open and ❓ show the one-page tour, as 🎲.)*
 3. **Lobby**: 2 rule lines, 👥 3 · 4 · 5 · 6 seats, 🥄 chips (both kept), 🏆 line, ▸ Start.
 4. **The night**: a strip of 5 dots (rounds) and the score strip (faces + points). Each round: a **title card** (🎈 / 🐑 / ⏱ + its one-line rule, 3 s, tap to skip) → the mini-game → the **round result** (who placed 1st · 2nd · 3rd and the points they got, 3 s) → the next round.
 5. **End**: the podium 🥇🥈🥉 with faces and totals, my place, 🏆 All time Top 5, ⬅ Games · ↻ Play again.
@@ -51,19 +72,19 @@ Later (owner picks): more mini-games, one PR each (ideas: 🎨 colour reflex, �
 
 ### 🤖 levels
 17. Bots play by the same rules with no peeking (they never get the pop point or the other picks before the gate opens).
-    - 🎈: Easy stops at a random 6–14 (often pops) · Medium stops around 11 · Hard 🧠 stops where it would win most against the others' usual sizes.
-    - 🐑: Easy random · Medium avoids the gate that was most crowded last pick · Hard 🧠 picks from each bot's habit so far.
+    - 🎈: Easy stops at a random 6–14 (often pops) · Medium stops around 11 (a random 10–13) · Hard 🧠 stops where it would win most against the others' usual sizes.
+    - 🐑: Easy random · Medium avoids the gate that was most crowded last pick on 30 % of picks, else random · Hard 🧠 picks from each bot's habit so far (on 70 % of picks, else random).
     - ⏱: gap spread Easy ±0.9 s · Medium ±0.4 s · Hard 🧠 ±0.15 s.
-18. Fairness target (stage 1 check, 2000 nights a cell, 4 seats): Hard vs 3 Medium wins **35–55 %** of nights (fair 25), Easy vs 3 Medium **≤ 20 %**, Medium vs 3 Medium **20–30 %**; no mini-game is decided by luck alone (Hard beats Easy in each one ≥ 60 %).
+18. Fairness target (stage 1 check, 2000 nights a cell, 4 seats): Hard vs 3 Medium wins **35–60 %** of nights (fair 25), Easy vs 3 Medium **≤ 20 %**, Medium vs 3 Medium **20–30 %**; no mini-game is decided by luck alone (Hard beats Easy in each one ≥ 55 %, a tie counting as half). *(Stage 1 change, owner 2026-12-04: was 35–55 % and ≥ 60 %.)*
 
 ### Kept, logged, lock, music, tutorial
 19. `localStorage`: `ptSeats`, `ptLevel`, `ptSound`, `ptStats`, `ptTourSeen`, `ptAnimSeen`.
 20. `game_plays`: game **`party`** (add to `firestore.rules` — deploy rules), mode `<seats>p-l<level>`, **5 rounds** (seconds each), score = my points, win `w` when I win (a 🤝 shared win counts), res per round = the mini-game + my place (`b1` 🎈 1st · `g2` 🐑 2nd · `t4` ⏱ 4th). Admin 🎮: a 🎪 chip, unit "night", best = most points.
 21. 🏆 Top 5 counts **nights won against 🧠 Hard bots** (`<n>p-l3`), as 🎲 🃏 💰.
 22. 🔒 opens at **LV.3** (proposed: a light game for the start — the owner may pick another LV). ORDER gets `party` after `spot`.
-23. 🎵 `public/assets/sounds/party-bgm.mp3` (new loop, the owner picks from 3), 0.25 / 0.08 under a voice / 🔇 kept / hidden page / ✕ — the kit's player.
-24. 🎬 Step tutorial on `game-tutor.js`: A = 6 steps (the night, 🎈, 🐑, ⏱, points + 🔥 ×2, podium) · B = ▸ Try it: one short round of each mini-game, not scored, not saved. The script goes to the owner for ✓ **before** the voice is recorded (teacher Kore, polite นะคะ/ค่ะ, matched to Count a6/b3).
-25. ❓ 📄 Rules: one page, 5 lines, voice `public/party-voice/t1…t5.mp3`, silent until 🔈 Listen.
+23. 🎵 `public/assets/sounds/party-bgm.mp3` = party-a 'Balloon Pop Groove' — owner's pick 2026-12-04 (19.2 s loop, 48 kHz mono 96 kbps, −24.3 LUFS), 0.25 / 0.08 under a voice / 🔇 kept / hidden page / ✕ — the kit's player.
+24. **(next PR — not in stage 1's PR; the script waits for the owner's ✓)** 🎬 Step tutorial on `game-tutor.js`: A = 6 steps (the night, 🎈, 🐑, ⏱, points + 🔥 ×2, podium) · B = ▸ Try it: one short round of each mini-game, not scored, not saved. The script goes to the owner for ✓ **before** the voice is recorded (teacher Kore, polite นะคะ/ค่ะ, matched to Count a6/b3).
+25. ❓ 📄 Rules: one page, 5 lines, voice `public/party-voice/t1…t5.mp3`, silent until 🔈 Listen. Voices approved by the owner 2026-12-04 (teacher Kore, matched to Count a6/b3, −16 LUFS, 24 kHz mono 64 kbps).
 
     | # | Line (EN) | Thai (voice) |
     |---|---|---|
@@ -115,8 +136,8 @@ Later (owner picks): more mini-games, one PR each (ideas: 🎨 colour reflex, �
 ## Scripts that drive it
 
 - `scripts/party-rules-check.cjs` (no browser): rule 1 over 10 000 nights (each game ≥ 1, never twice in a row); points + ties (rule 2) on hand-made places; ×2 on round 5; shared win; 🎈 pop point range + weights, pop = 0, time-out keeps the size, all popped share last; 🐑 scoring incl. equal and empty gates, random time-out; ⏱ gap both ways, no tap = last; bots never read hidden values (a view without them); rule 18 over 2000 nights a cell, numbers printed with `PARTY_SIM=1` and written in the header of `party-rules.js`.
-- `scripts/party-qa.cjs` (the kit harness, 390 × 844 + 320 / 360 px): tile + 🔒 LV.3; first open = tutorial paused; lobby chips kept; a seeded night: 🎈 pump + stop, a 💥 pop, 🐑 3 picks + a time-out, ⏱ Go/Stop with the hidden clock after 3 s; round results and points; 🔥 ×2; podium + a shared win; `game_plays` row (5 rounds, res codes); music duck; 320 px nothing sideways at 6 seats.
-- `scripts/party-tutorial-qa.cjs`: paused until tapped, steps follow the voice, ▸ Try it rounds are not saved.
+- `scripts/party-qa.cjs` (the kit harness, 390 × 844 + 320 / 360 px): tile + 🔒 LV.3; first open = the one-page tour (the 🎬 tutorial paused comes with the next PR); lobby chips kept; a seeded night: 🎈 pump + stop, a 💥 pop, 🐑 3 picks + a time-out, ⏱ Go/Stop with the hidden clock after 3 s; round results and points; 🔥 ×2; podium + a shared win; `game_plays` row (5 rounds, res codes); music duck; 320 px nothing sideways at 6 seats.
+- `scripts/party-tutorial-qa.cjs` (next PR, with the 🎬 tutorial): paused until tapped, steps follow the voice, ▸ Try it rounds are not saved.
 - Lists of games updated (`game-lock-qa`, `game-names-qa`, `games-row-qa`, `games-section-qa`, `settings-in-info-qa`, `cereal-header-qa`, `christmas-snow-music-qa`, the tile counts in the games' own tests, `game-patch-check`).
 
 ## What usually lies

@@ -127,3 +127,10 @@ Still awkward, left as is:
 - Kit class names (`.esc-x`, `.esc-pick`, `.esc-rev` with key `esc`) can clash with a game's own CSS: pick game class names the kit does not make.
 - No per-second clock hook: the 🥄 hint offer and Pip's delays use `K.later` (so they also wait while ❓ is open).
 - `clockStart(out, 0)` falls back to `turn`; a game whose penalty can reach 0 must end the game itself.
+
+## Game 14 (🎪 Party Night, V101.464): what was missing or awkward
+
+Nothing added to the kit (🧪 demo, ♟ 🎲 🔦 unchanged). Notes for the next game:
+- No hook for "❓ opened / closed": ⏱ Ten Seconds keeps its own `performance.now()` clock, so `party.js` wraps `K.tour` / `K.tourEnd` to pause it (the kit's `help()` calls `K.tour()` through the object, so the wrap is seen).
+- The game's phases (title card → play → result → next) are `K.later` steps so they also wait while ❓ is open; a test shortens them through the game's own `PT._ms()`.
+- `K.top(title, extra)`: 5 round dots + 🔊 ❓ ✕ leave ~100 px for the title at 320 px; the game makes the title a little smaller under 360 px.

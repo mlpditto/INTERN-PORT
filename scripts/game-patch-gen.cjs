@@ -40,6 +40,7 @@ const GAMES = {
     grid: ['public/grid*', sound('grid')],
     house: ['public/house*', sound('house')],
     esc: ['public/escape*', sound('escape'), 'functions/room-escape.js', 'functions/escape-gen.js'],
+    party: ['public/party*', sound('party')],
 };
 
 /** the only manual part: a new major for a game from a Bangkok day on (its patch counts again from 1), e.g.

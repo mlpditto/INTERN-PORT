@@ -1,5 +1,5 @@
 // V101.457 📱 iPad round A (owner 2026-12-04: "ขยายหน้าเกม ขยายปุ่ม และแก้ฟอนต์ที่ส่วนกลางใน PR เดียว", docs/features/ipad.md) on the
-// REAL index.html: public/game-tablet.css + game-tablet.js scale the 13 game popups with CSS zoom on a tablet-size touch screen.
+// REAL index.html: public/game-tablet.css + game-tablet.js scale the 14 game popups with CSS zoom on a tablet-size touch screen.
 // Chromium touch tablet (isMobile, hasTouch → pointer: coarse), every game, its lobby and its play screen (the games' own hooks):
 //   820 × 1180 portrait  — the popup ≥ 70 % of the width, nothing sideways, the header buttons (❓ 🔊 ✕ …) ≥ 44 × 44 on screen,
 //                          the screen fits without scrolling inside the popup;
@@ -15,7 +15,7 @@ const PW = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const BROWSER = process.env.IPAD_QA_BROWSER || 'chromium';   // CI installs Chromium only; locally IPAD_QA_BROWSER=webkit runs the same checks in Safari's engine
 
 const SEEN = ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'countAnimSeen', 'bwTourSeen', 'snTourSeen', 'snAnimSeen', 'r13TourSeen', 'spotTourSeen',
-  'mmTourSeen', 'mmAnimSeen', 'sbTourSeen', 'sbAnimSeen', 'llTourSeen', 'llAnimSeen', 'bgrTourSeen', 'hrTourSeen', 'escTourSeen'];
+  'mmTourSeen', 'mmAnimSeen', 'sbTourSeen', 'sbAnimSeen', 'llTourSeen', 'llAnimSeen', 'bgrTourSeen', 'hrTourSeen', 'escTourSeen', 'ptTourSeen'];
 // id, header prefix, phone-column width (before), open, play (the games' own test hooks), close
 const GAMES = [
   ['cerealModal', 'ck', 560, 'cerealOpen()', "CK.botDelay(10); CK.vs('bot'); CK.me('killer'); CK.start();", 'CK.close()'],
@@ -31,6 +31,7 @@ const GAMES = [
   ['bgrModal', 'bgr', 440, 'gridOpen()', 'BGR._flip(0); BGR.K._bots(10, 30); BGR.K._clock(999, 1e7); BGR.K.start();', 'BGR.K.close()'],
   ['hrModal', 'hr', 440, 'houseOpen()', 'HR.K._bots(10, 30); HR.K._clock(999, 1e7); HR.K.start(12345);', 'HR.K.close()'],
   ['escModal', 'esc', 440, 'escapeOpen()', 'ESC.K._clock(999, 1e7); ESC.K.start(1);', 'ESC.K.close()'],
+  ['ptModal', 'pt', 440, 'partyOpen()', 'PT._ms({ card: 60000 }); PT.K._bots(60000, 60001); PT.K.start(1);', 'PT.K.close()'],
 ];
 
 async function load(browser, opts) {
@@ -144,8 +145,8 @@ const minHead = (m) => Math.min(...m.head.map((b) => Math.min(b.w, b.h)));
     }
     assert.deepEqual(errors, [], label + ': no page errors');
     await ctx.close();
-    console.log('✓ ' + label + ': all 13 popups unchanged');
+    console.log('✓ ' + label + ': all ' + GAMES.length + ' popups unchanged');
   }
   await browser.close();
-  console.log('PASS ipad-layout-qa: 13 game popups bigger on a touch tablet (portrait ≥ 70 %, landscape wider), header ≥ 44 px, page font; phone / PC unchanged');
+  console.log('PASS ipad-layout-qa: 14 game popups bigger on a touch tablet (portrait ≥ 70 %, landscape wider), header ≥ 44 px, page font; phone / PC unchanged');
 })().catch((e) => { console.error(e); process.exit(1); });
