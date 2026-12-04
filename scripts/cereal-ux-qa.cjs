@@ -9,8 +9,8 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
 
-async function open(browser, width) {
-    const ctx = await browser.newContext({ viewport: { width, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Asia/Bangkok' });
+async function open(browser, width, mouse) {   // mouse: a PC window (V101.457: a touch screen ≥ 700 px is a tablet, game-tablet.css zooms the popup)
+    const ctx = await browser.newContext(Object.assign({ viewport: { width, height: 780 }, deviceScaleFactor: 2, timezoneId: 'Asia/Bangkok' }, mouse ? {} : { isMobile: true, hasTouch: true }));
     const page = await ctx.newPage();
     const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('dialog', d => d.dismiss());
     await page.addInitScript(() => {
@@ -106,7 +106,7 @@ const tap = async (page, ...ids) => { for (const id of ids) await page.click(cel
         assert.ok(top.fits && top.x, '320: killer header fits with 🔊 ' + JSON.stringify(top));
         assert.deepEqual(n.errors, []);
         // owner "พิจารณาเพิ่มขนาด map": a PC / tablet window gets a 560 px game, phones keep the full-width board
-        const pc = await open(browser, 1280);
+        const pc = await open(browser, 1280, true);
         await pc.page.evaluate(() => cerealOpen()); await pc.page.click('#ck-start'); await pc.page.click('#ck-hand-go');
         if (process.env.QA_SHOTS) await pc.page.screenshot({ path: process.env.QA_SHOTS + '/ux-pc-1280.png' });
         const sz = await pc.page.evaluate(() => ({ modal: document.querySelector('#cerealModal .modal-content').getBoundingClientRect().width, board: document.querySelector('#cerealModal .ck-board').getBoundingClientRect().width, cell: document.querySelector('#cerealModal .ck-cell').getBoundingClientRect().width }));
