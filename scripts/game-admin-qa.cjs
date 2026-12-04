@@ -31,6 +31,8 @@ assert.ok(/allow read: if isAdmin\(\);/.test(r) && /request\.resource\.data\.aut
       S('a', 'bw', [10, 20, 60, 10], 'w', '5:3', 1000), S('a', 'bw', [30, 30], 'l', '2:5', 5000),           // a: 160 / 6 ≈ 26.7 → 🐢
       S('b', 'bw', [12, 14, 13], 'w', '5:1', 2000), S('c', 'bw', [15, 15], 'd', '4:4', 3000), S('d', 'bw', [4, 4, 4], 'l', '0:5', 4000),   // d ⚡
       S('a', 'count', [3, 5, 7, 2, 3], null, '4/5', 1000), S('b', 'count', [10, 10, 10, 10, 10], null, '2/5', 1000), S('b', 'count', [8, 8, 8, 8, 8], null, '3/5', 9000),
+      // V102.733: 'z' has no users doc (never registered) — no row, and 🪨 (only z played it) gets no chip
+      S('z', 'count', [1, 1, 1, 1, 1], null, '5/5', 1000), S('z', 'rock13', [5, 5], 'w', '3', 1000),
     ];
     window.usersData = [{ id: 'a', nickname: 'มายด์', pictureUrl: 'x.png' }, { id: 'b', displayName: 'ต้นข้าว' }, { id: 'c', displayName: 'ปอนด์' }, { id: 'd', nickname: 'เฟิร์น' }];
     window.db = { collection: (n) => ({ where: (f, op, v) => ({ get: () => { window.__q.push([n, f, op, v]); return window.__fail ? Promise.reject(new Error('x')) : Promise.resolve({ docs: window.__docs.filter((d) => d.endedAt >= v).map((d) => ({ data: () => d })) }); } }) }) };
@@ -64,5 +66,5 @@ assert.ok(/allow read: if isAdmin\(\);/.test(r) && /request\.resource\.data\.aut
   assert.equal(await page.$eval('#gt-admin', (e) => e.hidden), true, 'no plays: hidden');
   assert.deepEqual(errors, []);
   await browser.close();
-  console.log('game-admin-qa: OK — card under 🥣, one 7-day query, chips per game, per person slowest first, 🐢/⚡, last-game bars 🟧, wins / ✓ avg, chip switch, throttle, hidden on fail/empty; rules admin-read own-create');
+  console.log('game-admin-qa: OK — unregistered players left out (V102.733), card under 🥣, one 7-day query, chips per game, per person slowest first, 🐢/⚡, last-game bars 🟧, wins / ✓ avg, chip switch, throttle, hidden on fail/empty; rules admin-read own-create');
 })().catch((e) => { console.error(e); process.exit(1); });

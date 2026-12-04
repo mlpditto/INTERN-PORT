@@ -49,12 +49,21 @@
             + rs.map(function (r, i) { return '<tr><td class="n">' + (r.v == null ? '' : i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</td><td>' + who(r.userId) + '</td><td class="n">' + (r.v == null ? (cnt || pick === 'secret' ? '—' : '0') : cnt ? fmt(r.v) : r.v) + '</td><td class="n">' + r.n + '</td></tr>'; }).join('')
             + '</tbody></table>';
     }
+    // V102.733 (owner 2026-12-04 "ควรแสดงเฉพาะ user ที่ผ่าน register"): plays of someone with no users doc (never registered) are left
+    // out of ⏱ and 🏆 (and a game only they played gets no chip), as the interns' Top 5 (gameTop) already does. Until the users list
+    // has loaded nobody is left out.
+    function registered(list) {
+        var us = typeof usersData !== 'undefined' ? usersData : [];
+        if (!us.length) return list;
+        var ids = {}; us.forEach(function (u) { ids[u.id] = 1; });
+        return list.filter(function (p) { return !!ids[p.userId]; });
+    }
     function html() {
-        var src = view === 'rank' && per === 'all' ? (all || []) : plays;
+        var src = registered(view === 'rank' && per === 'all' ? (all || []) : plays);
         var have = GAMES.filter(function (g) { return src.some(function (p) { return is(p, g[0]); }); });
         if (!have.length) return '';
         if (!pick || !have.some(function (g) { return g[0] === pick; })) pick = have[0][0];
-        var rs = rows(plays, pick), unit = pick === 'count' ? 'ข้อ' : pick === 'bw' || pick === 'house' ? 'ตา' : pick === 'secret' ? '🎫' : pick === 'escape' ? 'กุญแจ' : pick === 'rock13' || pick === 'spot' || pick === 'midnight' || pick === 'sealed' || pick === 'liar' || pick === 'grid' ? 'รอบ' : 'วัน';
+        var rs = rows(registered(plays), pick), unit = pick === 'count' ? 'ข้อ' : pick === 'bw' || pick === 'house' ? 'ตา' : pick === 'secret' ? '🎫' : pick === 'escape' ? 'กุญแจ' : pick === 'rock13' || pick === 'spot' || pick === 'midnight' || pick === 'sealed' || pick === 'liar' || pick === 'grid' ? 'รอบ' : 'วัน';
         var top = '<div class="gt-chips" role="group" aria-label="View">' + chip(view === 'time', "gameAdmin.view('time')", '⏱ เวลา') + chip(view === 'rank', "gameAdmin.view('rank')", '🏆 อันดับ')
             + (view === 'rank' ? '<span style="width:8px"></span>' + chip(per === 'week', "gameAdmin.per('week')", 'สัปดาห์นี้') + chip(per === 'all', "gameAdmin.per('all')", 'ตลอดกาล') : '') + '</div>';
         var games = '<div class="gt-chips" role="group" aria-label="Game">' + have.map(function (g) {
