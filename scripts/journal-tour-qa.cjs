@@ -103,11 +103,13 @@ const state = page => page.evaluate(() => {
             await page.locator('#jt-replay').click(); await page.locator('#journalTour .jt-skip').click();
             assert.equal((await state(page)).open, false, 'ข้าม closes' + tag);
             // ---- 3. seen → a reload does not open it again
+            // flaky on busy CI runners (#2579, #2582): make sure the seen flag is stored before the reload
+            await page.waitForFunction(() => localStorage.getItem('journalTourSeen') === '1', null, { timeout: 5000 });
             await settle(page);
             await page.reload({ waitUntil: 'load' });
             await page.evaluate(() => { document.getElementById('main-app').style.setProperty('display', 'block', 'important'); const ov = document.getElementById('loading-overlay'); if (ov) ov.style.setProperty('display', 'none', 'important'); document.getElementById('kanban-content').style.display = 'block'; switchMissionTab('reflection'); document.getElementById('dc-note').scrollIntoView({ block: 'center' }); });
             await page.waitForTimeout(2000);
-            assert.equal((await state(page)).open, false, 'once only' + tag);
+            assert.equal((await state(page)).open, false, 'once only' + tag + ' — journalTourSeen=' + await page.evaluate(() => localStorage.getItem('journalTourSeen')));
             assert.deepEqual(await page.evaluate(() => window.__writes || []), [], 'no Firestore writes' + tag);
             assert.ok(errors.every(e => /firebase\.|is not a function|Cannot read properties of undefined/.test(e)), 'only the known Firebase-stub errors' + tag + ': ' + errors.join(' | '));
             await ctx.close();
