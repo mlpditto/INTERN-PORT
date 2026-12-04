@@ -60,7 +60,8 @@ async function phone(browser, auth, w) {
   return page;
 }
 const text = (p, sel) => p.$eval(sel, (e) => e.textContent.replace(/\s+/g, ' ').trim());
-const until = (p, fn, arg, ms) => p.waitForFunction(fn, arg, { timeout: ms || 8000 });
+// 20 s (was 8 s): four phones on a busy CI runner sometimes needed longer to see the next lock (timed out on #2576, #2577, #2579)
+const until = (p, fn, arg, ms) => p.waitForFunction(fn, arg, { timeout: ms || 20000 });
 const shot = (X, n) => (process.env.ESC_SHOTS ? X.locator('#escModal .modal-content').screenshot({ path: path.join(process.env.ESC_SHOTS, 'escape-friends-' + n + '.png') }) : null);
 const roomKey = () => [...store.keys()].filter((k) => /^rooms\/[^/]+$/.test(k) && store.get(k).game === 'escape').pop();
 const full = (rk) => { const s = store.get(rk + '/secret/puzzle'); return E.generate(s.seed, s.lv, s.n, {}); };

@@ -52,7 +52,10 @@ const settle = (page) => page.waitForTimeout(1200);
   // fold / unfold: mouse, keyboard, remembered on this device; another section does not close it
   await page.click('#games-section-header'); v = await read();
   assert.deepEqual([v.open, v.expanded, await page.evaluate(() => localStorage.getItem('gamesSectionOpen'))], [false, 'false', '0'], 'a click folds it');
-  await settle(page); await open(); v = await read(); assert.deepEqual([v.shown, v.open, v.expanded], ['block', false, 'false'], 'folded after a reload');
+  await settle(page); await open();
+  // flaky on busy CI runners (#2575, #2579): give the restored fold up to 3 s to show, and print what was seen when it still fails
+  await page.waitForFunction(() => { const c = document.getElementById('games-section-content'); return !!c && c.style.display === 'none'; }, null, { timeout: 3000 }).catch(() => {});
+  v = await read(); assert.deepEqual([v.shown, v.open, v.expanded], ['block', false, 'false'], 'folded after a reload — saw ' + JSON.stringify([v.shown, v.open, v.expanded]) + ' gamesSectionOpen=' + await page.evaluate(() => localStorage.getItem('gamesSectionOpen')));
   await page.focus('#games-section-header'); await page.keyboard.press('Enter'); v = await read();
   assert.deepEqual([v.open, v.expanded, await page.evaluate(() => localStorage.getItem('gamesSectionOpen'))], [true, 'true', '1'], 'Enter unfolds it');
   await page.keyboard.press(' '); assert.equal((await read()).open, false, 'Space folds it'); await page.keyboard.press(' '); assert.equal((await read()).open, true);
