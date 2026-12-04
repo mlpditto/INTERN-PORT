@@ -1,7 +1,13 @@
 {
  "count": {
-  "v": "v1.15",
+  "v": "v1.16",
   "notes": [
+   {
+    "date": "2026-12-04",
+    "v": "v1.16",
+    "title": "🎓 GameTutor engine (💰 Sealed Bid moved onto it) + 🧊 Count Fast step tutorial",
+    "pr": 2583
+   },
    {
     "date": "2026-12-04",
     "v": "v1.15",
@@ -814,8 +820,14 @@
   ]
  },
  "sb": {
-  "v": "v1.14",
+  "v": "v1.15",
   "notes": [
+   {
+    "date": "2026-12-04",
+    "v": "v1.15",
+    "title": "🎓 GameTutor engine (💰 Sealed Bid moved onto it) + 🧊 Count Fast step tutorial",
+    "pr": 2583
+   },
    {
     "date": "2026-12-04",
     "v": "v1.14",
@@ -1009,6 +1021,17 @@
     "v": "v1.1",
     "title": "🔦 Half-Lit Room stage 1: puzzle generator + solver check (no UI yet)",
     "pr": 2573
+   }
+  ]
+ },
+ "party": {
+  "v": "v1.1",
+  "notes": [
+   {
+    "date": "2026-12-05",
+    "v": "v1.1",
+    "title": "🎪 Party Night — game 14: a night of 3 simultaneous mini-games vs bots",
+    "pr": null
    }
   ]
  }
