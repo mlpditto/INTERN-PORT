@@ -1,8 +1,10 @@
-// 🎪 party-rules.js (docs/features/party-night.md, stage 1, no browser). Each assert's message quotes its rule in the doc: rule 1
-// over 10 000 nights (each mini-game ≥ 1, never twice in a row); places + ties (rule 2) on hand-made places; ×2 in round 5; the
-// shared win; 🎈 pop point range + weights, pop = 0, the time keeps the size, all popped share last; 🐑 scoring incl. equal and
-// empty gates, a random gate on time-out; ⏱ the gap both ways, no tap = last; the bots never read hidden values (a view without
-// them); rule 18 over 2000 nights a cell (PARTY_SIM=1 prints the numbers; they are in the header of public/party-rules.js).
+// 🎪 party-rules.js (docs/features/party-night.md, stage 1 + 🎯 Point Eight 2026-12-05, no browser). Each assert's message quotes its
+// rule in the doc: rule 1 over 10 000 nights (each of the 4 mini-games ≥ 1, never twice in a row); places + ties (rule 2) on hand-made
+// places; ×2 in round 5; the shared win; 🎈 pop point range + weights, pop = 0, the time keeps the size, all popped share last; 🐑
+// scoring incl. equal and empty gates, a random gate on time-out; ⏱ the gap both ways, no tap = last; 🎯 whole number 0–100, target
+// 0.8 × the average (2 dec), nearest wins, equal distance shares the higher place, a random number on time-out; the bots never read
+// hidden values (a view without them); rule 18 over 2000 nights a cell, now with the 4th game in the night
+// (PARTY_SIM=1 prints the numbers; they are in the header of public/party-rules.js).
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const R = require(path.resolve('public/party-rules.js'));
@@ -16,7 +18,7 @@ const seen = new Set();
 for (let i = 0; i < 10000; i++) {
   const o = R.create(P([2, 2, 2]), 11 + i * 13).order; seen.add(o.join(''));
   assert.equal(o.length, 5, 'rule 1: A night has 5 rounds.');
-  assert.ok(['b', 'g', 't'].every((k) => o.includes(k)), 'rule 1: The 3 mini-games each come at least once.');
+  assert.ok(['b', 'g', 't', 'p'].every((k) => o.includes(k)), 'rule 1: The 4 mini-games each come at least once.');
   assert.ok(o.every((k, j) => !j || k !== o[j - 1]), 'rule 1: the same mini-game never comes twice in a row.');
 }
 assert.ok(seen.size >= 25, 'rule 1: the order is random per night (' + seen.size + ' different orders in 10 000 nights)');
@@ -97,6 +99,27 @@ F = R.finish(g);
 assert.equal(F.place[1], F.place[2], 'rule 16: early and late are the same');
 assert.deepEqual(F.place, [3, 1, 1, 5, 5], 'rule 16: Place = smallest gap. Never tapped ▶ Go, or no ✋ Stop by 20 s = last.');
 
+// ---- 🎯 Point Eight (owner approved 2026-12-05, ×0.8) -------------------------------------------------------------------------------
+g = at('p', 15);
+assert.equal(R.point(g, 0, 101).ok, false, 'rule 26: a whole number 0–100'); assert.equal(R.point(g, 0, -1).ok, false); assert.equal(R.point(g, 0, 40.5).ok, false, 'rule 26: a whole number 0–100');
+assert.equal(R.point(g, 0, 0).ok, true); assert.equal(R.point(g, 0, 100).ok, true, 'rule 26: 0 and 100 both count');
+assert.equal(R.point(g, 0, 37).ok, true, 'rule 26: the pick can change until the time ends');
+v = R.view(g, 1);
+assert.ok(v.play.mine == null && v.play.chose[0] === true && !JSON.stringify(v.play).includes('37'), 'rule 5: nobody sees another player\'s number before the lock-in — only that they chose');
+[52, 61, 70].forEach((x, i) => R.point(g, i + 1, x));
+F = R.finish(g);
+assert.deepEqual([F.avg, F.target], [55, 44], 'rule 27: 🎯 target = 0.8 × the average (37+52+61+70 → 55 → 44)');
+assert.deepEqual(F.place, [1, 2, 3, 4], 'rule 28: Place = nearest to the 🎯 target.');
+assert.deepEqual(F.out, [false, false, false, false], 'nobody timed out');
+assert.equal(R.target([33, 33, 34]), 26.67, 'rule 27: the target keeps 2 decimals (100/3 × 0.8 = 26.67)');
+g = at('p', 16); [[0, 10], [1, 30], [2, 25], [3, 35]].forEach(([s, x]) => R.point(g, s, x));
+F = R.finish(g);   // sum 100 → target 20: distances 10 · 10 · 5 · 15
+assert.deepEqual(F.place, [2, 2, 1, 4], 'rule 28: equal distance shares the higher place (Party Night tie rule).');
+assert.ok(F.gain[0] === F.gain[1] && F.gain[0] === R.points(2, F.round), 'rule 28: both tied seats take the 2nd-place points');
+const rnd = new Set();
+for (let i = 0; i < 80; i++) { const h = at('p', 300 + i); [1, 2, 3].forEach((s) => R.point(h, s, 50)); const X = R.finish(h); assert.equal(X.out[0], true, 'rule 26: out of time is marked'); rnd.add(X.num[0]); }
+assert.ok(rnd.size > 10 && [...rnd].every((x) => x >= 0 && x <= 100 && x === Math.round(x)), 'rule 26: Out of time = a random whole number 0–100 (' + rnd.size + ' values seen)');
+
 // ---- 🤖 rule 17: no peeking ---------------------------------------------------------------------------------------------------------
 g = at('b', 12, [3, 3, 3, 3]); v = R.view(g, 1);
 assert.ok(!JSON.stringify(v.play).includes('pop"') && !('pop' in v.play), 'rule 17: they never get the pop point');
@@ -107,6 +130,21 @@ g = at('g', 13, [3, 3, 3, 3]); R.pick(g, 0, 0); R.pick(g, 2, 0);
 const gate = (gt) => { const h = JSON.parse(JSON.stringify(g)); R.cur(h).now[0] = gt; return [1, 2, 3].map((lv) => R.botGate(R.view(h, 1), lv, R.rng(5))).join(); };
 assert.ok([0, 1, 2].every((x) => gate(x) === gate(0)), 'rule 17: they never get the other picks before the gate opens');
 for (let i = 0; i < 500; i++) for (const [lv, sp] of [[1, 0.9], [2, 0.4], [3, 0.15]]) { const t = R.botTime(v, lv, rr); assert.ok(Math.abs(t - 10) <= sp + 1e-9, '⏱: gap spread Easy ±0.9 s · Medium ±0.4 s · Hard 🧠 ±0.15 s'); }
+// 🎯 bots: Easy a random 20–80 · Medium one step 40 ± 6 · Hard 🧠 solves from what each player picked in the earlier 🎯 rounds
+g = at('p', 17, [3, 3, 3, 3]); R.point(g, 0, 90); R.point(g, 2, 5);
+const pnum = (mine) => { const h = JSON.parse(JSON.stringify(g)); R.cur(h).num[0] = mine; return [1, 2, 3].map((lv) => R.botPoint(R.view(h, 1), lv, R.rng(5))).join(); };
+assert.ok([0, 12, 55, 100].every((x) => pnum(x) === pnum(0)), 'rule 17: Bots play by the same rules with no peeking (a 🎯 number never depends on the others\' numbers before the lock-in)');
+for (let i = 0; i < 500; i++) { const e = R.botPoint(v, 1, rr), m = R.botPoint(v, 2, rr); assert.ok(e >= 20 && e <= 80, '🎯: Easy picks a random 20–80'); assert.ok(m >= 34 && m <= 46, '🎯: Medium thinks one step (0.8 × 50 = 40 ± 6)'); }
+{   // Hard 🧠 (on its solve picks): n = 0.8 × Σ(what each picked in the earlier 🎯 rounds, the prior until seen) / (seats − 0.8)
+  let sd = 18; while (R.create(P([3, 3, 3, 3]), sd).order.filter((x) => x === 'p').length < 2) sd++;   // a night with two 🎯 rounds
+  const h = at('p', sd, [3, 3, 3, 3]); [[0, 80], [1, 44], [2, 90], [3, 70]].forEach(([s, x]) => R.point(h, s, x)); R.finish(h); R.next(h);
+  while (R.cur(h).game !== 'p') { R.botRound(h); R.finish(h); R.next(h); }
+  const hv = R.view(h, 1), want = Math.round(0.8 * (80 + 90 + 70) / (4 - 0.8));
+  assert.equal(R.botPoint(hv, 3, () => 0), want, '🎯: Hard 🧠 models what each player picked so far tonight (0.8 × Σothers / (n − 0.8) = ' + want + ')');
+  assert.equal(R.botPoint(R.view(g, 1), 3, () => 0), Math.round(0.8 * 3 * R.BOT.pt.prior / (4 - 0.8)), '🎯: Hard starts from the prior before any 🎯 round');
+  let solved = 0; const r3 = R.rng(7); for (let i = 0; i < 3000; i++) if (R.botPoint(hv, 3, r3) === want) solved++;
+  assert.ok(Math.abs(solved / 3000 - R.BOT.pt.solve) < 0.05, '🎯: Hard solves on ' + R.BOT.pt.solve * 100 + ' % of its picks, else one step (' + solved + ')');
+}
 // Medium 🐑 avoids the gate most crowded last pick on its rule picks (30 %), never more than random would
 g = at('g', 14); [0, 0, 0, 1].forEach((x, s) => R.pick(g, s, x)); R.open(g);
 let inCrowd = 0; const r2 = R.rng(3); for (let i = 0; i < 3000; i++) if (R.botGate(R.view(g, 1), 2, r2) === 0) inCrowd++;
@@ -125,13 +163,13 @@ function beats(k) {   // 1 Hard (seat 0) + 1 Easy (seat 1) + 2 Medium; the round
   return s;
 }
 const hard = nights([3, 2, 2, 2], 101), easy = nights([1, 2, 2, 2], 202), med = nights([2, 2, 2, 2], 303);
-const he = { b: beats('b'), g: beats('g'), t: beats('t') };
-const line = 'Hard vs 3 Medium ' + pct(hard) + ' % · Easy vs 3 Medium ' + pct(easy) + ' % · Medium vs 3 Medium ' + pct(med) + ' % · Hard beats Easy 🎈 ' + pct(he.b) + ' % · 🐑 ' + pct(he.g) + ' % · ⏱ ' + pct(he.t) + ' %';
+const he = { b: beats('b'), g: beats('g'), t: beats('t'), p: beats('p') };
+const line = 'Hard vs 3 Medium ' + pct(hard) + ' % · Easy vs 3 Medium ' + pct(easy) + ' % · Medium vs 3 Medium ' + pct(med) + ' % · Hard beats Easy 🎈 ' + pct(he.b) + ' % · 🐑 ' + pct(he.g) + ' % · ⏱ ' + pct(he.t) + ' % · 🎯 ' + pct(he.p) + ' %';
 if (process.env.PARTY_SIM) console.log(line);
-assert.ok(hard / N >= 0.35 && hard / N <= 0.60, 'rule 18: Hard vs 3 Medium wins 35–60 % of nights — ' + line);
+assert.ok(hard / N >= 0.35 && hard / N <= 0.60, 'rule 18 (now over nights with the 4th game, 2026-12-05): Hard vs 3 Medium wins 35–60 % of nights — ' + line);
 assert.ok(easy / N <= 0.20, 'rule 18: Easy vs 3 Medium ≤ 20 % — ' + line);
 assert.ok(med / N >= 0.20 && med / N <= 0.30, 'rule 18: Medium vs 3 Medium 20–30 % — ' + line);
-for (const k of ['b', 'g', 't']) assert.ok(he[k] / N >= 0.55, 'rule 18: no mini-game is decided by luck alone (Hard beats Easy in each one ≥ 55 %, a tie counting as half) — ' + k + ' — ' + line);
+for (const k of ['b', 'g', 't', 'p']) assert.ok(he[k] / N >= 0.55, 'rule 18: no mini-game is decided by luck alone (Hard beats Easy in each one ≥ 55 %, a tie counting as half; 🎯 one-step thinking beats random) — ' + k + ' — ' + line);
 assert.ok(easy < med && med < hard, 'the levels win in order — ' + line);
 
-console.log('party-rules-check: OK — rule 1 on 10 000 nights; places, shared places, ×2, shared win; nothing seen before the result; 🎈 8–20 ⅙ ⅔ ⅙, pump, 💥 0, stop / time keeps, all popped share last; 🐑 fewest 3 · middle 1 · most 0, ties, empty gate, random on time-out; ⏱ Go first, ± gap, no tap = last; bots blind to the pop point and the picks; ' + line);
+console.log('party-rules-check: OK — rule 1 on 10 000 nights (4 mini-games); places, shared places, ×2, shared win; nothing seen before the result; 🎈 8–20 ⅙ ⅔ ⅙, pump, 💥 0, stop / time keeps, all popped share last; 🐑 fewest 3 · middle 1 · most 0, ties, empty gate, random on time-out; ⏱ Go first, ± gap, no tap = last; 🎯 0–100, target 0.8 × avg 2 dec, nearest, equal distance shares, random on time-out; bots blind to the pop point, the picks and my number; ' + line);

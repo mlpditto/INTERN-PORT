@@ -1,11 +1,14 @@
 /* 🎪 Party Night — the rules, pure (owner approved 2026-12-04, docs/features/party-night.md; our own mini-games, not a commercial game's).
-   A night = 5 rounds; each round is one of 3 mini-games, played by everyone at the same time:
+   A night = 5 rounds; each round is one of 4 mini-games (🎯 Point Eight added — owner approved 2026-12-05, ×0.8), played by
+   everyone at the same time:
      🎈 Pop Last (15 s)       the same balloon for all with the same hidden pop point (8–20 pumps, weighted to the middle); 🎈 Pump = +1,
                               reaching the pop point = 💥 size 0; ✋ Stop (or the time) keeps the size; biggest kept size wins, popped = last.
      🐑 Lonely Gate (3 × 8 s) 3 gates; each pick everyone taps one in secret, then they open: the gate with the fewest sheep 🌿 3 each,
                               the middle 🌿 1, the most 0 (equal counts share the higher score, an empty gate is not counted); most 🌿 wins.
      ⏱ Ten Seconds (20 s)     ▶ Go starts your own clock (shown 3 s, then ?.??); ✋ Stop as near 10.00 s as you can; smallest gap wins,
                               never ▶ Go or no ✋ Stop by 20 s = last.
+     🎯 Point Eight (15 s)    everyone picks a whole number 0–100 in secret (changeable until the time ends; no pick = a random
+                              number); 🎯 target = 0.8 × the average (2 decimals); nearest wins, equal distance shares the higher place.
    Each mini-game comes at least once, never twice in a row, the order random. Places → points 1st 3 · 2nd 2 · 3rd 1 (ties share the
    higher place: two 1sts both get 3, the next is 3rd); round 5 counts ×2; most points wins the night, a tie at the top = 🤝 all win.
    The bots see only view(g, s) — never the pop point before the result, never the other picks before the gate opens — and decide
@@ -17,6 +20,10 @@
        70 % of picks (else random) with a prior that people lean away from a crowd
      · Hard vs 3 Medium 59.4 % (35–60) · Easy vs 3 Medium 12.5 % (≤ 20) · Medium vs 3 Medium 27.2 % (20–30)
      · Hard beats Easy (1 Hard + 1 Easy + 2 Medium, 2000 rounds each, a tie = ½): 🎈 59.2 % · 🐑 56.0 % · ⏱ 92.9 % (each ≥ 55)
+   With 🎯 in the night (2026-12-05) a Hard that always solves won 76.9 % of nights vs 3 Medium (a one-step table sits ~10 off the
+   target, so solving nails it), so Hard 🎯 solves on 30 % of its picks (else one step, as 🐑's read) — the same relaxed targets now hold:
+     · Hard vs 3 Medium 58.7 % (35–60) · Easy vs 3 Medium 11.3 % (≤ 20) · Medium vs 3 Medium 25.2 % (20–30)
+     · Hard beats Easy: 🎈 59.5 % · 🐑 55.4 % · ⏱ 92.8 % · 🎯 73.8 % (each ≥ 55)
    🎵 party-a 'Balloon Pop Groove' — owner's pick 2026-12-04 (assets/sounds/party-bgm.mp3).
    The same file can run in functions/ later (the stage 2 room referee). window.PartyRules. */
 (function (root, factory) {
@@ -24,11 +31,12 @@
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
     var ROUNDS = 5, MIN = 3, MAX = 6, PTS = [3, 2, 1], DOUBLE = 5;
-    var GAMES = ['b', 'g', 't'];   // 🎈 Pop Last · 🐑 Lonely Gate · ⏱ Ten Seconds
+    var GAMES = ['b', 'g', 't', 'p'];   // 🎈 Pop Last · 🐑 Lonely Gate · ⏱ Ten Seconds · 🎯 Point Eight
     var INFO = {
         b: { icon: '🎈', name: 'Pop Last', sec: 15, en: 'Pump · stop before it pops · biggest wins', th: 'สูบลูกโป่ง หยุดก่อนแตก ลูกใหญ่สุดชนะ' },
         g: { icon: '🐑', name: 'Lonely Gate', sec: 8, picks: 3, en: 'Pick the gate the fewest others pick', th: 'เลือกประตูที่คนเลือกน้อยที่สุด' },
-        t: { icon: '⏱', name: 'Ten Seconds', sec: 20, show: 3, aim: 10, en: 'Go, then stop the hidden clock at 10.00 s', th: 'กดเริ่ม แล้วหยุดนาฬิกาที่ซ่อนให้ตรง 10 วินาที' }
+        t: { icon: '⏱', name: 'Ten Seconds', sec: 20, show: 3, aim: 10, en: 'Go, then stop the hidden clock at 10.00 s', th: 'กดเริ่ม แล้วหยุดนาฬิกาที่ซ่อนให้ตรง 10 วินาที' },
+        p: { icon: '🎯', name: 'Point Eight', sec: 15, top: 100, mul: 0.8, en: 'Pick 0–100 · nearest to 0.8 × the average wins', th: 'เลือกเลข 0–100 ใกล้ 0.8 ของค่าเฉลี่ยที่สุดชนะ' }
     };
     var GATES = 3, LEAF = [3, 1, 0];
     function rand(g) {   // mulberry32; the state is one number in g.rs, so a night can be stored and go on
@@ -96,6 +104,7 @@
         if (k === 'b') { R.pop = popPoint(function () { return rand(g); }); R.size = fill(g, 0); R.popped = fill(g, false); R.stop = fill(g, false); }
         if (k === 'g') { R.k = 0; R.picks = []; R.now = fill(g, -1); R.leaf = fill(g, 0); R.got = []; }
         if (k === 't') { R.go = fill(g, false); R.time = fill(g, null); R.stop = fill(g, false); }
+        if (k === 'p') { R.num = fill(g, null); R.out = fill(g, false); }
         g.rounds.push(R);
         return R;
     }
@@ -135,19 +144,33 @@
     function clock(g, s, sec) { if (!live(g, 't')) return { ok: false }; var R = cur(g); if (!R.go[s] || R.stop[s] || !(sec >= 0)) return { ok: false }; R.stop[s] = true; R.time[s] = Math.round(sec * 100) / 100; return { ok: true, time: R.time[s], gap: gap(R.time[s]) }; }
     function gap(t) { return t == null ? null : Math.round((t - INFO.t.aim) * 100) / 100; }
 
+    // 🎯 ---------------------------------------------------------------------------------------------------------------------------
+    /** rule 26: a secret whole number 0–100 (it can be changed until the 15 s end) */
+    function point(g, s, n) { if (!live(g, 'p') || !(n >= 0 && n <= INFO.p.top) || n !== Math.round(n)) return { ok: false }; cur(g).num[s] = n; return { ok: true }; }
+    /** rule 27: 🎯 target = 0.8 × the average, 2 decimals */
+    function target(nums) { var sum = nums.reduce(function (a, b) { return a + b; }, 0); return Math.round(INFO.p.mul * sum / nums.length * 100) / 100; }
+
     // ---- the round result ---------------------------------------------------------------------------------------------------------
-    /** the round's values (higher = better, null = last): 🎈 kept size (popped null) · 🐑 🌿 · ⏱ −|gap| (no stop null) */
+    /** the round's values (higher = better, null = last): 🎈 kept size (popped null) · 🐑 🌿 · ⏱ −|gap| (no stop null) · 🎯 −|num − target| */
     function values(R) {
         if (R.game === 'b') return R.size.map(function (x, s) { return R.popped[s] ? null : x; });
         if (R.game === 'g') return R.leaf.slice();
+        if (R.game === 'p') return R.num.map(function (x) { return -Math.abs(x - R.target); });
         return R.time.map(function (t, s) { return R.stop[s] && t != null ? -Math.abs(t - INFO.t.aim) : null; });
     }
-    /** the round ends (out of time / everyone done): 🎈 everyone still pumping keeps the size (rule 8), ⏱ no stop = last (rule 16);
+    /** the round ends (out of time / everyone done): 🎈 everyone still pumping keeps the size (rule 8), ⏱ no stop = last (rule 16),
+        🎯 no pick = a random number (rule 26), then the average and the 🎯 target are drawn (rule 27);
         places → points (×2 in round 5) → the night total; → R with place, gain */
     function finish(g) {
         var R = cur(g); if (!R || R.done || g.over) return null;
         if (R.game === 'b') R.stop = R.stop.map(function (x, s) { return x || !R.popped[s]; });
         if (R.game === 'g') while (R.k < INFO.g.picks) open(g);
+        if (R.game === 'p') {
+            R.out = R.num.map(function (x) { return x == null; });
+            R.num = R.num.map(function (x) { return x == null ? Math.floor(rand(g) * (INFO.p.top + 1)) : x; });
+            var sum = R.num.reduce(function (a, b) { return a + b; }, 0);
+            R.avg = Math.round(sum / g.n * 100) / 100; R.target = target(R.num);
+        }
         R.val = values(R); R.place = places(R.val);
         R.gain = R.place.map(function (p) { return points(p, R.round); });
         R.done = true;
@@ -169,6 +192,7 @@
             if (R.game === 'b') { p.size = R.size[s]; p.popped = R.popped[s]; p.stop = R.stop[s]; p.done = g.players.map(function (x, i) { return bDone(R, i); }); }
             if (R.game === 'g') { p.k = R.k; p.mine = R.now[s]; p.picks = R.picks.map(function (a) { return a.slice(); }); p.got = R.got.map(function (a) { return a.slice(); }); p.leaf = R.leaf.slice(); p.chose = R.now.map(function (x) { return x >= 0; }); }
             if (R.game === 't') { p.go = R.go.slice(); p.stop = R.stop.slice(); p.time = R.time[s]; }
+            if (R.game === 'p') { p.mine = R.num[s]; p.chose = R.num.map(function (x) { return x != null; }); }
             v.play = p;
         }
         return v;
@@ -181,7 +205,8 @@
        🐑 Easy random · Medium 30 % of picks avoids the gate most crowded in the last pick, else random · Hard 70 % of picks reads each player's habit
           so far (how often they avoided the last crowded gate, which gates they like) and picks the gate with the most expected 🌿;
        ⏱ the stop lands 10 s ± spread (uniform): Easy 0.9 · Medium 0.4 · Hard 0.15. */
-    var BOT = { spread: { 1: 0.9, 2: 0.4, 3: 0.15 }, easy: [6, 14], med: [10, 13], usual: 11, avoid: 0.3, read: 0.7 };   // avoid / read: how often Medium / Hard use their 🐑 rule (else a random gate)
+    var BOT = { spread: { 1: 0.9, 2: 0.4, 3: 0.15 }, easy: [6, 14], med: [10, 13], usual: 11, avoid: 0.3, read: 0.7,
+        pt: { easy: [20, 80], one: 40, noise: 6, prior: 40, solve: 0.3 } };   // avoid / read: how often Medium / Hard use their 🐑 rule (else a random gate); pt: 🎯 Easy random 20–80 · Medium one step 40 ± noise · Hard's prior for an unseen player, solving on `solve` of its picks (else one step, as 🐑's read)
     /** 🎈 the size a bot stops at (it pumps until there or 💥) */
     function botTarget(v, lv, r) {
         if (lv <= 1) return BOT.easy[0] + Math.floor(r() * (BOT.easy[1] - BOT.easy[0] + 1));
@@ -243,6 +268,21 @@
     }
     /** ⏱ the time a bot stops at */
     function botTime(v, lv, r) { var sp = BOT.spread[lv] || BOT.spread[1]; return Math.round((INFO.t.aim + (2 * r() - 1) * sp) * 100) / 100; }
+    /** 🎯 a bot's number: 🥄 a random 20–80 · 🥄🥄 one step (0.8 × 50 = 40 ± noise) · 🧠 models what each player picked in the
+        earlier 🎯 rounds tonight (the prior until seen) and solves n = 0.8 × (n + Σothers) / seats — from the view only (rule 17) */
+    function botPoint(v, lv, r) {
+        var P = BOT.pt;
+        if (lv <= 1) return P.easy[0] + Math.floor(r() * (P.easy[1] - P.easy[0] + 1));
+        if (lv === 2 || r() >= P.solve) return clampN(P.one + Math.round((2 * r() - 1) * P.noise));
+        var sum = 0;
+        for (var s = 0; s < v.n; s++) {
+            if (s === v.me) continue;
+            var xs = []; v.hist.forEach(function (h) { if (h.game === 'p') xs.push(h.num[s]); });
+            sum += xs.length ? xs.reduce(function (a, b) { return a + b; }, 0) / xs.length : P.prior;
+        }
+        return clampN(Math.round(INFO.p.mul * sum / (v.n - INFO.p.mul)));
+    }
+    function clampN(x) { return Math.max(0, Math.min(INFO.p.top, x)); }
 
     // ---- a whole night of bots (the check; the page plays the same steps on its clock) ----------------------------------------------
     /** play the round in play with bots for every seat in `who` (default all); others must have moved already */
@@ -252,6 +292,7 @@
         if (R.game === 'b') bots.forEach(function (s) { var t = botTarget(view(g, s), g.players[s].level, r); while (!R.popped[s] && !R.stop[s] && R.size[s] < t) pump(g, s); if (!R.popped[s]) stop(g, s); });
         if (R.game === 'g') while (R.k < INFO.g.picks) { var vs = bots.map(function (s) { return [s, view(g, s)]; }); vs.forEach(function (x) { pick(g, x[0], botGate(x[1], g.players[x[0]].level, r)); }); if (bots.length === g.n) open(g); else return R; }
         if (R.game === 't') bots.forEach(function (s) { go(g, s); clock(g, s, botTime(view(g, s), g.players[s].level, r)); });
+        if (R.game === 'p') bots.forEach(function (s) { point(g, s, botPoint(view(g, s), g.players[s].level, r)); });
         return R;
     }
     function playNight(levels, seed) {
@@ -261,7 +302,7 @@
     }
 
     return { create: create, order: order, places: places, points: points, leaders: leaders, popPoint: popPoint, popChance: popChance, leaves: leaves,
-        pump: pump, stop: stop, pick: pick, open: open, timedOut: timedOut, go: go, clock: clock, gap: gap, finish: finish, next: next, view: view, values: values, cur: cur,
-        botTarget: botTarget, botGate: botGate, botTime: botTime, botRound: botRound, playNight: playNight, crowded: crowded,
+        pump: pump, stop: stop, pick: pick, open: open, timedOut: timedOut, go: go, clock: clock, gap: gap, point: point, target: target, finish: finish, next: next, view: view, values: values, cur: cur,
+        botTarget: botTarget, botGate: botGate, botTime: botTime, botPoint: botPoint, botRound: botRound, playNight: playNight, crowded: crowded,
         BOT: BOT, INFO: INFO, GAMES: GAMES, ROUNDS: ROUNDS, MIN: MIN, MAX: MAX, PTS: PTS, DOUBLE: DOUBLE, rand: rand, rng: rng };
 });
