@@ -1,7 +1,7 @@
 /* V101.467 🎪 Party Night · a family party of mini-games vs 🤖, game 14 (owner approved 2026-12-04, docs/features/party-night.md; our
    own mini-games) — on the 🧰 game kit (game-kit.js): the popup, 🔊 / ❓ / ✕, 🎵 music, the one-page voiced tour, the lobby, the bot
    seats, the round clock, the end row and 🏆 All time Top 5 come from GameKit. Rules + bots in party-rules.js.
-   A night = 5 rounds, each one of 🎈 Pop Last (15 s) · 🐑 Lonely Gate (3 picks × 8 s) · ⏱ Ten Seconds (20 s) · 🎯 Point Eight (15 s,
+   A night = 5 rounds, each one of 🎈 Pop Last (25 s) · 🐑 Lonely Gate (3 picks × 11 s) · ⏱ Ten Seconds (20 s) · 🎯 Point Eight (25 s,
    owner approved 2026-12-05, ×0.8), everyone at the same time: a title card (3 s, tap to skip) → the mini-game → the round result
    (3 s) → the next. Places → 3 · 2 · 1 points, round 5 ×2; the podium at the end, a tie at the top = 🤝 a shared win.
    You + 2–5 bots (3–6 seats), 🥄 1–3.
@@ -63,7 +63,7 @@
         bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000']],
         cues: { pump: [[520, .04]], pop: [[160, .2]], gate: [[700, .05], [880, .08]] },
         css: CSS,
-        note: function (K) { return '<div class="pt-note" id="pt-clock" title="' + K.tt('', '🎈 🎯 15 วินาที · 🐑 3 ครั้ง ครั้งละ 8 วินาที · ⏱ 20 วินาที · หมดเวลา = 🎈 หยุดที่ขนาดนั้น · 🐑 สุ่มประตู · ⏱ ที่สุดท้าย · 🎯 สุ่มเลข', '🎈 🎯 15초 · 🐑 8초씩 3번 · ⏱ 20초 · 시간 초과 = 🎈 그 크기로 멈춤 · 🐑 무작위 문 · ⏱ 꼴찌 · 🎯 무작위 숫자') + '">⏱ 🎈 🎯 15 s · 🐑 3 × 8 s · ⏱ 20 s · out of time = 🎈 stops · 🐑 a random gate · ⏱ last · 🎯 a random number</div>'; },
+        note: function (K) { return '<div class="pt-note" id="pt-clock" title="' + K.tt('', '🎈 🎯 25 วินาที · 🐑 3 ครั้ง ครั้งละ 11 วินาที · ⏱ 20 วินาที · หมดเวลา = 🎈 หยุดที่ขนาดนั้น · 🐑 สุ่มประตู · ⏱ ที่สุดท้าย · 🎯 สุ่มเลข', '🎈 🎯 25초 · 🐑 11초씩 3번 · ⏱ 20초 · 시간 초과 = 🎈 그 크기로 멈춤 · 🐑 무작위 문 · ⏱ 꼴찌 · 🎯 무작위 숫자') + '">⏱ 🎈 🎯 25 s · 🐑 3 × 11 s · ⏱ 20 s · out of time = 🎈 stops · 🐑 a random gate · ⏱ last · 🎯 a random number</div>'; },
         reset: function () { stopTick(); g = null; ui = null; },
         onClose: function () { stopTick(); },
         start: function (K, seed) { stopTick(); g = R().create(K.players(), seed); ui = { id: K.newId(), res: [], phase: 'card', rec: false, me: {}, line: '' }; card(); },
@@ -199,7 +199,7 @@
     // 🎯 -----------------------------------------------------------------------------------------------------------------------------
     function playPoint() {
         ui.np = '';
-        K.clockStart(roundEnd, info('p').sec);   // the full 15 s: every pick can change until the lock-in
+        K.clockStart(roundEnd, info('p').sec);   // the full 25 s: every pick can change until the lock-in
         g.players.forEach(function (p, s) {
             if (!s) return;
             var n = R().botPoint(R().view(g, s), p.level, Math.random);   // planned now, from the view only (my number is not in it)

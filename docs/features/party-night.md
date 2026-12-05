@@ -55,16 +55,16 @@ Later (owner picks): more mini-games, one PR each (ideas: 🎨 colour reflex, �
 4. Most points after round 5 wins the night. A tie at the top: **all of them win** (🤝 shared win).
 5. Every mini-game is played by everyone **at the same time**; nobody sees another player's move until the round result (🐑 shows the picks only after the gate closes).
 
-### 🎈 Pop Last (15 s)
+### 🎈 Pop Last (25 s · 15→25 owner 2026-12-05)
 6. Everyone gets the same balloon with the same **hidden pop point**, drawn each round from **8–20 pumps** (weighted towards the middle: 8–10 ⅙ · 11–17 ⅔ · 18–20 ⅙).
 7. **🎈 Pump** = +1 size. Reach the pop point → 💥 it pops: size **0** for this round.
-8. **✋ Stop** keeps the size. Out of time (15 s) = stops where it is.
+8. **✋ Stop** keeps the size. Out of time (25 s) = stops where it is.
 9. Place = biggest kept size (popped = last, all popped share last).
 
-### 🐑 Lonely Gate (3 picks × 8 s)
+### 🐑 Lonely Gate (3 picks × 11 s · 8→11 owner 2026-12-05)
 10. 3 gates (🟥 🟨 🟦). Each pick, everyone taps a gate in secret; then the gates open together.
 11. A pick scores: the gate with the **fewest** sheep **🌿 3** each, the middle **🌿 1**, the most **0**; gates with the same count share the **higher** score; an empty gate is not counted.
-12. Out of time (8 s) = a random gate.
+12. Out of time (11 s) = a random gate.
 13. Place = most 🌿 over the 3 picks.
 
 ### ⏱ Ten Seconds (20 s)
@@ -72,9 +72,9 @@ Later (owner picks): more mini-games, one PR each (ideas: 🎨 colour reflex, �
 15. Tap **✋ Stop** as close to **10.00 s** as you can; your time and the gap (`+0.42` / `−0.17`) show at the round result.
 16. Place = smallest gap (early and late are the same). Never tapped ▶ Go, or no ✋ Stop by 20 s = last.
 
-### 🎯 Point Eight (15 s) — mini-game 4 (owner approved 2026-12-05, ตัวคูณ 0.8)
+### 🎯 Point Eight (25 s · 15→25 owner 2026-12-05) — mini-game 4 (owner approved 2026-12-05, ตัวคูณ 0.8)
 
-26. Everyone picks a whole number **0–100** at the same time in **15 s** (a number pad + **−/+** buttons; the pick is secret and can change until the time ends). Out of time = **a random number**.
+26. Everyone picks a whole number **0–100** at the same time in **25 s** (a number pad + **−/+** buttons; the pick is secret and can change until the time ends). Out of time = **a random number**.
 27. 🎯 target = **0.8 × the average** of everyone's numbers (**2 decimals**).
 28. Place = **nearest to the target**; equal distance shares the **higher** place (rule 2's tie rule).
 29. The round result: everyone's number on a **0–100 line**, the average, the 🎯 target, and who was nearest.
