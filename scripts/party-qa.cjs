@@ -1,8 +1,9 @@
 // V101.467 🎪 Party Night · mini-games vs bots (docs/features/party-night.md; 🎯 Point Eight added 2026-12-05) on the REAL index.html
 // through the 🧰 kit harness, phone
 // 390 × 844 + 320 / 360 px. Proves: the 14th tile (phone row, PC 🎮 Games tile and 🎮 menu, all partyOpen()), English first, Thai +
-// Korean + 👥 on hover, 🔒 LV.3; the first open = the ONE-page tour (6 lines), silent until 🔈 Listen (party-voice/t1…t6; the 🎬 step
-// tutorial is the next PR); header 🔊 ❓ ✕; music 0.25 / 0.08 under a voice / 🔇 / hidden / ✕ (assets/sounds/party-bgm.mp3, party-a);
+// Korean + 👥 on hover, 🔒 LV.3; the first open = the 🎬 step tutorial paused on step 1 (V101.469, party-anim-qa.cjs drives it), its
+// 📄 Rules = the ONE-page tour (6 lines), silent until 🔈 Listen (party-voice/t1…t6), ✕ = ptAnimSeen → the lobby; header 🔊 ❓ ✕;
+// music 0.25 / 0.08 under a voice / 🔇 / hidden / ✕ (assets/sounds/party-bgm.mp3, party-a);
 // the lobby: 👥 3–6 and 🥄 1–3 kept (ptSeats, ptLevel), the clock note, the 🏆 line; a seeded night (🎈 🐑 ⏱ 🎈 🎯): a title card
 // (tap to skip), 🎈 pump + stop (the balloon looks the same whatever the pop point; the pop point is not in the DOM), 🐑 3 picks
 // with a time-out, ⏱ ▶ Go / ✋ Stop with the clock hidden after 3 s and standing still while ❓ is open, round results + points, a 💥
@@ -54,8 +55,12 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   assert.equal(await p.evaluate(() => [getComputedStyle(document.getElementById('gameLockModal')).display, document.getElementById('gl-name').textContent].join()), 'flex,🔒 Party Night', 'the lock sheet, not the game');
   await p.click('#gl-close');
 
-  // rule 25: the first open = the one-page tour, 5 lines, silent until 🔈 Listen (the 🎬 tutorial of rule 24 is the next PR)
+  // rule 24: the first open = the 🎬 step tutorial, paused on step 1 (scripts/party-anim-qa.cjs drives the steps)
   await p.evaluate(() => partyOpen());
+  assert.ok(await p.isVisible('#pta-start') && await p.isVisible('#pta-rules') && await p.isVisible('#pta-skip'), 'rule 24: the first open = the tutorial paused, ▶ Start tutorial · 📄 Rules · ✕');
+  assert.equal(await p.textContent('#pta-start'), '▶ Start tutorial');
+  // rule 25: its 📄 Rules = the one-page tour, 6 lines, silent until 🔈 Listen
+  await p.click('#pta-rules');
   assert.equal(await p.textContent('#pt-tour h3'), '🎪 Party Night');
   await H.tour(t, { key: 'pt', lines: 6, voice: 'party-voice/t' });
   assert.deepEqual(await p.$$eval('#pt-tour .pt-rule b', (b) => b.map((x) => x.textContent)), ['5 quick mini-games · everyone plays at the same time', '🎈 Pump the balloon and stop before it pops · biggest wins', '🐑 Pick the gate the fewest others pick', '⏱ Stop the hidden clock at 10.00 s', '🎯 Pick 0–100 · nearest to 0.8 × the average wins', '1st 3 · 2nd 2 · 3rd 1 points · the last round counts double'], 'rule 25: ❓ 📄 Rules: one page, 6 lines (the doc\'s table; line 5 🎯 with the mini-games, points last — owner 2026-12-05)');
@@ -63,6 +68,10 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   assert.equal(await p.$eval('#pt-tour .pt-rule:nth-child(3) small', (e) => e.textContent), 'เลือกประตูที่คนเลือกน้อยที่สุดนะคะ', 'rule 25: the Thai voice line under each');
   await p.click('#pt-tnext');
   assert.equal(await p.evaluate(() => localStorage.getItem('ptTourSeen')), '1', 'rule 19: localStorage ptTourSeen');
+  assert.ok(await p.isVisible('#pta-start'), 'the tour\'s ▸ Start comes back to the tutorial, still waiting');
+  await p.click('#pta-skip');
+  assert.equal(await p.evaluate(() => localStorage.getItem('ptAnimSeen')), '1', 'rule 19/24: ✕ writes ptAnimSeen');
+  assert.ok(await p.isVisible('#pt-start') && !(await p.$('#pta')), '✕ → the lobby; the next open skips the tutorial');
 
   // the header and the music (rule 23)
   await H.shell(t, { key: 'pt', name: 'Party Night' });
@@ -246,5 +255,5 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   await H.fit(t, { key: 'pt', cut: '.pt-sc .nm, .pt-gate, .pt-top h3' });
   await p.click('#pt-close');
   assert.equal(await p.isVisible('#ptModal'), false); assert.equal((await t.music('pt')).on, false, '✕ stops the music');
-  await t.done('party-qa: OK — 14th tile (EN + TH + KR + 👥 3–6), 🔒 LV.3 after 🪞; one-page tour 6 lines (🎯 t6) silent until 🔈 Listen; 🔊 ❓ ✕; music party-a 0.25/0.08/🔇/hidden/✕; 👥 3–6 · 🥄 1–3 kept; title card + tap; 🎈 pump/stop, same look for every pop point, 💥 = last; 🐑 3 picks + random on time-out; ⏱ shown 3 s then ?.??, paused under ❓; 🎯 pad + −/+, secret number, 🎲 random on time-out, 0–100 line with avg + target, tie shares; results + points, 🔥 ×2 on the 🎯 round; podium, Top 5, 🤝 shared win; game_plays party 4p-l2 5 rounds res b/g/t/p; 6 seats fit 320/360 px');
+  await t.done('party-qa: OK — 14th tile (EN + TH + KR + 👥 3–6), 🔒 LV.3 after 🪞; first open = the 🎬 tutorial paused (▶ Start tutorial), its 📄 Rules = the one-page tour 6 lines (🎯 t6) silent until 🔈 Listen, ✕ = ptAnimSeen → the lobby; 🔊 ❓ ✕; music party-a 0.25/0.08/🔇/hidden/✕; 👥 3–6 · 🥄 1–3 kept; title card + tap; 🎈 pump/stop, same look for every pop point, 💥 = last; 🐑 3 picks + random on time-out; ⏱ shown 3 s then ?.??, paused under ❓; 🎯 pad + −/+, secret number, 🎲 random on time-out, 0–100 line with avg + target, tie shares; results + points, 🔥 ×2 on the 🎯 round; podium, Top 5, 🤝 shared win; game_plays party 4p-l2 5 rounds res b/g/t/p; 6 seats fit 320/360 px');
 })().catch((e) => { console.error(e); process.exit(1); });

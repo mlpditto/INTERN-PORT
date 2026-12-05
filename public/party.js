@@ -12,13 +12,17 @@
    everyone's number on a 0–100 line with the average and the 🎯 target.
    🎵 party-a 'Balloon Pop Groove' — owner's pick 2026-12-04 (assets/sounds/party-bgm.mp3). Voice party-voice/t1…t6, one per tour
    line in order: line 5 🎯 = t5, line 6 points = t6 (🎯 sits with the mini-games, points last — owner 2026-12-05).
-   No pts, no beri. Kept: ptSeats, ptLevel, ptSound, ptStats, ptTourSeen (ptAnimSeen comes with the 🎬 tutorial, next PR).
+   No pts, no beri. Kept: ptSeats, ptLevel, ptSound, ptStats, ptTourSeen, ptAnimSeen.
+   V101.469 the 🎬 step tutorial (party-anim.js, PTAnim on game-tutor.js; owner-approved script 2026-12-05) paints these same screens
+   through PT._demo — the first open (ptAnimSeen) shows it paused on step 1; ❓ replays it outside a night (mid-night ❓ keeps the
+   one-page tour, whose clock-pause the night needs); its 📄 Rules = the tour above (t1…t6 untouched). While it is open nothing is
+   played or logged (log returns null).
    game_plays: game 'party', mode '<n>p-l<lv>', 5 rounds, score = my points, win 'w' when I win (a 🤝 shared win counts), res per
    round = the mini-game + my place (b1 🎈 1st · g2 🐑 2nd · t4 ⏱ 4th · p1 🎯 1st). Opens at LV.3 (game-lock.js). window.partyOpen, window.PT (tests). */
 (function () {
     'use strict';
     var R = function () { return window.PartyRules; };
-    var g = null, ui = null, tick = null, MS = { card: 3000, result: 3000, reveal: 2200, end: 700, pump: [380, 720] };
+    var g = null, ui = null, tick = null, demo = null, MS = { card: 3000, result: 3000, reveal: 2200, end: 700, pump: [380, 720] };   // demo: V101.469 the step tutorial (party-anim.js) paints the screens from its own state
     var GATE = [['🟥', 'Red', 'แดง'], ['🟨', 'Yellow', 'เหลือง'], ['🟦', 'Blue', 'น้ำเงิน']];
     var CSS = '#ptModal .pt-dots{display:flex;gap:2px;align-items:center;font-size:.74em;margin-right:2px;white-space:nowrap}#ptModal .pt-dots i{font-style:normal;min-width:14px;text-align:center;color:#a78bfa}#ptModal .pt-dots i.ok{color:#86efac}#ptModal .pt-dots i.now{color:#f472b6}'
         + '#ptModal .pt-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}#ptModal .pt-sc{min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;background:#2b1a4a;border:1px solid #45306e;border-radius:10px;padding:4px 1px;font-size:.7em;font-weight:800;color:#c4b5fd;line-height:1.2}'
@@ -65,10 +69,12 @@
         css: CSS,
         note: function (K) { return '<div class="pt-note" id="pt-clock" title="' + K.tt('', '🎈 🎯 25 วินาที · 🐑 3 ครั้ง ครั้งละ 11 วินาที · ⏱ 20 วินาที · หมดเวลา = 🎈 หยุดที่ขนาดนั้น · 🐑 สุ่มประตู · ⏱ ที่สุดท้าย · 🎯 สุ่มเลข', '🎈 🎯 25초 · 🐑 11초씩 3번 · ⏱ 20초 · 시간 초과 = 🎈 그 크기로 멈춤 · 🐑 무작위 문 · ⏱ 꼴찌 · 🎯 무작위 숫자') + '">⏱ 🎈 🎯 25 s · 🐑 3 × 11 s · ⏱ 20 s · out of time = 🎈 stops · 🐑 a random gate · ⏱ last · 🎯 a random number</div>'; },
         reset: function () { stopTick(); g = null; ui = null; },
-        onClose: function () { stopTick(); },
+        onClose: function () { stopTick(); if (window.PTAnim && PTAnim.active()) PTAnim.stop(true); demo = null; },   // V101.469 ✕ ends the tutorial for good (ptAnimSeen)
+        tutorial: function () { return !!(!g && window.PTAnim && PTAnim.start()); },   // V101.469 the first open (ptAnimSeen) and ❓ outside a night; mid-night ❓ keeps the one-page tour (the clocks pause under it)
         start: function (K, seed) { stopTick(); g = R().create(K.players(), seed); ui = { id: K.newId(), res: [], phase: 'card', rec: false, me: {}, line: '' }; card(); },
-        view: function (K) { return !g ? '' : g.over && ui.phase === 'end' ? endHtml() : playHtml(); },
-        log: function (K) { if (!g) return null; var w = won(); return { id: ui.id, n: g.r, done: !!(g.over && ui.phase === 'end'), mode: K.mode(), win: g.over ? (w ? 'w' : 'l') : null, score: String(g.pts[0]), res: ui.res.slice() }; }
+        view: function (K) { return demo ? demo.html() : !g ? '' : g.over && ui.phase === 'end' ? endHtml() : playHtml(); },
+        after: function (K) { if (demo && demo.after) demo.after(); },   // V101.469 the tutorial's highlights
+        log: function (K) { if (!g || demo) return null; var w = won(); return { id: ui.id, n: g.r, done: !!(g.over && ui.phase === 'end'), mode: K.mode(), win: g.over ? (w ? 'w' : 'l') : null, score: String(g.pts[0]), res: ui.res.slice() }; }
     });
     var esc = K.esc;
     function won() { return !!(g && g.over && g.over.win.indexOf(0) >= 0); }
@@ -290,29 +296,44 @@
     function live(k) { return g && ui.phase === 'play' && rd() && !rd().done && rd().game === k; }
     var PT = window.PT = {
         _g: function () { return g; }, _ui: function () { return ui; }, K: K, _ms: function (o) { Object.assign(MS, o || {}); return MS; }, _elapsed: elapsed,
-        _next: function () { if (g && ui.phase === 'result') { K.stop(); nextRound(); } },
-        skip: function () { if (g && ui.phase === 'card') { K.stop(); play(); } },
-        pump: function () { if (!live('b')) return; var r = R().pump(g, 0); if (!r.ok) return; K.cue(r.popped ? 'pop' : 'pump'); K.render(); if (r.popped) maybeEnd(); },
-        stop: function () { if (!live('b')) return; if (R().stop(g, 0).ok) { K.cue('tap'); K.render(); maybeEnd(); } },
-        gate: function (i) { if (!live('g') || ui.reveal) return; if (R().pick(g, 0, i).ok) { K.cue('tap'); K.render(); gateReady(); } },
+        _next: function () { if (demo) return; if (g && ui.phase === 'result') { K.stop(); nextRound(); } },
+        skip: function () { if (demo) return; if (g && ui.phase === 'card') { K.stop(); play(); } },
+        pump: function () { if (demo) return demo.tap && demo.tap('pump'); if (!live('b')) return; var r = R().pump(g, 0); if (!r.ok) return; K.cue(r.popped ? 'pop' : 'pump'); K.render(); if (r.popped) maybeEnd(); },
+        stop: function () { if (demo) return demo.tap && demo.tap('stop'); if (!live('b')) return; if (R().stop(g, 0).ok) { K.cue('tap'); K.render(); maybeEnd(); } },
+        gate: function (i) { if (demo) return demo.tap && demo.tap('gate', i); if (!live('g') || ui.reveal) return; if (R().pick(g, 0, i).ok) { K.cue('tap'); K.render(); gateReady(); } },
         key: function (d) {
+            if (demo) return demo.tap && demo.tap('key', d);   // V101.469 ▸ Try it types on the real pad
             if (!live('p')) return;
             var np = String((ui.np || '')) + d; if (parseInt(np, 10) > 100) np = String(d);
             var n = parseInt(np, 10); ui.np = String(n);
             if (R().point(g, 0, n).ok) { K.cue('tap'); K.render(); }
         },
         add: function (d) {
+            if (demo) return demo.tap && demo.tap('add', d);
             if (!live('p')) return;
             var v = R().view(g, 0).play.mine, n = v == null ? 50 : Math.max(0, Math.min(100, v + d));
             ui.np = String(n);
             if (R().point(g, 0, n).ok) { K.cue('tap'); K.render(); }
         },
         go: function () {
+            if (demo) return;
             if (!live('t') || ui.me.t0) return; R().go(g, 0); ui.me.t0 = performance.now(); ui.me.paused = 0; K.cue('tap');
             stopTick(); tick = setInterval(function () { var e = document.getElementById('pt-clk'); if (!e || !ui || !ui.me.t0) return; var t = clockText(); if (e.textContent !== t) { e.textContent = t; e.classList.toggle('hid', t === '?.??'); } }, 40);
             K.render();
         },
-        halt: function () { if (!live('t') || !ui.me.t0 || ui.me.stop != null) return; var e = elapsed(); ui.me.stop = e; stopTick(); R().clock(g, 0, e); K.cue('tap'); K.render(); maybeEnd(); }
+        halt: function () { if (demo) return; if (!live('t') || !ui.me.t0 || ui.me.stop != null) return; var e = elapsed(); ui.me.stop = e; stopTick(); R().clock(g, 0, e); K.cue('tap'); K.render(); maybeEnd(); },
+        _demo: {   // V101.469 for party-anim.js (the step tutorial on the shared engine game-tutor.js)
+            set: function (d) { demo = d; K.render(); }, render: function () { K.render(); }, duck: K.duck, cue: K.cue,
+            put: function (k, v) { K.put(k, String(v)); },
+            resume: function () { demo = null; K.render(); },   // ▸ Play / ✕: back to the lobby
+            tap: function (k, v) { if (demo && demo.tap) return demo.tap(k, v); },   // ▸ Try it's own timers knock on the engine (a time-out miss, a stage done)
+            view: function (s) {   // the real screens drawn from the tutorial's state (the game's own playHtml / endHtml)
+                var og = g, ou = ui;
+                g = s.g; ui = s.ui;
+                try { return !g ? K.lobbyHtml() : g.over && ui.phase === 'end' ? endHtml() : playHtml(); }
+                finally { g = og; ui = ou; }
+            }
+        }
     };
     window.partyOpen = function () { K.open(); };
 })();

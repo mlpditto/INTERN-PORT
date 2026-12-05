@@ -12,7 +12,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
-    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'snAnimSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
+    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'snAnimSeen', 'ptAnimSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
     window.__ev = []; window.__user = { uid: 'anonBoot', isAnonymous: true };
     const doc = (p) => ({ set: (d) => { window.__ev.push('link:' + p + '>' + d.effectiveUserId); return Promise.resolve(); }, get: () => Promise.resolve({ exists: false, data: () => ({}) }), onSnapshot: () => () => {}, collection: (c) => col(p + '/' + c) });
     const col = (c) => ({ doc: (id) => doc(c + '/' + id), where: () => col(c), orderBy: () => col(c), limit: () => col(c), get: () => Promise.resolve({ docs: [], empty: true, forEach() {} }), onSnapshot: (ok) => { if (c === 'rooms') setTimeout(() => ok({ docs: [], forEach() {} }), 0); return () => {}; }, add: () => Promise.resolve({ id: 'x' }) });

@@ -34,7 +34,7 @@ const LINE = (k) => STUB[k].v + ' · Update ' + yymmdd(STUB[k].date);
     const p = await ctx.newPage(); p.asked = [];
     p.on('pageerror', (e) => errors.push(vw.width + ': ' + e.message));
     await p.addInitScript((lang) => {
-      for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'bwTourSeen', 'countTourSeen', 'snTourSeen', 'snAnimSeen', 'r13TourSeen', 'spotTourSeen', 'mmTourSeen']) localStorage.setItem(k, '1');
+      for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'bwTourSeen', 'countTourSeen', 'snTourSeen', 'snAnimSeen', 'ptAnimSeen', 'r13TourSeen', 'spotTourSeen', 'mmTourSeen']) localStorage.setItem(k, '1');
       localStorage.setItem('wolfCoachSeen', 'all'); localStorage.setItem('cerealCoachSeen', 'all');
       localStorage.setItem('uiLangTH', lang === 'th' ? '1' : '0'); localStorage.setItem('uiLangKR', lang === 'kr' ? '1' : '0');
       window.firebase = { auth: () => ({ currentUser: { uid: 'u1' }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }), functions: () => ({ httpsCallable: () => () => Promise.resolve({ data: {} }) }), firestore: Object.assign(() => ({}), { FieldValue: { serverTimestamp: () => 0 } }) };
