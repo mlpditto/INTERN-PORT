@@ -15,7 +15,7 @@
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.GameTopRank = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var GAMES = ['cereal', 'wolf', 'count', 'bw', 'secret', 'secretOn', 'rock13', 'sealed', 'liar', 'grid', 'house', 'escape1', 'escape2', 'escape3', 'party'], BKK = 7 * 3600e3, TOP = 5;   // V101.427 Top 5 (owner)
+    var GAMES = ['cereal', 'wolf', 'count', 'bw', 'secret', 'secretOn', 'rock13', 'sealed', 'liar', 'grid', 'house', 'escape1', 'escape2', 'escape3', 'party', 'signal'], BKK = 7 * 3600e3, TOP = 5;   // V101.427 Top 5 (owner)
 
     /** Monday 00:00 Bangkok of the week holding `now`, as epoch ms */
     function weekStart(now) {
@@ -36,6 +36,7 @@
             var s = String(p.score || '').split('/'), right = +s[0], of = +s[1];
             return right > 0 && right === of && p.sec > 0 && / l3\b/.test(String(p.mode || '')) ? p.sec : null;   // ยาก only (owner pick)
         }
+        if (p.game === 'signal') { return p.win === 'w' && /p-l3-r\d+$/.test(String(p.mode || '')) ? 1 : null; }   // V101.470 📈 nights won vs 🧠 Hard (<n>p-l3-r<rounds>)
         if (p.game === 'sealed' || p.game === 'liar' || p.game === 'house' || p.game === 'party') { var md = String(p.mode || ''); return p.win === 'w' && (/p-l3$/.test(md) || md === 'live') ? 1 : null; }   // 💰 🃏 (V101.422) 🧠 Hard or a room
         if (p.game === 'escape') { var sc = +p.score; return p.win === 'w' && sc > 0 ? sc : null; }   // 🔦 (V101.455) seconds used, fewest first
         if (p.game === 'grid') return p.win === 'w' && String(p.mode || '') === 'l3' ? 1 : null;   // ♟ (V101.454) 🧠 Hard
