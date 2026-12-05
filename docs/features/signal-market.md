@@ -103,7 +103,7 @@ Later (owner picks): more rules for the pool, one small PR each (a new rule neve
 
 | # | Line (EN) | Thai (voice) |
 |---|---|---|
-| 1 | A market of 7 stocks · 12–24 rounds · 25 s each | ตลาดหุ้นเจ็ดตัว เล่นสิบสองรอบ รอบละยี่สิบห้าวินาทีนะคะ |
+| 1 | A market of 7 stocks · 12–24 rounds · 25 s each | ตลาดหุ้นเจ็ดตัว เลือกเล่นสิบสองถึงยี่สิบสี่รอบ รอบละยี่สิบห้าวินาทีนะคะ |
 | 2 | Start with 500 🪙 · buy and sell any time during the round | เริ่มด้วยเหรียญห้าร้อย ซื้อและขายได้ตลอดรอบค่ะ |
 | 3 | Prices move only at the round close · each stock follows its own hidden rule | ราคาขยับตอนปิดรอบเท่านั้น หุ้นแต่ละตัวทำตามกฎลับของตัวเองนะคะ |
 | 4 | Hints at 25 · 50 · 75% of the night fill the rule in word by word | มีคำใบ้ตอนหนึ่งส่วนสี่ ครึ่งทาง และสามส่วนสี่ของคืน ค่อยๆ เผยกฎทีละคำค่ะ |

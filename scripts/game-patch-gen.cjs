@@ -41,7 +41,7 @@ const GAMES = {
     house: ['public/house*', sound('house')],
     esc: ['public/escape*', sound('escape'), 'functions/room-escape.js', 'functions/escape-gen.js'],
     party: ['public/party*', sound('party')],
-    signal: ['public/signal*'],   // + sound('signal') when the owner's BGM lands (assets/sounds/signal-bgm.mp3)
+    signal: ['public/signal*', sound('signal')],   // BGM signal-f 'Red Alert' — owner's pick 2026-12-05
 };
 
 /** the only manual part: a new major for a game from a Bangkok day on (its patch counts again from 1), e.g.

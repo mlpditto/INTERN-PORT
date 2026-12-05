@@ -56,7 +56,7 @@
         theme: { bg: '#0c211b', card: '#123229', line: '#1f5244', accent: '#0d9488', hi: '#2dd4bf', title: '#fde68a', text: '#e2e8f0', soft: '#9fd8c8', mute: '#6ea295', ink: '#ecfdf5' },
         rule: ['7 stocks · each follows a hidden rule · prices move at the round close<br>hints at 25 · 50 · 75% · richest at the end wins',
             'หุ้นเจ็ดตัว แต่ละตัวมีกฎลับ ราคาขยับตอนปิดรอบ · มีคำใบ้สามช่วง จบคืนใครรวยสุดชนะ', '주식 7개 · 숨은 규칙 · 라운드 마감에 가격 변동 · 힌트 3번 · 가장 부자가 승리'],
-        tour: [['ตลาดหุ้นเจ็ดตัว เล่นสิบสองรอบ รอบละยี่สิบห้าวินาทีนะคะ', 'A market of 7 stocks · 12–24 rounds · 25 s each', '주식 7개 · 12–24라운드 · 라운드당 25초'],
+        tour: [['ตลาดหุ้นเจ็ดตัว เลือกเล่นสิบสองถึงยี่สิบสี่รอบ รอบละยี่สิบห้าวินาทีนะคะ', 'A market of 7 stocks · 12–24 rounds · 25 s each', '주식 7개 · 12–24라운드 · 라운드당 25초'],
             ['เริ่มด้วยเหรียญห้าร้อย ซื้อและขายได้ตลอดรอบค่ะ', 'Start with 500 🪙 · buy and sell any time during the round', '500 🪙로 시작 · 라운드 중 자유롭게 사고팔기'],
             ['ราคาขยับตอนปิดรอบเท่านั้น หุ้นแต่ละตัวทำตามกฎลับของตัวเองนะคะ', 'Prices move only at the round close · each stock follows its own hidden rule', '가격은 마감에만 · 종목마다 숨은 규칙'],
             ['มีคำใบ้ตอนหนึ่งส่วนสี่ ครึ่งทาง และสามส่วนสี่ของคืน ค่อยๆ เผยกฎทีละคำค่ะ', 'Hints at 25 · 50 · 75% of the night fill the rule in word by word', '밤의 25·50·75%에 힌트가 단어씩 공개'],
