@@ -95,7 +95,7 @@ Later (owner picks): more mini-games, one PR each (ideas: 🎨 colour reflex, �
 22. 🔒 opens at **LV.3** (proposed: a light game for the start — the owner may pick another LV). ORDER gets `party` after `spot`.
 23. 🎵 `public/assets/sounds/party-bgm.mp3` = party-a 'Balloon Pop Groove' — owner's pick 2026-12-04 (19.2 s loop, 48 kHz mono 96 kbps, −24.3 LUFS), 0.25 / 0.08 under a voice / 🔇 kept / hidden page / ✕ — the kit's player.
 24. **(next PR — not in stage 1's PR; the script waits for the owner's ✓)** 🎬 Step tutorial on `game-tutor.js`: A = 6 steps (the night, 🎈, 🐑, ⏱, points + 🔥 ×2, podium) · B = ▸ Try it: one short round of each mini-game, not scored, not saved. The script goes to the owner for ✓ **before** the voice is recorded (teacher Kore, polite นะคะ/ค่ะ, matched to Count a6/b3).
-25. ❓ 📄 Rules: one page, **6 lines** (line 6 🎯 added 2026-12-05), voice `public/party-voice/t1…t6.mp3`, silent until 🔈 Listen. Voices t1–t5 approved by the owner 2026-12-04; t6 recorded the same way (teacher Kore, matched to Count a6/b3, −16 LUFS, 24 kHz mono 64 kbps).
+25. ❓ 📄 Rules: one page, **6 lines** in this order: intro · 🎈 · 🐑 · ⏱ · 🎯 · points (🎯 sits with the mini-games, the points line last — owner 2026-12-05), voice `public/party-voice/t1…t6.mp3` one per line in order, silent until 🔈 Listen. All six voices approved by the owner (t1–t4 and the points line 2026-12-04; the 🎯 line 2026-12-05 — teacher Kore, matched to Count a6/b3, −16 LUFS, 24 kHz mono 64 kbps); t5/t6 renamed 2026-12-05 to follow the new line order.
 
     | # | Line (EN) | Thai (voice) |
     |---|---|---|

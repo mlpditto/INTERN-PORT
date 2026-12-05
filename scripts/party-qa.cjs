@@ -58,8 +58,8 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   await p.evaluate(() => partyOpen());
   assert.equal(await p.textContent('#pt-tour h3'), '🎪 Party Night');
   await H.tour(t, { key: 'pt', lines: 6, voice: 'party-voice/t' });
-  assert.deepEqual(await p.$$eval('#pt-tour .pt-rule b', (b) => b.map((x) => x.textContent)), ['5 quick mini-games · everyone plays at the same time', '🎈 Pump the balloon and stop before it pops · biggest wins', '🐑 Pick the gate the fewest others pick', '⏱ Stop the hidden clock at 10.00 s', '1st 3 · 2nd 2 · 3rd 1 points · the last round counts double', '🎯 Pick 0–100 · nearest to 0.8 × the average wins'], 'rule 25: ❓ 📄 Rules: one page, 6 lines (the doc\'s table; line 6 🎯 with t6, 2026-12-05)');
-  assert.equal(await p.$eval('#pt-tour .pt-rule:nth-child(6) small', (e) => e.textContent), 'เลือกเลขศูนย์ถึงร้อย ใกล้แปดสิบเปอร์เซ็นต์ของค่าเฉลี่ยที่สุดชนะค่ะ', 'rule 25: the 🎯 Thai voice line (t6)');
+  assert.deepEqual(await p.$$eval('#pt-tour .pt-rule b', (b) => b.map((x) => x.textContent)), ['5 quick mini-games · everyone plays at the same time', '🎈 Pump the balloon and stop before it pops · biggest wins', '🐑 Pick the gate the fewest others pick', '⏱ Stop the hidden clock at 10.00 s', '🎯 Pick 0–100 · nearest to 0.8 × the average wins', '1st 3 · 2nd 2 · 3rd 1 points · the last round counts double'], 'rule 25: ❓ 📄 Rules: one page, 6 lines (the doc\'s table; line 5 🎯 with the mini-games, points last — owner 2026-12-05)');
+  assert.equal(await p.$eval('#pt-tour .pt-rule:nth-child(5) small', (e) => e.textContent), 'เลือกเลขศูนย์ถึงร้อย ใกล้แปดสิบเปอร์เซ็นต์ของค่าเฉลี่ยที่สุดชนะค่ะ', 'rule 25: the 🎯 Thai voice line (t5, line 5)');
   assert.equal(await p.$eval('#pt-tour .pt-rule:nth-child(3) small', (e) => e.textContent), 'เลือกประตูที่คนเลือกน้อยที่สุดนะคะ', 'rule 25: the Thai voice line under each');
   await p.click('#pt-tnext');
   assert.equal(await p.evaluate(() => localStorage.getItem('ptTourSeen')), '1', 'rule 19: localStorage ptTourSeen');
