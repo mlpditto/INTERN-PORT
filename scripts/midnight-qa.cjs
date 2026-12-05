@@ -26,7 +26,7 @@ assert.ok(/'spot', 'midnight'[,\]]/.test(fs.readFileSync(path.resolve('firestore
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => { localStorage.setItem('intern_theme', 'off');   /* no season theme: 🎄 / 🎃 turn on by the date (music, photo hold) */ 
-    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'r13TourSeen', 'spotTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
+    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'snAnimSeen', 'r13TourSeen', 'spotTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
     localStorage.setItem('mmSound', 'off'); localStorage.setItem('mmAnimSeen', '1');   /* V101.445 the animated tutorial: midnight-anim-qa.cjs */
     window.__played = []; window.Audio = function (src) { this.src = src; this.paused = true; window.__aud = this; };
     window.Audio.prototype.play = function () { this.paused = false; window.__played.push(this.src); return Promise.resolve(); };

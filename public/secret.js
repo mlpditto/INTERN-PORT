@@ -6,10 +6,14 @@
    V101.385 refresh (owner 2026-11-27: English first, no tactics, pick B mockup-secret-refresh/): the 🟩 count is a mini bar beside 🎫,
    live cells tinted + framed, ruled-out cells struck + hatched, a wrong guess flashes with one line above the grid, the log shows the
    last 3 (+n more), a question with no number can be asked once (its chip then shows the answer), the same numbered question is
-   never charged twice; the end shows 🏅 New best (+ light confetti) and 📤 Share, and no longer says how to play well. */
+   never charged twice; the end shows 🏅 New best (+ light confetti) and 📤 Share, and no longer says how to play well.
+   V101.465 (plan "ทุกเกมมีสอนเล่นแบบ step by step", script approved by the owner 2026-12-05): the step tutorial secret-anim.js (SNAnim, on
+   the shared engine game-tutor.js) paints these same screens through SN._demo — the first open (snAnimSeen) shows it paused on step 1,
+   ❓ replays it, its 📄 Rules is the one-page tour above; a 🌐 invite link (?sn=) skips it. While it is open nothing is played or logged. */
 (function () {
     'use strict';
     var MAX = 100, rng = Math.random, g = null, help = 1, toast = null, pend = null, cross = false, multi = false, logAll = false;
+    var demo = null;   // V101.465 the step tutorial (secret-anim.js) paints the screens from its own state
     var HELP = { 1: ['🟩', 'Auto'], 2: ['✏️', 'Mark'], 3: ['📏', 'Range'], 4: ['🧠', 'None'] };
     // the question menu: [id, chip, needs numbers, test(n, a, b), the asked line]
     var QS = [
@@ -128,7 +132,7 @@
         return m;
     }
     var X = '<button type="button" class="sn-x" onclick="SN.close()" aria-label="Close">✕</button>';
-    var HQ = '<button type="button" class="sn-x" id="sn-help" onclick="SN.tour()" aria-label="How to play" title="How to play">❓</button>';
+    var HQ = '<button type="button" class="sn-x" id="sn-help" onclick="SN.howTo()" aria-label="How to play" title="How to play">❓</button>';   // V101.465 ❓ replays the step tutorial (its 📄 Rules = the tour)
     function lobbyHtml() {
         var M = multi && window.SNOnline;   // V101.380
         return '<div class="sn"><div class="sn-top"><h3 title="เลขลับ · 비밀 숫자">🔢 Secret number</h3>' + HQ + snd() + X + '</div>'
@@ -189,8 +193,9 @@
     }
     function used() { return g.log.length + g.wrong.length; }
     function render() {
-        var m = root(); document.getElementById('sn-body').innerHTML = tour >= 0 ? tourHtml() : window.SNOnline && SNOnline.active() ? SNOnline.html() : !g ? lobbyHtml() : g.end ? endHtml() : playHtml(); m.style.display = 'flex';
-        if (g && tour < 0 && window.GameLog) GameLog.see('secret', { id: g.id, n: used(), done: g.end, mode: 'h' + help, win: g.end ? 'w' : null, score: String(used()), res: [] });
+        var m = root(); document.getElementById('sn-body').innerHTML = tour >= 0 ? tourHtml() : demo ? demo.html() : window.SNOnline && SNOnline.active() ? SNOnline.html() : !g ? lobbyHtml() : g.end ? endHtml() : playHtml(); m.style.display = 'flex';
+        if (demo && tour < 0 && demo.after) demo.after();   // V101.465 the tutorial's highlights
+        if (g && tour < 0 && !demo && window.GameLog) GameLog.see('secret', { id: g.id, n: used(), done: g.end, mode: 'h' + help, win: g.end ? 'w' : null, score: String(used()), res: [] });
     }
     function guess(n) {
         if (!g || g.end) return;
@@ -202,17 +207,19 @@
     }
 
     window.SN = {
-        open: function () { g = null; toast = null; root().style.display = 'flex'; music(true); if (!seen()) return SN.tour(); render(); },   // V101.444 the tap that opened it starts the music
+        open: function () { g = null; toast = null; root().style.display = 'flex'; music(true); if (window.SNAnim && SNAnim.first()) return; if (!seen()) return SN.tour(); render(); },   // V101.465 the first open: the step tutorial, paused on step 1   // V101.444 the tap that opened it starts the music
+        howTo: function () { if (window.SNAnim && SNAnim.start()) return; SN.tour(); },   // V101.465 ❓ replays the step tutorial; without it, the tour
         tour: function () { tour = 0; render(); },
-        tourEnd: function () { hush(); tour = -1; try { localStorage.setItem('snTourSeen', '1'); } catch (e) { } render(); },
+        tourEnd: function () { hush(); tour = -1; try { localStorage.setItem('snTourSeen', '1'); } catch (e) { } render(); },   // demo set: back to the tutorial (its 📄 Rules)
         voice: function () { if (tour < 0) return; if (tread >= 0) { hush(); render(); } else say(0); },   // V101.411 🔈 Listen / ⏹ Stop
-        help: function (k) { help = HELP[k] ? k : 1; render(); },
-        multi: function (v) { multi = !!v; g = null; render(); },   // V101.380 🤖 │ 🌐
+        help: function (k) { if (demo) return; help = HELP[k] ? k : 1; render(); },
+        multi: function (v) { if (demo) { if (window.SNAnim) SNAnim.stop(true); demo = null; } multi = !!v; g = null; render(); },   // V101.465 a 🌐 invite link (?sn=) skips the tutorial   // V101.380 🤖 │ 🌐
         _render: function () { var m = document.getElementById('snModal'); if (m && m.style.display === 'flex') render(); },
-        lobby: function () { g = null; toast = null; render(); },
-        start: function () { logAll = false; g = { id: Date.now().toString(36) + Math.floor(rng() * 1e6).toString(36), n: 1 + Math.floor(rng() * MAX), log: [], wrong: [], mine: [], end: false, at: Date.now() }; pend = null; cross = false; toast = null; render(); },
-        pick: function (id) { if (!g || g.end || !q(id)) return; if (!q(id)[2] && asked(id, 0, 0)) { toast = 'Already asked'; return render(); } pend = id; toast = null; render(); var f = document.getElementById('sn-a'); if (f) f.focus(); if (!q(id)[2]) SN.ask(); },
+        lobby: function () { if (demo) return; g = null; toast = null; render(); },
+        start: function () { if (demo) return; logAll = false; g = { id: Date.now().toString(36) + Math.floor(rng() * 1e6).toString(36), n: 1 + Math.floor(rng() * MAX), log: [], wrong: [], mine: [], end: false, at: Date.now() }; pend = null; cross = false; toast = null; render(); },
+        pick: function (id) { if (demo) return demo.tap && demo.tap('pick', id); if (!g || g.end || !q(id)) return; if (!q(id)[2] && asked(id, 0, 0)) { toast = 'Already asked'; return render(); } pend = id; toast = null; render(); var f = document.getElementById('sn-a'); if (f) f.focus(); if (!q(id)[2]) SN.ask(); },
         ask: function () {
+            if (demo) return demo.tap && demo.tap('ask', { a: +((document.getElementById('sn-a') || {}).value), b: +((document.getElementById('sn-b') || {}).value) });   // V101.465 ▸ Try it asks on the real screen
             var Q = pend && q(pend); if (!g || g.end || !Q) return;
             var a = Q[2] ? +(document.getElementById('sn-a') || {}).value : 0, b = Q[2] === 2 ? +(document.getElementById('sn-b') || {}).value : 0;
             var lo = Q[0] === 'unit' ? 0 : 1, hi = Q[0] === 'unit' ? 9 : MAX;
@@ -220,10 +227,10 @@
             if (asked(Q[0], a, b)) { toast = 'Already asked'; return render(); }   // never charge 🎫 for the same question twice
             g.log.push({ id: Q[0], a: a, b: b, ans: !!Q[3](g.n, a, b), txt: Q[4](a, b) }); pend = null; toast = null; S('pick'); render();
         },
-        cell: function (n) { if (!g || g.end) return; if (help === 2 && cross) { var i = g.mine.indexOf(n); if (i < 0) g.mine.push(n); else g.mine.splice(i, 1); return render(); } guess(n); },
-        mode: function (c) { cross = !!c; render(); },
-        guessBox: function () { var v = +(document.getElementById('sn-g') || {}).value; if (!Number.isInteger(v) || v < 1 || v > MAX) { toast = 'Enter 1–100'; return render(); } guess(v); },
-        more: function () { logAll = !logAll; render(); },
+        cell: function (n) { if (demo) return demo.tap && demo.tap('cell', n); if (!g || g.end) return; if (help === 2 && cross) { var i = g.mine.indexOf(n); if (i < 0) g.mine.push(n); else g.mine.splice(i, 1); return render(); } guess(n); },
+        mode: function (c) { if (demo) return; cross = !!c; render(); },
+        guessBox: function () { if (demo) return; var v = +(document.getElementById('sn-g') || {}).value; if (!Number.isInteger(v) || v < 1 || v > MAX) { toast = 'Enter 1–100'; return render(); } guess(v); },
+        more: function () { if (demo) return; logAll = !logAll; render(); },
         share: function () {
             if (!g || !g.end) return;
             var text = '🔢 Secret number · got ' + g.n + ' with ' + used() + ' 🎫 (' + HELP[help][0] + ' ' + HELP[help][1] + ')\nhttps://liff.line.me/' + (typeof USER_LIFF_ID !== 'undefined' ? USER_LIFF_ID : '');
@@ -233,7 +240,18 @@
         },
         sound: function () { try { localStorage.setItem('snSound', sndOn() ? 'off' : 'on'); } catch (e) { } music(sndOn()); var b = document.querySelectorAll('#sn-snd'); for (var i = 0; i < b.length; i++) { b[i].textContent = sndOn() ? '🔊' : '🔇'; b[i].setAttribute('aria-pressed', sndOn()); } },   // V101.444 🔊 / 🔇 the music, kept
         _snd: snd,   // the same button in a 🌐 room's header (secret-online.js)
-        close: function () { if (window.SNOnline) SNOnline.close(); hush(); tour = -1; g = null; music(false); var m = document.getElementById('snModal'); if (m) m.style.display = 'none'; },
+        close: function () { if (window.SNAnim) SNAnim.stop(true); demo = null; if (window.SNOnline) SNOnline.close(); hush(); tour = -1; g = null; music(false); var m = document.getElementById('snModal'); if (m) m.style.display = 'none'; },
+        _demo: {   // V101.465 for secret-anim.js (the step tutorial on the shared engine game-tutor.js)
+            set: function (d) { demo = d; render(); }, render: function () { render(); }, duck: duck, put: function (k, v) { try { localStorage.setItem(k, String(v)); } catch (e) { } },
+            resume: function () { demo = null; render(); },   // back to the lobby
+            view: function (s) {   // the real screens drawn from the tutorial's state (the game's own live(), used(), endHtml())
+                var og = g, oh = help, om = multi, op = pend, ot = toast, oc = cross, ol = logAll, ob, bk = 'snBest_h' + (s.help || 1);
+                g = s.g; help = s.help || 1; multi = false; pend = s.pend || null; toast = s.toast || null; cross = false; logAll = false;
+                if (g && g.end && s.best != null) { try { ob = localStorage.getItem(bk); localStorage.setItem(bk, String(s.best)); } catch (e) { } }   // the demo's end shows 🏅, put back below
+                try { return g ? (g.end ? endHtml() : playHtml()) : lobbyHtml(); }
+                finally { if (g && g.end && s.best != null) { try { ob == null ? localStorage.removeItem(bk) : localStorage.setItem(bk, ob); } catch (e) { } } g = og; help = oh; multi = om; pend = op; toast = ot; cross = oc; logAll = ol; }
+            }
+        },
         // for scripts/secret-qa.cjs
         _music: function () { return { on: !!(bgm && !bgm.paused), vol: bgm ? bgm.volume : 0, loop: !!(bgm && bgm.loop), src: bgm ? bgm.src : '' }; },
         _g: function () { return g; }, _rng: function (f) { rng = f; }, _live: function () { return live(); }, _qs: QS

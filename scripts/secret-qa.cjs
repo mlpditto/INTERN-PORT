@@ -20,7 +20,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => { localStorage.setItem('intern_theme', 'off');   /* no season theme: 🎄 / 🎃 turn on by the date (music, photo hold) */ 
-    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
+    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snAnimSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');   /* V101.465 the step tutorial: sn-tutorial-qa — here the first open stays the tour, reached again through ❓ → 📄 Rules */
     window.__played = []; window.Audio = function (src) { this.src = src; this.paused = true; this.volume = 1; this.loop = false; if (/secret-bgm/.test(src)) window.__bgm = this; else window.__aud = this; };   /* the music is kept apart from __played */
     window.Audio.prototype.play = function () { this.paused = false; if (this !== window.__bgm) window.__played.push(this.src); return Promise.resolve(); };
     window.Audio.prototype.pause = function () { if (!this.paused && this !== window.__bgm) window.__played.push('stop'); this.paused = true; };
@@ -57,13 +57,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   assert.deepEqual(await page.evaluate(() => window.__played), ['secret-voice/t1.mp3', 'secret-voice/t2.mp3', 'secret-voice/t3.mp3', 'secret-voice/t4.mp3', 'secret-voice/t5.mp3'], 't1…t5 once each, in order');
   await page.click('#sn-tnext');
   assert.ok(await page.isVisible('#sn-start'), '▸ Start → lobby'); assert.equal(await page.evaluate(() => localStorage.getItem('snTourSeen')), '1');
-  await page.click('#sn-help'); assert.equal((await one()).now, -1, '❓ opens silent again'); await page.click('#sn-voice'); assert.equal((await one()).now, 0, '🔈 Listen reads from line 1'); assert.equal((await bgm()).vol, 0.08); await page.click('#sn-voice'); assert.deepEqual(await ear(), ['🔈 Listen', 'false', true]); assert.equal((await bgm()).vol, 0.25, '⏹ Stop: back to 0.25');
+  await page.click('#sn-help'); await page.click('#sna-rules');   /* V101.465 ❓ = the step tutorial (paused); its 📄 Rules = this tour */ assert.equal((await one()).now, -1, '❓ → 📄 Rules opens silent again'); await page.click('#sn-voice'); assert.equal((await one()).now, 0, '🔈 Listen reads from line 1'); assert.equal((await bgm()).vol, 0.08); await page.click('#sn-voice'); assert.deepEqual(await ear(), ['🔈 Listen', 'false', true]); assert.equal((await bgm()).vol, 0.25, '⏹ Stop: back to 0.25');
   assert.equal(await page.evaluate(() => localStorage.getItem('snVoice')), null, 'nothing is remembered'); assert.equal((await one()).now, -1, '⏹ Stop: no line framed');
   assert.deepEqual(await page.evaluate(() => window.__played.slice(5)), ['secret-voice/t1.mp3', 'stop'], '⏹ Stop stops the clip'); await page.evaluate(() => { window.__played = []; });
-  await page.click('#sn-tnext'); await page.click('#sn-help'); assert.deepEqual(await page.evaluate(() => window.__played), [], '❓ opens silent'); assert.equal((await one()).now, -1);
+  await page.click('#sn-tnext');   /* ▸ Start: back to the step tutorial, still waiting */ assert.ok(await page.isVisible('#sna-start'), 'the tour closes back to the tutorial');
+  await page.click('#sna-rules'); assert.deepEqual(await page.evaluate(() => window.__played), [], '📄 Rules opens silent'); assert.equal((await one()).now, -1);
   await page.setViewportSize({ width: 320, height: 568 });
   assert.ok(await page.evaluate(() => { const b = document.getElementById('sn-tnext').getBoundingClientRect(), c = document.querySelector('#snModal .modal-content').getBoundingClientRect(); return b.top >= c.top && b.bottom <= c.bottom + 1 && b.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth; }), '320 × 568: the lines scroll, ▸ Start stays in sight');
-  await page.setViewportSize({ width: 390, height: 844 }); await page.click('#sn-tnext');
+  await page.setViewportSize({ width: 390, height: 844 }); await page.click('#sn-tnext'); await page.click('#sna-skip');   /* out of the tutorial, to the lobby */
   for (const f of [1, 2, 3, 4, 5]) { const b = fs.statSync('public/secret-voice/t' + f + '.mp3').size; assert.ok(b > 20000 && b < 100000, 't' + f + ' ' + b); }
 
   // truth table: every question over 2000 random pairs, checked against plain arithmetic

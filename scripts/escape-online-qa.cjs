@@ -40,7 +40,7 @@ async function phone(browser, auth, w) {
   await page.exposeFunction('__doc', (p) => (store.has(p) ? clone(store.get(p)) : null));
   await page.exposeFunction('__list', (col, uid) => [...store.keys()].filter((k) => k.startsWith(col + '/') && !k.slice(col.length + 1).includes('/') && (store.get(k).authUids || []).includes(uid)).map((k) => Object.assign({ __id: k.split('/').pop() }, clone(store.get(k)))));
   await page.addInitScript((auth) => {
-    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'r13TourSeen', 'spotTourSeen', 'mmTourSeen', 'escTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
+    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'snAnimSeen', 'r13TourSeen', 'spotTourSeen', 'mmTourSeen', 'escTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
     localStorage.setItem('escSound', 'off'); localStorage.setItem('intern_theme', 'off'); localStorage.setItem('gameLvMax', '99');
     window.__clip = null; window.__logs = [];
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });

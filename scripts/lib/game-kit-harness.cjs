@@ -14,7 +14,7 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const SEEN = ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'r13TourSeen', 'spotTourSeen', 'mmTourSeen', 'sbTourSeen', 'sbAnimSeen', 'llTourSeen', 'llAnimSeen'];
+const SEEN = ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'snAnimSeen', 'r13TourSeen', 'spotTourSeen', 'mmTourSeen', 'sbTourSeen', 'sbAnimSeen', 'llTourSeen', 'llAnimSeen'];
 const TH = /[฀-๿]/, KO = /[가-힯]/;
 
 /** opts: { files: [repo paths loaded after the kit], kit: true, local: { key: value }, viewport, script: 'JS run after the files' } */
