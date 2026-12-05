@@ -101,8 +101,15 @@
   ]
  },
  "sn": {
-  "v": "v1.17",
+  "v": "v1.18",
   "notes": [
+   {
+    "date": "2026-12-05",
+    "v": "v1.18",
+    "title": "🎓 🔢 Secret number step tutorial A+B on GameTutor",
+    "pr": 2586,
+    "th": "เพิ่มบทสอนเล่นทีละขั้นของเกมเลขลับ ครูสาธิตบนหน้าจอจริง 7 ขั้น แล้วให้ลองเล่นเองแบบไม่นับคะแนน"
+   },
    {
     "date": "2026-12-03",
     "v": "v1.17",
@@ -1025,12 +1032,35 @@
   ]
  },
  "party": {
+  "v": "v1.3",
+  "notes": [
+   {
+    "date": "2026-12-05",
+    "v": "v1.3",
+    "title": "🎪 Party Night: rules order + more time per mini-game",
+    "pr": 2590
+   },
+   {
+    "date": "2026-12-05",
+    "v": "v1.2",
+    "title": "🎯 Party Night mini-game 4: Point Eight — nearest to 0.8 × the average",
+    "pr": 2589
+   },
+   {
+    "date": "2026-12-05",
+    "v": "v1.1",
+    "title": "🎪 Party Night — game 14: a night of 3 simultaneous mini-games vs bots",
+    "pr": 2588
+   }
+  ]
+ },
+ "signal": {
   "v": "v1.1",
   "notes": [
    {
     "date": "2026-12-05",
     "v": "v1.1",
-    "title": "🎪 Party Night — game 14: a night of 3 simultaneous mini-games vs bots",
+    "title": "📈 Signal Market: hidden-rule stock market, game 15",
     "pr": null
    }
   ]

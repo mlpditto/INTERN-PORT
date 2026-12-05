@@ -190,7 +190,7 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   const wealth = await p.evaluate(() => SignalRules.wealth(SG._g()));
   const places = SignalRules.places(wealth);
   assert.match(await p.textContent('#sg-mine'), new RegExp('^You: ' + places[0] + '(st|nd|rd|th) place · ' + wealth[0] + ' 🪙$'), 'rule 36: wealth = cash + shares × closing price; my place');
-  const revs = await p.$$eval('#sgModal .sg-rev', (e) => e.map((x) => ({ head: x.querySelector('b').textContent, text: x.querySelector('small').textContent, dots: x.querySelectorAll('circle').length })));
+  const revs = await p.$$eval('#sgModal .sg-rul', (e) => e.map((x) => ({ head: x.querySelector('b').textContent, text: x.querySelector('small').textContent, dots: x.querySelectorAll('circle').length })));
   assert.equal(revs.length, 4, 'rule 12: the end reveals the 4 drawn rules in full');
   const full = await p.evaluate(() => [0, 1, 2, 3].map((j) => SignalRules.sentence(SG._g(), j)));
   revs.forEach((r2, j) => {
@@ -203,6 +203,7 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   await H.endRow(t, { key: 'sg' });
   assert.equal(await p.$$eval('#sgModal [data-gtop-end="signal"] .gtop-r', (r) => r.length), 5, 'rule 37: 🏆 All time Top 5');
   await shot('signal-end');
+  await H.fit(t, { key: 'sg', cut: '.sg-rul b, .sg-pod .nm' });   // the end reveal wraps (the kit's .sg-rev nowrap must not catch it)
   const play = await t.lastPlay(), me = g.over.win.includes(0);
   assert.deepEqual([play.g, play.mode, play.n, play.win, play.score], ['signal', '4p-l2-r12', 12, me ? 'w' : 'l', String(wealth[0])], 'rule 38: game_plays: game signal, mode <n>p-l<lv>-r<rounds>, score = my final wealth');
   assert.ok(/^p[1-4]$/.test(play.res[0]) && /^c[0-4]$/.test(play.res[1]), 'rule 38: res = final rank + rules cracked count');

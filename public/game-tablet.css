@@ -24,6 +24,7 @@
     #hrModal { --gz: var(--gz-hrModal, 1); --gvh: var(--gvh-hrModal, 600px); }
     #escModal { --gz: var(--gz-escModal, 1); --gvh: var(--gvh-escModal, 600px); }
     #ptModal { --gz: var(--gz-ptModal, 1); --gvh: var(--gvh-ptModal, 600px); }
+    #sgModal { --gz: var(--gz-sgModal, 1); --gvh: var(--gvh-sgModal, 600px); }   /* V101.470 📈 */
     :root #cerealModal > .modal-content,
     :root #wolfModal > .modal-content,
     :root #countModal > .modal-content,
@@ -37,7 +38,8 @@
     :root #bgrModal > .modal-content,
     :root #hrModal > .modal-content,
     :root #escModal > .modal-content,
-    :root #ptModal > .modal-content {
+    :root #ptModal > .modal-content,
+    :root #sgModal > .modal-content {
         zoom: var(--gz);
         max-height: var(--gvh);
     }
@@ -54,7 +56,8 @@
     :root #bgrModal .modal-content .bgr-top button,
     :root #hrModal .modal-content .hr-top button,
     :root #escModal .modal-content .esc-top button,
-    :root #ptModal .modal-content .pt-top button {
+    :root #ptModal .modal-content .pt-top button,
+    :root #sgModal .modal-content .sg-top button {
         min-width: calc(45px / var(--gz));
         min-height: calc(45px / var(--gz));
     }
@@ -72,7 +75,8 @@
     :root #bgrModal .modal-content button[id$="-voice"],
     :root #hrModal .modal-content button[id$="-voice"],
     :root #escModal .modal-content button[id$="-voice"],
-    :root #ptModal .modal-content button[id$="-voice"] {
+    :root #ptModal .modal-content button[id$="-voice"],
+    :root #sgModal .modal-content button[id$="-voice"] {
         min-width: calc(45px / var(--gz)) !important;
         min-height: calc(45px / var(--gz)) !important;
     }

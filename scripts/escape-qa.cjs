@@ -25,7 +25,7 @@ const html = rd('public/index.html'), at = (f) => html.indexOf('"' + f + '?v=');
 for (const f of ['game-kit.js', 'escape-gen.js', 'escape.js']) assert.ok(html.includes('<script src="' + f + '?v=V'), f + ' is loaded with a version');
 assert.ok(at('game-kit.js') < at('house.js') && at('house.js') < at('escape-gen.js') && at('escape-gen.js') < at('escape.js') && at('escape.js') < at('game-lock.js'), 'kit → … → house → escape-gen → escape → lock');
 assert.ok(!/window\.escape\s*=/.test(rd('public/escape.js')) && /window\.escapeOpen = /.test(rd('public/escape.js')), 'the open function is escapeOpen, never window.escape (a built-in)');
-assert.ok(/'grid', 'house', 'escape'(, 'party')?]/.test(rd('firestore.rules')), 'firestore.rules lets game_plays take game escape');
+assert.ok(/'grid', 'house', 'escape'(, 'party')?(, 'signal')?]/.test(rd('firestore.rules')), 'firestore.rules lets game_plays take game escape');
 assert.ok(/esc: 9/.test(rd('public/game-lock.js')) && /'grid', 'house', 'esc'\]/.test(rd('public/game-lock.js')) && /esc: \['🔦', 'Half-Lit Room'\]/.test(rd('public/game-lock.js')), 'game-lock: LV.9, after 🎲');
 assert.ok(rd('public/christmas.js').split("'escModal'").length === 3, 'christmas.js: no theme music or snow over 🔦 (QUIET + GAMES)');
 assert.ok(/\['escape', '🔦', 'Half-Lit Room'/.test(rd('public/game-admin.js')) && /escape: 'lock'/.test(rd('public/game-admin.js')), 'admin 🎮: the 🔦 chip, unit lock');
@@ -54,7 +54,7 @@ assert.deepEqual([...new Set(tA.concat(tB))].sort(), ['T1', 'T2', 'T3', 'T4', 'T
 
   // ---- the door: the 13th tile after 🎲, English first, Thai + Korean on hover; 🔒 LV.9 before that level
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
-  assert.equal(tiles.length, 14); assert.deepEqual([tiles[11].t, tiles[12].t, tiles[12].id], ['🎲House', '🔦Half-Lit', 'sch-esc-btn']);
+  assert.equal(tiles.length, 15); assert.deepEqual([tiles[11].t, tiles[12].t, tiles[12].id], ['🎲House', '🔦Half-Lit', 'sch-esc-btn']);
   assert.ok(/^Half-Lit Room · /.test(tiles[12].title) && H.TH.test(tiles[12].title) && H.KO.test(tiles[12].title) && /👥 🤖 1 · 🌐 2–4$/.test(tiles[12].title) && tiles[12].w, 'hover: Thai + Korean + 👥; the name is not cut');
   for (const id of ['gs-esc', 'u-esc-chip']) assert.equal(await p.$eval('#' + id, (e) => e.getAttribute('onclick')), 'escapeOpen()', id + ' opens the game too');
   await p.evaluate(() => { window.myUserDoc = {}; myScore = 75; updateGrandLineDashboard(); });   // LV.8

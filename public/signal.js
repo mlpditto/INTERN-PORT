@@ -41,7 +41,7 @@
         + '#sgModal .sg-pod{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;gap:6px;text-align:center}#sgModal .sg-pod>div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;font-weight:800;font-size:.8em;color:#ecfdf5}'
         + '#sgModal .sg-pod .blk{width:100%;border-radius:10px 10px 0 0;background:#1f5244;display:flex;align-items:flex-start;justify-content:center;padding-top:4px;font-size:1.4em}#sgModal .sg-pod .p1 .blk{height:70px;background:#b45309}#sgModal .sg-pod .p2 .blk{height:50px}#sgModal .sg-pod .p3 .blk{height:36px}'
         + '#sgModal .sg-pod .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sgModal .sg-pod b{color:#fde68a}'
-        + '#sgModal .sg-rev{background:#123229;border:1px solid #1f5244;border-radius:12px;padding:8px}#sgModal .sg-rev svg{width:100%;height:46px;display:block}#sgModal .sg-rev b{display:flex;gap:6px;color:#ecfdf5;font-size:.82em}#sgModal .sg-rev b .fi{margin-left:auto;color:#fbbf24;font-size:.75em}#sgModal .sg-rev small{display:block;color:#9fd8c8;font-weight:700;font-size:.74em;line-height:1.45}'
+        + '#sgModal .sg-rul{background:#123229;border:1px solid #1f5244;border-radius:12px;padding:8px}#sgModal .sg-rul svg{width:100%;height:46px;display:block}#sgModal .sg-rul b{display:flex;gap:6px;color:#ecfdf5;font-size:.82em}#sgModal .sg-rul b .fi{margin-left:auto;color:#fbbf24;font-size:.75em}#sgModal .sg-rul small{display:block;color:#9fd8c8;font-weight:700;font-size:.74em;line-height:1.45;white-space:normal;word-break:break-word}'
         + '#sgModal .sg-pause{border:0;width:100%;background:#123229;border-radius:18px;padding:26px 10px;color:#ecfdf5;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}#sgModal .sg-pause .ic{font-size:3em;line-height:1}#sgModal .sg-pause b{color:#fde68a}'
         + '@media (max-width:359px){#sgModal .sg-sc{font-size:.6em}#sgModal .sg-st .tp{font-size:.78em}#sgModal .sg-st .bd{font-size:.58em}#sgModal .sg-acts button{font-size:.85em}}';
 
@@ -210,7 +210,7 @@
         var who = win.length > 1 ? '🤝 ' + win.map(function (s) { return K.name(s, g.players); }).join(' · ') + ' share the win' : me ? '🏆 You win the night' : K.name(win[0], g.players) + ' wins the night';
         var reveal = '<div class="sg-head"><b>The 4 rules revealed</b><small>🟡 = the rounds the rule fired · the other 18 in the pool stay sealed</small></div>'
             + v.over.rules.map(function (x, j) {
-                return '<div class="sg-rev" id="sg-rev' + j + '"><b><span aria-hidden="true">' + stocks()[j].icon + '</span>' + stocks()[j].name + ' · ' + x.icon + ' ' + esc(x.name) + '<span class="fi">fired ' + x.fired.length + '×</span></b>'
+                return '<div class="sg-rul" id="sg-rul' + j + '"><b><span aria-hidden="true">' + stocks()[j].icon + '</span>' + stocks()[j].name + ' · ' + x.icon + ' ' + esc(x.name) + '<span class="fi">fired ' + x.fired.length + '×</span></b>'
                     + spark(v.hist.map(function (h2) { return h2[j]; }), 100, 46, x.fired) + '<small>' + esc(x.text) + '</small></div>';
             }).join('');
         return K.endHtml('📈 ' + (me ? 'You win' : 'Result'), '<div class="sg-pod" id="sg-pod">' + col(2) + col(1) + col(3) + '</div>'
