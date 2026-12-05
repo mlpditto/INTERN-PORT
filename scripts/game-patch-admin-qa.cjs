@@ -100,7 +100,7 @@ const STUB = {
   // the generated file reads the same way
   p = await open({ width: 1280, height: 900 }, JSON.parse(fs.readFileSync('public/game-patch-notes.json', 'utf8')), PLAYS);
   await p.evaluate(() => gameAdmin.view('notes')); v = await read(p);
-  assert.equal(v.games.length, 13); assert.ok(v.rows.length >= 1 && v.rows.every((r) => /^v\d+\.\d+ · \d{6} · \S/.test(r)), 'the generated notes render');
+  assert.equal(v.games.length, 14); assert.ok(v.rows.length >= 1 && v.rows.every((r) => /^v\d+\.\d+ · \d{6} · \S/.test(r)), 'the generated notes render');
   await p.close();
 
   assert.deepEqual(errors, []);

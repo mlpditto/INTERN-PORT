@@ -1,5 +1,5 @@
 // V101.406 🔒 Games by LV (owner 2026-11-30: scheme X by LV · "ปลดแล้วปลดเลย" · a friend's invite still gets you in) on the REAL
-// index.html. Proves: before the LV is known nothing is locked; LV.1 has 🧊 🔢 ⚫, LV.2 adds 🪨 🥣, LV.3 adds 🪞 🐺, LV.4 adds 🌙, LV.5 adds 💰 (V101.412) —
+// index.html. Proves: before the LV is known nothing is locked; LV.1 has 🧊 🔢 ⚫, LV.2 adds 🪨 🥣, LV.3 adds 🪞 🐺 🎪 (V101.466), LV.4 adds 🌙, LV.5 adds 💰 (V101.412) —
 // the same on the phone row, the PC 🎮 Games section and the PC 🎮 menu; a locked door is grey with "🔒 LV.n" (Thai + Korean on
 // hover) and says so in its label, and a tap opens the sheet (the LV it needs, mine, the points to go) instead of the game; ▸ Do a quiz
 // opens Mission, Not now / Esc close it; an open door still opens its game; the line "LV.2 ▬ 6 pts → 🔓 🪞 🐺" shows the next
@@ -38,9 +38,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const ph = await mk(390, 844, true);
   assert.deepEqual(await ph.evaluate(() => [lvNow, document.querySelectorAll('.gl-lock').length, document.getElementById('u-games-lv').hidden]), [0, 0, true], 'before the LV is known: nothing locked, no line');
   assert.equal(await setScore(ph, 14), 2);
-  assert.deepEqual(await doors(ph, '#u-games-row .u-game'), ['sch-count-btn', 'sch-sn-btn', 'sch-bw-btn', 'sch-r13-btn', 'sch-cereal-btn', 'sch-spot-btn:🔒 LV.3', 'sch-wolf-btn:🔒 LV.3', 'sch-mm-btn:🔒 LV.4', 'sch-sb-btn:🔒 LV.5', 'sch-liar-btn:🔒 LV.6', 'sch-grid-btn:🔒 LV.7', 'sch-house-btn:🔒 LV.8', 'sch-esc-btn:🔒 LV.9'], 'LV.2: 🐺 🪞 wait for LV.3, 🌙 for LV.4, 💰 for LV.5 (V101.412)');
+  assert.deepEqual(await doors(ph, '#u-games-row .u-game'), ['sch-count-btn', 'sch-sn-btn', 'sch-bw-btn', 'sch-r13-btn', 'sch-cereal-btn', 'sch-spot-btn:🔒 LV.3', 'sch-wolf-btn:🔒 LV.3', 'sch-mm-btn:🔒 LV.4', 'sch-sb-btn:🔒 LV.5', 'sch-liar-btn:🔒 LV.6', 'sch-grid-btn:🔒 LV.7', 'sch-house-btn:🔒 LV.8', 'sch-esc-btn:🔒 LV.9', 'sch-party-btn:🔒 LV.3'], 'LV.2: 🐺 🪞 wait for LV.3, 🌙 for LV.4, 💰 for LV.5 (V101.412)');
   assert.deepEqual(await ph.$eval('#sch-spot-btn .gl-b', (b) => [/[฀-๿]/.test(b.title), /[가-힯]/.test(b.title)]), [true, true], 'the lock: Thai + Korean on hover');
-  assert.deepEqual(await ph.$eval('#u-games-lv', (e) => [e.hidden, e.textContent, e.querySelector('.gl-bar i').style.width, /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title)]), [false, 'LV.26 pts → 🔓 🪞 🐺', '40%', true], 'the line to the next game');
+  assert.deepEqual(await ph.$eval('#u-games-lv', (e) => [e.hidden, e.textContent, e.querySelector('.gl-bar i').style.width, /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title)]), [false, 'LV.26 pts → 🔓 🪞 🎪 🐺', '40%', true], 'the line to the next game');
   assert.ok(await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sideways');
   // a locked door: the sheet, not the game
   await ph.click('#sch-spot-btn');
@@ -59,7 +59,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   // LV.1: only 🧊 🔢 ⚫ — on a fresh device (a LV once reached stays on this one)
   const p1 = await mk(390, 844, true);
   assert.equal(await setScore(p1, 3.5), 1);
-  assert.deepEqual(await doors(p1, '#u-games-row .u-game'), ['sch-count-btn', 'sch-sn-btn', 'sch-bw-btn', 'sch-r13-btn:🔒 LV.2', 'sch-cereal-btn:🔒 LV.2', 'sch-spot-btn:🔒 LV.3', 'sch-wolf-btn:🔒 LV.3', 'sch-mm-btn:🔒 LV.4', 'sch-sb-btn:🔒 LV.5', 'sch-liar-btn:🔒 LV.6', 'sch-grid-btn:🔒 LV.7', 'sch-house-btn:🔒 LV.8', 'sch-esc-btn:🔒 LV.9']);
+  assert.deepEqual(await doors(p1, '#u-games-row .u-game'), ['sch-count-btn', 'sch-sn-btn', 'sch-bw-btn', 'sch-r13-btn:🔒 LV.2', 'sch-cereal-btn:🔒 LV.2', 'sch-spot-btn:🔒 LV.3', 'sch-wolf-btn:🔒 LV.3', 'sch-mm-btn:🔒 LV.4', 'sch-sb-btn:🔒 LV.5', 'sch-liar-btn:🔒 LV.6', 'sch-grid-btn:🔒 LV.7', 'sch-house-btn:🔒 LV.8', 'sch-esc-btn:🔒 LV.9', 'sch-party-btn:🔒 LV.3']);
   assert.equal(await p1.$eval('#u-games-lv', (e) => e.textContent), 'LV.16.5 pts → 🔓 🪨 🥣');
   // V101.412 🎮 GM (owner: "เข้าได้ทุกเกม ไม่สน LV"): an admin set users.gm — at LV.1 every door is open and the LV line goes; taking it away locks again
   await p1.evaluate(() => { window.myUserDoc = Object.assign(window.myUserDoc || {}, { gm: true }); GameLock.refresh(); });
@@ -72,9 +72,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   assert.equal(await setScore(ph, 20), 3);
   // the LEVEL UP card comes up and names the games this LV opens; CONTINUE puts it away
   await ph.waitForFunction(() => { const m = document.getElementById('achievementUnlockModal'); return !!m && getComputedStyle(m).display === 'flex'; });
-  assert.equal(await ph.$eval('#ach-unlock-games', (e) => e.textContent), '🔓 🪞 Memory Fracture · 🐺 Werewolf');
+  assert.equal(await ph.$eval('#ach-unlock-games', (e) => e.textContent), '🔓 🪞 Memory Fracture · 🎪 Party Night · 🐺 Werewolf');
   await ph.click('#achievementUnlockModal .ach-btn[onclick="showNextAchievementUnlock()"]'); await ph.waitForFunction(() => { const m = document.getElementById('achievementUnlockModal'); return !m || getComputedStyle(m).display === 'none'; });
-  assert.deepEqual(await doors(ph, '#u-games-row .u-game'), ['sch-count-btn', 'sch-sn-btn', 'sch-bw-btn', 'sch-r13-btn', 'sch-cereal-btn', 'sch-spot-btn', 'sch-wolf-btn', 'sch-mm-btn:🔒 LV.4', 'sch-sb-btn:🔒 LV.5', 'sch-liar-btn:🔒 LV.6', 'sch-grid-btn:🔒 LV.7', 'sch-house-btn:🔒 LV.8', 'sch-esc-btn:🔒 LV.9']);
+  assert.deepEqual(await doors(ph, '#u-games-row .u-game'), ['sch-count-btn', 'sch-sn-btn', 'sch-bw-btn', 'sch-r13-btn', 'sch-cereal-btn', 'sch-spot-btn', 'sch-wolf-btn', 'sch-mm-btn:🔒 LV.4', 'sch-sb-btn:🔒 LV.5', 'sch-liar-btn:🔒 LV.6', 'sch-grid-btn:🔒 LV.7', 'sch-house-btn:🔒 LV.8', 'sch-esc-btn:🔒 LV.9', 'sch-party-btn']);
   assert.equal(await ph.$eval('#u-games-lv', (e) => e.textContent), 'LV.310 pts → 🔓 🌙');
   await ph.click('#sch-spot-btn'); assert.equal(await ph.$eval('#spModal', (m) => getComputedStyle(m).display), 'flex', 'now it opens'); await ph.evaluate(() => SP.close());
   assert.equal(await setScore(ph, 12), 2);
@@ -118,15 +118,15 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   // ---- PC: the section and the 🎮 menu ----
   const pc = await mk(1280, 900, false);
   assert.equal(await setScore(pc, 14), 2);
-  assert.deepEqual(await doors(pc, '#section-games .gs-tile'), ['gs-count', 'gs-sn', 'gs-bw', 'gs-r13', 'gs-cereal', 'gs-spot:🔒 LV.3', 'gs-wolf:🔒 LV.3', 'gs-mm:🔒 LV.4', 'gs-sb:🔒 LV.5', 'gs-liar:🔒 LV.6', 'gs-grid:🔒 LV.7', 'gs-house:🔒 LV.8', 'gs-esc:🔒 LV.9']);
-  assert.deepEqual(await pc.evaluate(() => { const l = document.getElementById('gs-lv'), k = document.querySelector('#section-games .gs-key'); return [l.hidden, l.textContent, k ? getComputedStyle(k).display : 'none', getComputedStyle(document.querySelector('#gs-spot .n')).display]; }), [false, 'LV.26 pts → 🔓 🪞 🐺', 'none', 'none'], 'PC: the line takes the place of the 🌐 key');
+  assert.deepEqual(await doors(pc, '#section-games .gs-tile'), ['gs-count', 'gs-sn', 'gs-bw', 'gs-r13', 'gs-cereal', 'gs-spot:🔒 LV.3', 'gs-wolf:🔒 LV.3', 'gs-mm:🔒 LV.4', 'gs-sb:🔒 LV.5', 'gs-liar:🔒 LV.6', 'gs-grid:🔒 LV.7', 'gs-house:🔒 LV.8', 'gs-esc:🔒 LV.9', 'gs-party:🔒 LV.3']);
+  assert.deepEqual(await pc.evaluate(() => { const l = document.getElementById('gs-lv'), k = document.querySelector('#section-games .gs-key'); return [l.hidden, l.textContent, k ? getComputedStyle(k).display : 'none', getComputedStyle(document.querySelector('#gs-spot .n')).display]; }), [false, 'LV.26 pts → 🔓 🪞 🎪 🐺', 'none', 'none'], 'PC: the line takes the place of the 🌐 key');
   assert.ok(await pc.evaluate(() => { const h = document.getElementById('games-section-header').getBoundingClientRect(), l = document.getElementById('gs-lv').getBoundingClientRect(); return l.right <= h.right && l.left >= h.left && document.documentElement.scrollWidth <= innerWidth; }), 'the line fits the header');
   await pc.click('#gs-mm'); assert.equal(await pc.evaluate(() => document.getElementById('gl-name').textContent), '🔒 Midnight Market'); assert.equal(await pc.evaluate(() => { const m = document.getElementById('mmModal'); return m ? getComputedStyle(m).display : 'none'; }), 'none');
   assert.equal(await pc.evaluate(() => document.getElementById('games-section-content').style.display !== 'none'), true, 'a tap on a locked tile does not fold the section');
   await pc.click('#gl-close');
   await pc.click('#gs-bw'); assert.equal(await pc.$eval('#bwModal', (m) => getComputedStyle(m).display), 'flex'); await pc.evaluate(() => { document.getElementById('bwModal').style.display = 'none'; });
   await pc.click('#u-games-chip');
-  assert.deepEqual(await doors(pc, '#u-games-menu .btn-sm'), ['u-count-chip', 'u-sn-chip', 'u-bw-chip', 'u-r13-chip', 'u-cereal-chip', 'u-spot-chip:🔒 LV.3', 'u-wolf-chip:🔒 LV.3', 'u-mm-chip:🔒 LV.4', 'u-sb-chip:🔒 LV.5', 'u-liar-chip:🔒 LV.6', 'u-grid-chip:🔒 LV.7', 'u-house-chip:🔒 LV.8', 'u-esc-chip:🔒 LV.9']);
+  assert.deepEqual(await doors(pc, '#u-games-menu .btn-sm'), ['u-count-chip', 'u-sn-chip', 'u-bw-chip', 'u-r13-chip', 'u-cereal-chip', 'u-spot-chip:🔒 LV.3', 'u-wolf-chip:🔒 LV.3', 'u-mm-chip:🔒 LV.4', 'u-sb-chip:🔒 LV.5', 'u-liar-chip:🔒 LV.6', 'u-grid-chip:🔒 LV.7', 'u-house-chip:🔒 LV.8', 'u-esc-chip:🔒 LV.9', 'u-party-chip:🔒 LV.3']);
   assert.ok(await pc.$$eval('#u-games-menu .btn-sm', (b) => b.every((x) => x.scrollWidth <= x.clientWidth + 1 && x.getBoundingClientRect().height <= 44)), 'the menu rows stay on one line');
   await pc.click('#u-wolf-chip'); assert.deepEqual(await pc.evaluate(() => [document.getElementById('gl-name').textContent, document.getElementById('u-games-menu').hidden]), ['🔒 Werewolf', true], 'a locked menu row: the sheet, the menu closes');
   await pc.click('#gl-close');
@@ -147,14 +147,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const nw = await mk(1280, 900);
   const news = () => nw.$$eval('#section-games .gs-tile', (els) => els.filter((e) => e.querySelector('.gl-new')).map((e) => e.id));
   assert.equal(await setScore(nw, 14), 2); assert.deepEqual(await news(), [], 'the first LV on a device: no NEW');
-  assert.equal(await setScore(nw, 24), 3); assert.deepEqual(await news(), ['gs-spot', 'gs-wolf'], 'LV.3 opens 🪞 🐺: NEW on both');
+  assert.equal(await setScore(nw, 24), 3); assert.deepEqual(await news(), ['gs-spot', 'gs-wolf', 'gs-party'], 'LV.3 opens 🪞 🐺 🎪 (V101.466): NEW on all three');
   assert.deepEqual(await nw.$eval('#gs-wolf .gl-new', (b) => [b.textContent, /[฀-๿]/.test(b.title) && /[가-힯]/.test(b.title)]), ['NEW', true], 'NEW, Thai + Korean on hover');
-  assert.equal(await nw.$$eval('#u-games-row .u-game .gl-new, #u-games-menu .gl-new', (b) => b.length), 4, 'the phone row and the PC menu carry it too');
+  assert.equal(await nw.$$eval('#u-games-row .u-game .gl-new, #u-games-menu .gl-new', (b) => b.length), 6, 'the phone row and the PC menu carry it too');
   await nw.evaluate(() => { const m = document.getElementById('achievementUnlockModal'); if (m) m.style.display = 'none'; });   // the LEVEL UP card from LV.3
   await nw.click('#gs-wolf');
-  assert.deepEqual([await news(), await nw.$$eval('#sch-wolf-btn .gl-new, #u-wolf-chip .gl-new', (b) => b.length)], [['gs-spot'], 0], 'opened once: NEW goes on every door of that game');
+  assert.deepEqual([await news(), await nw.$$eval('#sch-wolf-btn .gl-new, #u-wolf-chip .gl-new', (b) => b.length)], [['gs-spot', 'gs-party'], 0], 'opened once: NEW goes on every door of that game');
   assert.ok(await nw.evaluate(() => JSON.parse(localStorage.getItem('gameKnown')).includes('wolf')), 'kept on the device');
   assert.deepEqual(nw.errors, []);
   await browser.close();
-  console.log('game-lock-qa: OK — nothing locked before the LV is known; LV.1 🧊🔢⚫ · LV.2 +🪨🥣 · LV.3 +🪞🐺 · LV.4 +🌙 · LV.5 +💰 · LV.6 +🃏 · LV.7 +♟ · LV.8 +🎲 · LV.9 +🔦 on the phone row, the PC section and the PC menu; grey + 🔒 LV.n (TH + KR), sheet with LV · pts to go, ▸ Do a quiz → Mission, Not now / Esc; open doors open; the line to the next game; once open always open (device + lvSeen); open functions / invites not locked; preview exempt; LEVEL UP names the games');
+  console.log('game-lock-qa: OK — nothing locked before the LV is known; LV.1 🧊🔢⚫ · LV.2 +🪨🥣 · LV.3 +🪞🐺🎪 · LV.4 +🌙 · LV.5 +💰 · LV.6 +🃏 · LV.7 +♟ · LV.8 +🎲 · LV.9 +🔦 on the phone row, the PC section and the PC menu; grey + 🔒 LV.n (TH + KR), sheet with LV · pts to go, ▸ Do a quiz → Mission, Not now / Esc; open doors open; the line to the next game; once open always open (device + lvSeen); open functions / invites not locked; preview exempt; LEVEL UP names the games');
 })().catch((e) => { console.error(e); process.exit(1); });

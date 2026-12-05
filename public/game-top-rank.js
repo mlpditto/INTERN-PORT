@@ -9,12 +9,13 @@
    V101.454 ♟ Blind Grid (owner 2026-12-03: 🏆 Top 5 like every game) = games won against the 🧠 Hard bot (mode 'l3').
    V101.455 🔦 Half-Lit Room (owner 2026-12-03): one board per level, escape1 / escape2 / escape3, made from game 'escape' by the
    '-l<lv>' at the end of mode (solo 'solo-l2', later friends 'live3-l2' together) = the fastest escape: score (seconds used,
-   penalties included) of a play with win 'w', lower is better, one row per person (their best), a tie goes to the earlier play. */
+   penalties included) of a play with win 'w', lower is better, one row per person (their best), a tie goes to the earlier play.
+   V101.466 🎪 Party Night: nights won against 🧠 Hard bots (mode '<n>p-l3'), as 🎲 🃏 💰; a 🤝 shared win counts. */
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.GameTopRank = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var GAMES = ['cereal', 'wolf', 'count', 'bw', 'secret', 'secretOn', 'rock13', 'sealed', 'liar', 'grid', 'house', 'escape1', 'escape2', 'escape3'], BKK = 7 * 3600e3, TOP = 5;   // V101.427 Top 5 (owner)
+    var GAMES = ['cereal', 'wolf', 'count', 'bw', 'secret', 'secretOn', 'rock13', 'sealed', 'liar', 'grid', 'house', 'escape1', 'escape2', 'escape3', 'party'], BKK = 7 * 3600e3, TOP = 5;   // V101.427 Top 5 (owner)
 
     /** Monday 00:00 Bangkok of the week holding `now`, as epoch ms */
     function weekStart(now) {
@@ -35,7 +36,7 @@
             var s = String(p.score || '').split('/'), right = +s[0], of = +s[1];
             return right > 0 && right === of && p.sec > 0 && / l3\b/.test(String(p.mode || '')) ? p.sec : null;   // ยาก only (owner pick)
         }
-        if (p.game === 'sealed' || p.game === 'liar' || p.game === 'house') { var md = String(p.mode || ''); return p.win === 'w' && (/p-l3$/.test(md) || md === 'live') ? 1 : null; }   // 💰 🃏 (V101.422) 🧠 Hard or a room
+        if (p.game === 'sealed' || p.game === 'liar' || p.game === 'house' || p.game === 'party') { var md = String(p.mode || ''); return p.win === 'w' && (/p-l3$/.test(md) || md === 'live') ? 1 : null; }   // 💰 🃏 (V101.422) 🧠 Hard or a room
         if (p.game === 'escape') { var sc = +p.score; return p.win === 'w' && sc > 0 ? sc : null; }   // 🔦 (V101.455) seconds used, fewest first
         if (p.game === 'grid') return p.win === 'w' && String(p.mode || '') === 'l3' ? 1 : null;   // ♟ (V101.454) 🧠 Hard
         if (p.game === 'secret') { var t = +p.score; return p.win === 'w' && t > 0 && String(p.mode || '') === 'h4' ? t : null; }   // 🧠 only

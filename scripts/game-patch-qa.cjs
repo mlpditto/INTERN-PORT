@@ -19,7 +19,7 @@ const server = http.createServer((req, res) => {
 });
 const bkk = (offsetDays) => new Date(Date.now() + 7 * 3600e3 + offsetDays * 864e5).toISOString().slice(0, 10);
 const yymmdd = (d) => d.slice(2, 4) + d.slice(5, 7) + d.slice(8, 10);
-const IDS = ['count', 'sn', 'bw', 'r13', 'cereal', 'spot', 'wolf', 'mm', 'sb', 'liar', 'grid', 'house', 'esc'];
+const IDS = ['count', 'sn', 'bw', 'r13', 'cereal', 'spot', 'wolf', 'mm', 'sb', 'liar', 'grid', 'house', 'esc', 'party'];
 const STUB = Object.fromEntries(IDS.map((k, i) => [k, { date: i === 0 ? bkk(0) : i === 1 ? bkk(-2) : i === 2 ? bkk(-3) : '2026-11-2' + (i % 10), v: 'v' + (i === 4 ? 2 : 1) + '.' + (i * 3 + 1) }]));
 const LINE = (k) => STUB[k].v + ' · Update ' + yymmdd(STUB[k].date);
 
@@ -123,5 +123,5 @@ const LINE = (k) => STUB[k].v + ' · Update ' + yymmdd(STUB[k].date);
 
   assert.deepEqual(errors, []);
   await browser.close(); server.close();
-  console.log('game-patch-qa: OK — 13 tiles "v1.12 · Update YYMMDD" (small, faint, under the subtitle, last 3 days tinted), EN = TH = KR, asked once with ?v=, no taller, clear of 👥 / NEW / 🔒 at 1280 / 1024 / 768; no / broken file = no line; phones never ask');
+  console.log('game-patch-qa: OK — 14 tiles "v1.12 · Update YYMMDD" (small, faint, under the subtitle, last 3 days tinted), EN = TH = KR, asked once with ?v=, no taller, clear of 👥 / NEW / 🔒 at 1280 / 1024 / 768; no / broken file = no line; phones never ask');
 })().catch((e) => { console.error(e); server.close(); process.exit(1); });
