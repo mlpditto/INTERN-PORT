@@ -18,9 +18,9 @@
    window.GameLock. */
 (function () {
     'use strict';
-    var NEED = { count: 1, sn: 1, bw: 1, r13: 2, cereal: 2, spot: 3, wolf: 3, mm: 4, sb: 5, liar: 6, grid: 7, house: 8, esc: 9, party: 3 };
-    var GAMES = { cereal: ['🥣', 'Cereal'], wolf: ['🐺', 'Werewolf'], count: ['🧊', 'Count Fast'], bw: ['⚫', 'Shadow tiles'], sn: ['🔢', 'Secret number'], r13: ['🪨', 'Carry 13'], spot: ['🪞', 'Memory Fracture'], mm: ['🌙', 'Midnight Market'], sb: ['💰', 'Sealed Bid'], liar: ['🃏', "Liar's Ledger"], grid: ['♟', 'Blind Grid'], house: ['🎲', 'House Rule'], esc: ['🔦', 'Half-Lit Room'], party: ['🎪', 'Party Night'] };
-    var ORDER = ['count', 'sn', 'bw', 'r13', 'cereal', 'spot', 'party', 'wolf', 'mm', 'sb', 'liar', 'grid', 'house', 'esc'], KEY = 'gameLvMax', PER = 10, KNOWN = 'gameKnown';   // V101.421: the doors' order (by LV)
+    var NEED = { count: 1, sn: 1, bw: 1, r13: 2, cereal: 2, spot: 3, wolf: 3, mm: 4, sb: 5, liar: 6, grid: 7, house: 8, esc: 9, party: 3, signal: 4 };
+    var GAMES = { cereal: ['🥣', 'Cereal'], wolf: ['🐺', 'Werewolf'], count: ['🧊', 'Count Fast'], bw: ['⚫', 'Shadow tiles'], sn: ['🔢', 'Secret number'], r13: ['🪨', 'Carry 13'], spot: ['🪞', 'Memory Fracture'], mm: ['🌙', 'Midnight Market'], sb: ['💰', 'Sealed Bid'], liar: ['🃏', "Liar's Ledger"], grid: ['♟', 'Blind Grid'], house: ['🎲', 'House Rule'], esc: ['🔦', 'Half-Lit Room'], party: ['🎪', 'Party Night'], signal: ['📈', 'Signal Market'] };
+    var ORDER = ['count', 'sn', 'bw', 'r13', 'cereal', 'spot', 'party', 'wolf', 'mm', 'signal', 'sb', 'liar', 'grid', 'house', 'esc'], KEY = 'gameLvMax', PER = 10, KNOWN = 'gameKnown';   // V101.421: the doors' order (by LV) · V101.470 📈 LV.4 after 🌙
     var TILES = '#u-games-row .u-game, #section-games .gs-tile, #u-games-menu .btn-sm';
     // V101.425 friends badge E (owner 2026-12-02): the games with a friends room and the most players it takes (functions/room-*.js SEATS;
     // ⚫ is a duel, 🥣 2–3). Painted on the phone row and the PC section; a game gets it when its room ships.

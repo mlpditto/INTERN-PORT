@@ -19,7 +19,7 @@ const server = http.createServer((req, res) => {
 });
 const bkk = (offsetDays) => new Date(Date.now() + 7 * 3600e3 + offsetDays * 864e5).toISOString().slice(0, 10);
 const yymmdd = (d) => d.slice(2, 4) + d.slice(5, 7) + d.slice(8, 10);
-const IDS = ['count', 'sn', 'bw', 'r13', 'cereal', 'spot', 'wolf', 'mm', 'sb', 'liar', 'grid', 'house', 'esc', 'party'];
+const IDS = ['count', 'sn', 'bw', 'r13', 'cereal', 'spot', 'wolf', 'mm', 'sb', 'liar', 'grid', 'house', 'esc', 'party', 'signal'];   // V101.470 📈
 const STUB = Object.fromEntries(IDS.map((k, i) => [k, { date: i === 0 ? bkk(0) : i === 1 ? bkk(-2) : i === 2 ? bkk(-3) : '2026-11-2' + (i % 10), v: 'v' + (i === 4 ? 2 : 1) + '.' + (i * 3 + 1) }]));
 const LINE = (k) => STUB[k].v + ' · Update ' + yymmdd(STUB[k].date);
 

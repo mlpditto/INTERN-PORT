@@ -25,7 +25,7 @@ assert.ok(fs.existsSync(path.resolve(H.ROOT, 'public/assets/sounds/party-bgm.mp3
 const html = read('public/index.html');
 for (const f of ['party-rules.js', 'party.js']) assert.ok(html.includes('<script src="' + f + '?v=V'), f + ' is loaded with a version');
 assert.ok(html.indexOf('"game-kit.js') < html.indexOf('"party.js'), 'the kit before the game');
-assert.ok(/'escape', 'party'\]/.test(read('firestore.rules')), "rule 20: game_plays: game party (add to firestore.rules — deploy rules)");
+assert.ok(/'escape', 'party'(, 'signal')?\]/.test(read('firestore.rules')), "rule 20: game_plays: game party (add to firestore.rules — deploy rules)");
 for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) {
   const T = require(path.resolve(H.ROOT, f)); assert.ok(T.GAMES.includes('party'), f + ': a 🏆 board for party');
   const ps = [{ userId: 'a', game: 'party', mode: '4p-l3', win: 'w', endedAt: 1 }, { userId: 'a', game: 'party', mode: '4p-l2', win: 'w', endedAt: 2 }, { userId: 'b', game: 'party', mode: '5p-l3', win: 'l', endedAt: 3 }];
@@ -42,7 +42,7 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   // the doorway: the 14th tile (after 🔦), hover, the PC tile and menu, 🔒 LV.3
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
   const last = tiles[13];
-  assert.equal(tiles.length, 14); assert.equal(last.id, 'sch-party-btn', 'Games grid ▸ 🎪 Party Night (14th tile)'); assert.equal(last.t, '🎪Party'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
+  assert.equal(tiles.length, 15);   // V101.470 📈 the 15th game assert.equal(last.id, 'sch-party-btn', 'Games grid ▸ 🎪 Party Night (14th tile)'); assert.equal(last.t, '🎪Party'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
   assert.ok(tip.length === 3 && /^Party Night · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 3–6', 'hover: Thai, Korean, 👥 3–6');
   assert.deepEqual(await p.$eval('#u-party-chip', (b) => [b.textContent, b.getAttribute('onclick')]), ['🎪Party Nightmini-game night', 'partyOpen()']);

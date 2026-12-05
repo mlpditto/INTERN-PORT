@@ -101,8 +101,15 @@
   ]
  },
  "sn": {
-  "v": "v1.17",
+  "v": "v1.18",
   "notes": [
+   {
+    "date": "2026-12-05",
+    "v": "v1.18",
+    "title": "🎓 🔢 Secret number step tutorial A+B on GameTutor",
+    "pr": 2586,
+    "th": "เพิ่มบทสอนเล่นทีละขั้นของเกมเลขลับ ครูสาธิตบนหน้าจอจริง 7 ขั้น แล้วให้ลองเล่นเองแบบไม่นับคะแนน"
+   },
    {
     "date": "2026-12-03",
     "v": "v1.17",
@@ -1025,12 +1032,65 @@
   ]
  },
  "party": {
-  "v": "v1.1",
+  "v": "v1.4",
   "notes": [
+   {
+    "date": "2026-12-05",
+    "v": "v1.4",
+    "title": "🎪 Party Night: step tutorial + Try it, voices a1–a8 b1–b3",
+    "pr": 2591
+   },
+   {
+    "date": "2026-12-05",
+    "v": "v1.3",
+    "title": "🎪 Party Night: rules order + more time per mini-game",
+    "pr": 2590
+   },
+   {
+    "date": "2026-12-05",
+    "v": "v1.2",
+    "title": "🎯 Party Night mini-game 4: Point Eight — nearest to 0.8 × the average",
+    "pr": 2589
+   },
    {
     "date": "2026-12-05",
     "v": "v1.1",
     "title": "🎪 Party Night — game 14: a night of 3 simultaneous mini-games vs bots",
+    "pr": 2588
+   }
+  ]
+ },
+ "signal": {
+  "v": "v1.5",
+  "notes": [
+   {
+    "date": "2026-12-06",
+    "v": "v1.5",
+    "title": "📈 Signal Market: rules-page voices t1–t7 (Kore, matched to a6; t1 = 7 stocks · 12–24 rounds)",
+    "pr": null
+   },
+   {
+    "date": "2026-12-06",
+    "v": "v1.4",
+    "title": "📈 Signal Market: BGM signal-f 'Red Alert' (owner's pick 2026-12-05) + '12–24 rounds' Thai tour line",
+    "pr": null
+   },
+   {
+    "date": "2026-12-06",
+    "v": "v1.3",
+    "title": "📈 Signal Market: 7 sector stocks ⚡💻💊🛒🍜✈️🎬, up to 10 players, 7+ seats iPad/PC tip",
+    "pr": null
+   },
+   {
+    "date": "2026-12-06",
+    "v": "v1.2",
+    "title": "📈 Signal Market: tablet zoom, end-reveal wrap, test list updates",
+    "pr": null
+   },
+   {
+    "date": "2026-12-06",
+    "v": "v1.1",
+    "title": "📈 Signal Market: hidden-rule stock market, game 15",
     "pr": null
    }
   ]
