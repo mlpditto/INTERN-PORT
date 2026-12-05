@@ -1055,8 +1055,14 @@
   ]
  },
  "signal": {
-  "v": "v1.3",
+  "v": "v1.4",
   "notes": [
+   {
+    "date": "2026-12-05",
+    "v": "v1.4",
+    "title": "📈 Signal Market: BGM signal-f 'Red Alert' (owner's pick 2026-12-05) + '12–24 rounds' Thai tour line",
+    "pr": null
+   },
    {
     "date": "2026-12-05",
     "v": "v1.3",
