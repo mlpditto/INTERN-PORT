@@ -61,7 +61,7 @@ R.pump(g, 1); R.pump(g, 1); R.pump(g, 1); assert.deepEqual(R.stop(g, 1), { ok: t
 assert.equal(R.pump(g, 1).ok, false, 'no pumping after ✋ Stop');
 R.pump(g, 2); R.pump(g, 2); R.pump(g, 2); R.pump(g, 2);   // seat 2 is still pumping at 4 when the time ends; seat 3 never pumped
 let F = R.finish(g);
-assert.deepEqual([F.stop[2], F.size[2]], [true, 4], 'rule 8: Out of time (15 s) = stops where it is.');
+assert.deepEqual([F.stop[2], F.size[2]], [true, 4], 'rule 8: Out of time (25 s) = stops where it is.');
 assert.deepEqual(F.place, [4, 2, 1, 3], 'rule 9: Place = biggest kept size (popped = last).');
 g = at('b', 7); R.cur(g).pop = 3; for (const s of [0, 1, 2]) { R.pump(g, s); R.pump(g, s); R.pump(g, s); } R.pump(g, 3); R.stop(g, 3);
 F = R.finish(g); assert.deepEqual(F.place, [4, 4, 4, 1], 'rule 9: all popped share last.');
@@ -80,7 +80,7 @@ for (const [s, x] of [[0, 0], [1, 1], [2, 1], [3, 2]]) R.pick(g, s, x);
 assert.deepEqual(R.view(g, 0).play.picks, [], 'rule 10: everyone taps a gate in secret');
 assert.deepEqual(R.open(g), [3, 0, 0, 3], 'rule 10: then the gates open together');
 const outs = new Set(); for (let i = 0; i < 60; i++) { const h = at('g', 100 + i); R.pick(h, 1, 0); R.pick(h, 2, 0); R.pick(h, 3, 0); assert.equal(R.timedOut(h, 0), true); R.open(h); outs.add(R.cur(h).picks[0][0]); }
-assert.deepEqual([...outs].sort(), [0, 1, 2], 'rule 12: Out of time (8 s) = a random gate.');
+assert.deepEqual([...outs].sort(), [0, 1, 2], 'rule 12: Out of time (11 s) = a random gate.');
 g = at('g', 10); const plan = [[0, 1, 1, 2], [2, 0, 0, 1], [1, 1, 2, 2]];
 plan.forEach((pk) => { pk.forEach((x, s) => R.pick(g, s, x)); R.open(g); });
 F = R.finish(g);

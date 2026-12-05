@@ -55,16 +55,16 @@ Later (owner picks): more mini-games, one PR each (ideas: 🎨 colour reflex, �
 4. Most points after round 5 wins the night. A tie at the top: **all of them win** (🤝 shared win).
 5. Every mini-game is played by everyone **at the same time**; nobody sees another player's move until the round result (🐑 shows the picks only after the gate closes).
 
-### 🎈 Pop Last (15 s)
+### 🎈 Pop Last (25 s · 15→25 owner 2026-12-05)
 6. Everyone gets the same balloon with the same **hidden pop point**, drawn each round from **8–20 pumps** (weighted towards the middle: 8–10 ⅙ · 11–17 ⅔ · 18–20 ⅙).
 7. **🎈 Pump** = +1 size. Reach the pop point → 💥 it pops: size **0** for this round.
-8. **✋ Stop** keeps the size. Out of time (15 s) = stops where it is.
+8. **✋ Stop** keeps the size. Out of time (25 s) = stops where it is.
 9. Place = biggest kept size (popped = last, all popped share last).
 
-### 🐑 Lonely Gate (3 picks × 8 s)
+### 🐑 Lonely Gate (3 picks × 11 s · 8→11 owner 2026-12-05)
 10. 3 gates (🟥 🟨 🟦). Each pick, everyone taps a gate in secret; then the gates open together.
 11. A pick scores: the gate with the **fewest** sheep **🌿 3** each, the middle **🌿 1**, the most **0**; gates with the same count share the **higher** score; an empty gate is not counted.
-12. Out of time (8 s) = a random gate.
+12. Out of time (11 s) = a random gate.
 13. Place = most 🌿 over the 3 picks.
 
 ### ⏱ Ten Seconds (20 s)
@@ -72,9 +72,9 @@ Later (owner picks): more mini-games, one PR each (ideas: 🎨 colour reflex, �
 15. Tap **✋ Stop** as close to **10.00 s** as you can; your time and the gap (`+0.42` / `−0.17`) show at the round result.
 16. Place = smallest gap (early and late are the same). Never tapped ▶ Go, or no ✋ Stop by 20 s = last.
 
-### 🎯 Point Eight (15 s) — mini-game 4 (owner approved 2026-12-05, ตัวคูณ 0.8)
+### 🎯 Point Eight (25 s · 15→25 owner 2026-12-05) — mini-game 4 (owner approved 2026-12-05, ตัวคูณ 0.8)
 
-26. Everyone picks a whole number **0–100** at the same time in **15 s** (a number pad + **−/+** buttons; the pick is secret and can change until the time ends). Out of time = **a random number**.
+26. Everyone picks a whole number **0–100** at the same time in **25 s** (a number pad + **−/+** buttons; the pick is secret and can change until the time ends). Out of time = **a random number**.
 27. 🎯 target = **0.8 × the average** of everyone's numbers (**2 decimals**).
 28. Place = **nearest to the target**; equal distance shares the **higher** place (rule 2's tie rule).
 29. The round result: everyone's number on a **0–100 line**, the average, the 🎯 target, and who was nearest.
@@ -95,7 +95,7 @@ Later (owner picks): more mini-games, one PR each (ideas: 🎨 colour reflex, �
 22. 🔒 opens at **LV.3** (proposed: a light game for the start — the owner may pick another LV). ORDER gets `party` after `spot`.
 23. 🎵 `public/assets/sounds/party-bgm.mp3` = party-a 'Balloon Pop Groove' — owner's pick 2026-12-04 (19.2 s loop, 48 kHz mono 96 kbps, −24.3 LUFS), 0.25 / 0.08 under a voice / 🔇 kept / hidden page / ✕ — the kit's player.
 24. **(next PR — not in stage 1's PR; the script waits for the owner's ✓)** 🎬 Step tutorial on `game-tutor.js`: A = 6 steps (the night, 🎈, 🐑, ⏱, points + 🔥 ×2, podium) · B = ▸ Try it: one short round of each mini-game, not scored, not saved. The script goes to the owner for ✓ **before** the voice is recorded (teacher Kore, polite นะคะ/ค่ะ, matched to Count a6/b3).
-25. ❓ 📄 Rules: one page, **6 lines** (line 6 🎯 added 2026-12-05), voice `public/party-voice/t1…t6.mp3`, silent until 🔈 Listen. Voices t1–t5 approved by the owner 2026-12-04; t6 recorded the same way (teacher Kore, matched to Count a6/b3, −16 LUFS, 24 kHz mono 64 kbps).
+25. ❓ 📄 Rules: one page, **6 lines** in this order: intro · 🎈 · 🐑 · ⏱ · 🎯 · points (🎯 sits with the mini-games, the points line last — owner 2026-12-05), voice `public/party-voice/t1…t6.mp3` one per line in order, silent until 🔈 Listen. All six voices approved by the owner (t1–t4 and the points line 2026-12-04; the 🎯 line 2026-12-05 — teacher Kore, matched to Count a6/b3, −16 LUFS, 24 kHz mono 64 kbps); t5/t6 renamed 2026-12-05 to follow the new line order.
 
     | # | Line (EN) | Thai (voice) |
     |---|---|---|

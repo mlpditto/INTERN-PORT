@@ -3,11 +3,11 @@
    everyone at the same time:
      🎈 Pop Last (15 s)       the same balloon for all with the same hidden pop point (8–20 pumps, weighted to the middle); 🎈 Pump = +1,
                               reaching the pop point = 💥 size 0; ✋ Stop (or the time) keeps the size; biggest kept size wins, popped = last.
-     🐑 Lonely Gate (3 × 8 s) 3 gates; each pick everyone taps one in secret, then they open: the gate with the fewest sheep 🌿 3 each,
+     🐑 Lonely Gate (3 × 11 s) 3 gates; each pick everyone taps one in secret, then they open: the gate with the fewest sheep 🌿 3 each,
                               the middle 🌿 1, the most 0 (equal counts share the higher score, an empty gate is not counted); most 🌿 wins.
      ⏱ Ten Seconds (20 s)     ▶ Go starts your own clock (shown 3 s, then ?.??); ✋ Stop as near 10.00 s as you can; smallest gap wins,
                               never ▶ Go or no ✋ Stop by 20 s = last.
-     🎯 Point Eight (15 s)    everyone picks a whole number 0–100 in secret (changeable until the time ends; no pick = a random
+     🎯 Point Eight (25 s)    everyone picks a whole number 0–100 in secret (changeable until the time ends; no pick = a random
                               number); 🎯 target = 0.8 × the average (2 decimals); nearest wins, equal distance shares the higher place.
    Each mini-game comes at least once, never twice in a row, the order random. Places → points 1st 3 · 2nd 2 · 3rd 1 (ties share the
    higher place: two 1sts both get 3, the next is 3rd); round 5 counts ×2; most points wins the night, a tie at the top = 🤝 all win.
@@ -33,10 +33,10 @@
     var ROUNDS = 5, MIN = 3, MAX = 6, PTS = [3, 2, 1], DOUBLE = 5;
     var GAMES = ['b', 'g', 't', 'p'];   // 🎈 Pop Last · 🐑 Lonely Gate · ⏱ Ten Seconds · 🎯 Point Eight
     var INFO = {
-        b: { icon: '🎈', name: 'Pop Last', sec: 15, en: 'Pump · stop before it pops · biggest wins', th: 'สูบลูกโป่ง หยุดก่อนแตก ลูกใหญ่สุดชนะ' },
-        g: { icon: '🐑', name: 'Lonely Gate', sec: 8, picks: 3, en: 'Pick the gate the fewest others pick', th: 'เลือกประตูที่คนเลือกน้อยที่สุด' },
+        b: { icon: '🎈', name: 'Pop Last', sec: 25, en: 'Pump · stop before it pops · biggest wins', th: 'สูบลูกโป่ง หยุดก่อนแตก ลูกใหญ่สุดชนะ' },
+        g: { icon: '🐑', name: 'Lonely Gate', sec: 11, picks: 3, en: 'Pick the gate the fewest others pick', th: 'เลือกประตูที่คนเลือกน้อยที่สุด' },
         t: { icon: '⏱', name: 'Ten Seconds', sec: 20, show: 3, aim: 10, en: 'Go, then stop the hidden clock at 10.00 s', th: 'กดเริ่ม แล้วหยุดนาฬิกาที่ซ่อนให้ตรง 10 วินาที' },
-        p: { icon: '🎯', name: 'Point Eight', sec: 15, top: 100, mul: 0.8, en: 'Pick 0–100 · nearest to 0.8 × the average wins', th: 'เลือกเลข 0–100 ใกล้ 0.8 ของค่าเฉลี่ยที่สุดชนะ' }
+        p: { icon: '🎯', name: 'Point Eight', sec: 25, top: 100, mul: 0.8, en: 'Pick 0–100 · nearest to 0.8 × the average wins', th: 'เลือกเลข 0–100 ใกล้ 0.8 ของค่าเฉลี่ยที่สุดชนะ' }
     };
     var GATES = 3, LEAF = [3, 1, 0];
     function rand(g) {   // mulberry32; the state is one number in g.rs, so a night can be stored and go on

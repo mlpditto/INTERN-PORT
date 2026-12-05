@@ -1,7 +1,7 @@
 /* V101.467 🎪 Party Night · a family party of mini-games vs 🤖, game 14 (owner approved 2026-12-04, docs/features/party-night.md; our
    own mini-games) — on the 🧰 game kit (game-kit.js): the popup, 🔊 / ❓ / ✕, 🎵 music, the one-page voiced tour, the lobby, the bot
    seats, the round clock, the end row and 🏆 All time Top 5 come from GameKit. Rules + bots in party-rules.js.
-   A night = 5 rounds, each one of 🎈 Pop Last (15 s) · 🐑 Lonely Gate (3 picks × 8 s) · ⏱ Ten Seconds (20 s) · 🎯 Point Eight (15 s,
+   A night = 5 rounds, each one of 🎈 Pop Last (25 s) · 🐑 Lonely Gate (3 picks × 11 s) · ⏱ Ten Seconds (20 s) · 🎯 Point Eight (25 s,
    owner approved 2026-12-05, ×0.8), everyone at the same time: a title card (3 s, tap to skip) → the mini-game → the round result
    (3 s) → the next. Places → 3 · 2 · 1 points, round 5 ×2; the podium at the end, a tie at the top = 🤝 a shared win.
    You + 2–5 bots (3–6 seats), 🥄 1–3.
@@ -10,8 +10,8 @@
    (the balloon's wobble depends on its size only). ⏱ uses performance.now() between my two taps and stands still while ❓ is open
    (the kit's clock and bot moves do too). 🎯 keeps the full 15 s (a pick can change until the lock-in); the round result draws
    everyone's number on a 0–100 line with the average and the 🎯 target.
-   🎵 party-a 'Balloon Pop Groove' — owner's pick 2026-12-04 (assets/sounds/party-bgm.mp3). Voice party-voice/t1…t6 (t1…t5 approved
-   2026-12-04; t6 🎯 added 2026-12-05, same teacher Kore matched to count-voice a6/b3).
+   🎵 party-a 'Balloon Pop Groove' — owner's pick 2026-12-04 (assets/sounds/party-bgm.mp3). Voice party-voice/t1…t6, one per tour
+   line in order: line 5 🎯 = t5, line 6 points = t6 (🎯 sits with the mini-games, points last — owner 2026-12-05).
    No pts, no beri. Kept: ptSeats, ptLevel, ptSound, ptStats, ptTourSeen (ptAnimSeen comes with the 🎬 tutorial, next PR).
    game_plays: game 'party', mode '<n>p-l<lv>', 5 rounds, score = my points, win 'w' when I win (a 🤝 shared win counts), res per
    round = the mini-game + my place (b1 🎈 1st · g2 🐑 2nd · t4 ⏱ 4th · p1 🎯 1st). Opens at LV.3 (game-lock.js). window.partyOpen, window.PT (tests). */
@@ -56,14 +56,14 @@
             ['สูบลูกโป่งแล้วหยุดก่อนแตก ลูกใหญ่สุดชนะค่ะ', '🎈 Pump the balloon and stop before it pops · biggest wins', '🎈 풍선을 불고 터지기 전에 멈춰요 · 가장 큰 풍선이 승리'],
             ['เลือกประตูที่คนเลือกน้อยที่สุดนะคะ', '🐑 Pick the gate the fewest others pick', '🐑 가장 적게 고른 문을 골라요'],
             ['หยุดนาฬิกาที่ซ่อนอยู่ให้ตรงสิบวินาทีค่ะ', '⏱ Stop the hidden clock at 10.00 s', '⏱ 숨은 시계를 10.00초에 멈춰요'],
-            ['ที่หนึ่งได้สาม ที่สองได้สอง ที่สามได้หนึ่ง รอบสุดท้ายคะแนนคูณสองค่ะ', '1st 3 · 2nd 2 · 3rd 1 points · the last round counts double', '1등 3점 · 2등 2점 · 3등 1점 · 마지막 라운드는 2배'],
-            ['เลือกเลขศูนย์ถึงร้อย ใกล้แปดสิบเปอร์เซ็นต์ของค่าเฉลี่ยที่สุดชนะค่ะ', '🎯 Pick 0–100 · nearest to 0.8 × the average wins', '🎯 0–100 중에서 평균의 0.8에 가장 가까우면 승리']],
+            ['เลือกเลขศูนย์ถึงร้อย ใกล้แปดสิบเปอร์เซ็นต์ของค่าเฉลี่ยที่สุดชนะค่ะ', '🎯 Pick 0–100 · nearest to 0.8 × the average wins', '🎯 0–100 중에서 평균의 0.8에 가장 가까우면 승리'],
+            ['ที่หนึ่งได้สาม ที่สองได้สอง ที่สามได้หนึ่ง รอบสุดท้ายคะแนนคูณสองค่ะ', '1st 3 · 2nd 2 · 3rd 1 points · the last round counts double', '1등 3점 · 2등 2점 · 3등 1점 · 마지막 라운드는 2배']],
         voice: 'party-voice/t', music: 'assets/sounds/party-bgm.mp3',
         seats: [3, 6], seat: 4, level: 2, turn: 15, botMs: [700, 4500],
         bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000']],
         cues: { pump: [[520, .04]], pop: [[160, .2]], gate: [[700, .05], [880, .08]] },
         css: CSS,
-        note: function (K) { return '<div class="pt-note" id="pt-clock" title="' + K.tt('', '🎈 🎯 15 วินาที · 🐑 3 ครั้ง ครั้งละ 8 วินาที · ⏱ 20 วินาที · หมดเวลา = 🎈 หยุดที่ขนาดนั้น · 🐑 สุ่มประตู · ⏱ ที่สุดท้าย · 🎯 สุ่มเลข', '🎈 🎯 15초 · 🐑 8초씩 3번 · ⏱ 20초 · 시간 초과 = 🎈 그 크기로 멈춤 · 🐑 무작위 문 · ⏱ 꼴찌 · 🎯 무작위 숫자') + '">⏱ 🎈 🎯 15 s · 🐑 3 × 8 s · ⏱ 20 s · out of time = 🎈 stops · 🐑 a random gate · ⏱ last · 🎯 a random number</div>'; },
+        note: function (K) { return '<div class="pt-note" id="pt-clock" title="' + K.tt('', '🎈 🎯 25 วินาที · 🐑 3 ครั้ง ครั้งละ 11 วินาที · ⏱ 20 วินาที · หมดเวลา = 🎈 หยุดที่ขนาดนั้น · 🐑 สุ่มประตู · ⏱ ที่สุดท้าย · 🎯 สุ่มเลข', '🎈 🎯 25초 · 🐑 11초씩 3번 · ⏱ 20초 · 시간 초과 = 🎈 그 크기로 멈춤 · 🐑 무작위 문 · ⏱ 꼴찌 · 🎯 무작위 숫자') + '">⏱ 🎈 🎯 25 s · 🐑 3 × 11 s · ⏱ 20 s · out of time = 🎈 stops · 🐑 a random gate · ⏱ last · 🎯 a random number</div>'; },
         reset: function () { stopTick(); g = null; ui = null; },
         onClose: function () { stopTick(); },
         start: function (K, seed) { stopTick(); g = R().create(K.players(), seed); ui = { id: K.newId(), res: [], phase: 'card', rec: false, me: {}, line: '' }; card(); },
@@ -199,7 +199,7 @@
     // 🎯 -----------------------------------------------------------------------------------------------------------------------------
     function playPoint() {
         ui.np = '';
-        K.clockStart(roundEnd, info('p').sec);   // the full 15 s: every pick can change until the lock-in
+        K.clockStart(roundEnd, info('p').sec);   // the full 25 s: every pick can change until the lock-in
         g.players.forEach(function (p, s) {
             if (!s) return;
             var n = R().botPoint(R().view(g, s), p.level, Math.random);   // planned now, from the view only (my number is not in it)

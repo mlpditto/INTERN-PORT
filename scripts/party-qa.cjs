@@ -58,8 +58,8 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   await p.evaluate(() => partyOpen());
   assert.equal(await p.textContent('#pt-tour h3'), '🎪 Party Night');
   await H.tour(t, { key: 'pt', lines: 6, voice: 'party-voice/t' });
-  assert.deepEqual(await p.$$eval('#pt-tour .pt-rule b', (b) => b.map((x) => x.textContent)), ['5 quick mini-games · everyone plays at the same time', '🎈 Pump the balloon and stop before it pops · biggest wins', '🐑 Pick the gate the fewest others pick', '⏱ Stop the hidden clock at 10.00 s', '1st 3 · 2nd 2 · 3rd 1 points · the last round counts double', '🎯 Pick 0–100 · nearest to 0.8 × the average wins'], 'rule 25: ❓ 📄 Rules: one page, 6 lines (the doc\'s table; line 6 🎯 with t6, 2026-12-05)');
-  assert.equal(await p.$eval('#pt-tour .pt-rule:nth-child(6) small', (e) => e.textContent), 'เลือกเลขศูนย์ถึงร้อย ใกล้แปดสิบเปอร์เซ็นต์ของค่าเฉลี่ยที่สุดชนะค่ะ', 'rule 25: the 🎯 Thai voice line (t6)');
+  assert.deepEqual(await p.$$eval('#pt-tour .pt-rule b', (b) => b.map((x) => x.textContent)), ['5 quick mini-games · everyone plays at the same time', '🎈 Pump the balloon and stop before it pops · biggest wins', '🐑 Pick the gate the fewest others pick', '⏱ Stop the hidden clock at 10.00 s', '🎯 Pick 0–100 · nearest to 0.8 × the average wins', '1st 3 · 2nd 2 · 3rd 1 points · the last round counts double'], 'rule 25: ❓ 📄 Rules: one page, 6 lines (the doc\'s table; line 5 🎯 with the mini-games, points last — owner 2026-12-05)');
+  assert.equal(await p.$eval('#pt-tour .pt-rule:nth-child(5) small', (e) => e.textContent), 'เลือกเลขศูนย์ถึงร้อย ใกล้แปดสิบเปอร์เซ็นต์ของค่าเฉลี่ยที่สุดชนะค่ะ', 'rule 25: the 🎯 Thai voice line (t5, line 5)');
   assert.equal(await p.$eval('#pt-tour .pt-rule:nth-child(3) small', (e) => e.textContent), 'เลือกประตูที่คนเลือกน้อยที่สุดนะคะ', 'rule 25: the Thai voice line under each');
   await p.click('#pt-tnext');
   assert.equal(await p.evaluate(() => localStorage.getItem('ptTourSeen')), '1', 'rule 19: localStorage ptTourSeen');
@@ -77,7 +77,7 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   assert.ok(await p.$('#ptModal [data-gtop="party"]'), 'the 🏆 line');
   const rule = await p.$eval('#pt-rule1', (e) => [e.innerText, e.title]);
   assert.match(rule[0], /^5 quick mini-games · everyone plays at the same time\n1st 3 · 2nd 2 · 3rd 1 points · the last round counts ×2$/, 'Lobby: 2 rule lines'); assert.ok(H.TH.test(rule[1]) && H.KO.test(rule[1]));
-  assert.equal(await p.textContent('#pt-clock'), '⏱ 🎈 🎯 15 s · 🐑 3 × 8 s · ⏱ 20 s · out of time = 🎈 stops · 🐑 a random gate · ⏱ last · 🎯 a random number');
+  assert.equal(await p.textContent('#pt-clock'), '⏱ 🎈 🎯 25 s · 🐑 3 × 11 s · ⏱ 20 s · out of time = 🎈 stops · 🐑 a random gate · ⏱ last · 🎯 a random number');
   await p.click('#pt-n4'); await p.click('#pt-lv2');
   await shot('party-lobby');
 
@@ -142,7 +142,7 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   await p.evaluate(() => PT.K._clock(8, 25));   // the third pick runs out
   await p.waitForFunction(() => PT._ui().reveal || PT._ui().phase !== 'play');
   assert.equal(await p.evaluate(() => PT._ui().timedOut), true);
-  assert.match(await p.textContent('#pt-line'), /^⏱ Out of time · a random gate · You got 🌿 \d$/, 'rule 12: Out of time (8 s) = a random gate.');
+  assert.match(await p.textContent('#pt-line'), /^⏱ Out of time · a random gate · You got 🌿 \d$/, 'rule 12: Out of time (11 s) = a random gate.');
   await p.evaluate(() => PT.K._clock(15, 1000));
   await phase('result'); g = await G(); const R2 = g.rounds[1];
   assert.equal(R2.picks.length, 3); assert.deepEqual([R2.picks[0][0], R2.picks[1][0]], [0, 2]);
@@ -197,8 +197,10 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   await p.waitForFunction(() => PT._g().rounds[4].num.slice(1).every((x) => x != null));
   assert.ok(await p.evaluate(() => { const v = PartyRules.view(PT._g(), 0).play; return v.mine === 10 && !('num' in v) && !('avg' in v) && !('target' in v) && v.chose.every(Boolean); }), 'rule 5: the others\' numbers (and the target) stay out of the view before the result — only ✅ chose');
   await shot('party-point');
-  await p.evaluate(() => { PartyRules.cur(PT._g()).num[0] = null; PT._ms({ result: 60000 }); PT.K._clock(15, 25); });
-  await phase('result'); g = await G(); const R5 = g.rounds[4];
+  await p.evaluate(() => { PartyRules.cur(PT._g()).num[0] = null; PT._ms({ result: 60000 }); PT.K._clock(25, 25); });
+  // the 🎯 clock (25 s, owner 2026-12-05) was started at 1 s ticks before _clock could shrink them: this wait sits out the real round
+  await p.waitForFunction((x) => PT._ui() && PT._ui().phase === x, 'result', { timeout: 40000 });
+  g = await G(); const R5 = g.rounds[4];
   assert.ok(R5.out[0] === true && R5.num[0] >= 0 && R5.num[0] <= 100 && R5.num[0] === Math.round(R5.num[0]), 'rule 26: Out of time = a random whole number (mine was cleared)');
   assert.equal(R5.target, PartyRules.target(R5.num), 'rule 27: 🎯 target = 0.8 × the average (2 decimals)');
   assert.equal(await p.textContent('#ptModal .pt-head small'), 'Average ' + R5.avg + ' · 🎯 target ' + R5.target.toFixed(2) + ' · 🔥 ×2', 'rule 29: the average and the 🎯 target at the round result');
