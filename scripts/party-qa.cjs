@@ -1,4 +1,4 @@
-// V101.464 🎪 Party Night · mini-games vs bots (docs/features/party-night.md) on the REAL index.html through the 🧰 kit harness, phone
+// V101.466 🎪 Party Night · mini-games vs bots (docs/features/party-night.md) on the REAL index.html through the 🧰 kit harness, phone
 // 390 × 844 + 320 / 360 px. Proves: the 14th tile (phone row, PC 🎮 Games tile and 🎮 menu, all partyOpen()), English first, Thai +
 // Korean + 👥 on hover, 🔒 LV.3; the first open = the ONE-page tour (5 lines), silent until 🔈 Listen (party-voice/t1…t5; the 🎬 step
 // tutorial is the next PR); header 🔊 ❓ ✕; music 0.25 / 0.08 under a voice / 🔇 / hidden / ✕ (assets/sounds/party-bgm.mp3, party-a);

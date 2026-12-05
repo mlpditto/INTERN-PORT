@@ -5,7 +5,7 @@
      LV.5 💰 Sealed Bid (V101.412)                               LV.6 🃏 Liar's Ledger (V101.422)
      LV.7 ♟ Blind Grid (V101.454)                               LV.8 🎲 House Rule (V101.453)
      LV.9 🔦 Half-Lit Room (V101.455; its 🌐 room badge 4 since V101.456, stage 3)
-     LV.3 also 🎪 Party Night (V101.464, a light game for the start; ORDER puts it after 🪞)
+     LV.3 also 🎪 Party Night (V101.466, a light game for the start; ORDER puts it after 🪞)
    The lock sits on the doors only — the phone row (#u-games-row), the PC 🎮 Games section (#section-games) and the PC 🎮 menu:
    a locked tile is grey with "🔒 LV.n" (its label says "locked, opens at level n"), a tap opens a small sheet (the LV it needs, the points to go, ▸ Do a quiz = the Mission
    section) instead of the game. The game's own open function is untouched, so an invite link (?spot=, ?mm=, …) still joins a

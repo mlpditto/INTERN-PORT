@@ -39,7 +39,7 @@ async function open(browser, opts = {}) {
         // theme off (6 Nov): nothing
         await page.evaluate(() => applySeasonTheme('off'));
         assert.equal(await page.locator('.xm-snow').count(), 0, 'no snow outside the Christmas theme');
-        await page.mouse.click(2, 420);   // V101.464: the left edge (the 14th tile put a game door at 200, 700)
+        await page.mouse.click(2, 420);   // V101.466: the left edge (the 14th tile put a game door at 200, 700)
         assert.deepEqual(await page.evaluate(() => window.__calls), [], 'no music outside the theme');
         // theme on
         await page.evaluate(() => applySeasonTheme('xm'));

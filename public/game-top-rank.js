@@ -10,7 +10,7 @@
    V101.455 🔦 Half-Lit Room (owner 2026-12-03): one board per level, escape1 / escape2 / escape3, made from game 'escape' by the
    '-l<lv>' at the end of mode (solo 'solo-l2', later friends 'live3-l2' together) = the fastest escape: score (seconds used,
    penalties included) of a play with win 'w', lower is better, one row per person (their best), a tie goes to the earlier play.
-   V101.464 🎪 Party Night: nights won against 🧠 Hard bots (mode '<n>p-l3'), as 🎲 🃏 💰; a 🤝 shared win counts. */
+   V101.466 🎪 Party Night: nights won against 🧠 Hard bots (mode '<n>p-l3'), as 🎲 🃏 💰; a 🤝 shared win counts. */
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.GameTopRank = factory();
 })(typeof self !== 'undefined' ? self : this, function () {

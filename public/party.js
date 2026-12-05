@@ -1,4 +1,4 @@
-/* V101.464 🎪 Party Night · a family party of mini-games vs 🤖, game 14 (owner approved 2026-12-04, docs/features/party-night.md; our
+/* V101.466 🎪 Party Night · a family party of mini-games vs 🤖, game 14 (owner approved 2026-12-04, docs/features/party-night.md; our
    own mini-games) — on the 🧰 game kit (game-kit.js): the popup, 🔊 / ❓ / ✕, 🎵 music, the one-page voiced tour, the lobby, the bot
    seats, the round clock, the end row and 🏆 All time Top 5 come from GameKit. Rules + bots in party-rules.js.
    A night = 5 rounds, each one of 🎈 Pop Last (15 s) · 🐑 Lonely Gate (3 picks × 8 s) · ⏱ Ten Seconds (20 s), everyone at the same

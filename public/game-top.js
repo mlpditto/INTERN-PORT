@@ -5,7 +5,7 @@
    V101.427 (owner 2026-12-02): Top 5 (was 3), and every ranked game's end screen shows the 🏆 All time board (GameTop.endBoard): five rows
    (medal / rank · face · name · value) and my place under them when I am not in the five; it asks again right after a game ends.
    V101.455 🔦 Half-Lit Room: a board per level (escape1–3) = the fastest escape, shown as m:ss like 🧊.
-   V101.464 🎪 Party Night: nights won against 🧠 Hard (the 🧠 Hard · นับเกมที่ชนะ note, as 🎲). */
+   V101.466 🎪 Party Night: nights won against 🧠 Hard (the 🧠 Hard · นับเกมที่ชนะ note, as 🎲). */
 (function () {
     'use strict';
     var data = null, at = 0, busy = false, open = {}, per = 'week', dirty = 0;

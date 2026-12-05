@@ -128,7 +128,7 @@ Still awkward, left as is:
 - No per-second clock hook: the 🥄 hint offer and Pip's delays use `K.later` (so they also wait while ❓ is open).
 - `clockStart(out, 0)` falls back to `turn`; a game whose penalty can reach 0 must end the game itself.
 
-## Game 14 (🎪 Party Night, V101.464): what was missing or awkward
+## Game 14 (🎪 Party Night, V101.466): what was missing or awkward
 
 Nothing added to the kit (🧪 demo, ♟ 🎲 🔦 unchanged). Notes for the next game:
 - No hook for "❓ opened / closed": ⏱ Ten Seconds keeps its own `performance.now()` clock, so `party.js` wraps `K.tour` / `K.tourEnd` to pause it (the kit's `help()` calls `K.tour()` through the object, so the wrap is seen).

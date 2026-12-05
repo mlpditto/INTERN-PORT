@@ -1,5 +1,5 @@
 // V101.406 🔒 Games by LV (owner 2026-11-30: scheme X by LV · "ปลดแล้วปลดเลย" · a friend's invite still gets you in) on the REAL
-// index.html. Proves: before the LV is known nothing is locked; LV.1 has 🧊 🔢 ⚫, LV.2 adds 🪨 🥣, LV.3 adds 🪞 🐺 🎪 (V101.464), LV.4 adds 🌙, LV.5 adds 💰 (V101.412) —
+// index.html. Proves: before the LV is known nothing is locked; LV.1 has 🧊 🔢 ⚫, LV.2 adds 🪨 🥣, LV.3 adds 🪞 🐺 🎪 (V101.466), LV.4 adds 🌙, LV.5 adds 💰 (V101.412) —
 // the same on the phone row, the PC 🎮 Games section and the PC 🎮 menu; a locked door is grey with "🔒 LV.n" (Thai + Korean on
 // hover) and says so in its label, and a tap opens the sheet (the LV it needs, mine, the points to go) instead of the game; ▸ Do a quiz
 // opens Mission, Not now / Esc close it; an open door still opens its game; the line "LV.2 ▬ 6 pts → 🔓 🪞 🐺" shows the next
@@ -147,7 +147,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const nw = await mk(1280, 900);
   const news = () => nw.$$eval('#section-games .gs-tile', (els) => els.filter((e) => e.querySelector('.gl-new')).map((e) => e.id));
   assert.equal(await setScore(nw, 14), 2); assert.deepEqual(await news(), [], 'the first LV on a device: no NEW');
-  assert.equal(await setScore(nw, 24), 3); assert.deepEqual(await news(), ['gs-spot', 'gs-wolf', 'gs-party'], 'LV.3 opens 🪞 🐺 🎪 (V101.464): NEW on all three');
+  assert.equal(await setScore(nw, 24), 3); assert.deepEqual(await news(), ['gs-spot', 'gs-wolf', 'gs-party'], 'LV.3 opens 🪞 🐺 🎪 (V101.466): NEW on all three');
   assert.deepEqual(await nw.$eval('#gs-wolf .gl-new', (b) => [b.textContent, /[฀-๿]/.test(b.title) && /[가-힯]/.test(b.title)]), ['NEW', true], 'NEW, Thai + Korean on hover');
   assert.equal(await nw.$$eval('#u-games-row .u-game .gl-new, #u-games-menu .gl-new', (b) => b.length), 6, 'the phone row and the PC menu carry it too');
   await nw.evaluate(() => { const m = document.getElementById('achievementUnlockModal'); if (m) m.style.display = 'none'; });   // the LEVEL UP card from LV.3
