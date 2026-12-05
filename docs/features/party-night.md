@@ -1,6 +1,8 @@
 # 🎪 Party Night · a family party of mini-games
 
 Status: **APPROVED by the owner 2026-12-04** (อนุมัติแล้ว ตามร่าง: LV.3, 5 rounds, the times above). Game 14 on the grid.
+**Mini-game 4 added (owner approved 2026-12-05, ×0.8): 🎯 Point Eight** (rules 26–29 below; from `plans/point-eight-draft.md` — the
+public "guess a fraction of the average" idea (Keynesian beauty contest), our own game: no names, scenes or punishments from anywhere).
 
 Owner 2026-12-04: "เตรียมเกมแนว Family party" → picked **ก. Party Night** from `plans/family-party-plan.md` (ข. dice boss battle and ค. simultaneous pick-up & delivery wait for later; both are our own games, not the commercial ones in the owner's photos).
 A night is a few short mini-games everyone plays **at the same time** — no waiting for turns — with points after each one and a podium at the end. Easy for any age: every mini-game is one button or one tap, explained in one line.
@@ -31,7 +33,7 @@ The mini-games are our own: 🎈 and 🐑 come from the concept cards 🎈 Ballo
 
 Stage 1 (this doc, one PR):
 - ▸ play **you + 2–5 🤖** (3–6 seats), 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard 🧠 — on the 🧰 game kit, like ♟ 🎲
-- 3 mini-games: 🎈 Pop Last · 🐑 Lonely Gate · ⏱ Ten Seconds
+- 3 mini-games: 🎈 Pop Last · 🐑 Lonely Gate · ⏱ Ten Seconds *(+ mini-game 4, 🎯 Point Eight, its own PR — owner approved 2026-12-05)*
 - 🎬 step tutorial (A demo + B ▸ Try it, the a6/b3 teacher voice) + ❓ one-page rules · 🎵 music · 🏆 Top 5 · `game_plays` · 🔒 LV
 Stage 2 (own PR, after the owner tries stage 1): 🌐 **Friends room 3–8** (room code / 📤 link, the host starts, empty seats filled by 🤖), with its referee in `functions/room-party.js`.
 Later (owner picks): more mini-games, one PR each (ideas: 🎨 colour reflex, 🔍 blurred picture guess, ✋ fastest finger on a sign).
@@ -47,7 +49,7 @@ Later (owner picks): more mini-games, one PR each (ideas: 🎨 colour reflex, �
 ## Rules (กติกา) — each line is checked by a script
 
 ### The night
-1. A night has **5 rounds**. The 3 mini-games each come **at least once**; the same mini-game never comes **twice in a row**; the order is random per night.
+1. A night has **5 rounds**. The mini-games (all 4 since 2026-12-05) each come **at least once**; the same mini-game never comes **twice in a row**; the order is random per night.
 2. After each round the places give points: **1st = 3 · 2nd = 2 · 3rd = 1**, the rest 0. Players who tie share the **higher** place (two 1sts both get 3, the next is 3rd).
 3. **Round 5 counts double** (🔥 ×2 on its dot and title card), so the night stays open to the end.
 4. Most points after round 5 wins the night. A tie at the top: **all of them win** (🤝 shared win).
@@ -70,12 +72,21 @@ Later (owner picks): more mini-games, one PR each (ideas: 🎨 colour reflex, �
 15. Tap **✋ Stop** as close to **10.00 s** as you can; your time and the gap (`+0.42` / `−0.17`) show at the round result.
 16. Place = smallest gap (early and late are the same). Never tapped ▶ Go, or no ✋ Stop by 20 s = last.
 
+### 🎯 Point Eight (15 s) — mini-game 4 (owner approved 2026-12-05, ตัวคูณ 0.8)
+
+26. Everyone picks a whole number **0–100** at the same time in **15 s** (a number pad + **−/+** buttons; the pick is secret and can change until the time ends). Out of time = **a random number**.
+27. 🎯 target = **0.8 × the average** of everyone's numbers (**2 decimals**).
+28. Place = **nearest to the target**; equal distance shares the **higher** place (rule 2's tie rule).
+29. The round result: everyone's number on a **0–100 line**, the average, the 🎯 target, and who was nearest.
+
 ### 🤖 levels
 17. Bots play by the same rules with no peeking (they never get the pop point or the other picks before the gate opens).
     - 🎈: Easy stops at a random 6–14 (often pops) · Medium stops around 11 (a random 10–13) · Hard 🧠 stops where it would win most against the others' usual sizes.
     - 🐑: Easy random · Medium avoids the gate that was most crowded last pick on 30 % of picks, else random · Hard 🧠 picks from each bot's habit so far (on 70 % of picks, else random).
     - ⏱: gap spread Easy ±0.9 s · Medium ±0.4 s · Hard 🧠 ±0.15 s.
-18. Fairness target (stage 1 check, 2000 nights a cell, 4 seats): Hard vs 3 Medium wins **35–60 %** of nights (fair 25), Easy vs 3 Medium **≤ 20 %**, Medium vs 3 Medium **20–30 %**; no mini-game is decided by luck alone (Hard beats Easy in each one ≥ 55 %, a tie counting as half). *(Stage 1 change, owner 2026-12-04: was 35–55 % and ≥ 60 %.)*
+    - 🎯: 🥄 Easy a random **20–80** · 🥄🥄 Medium thinks one step (**≈ 0.8 × 50 = 40 ± 6**) · 🧠 Hard models what each player picked in the earlier 🎯 rounds tonight (the prior 40 until seen) and solves n = 0.8 × Σothers / (seats − 0.8) — on **30 %** of its picks, else one step (as 🐑's 70 % read; a Hard that always solves won 76.9 % of nights vs 3 Medium, over rule 18's cap). Bots never see my pick before the lock-in.
+18. Fairness target (stage 1 check, 2000 nights a cell, 4 seats; **since 2026-12-05 over nights WITH the 4th game**): Hard vs 3 Medium wins **35–60 %** of nights (fair 25), Easy vs 3 Medium **≤ 20 %**, Medium vs 3 Medium **20–30 %**; no mini-game is decided by luck alone (Hard beats Easy in each one ≥ 55 %, a tie counting as half — in 🎯 that is one-step thinking beating random). *(Stage 1 change, owner 2026-12-04: was 35–55 % and ≥ 60 %.)*
+    With the 4 games (2026-12-05): Hard vs 3 Medium **58.7 %** · Easy **11.3 %** · Medium **25.2 %** · Hard beats Easy 🎈 **59.5 %** · 🐑 **55.4 %** · ⏱ **92.8 %** · 🎯 **73.8 %**.
 
 ### Kept, logged, lock, music, tutorial
 19. `localStorage`: `ptSeats`, `ptLevel`, `ptSound`, `ptStats`, `ptTourSeen`, `ptAnimSeen`.
@@ -84,7 +95,7 @@ Later (owner picks): more mini-games, one PR each (ideas: 🎨 colour reflex, �
 22. 🔒 opens at **LV.3** (proposed: a light game for the start — the owner may pick another LV). ORDER gets `party` after `spot`.
 23. 🎵 `public/assets/sounds/party-bgm.mp3` = party-a 'Balloon Pop Groove' — owner's pick 2026-12-04 (19.2 s loop, 48 kHz mono 96 kbps, −24.3 LUFS), 0.25 / 0.08 under a voice / 🔇 kept / hidden page / ✕ — the kit's player.
 24. **(next PR — not in stage 1's PR; the script waits for the owner's ✓)** 🎬 Step tutorial on `game-tutor.js`: A = 6 steps (the night, 🎈, 🐑, ⏱, points + 🔥 ×2, podium) · B = ▸ Try it: one short round of each mini-game, not scored, not saved. The script goes to the owner for ✓ **before** the voice is recorded (teacher Kore, polite นะคะ/ค่ะ, matched to Count a6/b3).
-25. ❓ 📄 Rules: one page, 5 lines, voice `public/party-voice/t1…t5.mp3`, silent until 🔈 Listen. Voices approved by the owner 2026-12-04 (teacher Kore, matched to Count a6/b3, −16 LUFS, 24 kHz mono 64 kbps).
+25. ❓ 📄 Rules: one page, **6 lines** (line 6 🎯 added 2026-12-05), voice `public/party-voice/t1…t6.mp3`, silent until 🔈 Listen. Voices t1–t5 approved by the owner 2026-12-04; t6 recorded the same way (teacher Kore, matched to Count a6/b3, −16 LUFS, 24 kHz mono 64 kbps).
 
     | # | Line (EN) | Thai (voice) |
     |---|---|---|
@@ -93,6 +104,7 @@ Later (owner picks): more mini-games, one PR each (ideas: 🎨 colour reflex, �
     | 3 | 🐑 Pick the gate the fewest others pick | เลือกประตูที่คนเลือกน้อยที่สุดนะคะ |
     | 4 | ⏱ Stop the hidden clock at 10.00 s | หยุดนาฬิกาที่ซ่อนอยู่ให้ตรงสิบวินาทีค่ะ |
     | 5 | 1st 3 · 2nd 2 · 3rd 1 points · the last round counts double | ที่หนึ่งได้สาม ที่สองได้สอง ที่สามได้หนึ่ง รอบสุดท้ายคะแนนคูณสองค่ะ |
+    | 6 | 🎯 Pick 0–100 · nearest to 0.8 × the average wins | เลือกเลขศูนย์ถึงร้อย ใกล้แปดสิบเปอร์เซ็นต์ของค่าเฉลี่ยที่สุดชนะค่ะ |
 
 ## Screens
 
@@ -100,6 +112,7 @@ Later (owner picks): more mini-games, one PR each (ideas: 🎨 colour reflex, �
 - **🎈**: one big balloon that grows with each pump (it wobbles more near the middle sizes, the same for everyone — no hint of the pop point), size number, ⏱ bar, 🎈 Pump (big) · ✋ Stop; the others as small faces with ⏳ / ✋ (sizes hidden until the result).
 - **🐑**: 3 big gates, pick 1/3 · 2/3 · 3/3, ⏱ bar; after the gates open: sheep faces under each gate and the 🌿 each scored.
 - **⏱**: one big ▶ Go / ✋ Stop button, the clock (visible 3 s, then `?.??`), the others' ⏳ / ✋.
+- **🎯**: my number big (or `—`), a 1–9 / − 0 + pad, ⏱ bar, the others' ⏳ / ✅ (numbers hidden until the result); its round result adds the 0–100 line with every number, the average `|`, the 🎯 target and the nearest highlighted.
 - **Round result**: places with faces, the round's numbers (sizes / 🌿 / gaps), +points (×2 on round 5).
 - **End**: podium, totals, my place line, Top 5, ⬅ Games · ↻ Play again.
 
@@ -130,13 +143,13 @@ Later (owner picks): more mini-games, one PR each (ideas: 🎨 colour reflex, �
 
 - `public/party-rules.js` (`window.PartyRules`): the night (rounds, order, points, ties, ×2), the 3 mini-games' scoring, the bots, `view()` without hidden values (no pop point before the result).
 - `public/party.js` (`window.partyOpen`, `window.PT` for tests): kit key `pt` → `#ptModal`.
-- `public/party-anim.js` (the 🎬 tutorial on `game-tutor.js`), `public/party-voice/a*.mp3 b*.mp3 t1…t5.mp3`, `public/assets/sounds/party-bgm.mp3`.
+- `public/party-anim.js` (the 🎬 tutorial on `game-tutor.js`), `public/party-voice/a*.mp3 b*.mp3 t1…t6.mp3`, `public/assets/sounds/party-bgm.mp3`.
 - Wiring: three tiles in `index.html` (`sch-party-btn`, `gs-party`, `u-party-chip`), `game-lock.js` (`party: 3`, ORDER after `spot`), `firestore.rules` (`game_plays` game `party`), `game-top-rank.js` both copies, `game-top.js`, `game-admin.js` (🎪 chip, unit night, best = most points), `christmas.js` (quiet + no snow in `ptModal`), `game-patch-gen.cjs` (paths for v1.N).
 
 ## Scripts that drive it
 
-- `scripts/party-rules-check.cjs` (no browser): rule 1 over 10 000 nights (each game ≥ 1, never twice in a row); points + ties (rule 2) on hand-made places; ×2 on round 5; shared win; 🎈 pop point range + weights, pop = 0, time-out keeps the size, all popped share last; 🐑 scoring incl. equal and empty gates, random time-out; ⏱ gap both ways, no tap = last; bots never read hidden values (a view without them); rule 18 over 2000 nights a cell, numbers printed with `PARTY_SIM=1` and written in the header of `party-rules.js`.
-- `scripts/party-qa.cjs` (the kit harness, 390 × 844 + 320 / 360 px): tile + 🔒 LV.3; first open = the one-page tour (the 🎬 tutorial paused comes with the next PR); lobby chips kept; a seeded night: 🎈 pump + stop, a 💥 pop, 🐑 3 picks + a time-out, ⏱ Go/Stop with the hidden clock after 3 s; round results and points; 🔥 ×2; podium + a shared win; `game_plays` row (5 rounds, res codes); music duck; 320 px nothing sideways at 6 seats.
+- `scripts/party-rules-check.cjs` (no browser): rule 1 over 10 000 nights (each game ≥ 1, never twice in a row); points + ties (rule 2) on hand-made places; ×2 on round 5; shared win; 🎈 pop point range + weights, pop = 0, time-out keeps the size, all popped share last; 🐑 scoring incl. equal and empty gates, random time-out; ⏱ gap both ways, no tap = last; 🎯 whole number 0–100, target 0.8 × the average (2 dec), nearest wins, equal distance shares, a random number on time-out, the bots' 🎯 levels; bots never read hidden values (a view without them); rule 18 over 2000 nights a cell (with the 4th game since 2026-12-05), numbers printed with `PARTY_SIM=1` and written in the header of `party-rules.js`.
+- `scripts/party-qa.cjs` (the kit harness, 390 × 844 + 320 / 360 px): tile + 🔒 LV.3; first open = the one-page tour (the 🎬 tutorial paused comes with the next PR); lobby chips kept; a seeded night: 🎈 pump + stop, a 💥 pop, 🐑 3 picks + a time-out, ⏱ Go/Stop with the hidden clock after 3 s, 🎯 the pad + −/+ (secret until the result, 🎲 random on time-out, the 0–100 result line with the average and target, in round 5 with 🔥 ×2); round results and points; podium + a shared win; `game_plays` row (5 rounds, res codes b/g/t/p); music duck; 320 px nothing sideways at 6 seats.
 - `scripts/party-tutorial-qa.cjs` (next PR, with the 🎬 tutorial): paused until tapped, steps follow the voice, ▸ Try it rounds are not saved.
 - Lists of games updated (`game-lock-qa`, `game-names-qa`, `games-row-qa`, `games-section-qa`, `settings-in-info-qa`, `cereal-header-qa`, `christmas-snow-music-qa`, the tile counts in the games' own tests, `game-patch-check`).
 

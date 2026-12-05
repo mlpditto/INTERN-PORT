@@ -1,16 +1,20 @@
-/* V101.466 🎪 Party Night · a family party of mini-games vs 🤖, game 14 (owner approved 2026-12-04, docs/features/party-night.md; our
+/* V101.467 🎪 Party Night · a family party of mini-games vs 🤖, game 14 (owner approved 2026-12-04, docs/features/party-night.md; our
    own mini-games) — on the 🧰 game kit (game-kit.js): the popup, 🔊 / ❓ / ✕, 🎵 music, the one-page voiced tour, the lobby, the bot
    seats, the round clock, the end row and 🏆 All time Top 5 come from GameKit. Rules + bots in party-rules.js.
-   A night = 5 rounds, each one of 🎈 Pop Last (15 s) · 🐑 Lonely Gate (3 picks × 8 s) · ⏱ Ten Seconds (20 s), everyone at the same
-   time: a title card (3 s, tap to skip) → the mini-game → the round result (3 s) → the next. Places → 3 · 2 · 1 points, round 5 ×2;
-   the podium at the end, a tie at the top = 🤝 a shared win. You + 2–5 bots (3–6 seats), 🥄 1–3.
-   The bots plan their move from PartyRules.view() at the start (their size, gate, time) and act on their own clock — never on mine.
-   The pop point is never in the DOM before the result (the balloon's wobble depends on its size only). ⏱ uses performance.now()
-   between my two taps and stands still while ❓ is open (the kit's clock and bot moves do too).
-   🎵 party-a 'Balloon Pop Groove' — owner's pick 2026-12-04 (assets/sounds/party-bgm.mp3). Voice party-voice/t1…t5 (approved 2026-12-04).
+   A night = 5 rounds, each one of 🎈 Pop Last (15 s) · 🐑 Lonely Gate (3 picks × 8 s) · ⏱ Ten Seconds (20 s) · 🎯 Point Eight (15 s,
+   owner approved 2026-12-05, ×0.8), everyone at the same time: a title card (3 s, tap to skip) → the mini-game → the round result
+   (3 s) → the next. Places → 3 · 2 · 1 points, round 5 ×2; the podium at the end, a tie at the top = 🤝 a shared win.
+   You + 2–5 bots (3–6 seats), 🥄 1–3.
+   The bots plan their move from PartyRules.view() at the start (their size, gate, time, number) and act on their own clock — never
+   on mine; they never see my 🎯 number before the lock-in (the view hides it). The pop point is never in the DOM before the result
+   (the balloon's wobble depends on its size only). ⏱ uses performance.now() between my two taps and stands still while ❓ is open
+   (the kit's clock and bot moves do too). 🎯 keeps the full 15 s (a pick can change until the lock-in); the round result draws
+   everyone's number on a 0–100 line with the average and the 🎯 target.
+   🎵 party-a 'Balloon Pop Groove' — owner's pick 2026-12-04 (assets/sounds/party-bgm.mp3). Voice party-voice/t1…t6 (t1…t5 approved
+   2026-12-04; t6 🎯 added 2026-12-05, same teacher Kore matched to count-voice a6/b3).
    No pts, no beri. Kept: ptSeats, ptLevel, ptSound, ptStats, ptTourSeen (ptAnimSeen comes with the 🎬 tutorial, next PR).
    game_plays: game 'party', mode '<n>p-l<lv>', 5 rounds, score = my points, win 'w' when I win (a 🤝 shared win counts), res per
-   round = the mini-game + my place (b1 🎈 1st · g2 🐑 2nd · t4 ⏱ 4th). Opens at LV.3 (game-lock.js). window.partyOpen, window.PT (tests). */
+   round = the mini-game + my place (b1 🎈 1st · g2 🐑 2nd · t4 ⏱ 4th · p1 🎯 1st). Opens at LV.3 (game-lock.js). window.partyOpen, window.PT (tests). */
 (function () {
     'use strict';
     var R = function () { return window.PartyRules; };
@@ -35,6 +39,12 @@
         + '#ptModal .pt-pod{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;gap:6px;text-align:center}#ptModal .pt-pod>div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;font-weight:800;font-size:.8em;color:#fdf4ff}'
         + '#ptModal .pt-pod .blk{width:100%;border-radius:10px 10px 0 0;background:#45306e;display:flex;align-items:flex-start;justify-content:center;padding-top:4px;font-size:1.4em}#ptModal .pt-pod .p1 .blk{height:70px;background:#b45309}#ptModal .pt-pod .p2 .blk{height:50px}#ptModal .pt-pod .p3 .blk{height:36px}'
         + '#ptModal .pt-pod .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ptModal .pt-pod b{color:#fde68a}'
+        + '#ptModal .pt-num{font-size:2.4em;min-height:1.2em}'
+        + '#ptModal .pt-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#ptModal .pt-key{border:1px solid #45306e;border-radius:12px;background:#2b1a4a;color:#fdf4ff;font-weight:900;font-size:1.1em;padding:8px 0;min-height:44px}#ptModal .pt-key.op{background:#4a1d4f;border-color:#f472b6;color:#fde68a}'
+        + '#ptModal .pt-nl{position:relative;height:66px;margin:4px 14px 14px;border-bottom:2px solid #45306e}#ptModal .pt-nl>span{position:absolute;transform:translateX(-50%)}'
+        + '#ptModal .pt-nl .pt-nl-p{display:flex;flex-direction:column;align-items:center;font-size:.62em;font-weight:800;color:#c4b5fd;line-height:1.1}#ptModal .pt-nl .pt-nl-p.win small{color:#fde68a}'
+        + '#ptModal .pt-nl .pt-nl-t{bottom:-10px;font-size:.95em;z-index:1}#ptModal .pt-nl .pt-nl-a{bottom:0;width:2px;height:14px;background:#a78bfa}'
+        + '#ptModal .pt-nl .e{position:absolute;bottom:-16px;font-size:.6em;font-weight:800;color:#a78bfa;font-style:normal}'
         + '@media (max-width:359px){#ptModal .pt-sc{font-size:.62em}#ptModal .pt-dots{font-size:.62em;gap:1px}#ptModal .pt-dots i{min-width:9px}#ptModal .pt-play .pt-top h3{font-size:.94em}#ptModal .pt-big{font-size:1.02em}#ptModal .pt-gate{min-height:84px}}';
 
     var K = GameKit.create({
@@ -46,13 +56,14 @@
             ['สูบลูกโป่งแล้วหยุดก่อนแตก ลูกใหญ่สุดชนะค่ะ', '🎈 Pump the balloon and stop before it pops · biggest wins', '🎈 풍선을 불고 터지기 전에 멈춰요 · 가장 큰 풍선이 승리'],
             ['เลือกประตูที่คนเลือกน้อยที่สุดนะคะ', '🐑 Pick the gate the fewest others pick', '🐑 가장 적게 고른 문을 골라요'],
             ['หยุดนาฬิกาที่ซ่อนอยู่ให้ตรงสิบวินาทีค่ะ', '⏱ Stop the hidden clock at 10.00 s', '⏱ 숨은 시계를 10.00초에 멈춰요'],
-            ['ที่หนึ่งได้สาม ที่สองได้สอง ที่สามได้หนึ่ง รอบสุดท้ายคะแนนคูณสองค่ะ', '1st 3 · 2nd 2 · 3rd 1 points · the last round counts double', '1등 3점 · 2등 2점 · 3등 1점 · 마지막 라운드는 2배']],
+            ['ที่หนึ่งได้สาม ที่สองได้สอง ที่สามได้หนึ่ง รอบสุดท้ายคะแนนคูณสองค่ะ', '1st 3 · 2nd 2 · 3rd 1 points · the last round counts double', '1등 3점 · 2등 2점 · 3등 1점 · 마지막 라운드는 2배'],
+            ['เลือกเลขศูนย์ถึงร้อย ใกล้แปดสิบเปอร์เซ็นต์ของค่าเฉลี่ยที่สุดชนะค่ะ', '🎯 Pick 0–100 · nearest to 0.8 × the average wins', '🎯 0–100 중에서 평균의 0.8에 가장 가까우면 승리']],
         voice: 'party-voice/t', music: 'assets/sounds/party-bgm.mp3',
         seats: [3, 6], seat: 4, level: 2, turn: 15, botMs: [700, 4500],
         bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000']],
         cues: { pump: [[520, .04]], pop: [[160, .2]], gate: [[700, .05], [880, .08]] },
         css: CSS,
-        note: function (K) { return '<div class="pt-note" id="pt-clock" title="' + K.tt('', '🎈 15 วินาที · 🐑 3 ครั้ง ครั้งละ 8 วินาที · ⏱ 20 วินาที · หมดเวลา = 🎈 หยุดที่ขนาดนั้น · 🐑 สุ่มประตู · ⏱ ที่สุดท้าย', '🎈 15초 · 🐑 8초씩 3번 · ⏱ 20초 · 시간 초과 = 🎈 그 크기로 멈춤 · 🐑 무작위 문 · ⏱ 꼴찌') + '">⏱ 🎈 15 s · 🐑 3 × 8 s · ⏱ 20 s · out of time = 🎈 stops · 🐑 a random gate · ⏱ last</div>'; },
+        note: function (K) { return '<div class="pt-note" id="pt-clock" title="' + K.tt('', '🎈 🎯 15 วินาที · 🐑 3 ครั้ง ครั้งละ 8 วินาที · ⏱ 20 วินาที · หมดเวลา = 🎈 หยุดที่ขนาดนั้น · 🐑 สุ่มประตู · ⏱ ที่สุดท้าย · 🎯 สุ่มเลข', '🎈 🎯 15초 · 🐑 8초씩 3번 · ⏱ 20초 · 시간 초과 = 🎈 그 크기로 멈춤 · 🐑 무작위 문 · ⏱ 꼴찌 · 🎯 무작위 숫자') + '">⏱ 🎈 🎯 15 s · 🐑 3 × 8 s · ⏱ 20 s · out of time = 🎈 stops · 🐑 a random gate · ⏱ last · 🎯 a random number</div>'; },
         reset: function () { stopTick(); g = null; ui = null; },
         onClose: function () { stopTick(); },
         start: function (K, seed) { stopTick(); g = R().create(K.players(), seed); ui = { id: K.newId(), res: [], phase: 'card', rec: false, me: {}, line: '' }; card(); },
@@ -76,7 +87,7 @@
     function play() {
         if (!g || ui.phase !== 'card') return;
         var k = rd().game; ui.phase = 'play'; ui.me = { paused: 0 }; K.cue('seat');
-        if (k === 'b') playBalloon(); else if (k === 'g') playGate(); else playClock();
+        if (k === 'b') playBalloon(); else if (k === 'g') playGate(); else if (k === 'p') playPoint(); else playClock();
         K.render();
     }
     function allDone() {
@@ -185,6 +196,37 @@
             + '<div class="pt-acts"><button type="button" class="pt-big" id="pt-go" onclick="' + (go ? 'PT.halt()' : 'PT.go()') + '"' + (st ? ' disabled' : '') + '>' + (go ? '✋ Stop' : '▶ Go') + '</button></div>';
     }
 
+    // 🎯 -----------------------------------------------------------------------------------------------------------------------------
+    function playPoint() {
+        ui.np = '';
+        K.clockStart(roundEnd, info('p').sec);   // the full 15 s: every pick can change until the lock-in
+        g.players.forEach(function (p, s) {
+            if (!s) return;
+            var n = R().botPoint(R().view(g, s), p.level, Math.random);   // planned now, from the view only (my number is not in it)
+            K.bot(function () { var Rr = rd(); if (!Rr || Rr.done || Rr.game !== 'p' || ui.phase !== 'play') return; R().point(g, s, n); K.render(); });
+        });
+    }
+    function pointHtml() {
+        var v = R().view(g, 0).play, mine = v.mine;
+        var key = function (d) { return '<button type="button" class="pt-key" id="pt-k' + d + '" onclick="PT.key(' + d + ')">' + d + '</button>'; };
+        var pad = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(key).join('')
+            + '<button type="button" class="pt-key op" id="pt-minus" onclick="PT.add(-1)" aria-label="minus 1">−</button>' + key(0)
+            + '<button type="button" class="pt-key op" id="pt-plus" onclick="PT.add(1)" aria-label="plus 1">+</button>';
+        return '<div class="pt-clk pt-num" id="pt-num" aria-live="off">' + (mine == null ? '—' : mine) + '</div>' + K.clockHtml() + others(v.chose, '✅')
+            + '<div class="pt-line" id="pt-line">' + (mine == null ? 'Pick 0–100 in secret · nearest to 🎯 0.8 × the average' : 'Picked ' + mine + ' · it can change until the time ends') + '</div>'
+            + '<div class="pt-pad" id="pt-pad">' + pad + '</div>';
+    }
+    /** the round result: everyone's number on a 0–100 line, the average |, the 🎯 target, the nearest highlighted */
+    function numLineHtml(Rr) {
+        var marks = g.players.map(function (p, s) {
+            return '<span class="pt-nl-p' + (Rr.place[s] === 1 ? ' win' : '') + '" style="left:' + Rr.num[s] + '%;top:' + (s % 2 ? 0 : 24) + 'px">' + K.face(s, 16, g.players) + '<small>' + Rr.num[s] + '</small></span>';
+        }).join('');
+        return '<div class="pt-nl" id="pt-nl" role="img" aria-label="Everyone\'s number on a 0 to 100 line · average ' + Rr.avg + ' · target ' + Rr.target.toFixed(2) + '">'
+            + '<i class="e" style="left:0">0</i><i class="e" style="right:0">100</i>'
+            + '<span class="pt-nl-a" style="left:' + Rr.avg + '%" title="' + K.tt('average ' + Rr.avg, 'ค่าเฉลี่ย ' + Rr.avg, '') + '"></span>'
+            + '<span class="pt-nl-t" style="left:' + Rr.target + '%" title="' + K.tt('target ' + Rr.target.toFixed(2), 'เป้า ' + Rr.target.toFixed(2), '') + '">🎯</span>' + marks + '</div>';
+    }
+
     // ---- shared pieces ---------------------------------------------------------------------------------------------------------------
     function others(done, mark) {
         return '<div class="pt-others" id="pt-others">' + g.players.map(function (p, s) { return s ? '<span>' + K.face(s, 18, g.players) + (done[s] ? (mark || '✋') : '⏳') + '</span>' : ''; }).join('') + '</div>';
@@ -213,13 +255,15 @@
     function num(Rr, s) {
         if (Rr.game === 'b') return Rr.popped[s] ? '💥 0' : '🎈 ' + Rr.size[s];
         if (Rr.game === 'g') return '🌿 ' + Rr.leaf[s];
+        if (Rr.game === 'p') { var d = Math.round((Rr.num[s] - Rr.target) * 100) / 100; return (Rr.out[s] ? '🎲 ' : '') + '🎯 ' + Rr.num[s] + ' (' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2) + ')'; }
         if (Rr.time[s] == null) return Rr.go[s] ? '⏱ —' : '⏱ no ▶';
         var gp = R().gap(Rr.time[s]); return '⏱ ' + Rr.time[s].toFixed(2) + ' (' + (gp >= 0 ? '+' : '−') + Math.abs(gp).toFixed(2) + ')';
     }
     function resultHtml() {
         var Rr = g.rounds[g.r - 1], ord = g.players.map(function (p, s) { return s; }).sort(function (a, b) { return Rr.place[a] - Rr.place[b] || a - b; });
         var md = ['🥇', '🥈', '🥉'];
-        return '<div class="pt-head"><b id="pt-rtitle">Round ' + Rr.round + ' · ' + info(Rr.game).icon + ' ' + info(Rr.game).name + ' · result</b><small>' + (Rr.game === 'b' ? 'It popped at ' + Rr.pop : Rr.game === 'g' ? '3 picks · fewest sheep 🌿 3 · middle 🌿 1' : 'Closest to 10.00 s wins') + (Rr.round === R().DOUBLE ? ' · 🔥 ×2' : '') + '</small></div>'
+        return '<div class="pt-head"><b id="pt-rtitle">Round ' + Rr.round + ' · ' + info(Rr.game).icon + ' ' + info(Rr.game).name + ' · result</b><small>' + (Rr.game === 'b' ? 'It popped at ' + Rr.pop : Rr.game === 'g' ? '3 picks · fewest sheep 🌿 3 · middle 🌿 1' : Rr.game === 'p' ? 'Average ' + Rr.avg + ' · 🎯 target ' + Rr.target.toFixed(2) : 'Closest to 10.00 s wins') + (Rr.round === R().DOUBLE ? ' · 🔥 ×2' : '') + '</small></div>'
+            + (Rr.game === 'p' ? numLineHtml(Rr) : '')
             + '<div class="pt-rev" id="pt-res">' + ord.map(function (s) {
                 return '<div class="' + (s ? '' : 'me') + (Rr.place[s] === 1 ? ' win' : '') + '"><span class="rk">' + (md[Rr.place[s] - 1] || Rr.place[s]) + '</span>' + K.face(s, 22, g.players) + '<span class="nm">' + K.name(s, g.players) + '</span><small>' + num(Rr, s) + '</small><b>+' + Rr.gain[s] + '</b></div>';
             }).join('') + '</div>';
@@ -228,7 +272,7 @@
         var body;
         if (ui.phase === 'card') body = cardHtml();
         else if (ui.phase === 'result') body = resultHtml();
-        else { var k = rd().game; body = head() + (k === 'b' ? balloonHtml() : k === 'g' ? gateHtml() : clockHtml2()); }
+        else { var k = rd().game; body = head() + (k === 'b' ? balloonHtml() : k === 'g' ? gateHtml() : k === 'p' ? pointHtml() : clockHtml2()); }
         return '<div class="pt pt-play">' + K.top('🎪 Party Night', dots()) + strip() + body + '</div>';
     }
 
@@ -251,6 +295,18 @@
         pump: function () { if (!live('b')) return; var r = R().pump(g, 0); if (!r.ok) return; K.cue(r.popped ? 'pop' : 'pump'); K.render(); if (r.popped) maybeEnd(); },
         stop: function () { if (!live('b')) return; if (R().stop(g, 0).ok) { K.cue('tap'); K.render(); maybeEnd(); } },
         gate: function (i) { if (!live('g') || ui.reveal) return; if (R().pick(g, 0, i).ok) { K.cue('tap'); K.render(); gateReady(); } },
+        key: function (d) {
+            if (!live('p')) return;
+            var np = String((ui.np || '')) + d; if (parseInt(np, 10) > 100) np = String(d);
+            var n = parseInt(np, 10); ui.np = String(n);
+            if (R().point(g, 0, n).ok) { K.cue('tap'); K.render(); }
+        },
+        add: function (d) {
+            if (!live('p')) return;
+            var v = R().view(g, 0).play.mine, n = v == null ? 50 : Math.max(0, Math.min(100, v + d));
+            ui.np = String(n);
+            if (R().point(g, 0, n).ok) { K.cue('tap'); K.render(); }
+        },
         go: function () {
             if (!live('t') || ui.me.t0) return; R().go(g, 0); ui.me.t0 = performance.now(); ui.me.paused = 0; K.cue('tap');
             stopTick(); tick = setInterval(function () { var e = document.getElementById('pt-clk'); if (!e || !ui || !ui.me.t0) return; var t = clockText(); if (e.textContent !== t) { e.textContent = t; e.classList.toggle('hid', t === '?.??'); } }, 40);

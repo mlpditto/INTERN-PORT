@@ -1,12 +1,15 @@
-// V101.466 🎪 Party Night · mini-games vs bots (docs/features/party-night.md) on the REAL index.html through the 🧰 kit harness, phone
+// V101.467 🎪 Party Night · mini-games vs bots (docs/features/party-night.md; 🎯 Point Eight added 2026-12-05) on the REAL index.html
+// through the 🧰 kit harness, phone
 // 390 × 844 + 320 / 360 px. Proves: the 14th tile (phone row, PC 🎮 Games tile and 🎮 menu, all partyOpen()), English first, Thai +
-// Korean + 👥 on hover, 🔒 LV.3; the first open = the ONE-page tour (5 lines), silent until 🔈 Listen (party-voice/t1…t5; the 🎬 step
+// Korean + 👥 on hover, 🔒 LV.3; the first open = the ONE-page tour (6 lines), silent until 🔈 Listen (party-voice/t1…t6; the 🎬 step
 // tutorial is the next PR); header 🔊 ❓ ✕; music 0.25 / 0.08 under a voice / 🔇 / hidden / ✕ (assets/sounds/party-bgm.mp3, party-a);
-// the lobby: 👥 3–6 and 🥄 1–3 kept (ptSeats, ptLevel), the clock note, the 🏆 line; a seeded night (🎈 🐑 ⏱ 🎈 🐑): a title card
+// the lobby: 👥 3–6 and 🥄 1–3 kept (ptSeats, ptLevel), the clock note, the 🏆 line; a seeded night (🎈 🐑 ⏱ 🎈 🎯): a title card
 // (tap to skip), 🎈 pump + stop (the balloon looks the same whatever the pop point; the pop point is not in the DOM), 🐑 3 picks
 // with a time-out, ⏱ ▶ Go / ✋ Stop with the clock hidden after 3 s and standing still while ❓ is open, round results + points, a 💥
-// pop, 🔥 ×2 in round 5; the podium, my place, 🏆 All time Top 5, ⬅ Games · ↻ Play again; a 🤝 shared win; one game_plays (party,
-// 4p-l2, 5 rounds, res b/g/t + my place, score = my points); "won X of 1"; 320 / 360 px at 6 seats: the score strip on one line.
+// pop, 🎯 in round 5 with 🔥 ×2 (the pad types and restarts over 100, −/+ nudge, my number secret from the DOM, out of time = a 🎲
+// random number, the result's 0–100 line with the average and 🎯 target, equal distance shares a place); the podium, my place, 🏆
+// All time Top 5, ⬅ Games · ↻ Play again; a 🤝 shared win; one game_plays (party,
+// 4p-l2, 5 rounds, res b/g/t/p + my place, score = my points); "won X of 1"; 320 / 360 px at 6 seats: the score strip on one line.
 // Every assert's message quotes the doc's rule it checks. PARTY_SHOTS=<dir> also saves the screens for the owner.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -16,7 +19,7 @@ const SHOTS = process.env.PARTY_SHOTS || '';
 const PartyRules = require(path.resolve(H.ROOT, 'public/party-rules.js'));
 const read = (f) => fs.readFileSync(path.resolve(H.ROOT, f), 'utf8');
 
-for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve(H.ROOT, 'public/party-voice/t' + i + '.mp3')), 'rule 25: voice public/party-voice/t' + i + '.mp3');
+for (let i = 1; i <= 6; i++) assert.ok(fs.existsSync(path.resolve(H.ROOT, 'public/party-voice/t' + i + '.mp3')), 'rule 25: voice public/party-voice/t' + i + '.mp3 (t6 🎯 added 2026-12-05)');
 assert.ok(fs.existsSync(path.resolve(H.ROOT, 'public/assets/sounds/party-bgm.mp3')), 'rule 23: 🎵 public/assets/sounds/party-bgm.mp3');
 const html = read('public/index.html');
 for (const f of ['party-rules.js', 'party.js']) assert.ok(html.includes('<script src="' + f + '?v=V'), f + ' is loaded with a version');
@@ -54,8 +57,9 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   // rule 25: the first open = the one-page tour, 5 lines, silent until 🔈 Listen (the 🎬 tutorial of rule 24 is the next PR)
   await p.evaluate(() => partyOpen());
   assert.equal(await p.textContent('#pt-tour h3'), '🎪 Party Night');
-  await H.tour(t, { key: 'pt', lines: 5, voice: 'party-voice/t' });
-  assert.deepEqual(await p.$$eval('#pt-tour .pt-rule b', (b) => b.map((x) => x.textContent)), ['5 quick mini-games · everyone plays at the same time', '🎈 Pump the balloon and stop before it pops · biggest wins', '🐑 Pick the gate the fewest others pick', '⏱ Stop the hidden clock at 10.00 s', '1st 3 · 2nd 2 · 3rd 1 points · the last round counts double'], 'rule 25: ❓ 📄 Rules: one page, 5 lines (the doc\'s table)');
+  await H.tour(t, { key: 'pt', lines: 6, voice: 'party-voice/t' });
+  assert.deepEqual(await p.$$eval('#pt-tour .pt-rule b', (b) => b.map((x) => x.textContent)), ['5 quick mini-games · everyone plays at the same time', '🎈 Pump the balloon and stop before it pops · biggest wins', '🐑 Pick the gate the fewest others pick', '⏱ Stop the hidden clock at 10.00 s', '1st 3 · 2nd 2 · 3rd 1 points · the last round counts double', '🎯 Pick 0–100 · nearest to 0.8 × the average wins'], 'rule 25: ❓ 📄 Rules: one page, 6 lines (the doc\'s table; line 6 🎯 with t6, 2026-12-05)');
+  assert.equal(await p.$eval('#pt-tour .pt-rule:nth-child(6) small', (e) => e.textContent), 'เลือกเลขศูนย์ถึงร้อย ใกล้แปดสิบเปอร์เซ็นต์ของค่าเฉลี่ยที่สุดชนะค่ะ', 'rule 25: the 🎯 Thai voice line (t6)');
   assert.equal(await p.$eval('#pt-tour .pt-rule:nth-child(3) small', (e) => e.textContent), 'เลือกประตูที่คนเลือกน้อยที่สุดนะคะ', 'rule 25: the Thai voice line under each');
   await p.click('#pt-tnext');
   assert.equal(await p.evaluate(() => localStorage.getItem('ptTourSeen')), '1', 'rule 19: localStorage ptTourSeen');
@@ -73,17 +77,27 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   assert.ok(await p.$('#ptModal [data-gtop="party"]'), 'the 🏆 line');
   const rule = await p.$eval('#pt-rule1', (e) => [e.innerText, e.title]);
   assert.match(rule[0], /^5 quick mini-games · everyone plays at the same time\n1st 3 · 2nd 2 · 3rd 1 points · the last round counts ×2$/, 'Lobby: 2 rule lines'); assert.ok(H.TH.test(rule[1]) && H.KO.test(rule[1]));
-  assert.equal(await p.textContent('#pt-clock'), '⏱ 🎈 15 s · 🐑 3 × 8 s · ⏱ 20 s · out of time = 🎈 stops · 🐑 a random gate · ⏱ last');
+  assert.equal(await p.textContent('#pt-clock'), '⏱ 🎈 🎯 15 s · 🐑 3 × 8 s · ⏱ 20 s · out of time = 🎈 stops · 🐑 a random gate · ⏱ last · 🎯 a random number');
   await p.click('#pt-n4'); await p.click('#pt-lv2');
   await shot('party-lobby');
 
-  // a seeded night: the order 🎈 🐑 ⏱ 🎈 🐑; short cards / results; bots quick
+  // rule 28 (engine): equal distance shares the higher place (sum 100 → 🎯 20: distances 10 · 10 · 5 · 15)
+  {
+    const n = PartyRules.create([0, 1, 2, 3].map((i) => ({ id: 'p' + i })), 2);
+    let guard = 0; while (PartyRules.cur(n).game !== 'p' && guard++ < 10) { PartyRules.botRound(n); PartyRules.finish(n); PartyRules.next(n); }
+    [[0, 10], [1, 30], [2, 25], [3, 35]].forEach(([s, x]) => PartyRules.point(n, s, x));
+    const F = PartyRules.finish(n);
+    assert.deepEqual([F.target, F.place], [20, [2, 2, 1, 4]], 'rule 28: equal distance shares the higher place (Party Night tie rule)');
+    assert.equal(F.gain[0], F.gain[1], 'rule 28: both tied seats take the same points');
+  }
+
+  // a seeded night: the order 🎈 🐑 ⏱ 🎈 🎯; short cards / results; bots quick
   const P5 = [1, 2, 3, 4, 5].map((i) => ({ name: 'P' + i, v: 10 - i, px: '1320211' }));
   await p.evaluate((top) => GameTop._set({ party: { week: { top: top.slice(0, 3), me: { r: 7, v: 1 } }, all: { top, me: { r: 7, v: 1 } } } }), P5);
-  const seed = await p.evaluate(() => { for (let s = 1; ; s++) if (PartyRules.create([1, 2, 3, 4].map((i) => ({ id: 'p' + i })), s).order.join('') === 'bgtbg') return s; });
+  const seed = await p.evaluate(() => { for (let s = 1; ; s++) if (PartyRules.create([1, 2, 3, 4].map((i) => ({ id: 'p' + i })), s).order.join('') === 'bgtbp') return s; });
   await p.evaluate((s) => { PT._ms({ card: 60000, result: 60000, reveal: 150, end: 50, pump: [60, 120] }); PT.K._bots(60, 200); PT.K.start(s); }, seed);
   let g = await G();
-  assert.deepEqual([g.n, g.order.join(''), g.r], [4, 'bgtbg', 0]);
+  assert.deepEqual([g.n, g.order.join(''), g.r], [4, 'bgtbp', 0]);
   assert.match(await p.textContent('#pt-card'), /^Round 1 of 5🎈Pop LastPump · stop before it pops · biggest winstap to start$/, 'Each round: a title card (🎈 / 🐑 / ⏱ + its one-line rule, 3 s, tap to skip)');
   assert.equal(await p.$$eval('#pt-dots i', (d) => d.map((x) => x.textContent).join('')), '●○○○🔥', 'Night bar: 5 dots (done ✓ · now ● · 🔥 on round 5)');
   assert.deepEqual(await p.$$eval('#pt-strip .nm', (n) => n.map((x) => x.textContent)), ['You', 'Fox', 'Owl', 'Cat'], 'the score strip (faces + points)');
@@ -166,14 +180,37 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   assert.equal(g.rounds[3].place[0], 4, 'rule 9: popped = last');
   assert.match(await p.textContent('#pt-res'), /💥 0\+0/);
 
-  // round 5 🐑: 🔥 ×2
+  // round 5 🎯: 🔥 ×2 · the pad + −/+, the secret number, out of time = a 🎲 random number, the 0–100 line with the 🎯 target
   await phase('card');
+  assert.match(await p.textContent('#pt-card'), /🎯Point Eight/, 'rule 26: the 🎯 title card');
   assert.match(await p.textContent('#pt-card'), /🔥 ×2 · the last round counts double/, 'rule 3: Round 5 counts double (🔥 ×2 on its dot and title card)');
   assert.equal(await p.$$eval('#pt-dots i', (d) => d.map((x) => x.textContent).join('')), '✓✓✓✓🔥');
-  await p.click('#pt-card'); await p.evaluate(() => PT.K._clock(8, 25));
-  await phase('end');
-  g = await G(); const R5 = g.rounds[4];
+  await p.click('#pt-card');
+  assert.equal(await p.textContent('#pt-num'), '—', 'rule 26: no pick yet');
+  assert.deepEqual(await p.$$eval('#pt-pad button', (b) => b.map((x) => x.textContent)), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '−', '0', '+'], 'rule 26: a number pad + −/+ buttons');
+  await p.click('#pt-k7'); assert.equal(await p.textContent('#pt-num'), '7', 'rule 26: the pad types');
+  await p.click('#pt-k5'); assert.equal(await p.textContent('#pt-num'), '75');
+  await p.click('#pt-k9'); assert.equal(await p.textContent('#pt-num'), '9', 'rule 26: over 100 starts over with the tapped digit');
+  await p.click('#pt-plus'); await p.click('#pt-plus'); await p.click('#pt-minus');
+  assert.equal(await p.textContent('#pt-num'), '10', 'rule 26: −/+ nudge by 1');
+  assert.equal(await p.textContent('#pt-line'), 'Picked 10 · it can change until the time ends', 'rule 26: the pick can change until the time ends');
+  await p.waitForFunction(() => PT._g().rounds[4].num.slice(1).every((x) => x != null));
+  assert.ok(await p.evaluate(() => { const v = PartyRules.view(PT._g(), 0).play; return v.mine === 10 && !('num' in v) && !('avg' in v) && !('target' in v) && v.chose.every(Boolean); }), 'rule 5: the others\' numbers (and the target) stay out of the view before the result — only ✅ chose');
+  await shot('party-point');
+  await p.evaluate(() => { PartyRules.cur(PT._g()).num[0] = null; PT._ms({ result: 60000 }); PT.K._clock(15, 25); });
+  await phase('result'); g = await G(); const R5 = g.rounds[4];
+  assert.ok(R5.out[0] === true && R5.num[0] >= 0 && R5.num[0] <= 100 && R5.num[0] === Math.round(R5.num[0]), 'rule 26: Out of time = a random whole number (mine was cleared)');
+  assert.equal(R5.target, PartyRules.target(R5.num), 'rule 27: 🎯 target = 0.8 × the average (2 decimals)');
+  assert.equal(await p.textContent('#ptModal .pt-head small'), 'Average ' + R5.avg + ' · 🎯 target ' + R5.target.toFixed(2) + ' · 🔥 ×2', 'rule 29: the average and the 🎯 target at the round result');
+  assert.equal(await p.$$eval('#pt-nl .pt-nl-p', (m) => m.length), 4, 'rule 29: everyone\'s number on a 0–100 line');
+  assert.ok(await p.$('#pt-nl .pt-nl-t') && await p.$('#pt-nl .pt-nl-a'), 'rule 29: the 🎯 target and the average on the line');
+  assert.match(await p.textContent('#pt-res'), /🎲 🎯 \d+ \([+−]\d+\.\d\d\)/, 'rule 26: my out-of-time number is marked 🎲 random');
+  assert.deepEqual(R5.place, PartyRules.places(R5.num.map((x) => -Math.abs(x - R5.target))), 'rule 28: Place = nearest to the 🎯 target.');
   assert.ok(R5.gain.every((x, s) => x === [6, 4, 2, 0][R5.place[s] - 1]), 'rule 3: Round 5 counts double');
+  await shot('party-point-result');
+  await p.evaluate(() => { PT._ms({ result: 80 }); PT._next(); });
+  await phase('end');
+  g = await G();
   const pl = PartyRules.places(g.pts), win = g.over.win;
   assert.deepEqual(win, g.pts.map((x, s) => (x === Math.max(...g.pts) ? s : -1)).filter((s) => s >= 0), 'rule 4: Most points after round 5 wins the night.');
   assert.ok(await p.isVisible('#pt-pod'), 'End: the podium 🥇🥈🥉 with faces and totals');
@@ -184,7 +221,7 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   const play = await t.lastPlay(), me = win.includes(0);
   assert.deepEqual([play.g, play.mode, play.n, play.win, play.score], ['party', '4p-l2', 5, me ? 'w' : 'l', String(g.pts[0])], 'rule 20: game_plays: game party, mode <seats>p-l<level>, 5 rounds, score = my points, win w when I win');
   assert.deepEqual(play.res, g.rounds.map((x) => x.game + x.place[0]), 'rule 20: res per round = the mini-game + my place (b1 · g2 · t4)');
-  assert.ok(play.res.every((x) => /^[bgt][1-4]$/.test(x)));
+  assert.ok(play.res.every((x) => /^[bgtp][1-4]$/.test(x)), 'rule 20: res codes b/g/t/p + my place');
   assert.equal(new Set((await t.logs()).filter((x) => x.done).map((x) => x.id)).size, 1, 'one finished night');
   assert.ok(await p.evaluate(() => JSON.parse(localStorage.getItem('ptStats'))['4p-l2'].n === 1), 'rule 19: localStorage ptStats');
 
@@ -207,5 +244,5 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   await H.fit(t, { key: 'pt', cut: '.pt-sc .nm, .pt-gate, .pt-top h3' });
   await p.click('#pt-close');
   assert.equal(await p.isVisible('#ptModal'), false); assert.equal((await t.music('pt')).on, false, '✕ stops the music');
-  await t.done('party-qa: OK — 14th tile (EN + TH + KR + 👥 3–6), 🔒 LV.3 after 🪞; one-page tour 5 lines silent until 🔈 Listen; 🔊 ❓ ✕; music party-a 0.25/0.08/🔇/hidden/✕; 👥 3–6 · 🥄 1–3 kept; title card + tap; 🎈 pump/stop, same look for every pop point, 💥 = last; 🐑 3 picks + random on time-out; ⏱ shown 3 s then ?.??, paused under ❓; results + points, 🔥 ×2; podium, Top 5, 🤝 shared win; game_plays party 4p-l2 5 rounds res; 6 seats fit 320/360 px');
+  await t.done('party-qa: OK — 14th tile (EN + TH + KR + 👥 3–6), 🔒 LV.3 after 🪞; one-page tour 6 lines (🎯 t6) silent until 🔈 Listen; 🔊 ❓ ✕; music party-a 0.25/0.08/🔇/hidden/✕; 👥 3–6 · 🥄 1–3 kept; title card + tap; 🎈 pump/stop, same look for every pop point, 💥 = last; 🐑 3 picks + random on time-out; ⏱ shown 3 s then ?.??, paused under ❓; 🎯 pad + −/+, secret number, 🎲 random on time-out, 0–100 line with avg + target, tie shares; results + points, 🔥 ×2 on the 🎯 round; podium, Top 5, 🤝 shared win; game_plays party 4p-l2 5 rounds res b/g/t/p; 6 seats fit 320/360 px');
 })().catch((e) => { console.error(e); process.exit(1); });
