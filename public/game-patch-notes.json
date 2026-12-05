@@ -1055,8 +1055,20 @@
   ]
  },
  "signal": {
-  "v": "v1.1",
+  "v": "v1.3",
   "notes": [
+   {
+    "date": "2026-12-05",
+    "v": "v1.3",
+    "title": "📈 Signal Market: 7 sector stocks ⚡💻💊🛒🍜✈️🎬, up to 10 players, 7+ seats iPad/PC tip",
+    "pr": null
+   },
+   {
+    "date": "2026-12-05",
+    "v": "v1.2",
+    "title": "📈 Signal Market: tablet zoom, end-reveal wrap, test list updates",
+    "pr": null
+   },
    {
     "date": "2026-12-05",
     "v": "v1.1",
