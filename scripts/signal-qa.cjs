@@ -1,16 +1,18 @@
 // V101.470 📈 Signal Market · hidden-rule stock market vs bots (docs/features/signal-market.md) on the REAL index.html through the
 // 🧰 kit harness, phone 390 × 844 + 320 / 360 px. Proves: the 15th tile (phone row after 🎪, PC 🎮 Games tile and 🎮 menu, all
-// signalOpen()), English first, Thai + Korean + 👥 🤖 1–6 on hover, 🔒 LV.4 (rule 43); the first open = the ONE-page tour, 7 lines,
+// signalOpen()), English first, Thai + Korean + 👥 🤖 1–10 on hover (owner 2026-12-05: up to 10 players), 🔒 LV.4 (rule 43); the first open = the ONE-page tour, 7 lines,
 // English first + Thai under (rule 44; the 🎬 step tutorial is the next PR; voice signal-voice/t1…t7 are recorded later — referenced,
 // silent fallback); header 🔊 ❓ ✕; music hooks at assets/sounds/signal-bgm.mp3 (the file lands later — the fake Audio plays the
-// path); the lobby: 👥 4–6, 🥄 1–3 and ROUNDS 12 · 16 · 20 · 24 kept (sgSeats, sgLevel, sgRounds — rules 1, 43), the 🏆 line, the
-// clock note; a seeded night: the trading board (4 stock cards with price / mini graph / − + / last-round 🛒 💸 / totals — rules 3,
+// path); the lobby: 👥 4–10, 🥄 1–3 and ROUNDS 12 · 16 · 20 · 24 kept (sgSeats, sgLevel, sgRounds — rules 1, 43), the rule-49
+// iPad/PC tip at 7+ seats, the 🏆 line, the clock note; a seeded night: the trading board (7 sector cards ⚡ 💻 💊 🛒 🍜 ✈️ 🎬 with
+// ticker / price / mini graph / − + / last-round 🛒 💸 / totals, the 7th card full-width — rules 3,
 // 4, 35), buys and sells move my cash and shares, no shorting; ⏸ Pause freezes the clock AND the bots and disables trading, ❓
 // pauses too, ▶ resumes (rule 46); 🔍 Peek = my hint one reveal early, the use public ("🔍 used"), the content private, ×2
-// (rule 11); the round close shows all 4 moves at once (rule 5); the hint sheet at 25 / 50 / 75 % with ▢▢▢ keeping the word count
-// (rule 10); no drawn rule's name in the DOM before the end; the end: podium, the 4 rules revealed on graphs with fired rounds
+// (rule 11); the round close shows all 7 moves at once (rule 5); the hint sheet at 25 / 50 / 75 % with ▢▢▢ keeping the word count
+// (rule 10); no drawn rule's name in the DOM before the end; the end: podium, the 7 rules revealed on graphs with fired rounds
 // (rule 12), 🏆 All time Top 5, ⬅ Games · ↻ Play again; a 🤝 shared win counts as a win; one game_plays row (signal,
-// <n>p-l<lv>-r<rounds>, score = my wealth, res p<place> c<cracked> — rule 38); "won X of Y"; 320 / 360 px at 6 seats.
+// <n>p-l<lv>-r<rounds>, score = my wealth, res p<place> c<cracked> — rule 38); "won X of Y"; a seeded 10-player night (10 wealth
+// rows, the strip wraps to 2 rows, podium + mode 10p); 320 / 360 px at 6 AND 10 seats.
 // Every assert's message quotes the doc's rule it checks. SIGNAL_SHOTS=<dir> also saves the screens for the owner.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -46,7 +48,7 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   const last = tiles[14];
   assert.equal(tiles.length, 15); assert.equal(last.id, 'sch-signal-btn', 'rule 43: Games grid ▸ 📈 Signal Market (15th tile, after 🎪)'); assert.equal(last.t, '📈Signal'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
-  assert.ok(tip.length === 3 && /^Signal Market · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 1–6', 'rule 43: hover: Thai, Korean, 👥 🤖 1–6');
+  assert.ok(tip.length === 3 && /^Signal Market · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 1–10', 'rule 43: hover: Thai, Korean, 👥 🤖 1–10 (owner 2026-12-05)');
   assert.deepEqual(await p.$eval('#u-signal-chip', (b) => [b.textContent, b.getAttribute('onclick')]), ['📈Signal Markethidden-rule market', 'signalOpen()']);
   assert.deepEqual(await p.$eval('#gs-signal', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick')]), ['📈SignalMarkethidden-rulemarket', 'signalOpen()']);
   assert.equal(await p.evaluate(() => GameLock.need('signal')), 4, 'rule 43: 🔒 opens at LV.4 (owner 2026-12-05)');
@@ -63,7 +65,7 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   assert.equal(await p.textContent('#sg-tour h3'), '📈 Signal Market');
   await H.tour(t, { key: 'sg', lines: 7, voice: 'signal-voice/t' });
   assert.deepEqual(await p.$$eval('#sg-tour .sg-rule b', (b) => b.map((x) => x.textContent)), [
-    'A market of 4 stocks · 12 rounds · 25 s each',
+    'A market of 7 stocks · 12–24 rounds · 25 s each',
     'Start with 500 🪙 · buy and sell any time during the round',
     'Prices move only at the round close · each stock follows its own hidden rule',
     'Hints at 25 · 50 · 75% of the night fill the rule in word by word',
@@ -80,15 +82,22 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   await H.music(t, { key: 'sg', src: 'assets/sounds/signal-bgm.mp3' });
 
   // the lobby: 👥 4–6, 🥄 1–3, ROUNDS 12 · 16 · 20 · 24 — all kept (rules 1–2, 44)
-  assert.deepEqual(await p.$$eval('#sgModal .sg-pick button', (b) => b.map((x) => x.id)), ['sg-n4', 'sg-n5', 'sg-n6', 'sg-lv1', 'sg-lv2', 'sg-lv3', 'sg-r12', 'sg-r16', 'sg-r20', 'sg-r24'], 'rules 1 + 2: 👥 4 · 5 · 6 seats (bots fill to ≥ 4), 🥄 chips, rounds 12 · 16 · 20 · 24');
+  assert.deepEqual(await p.$$eval('#sgModal .sg-pick button', (b) => b.map((x) => x.id)), ['sg-n4', 'sg-n5', 'sg-n6', 'sg-n7', 'sg-n8', 'sg-n9', 'sg-n10', 'sg-lv1', 'sg-lv2', 'sg-lv3', 'sg-r12', 'sg-r16', 'sg-r20', 'sg-r24'], 'rules 1 + 2: 👥 4…10 seats (owner 2026-12-05; bots fill to ≥ 4), 🥄 chips, rounds 12 · 16 · 20 · 24');
   await p.click('#sg-n5'); await p.click('#sg-lv3'); await p.click('#sg-r16');
   assert.deepEqual(await p.evaluate(() => [localStorage.getItem('sgSeats'), localStorage.getItem('sgLevel'), localStorage.getItem('sgRounds')]), ['5', '3', '16'], 'rules 1 + 44: localStorage sgSeats, sgLevel, sgRounds (all kept)');
   assert.equal(await p.$eval('#sg-r16', (e) => e.classList.contains('on')), true);
+  // rule 49 (owner 2026-12-05): at 7+ seats a one-line iPad / PC tip; hidden at ≤ 6
+  assert.ok(!(await p.$('#sg-bigtip')), 'rule 49: no tip at ≤ 6 seats');
+  await p.click('#sg-n7');
+  assert.equal(await p.textContent('#sg-bigtip'), '👥 7+ players · best on an iPad or a PC browser', 'rule 49: the tip at 7+ seats');
+  const bt = await p.$eval('#sg-bigtip', (e) => e.title);
+  assert.ok(H.TH.test(bt) && H.KO.test(bt) && /iPad/.test(bt), 'rule 49: Thai + Korean on hover');
   assert.ok(await p.$('#sgModal [data-gtop="signal"]'), 'rule 37: the 🏆 line');
   const rule = await p.$eval('#sg-rule1', (e) => [e.innerText, e.title]);
-  assert.match(rule[0], /^4 stocks · each follows a hidden rule · prices move at the round close\nhints at 25 · 50 · 75% · richest at the end wins$/, 'Lobby: 2 rule lines'); assert.ok(H.TH.test(rule[1]) && H.KO.test(rule[1]));
+  assert.match(rule[0], /^7 stocks · each follows a hidden rule · prices move at the round close\nhints at 25 · 50 · 75% · richest at the end wins$/, 'Lobby: 2 rule lines'); assert.ok(H.TH.test(rule[1]) && H.KO.test(rule[1]));
   assert.equal(await p.textContent('#sg-clock'), '⏱ 25 s a round · prices move at the close · ⏸ pause any time', 'rules 1 + 46: the clock note');
   await p.click('#sg-n4'); await p.click('#sg-lv2'); await p.click('#sg-r12');
+  assert.ok(!(await p.$('#sg-bigtip')), 'rule 49: hidden again below 7 seats');
   await shot('signal-lobby');
 
   // a seeded night (4 seats, 🥄🥄, 12 rounds)
@@ -96,10 +105,14 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   await p.evaluate((top) => GameTop._set({ signal: { week: { top: top.slice(0, 3), me: { r: 7, v: 1 } }, all: { top, me: { r: 7, v: 1 } } } }), P5);
   await p.evaluate(() => { SG._ms({ close: 150 }); SG.K.start(4242); });
   let g = await G();
-  assert.deepEqual([g.n, g.R, g.r, g.cash, g.hist[0]], [4, 12, 0, [500, 500, 500, 500], [100, 100, 100, 100]], 'rules 1–3: 4 seats · 12 rounds · 500 🪙 · 4 stocks at 100');
-  assert.equal(new Set(g.deal).size, 4, 'rule 6: 4 different rules of the 22');
+  assert.deepEqual([g.n, g.R, g.r, g.cash, g.hist[0]], [4, 12, 0, [500, 500, 500, 500], new Array(7).fill(100)], 'rules 1–3: 4 seats · 12 rounds · 500 🪙 · 7 stocks at 100');
+  assert.equal(new Set(g.deal).size, 7, 'rule 6: 7 different rules of the 22 (owner 2026-12-05, was 4)');
   assert.equal(await p.textContent('#sg-title'), 'Round 1 of 12');
-  assert.deepEqual(await p.$$eval('#sg-grid .sg-st .tp', (b) => b.map((x) => x.textContent.replace(/\s+/g, ''))), ['🐢Tortoise100🪙·', '🐇Rabbit100🪙·', '🦊Fox100🪙·', '🐝Bee100🪙·'], 'rule 3: 🐢 🐇 🦊 🐝 on the board, each at 100 🪙');
+  assert.deepEqual(await p.$$eval('#sg-grid .sg-st .tp', (b) => b.map((x) => x.textContent.replace(/\s+/g, ''))), ['⚡Energy·VOLT', '💻Tech·NOVA', '💊Health·MEDI', '🛒Retail·MART', '🍜Food·BITE', '✈️Travel·TRIP', '🎬Media·SHOW'], 'rule 3 (owner 2026-12-05 "ควรมีถึง 7"): the 7 sector cards, emoji + name + a small ticker');
+  assert.deepEqual(await p.$$eval('#sg-grid .sg-st .pp', (b) => b.map((x) => x.textContent.replace(/\s+/g, ''))), new Array(7).fill('100🪙·'), 'rule 3: each at 100 🪙 (the price line under the title)');
+  assert.equal(await p.$eval('#sg-st6', (e) => { const r = e.getBoundingClientRect(), r0 = e.parentElement.getBoundingClientRect(); return r.width > r0.width * 0.9; }), true, 'rule 3: the 7th card sits full-width under the 2-column grid');
+  const stkTip = await p.$eval('#sg-st0 .tp', (e) => e.title);
+  assert.ok(/^Energy · VOLT\n/.test(stkTip) && stkTip.includes('พลังงาน'), 'rule 3: the Thai sector word on hover (พลังงาน)');
   assert.deepEqual(await p.$$eval('#sg-strip .nm', (n) => n.map((x) => x.textContent)), ['You', 'Fox', 'Owl', 'Cat'], 'rule 35: the board strip (faces + wealth)');
   assert.match(await p.textContent('#sg-bd0'), /^last 🛒— 💸—/, 'rule 8: round 1 has no "last round" on the board');
 
@@ -113,7 +126,7 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   await shot('signal-trade');
 
   // rule 46: ⏸ freezes the clock AND the bots, disables trading; ▶ resumes; ❓ pauses too
-  await p.evaluate(() => SG._speed(6, 50));
+  await p.evaluate(() => SG._speed(20, 150));
   await p.click('#sg-pause');
   let u = await U(); assert.equal(u.paused, true, 'rule 46: ⏸ paused');
   const frozenLeft = u.left, curBefore = JSON.stringify((await G()).cur);
@@ -126,7 +139,7 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   await shot('signal-pause');
   await p.click('#sg-pause');
   assert.equal((await U()).paused, false, 'rule 46: ▶ resumes instantly');
-  await p.waitForTimeout(400);
+  await p.waitForFunction((fl) => SG._ui().left < fl, frozenLeft, { timeout: 5000 });
   assert.ok((await U()).left < frozenLeft, 'the clock runs again after ▶');
   await p.click('#sg-help'); assert.ok(await p.isVisible('#sg-tour'));
   const l0 = (await U()).left; await p.waitForTimeout(500);
@@ -162,7 +175,8 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
       reveals.push((await G()).r);
       const lv = await p.evaluate(() => SignalRules.revealLevel(SG._g()));
       const texts = await p.$$eval('#sg-sheet .sg-hint small', (e) => e.map((x) => x.textContent));
-      const full = await p.evaluate(() => [0, 1, 2, 3].map((j) => SignalRules.sentence(SG._g(), j)));
+      const full = await p.evaluate(() => [0, 1, 2, 3, 4, 5, 6].map((j) => SignalRules.sentence(SG._g(), j)));
+      assert.equal(texts.length, 7, 'rule 10: the hint sheet lists all 7 stocks');
       texts.forEach((txt, j) => {
         assert.equal(txt.split(' ').length, full[j].split(' ').length, 'rule 10: ▢▢▢ keeps the word count (reveal ' + lv + ')');
         const shown = txt.split(' ').filter((w) => w !== '▢▢▢').length;
@@ -176,7 +190,7 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
     await p.evaluate(() => SG._close());
     assert.equal((await U()).phase, 'close', 'rule 5: the round close screen');
     const out = await p.evaluate(() => SG._ui().out);
-    assert.equal(out.to.length, 4, 'rule 5: all four prices move at once, only at the close');
+    assert.equal(out.to.length, 7, 'rule 5: all seven prices move at once, only at the close');
     assert.ok(out.to.every((x) => x >= 10), 'rules 3 + 9: the floor is 10 🪙');
     await p.waitForFunction((b) => SG._ui().phase !== 'close', before, { timeout: 5000 });
   }
@@ -185,28 +199,29 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   g = await G();
   assert.equal(g.r, 12, 'rule 1: 12 rounds'); assert.ok(g.over, 'the night ends after the last close');
 
-  // the end (rules 12, 36–38): podium, the 4 rules revealed on graphs with fired rounds, Top 5, game_plays
+  // the end (rules 12, 36–38): podium, the 7 rules revealed on graphs with fired rounds, Top 5, game_plays
   assert.ok(await p.isVisible('#sg-pod'), 'rule 37: the podium with faces and totals');
   const wealth = await p.evaluate(() => SignalRules.wealth(SG._g()));
   const places = SignalRules.places(wealth);
   assert.match(await p.textContent('#sg-mine'), new RegExp('^You: ' + places[0] + '(st|nd|rd|th) place · ' + wealth[0] + ' 🪙$'), 'rule 36: wealth = cash + shares × closing price; my place');
   const revs = await p.$$eval('#sgModal .sg-rul', (e) => e.map((x) => ({ head: x.querySelector('b').textContent, text: x.querySelector('small').textContent, dots: x.querySelectorAll('circle').length })));
-  assert.equal(revs.length, 4, 'rule 12: the end reveals the 4 drawn rules in full');
-  const full = await p.evaluate(() => [0, 1, 2, 3].map((j) => SignalRules.sentence(SG._g(), j)));
+  assert.equal(revs.length, 7, 'rule 12: the end reveals the 7 drawn rules in full (owner 2026-12-05, was 4)');
+  const full = await p.evaluate(() => [0, 1, 2, 3, 4, 5, 6].map((j) => SignalRules.sentence(SG._g(), j)));
   revs.forEach((r2, j) => {
     assert.equal(r2.text, full[j], 'rule 12: the exact rule sentence on stock ' + j);
     assert.ok(r2.head.includes(names[j]), 'rule 12: the rule\'s name shows at the end');
     assert.equal(r2.dots, g.fired[j].length, 'rule 12: the rounds where the rule fired are marked on the graph');
   });
   const undrawn = await p.evaluate(() => SignalRules.POOL.filter((x, i) => !SG._g().deal.includes(i)).map((x) => x.name));
-  assert.ok(await p.evaluate((ns) => ns.every((n) => !document.getElementById('sgModal').innerText.includes(n)), undrawn), 'rule 12: the 18 undrawn rules stay secret');
+  assert.equal(undrawn.length, 15, 'rule 12: 15 rules stay undrawn (22 − 7)');
+  assert.ok(await p.evaluate((ns) => ns.every((n) => !document.getElementById('sgModal').innerText.includes(n)), undrawn), 'rule 12: the 15 undrawn rules stay secret');
   await H.endRow(t, { key: 'sg' });
   assert.equal(await p.$$eval('#sgModal [data-gtop-end="signal"] .gtop-r', (r) => r.length), 5, 'rule 37: 🏆 All time Top 5');
   await shot('signal-end');
   await H.fit(t, { key: 'sg', cut: '.sg-rul b, .sg-pod .nm' });   // the end reveal wraps (the kit's .sg-rev nowrap must not catch it)
   const play = await t.lastPlay(), me = g.over.win.includes(0);
   assert.deepEqual([play.g, play.mode, play.n, play.win, play.score], ['signal', '4p-l2-r12', 12, me ? 'w' : 'l', String(wealth[0])], 'rule 38: game_plays: game signal, mode <n>p-l<lv>-r<rounds>, score = my final wealth');
-  assert.ok(/^p[1-4]$/.test(play.res[0]) && /^c[0-4]$/.test(play.res[1]), 'rule 38: res = final rank + rules cracked count');
+  assert.ok(/^p[1-4]$/.test(play.res[0]) && /^c[0-7]$/.test(play.res[1]), 'rule 38: res = final rank + rules cracked count (0–7)');
   assert.equal(play.res[0], 'p' + places[0]);
   assert.ok(await p.evaluate(() => JSON.parse(localStorage.getItem('sgStats'))['4p-l2'].n === 1), 'rule 44: localStorage sgStats');
 
@@ -224,7 +239,26 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   }
   await p.setViewportSize({ width: 390, height: 844 });
   await H.fit(t, { key: 'sg', cut: '.sg-sc .nm, .sg-acts button, .sg-top h3' });
+
+  // owner 2026-12-05: up to 10 players — a seeded 10-player night: 10 wealth rows, the strip wraps to 2 rows, podium + mode 10p
+  await p.evaluate(() => { SG.K.set('n', 10); SG._ms({ close: 60000 }); SG.K.start(909); SG._speed(60000, 60000); });
+  g = await G();
+  assert.equal(g.n, 10, 'rule 2: a full table of 10 (you + 9 bots)');
+  assert.deepEqual(await p.$$eval('#sg-strip .nm', (n) => n.map((x) => x.textContent)), ['You', 'Fox', 'Owl', 'Cat', 'Bear', 'Duck', 'Hen', 'Frog', 'Mole', 'Swan'], 'rule 35: 10 wealth rows on the public board');
+  assert.equal(await p.$eval('#sg-strip', (s) => new Set([...s.children].map((c) => Math.round(c.getBoundingClientRect().top))).size), 2, 'rule 2: past 6 seats the strip wraps to 2 rows (the wolf.js seat-grid pattern)');
+  await shot('signal-board10');
+  for (const sz of [[320, 568], [360, 640]]) {
+    await p.setViewportSize({ width: sz[0], height: sz[1] });
+    await H.fit(t, { key: 'sg', cut: '.sg-sc .nm, .sg-acts button, .sg-top h3' });
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.evaluate(() => { SG.K.stop(); const ui = SG._ui(); ui.plan = []; const g2 = SG._g(); while (!g2.over) { SignalRules.botRound(g2); SignalRules.close(g2); } ui.phase = 'end'; SG.K.render(); });
+  assert.ok(await p.isVisible('#sg-pod'), 'rule 37: the podium holds a 10-seat night');
+  const play10 = await t.lastPlay();
+  assert.equal(play10.mode, '10p-l2-r12', 'rule 38: game_plays mode <n>p with n = 10');
+  assert.ok(/^p(10|[1-9])$/.test(play10.res[0]), 'rule 38: res p<place> runs 1…10');
+
   await p.click('#sg-close');
   assert.equal(await p.isVisible('#sgModal'), false); assert.equal((await t.music('sg')).on, false, '✕ stops the music');
-  await t.done('signal-qa: OK — 15th tile (EN + TH + KR + 👥 🤖 1–6), 🔒 LV.4 after 🌙; one-page tour 7 lines silent until 🔈 Listen; 🔊 ❓ ✕; music hook signal-bgm; 👥 4–6 · 🥄 1–3 · rounds 12/16/20/24 kept; board 🐢🐇🦊🐝 100 🪙, −/+ trades, no shorting; ⏸ freezes clock + bots + prices and blocks trading, ❓ pauses too; 🔍 ×2 public-use private-content with ▢▢▢ word counts; closes move all 4 at once with floor 10; hint sheet after 3/6/9; end podium + 4 rules on graphs with fired rounds + Top 5; game_plays signal 4p-l2-r12 p/c res; 🤝 shared win = w; 6 seats fit 320/360');
+  await t.done('signal-qa: OK — 15th tile (EN + TH + KR + 👥 🤖 1–10), 🔒 LV.4 after 🌙; one-page tour 7 lines (7 stocks · 12–24 rounds) silent until 🔈 Listen; 🔊 ❓ ✕; music hook signal-bgm; 👥 4–10 · 🥄 1–3 · rounds 12/16/20/24 kept; rule-49 iPad/PC tip at 7+ seats only; board = 7 sector cards ⚡💻💊🛒🍜✈️🎬 with tickers at 100 🪙 (Thai hover, the 7th full-width), −/+ trades, no shorting; ⏸ freezes clock + bots + prices and blocks trading, ❓ pauses too; 🔍 ×2 public-use private-content with ▢▢▢ word counts; closes move all 7 at once with floor 10; hint sheet (7 stocks) after 3/6/9; end podium + 7 rules on graphs with fired rounds + Top 5, 15 sealed; game_plays signal 4p-l2-r12 p/c res; 🤝 shared win = w; 10-player night (strip 2 rows, podium, 10p-l2-r12); 6 and 10 seats fit 320/360');
 })().catch((e) => { console.error(e); process.exit(1); });

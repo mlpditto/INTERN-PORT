@@ -2,7 +2,7 @@
 
 Status: **APPROVED by the owner "Ok" 2026-12-05** (ชื่อเกม · เริ่ม 12 รอบ + ตัวเลือก 16/20/24 · คลังกฎใหญ่กว่าที่ใช้จริง สุ่มมาใช้ · LV.4). Game 15 on the grid.
 แนวคิดสาธารณะ: ตลาดที่ราคาขยับจากพฤติกรรมผู้เล่นตามกฎลับซึ่งค่อยๆ เผย — กลไก ชื่อ หุ้น และกฎทุกข้อออกแบบเอง (nothing from a commercial game).
-เจ้าของ 2026-12-05: "คิดกฎไว้เผื่อให้ระบบสุ่มมาใช้" — the pool is bigger than a night uses (22 drawn 4), so a pattern learned tonight rarely returns tomorrow.
+เจ้าของ 2026-12-05: "คิดกฎไว้เผื่อให้ระบบสุ่มมาใช้" — the pool is bigger than a night uses (22 drawn 7 — owner 2026-12-05 "ควรมีถึง 7", was drawn 4), so a pattern learned tonight rarely returns tomorrow.
 
 ## Stage 1 changes (code forced, 2026-12-05)
 
@@ -13,12 +13,12 @@ Status: **APPROVED by the owner "Ok" 2026-12-05** (ชื่อเกม · เ�
   - ⚓ **Anchor**: it starts at exactly 100 → exactly at home it **leans against the market** (the other stocks' average above 100 → −7, below → +7, at 100 → 0).
 - **Ties read precisely:** 🥇 Leader with every stock's buys equal = no leader (0). 🐱 Copycat ties on magnitude take the lowest stock index. 🌅 Early bird's first half = rounds 1…R/2.
 - **Rule 42 tuning** (`scripts/signal-rules-check.cjs`, 2000 nights a cell over the whole pool, rounds cycling 12/16/20/24; `SIGNAL_SIM=1` prints it): 🧠 Hard works its known stock's close out on **75 %** of its rounds (else Medium momentum, buy up to 6 / dump before a move ≥ ±4 %); a Medium trades a random **1–5** shares, sells at most 1 and sits out **20 %** of rounds, so three Mediums do not march in step. Landed: **🧠 Hard vs 3 Medium 50.1 %** (35–60) · **🥄 Easy vs 3 Medium 18.3 %** (≤ 20).
-- Rule 41 landed (10 000 seeded nights): every rule drawn + fires; average effects −7.4…+7.3 %/round (🤫 Quiet 5.6); floor-pinned **5.0 %** of nights (< 30); max final price **4 503 🪙** (< 100× start).
+- Rule 41 landed (10 000 seeded nights, **7 stocks**, tables cycling **4…10 seats** — owner 2026-12-05: up to 10 players and 7 sector stocks; the holdings rules 🏠 💎 ⚖️ pass unchanged at every table size, **no threshold scaling was needed**): every rule drawn + fires; average effects −8.0…+8.4 %/round (🔥 −7.97 · 🤝 +8.35); floor-pinned **6.8 %** of nights (< 30); max final price **4 503 🪙** (< 100× start). Rule 42 with 7 stocks: **🧠 Hard vs 3 Medium 44.2 %** (35–60) · **🥄 Easy vs 3 Medium 12.3 %** (≤ 20).
 - **Rule 44**: the 🎬 step tutorial is the next PR (script to the owner for ✓ first, as Party Night); stage 1's first open and ❓ show the one-page tour. Voice `signal-voice/t1…t7.mp3` are recorded later — 🔈 Listen is silent until the files land. 🎵 `assets/sounds/signal-bgm.mp3` is picked by the owner with the BGM skill (the kit stays silent while the file is missing).
 
 ## Scope (ขอบเขต)
 
-Stage 1 (this doc, one PR): ▸ play **you + 3–5 🤖** (4–6 seats; the engine takes 2–6 for stage 2), 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard 🧠 — on the 🧰 game kit; the pool of 22 rules; hints + 🔍 peeks; ⏸ solo pause; ❓ one-page rules + voice refs · 🎵 music · 🏆 Top 5 · `game_plays` · 🔒 LV.4.
+Stage 1 (this doc, one PR): ▸ play **you + 3–9 🤖** (4–10 seats, owner 2026-12-05; the engine takes 2–10 for stage 2), 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard 🧠 — on the 🧰 game kit; the pool of 22 rules; hints + 🔍 peeks; ⏸ solo pause; ❓ one-page rules + voice refs · 🎵 music · 🏆 Top 5 · `game_plays` · 🔒 LV.4.
 Stage 2 (own PR, after the owner tries stage 1): 🌐 **friends rooms** (`functions/room-signal.js`) **with the group pause of rules 47–48** — not built in stage 1.
 Later (owner picks): more rules for the pool, one small PR each (a new rule never touches an old one).
 
@@ -26,27 +26,27 @@ Later (owner picks): more rules for the pool, one small PR each (a new rule neve
 
 1. Games grid / 🎮 Games / 🎮 menu ▸ **📈 Signal Market** (15th tile, after 🎪). Below LV.4: `🔒 LV.4` and the lock sheet.
 2. First open: the ❓ one-page tour (7 lines; the 🎬 tutorial is the next PR). 📄 Rules = the same page.
-3. **Lobby**: 2 rule lines, 👥 4 · 5 · 6 seats, 🥄 chips, **rounds chips 12 · 16 · 20 · 24** (kept as `sgRounds`), 🏆 line, ▸ Start.
-4. **A round**: the board (4 stock cards: price, mini graph, last-round 🛒/💸, totals, − / + and 🔍), my cash, the shared 25 s clock, ⏸ Pause · 📜 Hints → the **close** (all 4 moves shown) → at 25/50/75 % the **hint sheet** → the next round.
-5. **End**: podium, 🤝 shared win line, the 4 drawn rules on the price graphs with 🟡 fired rounds, 🏆 All time Top 5, ⬅ Games · ↻ Play again.
+3. **Lobby**: 2 rule lines, 👥 4…10 seats (owner 2026-12-05, was 4 · 5 · 6), 🥄 chips, **rounds chips 12 · 16 · 20 · 24** (kept as `sgRounds`), 🏆 line, ▸ Start.
+4. **A round**: the board (7 sector cards: price, mini graph, last-round 🛒/💸, totals, − / + and 🔍; 2 columns, the 7th full-width), my cash, the shared 25 s clock, ⏸ Pause · 📜 Hints → the **close** (all 7 moves shown) → at 25/50/75 % the **hint sheet** → the next round.
+5. **End**: podium, 🤝 shared win line, the 7 drawn rules on the price graphs with 🟡 fired rounds, 🏆 All time Top 5, ⬅ Games · ↻ Play again.
 
 ## Rules (กติกา) — each line is checked by a script
 
 ### The night
 1. 1 game = **12 rounds** (lobby chips **12 · 16 · 20 · 24**, default 12, kept as `sgRounds`) · each round **25 s** on one shared clock.
-2. Players 1–6 (bots fill to at least 4 seats) · everyone trades at the same time, no turns.
-3. Start: **500 🪙** cash · 4 stocks **🐢 Tortoise · 🐇 Rabbit · 🦊 Fox · 🐝 Bee**, each at **100 🪙** · price floor **10 🪙** (never below).
+2. Players 1–10 (owner 2026-12-05, was 1–6; bots fill to at least 4 seats) · everyone trades at the same time, no turns. Past 6 seats the wealth strip wraps to 2 rows (the wolf.js seat-grid pattern) so 10 players fit 320 px.
+3. Start: **500 🪙** cash · **7 sector stocks** (owner 2026-12-05 "ควรมีถึง 7", was the 4-animal set; our own fictional sectors, NOT a TV show's list) **⚡ Energy VOLT · 💻 Tech NOVA · 💊 Health MEDI · 🛒 Retail MART · 🍜 Food BITE · ✈️ Travel TRIP · 🎬 Media SHOW** — the card shows emoji + sector name with the ticker small, Thai on hover: พลังงาน · เทคโนโลยี · สุขภาพ · ค้าปลีก · อาหาร · ท่องเที่ยว · สื่อบันเทิง — each at **100 🪙** · price floor **10 🪙** (never below). On the phone the cards sit in a 2-column grid with the 7th full-width.
 4. During a round: buy/sell any whole number of shares at the shown price, any number of times (− / + chips per stock); cash can't go below 0; you can't sell shares you don't hold (no shorting).
 5. Prices change only at the **round close**, all at once, from each stock's hidden rule — **no randomness after the deal** (the whole night can be replayed from the log).
 
 ### Hidden rules
-6. At the deal, each of the 4 stocks draws **one rule from the pool of 22** (no duplicates, uniform random); the pairing is secret — **18 rules sit unused every night**, so a pattern learned tonight rarely returns tomorrow (เจ้าของ 2026-12-05).
+6. At the deal, each of the **7 stocks** draws **one rule from the pool of 22** (no duplicates, uniform random — owner 2026-12-05, was 4 of 22); the pairing is secret — **15 rules sit unused every night**, so a pattern learned tonight rarely returns tomorrow (เจ้าของ 2026-12-05).
 7. Every rule reads only **public state** (prices and their history, last-round buys/sells per stock, total holdings per stock, trade counts, the round number) — never a single player's private data.
 8. A rule that needs history is **idle (price unchanged)** until the data it reads exists (e.g. round 1 has no "last round"). *(Read precisely: see Stage 1 changes — "last round" trades = the previous round's, the board's own numbers.)*
 9. Price moves are % of the current price, rounded to a whole 🪙, then clamped to the floor.
 10. **Hints**: at the close of rounds **25% · 50% · 75%** of the night (12 → 3/6/9 · 16 → 4/8/12 · 20 → 5/10/15 · 24 → 6/12/18) every player sees the same hint sheet — each stock's rule sentence with more blanks filled in each time (blank = ▢▢▢ keeping the word count visible).
 11. **🔍 Peek — 2 per player per night**: pick one stock, see its **next hint piece one reveal early**; a used peek is public ("🔍 used" badge), the content is not.
-12. End screen reveals the 4 drawn rules in full, on each stock's price graph with the rounds where the rule fired marked — the 18 undrawn rules stay secret (คลังกฎไม่ถูกเฉลย).
+12. End screen reveals the 7 drawn rules in full, on each stock's price graph with the rounds where the rule fired marked — the 15 undrawn rules stay secret (คลังกฎไม่ถูกเฉลย).
 
 ### The rule pool (22) — ระบบสุ่มหยิบ 4 ต่อคืน
 13. **Shy** 🫣: nobody bought it last round → **+15%**, else **−5%**.
@@ -92,6 +92,7 @@ Later (owner picks): more rules for the pool, one small PR each (a new rule neve
 43. 15th game tile + PC menu + admin chip (`['signal','📈','Signal Market']`, unit 'night') · EN first, TH/KR on hover · 🔒 opens at **LV.4** (อนุมัติ 2026-12-05) · GameKit popup, 🎵 new BGM (ให้เจ้าของเลือกตาม skill BGM), 🔊/❓/✕.
 44. First open = step tutorial (next PR — ร่างสคริปต์แยกให้ ✓ ก่อนอัดเสียง, แบบ Party Night; stage 1 shows the one-page tour) · 📄 Rules one page ~7 lines + voice · keys: `sgTourSeen, sgAnimSeen, sgSound, sgRounds, sgStats` (+ the kit's `sgSeats, sgLevel`).
 45. No pts / beri · 🌐 friends rooms = stage 2 (own PR, functions/room-signal.js).
+49. **(owner 2026-12-05, numbered 49 so the pause rules 46–48 keep their numbers)** Lobby tip at **7+ seats**: one line under the seat/round chips — EN "👥 7+ players · best on an iPad or a PC browser", TH/KO on hover ("ผู้เล่น 7 คนขึ้นไป แนะนำ iPad หรือเบราว์เซอร์บนคอมพิวเตอร์" · "7명 이상은 iPad나 PC 브라우저 권장"); hidden at ≤ 6 seats (`#sg-bigtip`).
 
 ### ⏸ Pause (เจ้าของสั่งเพิ่ม 2026-12-05)
 46. **Solo vs bots**: a ⏸ Pause button is always available — the round clock, the bots and the prices all freeze; trading is disabled while paused (พักไว้คิด ไม่ใช่พักไว้กดซื้อ); ▶ resumes instantly; no limit on pauses; ❓/📄 while open also pause the clock (เหมือน Party Night).
@@ -102,7 +103,7 @@ Later (owner picks): more rules for the pool, one small PR each (a new rule neve
 
 | # | Line (EN) | Thai (voice) |
 |---|---|---|
-| 1 | A market of 4 stocks · 12 rounds · 25 s each | ตลาดหุ้นสี่ตัว เล่นสิบสองรอบ รอบละยี่สิบห้าวินาทีนะคะ |
+| 1 | A market of 7 stocks · 12–24 rounds · 25 s each | ตลาดหุ้นเจ็ดตัว เล่นสิบสองรอบ รอบละยี่สิบห้าวินาทีนะคะ |
 | 2 | Start with 500 🪙 · buy and sell any time during the round | เริ่มด้วยเหรียญห้าร้อย ซื้อและขายได้ตลอดรอบค่ะ |
 | 3 | Prices move only at the round close · each stock follows its own hidden rule | ราคาขยับตอนปิดรอบเท่านั้น หุ้นแต่ละตัวทำตามกฎลับของตัวเองนะคะ |
 | 4 | Hints at 25 · 50 · 75% of the night fill the rule in word by word | มีคำใบ้ตอนหนึ่งส่วนสี่ ครึ่งทาง และสามส่วนสี่ของคืน ค่อยๆ เผยกฎทีละคำค่ะ |

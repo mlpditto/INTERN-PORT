@@ -1,12 +1,14 @@
 /* 📈 Signal Market — the rules, pure (owner approved "Ok" 2026-12-05, docs/features/signal-market.md; our own market, stocks and
-   rules — nothing from a commercial game). A night = 12 rounds (lobby 12 · 16 · 20 · 24) × 25 s on one shared clock; 1–6 players,
-   bots fill to at least 4 seats; 500 🪙 cash; 4 stocks 🐢 Tortoise · 🐇 Rabbit · 🦊 Fox · 🐝 Bee at 100 🪙, floor 10 🪙.
+   rules — nothing from a commercial game). A night = 12 rounds (lobby 12 · 16 · 20 · 24) × 25 s on one shared clock; 1–10 players
+   (owner 2026-12-05, was 1–6), bots fill to at least 4 seats; 500 🪙 cash; 7 sector stocks ⚡ Energy VOLT · 💻 Tech NOVA ·
+   💊 Health MEDI · 🛒 Retail MART · 🍜 Food BITE · ✈️ Travel TRIP · 🎬 Media SHOW (owner 2026-12-05 "ควรมีถึง 7", was the
+   4-animal set; our own fictional sectors) at 100 🪙, floor 10 🪙.
    Doc rule → code: 1 create()/ROUNDS · 2 MIN/MAX · 3 CASH/START/FLOOR · 4 trade() · 5 close() (deterministic, no randomness after
-   the deal) · 6 deal in create() (4 of the POOL of 22, no duplicates, uniform) · 7 ctx() reads only public state · 8 idle = null
+   the deal) · 6 deal in create() (7 of the POOL of 22 — owner 2026-12-05, was 4 — no duplicates, uniform) · 7 ctx() reads only public state · 8 idle = null
    (round 1 has no "last round": the trades a rule reads are the PREVIOUS round's — the same numbers the board shows — and a price
    move "last round" is the one applied at the previous close) · 9 close() rounds to a whole 🪙 and clamps to the floor ·
    10 revealLevel()/hintText() (▢▢▢ keeps the word count) · 11 peek() (×2, use public, content private) · 12 view() reveals the 4
-   drawn rules only when g.over (fired rounds marked; the 18 undrawn stay secret) · 13–34 POOL (the exact formulas) ·
+   drawn rules only when g.over (fired rounds marked; the 15 undrawn stay secret) · 13–34 POOL (the exact formulas) ·
    35 view() board · 36 wealth()/places()/leaders() (🤝 shared win) · 37 end (the page + GameTop) · 38 log mode <n>p-l<lv>-r<R> ·
    39–40 botTrades() from view()-grade data only (🧠 knows ONE stock's rule, g.know) · 41–42 scripts/signal-rules-check.cjs
    (10 000 nights; the numbers it landed are in BOT below) · 43–48 the shell (signal.js / index.html; 47–48 = stage 2, not built).
@@ -16,16 +18,25 @@
    🥇 Leader with every stock equal = no leader (0) · 🐱 Copycat ties take the lowest stock · 🌅 first half = rounds 1…R/2.
    Stage 1 bot tuning (scripts/signal-rules-check.cjs, 2026-12-05, SIGNAL_SIM=1 prints it; 2000 nights a cell over the whole pool,
    rounds cycling 12/16/20/24): 🧠 Hard works its known stock's close out on 75 % of its rounds (else Medium momentum); a Medium
-   trades a random 1–5 shares and sits out 20 % of rounds, so three Mediums do not march in step. Landed: 🧠 Hard vs 3 Medium
-   50.1 % (35–60) · 🥄 Easy vs 3 Medium 18.3 % (≤ 20); rule 41 over 10 000 nights: every rule drawn + fires, average effects
-   −7.4…+7.3 %/round (🤫 Quiet 5.6), floor-pinned 5.0 % of nights, max final price 4 503 (< 100× start).
+   trades a random 1–5 shares and sits out 20 % of rounds, so three Mediums do not march in step. Landed (7 stocks): 🧠 Hard vs
+   3 Medium 44.2 % (35–60) · 🥄 Easy vs 3 Medium 12.3 % (≤ 20); rule 41 over 10 000 nights at tables of 4…10 seats (owner
+   2026-12-05: up to 10 players, 7 stocks; the holdings thresholds 🏠 💎 ⚖️ hold unchanged at every size — no scaling needed):
+   every rule drawn + fires, average effects −8.0…+8.4 %/round (🔥 −7.97 · 🤝 +8.35), floor-pinned 6.8 % of nights,
+   max final price 4 503 (< 100× start).
    window.SignalRules (module.exports for the checks; functions/ can require it for the stage 2 room referee). */
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.SignalRules = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var MIN = 2, MAX = 6, ROUNDS = [12, 16, 20, 24], CASH = 500, START = 100, FLOOR = 10, PEEKS = 2;
-    var STOCKS = [{ icon: '🐢', name: 'Tortoise' }, { icon: '🐇', name: 'Rabbit' }, { icon: '🦊', name: 'Fox' }, { icon: '🐝', name: 'Bee' }];
+    var MIN = 2, MAX = 10, ROUNDS = [12, 16, 20, 24], CASH = 500, START = 100, FLOOR = 10, PEEKS = 2;
+    // 7 sector stocks (owner 2026-12-05, "ควรมีถึง 7"): emoji + sector name + a small ticker; th = the Thai hover word
+    var STOCKS = [{ icon: '⚡', name: 'Energy', tk: 'VOLT', th: 'พลังงาน' }, { icon: '💻', name: 'Tech', tk: 'NOVA', th: 'เทคโนโลยี' },
+        { icon: '💊', name: 'Health', tk: 'MEDI', th: 'สุขภาพ' }, { icon: '🛒', name: 'Retail', tk: 'MART', th: 'ค้าปลีก' },
+        { icon: '🍜', name: 'Food', tk: 'BITE', th: 'อาหาร' }, { icon: '✈️', name: 'Travel', tk: 'TRIP', th: 'ท่องเที่ยว' },
+        { icon: '🎬', name: 'Media', tk: 'SHOW', th: 'สื่อบันเทิง' }];
+    var NS = STOCKS.length;   // 7 — every loop below reads the list, never a hard-coded count
+    function range() { var a = []; for (var i = 0; i < NS; i++) a.push(i); return a; }
+    function zeros() { return range().map(function () { return 0; }); }
     function rand(g) {   // mulberry32; one number in g.rs — the deal is the last draw, play is deterministic (rule 5)
         g.rs = (g.rs + 0x6D2B79F5) >>> 0; var t = g.rs;
         t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -47,8 +58,8 @@
             fx: function (c) { return c.dPrev ? (c.dPrev[c.partner] > 0 ? -10 : c.dPrev[c.partner] < 0 ? 10 : 0) : null; } },
         { k: 'echo', icon: '🔁', name: 'Echo', text: 'repeats its own move of two rounds ago · when that was still · the other stocks’ average move',
             // read precisely: echoing only itself would echo its own idle rounds 1–2 forever (silence all night), so a zero of its
-            // own echoes the market of two rounds ago instead — the average % move of the other 3 stocks (public state, rule 7)
-            fx: function (c) { if (!c.pPrev2) return null; var own = c.pPrev2[c.s]; if (own) return own; var sum = 0; for (var o = 0; o < 4; o++) if (o !== c.s) sum += c.pPrev2[o]; return Math.round(sum / 3); } },
+            // own echoes the market of two rounds ago instead — the average % move of the other stocks (public state, rule 7)
+            fx: function (c) { if (!c.pPrev2) return null; var own = c.pPrev2[c.s]; if (own) return own; var sum = 0, k = 0; for (var o = 0; o < c.pPrev2.length; o++) if (o !== c.s) { sum += c.pPrev2[o]; k++; } return Math.round(sum / k); } },
         { k: 'even', icon: '⚖️', name: 'Even keel', text: 'total shares held is even · up 12% · odd · down 8%',
             fx: function (c) { return c.held[c.s] % 2 === 0 ? 12 : -8; } },
         { k: 'house', icon: '🏠', name: 'Full house', text: 'every player holds it · up 20% · exactly one holds it · down 15%',
@@ -68,13 +79,13 @@
         { k: 'rebound', icon: '⛑️', name: 'Rebound', text: 'it fell last round · up 12% · it rose · down 4% · still · it follows the market',
             // read precisely: its own price moves only by this rule, so "flat → 0" would hold it flat all night; when its own price
             // was still it reads the other stocks' average move last round instead (fell → +12, rose → −4, flat → 0)
-            fx: function (c) { if (!c.dPrev) return null; var d = c.dPrev[c.s]; if (d === 0) { var sum = 0; for (var o = 0; o < 4; o++) if (o !== c.s) sum += c.dPrev[o]; d = sum; } return d < 0 ? 12 : d > 0 ? -4 : 0; } },
+            fx: function (c) { if (!c.dPrev) return null; var d = c.dPrev[c.s]; if (d === 0) { var sum = 0; for (var o = 0; o < c.dPrev.length; o++) if (o !== c.s) sum += c.dPrev[o]; d = sum; } return d < 0 ? 12 : d > 0 ? -4 : 0; } },
         { k: 'sticky', icon: '🧲', name: 'Sticky', text: 'its price did not change last round · up 14% · it changed · down 4%',
             fx: function (c) { return c.dPrev ? (c.dPrev[c.s] === 0 ? 14 : -4) : null; } },
         { k: 'copy', icon: '🐱', name: 'Copycat', text: 'copies the biggest move among the other stocks last round · at most 12% either way',
-            fx: function (c) { if (!c.pPrev) return null; var best = 0; for (var o = 0; o < 4; o++) { if (o === c.s) continue; if (Math.abs(c.pPrev[o]) > Math.abs(best)) best = c.pPrev[o]; } return Math.max(-12, Math.min(12, best)); } },
+            fx: function (c) { if (!c.pPrev) return null; var best = 0; for (var o = 0; o < c.pPrev.length; o++) { if (o === c.s) continue; if (Math.abs(c.pPrev[o]) > Math.abs(best)) best = c.pPrev[o]; } return Math.max(-12, Math.min(12, best)); } },
         { k: 'contra', icon: '🙃', name: 'Contrarian', text: 'more of the other stocks rose than fell last round · down 10% · more fell · up 10%',
-            fx: function (c) { if (!c.dPrev) return null; var up = 0, dn = 0; for (var o = 0; o < 4; o++) { if (o === c.s) continue; if (c.dPrev[o] > 0) up++; if (c.dPrev[o] < 0) dn++; } return up > dn ? -10 : dn > up ? 10 : 0; } },
+            fx: function (c) { if (!c.dPrev) return null; var up = 0, dn = 0; for (var o = 0; o < c.dPrev.length; o++) { if (o === c.s) continue; if (c.dPrev[o] > 0) up++; if (c.dPrev[o] < 0) dn++; } return up > dn ? -10 : dn > up ? 10 : 0; } },
         { k: 'odd', icon: '🎭', name: 'Odd nights', text: 'up 9% on odd rounds · down 6% on even rounds',
             fx: function (c) { return c.r % 2 ? 9 : -6; } },
         { k: 'burst', icon: '💥', name: 'Burst', text: 'every 4th round · up 25% · other rounds · down 5%',
@@ -86,7 +97,7 @@
         { k: 'anchor', icon: '⚓', name: 'Anchor', text: 'price above 100 · down 7% · below 100 · up 7% · at 100 · it leans against the market',
             // read precisely: a stock dealt ⚓ starts at exactly 100 and would sit there all night; exactly at home it leans against
             // the rest of the market instead (the other stocks' average above 100 → −7, below → +7, at 100 → 0)
-            fx: function (c) { var p = c.price[c.s]; if (p !== START) return p > START ? -7 : 7; var sum = 0; for (var o = 0; o < 4; o++) if (o !== c.s) sum += c.price[o]; var avg = sum / 3; return avg > START ? -7 : avg < START ? 7 : 0; } },
+            fx: function (c) { var p = c.price[c.s]; if (p !== START) return p > START ? -7 : 7; var sum = 0, k = 0; for (var o = 0; o < c.price.length; o++) if (o !== c.s) { sum += c.price[o]; k++; } var avg = sum / k; return avg > START ? -7 : avg < START ? 7 : 0; } },
         { k: 'early', icon: '🌅', name: 'Early bird', text: 'up 10% in the first half of the night · down 5% in the second half',
             fx: function (c) { return c.r <= c.R / 2 ? 10 : -5; } }
     ];
@@ -99,32 +110,33 @@
     function leaders(vals) { var hi = Math.max.apply(null, vals); return vals.map(function (v, s) { return v === hi ? s : -1; }).filter(function (s) { return s >= 0; }); }
 
     // ---- a new night (rules 1–3, 6) ------------------------------------------------------------------------------------------------
-    /** players = [{ id, name, bot, level }], 2–6 seats; rounds 12/16/20/24; seed = any whole number */
+    /** players = [{ id, name, bot, level }], 2–10 seats; rounds 12/16/20/24; seed = any whole number */
     function create(players, rounds, seed) {
-        var n = players.length; if (n < MIN || n > MAX) throw new Error('2–6 seats');
+        var n = players.length; if (n < MIN || n > MAX) throw new Error('2–10 seats');
         if (ROUNDS.indexOf(rounds) < 0) throw new Error('12 · 16 · 20 · 24 rounds');
         var g = { n: n, R: rounds, rs: (seed >>> 0) || 1, r: 0, over: null };
         g.players = players.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot, level: p.level || 2 }; });
-        // rule 6: 4 of the 22, no duplicates, uniform; 🪞 draws its partner; the reveal order of every hint word is drawn now too
+        // rule 6: 7 of the 22 (owner 2026-12-05, was 4 — one per sector stock), no duplicates, uniform; 🪞 draws its partner;
+        // the reveal order of every hint word is drawn now too
         var left = POOL.map(function (x, i) { return i; });
-        g.deal = [0, 1, 2, 3].map(function () { return left.splice(Math.floor(rand(g) * left.length), 1)[0]; });
-        g.partner = g.deal.map(function (ri, s) { if (!POOL[ri].pair) return -1; var o = [0, 1, 2, 3].filter(function (x) { return x !== s; }); return o[Math.floor(rand(g) * o.length)]; });
+        g.deal = range().map(function () { return left.splice(Math.floor(rand(g) * left.length), 1)[0]; });
+        g.partner = g.deal.map(function (ri, s) { if (!POOL[ri].pair) return -1; var o = range().filter(function (x) { return x !== s; }); return o[Math.floor(rand(g) * o.length)]; });
         g.order = g.deal.map(function (ri, s) {   // the hint words' reveal order per stock (rule 10), drawn at the deal
             var w = words(g, s), idx = w.map(function (x, i) { return i; }), out = [];
             while (idx.length) out.push(idx.splice(Math.floor(rand(g) * idx.length), 1)[0]);
             return out;
         });
         // rule 39: each 🧠 Hard bot knows ONE stock's rule (random at the deal) — never more
-        g.know = g.players.map(function (p) { return p.bot && p.level === 3 ? Math.floor(rand(g) * 4) : -1; });
+        g.know = g.players.map(function (p) { return p.bot && p.level === 3 ? Math.floor(rand(g) * NS) : -1; });
         g.cash = g.players.map(function () { return CASH; });
-        g.hold = g.players.map(function () { return [0, 0, 0, 0]; });
-        g.hist = [[START, START, START, START]];   // hist[k] = the prices after close k
+        g.hold = g.players.map(function () { return zeros(); });
+        g.hist = [range().map(function () { return START; })];   // hist[k] = the prices after close k
         g.moves = [];                               // moves[k] = the % applied at close k+1 (0 when idle)
-        g.fired = [[], [], [], []];                 // rule 12: the rounds where the rule moved the price
+        g.fired = range().map(function () { return []; });   // rule 12: the rounds where the rule moved the price
         g.last = null;                              // the previous round's buys/sells/tradeN (rule 8: round 1 has none)
-        g.cur = { buys: [0, 0, 0, 0], sells: [0, 0, 0, 0], tradeN: [0, 0, 0, 0] };
+        g.cur = { buys: zeros(), sells: zeros(), tradeN: zeros() };
         g.peeksLeft = g.players.map(function () { return PEEKS; });
-        g.peekAt = g.players.map(function () { return [0, 0, 0, 0]; });   // rule 11: my extra reveal level per stock
+        g.peekAt = g.players.map(function () { return zeros(); });   // rule 11: my extra reveal level per stock
         return g;
     }
     function price(g) { return g.hist[g.hist.length - 1]; }
@@ -136,7 +148,7 @@
     // ---- trading (rule 4) ----------------------------------------------------------------------------------------------------------
     /** seat s buys (qty > 0) or sells (qty < 0) whole shares at the shown price; one call = one trade (🤫 🔥 count calls) */
     function trade(g, s, stock, qty) {
-        if (g.over || !(stock >= 0 && stock < 4) || !qty || qty !== Math.round(qty)) return { ok: false };
+        if (g.over || !(stock >= 0 && stock < NS) || !qty || qty !== Math.round(qty)) return { ok: false };
         var p = price(g)[stock];
         if (qty > 0) { if (g.cash[s] < p * qty) return { ok: false }; g.cash[s] -= p * qty; g.hold[s][stock] += qty; g.cur.buys[stock] += qty; }
         else { if (g.hold[s][stock] < -qty) return { ok: false }; g.cash[s] += p * -qty; g.hold[s][stock] += qty; g.cur.sells[stock] += -qty; }
@@ -150,19 +162,19 @@
         return { r: g.r + 1, R: g.R, s: s, partner: g.partner[s], n: g.n, price: price(g),
             dPrev: k >= 1 ? price(g).map(function (x, j) { return x - g.hist[k - 1][j]; }) : null,
             pPrev: k >= 1 ? g.moves[k - 1] : null, pPrev2: k >= 2 ? g.moves[k - 2] : null,
-            streak: [0, 1, 2, 3].map(function (j) { var st = 0; for (var i = k; i >= 1 && g.hist[i][j] > g.hist[i - 1][j]; i--) st++; return st; }),
+            streak: range().map(function (j) { var st = 0; for (var i = k; i >= 1 && g.hist[i][j] > g.hist[i - 1][j]; i--) st++; return st; }),
             buys: g.last && g.last.buys, sells: g.last && g.last.sells, tradeN: g.last && g.last.tradeN,
-            held: [0, 1, 2, 3].map(function (j) { return g.hold.reduce(function (a, h) { return a + h[j]; }, 0); }),
-            holders: [0, 1, 2, 3].map(function (j) { return g.hold.filter(function (h) { return h[j] >= 1; }).length; }) };
+            held: range().map(function (j) { return g.hold.reduce(function (a, h) { return a + h[j]; }, 0); }),
+            holders: range().map(function (j) { return g.hold.filter(function (h) { return h[j] >= 1; }).length; }) };
     }
     function close(g) {
         if (g.over) return null;
-        var p = price(g), pct = [0, 1, 2, 3].map(function (s) { var x = rule(g, s).fx(ctx(g, s)); return x == null ? 0 : x; });
+        var p = price(g), pct = range().map(function (s) { var x = rule(g, s).fx(ctx(g, s)); return x == null ? 0 : x; });
         var np = p.map(function (x, s) { return Math.max(FLOOR, x + Math.round(x * pct[s] / 100)); });
         var out = { round: g.r + 1, pct: pct, from: p.slice(), to: np };
         np.forEach(function (x, s) { if (x !== p[s]) g.fired[s].push(g.r + 1); });
         g.moves.push(pct); g.hist.push(np);
-        g.last = g.cur; g.cur = { buys: [0, 0, 0, 0], sells: [0, 0, 0, 0], tradeN: [0, 0, 0, 0] };
+        g.last = g.cur; g.cur = { buys: zeros(), sells: zeros(), tradeN: zeros() };
         g.r++;
         if (g.r >= g.R) g.over = { win: leaders(wealth(g)) };   // rule 36: highest wealth, equal = 🤝 shared
         return out;
@@ -185,7 +197,7 @@
     }
     /** 🔍 Peek: see stock j's next hint piece one reveal early; 2 a night; the use is public, the stock + content are not */
     function peek(g, s, j) {
-        if (g.over || !(j >= 0 && j < 4) || g.peeksLeft[s] <= 0) return { ok: false };
+        if (g.over || !(j >= 0 && j < NS) || g.peeksLeft[s] <= 0) return { ok: false };
         var nx = Math.min(4, revealLevel(g) + 1);
         if (g.peekAt[s][j] >= nx) return { ok: false };   // already ahead on this stock
         g.peekAt[s][j] = nx; g.peeksLeft[s]--;
@@ -198,13 +210,13 @@
         var v = { n: g.n, me: s, r: g.r, round: Math.min(g.R, g.r + 1), rounds: g.R, level: revealLevel(g),
             price: price(g).slice(), hist: g.hist.map(function (h) { return h.slice(); }),
             lastBuys: g.last ? g.last.buys.slice() : null, lastSells: g.last ? g.last.sells.slice() : null, lastTrades: g.last ? g.last.tradeN.slice() : null,
-            held: [0, 1, 2, 3].map(function (j) { return g.hold.reduce(function (a, h) { return a + h[j]; }, 0); }),
+            held: range().map(function (j) { return g.hold.reduce(function (a, h) { return a + h[j]; }, 0); }),
             wealth: w, places: places(w), peeks: g.peeksLeft.map(function (x) { return PEEKS - x; }),
             cash: g.cash[s], mine: g.hold[s].slice(), peeksLeft: g.peeksLeft[s],
-            hints: [0, 1, 2, 3].map(function (j) { return { text: hintText(g, s, j), level: Math.max(revealLevel(g), g.peekAt[s][j]) }; }),
+            hints: range().map(function (j) { return { text: hintText(g, s, j), level: Math.max(revealLevel(g), g.peekAt[s][j]) }; }),
             over: null };
         if (g.over) v.over = { win: g.over.win.slice(),
-            rules: [0, 1, 2, 3].map(function (j) { var R2 = rule(g, j); return { icon: R2.icon, name: R2.name, text: sentence(g, j), fired: g.fired[j].slice() }; }) };
+            rules: range().map(function (j) { var R2 = rule(g, j); return { icon: R2.icon, name: R2.name, text: sentence(g, j), fired: g.fired[j].slice() }; }) };
         return v;
     }
 
@@ -233,7 +245,7 @@
         }
         if (lv <= 1) {
             if (r() < BOT.idle) return;   // ~40 % of rounds idle
-            var j = Math.floor(r() * 4);
+            var j = Math.floor(r() * NS);
             if (r() < 0.5 && g.cash[s] >= p[j]) trade(g, s, j, BOT.easyQ);
             else if (g.hold[s][j] > 0) trade(g, s, j, -1);
             else if (g.cash[s] >= p[j]) trade(g, s, j, BOT.easyQ);
@@ -243,7 +255,7 @@
         // (a random 1…medQ and a medIdle skip), so three Mediums do not march in step (rule 40)
         if (r() < BOT.medIdle) return;
         var k = g.hist.length - 1;
-        if (k < 1) { var j0 = Math.floor(r() * 4); if (g.cash[s] >= p[j0]) trade(g, s, j0, 1 + Math.floor(r() * 2)); return; }
+        if (k < 1) { var j0 = Math.floor(r() * NS); if (g.cash[s] >= p[j0]) trade(g, s, j0, 1 + Math.floor(r() * 2)); return; }
         var d = p.map(function (x, j2) { return x - g.hist[k - 1][j2]; });
         var up = 0; d.forEach(function (x, j2) { if (x > d[up]) up = j2; });
         if (d[up] >= BOT.medMin) { var q2 = Math.min(1 + Math.floor(r() * BOT.medQ), Math.floor(g.cash[s] / p[up])); if (q2 > 0) trade(g, s, up, q2); }

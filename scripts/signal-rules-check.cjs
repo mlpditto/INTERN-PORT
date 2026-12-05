@@ -14,25 +14,27 @@ const P = (lv) => lv.map((l, i) => ({ id: 'p' + i, name: 'P' + i, bot: true, lev
 const mk = (seed, lv, rounds) => R.create(P(lv || [2, 2, 2, 2]), rounds || 12, seed || 1);
 
 // ---- the night (rules 1–3) --------------------------------------------------------------------------------------------------------
-assert.throws(() => R.create(P([1]), 12, 1), /2–6/, 'rule 2: 1–6 players, bots fill to at least 4 seats (the engine takes 2–6)');
-assert.throws(() => R.create(P([1, 1, 1, 1, 1, 1, 1]), 12, 1), /2–6/);
+assert.throws(() => R.create(P([1]), 12, 1), /2–10/, 'rule 2: 1–10 players (owner 2026-12-05, was 1–6), bots fill to at least 4 seats (the engine takes 2–10)');
+assert.throws(() => R.create(P(new Array(11).fill(1)), 12, 1), /2–10/);
+assert.equal(R.create(P(new Array(10).fill(2)), 12, 1).n, 10, 'rule 2: a full table of 10 seats');
 assert.throws(() => mk(1, null, 13), /12 · 16 · 20 · 24/, 'rule 1: lobby chips 12 · 16 · 20 · 24');
 for (const n of [12, 16, 20, 24]) { const g = mk(5, null, n); assert.equal(g.R, n, 'rule 1: a night of ' + n + ' rounds'); }
 let g = mk(2);
-assert.deepEqual([g.cash, g.hist[0], R.FLOOR], [[500, 500, 500, 500], [100, 100, 100, 100], 10], 'rule 3: 500 🪙 · 4 stocks at 100 🪙 · floor 10 🪙');
-assert.deepEqual(R.STOCKS.map((s) => s.icon), ['🐢', '🐇', '🦊', '🐝'], 'rule 3: 🐢 Tortoise · 🐇 Rabbit · 🦊 Fox · 🐝 Bee');
+assert.deepEqual([g.cash, g.hist[0], R.FLOOR], [[500, 500, 500, 500], new Array(7).fill(100), 10], 'rule 3: 500 🪙 · 7 stocks at 100 🪙 (owner 2026-12-05, was 4) · floor 10 🪙');
+assert.deepEqual(R.STOCKS.map((s) => s.icon + s.name + '·' + s.tk), ['⚡Energy·VOLT', '💻Tech·NOVA', '💊Health·MEDI', '🛒Retail·MART', '🍜Food·BITE', '✈️Travel·TRIP', '🎬Media·SHOW'], 'rule 3 (owner 2026-12-05 "ควรมีถึง 7"): the 7 sector stocks with tickers');
+assert.deepEqual(R.STOCKS.map((s) => s.th), ['พลังงาน', 'เทคโนโลยี', 'สุขภาพ', 'ค้าปลีก', 'อาหาร', 'ท่องเที่ยว', 'สื่อบันเทิง'], 'the Thai hover words');
 
 // ---- the deal (rule 6) -------------------------------------------------------------------------------------------------------------
 assert.equal(R.POOL.length, 22, 'rule 6: a pool of 22');
 const drawn = new Array(22).fill(0);
 for (let i = 0; i < 4000; i++) {
   const d = mk(11 + i * 13).deal;
-  assert.equal(new Set(d).size, 4, 'rule 6: 4 rules, no duplicates');
+  assert.equal(new Set(d).size, 7, 'rule 6: 7 rules (owner 2026-12-05, was 4), no duplicates');
   d.forEach((x) => drawn[x]++);
 }
-assert.ok(drawn.every((c) => c > 4000 * 4 / 22 * 0.75 && c < 4000 * 4 / 22 * 1.25), 'rule 6: uniform random over the pool (' + Math.min(...drawn) + '–' + Math.max(...drawn) + ' of ~727)');
+assert.ok(drawn.every((c) => c > 4000 * 7 / 22 * 0.75 && c < 4000 * 7 / 22 * 1.25), 'rule 6: uniform random over the pool (' + Math.min(...drawn) + '–' + Math.max(...drawn) + ' of ~1273)');
 { // 🪞 Mirror names a partner stock at the deal (rule 15)
-  let sd = 1; for (;;) { const h = mk(sd); const m = h.deal.findIndex((x) => R.POOL[x].k === 'mirror'); if (m >= 0) { assert.ok(h.partner[m] >= 0 && h.partner[m] < 4 && h.partner[m] !== m, 'rule 15: 🪞 partner = another stock'); assert.match(R.sentence(h, m), /^partner [🐢🐇🦊🐝]/u, 'rule 15: the partner sits in the hint sentence'); break; } sd++; }
+  let sd = 1; for (;;) { const h = mk(sd); const m = h.deal.findIndex((x) => R.POOL[x].k === 'mirror'); if (m >= 0) { assert.ok(h.partner[m] >= 0 && h.partner[m] < 7 && h.partner[m] !== m, 'rule 15: 🪞 partner = another stock'); assert.match(R.sentence(h, m), /^partner [⚡💻💊🛒🍜✈🎬]/u, 'rule 15: the partner sits in the hint sentence'); break; } sd++; }
 }
 
 // ---- trading (rule 4) --------------------------------------------------------------------------------------------------------------
@@ -55,19 +57,19 @@ assert.deepEqual([g.cur.buys[0], g.cur.sells[0]], [5, 5]);
   assert.ok(JSON.stringify(a.hist) !== JSON.stringify(c.hist), 'a new seed is a new night');
 }
 { // rule 9: % of the current price, rounded to a whole 🪙, clamped to the floor
-  const h = mk(4); h.deal = [16, 16, 16, 16]; // 🎭 Odd nights: +9 on round 1
-  h.hist = [[100, 33, 10, 11]];
+  const h = mk(4); h.deal = new Array(7).fill(16); // 🎭 Odd nights: +9 on round 1
+  h.hist = [[100, 33, 10, 11, 100, 100, 100]];
   const out = R.close(h);
-  assert.deepEqual(out.to, [109, 36, 11, 12], 'rule 9: +9 % rounded to a whole 🪙 (33 → 36, 11 → 12)');
-  const h2 = mk(4); h2.deal = [16, 16, 16, 16]; h2.hist = [[10, 11, 100, 12]]; h2.r = 1; h2.R = 12;
+  assert.deepEqual(out.to, [109, 36, 11, 12, 109, 109, 109], 'rule 9: +9 % rounded to a whole 🪙 (33 → 36, 11 → 12)');
+  const h2 = mk(4); h2.deal = new Array(7).fill(16); h2.hist = [[10, 11, 100, 12, 10, 10, 10]]; h2.r = 1; h2.R = 12;
   const o2 = R.close(h2);   // round 2 = even → −6 %
-  assert.deepEqual(o2.to, [10, 10, 94, 11], 'rules 3 + 9: the floor is 10 🪙 — never below');
+  assert.deepEqual(o2.to, [10, 10, 94, 11, 10, 10, 10], 'rules 3 + 9: the floor is 10 🪙 — never below');
 }
 { // rule 8: a rule that needs history is idle until the data exists
-  const h = mk(6); h.deal = [0, 12, 3, 14];   // 🫣 Shy (last-round trades), ⛑️ Rebound (last move), 🔁 Echo (two ago), 🙃 Contrarian
+  const h = mk(6); h.deal = [0, 12, 3, 14, 1, 7, 11];   // 🫣 Shy, ⛑️ Rebound, 🔁 Echo, 🐱 Copycat, 📣 Crowd, 🤝 Loyal, 🤫 Quiet — all history rules
   R.trade(h, 0, 0, 1);   // a buy in round 1 must NOT move Shy at close 1 (its "last round" is round 0 — the board's numbers)
   const o = R.close(h);
-  assert.deepEqual(o.pct, [0, 0, 0, 0], 'rule 8: round 1 has no "last round" — 🫣 ⛑️ 🔁 🙃 are all idle (price unchanged)');
+  assert.deepEqual(o.pct, [0, 0, 0, 0, 0, 0, 0], 'rule 8: round 1 has no "last round" — the history rules are all idle (price unchanged)');
   const o2 = R.close(h);   // close 2: Shy reads round 1's trades (stock 0 was bought → −5), Rebound reads close 1 (flat → 0)
   assert.equal(o2.pct[0], -5, 'rule 13 + 8: at close k 🫣 reads round k−1 (the numbers the board shows)');
   assert.deepEqual([o2.pct[1], o2.pct[2]], [0, 0], 'rule 8: ⛑️ flat last round = 0 · 🔁 idle rounds 1–2');
@@ -147,7 +149,7 @@ g = mk(10);
 R.trade(g, 0, 1, 2); R.trade(g, 1, 1, 1); R.close(g);
 {
   const v = R.view(g, 1), raw = JSON.stringify(v);
-  assert.deepEqual([v.price.length, v.lastBuys[1], v.lastSells[1], v.held[1]], [4, 3, 0, 3], 'rule 35: prices, last-round buys/sells, totals held — the same board for everyone');
+  assert.deepEqual([v.price.length, v.lastBuys[1], v.lastSells[1], v.held[1]], [7, 3, 0, 3], 'rule 35: 7 prices, last-round buys/sells, totals held — the same board for everyone');
   assert.deepEqual(v.wealth, R.wealth(g), 'rule 35: every player\'s total wealth and rank are public');
   assert.equal(v.cash, g.cash[1], 'rule 35: my own cash detail');
   assert.ok(!('deal' in v) && !('know' in v) && !raw.includes('"deal"'), 'rule 12: the pairing is secret — view() never carries the deal');
@@ -155,17 +157,17 @@ R.trade(g, 0, 1, 2); R.trade(g, 1, 1, 1); R.close(g);
   const v0 = R.view(g, 0);
   assert.deepEqual([v0.price, v0.wealth, v0.held, v0.lastBuys], [v.price, v.wealth, v.held, v.lastBuys], 'rule 35: the public board is the same from every seat');
 }
-{ // rule 12: the end reveals the 4 drawn rules with the rounds they fired; the other 18 stay secret
+{ // rule 12: the end reveals the 7 drawn rules with the rounds they fired; the other 15 stay secret
   const h = R.playNight([2, 2, 2, 2], 12, 99);
   const v = R.view(h, 0);
-  assert.ok(v.over && v.over.rules.length === 4, 'rule 12: the end screen reveals the 4 drawn rules in full');
+  assert.ok(v.over && v.over.rules.length === 7, 'rule 12: the end screen reveals the 7 drawn rules in full (owner 2026-12-05, was 4)');
   v.over.rules.forEach((x, j) => {
     assert.equal(x.text, R.sentence(h, j), 'rule 12: the exact sentence');
     assert.ok(Array.isArray(x.fired) && x.fired.every((r2) => r2 >= 1 && r2 <= 12), 'rule 12: the rounds where the rule fired are marked');
   });
   const names = v.over.rules.map((x) => x.name);
   const undrawn = R.POOL.filter((x, i) => !h.deal.includes(i)).map((x) => x.name);
-  assert.ok(undrawn.every((nm) => !names.includes(nm)) && undrawn.length === 18, 'rule 12: the 18 undrawn rules stay secret');
+  assert.ok(undrawn.every((nm) => !names.includes(nm)) && undrawn.length === 15, 'rule 12: the 15 undrawn rules stay secret');
 }
 
 // ---- wealth, places, the shared win (rule 36) ---------------------------------------------------------------------------------------
@@ -185,7 +187,8 @@ assert.equal(R.wealth(g)[0], 500, 'rule 36: wealth = cash + shares × price (buy
 { // 🥄 Easy idles ~40 % of rounds
   const h = mk(14, [1, 1, 1, 1]);
   let idle = 0, N = 3000;
-  for (let i = 0; i < N; i++) { const before = h.cur.tradeN.join(); R.botTrades(h, 0, R.rng(100 + i)); if (h.cur.tradeN.join() === before) idle++; h.cur = { buys: [0, 0, 0, 0], sells: [0, 0, 0, 0], tradeN: [0, 0, 0, 0] }; h.cash[0] = 500; h.hold[0] = [0, 0, 0, 0]; }
+  const z7 = () => new Array(7).fill(0);
+  for (let i = 0; i < N; i++) { const before = h.cur.tradeN.join(); R.botTrades(h, 0, R.rng(100 + i)); if (h.cur.tradeN.join() === before) idle++; h.cur = { buys: z7(), sells: z7(), tradeN: z7() }; h.cash[0] = 500; h.hold[0] = z7(); }
   assert.ok(Math.abs(idle / N - R.BOT.idle) < 0.06, 'rule 39: 🥄 Easy idles ~40 % of rounds (' + idle + ' / ' + N + ')');
 }
 { // rule 40 / rule 39: bots read public state only — another seat's private wealth split never changes a bot's trade
@@ -199,11 +202,13 @@ const firedBy = new Array(22).fill(0), drawnBy = new Array(22).fill(0), fxSum = 
 let pinned = 0, maxFinal = 0;
 for (let i = 0; i < N41; i++) {
   const rounds = [12, 16, 20, 24][i % 4];
-  const h = R.playNight([2, 2, 2, 1], rounds, 1000 + i * 17);
+  const seats = 4 + (i % 7);   // tables of 4…10 (owner 2026-12-05: up to 10 players) — the holdings rules see big totals too
+  const levels = new Array(seats).fill(2); levels[seats - 1] = 1;
+  const h = R.playNight(levels, rounds, 1000 + i * 17);
   const fin = h.hist[h.hist.length - 1];
   maxFinal = Math.max(maxFinal, ...fin);
   if (fin.some((p) => p === R.FLOOR)) pinned++;
-  for (let s = 0; s < 4; s++) {
+  for (let s = 0; s < 7; s++) {
     const ri = h.deal[s]; drawnBy[ri]++;
     if (h.fired[s].length) firedBy[ri]++;
     h.moves.forEach((m) => { fxSum[ri] += m[s]; fxN[ri]++; });
@@ -229,4 +234,4 @@ assert.ok(hard / N42 >= 0.35 && hard / N42 <= 0.60, 'rule 42: 🧠 Hard (1 vs 3 
 assert.ok(easy / N42 <= 0.20, 'rule 42: 🥄 Easy vs 3 Medium ≤ 20 % — ' + line);
 assert.ok(easy < hard, 'the levels win in order — ' + line);
 
-console.log('signal-rules-check: OK — night 12/16/20/24 × deterministic closes; deal 4 of 22 uniform no duplicates; trade whole shares, cash ≥ 0, no shorting; idle rules in round 1; % rounded + floor 10; hints ▢▢▢ keep the word count at 3 reveals; 🔍 ×2 public-use private-content; end reveals the 4 drawn rules + fired rounds, 18 stay secret; all 22 formulas checked; board view leaks nothing; shared win; bots public-data only; rule 41 over ' + N41 + ' nights; ' + line);
+console.log('signal-rules-check: OK — night 12/16/20/24 × deterministic closes; 7 sector stocks ⚡💻💊🛒🍜✈️🎬; deal 7 of 22 uniform no duplicates; 2–10 seats; trade whole shares, cash ≥ 0, no shorting; idle rules in round 1; % rounded + floor 10; hints ▢▢▢ keep the word count at 3 reveals; 🔍 ×2 public-use private-content; end reveals the 7 drawn rules + fired rounds, 15 stay secret; all 22 formulas checked; board view leaks nothing; shared win; bots public-data only; rule 41 over ' + N41 + ' nights at 4–10 seats; ' + line);
