@@ -1061,37 +1061,19 @@
   ]
  },
  "signal": {
-  "v": "v1.5",
+  "v": "v1.2",
   "notes": [
    {
     "date": "2026-12-06",
-    "v": "v1.5",
-    "title": "📈 Signal Market: rules-page voices t1–t7 (Kore, matched to a6; t1 = 7 stocks · 12–24 rounds)",
-    "pr": null
-   },
-   {
-    "date": "2026-12-06",
-    "v": "v1.4",
-    "title": "📈 Signal Market: BGM signal-f 'Red Alert' (owner's pick 2026-12-05) + '12–24 rounds' Thai tour line",
-    "pr": null
-   },
-   {
-    "date": "2026-12-06",
-    "v": "v1.3",
-    "title": "📈 Signal Market: 7 sector stocks ⚡💻💊🛒🍜✈️🎬, up to 10 players, 7+ seats iPad/PC tip",
-    "pr": null
-   },
-   {
-    "date": "2026-12-06",
     "v": "v1.2",
-    "title": "📈 Signal Market: tablet zoom, end-reveal wrap, test list updates",
+    "title": "📈 Signal Market: the step tutorial — 8 demo steps a1…a8 + ▸ Try it b1…b3 on game-tutor.js, owner-approved voices",
     "pr": null
    },
    {
     "date": "2026-12-06",
     "v": "v1.1",
-    "title": "📈 Signal Market: hidden-rule stock market, game 15",
-    "pr": null
+    "title": "📈 Signal Market — hidden-rule stock market, game 15",
+    "pr": 2592
    }
   ]
  }
