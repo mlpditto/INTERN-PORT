@@ -109,7 +109,7 @@ const KIND = { J: '💎', G: '🪙', A: '🖼', T: '📡' }, num = (n) => (n < 0
     assert.deepEqual(v.you, ['You']); assert.deepEqual(v.seats, names.map((n) => n + (n === NAME[order[bud]] ? '*' : '')), 'seat ' + s + ': the others in table order, my buddy marked');
     assert.equal(v.mine, cardText(sec().at['p' + s]), 'my own card, face up'); assert.deepEqual([v.up, v.back], [0, 3 + 3 + 1], 'everything else face down');
     assert.equal(v.mate, '🤝 ' + NAME[order[bud]] + ' ⭐ 0'); assert.equal(v.held, false, 'the room on my phone holds no card');
-    assert.deepEqual(Object.keys(v.hand.know), ['p' + s], 'my hand: my own card only'); assert.equal(v.head, '🌙 Heist 1/3'); assert.ok(v.resign, '🏳 is in the top bar'); assert.equal(v.cur, 'midnight', 'the game clock for the admin runs');
+    assert.deepEqual(Object.keys(v.hand.know), ['p' + s], 'my hand: my own card only'); assert.equal(v.head, '🌙 Midnight Market');   // V101.475: the game name stays; Heist n/3 is a pill (#mm-heist) assert.ok(v.resign, '🏳 is in the top bar'); assert.equal(v.cur, 'midnight', 'the game clock for the admin runs');
   }
   // the phone in turn: "Your turn" + the room's seconds; the others: "<name> is choosing…", nothing to tap
   let T = inTurn(), tName = NAME[order[M.turn(G())]];
@@ -171,7 +171,7 @@ const KIND = { J: '💎', G: '🪙', A: '🖼', T: '📡' }, num = (n) => (n < 0
   }
   await shot(A, 'r5-reveal');
   await A.click('#mm-next'); for (const X of all) await until(X, () => { const g = MMOnline._st().room.g; return g.heist === 2 && g.phase === 'swap'; });
-  for (const X of all) { await until(X, () => !!document.querySelector('#mmModal .mm-play') && MMOnline._st().hand.heist === 2); assert.equal(await text(X, '#mmModal .mm-top h3'), '🌙 Heist 2/3'); assert.equal(await text(X, '#mm-mine .mm-card.up'), cardText(sec().at['p' + seat(X)])); }
+  for (const X of all) { await until(X, () => !!document.querySelector('#mmModal .mm-play') && MMOnline._st().hand.heist === 2); assert.equal(await text(X, '#mm-heist'), 'Heist 2/3'); assert.equal(await text(X, '#mm-mine .mm-card.up'), cardText(sec().at['p' + seat(X)])); }
   // heist 2: the reveal goes on by the clock alone
   await play(); for (const X of all) await until(X, () => !!document.getElementById('mm-res'));
   late(rk); for (const X of all) await until(X, () => MMOnline._st().room.g.heist === 3);

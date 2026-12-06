@@ -286,7 +286,7 @@
     function endHtml() {
         var pl = R().places(g.pts), w = g.over.win, me = won(), ord = g.players.map(function (p, s) { return s; }).sort(function (a, b) { return pl[a] - pl[b] || a - b; });
         var col = function (pos) { var ss = ord.filter(function (s) { return pl[s] === pos; }); return '<div class="p' + pos + '">' + ss.map(function (s) { return K.face(s, 26, g.players) + '<span class="nm">' + K.name(s, g.players) + '</span><b>' + g.pts[s] + '</b>'; }).join('') + '<div class="blk">' + ['🥇', '🥈', '🥉'][pos - 1] + '</div></div>'; };
-        var who = w.length > 1 ? '🤝 ' + w.map(function (s) { return K.name(s, g.players); }).join(' · ') + ' share the win' : me ? '🏆 You win the night' : K.name(w[0], g.players) + ' wins the night';
+        var who = w.length > 1 ? '🤝 ' + w.map(function (s) { return K.name(s, g.players); }).join(' · ') + ' share the win' : me ? '🏆 You win the game' : K.name(w[0], g.players) + ' wins the game';   // V101.475 owner: เกม not คืน
         return K.endHtml('🎪 ' + (me ? 'You win' : 'Result'), '<div class="pt-pod" id="pt-pod">' + col(2) + col(1) + col(3) + '</div>'
             + '<div class="pt-res' + (me ? ' win' : '') + '" id="pt-final">' + who + '<small id="pt-mine">You: ' + ordinal(pl[0]) + ' place · ' + g.pts[0] + ' points</small></div>');
     }
