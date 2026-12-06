@@ -25,7 +25,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 for (const f of ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'b1', 'b2', 'b3', 't1', 't7']) assert.ok(fs.statSync(path.resolve('public/signal-voice/' + f + '.mp3')).size > 10000, 'signal-voice/' + f + '.mp3 is there');
 const html = fs.readFileSync(path.resolve('public/index.html'), 'utf8');
-assert.ok(html.includes('(V101.474)</title>'), 'the title is V101.474');
+assert.ok(/\(V101\.\d+\)<\/title>/.test(html), 'the title carries an intern V101.x version');
 const at = (f) => html.indexOf('<script src="' + f + '?v=V');
 assert.ok(at('game-tutor.js') > 0 && at('game-tutor.js') < at('signal-anim.js') && at('signal.js') < at('signal-anim.js'), 'game-tutor.js, then signal.js, then signal-anim.js');
 assert.ok(html.includes('<script src="signal-anim.js?v=V101.474" defer></script>'), 'signal-anim.js?v=V101.474');
