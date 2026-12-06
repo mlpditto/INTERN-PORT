@@ -233,6 +233,12 @@
             if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         }
         ['begin', 'tryIt', 'stop'].forEach(function (k) { var f = A[k]; A[k] = function () { first(false); return f.apply(A, arguments); }; });
+        // V101.473 owner "กดบทสอนแล้วไม่มีเสียงสอน": the kit's 🔇 never gated the teacher's voice in code, but it DID mislead —
+        // the game sat silent (no music) with a muted icon while the voice could still be refused by the browser. The tap on
+        // ▶ Start tutorial / ▸ Try it is the user asking to HEAR the teacher, so it turns the game sound back on (K.sound()
+        // flips sgSound, repaints 🔊 and starts the music, which then ducks under the voice as usual). Signal-scoped — the
+        // shared game-tutor.js is untouched.
+        ['begin', 'tryIt'].forEach(function (k) { var f = A[k]; A[k] = function () { try { if (SG && SG.K && !SG.K.soundOn()) SG.K.sound(); } catch (e) { } return f.apply(A, arguments); }; });
         var s = A.start;
         A.start = function () { var r = s.apply(A, arguments); first(r && !localStorage.getItem('sgAnimSeen')); return r; };
     })();

@@ -237,6 +237,16 @@ assert.ok(html.includes('<script src="signal-anim.js?v=V101.473" defer></script>
   assert.ok(!(await page.$('#sga')) && await page.isVisible('#sg-start'), '✕ → the lobby');
   assert.equal(await page.evaluate(() => document.getElementById('sgModal').classList.contains('sga-first')), false, 'V101.472: ✕ drops the guide sheet at once');
   await page.evaluate(() => SG.K.close());
+  // V101.473 owner "กดบทสอนแล้วไม่มีเสียงสอน": a 🔇 game + ▶ Start tutorial = the user asking to HEAR the teacher —
+  // the tap turns the sound back on (sgSound on, 🔊 icon, the music under the voice); ▸ Try it does the same.
+  await page.evaluate(() => { localStorage.setItem('sgSound', 'off'); signalOpen(); SG.K.help(); });
+  assert.equal(await page.textContent('#sgModal .sg-snd'), '🔇', 'the game opens muted (the owner\'s screenshot state)');
+  await page.evaluate(() => document.getElementById('sga-start').click());
+  assert.deepEqual(await page.evaluate(() => [localStorage.getItem('sgSound'), document.querySelector('#sgModal .sg-snd').textContent,
+    ((window.__voice() || {}).src || '').replace(/^.*\//, ''), window.__bgm() && !window.__bgm().paused]),
+    ['on', '🔊', 'a1.mp3', true], 'V101.473: ▶ while 🔇 flips the sound on — 🔊 icon, a1 speaking, the music back under it');
+  await page.evaluate(() => SGAnim.stop());
+  await page.evaluate(() => SG.K.close());
   assert.deepEqual(page.errors, []);
 
   // ---- ❓ mid-night: the tutorial holds the running night (clock + bots + prices), ▸ Play resumes it
@@ -294,5 +304,5 @@ assert.ok(html.includes('<script src="signal-anim.js?v=V101.473" defer></script>
   if (SHOTS) await pp.screenshot({ path: path.join(SHOTS, 'sga-pc-try.png') });
   assert.deepEqual(pp.errors, []);
   await browser.close();
-  console.log('signal-anim-qa: OK — first open paused (no voice) with ▶ Start tutorial · 📄 Rules · ✕ + the V101.472 guide (dark sheet dims the board, ▶ pulses, cards untappable; ▶/✕ drop it, a replay never shows it, reduced motion = no pulse), the tap plays a1, 8 steps a1…a8 on the real screens (7 cards + 500 🪙, ⚡ ×3 bought, close 3 ⚡ +15/💊 −10 by the locked 🫣/📣 then the read break + ▶ Next round, sheet ×7 with piece 1 from the deal + piece 2/4 at round 3, 🔍 used badge + piece 3/4, sell → 527 🪙, ⏸ screen, end podium + 7 rules with the game\'s ⬅ Games/↻ hidden), music ducked, demo inert, ⏸ ▶ ⏭ ↺, 📄 Rules and back, ✕ = sgAnimSeen, next open = lobby, ❓ replays; Try it: buy (time-out b1, 2nd miss points at +), ⚡ on the 🫣 hint (wrong stock b2, 📜 neutral), 🔍 Peek (time-out b3, 2nd miss = the teacher peeks with Next ▸), Ready! ▸ Play, clean path too; NO game_plays; ❓ mid-night holds clock + bots + prices and the REAL end keeps ⬅ Games + ↻; reduced motion; 320 px; PC 1366×768 (guide + 4+3 grid + highlights); V101.473 the sheet\'s small 🔍 live in Try it + the lean Coach bar (phone 2 layers, PC 1 row, ▶ ≥ 44 px, pulse still on ▶)');
+  console.log('signal-anim-qa: OK — first open paused (no voice) with ▶ Start tutorial · 📄 Rules · ✕ + the V101.472 guide (dark sheet dims the board, ▶ pulses, cards untappable; ▶/✕ drop it, a replay never shows it, reduced motion = no pulse), the tap plays a1, 8 steps a1…a8 on the real screens (7 cards + 500 🪙, ⚡ ×3 bought, close 3 ⚡ +15/💊 −10 by the locked 🫣/📣 then the read break + ▶ Next round, sheet ×7 with piece 1 from the deal + piece 2/4 at round 3, 🔍 used badge + piece 3/4, sell → 527 🪙, ⏸ screen, end podium + 7 rules with the game\'s ⬅ Games/↻ hidden), music ducked, demo inert, ⏸ ▶ ⏭ ↺, 📄 Rules and back, ✕ = sgAnimSeen, next open = lobby, ❓ replays; Try it: buy (time-out b1, 2nd miss points at +), ⚡ on the 🫣 hint (wrong stock b2, 📜 neutral), 🔍 Peek (time-out b3, 2nd miss = the teacher peeks with Next ▸), Ready! ▸ Play, clean path too; NO game_plays; ❓ mid-night holds clock + bots + prices and the REAL end keeps ⬅ Games + ↻; reduced motion; 320 px; PC 1366×768 (guide + 4+3 grid + highlights); V101.473 the sheet\'s small 🔍 live in Try it + the lean Coach bar (phone 2 layers, PC 1 row, ▶ ≥ 44 px, pulse still on ▶) + ▶/▸ Try it while 🔇 flips the sound back on');
 })().catch((e) => { console.error(e); process.exit(1); });
