@@ -1,0 +1,181 @@
+/* V101.471 📈 Signal Market · the step tutorial (plan "ทุกเกมมีสอนเล่นแบบ step by step"; script + voices approved by the owner
+   2026-12-06, docs/features/signal-tutorial.md) on the shared engine public/game-tutor.js (as 🔢 secret-anim.js / 🧊 count-anim.js).
+   A) 8 steps on the REAL Signal Market screens (signal.js paints them from this file's state through SG._demo): the teacher (Kore)
+   plays a scripted short night with 🤖 Fox · Owl · Cat — the demo night LOCKS two rules so the picture reads at a glance:
+   ⚡ Energy = 🫣 Shy and 💊 Health = 📣 Crowd (the other five draw history rules too, so round 1 closes flat as the real game does).
+   1 the 7 cards + 500 🪙 (a1) · 2 the teacher taps + and buys ⚡ ×3 (a2) · 3 a round close — every price moves at once, ⚡ up
+   💊 down (a3) · 4 the round-3 hint sheet with ▢▢▢ (a4) · 5 🔍 Peek on ⚡ + the public "🔍 used" badge (a5) · 6 she sells ⚡ at a
+   profit and the wealth strip moves (a6) · 7 ⏸ Pause — clock, bots and prices all stand still (a7) · 8 the end: podium + the 7
+   rules revealed on the graphs (a8) · the last step holds ▸ Play and ▸ Try it. Captions EN (TH + KR on hover).
+   B) ▸ Try it (no score, nothing saved, no game_plays row — signal.js log() returns null while the demo is set): 3 beats on a
+   fresh locked night — buy ≥ 1 share before the round closes (idle = voice b1; the 2nd miss points at the + button) · use the
+   revealed hint (⚡ = 🫣 Shy; idle or the wrong stock = b2) · tap 🔍 Peek (idle = b3; the 2nd miss the teacher peeks ⚡ for you
+   with Next ▸) · then "Ready!" → ▸ Play. A beat with no clock ticks a 14 s timer instead — a time-out counts as a miss.
+   Opens PAUSED on step 1 with ▶ Start tutorial (owner rule V101.460); the first open (sgAnimSeen, gated by the kit's open()),
+   ❓ replays it, 📄 Rules = the one-page ❓ tour (voices t1…t7 untouched). Voices public/signal-voice/a1…a8 · b1…b3 (owner ✓,
+   recorded with the โหมดอัดเสียงครู skill — never regenerate). window.SGAnim. */
+(function () {
+    'use strict';
+    if (!window.GameTutor) return;
+    var D = function () { return window.SG && SG._demo; }, R = function () { return window.SignalRules; };
+    var PS = [{ id: 'me', name: 'You' }, { id: 'bot1', name: 'Fox', px: '1320211', bot: true, level: 2 },
+        { id: 'bot2', name: 'Owl', px: '0102031', bot: true, level: 2 }, { id: 'bot3', name: 'Cat', px: '3211102', bot: true, level: 2 }];
+    // the locked demo deal (pool indexes): ⚡ 🫣 Shy · 💻 🤝 Loyal · 💊 📣 Crowd · 🛒 🥇 Leader · 🍜 🤫 Quiet · ✈️ ☯️ Balance · 🎬 🔥 Hot
+    // — every one a history rule, so close 1 is flat exactly as the real game's rule 8 says
+    var DEAL = [0, 7, 1, 9, 11, 18, 19];
+    /** a night dealt as written (deterministic): the deal is forced, the hint-word order redrawn for the forced sentences */
+    function night(seed) {
+        var g = R().create(PS, 12, seed);
+        g.deal = DEAL.slice(); g.partner = DEAL.map(function () { return -1; });
+        var r = R().rng(42);
+        g.order = DEAL.map(function (x, s) {
+            var idx = R().sentence(g, s).split(' ').map(function (w, i) { return i; }), out = [];
+            while (idx.length) out.push(idx.splice(Math.floor(r() * idx.length), 1)[0]);
+            return out;
+        });
+        g.know = g.players.map(function () { return -1; });
+        return g;
+    }
+    function ui0(left) { return { id: 'demo', phase: 'trade', paused: false, sheet: false, rec: true, left: left || 18, sec: 25, plan: [], tickMs: 1000 }; }
+    // the scripted rounds (all through the real engine): r1 the teacher buys ⚡ ×3, the bots trade; r2 Fox dumps 💊, 🛒 is bought —
+    // so close 3 reads round 2 (rule 8): ⚡ nobody bought → +15 (up) · 💊 sells > buys → −10 (down)
+    function trades1(g) { R().trade(g, 0, 0, 1); R().trade(g, 0, 0, 1); R().trade(g, 0, 0, 1); R().trade(g, 1, 2, 2); R().trade(g, 2, 6, 1); R().trade(g, 3, 4, 1); }
+    function trades2(g) { R().trade(g, 1, 2, -2); R().trade(g, 2, 3, 2); R().trade(g, 3, 3, 1); }
+    /** the state at the start of step k (rebuilt from the top, so ⏭ and ↺ always land on the same picture) */
+    function stateAt(k) {
+        var st = { g: night(7), ui: ui0() };
+        var G = st.g;
+        if (k >= 2) { trades1(G); R().close(G); trades2(G); R().close(G); }
+        if (k === 2) { st.ui.out = R().close(G); st.ui.phase = 'close'; return st; }   // the close of round 3: ⚡ ▲ · 💊 ▼
+        if (k >= 3) R().close(G);
+        if (k === 3) { st.ui.phase = 'hint'; return st; }                               // 25 % of the night: the ▢▢▢ sheet
+        if (k >= 5) { R().peek(G, 0, 0); }                                              // step 5 peeks ⚡ by timer; later steps keep it
+        if (k >= 6) { if (G.hold[0][0] > 0) R().trade(G, 0, 0, -G.hold[0][0]); }        // step 6 sells by timer; later steps keep it
+        if (k === 6) st.ui.paused = true;                                               // ⏸
+        if (k >= 7) { while (!G.over) R().close(G); st.ui.phase = 'end'; }              // the night runs out: podium + the reveal
+        if (k === 4 || k === 5) st.ui.left = 20;
+        return st;
+    }
+    var STEPS = [
+        { say: ['a1'], scene: 'board', fx: 'sga-pop', cap: ['A market of 7 stocks · you start with 500 🪙 · richest at the end of the night wins',
+            'ตลาดนี้มีหุ้นเจ็ดตัวนะคะ เราเริ่มด้วยเหรียญห้าร้อย จบคืนใครรวยที่สุดชนะค่ะ', '주식 7개 · 500 🪙로 시작 · 밤이 끝날 때 가장 부자가 승리'] },
+        { say: ['a2'], scene: 'buy', cap: ['Tap + to buy any stock · cash goes down, your shares show on the card',
+            'อยากได้หุ้นไหนก็กดบวกซื้อได้เลยนะคะ เงินสดจะลดลง และจำนวนหุ้นขึ้นมาบนการ์ดค่ะ', '+ 를 눌러 매수 · 현금이 줄고 보유 주식이 카드에 표시'] },
+        { say: ['a3'], scene: 'close', fx: 'sga-pop', cap: ['At the close every price moves at once — no luck, each stock follows its own hidden rule',
+            'พอหมดรอบ ราคาทุกตัวขยับพร้อมกันค่ะ ไม่มีการสุ่มเลยนะคะ หุ้นแต่ละตัวมีกฎลับของตัวเอง', '마감에 모든 가격이 한꺼번에 — 운이 아니라 각자의 숨은 규칙대로'] },
+        { say: ['a4'], scene: 'hint', fx: 'sga-pop', cap: ['Round 3: everyone gets the same hint sheet · ▢▢▢ keeps the word count — guess the rule',
+            'ถึงรอบสาม ระบบจะเผยใบ้ของทุกหุ้นพร้อมกันนะคะ ช่องว่างบอกจำนวนคำ ลองเดากฎจากราคาประกอบดูค่ะ', '3라운드: 모두 같은 힌트 시트 · ▢▢▢가 단어 수를 알려줘요'] },
+        { say: ['a5'], scene: 'peek', cap: ['🔍 Peek twice a night: the next hint piece early · everyone sees you used it, never what you saw',
+            'เรามีตาส่องสองครั้งต่อคืนค่ะ เห็นใบ้ถัดไปก่อนใคร แต่ทุกคนจะรู้ว่าเราใช้สิทธิ์นะคะ', '🔍 밤에 2번: 다음 힌트를 먼저 · 사용한 건 모두에게 보여요'] },
+        { say: ['a6'], scene: 'sell', cap: ['Crack the rule, buy low, sell high · the strip shows everyone’s wealth and rank all night',
+            'พอจับทางได้ ซื้อถูกขายแพงนะคะ กระดานกลางโชว์ทรัพย์สินและอันดับของทุกคนตลอดเวลาค่ะ', '규칙을 읽고 싸게 사서 비싸게 팔기 · 모두의 재산과 순위가 항상 표시'] },
+        { say: ['a7'], scene: 'pause', cap: ['⏸ Pause any time vs bots — the clock, the bots and the prices wait · no trading while paused',
+            'คิดไม่ทันกดพักได้เลยค่ะ เล่นกับบอทพักได้ไม่จำกัด แต่ระหว่างพักซื้อขายไม่ได้นะคะ', '⏸ 언제든 일시정지 · 시계·봇·가격이 멈춰요 · 일시정지 중 거래 불가'] },
+        { say: ['a8'], scene: 'end', fx: 'sga-pop', cap: ['The night ends: cash + shares × the closing price · the 7 rules revealed on the graphs — the other 15 stay sealed',
+            'จบคืนนับเงินสดรวมหุ้นคูณราคาปิดค่ะ แล้วจะเฉลยกฎทั้งเจ็ดบนกราฟ ส่วนกฎที่เหลือในคลังยังเป็นความลับนะคะ', '밤이 끝나면 현금 + 주식×종가 · 7개 규칙이 그래프에 공개'] }
+    ];
+    function view(st) { return D().view(st); }
+    function enter(k, T) {   // the step's own moves on screen (beat() completes them if a voice ends early)
+        var st = T.st(), G = st.g;
+        if (k === 1) [900, 1700, 2500].forEach(function (ms) { T.later(ms, function () { if (R().trade(G, 0, 0, 1).ok) { T.cue('trade'); T.fx(''); T.paint(); } }); });
+        if (k === 4) {
+            T.later(1200, function () { if (R().peek(G, 0, 0).ok) T.cue('bell'); T.fx(''); T.paint(); });
+            T.later(2800, function () { st.ui.sheet = true; T.paint(); });
+        }
+        if (k === 5) [1000, 1800, 2600].forEach(function (ms) { T.later(ms, function () { if (R().trade(G, 0, 0, -1).ok) { T.cue('trade'); T.fx(''); T.paint(); } }); });
+    }
+    function beat(f, T) {   // after a voice line the step's picture is complete
+        var st = T.st(); if (!st) return;
+        var G = st.g;
+        if (f === 'a2') while (G.hold[0][0] < 3) { if (!R().trade(G, 0, 0, 1).ok) break; }
+        if (f === 'a5') { if (!G.peekAt[0][0]) R().peek(G, 0, 0); st.ui.sheet = true; }
+        if (f === 'a6') { if (G.hold[0][0] > 0) R().trade(G, 0, 0, -G.hold[0][0]); }
+        T.fx(''); T.paint();
+    }
+    function mark(T) {   // what the step talks about, on the real screen
+        var sc = T.scene(), st = T.st(), hl = T.hl;
+        if (sc === 'board') { hl('#sg-grid'); hl('#sg-cash'); }
+        if (sc === 'buy') { hl('#sg-buy0'); hl('#sg-cash'); }
+        if (sc === 'close') hl('.sg-close');   // the class: the kit's header ✕ is also id sg-close
+        if (sc === 'hint') hl('#sg-sheet');
+        if (sc === 'peek') { if (st.ui.sheet) hl('#sg-hint0'); else if (st.g.peekAt[0][0]) hl('#sg-pk0'); else hl('#sg-peek0'); }
+        if (sc === 'sell') { hl('#sg-sell0'); hl('#sg-strip'); }
+        if (sc === 'pause') hl('#sg-paused');
+        if (sc === 'end') { hl('#sg-pod'); hl('#sg-rul0'); }
+        if (sc === 'try') {
+            var k = T.tri();
+            if (k === 0) { if (T.miss() >= 2) hl('#sg-buy0'); else hl('#sg-grid'); }                       // the 2nd miss points at +
+            if (k === 1) { if (st.ui.sheet) hl('#sg-hint0'); else hl('#sg-st0'); }
+            if (k === 2) { if (T.shown() || st.ui.sheet) hl('#sg-sheet'); else hl('#sg-peek0'); }
+        }
+    }
+
+    // ---- ▸ Try it: a fresh locked night (⚡ = 🫣 Shy), round 4 of 12, the first hint open — no clock, a 14 s timer is the "round" --
+    function tryState() {
+        var g2 = night(11);
+        R().trade(g2, 1, 2, 2); R().trade(g2, 2, 6, 1); R().trade(g2, 3, 4, 1); R().close(g2);
+        R().trade(g2, 1, 2, -2); R().trade(g2, 2, 3, 2); R().trade(g2, 3, 3, 1); R().close(g2);
+        R().close(g2);   // after close 3: reveal level 1 — ⚡'s 🫣 sentence is partly open
+        return { g: g2, ui: ui0(25) };
+    }
+    /** a stage with no tap for `ms` counts as a miss (the host routes it back as a 'timeout' tap) */
+    function arm(k) { return function (T) { (function again() { setTimeout(function () { if (window.SGAnim && SGAnim.active() && SGAnim._try() === k && !SGAnim._shown()) { D().tap('timeout'); again(); } }, 14000); })(); }; }
+    /** the taps every stage shares: 📜 open / close the sheet, ⏸ inert — true = handled (neutral) */
+    function soft(kind, T) {
+        var st = T.st();
+        if (kind === 'hints') { st.ui.sheet = true; T.fx(''); T.paint(); return true; }
+        if (kind === 'sheetEnd' || kind === 'go') { st.ui.sheet = false; T.fx(''); T.paint(); return true; }
+        if (kind === 'pause' || kind === 'timeoutOff') return true;
+        return false;
+    }
+    var STAGES = [
+        { say: null, fx: 'sga-pop', enter: arm(0),
+            cap: ['Your turn — buy at least 1 share: tap + on any card before the round closes · no score, nothing saved',
+                'ถึงตาคุณแล้วค่ะ ลองซื้อหุ้นอย่างน้อยหนึ่งหุ้น แตะปุ่มบวกบนการ์ดก่อนหมดรอบ · ไม่นับคะแนน', '내 차례 — 아무 카드의 + 로 1주 매수 · 점수 없음'],
+            hint: { say: 'b1', cap: ['Tap + on any stock before the round ends', 'ลองกดบวกที่หุ้นสักตัวก่อนหมดรอบนะคะ', '라운드가 끝나기 전에 아무 종목의 + 를 눌러 보세요'] },
+            tap: function (kind, j, T) {
+                if (soft(kind, T)) return;
+                if (kind === 'buy') { if (R().trade(T.st().g, 0, j, 1).ok) { T.cue('trade'); return true; } return; }
+                if (kind === 'timeout' || kind === 'sell' || kind === 'peek') return false;
+            } },
+        { say: null, fx: 'sga-pop', enter: arm(1),
+            cap: ['The ⚡ Energy hint is part-open: 🫣 Shy — a quiet round lifts it · use it: buy or sell ⚡ (📜 Hints to read it)',
+                'ใบ้ของ ⚡ เผยแล้วบางส่วน กฎ 🫣 ชอบรอบที่เงียบค่ะ ลองใช้มัน ซื้อหรือขาย ⚡ ดูนะคะ (กด 📜 อ่านใบ้ได้)', '⚡ 힌트가 조금 열렸어요: 🫣 — 조용한 라운드에 올라요 · ⚡를 사거나 팔기 (📜로 읽기)'],
+            hint: { say: 'b2', cap: ['The hint says this stock likes a quiet round — use it: trade ⚡ Energy', 'ใบ้บอกว่าหุ้นตัวนี้ชอบตอนเงียบนะคะ ลองใช้มันดูค่ะ · ซื้อหรือขาย ⚡', '힌트: 이 종목은 조용할 때 올라요 — ⚡ 거래'] },
+            tap: function (kind, j, T) {
+                if (soft(kind, T)) return;
+                if ((kind === 'buy' || kind === 'sell') && j === 0) { if (R().trade(T.st().g, 0, 0, kind === 'buy' ? 1 : -1).ok) { T.cue('trade'); return true; } return; }
+                if (kind === 'buy' || kind === 'sell' || kind === 'peek' || kind === 'timeout') return false;
+            } },
+        { say: null, fx: 'sga-pop', enter: arm(2),
+            cap: ['Now 🔍 Peek: tap 🔍 on any card — the next hint piece early · everyone sees the badge, the content stays yours',
+                'ลองกดส่องดูบ้างค่ะ แตะ 🔍 บนการ์ดหุ้นตัวไหนก็ได้ เห็นใบ้ถัดไปก่อนเวลา ทุกคนเห็นแค่ว่าเราใช้สิทธิ์นะคะ', '이제 🔍 Peek: 아무 카드의 🔍 — 다음 힌트를 먼저'],
+            hint: { say: 'b3', cap: ['Tap the 🔍 Peek button on a stock card — it costs nothing', 'กดแว่นขยายบนการ์ดหุ้นได้เลยนะคะ ไม่เสียอะไรค่ะ', '카드의 🔍 버튼을 눌러 보세요 — 손해 없어요'] },
+            reveal: { cap: ['Watch — the teacher peeks ⚡ for you: the next piece shows on the sheet · Next ▸',
+                'ครูกดให้ดูนะคะ ใบ้ท่อนถัดไปของ ⚡ โผล่บนแผ่นใบ้แล้วค่ะ', '선생님이 대신 🔍 — ⚡의 다음 조각이 시트에 · 다음 ▸'],
+                show: function (T) { var st = T.st(); if (!st.g.peekAt[0][0]) R().peek(st.g, 0, 0); st.ui.sheet = true; T.cue('bell'); } },
+            tap: function (kind, j, T) {
+                if (soft(kind, T)) return;
+                if (kind === 'peek') { var st = T.st(); if (R().peek(st.g, 0, j).ok) { st.ui.sheet = true; T.cue('bell'); return true; } return; }
+                if (kind === 'buy' || kind === 'sell' || kind === 'timeout') return false;
+            } },
+        { say: null, fx: 'sga-pop', end: true, enter: function (T) { T.st().ui.sheet = false; },
+            cap: ['Ready! You can buy, read the hints and peek — ▸ Play', 'พร้อมแล้ว! ซื้อขายเป็น อ่านใบ้เป็น ส่องเป็นแล้วค่ะ ▸ เล่นเลย', '준비 완료! ▸ 플레이'] }
+    ];
+
+    var CSS = '#sgModal .sga .sg-top #sg-help{display:none}'
+        + '#sgModal .sga:not(.sga-try) .sg-st button,#sgModal .sga:not(.sga-try) .sg-acts button,#sgModal .sga:not(.sga-try) .sg-pause,#sgModal .sga:not(.sga-try) .sg-sheet .sg-go,#sgModal .sga:not(.sga-try) .sg-endrow button,#sgModal .sga:not(.sga-try) .sg-pick button{pointer-events:none}'
+        + '#sgModal .sga-bar button{font-family:inherit;margin:0;box-shadow:none;cursor:pointer;width:auto}'
+        + '#sgModal .sga-bar>.sg-go,#sgModal .sga-bar .sga-endrow{width:100%}#sgModal .sga-bar .sga-endrow{display:flex;gap:8px}#sgModal .sga-bar .sga-endrow .sg-go{flex:1;min-height:48px}'
+        + '#sgModal .sga-bar .sga-endrow .sga-back{flex:none;min-height:48px;padding:0 14px;border:1px solid #1f5244;border-radius:14px;background:#123229;color:#9fd8c8;font-weight:800;font-size:1em;white-space:nowrap;cursor:pointer}'
+        + '#sgModal .sga-pop .sg-grid,#sgModal .sga-pop .sg-close,#sgModal .sga-pop .sg-sheet,#sgModal .sga-pop .sg-pod{animation:sga-pop .45s ease-out}@keyframes sga-pop{from{transform:scale(.97);opacity:.6}}';
+    window.SGAnim = GameTutor.create({
+        name: 'SGAnim', pre: 'sga', scope: '#sgModal', dir: 'signal-voice/', seen: 'sgAnimSeen',
+        host: D, ready: function () { return !!(D() && window.SignalRules); },
+        steps: STEPS, stateAt: stateAt, view: view, enter: enter, beat: beat, mark: mark,
+        rules: function () { SG.K.tour(); },
+        cls: { go: 'sg-go', back: 'sga-back', endrow: 'sga-endrow' },
+        theme: { bg: '#0c211b', line: '#1f5244', ink: '#9fd8c8', cap: '#fff', btn: '#123229', btnLine: '#1f5244', dot: '#1f5244', done: '#0d9488', now: '#2dd4bf', hl: '#fbbf24', glow: 'rgba(251,191,36,.35)' },
+        css: CSS, tryIt: { state: tryState, stages: STAGES }
+    });
+})();

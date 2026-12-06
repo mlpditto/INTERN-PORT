@@ -24,7 +24,7 @@ const SignalRules = require(path.resolve(H.ROOT, 'public/signal-rules.js'));
 const read = (f) => fs.readFileSync(path.resolve(H.ROOT, f), 'utf8');
 
 const html = read('public/index.html');
-for (const f of ['signal-rules.js', 'signal.js']) assert.ok(html.includes('<script src="' + f + '?v=V101.470" defer></script>'), f + ' is loaded with ?v=V101.470');
+for (const [f, v] of [['signal-rules.js', 'V101.470'], ['signal.js', 'V101.471'], ['signal-anim.js', 'V101.471']]) assert.ok(html.includes('<script src="' + f + '?v=' + v + '" defer></script>'), f + ' is loaded with ?v=' + v);   // V101.471 the step tutorial
 assert.ok(html.indexOf('"game-kit.js') < html.indexOf('"signal.js'), 'the kit before the game');
 assert.ok(/'party', 'signal'\]/.test(read('firestore.rules')), "rule 38: game_plays: game signal (add to firestore.rules — deploy rules)");
 for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) {
@@ -38,7 +38,7 @@ assert.match(read('public/signal.js'), /signal-voice\/t/, 'rule 44: voice signal
 assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 43: 🎵 wired to assets/sounds/signal-bgm.mp3 (the owner picks the track later)');
 
 (async () => {
-  const t = await H.open({ local: { sgSound: 'on' } });
+  const t = await H.open({ local: { sgSound: 'on', sgAnimSeen: '1' } });   // V101.471: the step tutorial has its own test (signal-anim-qa); here the tour flow
   const p = t.page, G = () => p.evaluate(() => JSON.parse(JSON.stringify(SG._g()))), U = () => p.evaluate(() => JSON.parse(JSON.stringify(SG._ui())));
   const phase = (ph) => p.waitForFunction((x) => SG._ui() && SG._ui().phase === x, ph, { timeout: 20000 });
   const shot = (n) => (SHOTS ? p.screenshot({ path: path.join(SHOTS, n + '.png') }) : null);
@@ -141,10 +141,13 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   assert.equal((await U()).paused, false, 'rule 46: ▶ resumes instantly');
   await p.waitForFunction((fl) => SG._ui().left < fl, frozenLeft, { timeout: 5000 });
   assert.ok((await U()).left < frozenLeft, 'the clock runs again after ▶');
-  await p.click('#sg-help'); assert.ok(await p.isVisible('#sg-tour'));
+  await p.click('#sg-help'); assert.ok(await p.isVisible('#sga-start'), 'V101.471: ❓ replays the step tutorial');
   const l0 = (await U()).left; await p.waitForTimeout(500);
-  assert.equal((await U()).left, l0, 'rule 46: ❓ while open also pauses the clock');
-  await p.click('#sg-tnext');
+  assert.equal((await U()).left, l0, 'rule 46: the tutorial over a night also pauses the clock');
+  await p.click('#sga-rules'); assert.ok(await p.isVisible('#sg-tour'), 'its 📄 Rules = the one-page ❓ tour');
+  await p.click('#sg-tour [aria-label="Close the tour"]');
+  await p.evaluate(() => { SG._speed(20, 600000); SGAnim.stop(); });   // a slow tick: the round must not close under the next asserts
+  assert.ok(await p.isVisible('#sg-grid') && !(await p.$('#sga')), '▸ back to the live night');
 
   // rule 11: 🔍 Peek — my next hint piece early; the use is public, the content private; ×2 a night
   await p.click('#sg-peek2');

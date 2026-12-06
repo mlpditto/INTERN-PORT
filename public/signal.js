@@ -1,4 +1,4 @@
-/* V101.470 📈 Signal Market · a hidden-rule stock market vs 🤖, game 15 (owner approved "Ok" 2026-12-05, docs/features/signal-market.md;
+/* V101.471 📈 Signal Market · a hidden-rule stock market vs 🤖, game 15 (owner approved "Ok" 2026-12-05, docs/features/signal-market.md;
    our own market and rules) — on the 🧰 game kit (game-kit.js): popup, 🔊 / ❓ / ✕, 🎵 music, the one-page voiced tour, the lobby, the
    bot seats, the end row and 🏆 All time Top 5 come from GameKit. Rules + bots + the price engine in signal-rules.js.
    A night = 12 rounds (lobby chips 12 · 16 · 20 · 24, kept as sgRounds) × 25 s on ONE shared clock (rule 1); you + 3–9 🤖 (4–10
@@ -18,7 +18,11 @@
    moments inside the 25 s (rule 40) and simply wait while frozen.
    🎵 assets/sounds/signal-bgm.mp3 (the owner picks the track with the BGM skill — the kit falls back to silence while the file is
    not there). Voice signal-voice/t1…t7.mp3, one per rules-page line (recorded later; 🔈 Listen is silent until the files land).
-   No pts, no beri. Kept: sgSeats, sgLevel, sgRounds, sgSound, sgStats, sgTourSeen (sgAnimSeen comes with the 🎬 tutorial, next PR).
+   No pts, no beri. Kept: sgSeats, sgLevel, sgRounds, sgSound, sgStats, sgTourSeen, sgAnimSeen.
+   V101.471 🎬 the step tutorial (signal-anim.js, SGAnim on game-tutor.js; script + voices approved 2026-12-06): the kit's open shows
+   it on the first open (spec.tutorial, gated by sgAnimSeen) and ❓ replays it; while `demo` is set this file paints demo.html(),
+   log() returns null (no game_plays), step() holds a running night (clock + bots + prices), and SG.buy/sell/peek/hints/sheetEnd/pause/go route to
+   demo.tap — SG._demo is the host { set, render, duck, cue, put, resume, tap, view(state) }.
    game_plays: game 'signal', mode '<n>p-l<lv>-r<rounds>' (rule 38), score = my final wealth, win 'w' on a (shared) win, res =
    ['p<my place>', 'c<rules I cracked early>'] (a 🔍 after the last reveal shows a rule in full before the end).
    Opens at LV.4 (game-lock.js, owner 2026-12-05). window.signalOpen, window.SG (tests). Stage 2 (own PR): 🌐 friends rooms +
@@ -27,6 +31,7 @@
     'use strict';
     var R = function () { return window.SignalRules; };
     var g = null, ui = null, tick = null, MS = { close: 2400, end: 700 };
+    var demo = null;   // V101.471 the step tutorial (signal-anim.js on game-tutor.js) paints the screens from its own state
     var SEC = 25, ROUNDS_KEY = 'sgRounds';
     var CSS = '#sgModal .sg-head{text-align:center;line-height:1.3}#sgModal .sg-head b{display:block;color:#fde68a;font-size:.95em}#sgModal .sg-head small{color:#9fd8c8;font-weight:700;font-size:.78em}'
         + '#sgModal .sg-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}#sgModal .sg-sc{min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;background:#123229;border:1px solid #1f5244;border-radius:10px;padding:4px 1px;font-size:.68em;font-weight:800;color:#9fd8c8;line-height:1.2}'
@@ -72,15 +77,18 @@
         note: function (K) { return '<div class="sg-note" id="sg-clock" title="' + K.tt('', 'รอบละ 25 วินาที · ราคาขยับตอนปิดรอบ · ⏸ พักได้ไม่จำกัด', '라운드당 25초 · 마감에 가격 변동 · ⏸ 무제한') + '">⏱ 25 s a round · prices move at the close · ⏸ pause any time</div>'; },
         lobby: function (K) { return roundPick() + bigTip(); },
         reset: function () { stopTick(); g = null; ui = null; },
-        onClose: function () { stopTick(); },
+        onClose: function () { stopTick(); if (window.SGAnim) SGAnim.stop(true); demo = null; },
+        /** V101.471 the first open (the kit gates on sgAnimSeen) and ❓ show the step tutorial (signal-anim.js) */
+        tutorial: function () { return !!(window.SGAnim && SGAnim.start()); },
+        after: function () { if (demo && demo.after) demo.after(); },
         start: function (K, seed) {
             stopTick();
             g = R().create(K.players(), rounds(), seed);
             ui = { id: K.newId(), phase: 'trade', paused: false, sheet: false, rec: false, left: SEC, plan: [], sec: SEC, tickMs: 1000 };
             beginRound();
         },
-        view: function (K) { return !g ? '' : ui.phase === 'end' ? endHtml() : playHtml(); },
-        log: function (K) { if (!g) return null; var w = won(); return { id: ui.id, n: g.r, done: ui.phase === 'end', mode: K.mode() + '-r' + g.R, win: g.over ? (w ? 'w' : 'l') : null, score: String(R().wealth(g)[0]), res: resCodes() }; }
+        view: function (K) { return demo ? demo.html() : !g ? '' : ui.phase === 'end' ? endHtml() : playHtml(); },
+        log: function (K) { if (demo || !g) return null; var w = won(); return { id: ui.id, n: g.r, done: ui.phase === 'end', mode: K.mode() + '-r' + g.R, win: g.over ? (w ? 'w' : 'l') : null, score: String(R().wealth(g)[0]), res: resCodes() }; }
     });
     var esc = K.esc;
     function won() { return !!(g && g.over && g.over.win.indexOf(0) >= 0); }
@@ -113,7 +121,7 @@
         K.render();
     }
     function step() {
-        if (!g || !ui || ui.phase !== 'trade' || frozen()) return;
+        if (demo || !g || !ui || ui.phase !== 'trade' || frozen()) return;   // V101.471 the tutorial (❓ mid-night) holds the clock, the bots and the prices
         ui.left--;
         var acted = false;
         ui.plan.forEach(function (p) { if (!p.done && p.at >= ui.left) { p.done = true; R().botTrades(g, p.s, function () { return R().rand(g); }); acted = true; } });
@@ -233,7 +241,7 @@
     function ordinal(n) { return n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'); }
 
     // ---- my taps -------------------------------------------------------------------------------------------------------------------
-    function trading() { return g && !g.over && ui.phase === 'trade' && !frozen(); }
+    function trading() { return !demo && g && !g.over && ui.phase === 'trade' && !frozen(); }
     var SG = window.SG = {
         _g: function () { return g; }, _ui: function () { return ui; }, K: K,
         _ms: function (o) { Object.assign(MS, o || {}); return MS; },
@@ -241,15 +249,22 @@
         _speed: function (sec, ms) { if (ui) { ui.sec = sec; ui.left = Math.min(ui.left, sec); ui.tickMs = ms || ui.tickMs; ui.plan.forEach(function (p) { p.at = Math.min(p.at, Math.max(1, sec - 1)); }); if (tick && ui.phase === 'trade') { stopTick(); tick = setInterval(step, ui.tickMs); } } },
         _close: function () { closeRound(); },
         rounds: function (n) { if (R().ROUNDS.indexOf(n) >= 0) { K.put(ROUNDS_KEY, String(n)); K.render(); } },
-        buy: function (j) { if (!trading()) return; if (R().trade(g, 0, j, 1).ok) { K.cue('trade'); K.render(); } },
-        sell: function (j) { if (!trading()) return; if (R().trade(g, 0, j, -1).ok) { K.cue('trade'); K.render(); } },
+        buy: function (j) { if (demo) return demo.tap && demo.tap('buy', j); if (!trading()) return; if (R().trade(g, 0, j, 1).ok) { K.cue('trade'); K.render(); } },
+        sell: function (j) { if (demo) return demo.tap && demo.tap('sell', j); if (!trading()) return; if (R().trade(g, 0, j, -1).ok) { K.cue('trade'); K.render(); } },
         /** 🔍 (rule 11): the use is public at once, what I read is mine; it opens my sheet (which pauses the clock like 📜) */
-        peek: function (j) { if (!g || g.over || ui.phase !== 'trade' || ui.paused) return; if (R().peek(g, 0, j).ok) { K.cue('bell'); ui.sheet = true; K.render(); } },
-        hints: function () { if (!g || ui.phase !== 'trade') return; ui.sheet = true; K.render(); },
-        sheetEnd: function () { if (!ui) return; ui.sheet = false; K.render(); },
+        peek: function (j) { if (demo) return demo.tap && demo.tap('peek', j); if (!g || g.over || ui.phase !== 'trade' || ui.paused) return; if (R().peek(g, 0, j).ok) { K.cue('bell'); ui.sheet = true; K.render(); } },
+        hints: function () { if (demo) return demo.tap && demo.tap('hints'); if (!g || ui.phase !== 'trade') return; ui.sheet = true; K.render(); },
+        sheetEnd: function () { if (demo) return demo.tap && demo.tap('sheetEnd'); if (!ui) return; ui.sheet = false; K.render(); },
         /** ⏸ (rule 46): the one loop stops reading the clock — bots and prices freeze with it; no limit */
-        pause: function () { if (!g || ui.phase !== 'trade') return; ui.paused = !ui.paused; K.cue('tap'); K.render(); },
-        go: function () { if (!g || ui.phase !== 'hint') return; beginRound(); }
+        pause: function () { if (demo) return demo.tap && demo.tap('pause'); if (!g || ui.phase !== 'trade') return; ui.paused = !ui.paused; K.cue('tap'); K.render(); },
+        go: function () { if (demo) return demo.tap && demo.tap('go'); if (!g || ui.phase !== 'hint') return; beginRound(); },
+        _demo: {   // V101.471 for signal-anim.js (the step tutorial on the shared engine game-tutor.js)
+            set: function (d) { demo = d; K.render(); }, render: function () { K.render(); }, duck: K.duck, cue: K.cue,
+            put: function (k, v) { K.put(k, v); }, resume: function () { demo = null; K.render(); },
+            tap: function (k, v) { if (demo && demo.tap) demo.tap(k, v); },   // the ▸ Try it stage timers (a time-out counts as a miss)
+            /** the real screens drawn from the tutorial's state {g, ui} (the game's own playHtml / endHtml) */
+            view: function (s) { var og = g, ou = ui; g = s.g; ui = s.ui; try { return ui.phase === 'end' ? endHtml() : playHtml(); } finally { g = og; ui = ou; } }
+        }
     };
     window.signalOpen = function () { K.open(); };
 })();
