@@ -27,7 +27,8 @@ Later (owner picks): more rules for the pool, one small PR each (a new rule neve
 1. Games grid / 🎮 Games / 🎮 menu ▸ **📈 Signal Market** (15th tile, after 🎪). Below LV.4: `🔒 LV.4` and the lock sheet.
 2. First open: the ❓ one-page tour (7 lines; the 🎬 tutorial is the next PR). 📄 Rules = the same page.
 3. **Lobby**: 2 rule lines, 👥 4…10 seats (owner 2026-12-05, was 4 · 5 · 6), 🥄 chips, **rounds chips 12 · 16 · 20 · 24** (kept as `sgRounds`), 🏆 line, ▸ Start.
-4. **A round**: the board (7 sector cards: price, mini graph, last-round 🛒/💸, totals, − / + and 🔍; 2 columns, the 7th full-width), my cash, the shared 25 s clock, ⏸ Pause · 📜 Hints → the **close** (all 7 moves shown) → at 25/50/75 % the **hint sheet** → the next round. **V101.472 (owner: "ควรมีปุ่ม buy sell สีให้ชัดเจน")**: + (buy) is clear green, − (sell) is clear red — the glyphs and the Buy/Sell titles stay, so colour is never the only signal; disabled states only fade.
+4. **A round**: the board (7 sector cards: price, mini graph, last-round 🛒/💸, totals, − / + and 🔍; 2 columns, the 7th full-width), my cash, the shared 25 s clock, ⏸ Pause · 📜 Hints → the **close** (all 7 moves shown) → at 25/50/75 % the **hint sheet** → the next round.
+ **V101.472 (owner: "ควรมีปุ่ม buy sell สีให้ชัดเจน")**: + (buy) is clear green, − (sell) is clear red — the glyphs and the Buy/Sell titles stay, so colour is never the only signal; disabled states only fade.
 5. **End**: podium, 🤝 shared win line, the 7 drawn rules on the price graphs with 🟡 fired rounds, 🏆 All time Top 5, ⬅ Games · ↻ Play again.
 
 ## Rules (กติกา) — each line is checked by a script
@@ -44,8 +45,8 @@ Later (owner picks): more rules for the pool, one small PR each (a new rule neve
 7. Every rule reads only **public state** (prices and their history, last-round buys/sells per stock, total holdings per stock, trade counts, the round number) — never a single player's private data.
 8. A rule that needs history is **idle (price unchanged)** until the data it reads exists (e.g. round 1 has no "last round"). *(Read precisely: see Stage 1 changes — "last round" trades = the previous round's, the board's own numbers.)*
 9. Price moves are % of the current price, rounded to a whole 🪙, then clamped to the floor.
-10. **Hints**: **V101.472 (owner: "ควรแสดงคำใบ้บางส่วนให้เดาได้บ้าง?")** piece 1 of every stock's rule sentence (≈ 20–25 % of the words, deterministic, the same for everyone) opens **with the deal** — the sheet is never all ▢▢▢. The closes at **25% · 50% · 75%** of the night (12 → 3/6/9 · 16 → 4/8/12 · 20 → 5/10/15 · 24 → 6/12/18) each open the **next** piece (shared levels 1–4; level 4 still keeps ≥ 1 word hidden) — the full sentence shows only on the result page (or a 🔍 after the last reveal, rule 11). Blank = ▢▢▢ keeping the word count visible; labels run "piece 1/4…4/4", then "in full".
-11. **🔍 Peek — 2 per player per game** *(V101.474 owner: every on-screen quota line reads "per game" — อาจเล่นกลางวัน; the night-flavour wording elsewhere stays)*: pick one stock, see its **next hint piece one reveal early**; a used peek is public ("🔍 used" badge), the content is not. **V101.474 (owner ✓)**: the card button carries the quota — "🔍 Peek ·2" → "·1" → "🔍 0" faded + disabled (the quota itself stays 2 at every round count). **V101.473 (proposal C3)**: on the hint sheet the **just-opened words glow pale yellow ~2 s** (reduced motion: a still highlight), and each stock's line carries its own **mini 🔍 Peek** — the same peek, same count, same conditions as the card button (trade phase only, not paused/read, never past the last piece).
+10. **Hints**: **V101.472 (owner: "ควรแสดงคำใบ้บางส่วนให้เดาได้บ้าง?")** piece 1 of every stock's rule sentence (≈ 20–25 % of the words, deterministic, the same for everyone) opens **with the deal** — the sheet is never all ▢▢▢. The closes at **25% · 50% · 75%** of the night (12 → 3/6/9 · 16 → 4/8/12 · 20 → 5/10/15 · 24 → 6/12/18) each open the **next** piece (shared levels 1–4; level 4 still keeps ≥ 1 word hidden) — the full sentence shows only on the result page (or a 🔍 after the last reveal, rule 11). Blank = ▢▢▢ keeping the word count visible; labels run "piece 1/4…4/4", then "in full". **V101.475 (owner "เพิ่ม version คำใบ้ภาษาไทยด้วย")**: every pool rule carries a Thai sentence (`th`); it shows under the English one only where that is already IN FULL — the end-reveal cards and a sheet line at level 5 — never on a part-hidden line (a translation would leak the ▢▢▢ words), so the word-by-word reveal itself stays English.
+11. **🔍 Peek — 2 per player per game** *(V101.474 owner: every on-screen quota line reads "per game" — อาจเล่นกลางวัน; V101.475 owner "ยังมีคำว่า คืน?": no night/คืน wording anywhere on screen or in the voices — "night" below is design shorthand for one game)*: pick one stock, see its **next hint piece one reveal early**; a used peek is public ("🔍 used" badge), the content is not. **V101.475 (owner "Peek 2 มีแสดงที่ทุก card เลย?")**: the card buttons read just "🔍 Peek" (no number — 7 cards × "·2" read as 2 per card); the one shared quota sits in the round head as "· 🔍 ×2" → "×1" → "×0" (still 2 per game at every round count), buttons faded + disabled when spent. **V101.475 (owner "มีแต่กดเพิ่มจำนวนหุ้น ไม่มีกดซื้อ?")**: the trade buttons carry their words — green "+ Buy" buys 1 share now, red "− Sell" sells 1 now; the middle number is the shares I hold (the bare −/+ read as a quantity stepper waiting for a confirm). **V101.473 (proposal C3)**: on the hint sheet the **just-opened words glow pale yellow ~2 s** (reduced motion: a still highlight), and each stock's line carries its own **mini 🔍 Peek** — the same peek, same count, same conditions as the card button (trade phase only, not paused/read, never past the last piece).
 12. End screen reveals the 7 drawn rules in full, on each stock's price graph with the rounds where the rule fired marked — the 15 undrawn rules stay secret (คลังกฎไม่ถูกเฉลย).
 
 ### The rule pool (22) — ระบบสุ่มหยิบ 4 ต่อคืน
@@ -65,12 +66,12 @@ Later (owner picks): more rules for the pool, one small PR each (a new rule neve
 26. **Sticky** 🧲: its price did not change last round → **+14%**, else **−4%**.
 27. **Copycat** 🐱: copies the biggest % move among the **other** stocks last round, capped at **±12%**.
 28. **Contrarian** 🙃: more of the other stocks rose than fell last round → **−10%**; more fell → **+10%**; tie → 0.
-29. **Odd nights** 🎭: **+9%** on odd rounds, **−6%** on even rounds.
+29. **Odd rounds** 🎭: **+9%** on odd rounds, **−6%** on even rounds.
 30. **Burst** 💥: every 4th round (4, 8, 12, …) → **+25%**; other rounds → **−5%**.
 31. **Balance** ☯️: last round its buys = sells with both > 0 → **+16%**, else **−4%**.
 32. **Hot streak** 🔥: ≥6 trades on it last round → **+12%**; 0 trades → **−10%**; else 0.
 33. **Anchor** ⚓: drifts home — price above 100 → **−7%**; below 100 → **+7%**; at 100 → 0. *(Read precisely: exactly at 100 it leans against the market — see Stage 1 changes.)*
-34. **Early bird** 🌅: **+10%** in the first half of the night, **−5%** in the second half.
+34. **Early bird** 🌅: **+10%** in the first half of the game, **−5%** in the second half.
 
 ### The board (public, start of every round)
 35. Everyone sees the same board: each stock's price + mini graph, last-round buys/sells, total held, and every player's total wealth and rank. No private info beyond your own cash/holdings detail. **V101.473 (proposal C1, PC ≥ 1200 px + mouse only)**: the modal widens to ~1180 px with a fixed ~260 px **left panel** — the wealth **rankings** top-down for every seat (face · name · wealth, You highlighted, 👑 on a sole leader) + a big **MY CASH** box — while the board takes the right side and the top wealth strip hides (no double). 900–1199 px keeps the V101.472 wide layout; phones and iPads are untouched.
@@ -107,10 +108,10 @@ Later (owner picks): more rules for the pool, one small PR each (a new rule neve
 | 1 | A market of 7 stocks · 12–24 rounds · 25 s each | ตลาดหุ้นเจ็ดตัว เลือกเล่นสิบสองถึงยี่สิบสี่รอบ รอบละยี่สิบห้าวินาทีนะคะ |
 | 2 | Start with 500 🪙 · buy and sell any time during the round | เริ่มด้วยเหรียญห้าร้อย ซื้อและขายได้ตลอดรอบค่ะ |
 | 3 | Prices move only at the round close · each stock follows its own hidden rule | ราคาขยับตอนปิดรอบเท่านั้น หุ้นแต่ละตัวทำตามกฎลับของตัวเองนะคะ |
-| 4 | Hints at 25 · 50 · 75% of the night fill the rule in word by word | มีคำใบ้ตอนหนึ่งส่วนสี่ ครึ่งทาง และสามส่วนสี่ของคืน ค่อยๆ เผยกฎทีละคำค่ะ |
+| 4 | Hints at 25 · 50 · 75% of the game fill the rule in word by word | มีคำใบ้ตอนหนึ่งส่วนสี่ ครึ่งทาง และสามส่วนสี่ของเกม ค่อยๆ เผยกฎทีละคำค่ะ |
 | 5 | 🔍 Peek twice a game · see one stock's next hint early | กดส่องได้สองครั้งต่อเกม เห็นคำใบ้ถัดไปของหุ้นหนึ่งตัวก่อนเวลานะคะ |
 | 6 | ⏸ Pause any time · the clock, the bots and the prices wait (no trading while paused) | กดพักได้ไม่จำกัด นาฬิกา บอท และราคาจะหยุดรอ แต่ซื้อขายไม่ได้ระหว่างพักค่ะ |
-| 7 | Richest at the end wins · cash + shares × the closing price | จบคืนใครรวยสุดชนะ นับเงินสดรวมหุ้นคูณราคาปิดนะคะ |
+| 7 | Richest at the end wins · cash + shares × the closing price | จบเกมใครรวยสุดชนะ นับเงินสดรวมหุ้นคูณราคาปิดนะคะ |
 
 *(V101.474: the t5 / a5 voices were re-recorded to "ต่อเกม" — the owner listened and approved; the files were copied in byte-for-byte, never regenerated.)*
 

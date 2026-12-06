@@ -169,6 +169,12 @@ R.trade(g, 0, 1, 2); R.trade(g, 1, 1, 1); R.close(g);
   const names = v.over.rules.map((x) => x.name);
   const undrawn = R.POOL.filter((x, i) => !h.deal.includes(i)).map((x) => x.name);
   assert.ok(undrawn.every((nm) => !names.includes(nm)) && undrawn.length === 15, 'rule 12: the 15 undrawn rules stay secret');
+  // V101.475 owner "เพิ่ม version คำใบ้ภาษาไทยด้วย": every pool rule carries a Thai sentence; it shows only where the
+  // English one is already in full — the end screen, and a sheet line at level 5 — never on a part-hidden line
+  R.POOL.forEach((x) => assert.ok(typeof x.th === 'string' && /[ก-๙]/.test(x.th), 'V101.475: ' + x.k + ' has a Thai sentence'));
+  v.over.rules.forEach((x, j) => { const P2 = R.POOL[h.deal[j]]; assert.ok(x.th.endsWith(P2.th) && (!P2.pair || x.th.startsWith('หุ้นคู่ ')), 'V101.475: the end screen carries the Thai sentence (🪞 with its partner)'); });
+  R.POOL.forEach((x) => assert.ok(!/ห้า|หก|สอง|ศูนย์|สิบ/.test(x.th), 'V101.475: ' + x.k + ' Thai numbers are digits'));
+  assert.ok(v.hints.every((x2) => x2.level >= 5 ? typeof x2.th === 'string' : x2.th === null), 'V101.475: the sheet Thai appears only at "in full"');
 }
 
 // ---- wealth, places, the shared win (rule 36) ---------------------------------------------------------------------------------------

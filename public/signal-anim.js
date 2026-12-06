@@ -64,8 +64,8 @@
         return st;
     }
     var STEPS = [
-        { say: ['a1'], scene: 'board', fx: 'sga-pop', cap: ['A market of 7 stocks · you start with 500 🪙 · richest at the end of the night wins',
-            'ตลาดนี้มีหุ้นเจ็ดตัวนะคะ เราเริ่มด้วยเหรียญห้าร้อย จบคืนใครรวยที่สุดชนะค่ะ', '주식 7개 · 500 🪙로 시작 · 밤이 끝날 때 가장 부자가 승리'] },
+        { say: ['a1'], scene: 'board', fx: 'sga-pop', cap: ['A market of 7 stocks · you start with 500 🪙 · richest at the end of the game wins',
+            'ตลาดนี้มีหุ้นเจ็ดตัวนะคะ เราเริ่มด้วยเหรียญห้าร้อย จบเกมใครรวยที่สุดชนะค่ะ', '주식 7개 · 500 🪙로 시작 · 게임이 끝날 때 가장 부자가 승리'] },
         { say: ['a2'], scene: 'buy', cap: ['Tap + to buy any stock · cash goes down, your shares show on the card',
             'อยากได้หุ้นไหนก็กดบวกซื้อได้เลยนะคะ เงินสดจะลดลง และจำนวนหุ้นขึ้นมาบนการ์ดค่ะ', '+ 를 눌러 매수 · 현금이 줄고 보유 주식이 카드에 표시'] },
         { say: ['a3'], scene: 'close', fx: 'sga-pop', cap: ['At the close every price moves at once — each stock follows its own hidden rule · read, then ▶ Next round',
@@ -74,12 +74,12 @@
             'ถึงรอบสาม ระบบจะเผยใบ้ของทุกหุ้นพร้อมกันนะคะ ช่องว่างบอกจำนวนคำ ลองเดากฎจากราคาประกอบดูค่ะ', '3라운드: 모두 같은 힌트 시트 · ▢▢▢가 단어 수를 알려줘요'] },
         { say: ['a5'], scene: 'peek', cap: ['🔍 Peek twice a game: the next hint piece early · everyone sees you used it, never what you saw',   // V101.474 owner: the quota reads "per game" (อาจเล่นกลางวัน); the a5 voice matches (owner-approved re-record, copied in — never regenerate)
             'เรามีตาส่องสองครั้งต่อเกมค่ะ เห็นใบ้ถัดไปก่อนใคร แต่ทุกคนจะรู้ว่าเราใช้สิทธิ์นะคะ', '🔍 게임당 2번: 다음 힌트를 먼저 · 사용한 건 모두에게 보여요'] },
-        { say: ['a6'], scene: 'sell', cap: ['Crack the rule, buy low, sell high · the strip shows everyone’s wealth and rank all night',
+        { say: ['a6'], scene: 'sell', cap: ['Crack the rule, buy low, sell high · the strip shows everyone’s wealth and rank all game long',
             'พอจับทางได้ ซื้อถูกขายแพงนะคะ กระดานกลางโชว์ทรัพย์สินและอันดับของทุกคนตลอดเวลาค่ะ', '규칙을 읽고 싸게 사서 비싸게 팔기 · 모두의 재산과 순위가 항상 표시'] },
         { say: ['a7'], scene: 'pause', cap: ['⏸ Pause any time vs bots — the clock, the bots and the prices wait · no trading while paused',
             'คิดไม่ทันกดพักได้เลยค่ะ เล่นกับบอทพักได้ไม่จำกัด แต่ระหว่างพักซื้อขายไม่ได้นะคะ', '⏸ 언제든 일시정지 · 시계·봇·가격이 멈춰요 · 일시정지 중 거래 불가'] },
-        { say: ['a8'], scene: 'end', fx: 'sga-pop', cap: ['The night ends: cash + shares × the closing price · the 7 rules revealed on the graphs — the other 15 stay sealed',
-            'จบคืนนับเงินสดรวมหุ้นคูณราคาปิดค่ะ แล้วจะเฉลยกฎทั้งเจ็ดบนกราฟ ส่วนกฎที่เหลือในคลังยังเป็นความลับนะคะ', '밤이 끝나면 현금 + 주식×종가 · 7개 규칙이 그래프에 공개'] }
+        { say: ['a8'], scene: 'end', fx: 'sga-pop', cap: ['The game ends: cash + shares × the closing price · the 7 rules revealed on the graphs — the other 15 stay sealed',
+            'จบเกมนับเงินสดรวมหุ้นคูณราคาปิดค่ะ แล้วจะเฉลยกฎทั้งเจ็ดบนกราฟ ส่วนกฎที่เหลือในคลังยังเป็นความลับนะคะ', '게임이 끝나면 현금 + 주식×종가 · 7개 규칙이 그래프에 공개'] }
     ];
     function view(st) { return D().view(st); }
     function enter(k, T) {   // the step's own moves on screen (beat() completes them if a voice ends early)

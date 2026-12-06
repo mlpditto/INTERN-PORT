@@ -174,7 +174,7 @@
         var go = !my ? '<button type="button" class="mm-go wait" id="mm-swap" disabled>… ' + nm(t) + '</button>'
             : ui.peek ? '<button type="button" class="mm-go alt" id="mm-swap" onclick="MM.peek()">👁 Tap a 💼 / 🗑 card · ✕</button>'
             : '<button type="button" class="mm-go" id="mm-swap"' + (ui.sel && !ui.busy ? '' : ' disabled') + ' onclick="MM.swap()">' + (ui.sel ? '⇄ Swap with ' + lab(ui.sel) : '👆 Tap a card') + '</button>';
-        return '<div class="mm mm-play">' + top('🌙 Heist ' + g.heist + '/' + g.heists) + strip()
+        return '<div class="mm mm-play">' + top('🌙 ' + NAME, '<span class="mm-pill" id="mm-heist" title="รอบปล้นที่ ' + g.heist + ' จาก ' + g.heists + '">Heist ' + g.heist + '/' + g.heists + '</span>') + strip()   // V101.475 owner "Midnight Market หรือ Heist เกมเดียวกัน?": the game name stays in the head — Heist n/3 is the round counter, now a pill
             + '<div class="mm-felt">' + fence(false) + '<div class="mm-seats" style="grid-template-columns:repeat(' + others.length + ',minmax(0,1fr))">'
             + others.map(function (s) { var note = moved(s), bud = s === mate; return '<div class="mm-seat' + (t === s ? ' turn' : '') + (bud ? ' bud' : '') + '" id="mm-seat-' + s + '">' + slot('p' + s, av(s, 18), bud) + '<span class="nm">' + nm(s) + '</span><small class="' + (note === '↔ You' ? 'y' : '') + '">' + note + '</small></div>'; }).join('') + '</div></div>'
             + guide() + (ui.msg ? '<div class="mm-err" id="mm-msg">' + esc(ui.msg) + '</div>' : '')
@@ -184,7 +184,7 @@
     }
     function showHtml() {
         var order = g.players.map(function (p, i) { return i; }).sort(function (x, y) { return g.res[y].sum - g.res[x].sum || x - y; });
-        return '<div class="mm mm-show">' + top('📊 Heist ' + g.heist + '/' + g.heists, coachBtn()) + '<div class="mm-felt">' + fence(true) + '</div>'
+        return '<div class="mm mm-show">' + top('🌙 ' + NAME, '<span class="mm-pill" id="mm-heist">📊 Heist ' + g.heist + '/' + g.heists + '</span>' + coachBtn()) + '<div class="mm-felt">' + fence(true) + '</div>'
             + '<div class="mm-rows" id="mm-res">' + order.map(function (s) {
                 var r = g.res[s], c = r.card, bits = [];
                 if (c.k !== 'T') bits.push(r.mult ? KIND[c.k][0] + ' ×' + r.mult : 'no buyer'); else if (g.heist < g.heists && g.next === s) bits.push('starts next');
