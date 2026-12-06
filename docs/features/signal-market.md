@@ -77,7 +77,7 @@ Later (owner picks): more rules for the pool, one small PR each (a new rule neve
 
 ### End of the night
 36. After the last round: wealth = cash + shares × closing price · highest wins · equal wealth shares the place (🤝 shared win).
-37. End row: podium with faces and totals, **🏆 All-time Top 5** counting only nights won against 🧠 Hard bots, play again / lobby. **V101.473 (proposal C5)**: a "🧩 You cracked n/7 rules" line (the same count as `res c`, rule 38) and a **📤 Share** button — plain text only (Web Share where it exists, else the clipboard): my place, my wealth and cracked n/7 with the player/round counts — **no other player's name, no links, no tracking**.
+37. End row: podium with faces and totals, **🏆 All-time Top 5** counting only nights won against 🧠 Hard bots, play again / lobby. **V101.473 (proposal C5)**: a "🧩 You cracked n/7 rules" line (the same count as `res c`, rule 38) and a **📤 Share** button — plain text only (Web Share where it exists, else the clipboard): my place, my wealth and cracked n/7 with the player/round counts — **no other player's name, no links, no tracking**. **V101.474 (owner "พยายาม lean เพื่อลด scroll down")**: the verdict line, my place, the 🧩 n/7 chip (full story on hover) and a small 📤 Share merge into **one bar** under the podium (a phone may wrap it to two lines); "The 7 rules revealed" becomes a one-line head; the 7 graphs shrink to 36 px and sit **2-up on a PC ≥ 900 px** (the odd last one full-width) — the 🟡 fired dots still read. The podium and ⬅ Games · ↺ Play again stay as they were; the tutorial's step 8 shows the same lean page.
 38. `game_plays`: game `signal`, mode `<n>p-l<lv>-r<rounds>`, score = my final wealth, win `w` on a (shared) win, res = final rank + rules cracked count (`p<place>`, `c<count>`; cracked = seen in full before the end via a late 🔍).
 
 ### Bots
@@ -89,8 +89,8 @@ Later (owner picks): more rules for the pool, one small PR each (a new rule neve
 42. 🧠 Hard (1 vs 3 Medium) wins 35–60% · Easy vs 3 Medium ≤20% (เกณฑ์เดียวกับ Party Night ที่ผ่อนแล้ว) — วัดเฉลี่ยทั้งคลังกฎ ไม่ใช่ชุดเดียว.
 
 ### Shell (มาตรฐานโปรเจกต์)
-43. 15th game tile + PC menu + admin chip (`['signal','📈','Signal Market']`, unit 'night') · EN first, TH/KR on hover · 🔒 opens at **LV.4** (อนุมัติ 2026-12-05) · GameKit popup, 🎵 new BGM (ให้เจ้าของเลือกตาม skill BGM), 🔊/❓/✕.
-44. First open = step tutorial (next PR — ร่างสคริปต์แยกให้ ✓ ก่อนอัดเสียง, แบบ Party Night; stage 1 shows the one-page tour) · 📄 Rules one page ~7 lines + voice · keys: `sgTourSeen, sgAnimSeen, sgSound, sgRounds, sgStats` (+ the kit's `sgSeats, sgLevel`).
+43. 15th game tile + PC menu + admin chip (`['signal','📈','Signal Market']`, unit 'night') · EN first, TH/KR on hover · 🔒 opens at **LV.4** (อนุมัติ 2026-12-05) · GameKit popup, 🎵 new BGM (ให้เจ้าของเลือกตาม skill BGM), 🔊/❓/✕ **V101.474 (owner "ควรมีปุ่มให้ปิด BGM ของเกมได้ด้วย")**: a 🎵 button in the header toggles the BGM alone (kept as `sgMusic`, kit `spec.musicBtn` — other games' headers unchanged until the owner asks); 🔊 still rules cues + voices.
+44. First open = step tutorial (next PR — ร่างสคริปต์แยกให้ ✓ ก่อนอัดเสียง, แบบ Party Night; stage 1 shows the one-page tour) · 📄 Rules one page ~7 lines + voice · keys: `sgTourSeen, sgAnimSeen, sgSound, sgMusic (V101.474), sgRounds, sgStats` (+ the kit's `sgSeats, sgLevel`).
 45. No pts / beri · 🌐 friends rooms = stage 2 (own PR, functions/room-signal.js).
 49. **(owner 2026-12-05, numbered 49 so the pause rules 46–48 keep their numbers)** Lobby tip at **7+ seats**: one line under the seat/round chips — EN "👥 7+ players · best on an iPad or a PC browser", TH/KO on hover ("ผู้เล่น 7 คนขึ้นไป แนะนำ iPad หรือเบราว์เซอร์บนคอมพิวเตอร์" · "7명 이상은 iPad나 PC 브라우저 권장"); hidden at ≤ 6 seats (`#sg-bigtip`).
 

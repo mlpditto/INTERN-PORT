@@ -126,10 +126,11 @@
 
         // ---- sound ------------------------------------------------------------------------------------------------------------
         function sndOn() { return get(P + 'Sound') !== 'off'; }
+        function musOn() { return get(P + 'Music') !== 'off'; }   // V101.474 (owner "ควรมีปุ่มให้ปิด BGM ของเกมได้ด้วย"): the game's own 🎵 pref, kept as <key>Music; the button shows only for spec.musicBtn games
         function cue(k) { if (!sndOn()) return; var n = (spec.cues && spec.cues[k]) || CUES[k]; if (n) beep(n, !!SQUARE[k]); }
         function music(on) {
             if (!spec.music) return;
-            if (!on || !sndOn() || !shown() || document.hidden) { if (bgm) { try { bgm.pause(); } catch (e) { } } return; }
+            if (!on || !sndOn() || !musOn() || !shown() || document.hidden) { if (bgm) { try { bgm.pause(); } catch (e) { } } return; }   // V101.474: + the 🎵 pref — cues, voices and effects never pass here, only the BGM
             try {
                 if (!bgm) { bgm = new Audio(spec.music); bgm.loop = true; bgm.preload = 'auto'; }
                 bgm.volume = ducks > 0 ? DUCK : VOL;
@@ -139,6 +140,9 @@
         function duck(on) { ducks = Math.max(0, ducks + (on ? 1 : -1)); if (bgm) bgm.volume = ducks > 0 ? DUCK : VOL; }
         document.addEventListener('visibilitychange', function () { music(!document.hidden); });
         function sndBtn() { return '<button type="button" class="' + P + '-x ' + P + '-snd" id="' + id('snd') + '" onclick="' + ME + '.sound()" aria-label="Sound" aria-pressed="' + sndOn() + '" title="' + tt('Sound on / off', 'เปิด / ปิดเสียง', '소리 켜기 / 끄기') + '">' + (sndOn() ? '🔊' : '🔇') + '</button>'; }
+        // V101.474 the 🎵 BGM-only toggle (opt-in per game with spec.musicBtn — other games' headers stay as they are until the
+        // owner asks): off = the music alone stops; cues, tutorial voices and effects keep following 🔊 as before.
+        function musBtn() { return spec.music && spec.musicBtn ? '<button type="button" class="' + P + '-x ' + P + '-mus" id="' + id('mus') + '" onclick="' + ME + '.bgm()" aria-label="Music" aria-pressed="' + musOn() + '" style="opacity:' + (musOn() ? '1' : '.35') + '" title="' + tt('Music on / off', 'เปิด / ปิดเพลง', '음악 켜기 / 끄기') + '">🎵</button>' : ''; }
         /** one voice clip (a tutorial line, a hint): the music ducks under it; then() when it ends or cannot play */
         function voiceClip(src, then) {
             var x = null, done = function () { if (!x) return; x.onended = null; x = null; duck(false); if (then) then(); };
@@ -169,7 +173,7 @@
         /** the header of every screen: title, the game's extra buttons, 🔊, ❓, ✕ (in a 🌐 room ✕ = back to the rooms) */
         function top(title, extra) {
             var N = net();
-            return '<div class="' + P + '-top"><h3 title="' + tt(spec.name, spec.th, spec.ko) + '">' + title + '</h3>' + (extra || '') + sndBtn()
+            return '<div class="' + P + '-top"><h3 title="' + tt(spec.name, spec.th, spec.ko) + '">' + title + '</h3>' + (extra || '') + musBtn() + sndBtn()
                 + '<button type="button" class="' + P + '-x" id="' + id('help') + '" onclick="' + ME + '.help()" aria-label="How to play" title="' + tt('How to play', 'วิธีเล่น', '게임 방법') + '">❓</button>'
                 + (N ? '<button type="button" class="' + P + '-x" id="' + id('back') + '" onclick="' + ME + '.leave()" aria-label="Back to the rooms">✕</button>'
                     : '<button type="button" class="' + P + '-x" id="' + id('close') + '" onclick="' + ME + '.close()" aria-label="Close">✕</button>') + '</div>';
@@ -297,6 +301,8 @@
             // sound
             sound: function () { put(P + 'Sound', sndOn() ? 'off' : 'on'); music(sndOn()); document.querySelectorAll('#' + P + 'Modal .' + P + '-snd').forEach(function (x) { x.textContent = sndOn() ? '🔊' : '🔇'; x.setAttribute('aria-pressed', sndOn()); }); },
             soundOn: sndOn, cue: cue, music: music, duck: duck, voiceClip: voiceClip,
+            bgm: function () { put(P + 'Music', musOn() ? 'off' : 'on'); music(true); document.querySelectorAll('#' + P + 'Modal .' + P + '-mus').forEach(function (x) { x.setAttribute('aria-pressed', musOn()); x.style.opacity = musOn() ? '1' : '.35'; }); },   // V101.474 🎵 only
+            musicOn: musOn,
             // ❓
             help: function () { hush(); if (spec.tutorial && spec.tutorial(K)) return; K.tour(); },
             tour: function () { tour = 0; render(); },
