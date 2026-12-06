@@ -128,7 +128,7 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   assert.deepEqual(await p.$$eval('#sg-grid .sg-st .pp', (b) => b.map((x) => x.textContent.replace(/\s+/g, ''))), new Array(7).fill('100🪙·'), 'rule 3: each at 100 🪙 (the price line under the title)');
   assert.equal(await p.$eval('#sg-st6', (e) => { const r = e.getBoundingClientRect(), r0 = e.parentElement.getBoundingClientRect(); return r.width > r0.width * 0.9; }), true, 'rule 3: the 7th card sits full-width under the 2-column grid');
   // V101.472 owner "ควรมีปุ่ม buy sell สีให้ชัดเจน": + (buy) clear green · − (sell) clear red; the glyphs and Buy/Sell titles stay, so colour is never the only signal
-  assert.deepEqual(await p.evaluate(() => { const b = document.getElementById('sg-buy0'), s2 = document.getElementById('sg-sell0'); return [getComputedStyle(b).backgroundColor, getComputedStyle(s2).backgroundColor, b.textContent, s2.textContent, b.title.startsWith('Buy'), s2.title.startsWith('Sell')]; }), ['rgb(22, 163, 74)', 'rgb(220, 38, 38)', '+', '−', true, true], 'V101.472: buy = green + · sell = red − (the stock-market language, glyphs kept)');
+  assert.deepEqual(await p.evaluate(() => { const b = document.getElementById('sg-buy0'), s2 = document.getElementById('sg-sell0'); return [getComputedStyle(b).backgroundColor, getComputedStyle(s2).backgroundColor, b.textContent, s2.textContent, b.title.startsWith('Buy'), s2.title.startsWith('Sell')]; }), ['rgb(22, 163, 74)', 'rgb(220, 38, 38)', '+ Buy', '− Sell', true, true], 'V101.475 owner "มีแต่กดเพิ่มจำนวนหุ้น ไม่มีกดซื้อ?": the words sit on the buttons — green "+ Buy" buys 1 now, red "− Sell" sells 1 now');
   const stkTip = await p.$eval('#sg-st0 .tp', (e) => e.title);
   assert.ok(/^Energy · VOLT\n/.test(stkTip) && stkTip.includes('พลังงาน'), 'rule 3: the Thai sector word on hover (พลังงาน)');
   assert.deepEqual(await p.$$eval('#sg-strip .nm', (n) => n.map((x) => x.textContent)), ['You', 'Fox', 'Owl', 'Cat'], 'rule 35: the board strip (faces + wealth)');
@@ -282,6 +282,8 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   assert.ok(await p.evaluate(() => { const h = document.querySelector('#sgModal .sg-head.sg-rh b'), s2 = h && h.nextElementSibling; return !!s2 && /fired/.test(s2.textContent) && Math.abs(h.getBoundingClientRect().top - s2.getBoundingClientRect().top) < h.getBoundingClientRect().height; }), 'V101.474 lean: "The 7 rules revealed" head is one line');
   assert.ok(await p.$eval('#sg-ruls .sg-rul svg', (e) => e.getBoundingClientRect().height <= 38), 'V101.474 lean: the graphs shrank to 36 px (🟡 still drawn — the dots assert below)');
   const revs = await p.$$eval('#sgModal .sg-rul', (e) => e.map((x) => ({ head: x.querySelector('b').textContent, text: x.querySelector('small').textContent, dots: x.querySelectorAll('circle').length })));
+  // V101.475 owner "เพิ่ม version คำใบ้ภาษาไทยด้วย": each revealed rule carries a Thai line under the English sentence
+  assert.ok(await p.$$eval('#sgModal .sg-rul small.tth', (e) => e.length === 7 && e.every((x) => /[ก-๙]/.test(x.textContent))), 'V101.475: 7 Thai sentences on the end reveal');
   assert.equal(revs.length, 7, 'rule 12: the end reveals the 7 drawn rules in full (owner 2026-12-05, was 4)');
   const full = await p.evaluate(() => [0, 1, 2, 3, 4, 5, 6].map((j) => SignalRules.sentence(SG._g(), j)));
   revs.forEach((r2, j) => {
