@@ -7,7 +7,7 @@ Status: **script + voices approved by the owner 2026-12-06** (ร่างเต
 - The first open of 📈 waits PAUSED on step 1 with **▶ Start tutorial** (owner rule V101.460 — no auto-play; the tap plays a1 inside it for iPhone/LINE). The kit's `open()` gates it on `sgAnimSeen` (`spec.tutorial`).
 - ❓ replays it any time (`K.help` → `spec.tutorial`). **📄 Rules** opens the old one-page ❓ tour (voices t1…t7 untouched); its ▸ Start comes back to the tutorial.
 - ✕ / ▸ Play / closing the game writes `sgAnimSeen` — it never comes back on its own.
-- While the tutorial is set: signal.js paints `demo.html()`, `log()` returns **null** (no `game_plays` row), a running night is frozen (`frozen()`), and the demo's game buttons are inert outside ▸ Try it.
+- While the tutorial is set: signal.js paints `demo.html()`, `log()` returns **null** (no `game_plays` row), a running night is frozen (`frozen()`), and the demo's game buttons are inert outside ▸ Try it (V101.473: including the hint sheet's small 🔍 — live inside ▸ Try it, where it counts as the peek beat).
 
 ## A · the demo (8 steps · voices a1…a8, teacher Kore)
 

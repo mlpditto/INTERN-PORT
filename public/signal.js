@@ -1,4 +1,4 @@
-/* V101.472 📈 Signal Market · a hidden-rule stock market vs 🤖, game 15 (owner approved "Ok" 2026-12-05, docs/features/signal-market.md;
+/* V101.473 📈 Signal Market · a hidden-rule stock market vs 🤖, game 15 (owner approved "Ok" 2026-12-05, docs/features/signal-market.md;
    our own market and rules) — on the 🧰 game kit (game-kit.js): popup, 🔊 / ❓ / ✕, 🎵 music, the one-page voiced tour, the lobby, the
    bot seats, the end row and 🏆 All time Top 5 come from GameKit. Rules + bots + the price engine in signal-rules.js.
    A night = 12 rounds (lobby chips 12 · 16 · 20 · 24, kept as sgRounds) × 25 s on ONE shared clock (rule 1); you + 3–9 🤖 (4–10
@@ -32,6 +32,13 @@
    reveal round opens the sheet in the break. (d) the round head on one lean line ("Round 4 of 12 · 🔔 hints 3 · 6 · 9").
    (e) hints piece 1 opens WITH the deal (signal-rules.js revealLevel 1–4, full = 5 — only on the result or a late 🔍).
    The first-open guide overlay + hiding the end row during the tutorial live in signal-anim.js.
+   V101.473 (owner confirmed the mockup's UX notes, proposal C): C2 the 40 px ring clock in the head row (teal → yellow < 10 s
+   → red + blink < 5 s; still + ⏸ while paused / reading; drawClock just moves it) replaces the straight bar · C1 a PC side
+   panel at ≥ 1200 px + mouse (260 px wealth rankings + MY CASH left, the board right, no double strip; 900–1199 px keeps the
+   V101.472 layout) · C3 the sheet glows the just-opened words ~2 s (reduced motion: still) and carries a small 🔍 per stock
+   (SG.peek, the card's own conditions) · C4 the pause bar counts "· 01:23" (pStart/pDraw, a 0.5 s ticker) · C5 the end shows
+   "You cracked n/7 rules" + 📤 share as plain text (Web Share / clipboard — no other player's name, no links).
+   UI only — prices, bots, fairness and the log untouched (the sheet 🔍 calls the same peek()).
    Opens at LV.4 (game-lock.js, owner 2026-12-05). window.signalOpen, window.SG (tests). Stage 2 (own PR): 🌐 friends rooms +
    the group pause votes (doc rules 47–48 — NOT built here). */
 (function () {
@@ -42,10 +49,45 @@
     var SEC = 25, ROUNDS_KEY = 'sgRounds';
     var CSS = '#sgModal .sg-head{text-align:center;line-height:1.3}#sgModal .sg-head b{display:block;color:#fde68a;font-size:.95em}#sgModal .sg-head small{color:#9fd8c8;font-weight:700;font-size:.78em}'
         + '#sgModal .sg-rh b,#sgModal .sg-rh small{display:inline;white-space:nowrap}#sgModal .sg-rh small{opacity:.85}'   // V101.472 the round head on ONE lean line
+        + '#sgModal .sg-rh{display:flex;align-items:center;justify-content:center;gap:8px}#sgModal .sg-rh .rt{min-width:0}'   // V101.473: the ring on the same line, 320 px safe
+        // V101.473 C1 the PC side panel (≥ 1200 px + mouse): rankings + MY CASH left, the board right, no double strip
+        + '#sgModal .sg-wrap,#sgModal .sg-main{display:flex;flex-direction:column;gap:10px;min-width:0}#sgModal .sg-side{display:none}'
+        + '#sgModal .sg-rank{background:#123229;border:1px solid #1f5244;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:3px}'
+        + '#sgModal .sg-rk{display:flex;align-items:center;gap:7px;padding:5px 6px;border-radius:10px;font-weight:800;color:#ecfdf5;font-size:.82em}'
+        + '#sgModal .sg-rk em{font-style:normal;color:#9fd8c8;width:1.2em;text-align:right;flex:none}'
+        + '#sgModal .sg-rk .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+        + '#sgModal .sg-rk .pk{color:#fbbf24;font-size:.85em}#sgModal .sg-rk b{color:#fde68a;white-space:nowrap}'
+        + '#sgModal .sg-rk.me{background:#0c211b;box-shadow:inset 0 0 0 1px #2dd4bf}'
+        + '#sgModal .sg-mycash{background:#123229;border:1px solid #1f5244;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px}'
+        + '#sgModal .sg-mycash small{color:#9fd8c8;font-weight:800;letter-spacing:1.5px;font-size:.68em}#sgModal .sg-mycash b{color:#fde68a;font-size:1.5em}'
+        // the wide modal only while a play screen is up (:has — the lobby / tour keep 940 px); older browsers without :has
+        // simply stay on the V101.472 layout (@supports gates the whole panel)
+        + '@media (min-width:1200px) and (pointer:fine){@supports selector(:has(a)){'
+        + ':root #sgModal .modal-content:has(.sg-play){max-width:1180px}'
+        + '#sgModal .sg-play .sg-wrap{flex-direction:row;align-items:flex-start;gap:14px}'
+        + '#sgModal .sg-play .sg-side{display:flex;flex-direction:column;gap:10px;flex:0 0 260px;position:sticky;top:0}'
+        + '#sgModal .sg-play .sg-main{flex:1}#sgModal .sg-play .sg-main .sg-strip{display:none}}}'
+        // V101.473 C3 the just-opened words glow ~2 s (reduced motion: a still highlight) + the sheet's small 🔍
+        + '#sgModal .sg-new{background:rgba(251,191,36,.3);color:inherit;border-radius:4px;padding:0 2px;animation:sg-newf 1.2s ease-out 2s forwards}'
+        + '@keyframes sg-newf{to{background:rgba(251,191,36,0)}}'
+        + '@media (prefers-reduced-motion:reduce){#sgModal .sg-new{animation:none}}'
+        + '#sgModal .pkb.sm{min-height:20px;padding:0 5px;margin-left:6px;flex:none;font-size:.8em}'
+        // V101.473 C4/C5: the pause stopwatch · the cracked row · 📤 share
+        + '#sgModal .sg-pbar .pt{text-decoration:none;color:#fbbf24;font-variant-numeric:tabular-nums}'
+        + '#sgModal .sg-crk{text-align:center;font-weight:800;color:#ecfdf5;background:#123229;border:1px solid #1f5244;border-radius:12px;padding:8px}'
+        + '#sgModal .sg-crk small{display:block;color:#9fd8c8;font-weight:700;font-size:.74em}'
+        + '#sgModal .sg-share{border:1px solid #1f5244;border-radius:14px;background:#123229;color:#ecfdf5;font-weight:900;min-height:46px;font-size:.95em;width:100%}'
 
         + '#sgModal .sg-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}#sgModal .sg-sc{min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;background:#123229;border:1px solid #1f5244;border-radius:10px;padding:4px 1px;font-size:.68em;font-weight:800;color:#9fd8c8;line-height:1.2}'
         + '#sgModal .sg-sc .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ecfdf5}#sgModal .sg-sc .nm.lg{font-size:.8em;letter-spacing:-.3px}#sgModal .sg-sc b{color:#fde68a;font-size:1.1em}#sgModal .sg-sc.me{border-color:#2dd4bf}#sgModal .sg-sc .pk{min-height:1em;font-size:.9em;color:#fbbf24}'
-        + '#sgModal .sg-tm{display:flex;align-items:center;gap:8px}#sgModal .sg-tm i{flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}#sgModal .sg-tm u{display:block;height:100%;background:#fbbf24;border-radius:999px;transition:width .9s linear}#sgModal .sg-tm .t{font-size:.82em;font-weight:800;color:#fde68a;white-space:nowrap}#sgModal .sg-tm.low u{background:#ef4444}#sgModal .sg-tm.low .t{color:#f87171}#sgModal .sg-tm.hold u{background:#64748b;transition:none}'
+        // V101.473 C2 the ring clock (replaces the straight .sg-tm bar): teal → yellow < 10 s → red + blink < 5 s; hold = still + ⏸
+        + '#sgModal .sg-ring{width:40px;height:40px;flex:none}#sgModal .sg-ring .rbg{fill:none;stroke:#1f5244;stroke-width:4}'
+        + '#sgModal .sg-ring .rfg{fill:none;stroke:#2dd4bf;stroke-width:4;stroke-linecap:round;transition:stroke-dashoffset .9s linear,stroke .3s}'
+        + '#sgModal .sg-ring.warn .rfg{stroke:#fbbf24}#sgModal .sg-ring.low .rfg{stroke:#ef4444}'
+        + '#sgModal .sg-ring .rtx{fill:#fde68a;font-size:13px;font-weight:800}#sgModal .sg-ring.low .rtx{fill:#f87171}'
+        + '#sgModal .sg-ring.low{animation:sg-blink 1s steps(2,start) infinite}@keyframes sg-blink{50%{opacity:.55}}'
+        + '#sgModal .sg-ring.hold{animation:none}#sgModal .sg-ring.hold .rfg{transition:none}'
+        + '@media (prefers-reduced-motion:reduce){#sgModal .sg-ring{animation:none!important}#sgModal .sg-ring .rfg{transition:none}}'
         + '#sgModal .sg-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}#sgModal .sg-st:last-child:nth-child(odd){grid-column:1/-1}#sgModal .sg-st{background:#123229;border:1px solid #1f5244;border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:3px;min-width:0}'
         + '#sgModal .sg-st .tp{display:flex;align-items:center;gap:4px;font-weight:900;color:#ecfdf5;font-size:.85em}#sgModal .sg-st .tp .tk{font-size:.66em;color:#6ea295;font-weight:800;letter-spacing:.3px;white-space:nowrap}#sgModal .sg-st .tp .snm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
         + '#sgModal .sg-st .pp{display:flex;align-items:center;gap:4px}#sgModal .sg-st .pp .pr{color:#fde68a;font-weight:900;font-size:.85em;white-space:nowrap}#sgModal .sg-st .pp .d{margin-left:auto;font-size:.72em;font-weight:800;color:#9fd8c8}#sgModal .sg-st .pp .d.up{color:#4ade80}#sgModal .sg-st .pp .d.dn{color:#f87171}'
@@ -96,7 +138,7 @@
         note: function (K) { return '<div class="sg-note" id="sg-clock" title="' + K.tt('', 'รอบละ 25 วินาที · ราคาขยับตอนปิดรอบ · ⏸ พักได้ไม่จำกัด', '라운드당 25초 · 마감에 가격 변동 · ⏸ 무제한') + '">⏱ 25 s a round · prices move at the close · ⏸ pause any time</div>'; },
         lobby: function (K) { return roundPick() + bigTip(); },
         reset: function () { stopTick(); g = null; ui = null; },
-        onClose: function () { stopTick(); if (window.SGAnim) SGAnim.stop(true); demo = null; },
+        onClose: function () { stopTick(); pStop(); if (window.SGAnim) SGAnim.stop(true); demo = null; },
         /** V101.471 the first open (the kit gates on sgAnimSeen) and ❓ show the step tutorial (signal-anim.js) */
         tutorial: function () { return !!(window.SGAnim && SGAnim.start()); },
         after: function () { if (demo && demo.after) demo.after(); },
@@ -111,10 +153,17 @@
     });
     var esc = K.esc;
     function won() { return !!(g && g.over && g.over.win.indexOf(0) >= 0); }
+    // V101.473 C4: how long the pause has run, live on the thin bar ("· 01:23") — a half-second ticker, nothing else moves
+    var pT = null;
+    function mmss(ms) { var s = Math.max(0, Math.floor(ms / 1000)); return ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2); }
+    function pDraw() { var e = document.getElementById('sg-ptime'); if (e && ui && ui.paused && ui.pz) e.textContent = mmss(Date.now() - ui.pz); }
+    function pStart() { pStop(); pT = setInterval(pDraw, 500); }
+    function pStop() { if (pT) { clearInterval(pT); pT = null; } }
     function rounds() { var v = +K.get(ROUNDS_KEY); return R().ROUNDS.indexOf(v) >= 0 ? v : 12; }
     function stocks() { return R().STOCKS; }
     /** rule 38: res = my final place + the rules I cracked early (a 🔍 at the last reveal shows one in full before the end) */
-    function resCodes() { var w = R().wealth(g); return ['p' + R().places(w)[0], 'c' + g.peekAt[0].filter(function (x) { return x >= 5; }).length]; }   // V101.472: in-full = level 5
+    function cracked() { return g.peekAt[0].filter(function (x) { return x >= 5; }).length; }   // V101.472: in-full = level 5
+    function resCodes() { var w = R().wealth(g); return ['p' + R().places(w)[0], 'c' + cracked()]; }
 
     // ---- the lobby's rounds chips (rule 1: 12 · 16 · 20 · 24, kept as sgRounds) ---------------------------------------------------
     function roundPick() {
@@ -148,11 +197,11 @@
         if (ui.left <= 5) K.cue('tick');
         if (acted) K.render(); else drawClock();
     }
-    function drawClock() {
-        var b = document.getElementById('sg-bar'), t = document.getElementById('sg-sec'), m = document.getElementById('sg-tm');
-        if (b) b.style.width = Math.max(0, Math.min(100, ui.left / ui.sec * 100)) + '%';
-        if (t) t.textContent = '⏱ 0:' + ('0' + Math.max(0, ui.left)).slice(-2);
-        if (m) m.classList.toggle('low', ui.left <= 5);
+    function drawClock() {   // V101.473: the ring moves without a re-render
+        var f = document.getElementById('sg-rfg'), t = document.getElementById('sg-rtx'), rg = document.getElementById('sg-ring');
+        if (f) f.style.strokeDashoffset = (RING_C * (1 - Math.max(0, Math.min(1, ui.left / ui.sec)))).toFixed(1);
+        if (t) t.textContent = String(Math.max(0, ui.left));
+        if (rg) rg.setAttribute('class', ringCls());
     }
     function closeRound() {
         if (!g || ui.phase !== 'trade') return;
@@ -195,13 +244,22 @@
             return '<div class="sg-sc' + (s ? '' : ' me') + '">' + K.face(s, 20, g.players) + K.seatName(s, g.players) + '<b>' + v.wealth[s] + (lead && v.wealth[s] === hi ? '👑' : '') + '</b><span class="pk" id="sg-pk' + s + '" title="' + K.tt('🔍 peeks used (what was seen stays private)', 'ใช้ส่องไปแล้ว เนื้อหาเป็นความลับ', '🔍 사용 공개 · 내용은 비밀') + '">' + (v.peeks[s] ? '🔍' + v.peeks[s] + ' used' : '') + '</span></div>';
         }).join('') + '</div>';
     }
-    function clockHtml() {
-        return '<div class="sg-tm' + (ui.left <= 5 ? ' low' : '') + (frozen() ? ' hold' : '') + '" id="sg-tm"><i><u id="sg-bar" style="width:' + Math.max(0, Math.min(100, ui.left / ui.sec * 100)) + '%"></u></i><span class="t" id="sg-sec">⏱ 0:' + ('0' + Math.max(0, ui.left)).slice(-2) + '</span></div>';
+    // V101.473 C2 (mockup ✓): the round clock is a 40 px SVG ring in the head row — teal, yellow under 10 s, red (blinking)
+    // under 5 s; paused / read / sheet / tour = a STILL ring with ⏸ in the middle. drawClock() moves it without a re-render.
+    var RING_C = 100.5;   // 2π × r16
+    function ringCls() { return 'sg-ring' + (frozen() || ui.phase !== 'trade' ? ' hold' : ui.left <= 5 ? ' low' : ui.left <= 9 ? ' warn' : ''); }
+    function ringHtml() {
+        var hold = frozen() || ui.phase !== 'trade', pct = Math.max(0, Math.min(1, ui.left / ui.sec));
+        return '<svg class="' + ringCls() + '" id="sg-ring" viewBox="0 0 40 40" role="img" aria-label="Round clock · ' + Math.max(0, ui.left) + ' s">'
+            + '<circle class="rbg" cx="20" cy="20" r="16"/>'
+            + '<circle class="rfg" id="sg-rfg" cx="20" cy="20" r="16" stroke-dasharray="' + RING_C + '" stroke-dashoffset="' + (RING_C * (1 - pct)).toFixed(1) + '" transform="rotate(-90 20 20)"/>'
+            + '<text class="rtx" id="sg-rtx" x="20" y="25" text-anchor="middle">' + (hold ? '⏸' : Math.max(0, ui.left)) + '</text></svg>';
     }
     function head() {
         var marks = [1, 2, 3].map(function (k) { return g.R * k / 4; }).join(' · ');
-        // V101.472 owner: "น่าจะ lean + inline ได้" — one line: "Round 4 of 12 · 🔔 hints 3 · 6 · 9" (the hint part smaller + fainter)
-        return '<div class="sg-head sg-rh"><b id="sg-title">Round ' + Math.min(g.R, g.r + 1) + ' of ' + g.R + '</b> <small id="sg-marks" title="' + K.tt('The hint sheet opens at the close of these rounds', 'ใบคำใบ้เปิดเมื่อจบรอบเหล่านี้', '힌트는 이 라운드 마감에') + '">· 🔔 hints ' + marks + '</small></div>';
+        // V101.472 owner: "น่าจะ lean + inline ได้" — one line: "Round 4 of 12 · 🔔 hints 3 · 6 · 9" (the hint part smaller + fainter);
+        // V101.473: the ring clock sits on the same line (left of the text), still one row at 320 px
+        return '<div class="sg-head sg-rh">' + ringHtml() + '<span class="rt"><b id="sg-title">Round ' + Math.min(g.R, g.r + 1) + ' of ' + g.R + '</b> <small id="sg-marks" title="' + K.tt('The hint sheet opens at the close of these rounds', 'ใบคำใบ้เปิดเมื่อจบรอบเหล่านี้', '힌트는 이 라운드 마감에') + '">· 🔔 hints ' + marks + '</small></span></div>';
     }
     function cards() {
         var v = v0(), paused = frozen() || ui.phase === 'read';   // V101.472: the read break shows the board but holds trading + 🔍
@@ -222,12 +280,12 @@
         // V101.472 owner "เล่นกับ bot ควรมีให้กดหยุดดูกราฟได้": the paused screen keeps the whole board — all 7 cards, graphs and
         // numbers stay readable (trading faded + disabled, rule 46 unchanged underneath); the big Paused panel became a thin
         // sticky bar over the acts row, and 📜 still opens the hint sheet for thinking (reading, not trading).
-        if (ui.paused) return head() + clockHtml() + cards()
+        if (ui.paused) return head() + cards()
             + '<div class="sg-cash" id="sg-cash">🪙 ' + v.cash + '<small>cash · wealth ' + v.wealth[0] + '</small></div>'
-            + '<div class="sg-pbar" id="sg-paused"><span title="' + K.tt('No trading — the clock, the bots and the prices wait', 'พัก นาฬิกา บอท และราคาหยุดรอ ซื้อขายไม่ได้', '일시정지 · 거래 불가') + '">⏸ Paused · no trading · the clock, the bots and the prices wait</span>'
+            + '<div class="sg-pbar" id="sg-paused"><span title="' + K.tt('No trading — the clock, the bots and the prices wait', 'พัก นาฬิกา บอท และราคาหยุดรอ ซื้อขายไม่ได้', '일시정지 · 거래 불가') + '">⏸ Paused · no trading · tap ▶ to go on · <u class="pt" id="sg-ptime">' + mmss(Date.now() - (ui.pz || Date.now())) + '</u></span>'
             + '<button type="button" id="sg-hints" onclick="SG.hints()" title="' + K.tt('My hint sheet — reading while paused', 'เปิดใบคำใบ้อ่านระหว่างพัก', '힌트 시트') + '">📜</button>'
             + '<button type="button" class="rs" id="sg-pause" onclick="SG.pause()" aria-pressed="true">▶ Resume</button></div>';
-        return head() + clockHtml() + cards()
+        return head() + cards()
             + '<div class="sg-cash" id="sg-cash">🪙 ' + v.cash + '<small>cash · wealth ' + v.wealth[0] + '</small></div>'
             + '<div class="sg-line" id="sg-line">' + (v.lastBuys ? 'Prices move at the close · the board shows last round’s trades' : 'Round 1 · trade — the rules wake at the first close') + '</div>'
             + '<div class="sg-acts"><button type="button" id="sg-pause" onclick="SG.pause()" aria-pressed="false" title="' + K.tt('Pause — the clock, the bots and the prices freeze', 'พัก นาฬิกา บอท และราคาหยุด', '일시정지') + '">⏸ Pause</button>'
@@ -245,9 +303,17 @@
     }
     function sheetHtml(cont) {
         var v = v0();
+        // V101.473 C3 (mockup ✓): the words the LATEST piece opened glow pale yellow for ~2 s (reduced motion: a still
+        // highlight), and each stock carries a small 🔍 right on the sheet — the same peek as the card button, same
+        // conditions (so it waits while paused / in the read break, exactly like the cards).
         return '<div class="sg-sheet" id="sg-sheet"><div class="sg-head"><b>' + (cont ? '🔔 Hint sheet · the next piece opens' : '📜 My hint sheet') + '</b><small>every stock’s rule · piece 1 from the deal · ▢▢▢ keeps the word count</small></div>'
             + stocks().map(function (st, j) {
-                return '<div class="sg-hint" id="sg-hint' + j + '"><b><span aria-hidden="true">' + st.icon + '</span>' + st.name + '<span class="lv">' + (v.hints[j].level >= 5 ? 'in full' : 'piece ' + v.hints[j].level + '/4') + '</span></b><small>' + esc(v.hints[j].text) + '</small></div>';
+                var lv = v.hints[j].level, cur = v.hints[j].text.split(' '), prv = R().hintText(g, 0, j, lv - 1).split(' ');
+                var txt = cur.map(function (w2, i) { return w2 !== '▢▢▢' && prv[i] === '▢▢▢' ? '<mark class="sg-new">' + esc(w2) + '</mark>' : esc(w2); }).join(' ');
+                var canPeek = !g.over && v.peeksLeft > 0 && lv <= R().revealLevel(g) && R().revealLevel(g) < 5 && ui.phase === 'trade' && !ui.paused;
+                return '<div class="sg-hint" id="sg-hint' + j + '"><b><span aria-hidden="true">' + st.icon + '</span>' + st.name
+                    + '<button type="button" class="pkb sm" id="sg-speek' + j + '" onclick="SG.peek(' + j + ')"' + (canPeek ? '' : ' disabled') + ' aria-label="Peek ' + st.name + '" title="' + K.tt('See this stock’s next hint early (' + v.peeksLeft + ' left)', 'ดูคำใบ้ถัดไปของหุ้นนี้ก่อนเวลา', '이 종목의 다음 힌트를 먼저') + '">🔍</button>'
+                    + '<span class="lv">' + (lv >= 5 ? 'in full' : 'piece ' + lv + '/4') + '</span></b><small>' + txt + '</small></div>';
             }).join('')
             + '<button type="button" class="sg-go" id="sg-cont" onclick="SG.' + (cont ? 'go()' : 'sheetEnd()') + '">' + (cont ? '▸ Round ' + (g.r + 1) : '▸ Back to the market') + '</button></div>';
     }
@@ -259,9 +325,23 @@
                 return '<div class="sg-mv"><span aria-hidden="true">' + st.icon + '</span>' + st.name + '<small>' + o.from[j] + ' → ' + o.to[j] + ' 🪙</small><span class="pc ' + (d > 0 ? 'up' : d < 0 ? 'dn' : '') + '">' + (d > 0 ? '▲ +' : d < 0 ? '▼ −' : '· ') + Math.abs(d) + '</span></div>';
             }).join('') + '</div>' + strip();
     }
+    // V101.473 C1 (mockup ✓, PC ≥ 1200 px + mouse only): a fixed ~260 px left panel — the wealth RANKINGS top-down for every
+    // seat (face · name · wealth, You highlighted, 👑 on a sole leader) + a big MY CASH box under them; the board takes the
+    // right side and the top wealth strip hides (no double). 900–1199 px keeps the V101.472 wide layout; phones/iPads as is.
+    function sideHtml() {
+        var v = v0(), hi = Math.max.apply(null, v.wealth), lead = v.wealth.filter(function (x) { return x === hi; }).length === 1;
+        var ord = g.players.map(function (p, s) { return s; }).sort(function (a, b) { return v.wealth[b] - v.wealth[a] || a - b; });
+        return '<div class="sg-rank" id="sg-rank"><div class="sg-lab" title="' + K.tt('Everyone’s total wealth, best first', 'ทรัพย์สินรวมของทุกคน เรียงจากมากไปน้อย', '전원의 재산 순위') + '">Wealth rankings</div>'
+            + ord.map(function (s, i) {
+                return '<div class="sg-rk' + (s === 0 ? ' me' : '') + '"><em>' + (i + 1) + '</em>' + K.face(s, 22, g.players) + '<span class="nm">' + K.name(s, g.players) + '</span><span class="pk">' + (v.peeks[s] ? '🔍' + v.peeks[s] : '') + '</span><b>' + v.wealth[s] + (lead && v.wealth[s] === hi ? '👑' : '') + '</b></div>';
+            }).join('') + '</div>'
+            + '<div class="sg-mycash" id="sg-mycash"><small>MY CASH</small><b>🪙 ' + v.cash + '</b></div>';
+    }
     function playHtml() {
         var body = ui.sheet ? sheetHtml(false) : ui.phase === 'close' ? closeHtml() : ui.phase === 'read' ? readHtml() : tradeHtml();   // V101.472: the 'hint' phase became the read break (sheet open)
-        return '<div class="sg sg-play">' + K.top('📈 Signal Market') + (ui.sheet ? '' : strip()) + body + '</div>';
+        return '<div class="sg sg-play">' + K.top('📈 Signal Market')
+            + '<div class="sg-wrap"><aside class="sg-side" id="sg-side" aria-label="Wealth rankings">' + sideHtml() + '</aside>'
+            + '<div class="sg-main">' + (ui.sheet ? '' : strip()) + body + '</div></div></div>';
     }
 
     // ---- the end (rules 12, 36–37): podium + the 7 drawn rules on the graphs ------------------------------------------------------
@@ -275,8 +355,13 @@
                 return '<div class="sg-rul" id="sg-rul' + j + '"><b><span aria-hidden="true">' + stocks()[j].icon + '</span>' + stocks()[j].name + ' · ' + x.icon + ' ' + esc(x.name) + '<span class="fi">fired ' + x.fired.length + '×</span></b>'
                     + spark(v.hist.map(function (h2) { return h2[j]; }), 100, 46, x.fired) + '<small>' + esc(x.text) + '</small></div>';
             }).join('');
+        // V101.473 C5 (mockup ✓): "You cracked n/7 rules" (the res c count — 🔍 at level 5 = read in full early) + 📤 Share:
+        // my result as PLAIN TEXT (place · wealth · cracked n/7 · seats · rounds) — no other player's name, no links.
+        var n = cracked();
+        var extra = '<div class="sg-crk" id="sg-crack">🧩 You cracked ' + n + '/7 rules<small>' + (n ? 'read in full before the end with 🔍' : 'a 🔍 after the last reveal shows a rule in full') + '</small></div>'
+            + '<button type="button" class="sg-share" id="sg-share" onclick="SG.share()" title="' + K.tt('Share my result as plain text — no names, no links', 'แชร์ผลเป็นข้อความล้วน ไม่มีชื่อผู้เล่นอื่น ไม่มีลิงก์', '결과를 텍스트로 공유 · 이름/링크 없음') + '">📤 Share my result</button>';
         return K.endHtml('📈 ' + (me ? 'You win' : 'Result'), '<div class="sg-pod" id="sg-pod">' + col(2) + col(1) + col(3) + '</div>'
-            + '<div class="sg-res' + (me ? ' win' : '') + '" id="sg-final">' + who + '<small id="sg-mine">You: ' + ordinal(pl[0]) + ' place · ' + w[0] + ' 🪙</small></div>' + reveal);
+            + '<div class="sg-res' + (me ? ' win' : '') + '" id="sg-final">' + who + '<small id="sg-mine">You: ' + ordinal(pl[0]) + ' place · ' + w[0] + ' 🪙</small></div>' + extra + reveal);
     }
     function ordinal(n) { return n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'); }
 
@@ -296,8 +381,19 @@
         hints: function () { if (demo) return demo.tap && demo.tap('hints'); if (!g || (ui.phase !== 'trade' && ui.phase !== 'read')) return; ui.sheet = true; K.render(); },   // V101.472: readable in the pause + the read break too
         sheetEnd: function () { if (demo) return demo.tap && demo.tap('sheetEnd'); if (!ui) return; ui.sheet = false; K.render(); },
         /** ⏸ (rule 46): the one loop stops reading the clock — bots and prices freeze with it; no limit */
-        pause: function () { if (demo) return demo.tap && demo.tap('pause'); if (!g || ui.phase !== 'trade') return; ui.paused = !ui.paused; K.cue('tap'); K.render(); },
+        pause: function () { if (demo) return demo.tap && demo.tap('pause'); if (!g || ui.phase !== 'trade') return; ui.paused = !ui.paused; if (ui.paused) { ui.pz = Date.now(); pStart(); } else { ui.pz = 0; pStop(); } K.cue('tap'); K.render(); },   // V101.473 C4: the bar counts the pause
         go: function () { if (demo) return demo.tap && demo.tap('go'); if (!g || ui.phase !== 'read' || ui.sheet) return; beginRound(); },   // V101.472 ▶ Next round ends the read break
+        /** V101.473 C5 📤: my result as plain text — Web Share where it exists, the clipboard otherwise; never another
+         *  player's name, never a link. Returns the text (tests). */
+        share: function () {
+            if (demo || !g || !g.over) return '';
+            var w = R().wealth(g), pl = R().places(w);
+            var txt = '📈 Signal Market — ' + ordinal(pl[0]) + ' place · ' + w[0] + ' 🪙 · cracked ' + cracked() + '/7 hidden rules (' + g.n + ' players · ' + g.R + ' rounds)';
+            var ok = function (t2) { var b = document.getElementById('sg-share'); if (b) b.textContent = t2; };
+            if (navigator.share) navigator.share({ text: txt }).then(function () { ok('✓ Shared'); }).catch(function () {});
+            else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { ok('✓ Copied'); }, function () {});
+            return txt;
+        },
         _demo: {   // V101.471 for signal-anim.js (the step tutorial on the shared engine game-tutor.js)
             set: function (d) { demo = d; K.render(); }, render: function () { K.render(); }, duck: K.duck, cue: K.cue,
             put: function (k, v) { K.put(k, v); }, resume: function () { demo = null; K.render(); },

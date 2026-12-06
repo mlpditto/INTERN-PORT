@@ -1,4 +1,4 @@
-/* V101.472 📈 Signal Market · the step tutorial (plan "ทุกเกมมีสอนเล่นแบบ step by step"; script + voices approved by the owner
+/* V101.473 📈 Signal Market · the step tutorial (plan "ทุกเกมมีสอนเล่นแบบ step by step"; script + voices approved by the owner
    2026-12-06, docs/features/signal-tutorial.md) on the shared engine public/game-tutor.js (as 🔢 secret-anim.js / 🧊 count-anim.js).
    A) 8 steps on the REAL Signal Market screens (signal.js paints them from this file's state through SG._demo): the teacher (Kore)
    plays a scripted short night with 🤖 Fox · Owl · Cat — the demo night LOCKS two rules so the picture reads at a glance:
@@ -171,7 +171,7 @@
     ];
 
     var CSS = '#sgModal .sga .sg-top #sg-help{display:none}'
-        + '#sgModal .sga:not(.sga-try) .sg-st button,#sgModal .sga:not(.sga-try) .sg-acts button,#sgModal .sga:not(.sga-try) .sg-pbar button,#sgModal .sga:not(.sga-try) .sg-sheet .sg-go,#sgModal .sga:not(.sga-try) .sg-pick button{pointer-events:none}'
+        + '#sgModal .sga:not(.sga-try) .sg-st button,#sgModal .sga:not(.sga-try) .sg-acts button,#sgModal .sga:not(.sga-try) .sg-pbar button,#sgModal .sga:not(.sga-try) .sg-sheet .sg-go,#sgModal .sga:not(.sga-try) .sg-hint button,#sgModal .sga:not(.sga-try) .sg-pick button{pointer-events:none}'   // V101.473: the sheet's small 🔍 too
         // V101.472 owner: "มี Play กับ Play again ชวนงง" — while the tutorial is up (step 8 shows the demo end screen) the game's
         // own ⬅ Games / ↻ Play again row hides; the only ways out are the Coach's ▸ Play · ▸ Try it (and the bar's ✕ / ⏭).
         // The real end screen after a real night is untouched — .sga only exists while the tutorial paints.
