@@ -24,7 +24,7 @@ A scripted short night with 🤖 Fox · Owl · Cat on the REAL game screens (sig
 | 7 | ⏸ Pause: the clock, the bots and the prices all stand still | a7 |
 | 8 | the end screen: podium + the 7 rules revealed on the graphs (15 stay sealed) | a8 |
 
-Last step: **▸ Play** and **▸ Try it**. ⏸ ▶ · ⏭ · ↺ · 📄 Rules · ✕ come from game-tutor.js; captions EN with TH + KR on hover; the music ducks under a voice; reduced motion = still and waits too.
+Last step: **▸ Play** and **▸ Try it**. **V101.472**: while the tutorial paints, the game’s own ⬅ Games / ↻ Play again row hides (owner: "มี Play กับ Play again ชวนงง") — a REAL night’s end keeps both; and on the very FIRST open (no `sgAnimSeen`) the modal gets `.sga-first`: a dark sheet dims the board (its taps blocked), ▶ Start tutorial pulses above it (owner: "อาจต้องมี animation นำสายตา"; reduced motion = a still glow), and ▶ / ✕ / ▸ drop it at once — never on a replay. Step 3 follows the V101.472 read break (the teacher taps ▶ Next round) and the sheet labels follow the piece-1-from-the-deal reveal (step 4 = piece 2/4 · the peek = piece 3/4). ⏸ ▶ · ⏭ · ↺ · 📄 Rules · ✕ come from game-tutor.js; captions EN with TH + KR on hover; the music ducks under a voice; reduced motion = still and waits too.
 
 ## B · ▸ Try it (no score · nothing saved · no game_plays)
 

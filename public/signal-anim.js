@@ -1,4 +1,4 @@
-/* V101.471 📈 Signal Market · the step tutorial (plan "ทุกเกมมีสอนเล่นแบบ step by step"; script + voices approved by the owner
+/* V101.472 📈 Signal Market · the step tutorial (plan "ทุกเกมมีสอนเล่นแบบ step by step"; script + voices approved by the owner
    2026-12-06, docs/features/signal-tutorial.md) on the shared engine public/game-tutor.js (as 🔢 secret-anim.js / 🧊 count-anim.js).
    A) 8 steps on the REAL Signal Market screens (signal.js paints them from this file's state through SG._demo): the teacher (Kore)
    plays a scripted short night with 🤖 Fox · Owl · Cat — the demo night LOCKS two rules so the picture reads at a glance:
@@ -13,7 +13,10 @@
    with Next ▸) · then "Ready!" → ▸ Play. A beat with no clock ticks a 14 s timer instead — a time-out counts as a miss.
    Opens PAUSED on step 1 with ▶ Start tutorial (owner rule V101.460); the first open (sgAnimSeen, gated by the kit's open()),
    ❓ replays it, 📄 Rules = the one-page ❓ tour (voices t1…t7 untouched). Voices public/signal-voice/a1…a8 · b1…b3 (owner ✓,
-   recorded with the โหมดอัดเสียงครู skill — never regenerate). window.SGAnim. */
+   recorded with the โหมดอัดเสียงครู skill — never regenerate). window.SGAnim.
+   V101.472 (owner 2026-12-06): the first open adds .sga-first — a dark sheet dims the board and ▶ Start tutorial pulses
+   (reduced motion = a still glow; gone on ▶ / ✕ / ▸ and on every later open) — and the game's own ⬅ Games / ↻ Play again row
+   hides while the tutorial paints (step 8 only keeps the Coach's ▸ Play · ▸ Try it). */
 (function () {
     'use strict';
     if (!window.GameTutor) return;
@@ -48,7 +51,7 @@
         if (k >= 2) { trades1(G); R().close(G); trades2(G); R().close(G); }
         if (k === 2) { st.ui.out = R().close(G); st.ui.phase = 'close'; return st; }   // the close of round 3: ⚡ ▲ · 💊 ▼
         if (k >= 3) R().close(G);
-        if (k === 3) { st.ui.phase = 'hint'; return st; }                               // 25 % of the night: the ▢▢▢ sheet
+        if (k === 3) { st.ui.phase = 'read'; st.ui.sheet = true; return st; }           // V101.472: the read break opens the sheet — the next piece
         if (k >= 5) { R().peek(G, 0, 0); }                                              // step 5 peeks ⚡ by timer; later steps keep it
         if (k >= 6) { if (G.hold[0][0] > 0) R().trade(G, 0, 0, -G.hold[0][0]); }        // step 6 sells by timer; later steps keep it
         if (k === 6) st.ui.paused = true;                                               // ⏸
@@ -61,9 +64,9 @@
             'ตลาดนี้มีหุ้นเจ็ดตัวนะคะ เราเริ่มด้วยเหรียญห้าร้อย จบคืนใครรวยที่สุดชนะค่ะ', '주식 7개 · 500 🪙로 시작 · 밤이 끝날 때 가장 부자가 승리'] },
         { say: ['a2'], scene: 'buy', cap: ['Tap + to buy any stock · cash goes down, your shares show on the card',
             'อยากได้หุ้นไหนก็กดบวกซื้อได้เลยนะคะ เงินสดจะลดลง และจำนวนหุ้นขึ้นมาบนการ์ดค่ะ', '+ 를 눌러 매수 · 현금이 줄고 보유 주식이 카드에 표시'] },
-        { say: ['a3'], scene: 'close', fx: 'sga-pop', cap: ['At the close every price moves at once — no luck, each stock follows its own hidden rule',
+        { say: ['a3'], scene: 'close', fx: 'sga-pop', cap: ['At the close every price moves at once — each stock follows its own hidden rule · read, then ▶ Next round',
             'พอหมดรอบ ราคาทุกตัวขยับพร้อมกันค่ะ ไม่มีการสุ่มเลยนะคะ หุ้นแต่ละตัวมีกฎลับของตัวเอง', '마감에 모든 가격이 한꺼번에 — 운이 아니라 각자의 숨은 규칙대로'] },
-        { say: ['a4'], scene: 'hint', fx: 'sga-pop', cap: ['Round 3: everyone gets the same hint sheet · ▢▢▢ keeps the word count — guess the rule',
+        { say: ['a4'], scene: 'hint', fx: 'sga-pop', cap: ['Round 3: the next hint piece opens for everyone (piece 1 shows from the deal) · ▢▢▢ keeps the word count',
             'ถึงรอบสาม ระบบจะเผยใบ้ของทุกหุ้นพร้อมกันนะคะ ช่องว่างบอกจำนวนคำ ลองเดากฎจากราคาประกอบดูค่ะ', '3라운드: 모두 같은 힌트 시트 · ▢▢▢가 단어 수를 알려줘요'] },
         { say: ['a5'], scene: 'peek', cap: ['🔍 Peek twice a night: the next hint piece early · everyone sees you used it, never what you saw',
             'เรามีตาส่องสองครั้งต่อคืนค่ะ เห็นใบ้ถัดไปก่อนใคร แต่ทุกคนจะรู้ว่าเราใช้สิทธิ์นะคะ', '🔍 밤에 2번: 다음 힌트를 먼저 · 사용한 건 모두에게 보여요'] },
@@ -78,6 +81,10 @@
     function enter(k, T) {   // the step's own moves on screen (beat() completes them if a voice ends early)
         var st = T.st(), G = st.g;
         if (k === 1) [900, 1700, 2500].forEach(function (ms) { T.later(ms, function () { if (R().trade(G, 0, 0, 1).ok) { T.cue('trade'); T.fx(''); T.paint(); } }); });
+        if (k === 2) {   // V101.472: the close holds on the read break — the teacher taps ▶ Next round when done reading
+            T.later(2200, function () { st.ui.phase = 'read'; T.fx(''); T.paint(); });
+            T.later(3800, function () { T.cue('tap'); st.ui.phase = 'trade'; st.ui.left = 18; T.paint(); });
+        }
         if (k === 4) {
             T.later(1200, function () { if (R().peek(G, 0, 0).ok) T.cue('bell'); T.fx(''); T.paint(); });
             T.later(2800, function () { st.ui.sheet = true; T.paint(); });
@@ -96,7 +103,7 @@
         var sc = T.scene(), st = T.st(), hl = T.hl;
         if (sc === 'board') { hl('#sg-grid'); hl('#sg-cash'); }
         if (sc === 'buy') { hl('#sg-buy0'); hl('#sg-cash'); }
-        if (sc === 'close') hl('.sg-close');   // the class: the kit's header ✕ is also id sg-close
+        if (sc === 'close') { if (st.ui.phase === 'read') hl('#sg-go'); else hl('.sg-close'); }   // the class: the kit's header ✕ is also id sg-close
         if (sc === 'hint') hl('#sg-sheet');
         if (sc === 'peek') { if (st.ui.sheet) hl('#sg-hint0'); else if (st.g.peekAt[0][0]) hl('#sg-pk0'); else hl('#sg-peek0'); }
         if (sc === 'sell') { hl('#sg-sell0'); hl('#sg-strip'); }
@@ -164,7 +171,21 @@
     ];
 
     var CSS = '#sgModal .sga .sg-top #sg-help{display:none}'
-        + '#sgModal .sga:not(.sga-try) .sg-st button,#sgModal .sga:not(.sga-try) .sg-acts button,#sgModal .sga:not(.sga-try) .sg-pause,#sgModal .sga:not(.sga-try) .sg-sheet .sg-go,#sgModal .sga:not(.sga-try) .sg-endrow button,#sgModal .sga:not(.sga-try) .sg-pick button{pointer-events:none}'
+        + '#sgModal .sga:not(.sga-try) .sg-st button,#sgModal .sga:not(.sga-try) .sg-acts button,#sgModal .sga:not(.sga-try) .sg-pbar button,#sgModal .sga:not(.sga-try) .sg-sheet .sg-go,#sgModal .sga:not(.sga-try) .sg-pick button{pointer-events:none}'
+        // V101.472 owner: "มี Play กับ Play again ชวนงง" — while the tutorial is up (step 8 shows the demo end screen) the game's
+        // own ⬅ Games / ↻ Play again row hides; the only ways out are the Coach's ▸ Play · ▸ Try it (and the bar's ✕ / ⏭).
+        // The real end screen after a real night is untouched — .sga only exists while the tutorial paints.
+        + '#sgModal .sga .sg-endrow{display:none}'
+        // V101.472 owner: "เปิดหน้าจอมาเจอเยอะไปหมด อาจต้องมี animation นำสายตา" — on the very FIRST open (no sgAnimSeen) the
+        // modal gets .sga-first: a dark translucent sheet dims the whole board (and blocks its taps), the Coach bar + the game
+        // header float above it, and ▶ Start tutorial pulses (the .still screen kills animations, so the pulse needs !important;
+        // reduced motion = the still glow only). ▶ / ✕ / ▸ drop the sheet at once — the wrapper under GameTutor.create below.
+        + '#sgModal.sga-first #sga::before{content:"";position:absolute;inset:-6px;background:rgba(1,10,8,.72);border-radius:18px;z-index:1}'
+        + '#sgModal.sga-first #sga-bar{z-index:2}#sgModal.sga-first #sga .sg-top{position:relative;z-index:2}'
+        + '#sgModal.sga-first #sga-start{box-shadow:0 0 0 3px rgba(45,212,191,.45),0 0 26px rgba(45,212,191,.55)}'
+        + '#sgModal.sga-first #sga.still #sga-start{animation:sga-call 1.15s ease-in-out infinite!important}'
+        + '@keyframes sga-call{50%{transform:scale(1.045);box-shadow:0 0 0 6px rgba(45,212,191,.6),0 0 34px rgba(45,212,191,.8)}}'
+        + '@media (prefers-reduced-motion:reduce){#sgModal.sga-first #sga.still #sga-start{animation:none!important}}'
         + '#sgModal .sga-bar button{font-family:inherit;margin:0;box-shadow:none;cursor:pointer;width:auto}'
         + '#sgModal .sga-bar>.sg-go,#sgModal .sga-bar .sga-endrow{width:100%}#sgModal .sga-bar .sga-endrow{display:flex;gap:8px}#sgModal .sga-bar .sga-endrow .sg-go{flex:1;min-height:48px}'
         + '#sgModal .sga-bar .sga-endrow .sga-back{flex:none;min-height:48px;padding:0 14px;border:1px solid #1f5244;border-radius:14px;background:#123229;color:#9fd8c8;font-weight:800;font-size:1em;white-space:nowrap;cursor:pointer}'
@@ -178,4 +199,22 @@
         theme: { bg: '#0c211b', line: '#1f5244', ink: '#9fd8c8', cap: '#fff', btn: '#123229', btnLine: '#1f5244', dot: '#1f5244', done: '#0d9488', now: '#2dd4bf', hl: '#fbbf24', glow: 'rgba(251,191,36,.35)' },
         css: CSS, tryIt: { state: tryState, stages: STAGES }
     });
+
+    // V101.472 the first-open guide (owner: "เปิดหน้าจอมาเจอเยอะไปหมด อาจต้องมี animation นำสายตาให้กดตรงไหนก่อน"):
+    // only while no sgAnimSeen is written yet (the very first open — a ❓ replay has the flag and skips this), .sga-first goes on
+    // the modal: the sheet above dims the board, the Coach bar + ▶ Start tutorial pulse above it (CSS above; reduced motion =
+    // the still glow), and the bar scrolls into view if it sits off-screen. ▶ Start / ✕ / ▸ drop it at once — then never again.
+    (function () {
+        var A = window.SGAnim;
+        function first(on) {
+            var m = document.getElementById('sgModal'); if (!m) return;
+            m.classList.toggle('sga-first', !!on);
+            if (!on) return;
+            var b = document.getElementById('sga-bar');
+            if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        }
+        ['begin', 'tryIt', 'stop'].forEach(function (k) { var f = A[k]; A[k] = function () { first(false); return f.apply(A, arguments); }; });
+        var s = A.start;
+        A.start = function () { var r = s.apply(A, arguments); first(r && !localStorage.getItem('sgAnimSeen')); return r; };
+    })();
 })();
