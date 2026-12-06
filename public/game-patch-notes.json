@@ -1061,13 +1061,19 @@
   ]
  },
  "signal": {
-  "v": "v1.2",
+  "v": "v1.3",
   "notes": [
    {
     "date": "2026-12-06",
-    "v": "v1.2",
-    "title": "📈 Signal Market: the step tutorial — 8 demo steps a1…a8 + ▸ Try it b1…b3 on game-tutor.js, owner-approved voices",
+    "v": "v1.3",
+    "title": "📈 Signal Market: PC wide layout + 7 owner UX asks — first-open guide, one Coach exit, lean round head, pause/read boards, hints piece 1, buy green · sell red",
     "pr": null
+   },
+   {
+    "date": "2026-12-06",
+    "v": "v1.2",
+    "title": "📈 Signal Market: step tutorial — 8 demo steps + ▸ Try it, owner-approved voices",
+    "pr": 2593
    },
    {
     "date": "2026-12-06",
