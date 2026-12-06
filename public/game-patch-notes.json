@@ -1061,13 +1061,19 @@
   ]
  },
  "signal": {
-  "v": "v1.3",
+  "v": "v1.4",
   "notes": [
    {
     "date": "2026-12-06",
-    "v": "v1.3",
-    "title": "📈 Signal Market: PC wide layout + 7 owner UX asks — first-open guide, one Coach exit, lean round head, pause/read boards, hints piece 1, buy green · sell red",
+    "v": "v1.4",
+    "title": "📈 Signal Market: proposal C UX — ring clock, PC side panel ≥ 1200, sheet glow + 🔍, pause mm:ss, cracked n/7 + share",
     "pr": null
+   },
+   {
+    "date": "2026-12-06",
+    "v": "v1.3",
+    "title": "📈 Signal Market: PC wide layout + owner UX pass — first-open guide, read break, pause board, hints piece 1, buy/sell colours",
+    "pr": 2594
    },
    {
     "date": "2026-12-06",

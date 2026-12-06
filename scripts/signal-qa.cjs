@@ -24,7 +24,7 @@ const SignalRules = require(path.resolve(H.ROOT, 'public/signal-rules.js'));
 const read = (f) => fs.readFileSync(path.resolve(H.ROOT, f), 'utf8');
 
 const html = read('public/index.html');
-for (const [f, v] of [['signal-rules.js', 'V101.472'], ['signal.js', 'V101.472'], ['signal-anim.js', 'V101.472']]) assert.ok(html.includes('<script src="' + f + '?v=' + v + '" defer></script>'), f + ' is loaded with ?v=' + v);   // V101.472: all three changed (PC layout · guide · read break · hints piece 1)
+for (const [f, v] of [['signal-rules.js', 'V101.472'], ['signal.js', 'V101.473'], ['signal-anim.js', 'V101.473']]) assert.ok(html.includes('<script src="' + f + '?v=' + v + '" defer></script>'), f + ' is loaded with ?v=' + v);   // V101.473 proposal C (ring clock · side panel · sheet glow + 🔍 · pause mm:ss · cracked + 📤)
 assert.ok(html.indexOf('"game-kit.js') < html.indexOf('"signal.js'), 'the kit before the game');
 assert.ok(/'party', 'signal'\]/.test(read('firestore.rules')), "rule 38: game_plays: game signal (add to firestore.rules — deploy rules)");
 for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) {
@@ -111,6 +111,9 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   // V101.472 owner "น่าจะ lean + inline ได้": the round head is ONE line — "Round 1 of 12 · 🔔 hints 3 · 6 · 9", the hint part small + fainter
   assert.equal(await p.textContent('#sg-marks'), '· 🔔 hints 3 · 6 · 9', 'V101.472: the hint marks inline after the round, per the picked rounds');
   assert.ok(await p.evaluate(() => { const a = document.getElementById('sg-title').getBoundingClientRect(), b = document.getElementById('sg-marks').getBoundingClientRect(); return Math.abs(a.top + a.height / 2 - b.top - b.height / 2) < a.height && parseFloat(getComputedStyle(document.getElementById('sg-marks')).fontSize) < parseFloat(getComputedStyle(document.getElementById('sg-title')).fontSize); }), 'V101.472: one line, the 🔔 part smaller');
+  // V101.473 C2: the 40 px ring clock on the round-head line — teal → yellow < 10 s → red < 5 s; seconds in the middle
+  assert.ok(await p.evaluate(() => { const r = document.getElementById('sg-ring'), t2 = document.getElementById('sg-title'), rr = r.getBoundingClientRect(); return rr.width === 40 && rr.height === 40 && Math.abs(rr.top + 20 - (t2.getBoundingClientRect().top + t2.getBoundingClientRect().height / 2)) < 22 && /^\d+$/.test(document.getElementById('sg-rtx').textContent); }), 'V101.473 C2: the ring sits on the head line with the seconds inside');
+  assert.deepEqual(await p.evaluate(() => { const c = (l) => { SG._ui().left = l; SG.K.render(); return document.getElementById('sg-ring').getAttribute('class'); }; const out = [c(15), c(8), c(4)]; SG._ui().left = 15; SG.K.render(); return out; }), ['sg-ring', 'sg-ring warn', 'sg-ring low'], 'V101.473 C2: teal → yellow under 10 s → red under 5 s');
   assert.deepEqual(await p.$$eval('#sg-grid .sg-st .tp', (b) => b.map((x) => x.textContent.replace(/\s+/g, ''))), ['⚡Energy·VOLT', '💻Tech·NOVA', '💊Health·MEDI', '🛒Retail·MART', '🍜Food·BITE', '✈️Travel·TRIP', '🎬Media·SHOW'], 'rule 3 (owner 2026-12-05 "ควรมีถึง 7"): the 7 sector cards, emoji + name + a small ticker');
   assert.deepEqual(await p.$$eval('#sg-grid .sg-st .pp', (b) => b.map((x) => x.textContent.replace(/\s+/g, ''))), new Array(7).fill('100🪙·'), 'rule 3: each at 100 🪙 (the price line under the title)');
   assert.equal(await p.$eval('#sg-st6', (e) => { const r = e.getBoundingClientRect(), r0 = e.parentElement.getBoundingClientRect(); return r.width > r0.width * 0.9; }), true, 'rule 3: the 7th card sits full-width under the 2-column grid');
@@ -141,7 +144,13 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   assert.ok(await p.$eval('#sg-st0 svg', (e) => e.getBoundingClientRect().height > 10), 'V101.472: the price graph is really visible while paused');
   assert.ok(await p.$eval('#sg-buy0', (e) => e.disabled) && await p.$eval('#sg-sell0', (e) => e.disabled) && await p.$eval('#sg-peek0', (e) => e.disabled), 'V101.472: − / + / 🔍 faded + disabled, not hidden');
   assert.ok(await p.$eval('#sg-paused', (e) => getComputedStyle(e).position === 'sticky' && e.getBoundingClientRect().height < 110), 'V101.472: Paused is a thin sticky bar, not a panel over the cards');
+  // V101.473 C2 + C4: the ring stands still with ⏸ inside, and the bar counts how long the pause has run
+  assert.deepEqual(await p.evaluate(() => [document.getElementById('sg-ring').getAttribute('class'), document.getElementById('sg-rtx').textContent]), ['sg-ring hold', '⏸'], 'V101.473 C2: paused = a still ring with ⏸ in the middle');
+  assert.match(await p.textContent('#sg-paused'), /tap ▶ to go on · 00:0\d/, 'V101.473 C4: "· mm:ss" on the bar');
+  await p.waitForFunction(() => document.getElementById('sg-ptime').textContent >= '00:01', null, { timeout: 5000 });
+  assert.match(await p.textContent('#sg-ptime'), /^00:0[1-9]$/, 'V101.473 C4: the stopwatch ticks while paused');
   await p.click('#sg-hints'); assert.ok(await p.isVisible('#sg-sheet'), 'V101.472: 📜 opens the hint sheet for thinking while paused');
+  assert.ok(await p.$eval('#sg-speek0', (e) => e.disabled), 'V101.473 C3: the sheet 🔍 waits while paused — the card conditions');
   await p.click('#sg-cont'); assert.ok(await p.isVisible('#sg-paused') && (await U()).paused, 'back from the sheet, still paused');
   await p.waitForTimeout(600);
   u = await U(); g = await G();
@@ -177,8 +186,19 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   const line2 = await p.$eval('#sg-hint2 small', (e) => e.textContent);
   assert.equal(line2.split(' ').length, sent2.split(' ').length, 'rule 10: ▢▢▢ keeps the word count visible');
   assert.ok(line2.includes('▢▢▢') && line2.split(' ').some((w, i) => w !== '▢▢▢' && w === sent2.split(' ')[i]), 'rule 11: a real piece of the sentence shows, the rest ▢▢▢');
+  // V101.473 C3: the words the latest piece opened glow (the peeked words of stock 2), pale yellow, fading by CSS
+  assert.ok(await p.$$eval('#sg-hint2 .sg-new', (m2) => m2.length > 0 && m2.every((x) => x.textContent !== '▢▢▢')), 'V101.473 C3: the just-opened words carry the glow mark');
+  assert.equal(await p.$eval('#sg-hint2 .sg-new', (m2) => getComputedStyle(m2).animationName), 'sg-newf', 'V101.473 C3: the glow fades after ~2 s (reduced motion keeps it still)');
+  // V101.473 C3: a small 🔍 per stock right on the sheet — the same peek, the same conditions
+  assert.ok(await p.$eval('#sg-speek2', (e) => e.disabled), 'V101.473 C3: stock 2 is already a piece ahead — its sheet 🔍 waits (the card rule)');
+  await p.click('#sg-speek3');
+  g = await G();
+  assert.deepEqual([g.peeksLeft[0], g.peekAt[0][3]], [0, 2], 'V101.473 C3: the sheet 🔍 spends a real peek on stock 3');
+  assert.match(await p.textContent('#sg-hint3'), /piece 2\/4/, 'V101.473 C3: the sheet re-reads a piece ahead at once');
+  assert.ok(await p.$$eval('#sg-hint3 .sg-new', (m2) => m2.length > 0), 'V101.473 C3: the fresh words glow');
+  assert.ok(await p.$$eval('.sg-hint .pkb.sm', (b) => b.length === 7 && b.every((x) => x.disabled)), 'V101.473 C3: all 7 rows carry the 🔍 — none left, all wait now');
   await p.click('#sg-cont');
-  assert.equal(await p.textContent('#sg-pk0'), '🔍1 used', 'rule 11: a used peek is public (the 🔍 badge on my seat)');
+  assert.equal(await p.textContent('#sg-pk0'), '🔍2 used', 'rule 11: the used peeks are public (the 🔍 badge on my seat — card + sheet alike)');
   // the pairing never leaks: no drawn rule's name in the DOM before the end (rule 12)
   const names = await p.evaluate(() => SG._g().deal.map((i) => SignalRules.POOL[i].name));
   assert.ok(await p.evaluate((ns) => ns.every((n) => !document.getElementById('sgModal').innerText.includes(n)), names), 'rule 12: no drawn rule\'s name is in the popup before the end');
@@ -218,6 +238,7 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
       assert.ok(await p.isVisible('#sg-read') && /Round 1 closed/.test(await p.textContent('#sg-read')) && /▶ Next round/.test(await p.textContent('#sg-read')), 'V101.472: the "Round N closed · ▶ Next round" bar');
       assert.equal(await p.$$eval('#sg-grid .sg-st', (b) => b.length), 7, 'V101.472: the whole board with the fresh ▲▼ stays readable in the break');
       assert.ok(await p.$eval('#sg-buy0', (e) => e.disabled) && await p.$eval('#sg-peek0', (e) => e.disabled), 'V101.472: trading and 🔍 wait until ▶ Next round');
+      assert.deepEqual(await p.evaluate(() => [document.getElementById('sg-ring').getAttribute('class'), document.getElementById('sg-rtx').textContent]), ['sg-ring hold', '⏸'], 'V101.473 C2: the ring stands still with ⏸ through the read break');
       const held2 = await p.evaluate(() => [SG._g().r, JSON.stringify(SG._g().cur)]); await p.waitForTimeout(350);
       assert.deepEqual(await p.evaluate(() => [SG._g().r, JSON.stringify(SG._g().cur)]), held2, 'V101.472: the clock and the bots wait in the break (no time limit)');
       await shot('signal-read');
@@ -247,6 +268,12 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   assert.ok(await p.evaluate((ns) => ns.every((n) => !document.getElementById('sgModal').innerText.includes(n)), undrawn), 'rule 12: the 15 undrawn rules stay secret');
   await H.endRow(t, { key: 'sg' });
   assert.equal(await p.$$eval('#sgModal [data-gtop-end="signal"] .gtop-r', (r) => r.length), 5, 'rule 37: 🏆 All time Top 5');
+  // V101.473 C5: "You cracked n/7 rules" (the res c count) + 📤 share as PLAIN text — no other player's name, no links
+  assert.match(await p.textContent('#sg-crack'), /^🧩 You cracked [0-7]\/7 rules/, 'V101.473 C5: the cracked row on the result');
+  const shared = await p.evaluate(() => { window.__sh = null; navigator.share = (d) => { window.__sh = d; return Promise.resolve(); }; document.getElementById('sg-share').click(); return window.__sh; });
+  assert.match(shared.text, /^📈 Signal Market — [1-4](st|nd|rd|th) place · \d+ 🪙 · cracked [0-7]\/7 hidden rules \(4 players · 12 rounds\)$/, 'V101.473 C5: the share text = place · wealth · cracked · table — nothing else');
+  assert.ok(!('url' in shared) && !/Fox|Owl|Cat|http/.test(shared.text), 'V101.473 C5: no other player\'s name, no link');
+  assert.equal(await p.textContent('#sg-share'), '✓ Shared', 'the button answers');
   await shot('signal-end');
   await H.fit(t, { key: 'sg', cut: '.sg-rul b, .sg-pod .nm' });   // the end reveal wraps (the kit's .sg-rev nowrap must not catch it)
   const play = await t.lastPlay(), me = g.over.win.includes(0);
@@ -294,28 +321,52 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   // V101.472 a PC browser (owner 2026-12-06 "ขยายออกข้างมากขึ้นกว่าแนวยาว"): a mouse screen ≥ 900 px — the modal opens out to
   // 940 px and the 7 cards sit 4 + 3 in four columns; the strip / cash / ⏸ 📜 row span the wide modal; phones (< 900) and
   // iPads (pointer: coarse) never match the media query, so they keep the phone column (the 320/360/tablet asserts above).
-  const t2 = await H.open({ pc: true, viewport: { width: 1366, height: 768 }, local: { sgSound: 'on', sgTourSeen: '1', sgAnimSeen: '1' } });
+  // V101.473 C1 on top: at ≥ 1200 px the left 260 px panel carries the wealth RANKINGS + MY CASH and the top strip hides;
+  // 900–1199 px keeps the V101.472 layout exactly.
+  const t2 = await H.open({ pc: true, viewport: { width: 1024, height: 768 }, local: { sgSound: 'on', sgTourSeen: '1', sgAnimSeen: '1' } });
   const p2 = t2.page;
   await p2.evaluate(() => { signalOpen(); SG.K.start(777); SG._speed(60000, 60000); });
   const geo = () => p2.evaluate(() => {
     const m = document.querySelector('#sgModal .modal-content'), cs = [...document.querySelectorAll('#sg-grid .sg-st')];
     const tops = [...new Set(cs.map((c) => Math.round(c.getBoundingClientRect().top)))].sort((a, b) => a - b);
-    const w = (q) => document.querySelector(q).getBoundingClientRect().width;
+    const el = (q) => document.querySelector(q), side = el('#sg-side');
+    const vis = (e) => !!e && e.getBoundingClientRect().width > 0;
     return { mw: m.getBoundingClientRect().width, rows: tops.map((tp) => cs.filter((c) => Math.round(c.getBoundingClientRect().top) === tp).length),
-      scroll: m.scrollHeight - m.clientHeight, strip: Math.abs(w('#sg-strip') - w('#sg-grid')) < 2,
+      scroll: m.scrollHeight - m.clientHeight, side: vis(side), sw: side ? Math.round(side.getBoundingClientRect().width) : 0,
+      strip: vis(el('#sg-strip')) && Math.abs(el('#sg-strip').getBoundingClientRect().width - el('#sg-grid').getBoundingClientRect().width) < 2,
       acts: new Set([...document.querySelectorAll('.sg-acts button')].map((b) => Math.round(b.getBoundingClientRect().top))).size };
   });
   let pc = await geo();
-  assert.ok(pc.mw >= 900 && pc.mw <= 960, 'V101.472: the modal opens out sideways on a PC (~940 px, got ' + Math.round(pc.mw) + ')');
+  assert.ok(pc.mw >= 900 && pc.mw <= 960, 'V101.472: at 900–1199 px the modal opens out to ~940 px (got ' + Math.round(pc.mw) + ')');
   assert.deepEqual(pc.rows, [4, 3], 'V101.472: the 7 cards sit 4 + 3 in four columns (no full-width 7th on a PC)');
-  assert.ok(pc.scroll <= 40, 'V101.472: the whole board fits 1366 × 768 with (almost) no scrolling (overflow ' + pc.scroll + ' px)');
-  assert.ok(pc.strip && pc.acts === 1, 'V101.472: the strip spans the wide modal and ⏸ / 📜 stay one row');
+  assert.ok(pc.scroll <= 40, 'V101.472: the whole board fits 1024 × 768 with (almost) no scrolling (overflow ' + pc.scroll + ' px)');
+  assert.ok(pc.strip && !pc.side && pc.acts === 1, 'V101.472: the strip spans the modal, no side panel below 1200 px, ⏸ / 📜 one row');
+  await p2.setViewportSize({ width: 1366, height: 768 });
+  pc = await geo();
+  assert.ok(pc.mw > 1100 && pc.mw <= 1180, 'V101.473 C1: at ≥ 1200 px the modal opens to ~1180 px (got ' + Math.round(pc.mw) + ')');
+  assert.ok(pc.side && Math.abs(pc.sw - 260) <= 2 && !pc.strip, 'V101.473 C1: the fixed 260 px side panel, the top strip hidden (no double)');
+  assert.deepEqual(pc.rows, [4, 3], 'V101.473 C1: the board keeps its 4 + 3 columns on the right');
+  const rank = await p2.evaluate(() => {
+    const g = SG._g(), v = SignalRules.view(g, 0);
+    const exp = g.players.map((pl2, s) => s).sort((a, b) => v.wealth[b] - v.wealth[a] || a - b)
+      .map((s, i) => [String(i + 1), SG.K.name(s, g.players), String(v.wealth[s]), s === 0]);
+    const got = [...document.querySelectorAll('#sg-rank .sg-rk')].map((r) => [r.querySelector('em').textContent,
+      r.querySelector('.nm').textContent, r.querySelector('b').textContent.replace('👑', ''), r.classList.contains('me')]);
+    return { exp, got };
+  });
+  assert.deepEqual(rank.got, rank.exp, 'V101.473 C1: every seat ranked best-first — rank · name · wealth, You highlighted');
+  assert.ok(await p2.$eval('#sg-rank .sg-rk.me', (e) => getComputedStyle(e).boxShadow !== 'none'), 'V101.473 C1: the You row visibly highlighted');
+  assert.match(await p2.textContent('#sg-mycash'), /^MY CASH🪙 \d+$/, 'V101.473 C1: the big MY CASH box under the rankings');
+  assert.ok(pc.scroll <= 40, 'V101.473 C1: still (almost) no scrolling at 1366 × 768');
   if (SHOTS) await p2.screenshot({ path: path.join(SHOTS, 'signal-pc-1366.png') });
   await p2.setViewportSize({ width: 1920, height: 1080 });
   pc = await geo();
-  assert.ok(pc.mw >= 900 && pc.mw <= 960 && pc.rows.join() === '4,3' && pc.scroll <= 0, 'V101.472: 1920 × 1080 — still 940 px, 4 + 3, no scrolling');
+  assert.ok(pc.mw > 1100 && pc.mw <= 1180 && pc.rows.join() === '4,3' && pc.side && pc.scroll <= 0, 'V101.473: 1920 × 1080 — the panel + 4 + 3, no scrolling');
   if (SHOTS) await p2.screenshot({ path: path.join(SHOTS, 'signal-pc-1920.png') });
+  // the lobby stays 940 even at ≥ 1200 (the wide modal only wraps a play screen — :has)
+  await p2.evaluate(() => { SG.K.close(); signalOpen(); });
+  assert.ok(await p2.$eval('#sgModal .modal-content', (m) => m.getBoundingClientRect().width <= 960), 'V101.473 C1: the lobby keeps 940 px — only the board earns the wide modal');
   await t2.done();
 
-  await t.done('signal-qa: OK — 15th tile (EN + TH + KR + 👥 🤖 1–10), 🔒 LV.4 after 🌙; one-page tour 7 lines (7 stocks · 12–24 rounds) silent until 🔈 Listen; 🔊 ❓ ✕; music hook signal-bgm; 👥 4–10 · 🥄 1–3 · rounds 12/16/20/24 kept; rule-49 iPad/PC tip at 7+ seats only; board = 7 sector cards ⚡💻💊🛒🍜✈️🎬 with tickers at 100 🪙 (Thai hover, the 7th full-width), −/+ trades, no shorting; ⏸ freezes clock + bots + prices and blocks trading, ❓ pauses too; 🔍 ×2 public-use private-content with ▢▢▢ word counts; closes move all 7 at once with floor 10; hint sheet (7 stocks) after 3/6/9; end podium + 7 rules on graphs with fired rounds + Top 5, 15 sealed; game_plays signal 4p-l2-r12 p/c res; 🤝 shared win = w; 10-player night (strip 2 rows, podium, 10p-l2-r12); 6 and 10 seats fit 320/360');
+  await t.done('signal-qa: OK — 15th tile (EN + TH + KR + 👥 🤖 1–10), 🔒 LV.4 after 🌙; one-page tour 7 lines (7 stocks · 12–24 rounds) silent until 🔈 Listen; 🔊 ❓ ✕; music hook signal-bgm; 👥 4–10 · 🥄 1–3 · rounds 12/16/20/24 kept; rule-49 iPad/PC tip at 7+ seats only; board = 7 sector cards ⚡💻💊🛒🍜✈️🎬 with tickers at 100 🪙 (Thai hover, the 7th full-width), −/+ trades, no shorting; ⏸ freezes clock + bots + prices and blocks trading, ❓ pauses too; 🔍 ×2 public-use private-content with ▢▢▢ word counts; closes move all 7 at once with floor 10; hint sheet (7 stocks) after 3/6/9; end podium + 7 rules on graphs with fired rounds + Top 5, 15 sealed; game_plays signal 4p-l2-r12 p/c res; 🤝 shared win = w; 10-player night (strip 2 rows, podium, 10p-l2-r12); 6 and 10 seats fit 320/360; V101.473 — ring clock teal/warn/low + ⏸ hold, read-break ring hold, pause bar mm:ss ticking, sheet 🔍 (rule-abiding, off while paused) + .sg-new glow, cracked n/7 + 📤 share (no names/links), PC 1024 keeps 472 · 1366/1920 side panel (rankings + MY CASH, strip hidden, lobby stays 940)');
 })().catch((e) => { console.error(e); process.exit(1); });

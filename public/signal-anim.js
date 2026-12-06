@@ -1,4 +1,4 @@
-/* V101.472 📈 Signal Market · the step tutorial (plan "ทุกเกมมีสอนเล่นแบบ step by step"; script + voices approved by the owner
+/* V101.473 📈 Signal Market · the step tutorial (plan "ทุกเกมมีสอนเล่นแบบ step by step"; script + voices approved by the owner
    2026-12-06, docs/features/signal-tutorial.md) on the shared engine public/game-tutor.js (as 🔢 secret-anim.js / 🧊 count-anim.js).
    A) 8 steps on the REAL Signal Market screens (signal.js paints them from this file's state through SG._demo): the teacher (Kore)
    plays a scripted short night with 🤖 Fox · Owl · Cat — the demo night LOCKS two rules so the picture reads at a glance:
@@ -171,7 +171,7 @@
     ];
 
     var CSS = '#sgModal .sga .sg-top #sg-help{display:none}'
-        + '#sgModal .sga:not(.sga-try) .sg-st button,#sgModal .sga:not(.sga-try) .sg-acts button,#sgModal .sga:not(.sga-try) .sg-pbar button,#sgModal .sga:not(.sga-try) .sg-sheet .sg-go,#sgModal .sga:not(.sga-try) .sg-pick button{pointer-events:none}'
+        + '#sgModal .sga:not(.sga-try) .sg-st button,#sgModal .sga:not(.sga-try) .sg-acts button,#sgModal .sga:not(.sga-try) .sg-pbar button,#sgModal .sga:not(.sga-try) .sg-sheet .sg-go,#sgModal .sga:not(.sga-try) .sg-hint button,#sgModal .sga:not(.sga-try) .sg-pick button{pointer-events:none}'   // V101.473: the sheet's small 🔍 too
         // V101.472 owner: "มี Play กับ Play again ชวนงง" — while the tutorial is up (step 8 shows the demo end screen) the game's
         // own ⬅ Games / ↻ Play again row hides; the only ways out are the Coach's ▸ Play · ▸ Try it (and the bar's ✕ / ⏭).
         // The real end screen after a real night is untouched — .sga only exists while the tutorial paints.
@@ -187,7 +187,26 @@
         + '@keyframes sga-call{50%{transform:scale(1.045);box-shadow:0 0 0 6px rgba(45,212,191,.6),0 0 34px rgba(45,212,191,.8)}}'
         + '@media (prefers-reduced-motion:reduce){#sgModal.sga-first #sga.still #sga-start{animation:none!important}}'
         + '#sgModal .sga-bar button{font-family:inherit;margin:0;box-shadow:none;cursor:pointer;width:auto}'
-        + '#sgModal .sga-bar>.sg-go,#sgModal .sga-bar .sga-endrow{width:100%}#sgModal .sga-bar .sga-endrow{display:flex;gap:8px}#sgModal .sga-bar .sga-endrow .sg-go{flex:1;min-height:48px}'
+        // V101.473 owner: "พยายาม merge lean+inline UI ส่วนนี้" — the Coach bar collapses from 3 layers to 2 (phone) / 1 (PC).
+        // Signal-only on purpose: game-tutor.js is shared by 5 other games, so this restyles OUR bar through spec.css —
+        // .sga-ctl{display:contents} lifts the dots / 📄 / ✕ up into the bar's own flex row and `order` lines everything up as
+        // caption → ● dots → (⏸ ⏭ ↺) → 📄 Rules → the main ▶ button (Start tutorial / Next ▸ / ▸ Play · ▸ Try it) → ✕ last.
+        // Phone: the caption keeps its own line (2 layers), the main ▶ flexes wide in the control row and stays ≥ 44 px;
+        // at very narrow widths it may wrap under — never clipped. The #sga-start element is unchanged, so the first-open
+        // guide's pulse / glow / auto-scroll still point at the right button.
+        + '#sgModal .sga-bar{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px}'
+        + '#sgModal .sga-bar .sga-cap{flex:1 1 100%;min-height:0}'
+        + '#sgModal .sga-bar .sga-ctl{display:contents}'
+        + '#sgModal .sga-bar .sga-dots{order:1;flex:none;gap:2px}#sgModal .sga-bar .sga-dots i{width:5px;height:5px}'   // the small ● set the owner asked for
+        + '#sgModal #sga-pause{order:2}#sgModal #sga-next{order:3}#sgModal #sga-again{order:4}#sgModal #sga-rules{order:5;padding:0 6px}#sgModal #sga-skip{order:7}'
+        + '#sgModal .sga-bar>.sg-go,#sgModal .sga-bar .sga-endrow{order:6;flex:1 1 110px;width:auto;min-width:0;min-height:44px;font-size:.85em;padding:0 10px}'
+        + '#sgModal .sga-bar .sga-endrow{display:flex;gap:8px}#sgModal .sga-bar .sga-endrow .sg-go{flex:1;min-height:44px}'
+        + '@media (min-width:900px) and (pointer:fine){'   // PC: ONE row — Coach pill · caption · ● · 📄 · ▶ · ✕ (same break as the wide board)
+        + '#sgModal .sga-bar .sga-cap{flex:1 1 auto;min-height:0;text-align:left;justify-content:flex-start}'
+        + '#sgModal .sga-bar>.sg-go,#sgModal .sga-bar .sga-endrow{flex:0 1 auto;min-height:44px}'
+        + '#sgModal .sga-bar>.sg-go{padding:0 18px;font-size:1em}#sgModal .sga-bar .sga-endrow .sg-go{flex:none;padding:0 14px}'
+        + '#sgModal .sga-bar .sga-dots{gap:4px}#sgModal .sga-bar .sga-dots i{width:7px;height:7px}'
+        + '#sgModal .sga-bar .sga-start{width:auto;min-height:44px;font-size:1em}}'
         + '#sgModal .sga-bar .sga-endrow .sga-back{flex:none;min-height:48px;padding:0 14px;border:1px solid #1f5244;border-radius:14px;background:#123229;color:#9fd8c8;font-weight:800;font-size:1em;white-space:nowrap;cursor:pointer}'
         + '#sgModal .sga-pop .sg-grid,#sgModal .sga-pop .sg-close,#sgModal .sga-pop .sg-sheet,#sgModal .sga-pop .sg-pod{animation:sga-pop .45s ease-out}@keyframes sga-pop{from{transform:scale(.97);opacity:.6}}';
     window.SGAnim = GameTutor.create({
@@ -214,6 +233,12 @@
             if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         }
         ['begin', 'tryIt', 'stop'].forEach(function (k) { var f = A[k]; A[k] = function () { first(false); return f.apply(A, arguments); }; });
+        // V101.473 owner "กดบทสอนแล้วไม่มีเสียงสอน": the kit's 🔇 never gated the teacher's voice in code, but it DID mislead —
+        // the game sat silent (no music) with a muted icon while the voice could still be refused by the browser. The tap on
+        // ▶ Start tutorial / ▸ Try it is the user asking to HEAR the teacher, so it turns the game sound back on (K.sound()
+        // flips sgSound, repaints 🔊 and starts the music, which then ducks under the voice as usual). Signal-scoped — the
+        // shared game-tutor.js is untouched.
+        ['begin', 'tryIt'].forEach(function (k) { var f = A[k]; A[k] = function () { try { if (SG && SG.K && !SG.K.soundOn()) SG.K.sound(); } catch (e) { } return f.apply(A, arguments); }; });
         var s = A.start;
         A.start = function () { var r = s.apply(A, arguments); first(r && !localStorage.getItem('sgAnimSeen')); return r; };
     })();
