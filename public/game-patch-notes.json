@@ -1100,5 +1100,17 @@
     "pr": 2592
    }
   ]
+ },
+ "mosaic": {
+  "v": "v1.1",
+  "notes": [
+   {
+    "date": "2026-12-06",
+    "v": "v1.1",
+    "title": "◈ Mosaic Auction stage 1: a sealed-bid tile auction on a 3×3 board vs bots, the 16th game",
+    "pr": null,
+    "th": "เพิ่มเกมที่ 16 ◈ Mosaic Auction ประมูลปิดซองเรียงแผ่นบนกระดาน 3×3 เล่นกับบอท (ขั้นที่ 1)"
+   }
+  ]
  }
 }
