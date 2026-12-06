@@ -1,6 +1,6 @@
 # ◈ Mosaic Auction · a sealed-bid tile auction on a 3×3 board
 
-Status: **DRAFT — waiting for the owner's ✓** (2026-12-06). Name chosen by the owner 2026-12-06 ("อยากให้ชื่อยังมี Auction" → Mosaic Auction).
+Status: **APPROVED by the owner 2026-12-06** ("อนุมัติ เริ่มได้" · lock LV.5 · 3 bot levels). Name chosen by the owner 2026-12-06 ("อยากให้ชื่อยังมี Auction" → Mosaic Auction).
 Open idea, our own build: closed bidding where every bid is paid, the winner of each shape stays hidden (even from themselves) and the dearest
 price of the round is kept secret. Mechanics only — no names, art, theme or look from any TV show. Research: `Shared/bingo-auction/rules-research.md`
 (CC-Seek, 2 sources); UX/UI: `Shared/bingo-auction/uxui-draft.md` + 5 mockups (GM-GPT, from the owner's ChatGPT draft).
@@ -14,7 +14,7 @@ The 🎬 step tutorial and its voice come after stage 1 (script to the owner for
 
 ## How to get to it (user POV)
 
-1. Games grid / 🎮 Games / 🎮 menu ▸ **◈ Mosaic Auction** (16th tile). Lock level: **owner picks** (see "Open for the owner").
+1. Games grid / 🎮 Games / 🎮 menu ▸ **◈ Mosaic Auction** (16th tile). Below LV.5: `🔒 LV.5` and the lock sheet (owner 2026-12-06).
 2. Lobby: seats 6 · 7 · 8, bot level, `▸ Play with bots`; ❓ how to play, 📄 Rules.
 3. **Choose a shape** (20 s): tap ● ▲ ■, `Lock ●`. Each seat's shape shows on the seat row as soon as that seat locks.
 4. **Place your bid** (25 s): tap coins (tap again to take back, `Clear`), `Seal bid · n`. The row shows `Bidding` / `Sealed` per seat.
@@ -102,7 +102,3 @@ The 🎬 step tutorial and its voice come after stage 1 (script to the owner for
 - **Layout ties**: the "most lines" layout must be the same every run (fixed cell order), or the result flickers between reloads.
 - **Coins**: whole coins only — a bid of 4 from {5} is 5, not 4.
 - **Bottom group** goes before lines: a seat with 4 lines and one 0-bid round places below a seat with 0 lines.
-
-## Open for the owner (before code)
-- Lock level for the tile (e.g. `🔒 LV.n` like the other games) — or open for everyone.
-- Bot levels as written in rule 23 (3 levels) — or one level for stage 1.

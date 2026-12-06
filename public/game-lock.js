@@ -6,6 +6,7 @@
      LV.7 ♟ Blind Grid (V101.454)                               LV.8 🎲 House Rule (V101.453)
      LV.9 🔦 Half-Lit Room (V101.455; its 🌐 room badge 4 since V101.456, stage 3)
      LV.3 also 🎪 Party Night (V101.466, a light game for the start; ORDER puts it after 🪞)
+     LV.4 also 📈 Signal Market (V101.470) · LV.5 also ◈ Mosaic Auction (V101.477, owner 2026-12-06; ORDER after 💰)
    The lock sits on the doors only — the phone row (#u-games-row), the PC 🎮 Games section (#section-games) and the PC 🎮 menu:
    a locked tile is grey with "🔒 LV.n" (its label says "locked, opens at level n"), a tap opens a small sheet (the LV it needs, the points to go, ▸ Do a quiz = the Mission
    section) instead of the game. The game's own open function is untouched, so an invite link (?spot=, ?mm=, …) still joins a
@@ -18,9 +19,9 @@
    window.GameLock. */
 (function () {
     'use strict';
-    var NEED = { count: 1, sn: 1, bw: 1, r13: 2, cereal: 2, spot: 3, wolf: 3, mm: 4, sb: 5, liar: 6, grid: 7, house: 8, esc: 9, party: 3, signal: 4 };
-    var GAMES = { cereal: ['🥣', 'Cereal'], wolf: ['🐺', 'Werewolf'], count: ['🧊', 'Count Fast'], bw: ['⚫', 'Shadow tiles'], sn: ['🔢', 'Secret number'], r13: ['🪨', 'Carry 13'], spot: ['🪞', 'Memory Fracture'], mm: ['🌙', 'Midnight Market'], sb: ['💰', 'Sealed Bid'], liar: ['🃏', "Liar's Ledger"], grid: ['♟', 'Blind Grid'], house: ['🎲', 'House Rule'], esc: ['🔦', 'Half-Lit Room'], party: ['🎪', 'Party Night'], signal: ['📈', 'Signal Market'] };
-    var ORDER = ['count', 'sn', 'bw', 'r13', 'cereal', 'spot', 'party', 'wolf', 'mm', 'signal', 'sb', 'liar', 'grid', 'house', 'esc'], KEY = 'gameLvMax', PER = 10, KNOWN = 'gameKnown';   // V101.421: the doors' order (by LV) · V101.470 📈 LV.4 after 🌙
+    var NEED = { count: 1, sn: 1, bw: 1, r13: 2, cereal: 2, spot: 3, wolf: 3, mm: 4, sb: 5, liar: 6, grid: 7, house: 8, esc: 9, party: 3, signal: 4, mosaic: 5 };
+    var GAMES = { cereal: ['🥣', 'Cereal'], wolf: ['🐺', 'Werewolf'], count: ['🧊', 'Count Fast'], bw: ['⚫', 'Shadow tiles'], sn: ['🔢', 'Secret number'], r13: ['🪨', 'Carry 13'], spot: ['🪞', 'Memory Fracture'], mm: ['🌙', 'Midnight Market'], sb: ['💰', 'Sealed Bid'], liar: ['🃏', "Liar's Ledger"], grid: ['♟', 'Blind Grid'], house: ['🎲', 'House Rule'], esc: ['🔦', 'Half-Lit Room'], party: ['🎪', 'Party Night'], signal: ['📈', 'Signal Market'], mosaic: ['◈', 'Mosaic Auction'] };
+    var ORDER = ['count', 'sn', 'bw', 'r13', 'cereal', 'spot', 'party', 'wolf', 'mm', 'signal', 'sb', 'mosaic', 'liar', 'grid', 'house', 'esc'], KEY = 'gameLvMax', PER = 10, KNOWN = 'gameKnown';   // V101.421: the doors' order (by LV) · V101.470 📈 LV.4 after 🌙 · V101.477 ◈ LV.5 after 💰
     var TILES = '#u-games-row .u-game, #section-games .gs-tile, #u-games-menu .btn-sm';
     // V101.425 friends badge E (owner 2026-12-02): the games with a friends room and the most players it takes (functions/room-*.js SEATS;
     // ⚫ is a duel, 🥣 2–3). Painted on the phone row and the PC section; a game gets it when its room ships.
