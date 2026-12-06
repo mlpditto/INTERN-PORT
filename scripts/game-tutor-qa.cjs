@@ -18,7 +18,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.goto(pathToFileURL(path.resolve('scripts/game-tutor-qa.cjs')).href);   // a file:// page, so localStorage works
     await page.setContent('<div id="pop"><div id="body"></div></div>');
     await page.evaluate((refuse) => {
-      window.__auds = []; window.Audio = function (src) { const a = { src: String(src || ''), paused: true, onended: null, play() { this.paused = false; return refuse ? Promise.reject(new Error('blocked')) : Promise.resolve(); }, pause() { this.paused = true; } }; window.__auds.push(a); return a; };
+      window.__refuse = refuse;   // V101.474: flip it live — a 🔈 Listen tap is a fresh gesture, so the test lets play() through then
+      window.__auds = []; window.Audio = function (src) { const a = { src: String(src || ''), paused: true, onended: null, play() { this.paused = false; return window.__refuse ? Promise.reject(new Error('blocked')) : Promise.resolve(); }, pause() { this.paused = true; } }; window.__auds.push(a); return a; };
       window.__voice = () => window.__auds.filter((a) => !a.paused).slice(-1)[0];
       window.__end = () => { const v = window.__voice(); if (v && v.onended) { v.paused = true; v.onended(); } };
       window.__log = [];
@@ -109,11 +110,27 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const rp = await mk(true, true);
   await rp.evaluate(() => { T1.start(); T1.begin(); });
   assert.ok(await rp.$eval('#tt', (e) => e.classList.contains('still')), 'reduced motion: still');
+  assert.ok(await rp.isVisible('#tt-listen') && await rp.evaluate(() => T1._deaf()), 'V101.474: the refused line paints 🔈 Listen on the bar at once');
   const wait1 = 1200 + 'หนึ่งสองสาม'.length * 45;   // 1.74 s, then 0.7 s to the next step
   await rp.waitForTimeout(wait1 - 400); assert.equal(await rp.evaluate(() => T1._i()), 0, 'refused: waiting the fallback time');
   await rp.waitForTimeout(400 + 700 + 300); assert.equal(await rp.evaluate(() => T1._i()), 1, 'then the next step');
   assert.equal(await rp.evaluate(() => window.__ducks()), 0, 'no duck left behind');
   assert.deepEqual(rp.errors, []);
+
+  // ---- V101.474 🔈 Listen: refusal → the button → the tap (a fresh gesture) replays the line → the step walks on
+  const lp = await mk(false, true);
+  await lp.evaluate(() => { T1.start(); T1.begin(); });
+  assert.ok(await lp.isVisible('#tt-listen'), 'a1 refused → 🔈 Listen shows');
+  await lp.evaluate(() => { window.__refuse = false; });   // the user's tap unlocks autoplay
+  await lp.click('#tt-listen');
+  assert.deepEqual(await lp.evaluate(() => [((window.__voice() || {}).src || ''), T1._deaf(), !!document.getElementById('tt-listen'), window.__ducks(), T1._i()]),
+    ['v/a1.mp3', false, false, 1, 0], 'V101.474: the tap replays the refused line (ducked), the button gone, the fallback timer dropped');
+  await lp.waitForTimeout(2600);   // past the old 1.74 s fallback — the step must WAIT for the replayed line, not double-advance
+  assert.equal(await lp.evaluate(() => T1._i()), 0, 'V101.474: no double walk-on while the replay speaks');
+  await lp.evaluate(() => window.__end());
+  await lp.waitForTimeout(1000);   // the 0.7 s step gap
+  assert.deepEqual(await lp.evaluate(() => [T1._i(), (window.__voice() || {}).src, window.__ducks()]), [1, 'v/a2.mp3', 1], 'V101.474: the line ends → step 2, a2 plays normally (ducked once)');
+  assert.deepEqual(lp.errors, []);
   await browser.close();
-  console.log('game-tutor-qa: OK — opens paused (no voice 3 s), the tap plays a1 inside it, the voice queue (line → line → beat → 0.7 s → step), step timers, ducking, ⏸ ▶ ⏭ ↺ 📄 Rules ✕ + seen flag, first(), ▸ Play / ▸ Try it, Try it right / hint / 2nd wrong = answer + Next ▸ / keeps hinting without reveal, refused voice = 1.2 s + 45 ms a letter, reduced motion, CSS once');
+  console.log('game-tutor-qa: OK — opens paused (no voice 3 s), the tap plays a1 inside it, the voice queue (line → line → beat → 0.7 s → step), step timers, ducking, ⏸ ▶ ⏭ ↺ 📄 Rules ✕ + seen flag, first(), ▸ Play / ▸ Try it, Try it right / hint / 2nd wrong = answer + Next ▸ / keeps hinting without reveal, refused voice = 1.2 s + 45 ms a letter, reduced motion, CSS once; V101.474 refused → 🔈 Listen replays the line (no double advance) then the step walks on');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -6,7 +6,7 @@ Used by: 💰 Sealed Bid (`sealed-anim.js`, migrated as the proof — same behav
 
 ## What the engine does
 
-- **A · the demo:** a list of steps; each has voice lines, a caption (English on screen, Thai + Korean on hover) and a scene name. One line ends → the next line → after the last line of a step, 0.7 s, then the next step. A line the phone refuses to play (no gesture yet, no file) waits `1.2 s + 45 ms × the Thai caption's letters` instead, so the steps still move. The last step waits on ▸ Play / ▸ Try it.
+- **A · the demo:** a list of steps; each has voice lines, a caption (English on screen, Thai + Korean on hover) and a scene name. One line ends → the next line → after the last line of a step, 0.7 s, then the next step. A line the phone refuses to play (no gesture yet, no file) waits `1.2 s + 45 ms × the Thai caption's letters` instead, so the steps still move. **V101.474 (owner "กดบทสอนแล้วไม่มีเสียงสอน")**: the refusal also paints a bright **🔈 Listen** button on the bar — the tap (a fresh gesture, which unlocks autoplay) replays that line and the step walks on when it ends; the silent timer stays as the fallback if the player never taps, and ✕ / ⏭ / ↺ / the next line clear the button. The last step waits on ▸ Play / ▸ Try it.
 - **Never plays by itself** (owner rule V101.460, 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ"): `start()` opens paused on step 1 — the first picture, class `still`, no voice, no timers — with a big **▶ Start tutorial**, 📄 Rules and ✕. `begin()` is that tap and plays the first voice inside it (iPhone / LINE). ⏸ while waiting = the tap.
 - **The caption box:** the speaker badge (🎓 Coach, or what the game's `who()` says), the caption, the step dots, ⏸ / ▶ · ⏭ · ↺ · 📄 Rules · ✕, and on the last step ▸ Play + ▸ Try it.
 - **The highlight:** `T.hl(selector)` puts `<prefix>-hl` (a glowing outline) on an element of the real screen.
@@ -53,5 +53,5 @@ The game's host (`XX._demo`): `set(d)` (paint `d.html()` while `d` is set, call 
 
 ## QA
 
-- `scripts/game-tutor-qa.cjs` — the engine alone on a blank page with a fake game: paused start (3 s, no voice), the tap plays a1, the queue (line → line → beat → 0.7 s → step), step timers, ducking, ⏸ ▶ ⏭ ↺ 📄 ✕ + the seen flag, `first()`, ▸ Play / ▸ Try it, Try it right / hint / 2nd wrong = answer + Next ▸ / no reveal = keeps hinting, a refused voice = 1.2 s + 45 ms a letter, reduced motion, CSS once.
+- `scripts/game-tutor-qa.cjs` — the engine alone on a blank page with a fake game: paused start (3 s, no voice), the tap plays a1, the queue (line → line → beat → 0.7 s → step), step timers, ducking, ⏸ ▶ ⏭ ↺ 📄 ✕ + the seen flag, `first()`, ▸ Play / ▸ Try it, Try it right / hint / 2nd wrong = answer + Next ▸ / no reveal = keeps hinting, a refused voice = 1.2 s + 45 ms a letter, V101.474 refused → 🔈 Listen replays the line (no double advance) then walks on, reduced motion, CSS once.
 - `sealed-anim-qa`, `sealed-try-qa` (Sealed), `count-tutorial-qa` (Count Fast).

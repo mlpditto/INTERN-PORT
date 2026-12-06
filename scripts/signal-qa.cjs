@@ -24,7 +24,7 @@ const SignalRules = require(path.resolve(H.ROOT, 'public/signal-rules.js'));
 const read = (f) => fs.readFileSync(path.resolve(H.ROOT, f), 'utf8');
 
 const html = read('public/index.html');
-for (const [f, v] of [['signal-rules.js', 'V101.472'], ['signal.js', 'V101.473'], ['signal-anim.js', 'V101.473']]) assert.ok(html.includes('<script src="' + f + '?v=' + v + '" defer></script>'), f + ' is loaded with ?v=' + v);   // V101.473 proposal C (ring clock · side panel · sheet glow + 🔍 · pause mm:ss · cracked + 📤)
+for (const [f, v] of [['signal-rules.js', 'V101.472'], ['signal.js', 'V101.473'], ['signal-anim.js', 'V101.474']]) assert.ok(html.includes('<script src="' + f + '?v=' + v + '" defer></script>'), f + ' is loaded with ?v=' + v);   // V101.474 tutorial theme A/A2 + the engine's 🔈 Listen (V101.473 proposal C before it)
 assert.ok(html.indexOf('"game-kit.js') < html.indexOf('"signal.js'), 'the kit before the game');
 assert.ok(/'party', 'signal'\]/.test(read('firestore.rules')), "rule 38: game_plays: game signal (add to firestore.rules — deploy rules)");
 for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) {
