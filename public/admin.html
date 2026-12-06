@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.736)</title>
+    <title>Nika Admin (V102.737)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
@@ -9136,8 +9136,8 @@
 <script src="case-import.js?v=V102.560"></script>
 <script src="up-next.js?v=V102.650"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.736"></script>
-<script src="game-admin.js?v=V102.736"></script>
+<script src="game-top-rank.js?v=V102.737"></script>
+<script src="game-admin.js?v=V102.737"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -16781,7 +16781,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
 <div id="gs-cv-sheet" hidden role="region" aria-label="Import from CV"></div>
 <div id="gs-profile-body" class="gs-profile-cards lang-no-toggle" onclick="gsBodyClick(event)">
 <section class="gs-profile-card gs-card-basic"><header><h3 data-gs-en="Personal details" data-gs-th="ข้อมูลส่วนตัว">Personal details</h3><button type="button" class="gs-code" id="gs-enrollment-chip" onclick="gsCopyEnrollmentCode()" title="Enrollment CODE · click to copy" aria-label="Copy enrollment code"><i class="fa-solid fa-key" aria-hidden="true"></i><code id="gs-enrollment-code">-</code><i class="fa-regular fa-copy" aria-hidden="true"></i></button><button type="button" class="gs-cv-btn" onclick="gsCvOpen()" title="Import from CV (PDF or image)" aria-label="Import from CV"><span aria-hidden="true">📄</span></button><button type="button" class="gs-copy-card" onclick="gsCopyProfile(this, true)" title="Copy card" aria-label="Copy card"><span aria-hidden="true">📋</span></button><button type="button" class="gs-edit-card" aria-expanded="false" onclick="gsEditProfileCard(this)" title="Edit" aria-label="Edit"><span aria-hidden="true">✏️</span></button></header><div class="gs-card-fields">
-<div class="gs-card-field"><label for="gs-fullname-th" data-gs-en="Full name (Thai)" data-gs-th="ชื่อ–นามสกุล (ไทย)">Full name (Thai)</label><div class="gs-value-row"><span class="gs-read-value"></span><button type="button" class="gs-copy-field" aria-label="Copy full name (Thai)" data-th-aria-label="Copy ชื่อ–นามสกุล (ไทย)" onclick="gsCopyProfile(this, false)">Copy</button></div><input type="text" id="gs-fullname-th" hidden></div>
+<div class="gs-card-field"><label for="gs-fullname-th" data-gs-en="Full name (Thai)" data-gs-th="ชื่อ–นามสกุล (ไทย)">Full name (Thai)</label><div class="gs-value-row"><span class="gs-read-value"></span><button type="button" class="gs-copy-field" aria-label="Copy full name (Thai)" data-th-aria-label="Copy ชื่อ–นามสกุล (ไทย)" onclick="gsCopyProfile(this, false)">Copy</button></div><input type="text" id="gs-fullname-th" hidden><div id="gs-former-names" class="lang-no-toggle" hidden style="font-size:0.75em; color:#94a3b8; font-style:italic; margin-top:2px;"></div></div>
 <div class="gs-card-field"><label for="gs-cert-nickname" data-gs-en="Nickname" data-gs-th="ชื่อเล่น">Nickname</label><div class="gs-value-row"><span class="gs-read-value"></span><button type="button" class="gs-copy-field" aria-label="Copy nickname" data-th-aria-label="Copy ชื่อเล่น" onclick="gsCopyProfile(this, false)">Copy</button></div><input type="text" id="gs-cert-nickname" hidden></div>
 <div class="gs-card-field"><label for="gs-birthday" data-gs-en="Birthday" data-gs-th="วันเกิด">Birthday</label><div class="gs-value-row"><span class="gs-read-value"></span><button type="button" class="gs-copy-field" aria-label="Copy date of birth" data-th-aria-label="Copy วันเกิด" onclick="gsCopyProfile(this, false)">Copy</button></div><input type="date" id="gs-birthday" hidden></div>
 <div class="gs-card-field"><label for="gs-birthplace" data-gs-en="Born at" data-gs-th="สถานที่เกิด">Born at</label><div class="gs-value-row"><span class="gs-read-value"></span><button type="button" class="gs-copy-field" aria-label="Copy born at" data-th-aria-label="Copy สถานที่เกิด" onclick="gsCopyProfile(this, false)">Copy</button></div><input type="text" id="gs-birthplace" hidden></div>
@@ -42961,6 +42961,8 @@ They can connect again from LINE.
 
             // Load cert names
             document.getElementById('gs-fullname-th').value = user?.fullName || '';
+            // V102.737: users.formerNames — ชื่อเดิมหลังเปลี่ยนชื่อจริง แสดงให้ admin เห็นอย่างเดียว (read-only)
+            { const _fnEl = document.getElementById('gs-former-names'), _fnArr = Array.isArray(user?.formerNames) ? user.formerNames : []; if (_fnEl) { _fnEl.hidden = !_fnArr.length; _fnEl.textContent = _fnArr.length ? 'เดิม: ' + _fnArr.map(f => (f.fullName || '') + (f.changedAt ? ' (' + f.changedAt + ')' : '')).join(' · ') : ''; } }
             document.getElementById('gs-license-id').value = user?.licenseId || '';
             document.getElementById('gs-qualification').value = user?.qualification || '';
             document.getElementById('gs-firstname-en').value = user?.firstNameEn || '';
@@ -58080,6 +58082,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
                                 <span onclick="setUserGroup('${d.id}', '${group}')" style="cursor:pointer; font-size:0.78em; color:var(--text-sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:200px;" title="${_certTip.replace(/"/g, '&quot;')}">${_certSummary || '<span style="color:#cbd5e1;">add name</span>'} <i class="fa-solid fa-pen" style="font-size:0.8em; color:#cbd5e1;"></i></span>
                                 ${_certHasMore ? `<button type="button" onclick="event.stopPropagation(); toggleRowDetail(this)" style="border:none; background:transparent; color:#94a3b8; cursor:pointer; font-size:0.8em; padding:0 2px; line-height:1;" title="More"><i class="fa-solid fa-chevron-down"></i></button>` : ''}
                             </div>
+                            ${Array.isArray(d.formerNames) && d.formerNames.length ? `<div class="lang-no-toggle" style="font-size:0.72em; color:#94a3b8; font-style:italic; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:200px;" title="ชื่อเดิม — formerNames (admin เท่านั้น)">เดิม: ${escapeHtml(d.formerNames.map(f => f.fullName + (f.changedAt ? ` (${f.changedAt})` : '')).join(' · '))}</div>` : ''}
                             <div class="row-detail" style="display:none; margin-top:3px;">
                                 ${d.fullNameEn ? `<div style="font-size:0.75em; color:var(--primary); font-style:italic; margin-bottom:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:170px;" title="${d.fullNameEn.replace(/"/g, '&quot;')}">${d.fullNameEn}</div>` : ''}
                                 ${codeDisplay}
