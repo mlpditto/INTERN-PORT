@@ -106,22 +106,23 @@ assert.equal(FX.early(C({ r: 6, R: 12 })), 10, 'rule 34 🌅: +10 % in the first
 
 // ---- hints (rule 10) and 🔍 peeks (rule 11) ------------------------------------------------------------------------------------------
 g = mk(7);
-assert.equal(R.revealLevel(g), 0);
+assert.equal(R.revealLevel(g), 1, 'rule 10 (V101.472 owner "ควรแสดงคำใบ้บางส่วนให้เดาได้บ้าง?"): piece 1 opens WITH the deal');
 for (const [j] of [[0], [1], [2], [3]]) {
   const full = R.sentence(g, j).split(' ');
-  const t0 = R.hintText(g, 0, j);
-  assert.equal(t0.split(' ').length, full.length, 'rule 10: ▢▢▢ keeps the word count visible');
-  assert.ok(t0.split(' ').every((w) => w === '▢▢▢'), 'rule 10: nothing shown before the first reveal');
+  const t0 = R.hintText(g, 0, j).split(' ');
+  assert.equal(t0.length, full.length, 'rule 10: ▢▢▢ keeps the word count visible');
+  const open0 = t0.filter((w) => w !== '▢▢▢').length;
+  assert.ok(open0 >= 1 && open0 <= Math.max(1, Math.round(full.length * 0.3)) && open0 < full.length, 'rule 10 V101.472: ~20–25 % of the words show from round 1 — something to guess from, never all (' + open0 + '/' + full.length + ')');
   let prev = 0;
-  for (const L of [1, 2, 3, 4]) {
+  for (const L of [1, 2, 3, 4, 5]) {
     const t = R.hintText(g, 0, j, L).split(' ');
     const shown = t.filter((w) => w !== '▢▢▢').length;
-    assert.ok(shown > prev, 'rule 10: more blanks filled in each time (level ' + L + ')');
+    assert.ok(shown >= prev && shown >= 1, 'rule 10: the blanks only ever fill in (level ' + L + '; short sentences may hold a level, as before)');
     assert.ok(t.every((w, i) => w === '▢▢▢' || w === full[i]), 'the shown words are the rule\'s own words in place');
-    if (L < 4) assert.ok(shown < full.length, 'rule 10: never the whole sentence before the end');
+    if (L < 5) assert.ok(shown < full.length, 'rule 10: never the whole sentence before the end (level ' + L + ')');
     prev = shown;
   }
-  assert.equal(R.hintText(g, 0, j, 4), R.sentence(g, j), 'rule 12: the end shows the full sentence');
+  assert.equal(R.hintText(g, 0, j, 5), R.sentence(g, j), 'rule 12: the end (level 5) shows the full sentence');
 }
 { // reveal marks at 25 / 50 / 75 % of the night (rule 10): 12 → 3/6/9 · 16 → 4/8/12 · 20 → 5/10/15 · 24 → 6/12/18
   for (const [n, marks] of [[12, [3, 6, 9]], [16, [4, 8, 12]], [20, [5, 10, 15]], [24, [6, 12, 18]]]) {
@@ -134,9 +135,9 @@ for (const [j] of [[0], [1], [2], [3]]) {
 { // 🔍 peek (rule 11): 2 a night, the next piece one reveal early, use public, content private
   const h = mk(9);
   const pk = R.peek(h, 0, 2);
-  assert.ok(pk.ok && pk.level === 1, 'rule 11: 🔍 shows the next hint piece one reveal early');
-  assert.equal(pk.text, R.hintText(h, 0, 2), 'the peeked stock reads at level 1 for me');
-  assert.equal(R.hintText(h, 1, 2), R.hintText(h, 1, 2, 0), 'rule 11: the content is NOT shared — seat 1 still sees level 0');
+  assert.ok(pk.ok && pk.level === 2, 'rule 11: 🔍 shows the next hint piece one reveal early (the deal opens piece 1 — V101.472)');
+  assert.equal(pk.text, R.hintText(h, 0, 2), 'the peeked stock reads at level 2 for me');
+  assert.equal(R.hintText(h, 1, 2), R.hintText(h, 1, 2, 1), 'rule 11: the content is NOT shared — seat 1 still reads piece 1');
   assert.equal(R.peek(h, 0, 2).ok, false, 'rule 11: the same stock cannot be peeked ahead twice at the same reveal');
   assert.ok(R.peek(h, 0, 0).ok, 'the second peek');
   assert.equal(R.peek(h, 0, 1).ok, false, 'rule 11: 2 peeks a night, no more');

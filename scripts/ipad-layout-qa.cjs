@@ -32,7 +32,7 @@ const GAMES = [
   ['hrModal', 'hr', 440, 'houseOpen()', 'HR.K._bots(10, 30); HR.K._clock(999, 1e7); HR.K.start(12345);', 'HR.K.close()'],
   ['escModal', 'esc', 440, 'escapeOpen()', 'ESC.K._clock(999, 1e7); ESC.K.start(1);', 'ESC.K.close()'],
   ['ptModal', 'pt', 440, 'partyOpen()', 'PT._ms({ card: 60000 }); PT.K._bots(60000, 60001); PT.K.start(1);', 'PT.K.close()'],
-  ['sgModal', 'sg', 440, 'signalOpen()', 'SG.K.start(1); SG.pause();', 'SG.K.close()'],   // V101.470 📈 paused = a still play screen
+  ['sgModal', 'sg', 440, 'signalOpen()', 'SG._ms({ close: 600000 }); SG.K.start(1); SG._close();', 'SG.K.close()'],   // V101.472 📈 a held close = the still play screen (paused/read now show the whole board, which scrolls by design)
 ];
 
 async function load(browser, opts) {

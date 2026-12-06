@@ -184,10 +184,11 @@
     function wealth(g) { var p = price(g); return g.players.map(function (x, s) { return g.cash[s] + g.hold[s].reduce(function (a, h, j) { return a + h * p[j]; }, 0); }); }
 
     // ---- hints (rule 10) and 🔍 peeks (rule 11) ------------------------------------------------------------------------------------
-    /** the shared reveal level 0–3: how many of the 25 / 50 / 75 % marks have closed */
-    function revealLevel(g) { var lv = 0; [1, 2, 3].forEach(function (k) { if (g.r >= g.R * k / 4) lv++; }); return lv; }
-    /** how many words level L shows of len (L 4 = all; 1–3 = about a quarter each, never all) */
-    function shownCount(len, L) { return L >= 4 ? len : L <= 0 ? 0 : Math.min(len - 1, Math.max(L, Math.round(len * L / 4))); }
+    /** the shared reveal level 1–4 (V101.472 owner "ควรแสดงคำใบ้บางส่วนให้เดาได้บ้าง?"): piece 1 opens WITH the deal, and the
+     *  25 / 50 / 75 % marks each open the next piece — the sheet is never all ▢▢▢ and never complete before the result */
+    function revealLevel(g) { var lv = 1; [1, 2, 3].forEach(function (k) { if (g.r >= g.R * k / 4) lv++; }); return lv; }
+    /** how many words level L shows of len (L 5 = all; 1–4 = about a quarter each, capped at len − 1: never all before the end) */
+    function shownCount(len, L) { return L >= 5 ? len : L <= 0 ? 0 : Math.min(len - 1, Math.max(L, Math.round(len * L / 4))); }
     /** the hint sheet line seat s sees for stock j: the sentence with ▢▢▢ for the hidden words (the word count always shows) */
     function hintText(g, s, j, atLevel) {
         var L = atLevel != null ? atLevel : Math.max(revealLevel(g), g.peekAt[s][j]);
@@ -198,7 +199,7 @@
     /** 🔍 Peek: see stock j's next hint piece one reveal early; 2 a night; the use is public, the stock + content are not */
     function peek(g, s, j) {
         if (g.over || !(j >= 0 && j < NS) || g.peeksLeft[s] <= 0) return { ok: false };
-        var nx = Math.min(4, revealLevel(g) + 1);
+        var nx = Math.min(5, revealLevel(g) + 1);   // V101.472: 5 = in full (one ahead of the last shared piece)
         if (g.peekAt[s][j] >= nx) return { ok: false };   // already ahead on this stock
         g.peekAt[s][j] = nx; g.peeksLeft[s]--;
         return { ok: true, level: nx, text: hintText(g, s, j) };

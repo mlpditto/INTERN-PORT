@@ -1,4 +1,4 @@
-/* V101.471 📈 Signal Market · a hidden-rule stock market vs 🤖, game 15 (owner approved "Ok" 2026-12-05, docs/features/signal-market.md;
+/* V101.472 📈 Signal Market · a hidden-rule stock market vs 🤖, game 15 (owner approved "Ok" 2026-12-05, docs/features/signal-market.md;
    our own market and rules) — on the 🧰 game kit (game-kit.js): popup, 🔊 / ❓ / ✕, 🎵 music, the one-page voiced tour, the lobby, the
    bot seats, the end row and 🏆 All time Top 5 come from GameKit. Rules + bots + the price engine in signal-rules.js.
    A night = 12 rounds (lobby chips 12 · 16 · 20 · 24, kept as sgRounds) × 25 s on ONE shared clock (rule 1); you + 3–9 🤖 (4–10
@@ -25,6 +25,13 @@
    demo.tap — SG._demo is the host { set, render, duck, cue, put, resume, tap, view(state) }.
    game_plays: game 'signal', mode '<n>p-l<lv>-r<rounds>' (rule 38), score = my final wealth, win 'w' on a (shared) win, res =
    ['p<my place>', 'c<rules I cracked early>'] (a 🔍 after the last reveal shows a rule in full before the end).
+   V101.472 (owner 2026-12-06, five asks): (a) PC "ขยายออกข้างมากขึ้นกว่าแนวยาว" — @media (min-width:900px) and (pointer:fine):
+   the modal 940 px, the 7 cards in 4 columns (4 + 3); phones and iPads (pointer: coarse) unchanged. (b) the paused screen keeps
+   the whole board readable (thin sticky .sg-pbar + ▶ Resume; 📜 opens the sheet while paused). (c) a READ BREAK after every
+   close but the last: phase 'read' — the board with the fresh ▲▼, trading + 🔍 held, ▶ Next round (SG.go) whenever ready; a
+   reveal round opens the sheet in the break. (d) the round head on one lean line ("Round 4 of 12 · 🔔 hints 3 · 6 · 9").
+   (e) hints piece 1 opens WITH the deal (signal-rules.js revealLevel 1–4, full = 5 — only on the result or a late 🔍).
+   The first-open guide overlay + hiding the end row during the tutorial live in signal-anim.js.
    Opens at LV.4 (game-lock.js, owner 2026-12-05). window.signalOpen, window.SG (tests). Stage 2 (own PR): 🌐 friends rooms +
    the group pause votes (doc rules 47–48 — NOT built here). */
 (function () {
@@ -34,6 +41,8 @@
     var demo = null;   // V101.471 the step tutorial (signal-anim.js on game-tutor.js) paints the screens from its own state
     var SEC = 25, ROUNDS_KEY = 'sgRounds';
     var CSS = '#sgModal .sg-head{text-align:center;line-height:1.3}#sgModal .sg-head b{display:block;color:#fde68a;font-size:.95em}#sgModal .sg-head small{color:#9fd8c8;font-weight:700;font-size:.78em}'
+        + '#sgModal .sg-rh b,#sgModal .sg-rh small{display:inline;white-space:nowrap}#sgModal .sg-rh small{opacity:.85}'   // V101.472 the round head on ONE lean line
+
         + '#sgModal .sg-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}#sgModal .sg-sc{min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;background:#123229;border:1px solid #1f5244;border-radius:10px;padding:4px 1px;font-size:.68em;font-weight:800;color:#9fd8c8;line-height:1.2}'
         + '#sgModal .sg-sc .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ecfdf5}#sgModal .sg-sc .nm.lg{font-size:.8em;letter-spacing:-.3px}#sgModal .sg-sc b{color:#fde68a;font-size:1.1em}#sgModal .sg-sc.me{border-color:#2dd4bf}#sgModal .sg-sc .pk{min-height:1em;font-size:.9em;color:#fbbf24}'
         + '#sgModal .sg-tm{display:flex;align-items:center;gap:8px}#sgModal .sg-tm i{flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}#sgModal .sg-tm u{display:block;height:100%;background:#fbbf24;border-radius:999px;transition:width .9s linear}#sgModal .sg-tm .t{font-size:.82em;font-weight:800;color:#fde68a;white-space:nowrap}#sgModal .sg-tm.low u{background:#ef4444}#sgModal .sg-tm.low .t{color:#f87171}#sgModal .sg-tm.hold u{background:#64748b;transition:none}'
@@ -41,7 +50,9 @@
         + '#sgModal .sg-st .tp{display:flex;align-items:center;gap:4px;font-weight:900;color:#ecfdf5;font-size:.85em}#sgModal .sg-st .tp .tk{font-size:.66em;color:#6ea295;font-weight:800;letter-spacing:.3px;white-space:nowrap}#sgModal .sg-st .tp .snm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
         + '#sgModal .sg-st .pp{display:flex;align-items:center;gap:4px}#sgModal .sg-st .pp .pr{color:#fde68a;font-weight:900;font-size:.85em;white-space:nowrap}#sgModal .sg-st .pp .d{margin-left:auto;font-size:.72em;font-weight:800;color:#9fd8c8}#sgModal .sg-st .pp .d.up{color:#4ade80}#sgModal .sg-st .pp .d.dn{color:#f87171}'
         + '#sgModal .sg-st svg{width:100%;height:24px;display:block}#sgModal .sg-st .bd{font-size:.64em;color:#9fd8c8;font-weight:700;display:flex;gap:6px;white-space:nowrap}#sgModal .sg-st .bd span{min-width:0;overflow:hidden;text-overflow:ellipsis}'
-        + '#sgModal .sg-st .tr{display:flex;align-items:center;gap:4px}#sgModal .sg-st .tr b{flex:1;text-align:center;color:#ecfdf5;font-size:.9em}#sgModal .sg-st .tr button{flex:1;min-width:0;border:0;border-radius:10px;background:#0d9488;color:#fff;font-weight:900;font-size:1.05em;padding:7px 0;min-height:38px}#sgModal .sg-st .tr button.sl{background:#374151}#sgModal .sg-st .tr button:disabled{opacity:.4;cursor:default}'
+        // V101.472 owner "ควรมีปุ่ม buy sell สีให้ชัดเจน": + (buy) = clear green · − (sell) = clear red, the stock-market language;
+        // the +/− glyphs (and the Buy/Sell aria-labels + titles) stay so colour is never the only signal; disabled only fades.
+        + '#sgModal .sg-st .tr{display:flex;align-items:center;gap:4px}#sgModal .sg-st .tr b{flex:1;text-align:center;color:#ecfdf5;font-size:.9em}#sgModal .sg-st .tr button{flex:1;min-width:0;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:900;font-size:1.05em;padding:7px 0;min-height:38px}#sgModal .sg-st .tr button.sl{background:#dc2626}#sgModal .sg-st .tr button:disabled{opacity:.4;cursor:default}'
         + '#sgModal .sg-st .pkb{border:1px dashed #1f5244;border-radius:8px;background:none;color:#fbbf24;font-weight:800;font-size:.68em;padding:2px 4px;min-height:22px}#sgModal .sg-st .pkb:disabled{opacity:.35}'
         + '#sgModal .sg-cash{display:flex;align-items:center;gap:8px;font-weight:900;color:#fde68a;font-size:.95em}#sgModal .sg-cash small{color:#9fd8c8;font-weight:700;font-size:.78em}'
         + '#sgModal .sg-acts{display:flex;gap:8px}#sgModal .sg-acts button{flex:1;min-width:0;border:1px solid #1f5244;border-radius:14px;background:#123229;color:#ecfdf5;font-weight:900;font-size:.95em;padding:10px 4px;min-height:46px;white-space:nowrap}#sgModal .sg-acts button.on{border-color:#fbbf24;color:#fbbf24}'
@@ -53,8 +64,16 @@
         + '#sgModal .sg-pod .blk{width:100%;border-radius:10px 10px 0 0;background:#1f5244;display:flex;align-items:flex-start;justify-content:center;padding-top:4px;font-size:1.4em}#sgModal .sg-pod .p1 .blk{height:70px;background:#b45309}#sgModal .sg-pod .p2 .blk{height:50px}#sgModal .sg-pod .p3 .blk{height:36px}'
         + '#sgModal .sg-pod .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sgModal .sg-pod b{color:#fde68a}'
         + '#sgModal .sg-rul{background:#123229;border:1px solid #1f5244;border-radius:12px;padding:8px}#sgModal .sg-rul svg{width:100%;height:46px;display:block}#sgModal .sg-rul b{display:flex;gap:6px;color:#ecfdf5;font-size:.82em}#sgModal .sg-rul b .fi{margin-left:auto;color:#fbbf24;font-size:.75em}#sgModal .sg-rul small{display:block;color:#9fd8c8;font-weight:700;font-size:.74em;line-height:1.45;white-space:normal;word-break:break-word}'
-        + '#sgModal .sg-pause{border:0;width:100%;background:#123229;border-radius:18px;padding:26px 10px;color:#ecfdf5;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}#sgModal .sg-pause .ic{font-size:3em;line-height:1}#sgModal .sg-pause b{color:#fde68a}'
-        + '@media (max-width:359px){#sgModal .sg-sc{font-size:.6em}#sgModal .sg-st .tp{font-size:.78em}#sgModal .sg-st .bd{font-size:.58em}#sgModal .sg-acts button{font-size:.85em}}';
+        // V101.472 the thin paused bar (was a full-screen .sg-pause panel): sticky over the board so the cards stay readable
+        + '#sgModal .sg-pbar{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:8px;background:#123229;border:1px solid #fbbf24;border-radius:14px;padding:8px 10px;box-shadow:0 -6px 18px rgba(0,0,0,.45);color:#fde68a;font-weight:800;font-size:.78em}'
+        + '#sgModal .sg-pbar span{flex:1;min-width:0}#sgModal .sg-pbar button{border:1px solid #1f5244;border-radius:12px;background:#0c211b;color:#ecfdf5;font-weight:900;font-size:1.05em;min-height:40px;padding:0 10px;white-space:nowrap}'
+        + '#sgModal .sg-pbar .rs{background:#0d9488;border-color:#0d9488;color:#fff;font-size:1em;padding:0 14px}'
+        + '@media (max-width:359px){#sgModal .sg-sc{font-size:.6em}#sgModal .sg-st .tp{font-size:.78em}#sgModal .sg-st .bd{font-size:.58em}#sgModal .sg-acts button{font-size:.85em}}'
+        // V101.472 a PC browser (owner 2026-12-06: "ขยายออกข้างมากขึ้นกว่าแนวยาว"): a wide mouse screen only — tablets are
+        // pointer: coarse (game-tablet.css) and phones are < 900 px, so both keep the phone column exactly as before.
+        // The modal opens out to 940 px and the 7 cards sit 4 + 3 in four columns (no full-width 7th); the strip, the heads,
+        // the cash row, the ⏸ / 📜 row and the Coach bar simply span the wider modal.
+        + '@media (min-width:900px) and (pointer:fine){:root #sgModal .modal-content{max-width:940px}#sgModal .sg-grid{grid-template-columns:repeat(4,1fr)}#sgModal .sg-st:last-child:nth-child(odd){grid-column:auto}}';
 
     var K = GameKit.create({
         key: 'sg', game: 'signal', name: 'Signal Market', icon: '📈', th: 'ซิกแนล มาร์เก็ต · ตลาดหุ้นกฎลับ', ko: '시그널 마켓 · 숨은 규칙 주식 시장',
@@ -95,7 +114,7 @@
     function rounds() { var v = +K.get(ROUNDS_KEY); return R().ROUNDS.indexOf(v) >= 0 ? v : 12; }
     function stocks() { return R().STOCKS; }
     /** rule 38: res = my final place + the rules I cracked early (a 🔍 at the last reveal shows one in full before the end) */
-    function resCodes() { var w = R().wealth(g); return ['p' + R().places(w)[0], 'c' + g.peekAt[0].filter(function (x) { return x >= 4; }).length]; }
+    function resCodes() { var w = R().wealth(g); return ['p' + R().places(w)[0], 'c' + g.peekAt[0].filter(function (x) { return x >= 5; }).length]; }   // V101.472: in-full = level 5
 
     // ---- the lobby's rounds chips (rule 1: 12 · 16 · 20 · 24, kept as sgRounds) ---------------------------------------------------
     function roundPick() {
@@ -149,9 +168,14 @@
     }
     function afterClose() {
         if (!g || ui.phase !== 'close') return;
-        if (g.over) { ui.phase = 'end'; if (!ui.rec) { ui.rec = true; K.record(won()); K.cue(won() ? 'win' : 'lose'); } K.render(); return; }
-        if (ui.reveal) { ui.phase = 'hint'; K.cue('bell'); K.render(); return; }
-        beginRound();
+        if (g.over) { ui.phase = 'end'; if (!ui.rec) { ui.rec = true; K.record(won()); K.cue(won() ? 'win' : 'lose'); } K.render(); return; }   // the last close → the result, no button
+        // V101.472 owner "หน้าแต่ละก่อนเข้า round ปิดเร็วมาก ควรมีให้กดพร้อมกันว่าผ่านได้ หรือมีเวลาให้อ่าน": a READ BREAK after
+        // every close — the clock and the bots stand down, the whole board shows the fresh ▲▼ (trading + 🔍 wait), and the
+        // player taps ▶ Next round whenever ready, no time limit. A reveal round (3/6/9…) opens the hint sheet right here;
+        // closing it lands back on the read board. (Stage 2 friends rooms: everyone taps "พร้อม" or a shared ~3 min — doc 47–48.)
+        ui.phase = 'read';
+        if (ui.reveal) { ui.sheet = true; K.cue('bell'); }
+        K.render();
     }
 
     // ---- screens -------------------------------------------------------------------------------------------------------------------
@@ -176,38 +200,54 @@
     }
     function head() {
         var marks = [1, 2, 3].map(function (k) { return g.R * k / 4; }).join(' · ');
-        return '<div class="sg-head"><b id="sg-title">Round ' + Math.min(g.R, g.r + 1) + ' of ' + g.R + '</b><small title="' + K.tt('The hint sheet opens at the close of these rounds', 'ใบคำใบ้เปิดเมื่อจบรอบเหล่านี้', '힌트는 이 라운드 마감에') + '">🔔 hints after rounds ' + marks + '</small></div>';
+        // V101.472 owner: "น่าจะ lean + inline ได้" — one line: "Round 4 of 12 · 🔔 hints 3 · 6 · 9" (the hint part smaller + fainter)
+        return '<div class="sg-head sg-rh"><b id="sg-title">Round ' + Math.min(g.R, g.r + 1) + ' of ' + g.R + '</b> <small id="sg-marks" title="' + K.tt('The hint sheet opens at the close of these rounds', 'ใบคำใบ้เปิดเมื่อจบรอบเหล่านี้', '힌트는 이 라운드 마감에') + '">· 🔔 hints ' + marks + '</small></div>';
     }
     function cards() {
-        var v = v0(), paused = frozen();
+        var v = v0(), paused = frozen() || ui.phase === 'read';   // V101.472: the read break shows the board but holds trading + 🔍
         return '<div class="sg-grid" id="sg-grid">' + stocks().map(function (st, j) {
             var p = v.price[j], prev = v.hist.length > 1 ? v.hist[v.hist.length - 2][j] : p, d = p - prev;
             var canBuy = !paused && v.cash >= p, canSell = !paused && v.mine[j] > 0;
-            var canPeek = !g.over && v.peeksLeft > 0 && v.hints[j].level <= R().revealLevel(g) && R().revealLevel(g) < 4;
+            var canPeek = !g.over && v.peeksLeft > 0 && v.hints[j].level <= R().revealLevel(g) && R().revealLevel(g) < 5;   // V101.472: levels run 1–4 + 5 = in full
             return '<div class="sg-st" id="sg-st' + j + '"><div class="tp" title="' + K.tt(st.name + ' · ' + st.tk, st.th) + '"><span aria-hidden="true">' + st.icon + '</span><span class="snm">' + st.name + '</span><span class="tk">· ' + st.tk + '</span></div>'
                 + '<div class="pp"><span class="pr" id="sg-price' + j + '">' + p + ' 🪙</span><span class="d ' + (d > 0 ? 'up' : d < 0 ? 'dn' : '') + '">' + (d > 0 ? '▲' + d : d < 0 ? '▼' + -d : '·') + '</span></div>'
                 + spark(v.hist.map(function (h2) { return h2[j]; }), 100, 24)
                 + '<div class="bd" id="sg-bd' + j + '" title="' + K.tt('Last round: bought / sold · everyone’s shares held', 'รอบที่แล้ว ซื้อ/ขาย · หุ้นที่ทุกคนถือรวมกัน', '지난 라운드 매수/매도 · 전체 보유') + '"><span>last 🛒' + (v.lastBuys ? v.lastBuys[j] : '—') + ' 💸' + (v.lastSells ? v.lastSells[j] : '—') + '</span><span>all ' + v.held[j] + ' · me ' + v.mine[j] + '</span></div>'
-                + '<div class="tr"><button type="button" class="sl" id="sg-sell' + j + '" onclick="SG.sell(' + j + ')"' + (canSell ? '' : ' disabled') + ' aria-label="Sell 1 ' + st.name + '">−</button><b id="sg-mine' + j + '">' + v.mine[j] + '</b><button type="button" id="sg-buy' + j + '" onclick="SG.buy(' + j + ')"' + (canBuy ? '' : ' disabled') + ' aria-label="Buy 1 ' + st.name + '">+</button></div>'
+                + '<div class="tr"><button type="button" class="sl" id="sg-sell' + j + '" onclick="SG.sell(' + j + ')"' + (canSell ? '' : ' disabled') + ' aria-label="Sell 1 ' + st.name + '" title="' + K.tt('Sell', 'ขาย', '매도') + '">−</button><b id="sg-mine' + j + '">' + v.mine[j] + '</b><button type="button" id="sg-buy' + j + '" onclick="SG.buy(' + j + ')"' + (canBuy ? '' : ' disabled') + ' aria-label="Buy 1 ' + st.name + '" title="' + K.tt('Buy', 'ซื้อ', '매수') + '">+</button></div>'
                 + '<button type="button" class="pkb" id="sg-peek' + j + '" onclick="SG.peek(' + j + ')"' + (canPeek && !paused ? '' : ' disabled') + ' title="' + K.tt('See this stock’s next hint early (' + v.peeksLeft + ' left)', 'ดูคำใบ้ถัดไปของหุ้นนี้ก่อนเวลา', '이 종목의 다음 힌트를 먼저') + '">🔍 Peek</button></div>';
         }).join('') + '</div>';
     }
     function tradeHtml() {
         var v = v0();
-        if (ui.paused) return head() + clockHtml()
-            + '<button type="button" class="sg-pause" id="sg-paused" onclick="SG.pause()"><span class="ic" aria-hidden="true">⏸</span><b>Paused</b><span>the clock, the bots and the prices wait · no trading while paused</span><small>tap ▶ to go on</small></button>'
-            + '<div class="sg-acts"><button type="button" class="on" id="sg-pause" onclick="SG.pause()" aria-pressed="true">▶ Resume</button></div>';
+        // V101.472 owner "เล่นกับ bot ควรมีให้กดหยุดดูกราฟได้": the paused screen keeps the whole board — all 7 cards, graphs and
+        // numbers stay readable (trading faded + disabled, rule 46 unchanged underneath); the big Paused panel became a thin
+        // sticky bar over the acts row, and 📜 still opens the hint sheet for thinking (reading, not trading).
+        if (ui.paused) return head() + clockHtml() + cards()
+            + '<div class="sg-cash" id="sg-cash">🪙 ' + v.cash + '<small>cash · wealth ' + v.wealth[0] + '</small></div>'
+            + '<div class="sg-pbar" id="sg-paused"><span title="' + K.tt('No trading — the clock, the bots and the prices wait', 'พัก นาฬิกา บอท และราคาหยุดรอ ซื้อขายไม่ได้', '일시정지 · 거래 불가') + '">⏸ Paused · no trading · the clock, the bots and the prices wait</span>'
+            + '<button type="button" id="sg-hints" onclick="SG.hints()" title="' + K.tt('My hint sheet — reading while paused', 'เปิดใบคำใบ้อ่านระหว่างพัก', '힌트 시트') + '">📜</button>'
+            + '<button type="button" class="rs" id="sg-pause" onclick="SG.pause()" aria-pressed="true">▶ Resume</button></div>';
         return head() + clockHtml() + cards()
             + '<div class="sg-cash" id="sg-cash">🪙 ' + v.cash + '<small>cash · wealth ' + v.wealth[0] + '</small></div>'
             + '<div class="sg-line" id="sg-line">' + (v.lastBuys ? 'Prices move at the close · the board shows last round’s trades' : 'Round 1 · trade — the rules wake at the first close') + '</div>'
             + '<div class="sg-acts"><button type="button" id="sg-pause" onclick="SG.pause()" aria-pressed="false" title="' + K.tt('Pause — the clock, the bots and the prices freeze', 'พัก นาฬิกา บอท และราคาหยุด', '일시정지') + '">⏸ Pause</button>'
             + '<button type="button" id="sg-hints" onclick="SG.hints()" title="' + K.tt('My hint sheet (reading pauses the clock)', 'ใบคำใบ้ของฉัน เปิดอ่านแล้วเวลาหยุด', '힌트 시트 · 읽는 동안 멈춤') + '">📜 Hints</button></div>';
     }
+    function readHtml() {
+        // V101.472 the read break after a close (owner: "ควรมีให้กดพร้อมกันว่าผ่านได้ หรือมีเวลาให้อ่าน"): the whole board with
+        // the fresh ▲▼ stays readable as long as the player likes; − / + / 🔍 wait (cards() fades them); ▶ Next round goes on.
+        var v = v0(), rn = ui.out ? ui.out.round : g.r;
+        return head() + cards()
+            + '<div class="sg-cash" id="sg-cash">🪙 ' + v.cash + '<small>cash · wealth ' + v.wealth[0] + '</small></div>'
+            + '<div class="sg-pbar" id="sg-read"><span title="' + K.tt('Read the close — the clock and the bots wait, no time limit', 'อ่านผลปิดรอบได้ตามสบาย นาฬิกาและบอทหยุดรอ', '마감 결과를 천천히 읽기 · 시간 무제한') + '">Round ' + rn + ' closed · read the board</span>'
+            + '<button type="button" id="sg-hints" onclick="SG.hints()" title="' + K.tt('My hint sheet', 'ใบคำใบ้ของฉัน', '힌트 시트') + '">📜</button>'
+            + '<button type="button" class="rs" id="sg-go" onclick="SG.go()">▶ Next round</button></div>';
+    }
     function sheetHtml(cont) {
         var v = v0();
-        return '<div class="sg-sheet" id="sg-sheet"><div class="sg-head"><b>' + (cont ? '🔔 Hint sheet · ' + Math.round(R().revealLevel(g) * 25) + '% of the night' : '📜 My hint sheet') + '</b><small>every stock’s rule · ▢▢▢ keeps the word count</small></div>'
+        return '<div class="sg-sheet" id="sg-sheet"><div class="sg-head"><b>' + (cont ? '🔔 Hint sheet · the next piece opens' : '📜 My hint sheet') + '</b><small>every stock’s rule · piece 1 from the deal · ▢▢▢ keeps the word count</small></div>'
             + stocks().map(function (st, j) {
-                return '<div class="sg-hint" id="sg-hint' + j + '"><b><span aria-hidden="true">' + st.icon + '</span>' + st.name + '<span class="lv">' + (v.hints[j].level >= 4 ? 'in full' : v.hints[j].level ? 'piece ' + v.hints[j].level + '/4' : 'sealed') + '</span></b><small>' + esc(v.hints[j].text) + '</small></div>';
+                return '<div class="sg-hint" id="sg-hint' + j + '"><b><span aria-hidden="true">' + st.icon + '</span>' + st.name + '<span class="lv">' + (v.hints[j].level >= 5 ? 'in full' : 'piece ' + v.hints[j].level + '/4') + '</span></b><small>' + esc(v.hints[j].text) + '</small></div>';
             }).join('')
             + '<button type="button" class="sg-go" id="sg-cont" onclick="SG.' + (cont ? 'go()' : 'sheetEnd()') + '">' + (cont ? '▸ Round ' + (g.r + 1) : '▸ Back to the market') + '</button></div>';
     }
@@ -220,8 +260,8 @@
             }).join('') + '</div>' + strip();
     }
     function playHtml() {
-        var body = ui.sheet ? sheetHtml(false) : ui.phase === 'hint' ? sheetHtml(true) : ui.phase === 'close' ? closeHtml() : tradeHtml();
-        return '<div class="sg sg-play">' + K.top('📈 Signal Market') + (ui.sheet || ui.phase === 'hint' ? '' : strip()) + body + '</div>';
+        var body = ui.sheet ? sheetHtml(false) : ui.phase === 'close' ? closeHtml() : ui.phase === 'read' ? readHtml() : tradeHtml();   // V101.472: the 'hint' phase became the read break (sheet open)
+        return '<div class="sg sg-play">' + K.top('📈 Signal Market') + (ui.sheet ? '' : strip()) + body + '</div>';
     }
 
     // ---- the end (rules 12, 36–37): podium + the 7 drawn rules on the graphs ------------------------------------------------------
@@ -253,11 +293,11 @@
         sell: function (j) { if (demo) return demo.tap && demo.tap('sell', j); if (!trading()) return; if (R().trade(g, 0, j, -1).ok) { K.cue('trade'); K.render(); } },
         /** 🔍 (rule 11): the use is public at once, what I read is mine; it opens my sheet (which pauses the clock like 📜) */
         peek: function (j) { if (demo) return demo.tap && demo.tap('peek', j); if (!g || g.over || ui.phase !== 'trade' || ui.paused) return; if (R().peek(g, 0, j).ok) { K.cue('bell'); ui.sheet = true; K.render(); } },
-        hints: function () { if (demo) return demo.tap && demo.tap('hints'); if (!g || ui.phase !== 'trade') return; ui.sheet = true; K.render(); },
+        hints: function () { if (demo) return demo.tap && demo.tap('hints'); if (!g || (ui.phase !== 'trade' && ui.phase !== 'read')) return; ui.sheet = true; K.render(); },   // V101.472: readable in the pause + the read break too
         sheetEnd: function () { if (demo) return demo.tap && demo.tap('sheetEnd'); if (!ui) return; ui.sheet = false; K.render(); },
         /** ⏸ (rule 46): the one loop stops reading the clock — bots and prices freeze with it; no limit */
         pause: function () { if (demo) return demo.tap && demo.tap('pause'); if (!g || ui.phase !== 'trade') return; ui.paused = !ui.paused; K.cue('tap'); K.render(); },
-        go: function () { if (demo) return demo.tap && demo.tap('go'); if (!g || ui.phase !== 'hint') return; beginRound(); },
+        go: function () { if (demo) return demo.tap && demo.tap('go'); if (!g || ui.phase !== 'read' || ui.sheet) return; beginRound(); },   // V101.472 ▶ Next round ends the read break
         _demo: {   // V101.471 for signal-anim.js (the step tutorial on the shared engine game-tutor.js)
             set: function (d) { demo = d; K.render(); }, render: function () { K.render(); }, duck: K.duck, cue: K.cue,
             put: function (k, v) { K.put(k, v); }, resume: function () { demo = null; K.render(); },

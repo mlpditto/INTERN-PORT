@@ -17,10 +17,11 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const SEEN = ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'snAnimSeen', 'r13TourSeen', 'spotTourSeen', 'mmTourSeen', 'sbTourSeen', 'sbAnimSeen', 'llTourSeen', 'llAnimSeen'];
 const TH = /[฀-๿]/, KO = /[가-힯]/;
 
-/** opts: { files: [repo paths loaded after the kit], kit: true, local: { key: value }, viewport, script: 'JS run after the files' } */
+/** opts: { files: [repo paths loaded after the kit], kit: true, local: { key: value }, viewport, script: 'JS run after the files',
+ *  pc: true = a mouse screen (no touch → pointer: fine, as a PC browser; V101.472 Signal's wide PC layout) } */
 async function open(opts = {}) {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: opts.viewport || { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await browser.newPage({ viewport: opts.viewport || { width: 390, height: 844 }, isMobile: !opts.pc, hasTouch: !opts.pc });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(([seen, local]) => {
     localStorage.setItem('intern_theme', 'off');   // no season theme: 🎄 / 🎃 turn on by the date (music, photo hold)
