@@ -128,14 +128,14 @@
         key: 'sg', game: 'signal', name: 'Signal Market', icon: '📈', th: 'ซิกแนล มาร์เก็ต · ตลาดหุ้นกฎลับ', ko: '시그널 마켓 · 숨은 규칙 주식 시장',
         theme: { bg: '#0c211b', card: '#123229', line: '#1f5244', accent: '#0d9488', hi: '#2dd4bf', title: '#fde68a', text: '#e2e8f0', soft: '#9fd8c8', mute: '#6ea295', ink: '#ecfdf5' },
         rule: ['7 stocks · each follows a hidden rule · prices move at the round close<br>hints at 25 · 50 · 75% · richest at the end wins',
-            'หุ้นเจ็ดตัว แต่ละตัวมีกฎลับ ราคาขยับตอนปิดรอบ · มีคำใบ้สามช่วง จบคืนใครรวยสุดชนะ', '주식 7개 · 숨은 규칙 · 라운드 마감에 가격 변동 · 힌트 3번 · 가장 부자가 승리'],
+            'หุ้นเจ็ดตัว แต่ละตัวมีกฎลับ ราคาขยับตอนปิดรอบ · มีคำใบ้สามช่วง จบเกมใครรวยสุดชนะ', '주식 7개 · 숨은 규칙 · 라운드 마감에 가격 변동 · 힌트 3번 · 가장 부자가 승리'],
         tour: [['ตลาดหุ้นเจ็ดตัว เลือกเล่นสิบสองถึงยี่สิบสี่รอบ รอบละยี่สิบห้าวินาทีนะคะ', 'A market of 7 stocks · 12–24 rounds · 25 s each', '주식 7개 · 12–24라운드 · 라운드당 25초'],
             ['เริ่มด้วยเหรียญห้าร้อย ซื้อและขายได้ตลอดรอบค่ะ', 'Start with 500 🪙 · buy and sell any time during the round', '500 🪙로 시작 · 라운드 중 자유롭게 사고팔기'],
             ['ราคาขยับตอนปิดรอบเท่านั้น หุ้นแต่ละตัวทำตามกฎลับของตัวเองนะคะ', 'Prices move only at the round close · each stock follows its own hidden rule', '가격은 마감에만 · 종목마다 숨은 규칙'],
-            ['มีคำใบ้ตอนหนึ่งส่วนสี่ ครึ่งทาง และสามส่วนสี่ของคืน ค่อยๆ เผยกฎทีละคำค่ะ', 'Hints at 25 · 50 · 75% of the night fill the rule in word by word', '밤의 25·50·75%에 힌트가 단어씩 공개'],
+            ['มีคำใบ้ตอนหนึ่งส่วนสี่ ครึ่งทาง และสามส่วนสี่ของเกม ค่อยๆ เผยกฎทีละคำค่ะ', 'Hints at 25 · 50 · 75% of the game fill the rule in word by word', '게임의 25·50·75%에 힌트가 단어씩 공개'],   // V101.475 owner "ยังมีคำว่า คืน?" — no night wording (เล่นกลางวันได้); the t4 voice matches (owner-approved re-record, copied in — never regenerate)
             ['กดส่องได้สองครั้งต่อเกม เห็นคำใบ้ถัดไปของหุ้นหนึ่งตัวก่อนเวลานะคะ', '🔍 Peek twice a game · see one stock’s next hint early', '🔍 게임당 2번 · 한 종목의 다음 힌트를 먼저'],   // V101.474 owner: the Peek quota reads "per game" (อาจเล่นกลางวัน); the t5 voice matches (owner-approved re-record, copied in — never regenerate)
             ['กดพักได้ไม่จำกัด นาฬิกา บอท และราคาจะหยุดรอ แต่ซื้อขายไม่ได้ระหว่างพักค่ะ', '⏸ Pause any time · the clock, the bots and the prices wait (no trading while paused)', '⏸ 언제든 일시정지 · 시계·봇·가격이 멈춰요'],
-            ['จบคืนใครรวยสุดชนะ นับเงินสดรวมหุ้นคูณราคาปิดนะคะ', 'Richest at the end wins · cash + shares × the closing price', '마지막에 가장 부자가 승리 · 현금 + 주식×종가']],
+            ['จบเกมใครรวยสุดชนะ นับเงินสดรวมหุ้นคูณราคาปิดนะคะ', 'Richest at the end wins · cash + shares × the closing price', '마지막에 가장 부자가 승리 · 현금 + 주식×종가']],   // V101.475: the t7 voice matches (owner-approved re-record, copied in — never regenerate)
         voice: 'signal-voice/t', music: 'assets/sounds/signal-bgm.mp3',
         musicBtn: true,   // V101.474 (owner "ควรมีปุ่มให้ปิด BGM ของเกมได้ด้วย"): the kit's 🎵 BGM-only toggle in the header (kept as sgMusic); 🔊 still rules cues + voices
         seats: [4, 10], seat: 4, level: 2, turn: SEC, unit: 'round',   // owner 2026-12-05: up to 10 players
@@ -175,7 +175,7 @@
 
     // ---- the lobby's rounds chips (rule 1: 12 · 16 · 20 · 24, kept as sgRounds) ---------------------------------------------------
     function roundPick() {
-        return '<div class="sg-lab" title="' + K.tt('Rounds in a night', 'จำนวนรอบต่อคืน', '라운드 수') + '">Rounds</div><div class="sg-pick" role="group" aria-label="Rounds">'
+        return '<div class="sg-lab" title="' + K.tt('Rounds in a game', 'จำนวนรอบต่อเกม', '라운드 수') + '">Rounds</div><div class="sg-pick" role="group" aria-label="Rounds">'
             + R().ROUNDS.map(function (n) { return '<button type="button" id="sg-r' + n + '" class="' + (rounds() === n ? 'on' : '') + '" aria-pressed="' + (rounds() === n) + '" onclick="SG.rounds(' + n + ')">' + n + '<small>rounds</small></button>'; }).join('') + '</div>';
     }
     /** owner 2026-12-05: at 7+ seats a one-line tip — a big table reads better on an iPad or a PC browser (hidden below 7) */
@@ -267,7 +267,8 @@
         var marks = [1, 2, 3].map(function (k) { return g.R * k / 4; }).join(' · ');
         // V101.472 owner: "น่าจะ lean + inline ได้" — one line: "Round 4 of 12 · 🔔 hints 3 · 6 · 9" (the hint part smaller + fainter);
         // V101.473: the ring clock sits on the same line (left of the text), still one row at 320 px
-        return '<div class="sg-head sg-rh">' + ringHtml() + '<span class="rt"><b id="sg-title">Round ' + Math.min(g.R, g.r + 1) + ' of ' + g.R + '</b> <small id="sg-marks" title="' + K.tt('The hint sheet opens at the close of these rounds', 'ใบคำใบ้เปิดเมื่อจบรอบเหล่านี้', '힌트는 이 라운드 마감에') + '">· 🔔 hints ' + marks + '</small></span></div>';
+        // V101.475 owner "Peek 2 มีแสดงที่ทุก card เลย?": the shared quota lives HERE once (· 🔍 ×2) — the card buttons carry no number
+        return '<div class="sg-head sg-rh">' + ringHtml() + '<span class="rt"><b id="sg-title">Round ' + Math.min(g.R, g.r + 1) + ' of ' + g.R + '</b> <small id="sg-marks" title="' + K.tt('The hint sheet opens at the close of these rounds', 'ใบคำใบ้เปิดเมื่อจบรอบเหล่านี้', '힌트는 이 라운드 마감에') + '">· 🔔 hints ' + marks + '</small> <small id="sg-pkleft" title="' + K.tt('Peeks left — 2 a game, shared across all stocks', 'สิทธิ์ส่องที่เหลือ เกมละสองครั้ง ใช้กับหุ้นตัวไหนก็ได้', '남은 Peek · 게임당 2번') + '">· 🔍 ×' + v0().peeksLeft + '</small></span></div>';
     }
     function cards() {
         var v = v0(), paused = frozen() || ui.phase === 'read';   // V101.472: the read break shows the board but holds trading + 🔍
@@ -280,8 +281,9 @@
                 + spark(v.hist.map(function (h2) { return h2[j]; }), 100, 24)
                 + '<div class="bd" id="sg-bd' + j + '" title="' + K.tt('Last round: bought / sold · everyone’s shares held', 'รอบที่แล้ว ซื้อ/ขาย · หุ้นที่ทุกคนถือรวมกัน', '지난 라운드 매수/매도 · 전체 보유') + '"><span>last 🛒' + (v.lastBuys ? v.lastBuys[j] : '—') + ' 💸' + (v.lastSells ? v.lastSells[j] : '—') + '</span><span>all ' + v.held[j] + ' · me ' + v.mine[j] + '</span></div>'
                 + '<div class="tr"><button type="button" class="sl" id="sg-sell' + j + '" onclick="SG.sell(' + j + ')"' + (canSell ? '' : ' disabled') + ' aria-label="Sell 1 ' + st.name + '" title="' + K.tt('Sell', 'ขาย', '매도') + '">−</button><b id="sg-mine' + j + '">' + v.mine[j] + '</b><button type="button" id="sg-buy' + j + '" onclick="SG.buy(' + j + ')"' + (canBuy ? '' : ' disabled') + ' aria-label="Buy 1 ' + st.name + '" title="' + K.tt('Buy', 'ซื้อ', '매수') + '">+</button></div>'
-                // V101.474 (owner ✓): the button carries the quota left — "🔍 Peek ·2" → "·1" → "🔍 0" faded + disabled (still 2 per game)
-                + '<button type="button" class="pkb' + (v.peeksLeft ? '' : ' out') + '" id="sg-peek' + j + '" onclick="SG.peek(' + j + ')"' + (canPeek && !paused ? '' : ' disabled') + ' title="' + K.tt('See this stock’s next hint early (' + v.peeksLeft + ' of 2 left per game)', 'ดูคำใบ้ถัดไปของหุ้นนี้ก่อนเวลา เหลือ ' + v.peeksLeft + ' จาก 2 ครั้งต่อเกม', '이 종목의 다음 힌트를 먼저 · 게임당 2번') + '">' + (v.peeksLeft ? '🔍 Peek ·' + v.peeksLeft : '🔍 0') + '</button></div>';
+                // V101.475 owner "Peek 2 มีแสดงที่ทุก card เลย?": the quota is ONE shared ×2, so the number left the buttons
+                // (7 cards × "·2" read as 2 each) and sits once in the round head; the button is just "🔍 Peek", faded when out
+                + '<button type="button" class="pkb' + (v.peeksLeft ? '' : ' out') + '" id="sg-peek' + j + '" onclick="SG.peek(' + j + ')"' + (canPeek && !paused ? '' : ' disabled') + ' title="' + K.tt('See this stock’s next hint early (' + v.peeksLeft + ' of 2 left per game)', 'ดูคำใบ้ถัดไปของหุ้นนี้ก่อนเวลา เหลือ ' + v.peeksLeft + ' จาก 2 ครั้งต่อเกม', '이 종목의 다음 힌트를 먼저 · 게임당 2번') + '">🔍 Peek</button></div>';
         }).join('') + '</div>';
     }
     function tradeHtml() {
@@ -358,7 +360,7 @@
         var v = v0(), w = v.wealth, pl = R().places(w), win = v.over.win, me = won();
         var ord = g.players.map(function (p, s) { return s; }).sort(function (a, b) { return pl[a] - pl[b] || a - b; });
         var col = function (pos) { var ss = ord.filter(function (s) { return pl[s] === pos; }); return '<div class="p' + pos + '">' + ss.map(function (s) { return K.face(s, 26, g.players) + '<span class="nm">' + K.name(s, g.players) + '</span><b>' + w[s] + '</b>'; }).join('') + '<div class="blk">' + ['🥇', '🥈', '🥉'][pos - 1] + '</div></div>'; };
-        var who = win.length > 1 ? '🤝 ' + win.map(function (s) { return K.name(s, g.players); }).join(' · ') + ' share the win' : me ? '🏆 You win the night' : K.name(win[0], g.players) + ' wins the night';
+        var who = win.length > 1 ? '🤝 ' + win.map(function (s) { return K.name(s, g.players); }).join(' · ') + ' share the win' : me ? '🏆 You win the game' : K.name(win[0], g.players) + ' wins the game';
         // V101.474 owner "พยายาม lean เพื่อลด scroll down": one head line (like the round head) + the 7 graphs in a tight stack
         // (2-up on a PC ≥ 900 px, the CSS above); the graphs shrank 46 → 36 px — the 🟡 fired dots still read.
         var reveal = '<div class="sg-head sg-rh"><b>The 7 rules revealed</b><small title="' + K.tt('🟡 = the rounds the rule fired · the other 15 in the pool stay sealed', 'จุดเหลือง = รอบที่กฎทำงาน · อีก 15 กฎในคลังไม่ถูกเฉลย', '🟡 = 규칙이 발동한 라운드 · 나머지 15개는 비공개') + '">· 🟡 fired · 15 sealed</small></div>'

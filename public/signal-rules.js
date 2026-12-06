@@ -86,7 +86,7 @@
             fx: function (c) { if (!c.pPrev) return null; var best = 0; for (var o = 0; o < c.pPrev.length; o++) { if (o === c.s) continue; if (Math.abs(c.pPrev[o]) > Math.abs(best)) best = c.pPrev[o]; } return Math.max(-12, Math.min(12, best)); } },
         { k: 'contra', icon: '🙃', name: 'Contrarian', text: 'more of the other stocks rose than fell last round · down 10% · more fell · up 10%',
             fx: function (c) { if (!c.dPrev) return null; var up = 0, dn = 0; for (var o = 0; o < c.dPrev.length; o++) { if (o === c.s) continue; if (c.dPrev[o] > 0) up++; if (c.dPrev[o] < 0) dn++; } return up > dn ? -10 : dn > up ? 10 : 0; } },
-        { k: 'odd', icon: '🎭', name: 'Odd nights', text: 'up 9% on odd rounds · down 6% on even rounds',
+        { k: 'odd', icon: '🎭', name: 'Odd rounds', text: 'up 9% on odd rounds · down 6% on even rounds',
             fx: function (c) { return c.r % 2 ? 9 : -6; } },
         { k: 'burst', icon: '💥', name: 'Burst', text: 'every 4th round · up 25% · other rounds · down 5%',
             fx: function (c) { return c.r % 4 === 0 ? 25 : -5; } },
@@ -98,7 +98,7 @@
             // read precisely: a stock dealt ⚓ starts at exactly 100 and would sit there all night; exactly at home it leans against
             // the rest of the market instead (the other stocks' average above 100 → −7, below → +7, at 100 → 0)
             fx: function (c) { var p = c.price[c.s]; if (p !== START) return p > START ? -7 : 7; var sum = 0, k = 0; for (var o = 0; o < c.price.length; o++) if (o !== c.s) { sum += c.price[o]; k++; } var avg = sum / k; return avg > START ? -7 : avg < START ? 7 : 0; } },
-        { k: 'early', icon: '🌅', name: 'Early bird', text: 'up 10% in the first half of the night · down 5% in the second half',
+        { k: 'early', icon: '🌅', name: 'Early bird', text: 'up 10% in the first half of the game · down 5% in the second half',
             fx: function (c) { return c.r <= c.R / 2 ? 10 : -5; } }
     ];
 

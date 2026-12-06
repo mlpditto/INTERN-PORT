@@ -24,7 +24,7 @@ const SignalRules = require(path.resolve(H.ROOT, 'public/signal-rules.js'));
 const read = (f) => fs.readFileSync(path.resolve(H.ROOT, f), 'utf8');
 
 const html = read('public/index.html');
-for (const [f, v] of [['signal-rules.js', 'V101.472'], ['signal.js', 'V101.474'], ['signal-anim.js', 'V101.474']]) assert.ok(html.includes('<script src="' + f + '?v=' + v + '" defer></script>'), f + ' is loaded with ?v=' + v);   // V101.474 🎵 BGM toggle + lean end + theme A/A2 + the engine's 🔈 Listen
+for (const [f, v] of [['signal-rules.js', 'V101.475'], ['signal.js', 'V101.475'], ['signal-anim.js', 'V101.475']]) assert.ok(html.includes('<script src="' + f + '?v=' + v + '" defer></script>'), f + ' is loaded with ?v=' + v);   // V101.475 no night/คืน wording + the Peek quota once in the round head
 assert.ok(html.indexOf('"game-kit.js') < html.indexOf('"signal.js'), 'the kit before the game');
 assert.ok(/'party', 'signal'\]/.test(read('firestore.rules')), "rule 38: game_plays: game signal (add to firestore.rules — deploy rules)");
 for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) {
@@ -68,7 +68,7 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
     'A market of 7 stocks · 12–24 rounds · 25 s each',
     'Start with 500 🪙 · buy and sell any time during the round',
     'Prices move only at the round close · each stock follows its own hidden rule',
-    'Hints at 25 · 50 · 75% of the night fill the rule in word by word',
+    'Hints at 25 · 50 · 75% of the game fill the rule in word by word',
     '🔍 Peek twice a game · see one stock’s next hint early',   // V101.474 owner: the Peek quota reads "per game" (the t5 voice matches)
     '⏸ Pause any time · the clock, the bots and the prices wait (no trading while paused)',
     'Richest at the end wins · cash + shares × the closing price'], 'rule 44: ❓ 📄 Rules: one page, 7 lines (the doc\'s table)');
@@ -181,8 +181,10 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   assert.ok(await p.isVisible('#sg-grid') && !(await p.$('#sga')), '▸ back to the live night');
 
   // rule 11: 🔍 Peek — my next hint piece early; the use is public, the content private; ×2 a game
-  // V101.474 (owner ✓): the card button carries the quota — "🔍 Peek ·2" → "·1" → "🔍 0" faded + disabled
-  assert.equal(await p.textContent('#sg-peek2'), '🔍 Peek ·2', 'V101.474: the button shows the full quota before any peek');
+  // V101.475 owner "Peek 2 มีแสดงที่ทุก card เลย?": the buttons carry NO number (7 × ·2 read as per-card);
+  // the one shared quota sits in the round head as "· 🔍 ×2" and counts down there
+  assert.equal(await p.textContent('#sg-peek2'), '🔍 Peek', 'V101.475: the card button carries no number');
+  assert.equal(await p.textContent('#sg-pkleft'), '· 🔍 ×2', 'V101.475: the shared quota shows once in the round head');
   assert.match(await p.$eval('#sg-peek2', (e) => e.title), /2 of 2 left per game/, 'V101.474: the hover reads "per game", not "a night"');
   await p.click('#sg-peek2');
   assert.ok(await p.isVisible('#sg-sheet'), 'rule 11: 🔍 opens my hint sheet');
@@ -204,7 +206,8 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   assert.equal(await p.$eval('#sg-hint2 .sg-new', (m2) => getComputedStyle(m2).animationName), 'sg-newf', 'V101.473 C3: the glow fades after ~2 s (reduced motion keeps it still)');
   // V101.474: one peek spent — the card button counts down to "·1" (peek back in from the board)
   await p.click('#sg-cont');
-  assert.equal(await p.textContent('#sg-peek0'), '🔍 Peek ·1', 'V101.474: the button counts down after the first peek');
+  assert.equal(await p.textContent('#sg-peek0'), '🔍 Peek', 'V101.475: the card button still carries no number after a peek');
+  assert.equal(await p.textContent('#sg-pkleft'), '· 🔍 ×1', 'V101.475: the head counter counts down after the first peek');
   await p.click('#sg-hints');
   // V101.473 C3: a small 🔍 per stock right on the sheet — the same peek, the same conditions
   assert.ok(await p.$eval('#sg-speek2', (e) => e.disabled), 'V101.473 C3: stock 2 is already a piece ahead — its sheet 🔍 waits (the card rule)');
@@ -216,7 +219,8 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   assert.ok(await p.$$eval('.sg-hint .pkb.sm', (b) => b.length === 7 && b.every((x) => x.disabled)), 'V101.473 C3: all 7 rows carry the 🔍 — none left, all wait now');
   await p.click('#sg-cont');
   assert.equal(await p.textContent('#sg-pk0'), '🔍2 used', 'rule 11: the used peeks are public (the 🔍 badge on my seat — card + sheet alike)');
-  assert.ok(await p.$eval('#sg-peek0', (e) => e.textContent === '🔍 0' && e.disabled && e.classList.contains('out') && getComputedStyle(e).opacity < 0.35), 'V101.474: the quota spent — "🔍 0", faded harder + disabled on every card');
+  assert.ok(await p.$eval('#sg-peek0', (e) => e.textContent === '🔍 Peek' && e.disabled && e.classList.contains('out') && getComputedStyle(e).opacity < 0.35), 'V101.475: the quota spent — the button keeps its label, faded harder + disabled on every card');
+  assert.equal(await p.textContent('#sg-pkleft'), '· 🔍 ×0', 'V101.475: the head counter reads ×0 when spent');
   // the pairing never leaks: no drawn rule's name in the DOM before the end (rule 12)
   const names = await p.evaluate(() => SG._g().deal.map((i) => SignalRules.POOL[i].name));
   assert.ok(await p.evaluate((ns) => ns.every((n) => !document.getElementById('sgModal').innerText.includes(n)), names), 'rule 12: no drawn rule\'s name is in the popup before the end');
@@ -396,5 +400,5 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   assert.ok(await p2.$eval('#sgModal .modal-content', (m) => m.getBoundingClientRect().width <= 960), 'V101.473 C1: the lobby keeps 940 px — only the board earns the wide modal');
   await t2.done();
 
-  await t.done('signal-qa: OK — 15th tile (EN + TH + KR + 👥 🤖 1–10), 🔒 LV.4 after 🌙; one-page tour 7 lines (7 stocks · 12–24 rounds) silent until 🔈 Listen; 🔊 ❓ ✕; music hook signal-bgm; 👥 4–10 · 🥄 1–3 · rounds 12/16/20/24 kept; rule-49 iPad/PC tip at 7+ seats only; board = 7 sector cards ⚡💻💊🛒🍜✈️🎬 with tickers at 100 🪙 (Thai hover, the 7th full-width), −/+ trades, no shorting; ⏸ freezes clock + bots + prices and blocks trading, ❓ pauses too; 🔍 ×2 public-use private-content with ▢▢▢ word counts; closes move all 7 at once with floor 10; hint sheet (7 stocks) after 3/6/9; end podium + 7 rules on graphs with fired rounds + Top 5, 15 sealed; game_plays signal 4p-l2-r12 p/c res; 🤝 shared win = w; 10-player night (strip 2 rows, podium, 10p-l2-r12); 6 and 10 seats fit 320/360; V101.473 — ring clock teal/warn/low + ⏸ hold, read-break ring hold, pause bar mm:ss ticking, sheet 🔍 (rule-abiding, off while paused) + .sg-new glow, cracked n/7 + 📤 share (no names/links), PC 1024 keeps 472 · 1366/1920 side panel (rankings + MY CASH, strip hidden, lobby stays 940); V101.474 — 🎵 BGM-only toggle (sgMusic kept, persists, 🔊/cues untouched) + the lean end (one result bar with 🧩 n/7 + small 📤, one-line reveal head, 36 px graphs, PC 2-up with the last full-width) + the Peek quota on the button (🔍 Peek ·2 → ·1 → 🔍 0 faded) with "per game" wording');
+  await t.done('signal-qa: OK — 15th tile (EN + TH + KR + 👥 🤖 1–10), 🔒 LV.4 after 🌙; one-page tour 7 lines (7 stocks · 12–24 rounds) silent until 🔈 Listen; 🔊 ❓ ✕; music hook signal-bgm; 👥 4–10 · 🥄 1–3 · rounds 12/16/20/24 kept; rule-49 iPad/PC tip at 7+ seats only; board = 7 sector cards ⚡💻💊🛒🍜✈️🎬 with tickers at 100 🪙 (Thai hover, the 7th full-width), −/+ trades, no shorting; ⏸ freezes clock + bots + prices and blocks trading, ❓ pauses too; 🔍 ×2 public-use private-content with ▢▢▢ word counts; closes move all 7 at once with floor 10; hint sheet (7 stocks) after 3/6/9; end podium + 7 rules on graphs with fired rounds + Top 5, 15 sealed; game_plays signal 4p-l2-r12 p/c res; 🤝 shared win = w; 10-player night (strip 2 rows, podium, 10p-l2-r12); 6 and 10 seats fit 320/360; V101.473 — ring clock teal/warn/low + ⏸ hold, read-break ring hold, pause bar mm:ss ticking, sheet 🔍 (rule-abiding, off while paused) + .sg-new glow, cracked n/7 + 📤 share (no names/links), PC 1024 keeps 472 · 1366/1920 side panel (rankings + MY CASH, strip hidden, lobby stays 940); V101.474 — 🎵 BGM-only toggle (sgMusic kept, persists, 🔊/cues untouched) + the lean end (one result bar with 🧩 n/7 + small 📤, one-line reveal head, 36 px graphs, PC 2-up with the last full-width) + the Peek quota once in the round head (· 🔍 ×2 → ×1 → ×0; V101.475 — the card buttons carry no number) with "per game" wording, no night/คืน wording anywhere');
 })().catch((e) => { console.error(e); process.exit(1); });
