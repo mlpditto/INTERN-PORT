@@ -5471,7 +5471,7 @@ function floodEarlyMail(w, s, lat, lon, river, wx) {
         stations.forEach(x => lines.push(`• ${x.code} ${x.place}: ${Math.round(x.q).toLocaleString('en-US')}${x.pct != null ? ` (${x.pct}% ของความจุ ${x.cap.toLocaleString('en-US')})` : ''}${x.d24 == null ? '' : ` ${arrow(x.d24)} ${x.d24 > 0 ? '+' : ''}${x.d24} ใน 24 ชม.`}${x.src === 'est' ? ' · ประมาณจากระดับน้ำ' : ''}`));
     }
     lines.push('', `แผนที่: ${floodMapUrl(lat, lon)}`, '', ((s.pop && s.pop.credit) || POPNIX_CREDIT) + (wx ? ' · Open-Meteo (CC BY 4.0)' : '') + ' (ไม่ใช่ประกาศทางการ)',
-        'ส่งเมื่อระดับเตือนเพิ่มขึ้น (วันละครั้งต่อระดับ) · LINE กลุ่มแอดมินส่งตั้งแต่ระดับ 3');
+        'ส่งเมื่อระดับเตือนเพิ่มขึ้น (วันละครั้งต่อระดับ) และเจ้าพระยาเกิน 70% ของความจุครบทั้ง 3 สถานี');
     return {
         subject: `${FLOOD_TIER_ICON[tier]} น้ำระดับ ${tier}${c ? `: ${c.name} ${f(c.wl)} ม.` : ''}${etaH != null ? ` · ถึงเฝ้าระวังใน ~${etaH} ชม.` : ''}`,
         text: lines.join('\n')
@@ -5552,6 +5552,19 @@ exports.floodPointCheck = onCall({ timeoutSeconds: 30 }, async (request) => {
 // Set true to bring the LINE pushes back (site group, tier 3+ group, opted-in homes). E-mail, flood_status and the in-app popup are unaffected.
 const FLOOD_LINE_PUSH = false;
 
+// 2026-12-06 (owner): the tier mail goes out only when the Chao Phraya itself is high — discharge above 70%
+// of capacity at ALL THREE stations (C.2 /3,735 · C.13 /2,720 · C.29B /3,600 m³/s), to cut mail frequency.
+// A missing or stale station reading counts as "not high" (no mail). Everything else — flood_status,
+// the in-app popup, the hourly calibration log — is untouched; only sendFloodMail is held back.
+const FLOOD_RIVER_GATE_PCT = 70;
+function riverGateOpen(river) {
+    const st = (river && Array.isArray(river.stations)) ? river.stations : [];
+    return ['C.2', 'C.13', 'C.29B'].every(code => {
+        const x = st.find(s => s && s.code === code);
+        return !!(x && x.q != null && x.cap > 0 && (x.q / x.cap) * 100 > FLOOD_RIVER_GATE_PCT);
+    });
+}
+
 // Hourly: training site + every opted-in home (users/{id}.floodWatch
 // = { optIn: true, home: { lat, lon } }, written by the intern page).
 exports.checkFloodAlerts = onSchedule({
@@ -5602,11 +5615,17 @@ exports.checkFloodAlerts = onSchedule({
             if (w.tier > base) {
                 let sent = false;
                 try {
-                    const m = floodEarlyMail(w, s, lat, lon, await readRiverDischarge(db), await fetchFloodWeather(lat, lon));
-                    await sendFloodMail(m.subject, m.text);
-                    sent = true;
-                    if (FLOOD_LINE_PUSH && w.tier >= 3 && !rosePushed && target && target.to) {
-                        await pushLineFlex('floodTier', [target], () => ({ type: 'text', text: m.subject + '\n' + floodAlertText(where, s, lat, lon) }), `tier=${w.tier}`);
+                    const river = await readRiverDischarge(db);
+                    if (riverGateOpen(river)) {
+                        const m = floodEarlyMail(w, s, lat, lon, river, await fetchFloodWeather(lat, lon));
+                        await sendFloodMail(m.subject, m.text);
+                        sent = true;
+                        if (FLOOD_LINE_PUSH && w.tier >= 3 && !rosePushed && target && target.to) {
+                            await pushLineFlex('floodTier', [target], () => ({ type: 'text', text: m.subject + '\n' + floodAlertText(where, s, lat, lon) }), `tier=${w.tier}`);
+                        }
+                    } else {
+                        // tierSent stays as-is, so the mail still fires later the same day the moment the river crosses 70% everywhere.
+                        console.log(`[checkFloodAlerts] tier ${w.tier} mail held: Chao Phraya under ${FLOOD_RIVER_GATE_PCT}% of capacity at some station`);
                     }
                 } catch (e) {
                     console.warn('[checkFloodAlerts] tier alert failed:', e && e.message);   // retried next hour

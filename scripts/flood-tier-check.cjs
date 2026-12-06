@@ -69,6 +69,19 @@ assert.ok(job.includes("if (docId === '_site') {") && job.includes('const base =
 assert.ok(job.includes('if (FLOOD_LINE_PUSH && w.tier >= 3 && !rosePushed && target && target.to)'), 'LINE from tier 3, never twice in one run');
 assert.ok(job.includes("update.tierSent = w.tier") && job.includes('if (sent)'), 'a failed send is retried next hour');
 assert.ok(job.includes("db.collection('flood_gauge_log').doc(today)"), 'calibration log, one field an hour');
+
+// ---- river gate (owner 2026-12-06): mail only when the Chao Phraya is over 70% of capacity at all three stations ----
+assert.ok(job.includes('if (riverGateOpen(river)) {') && job.includes('const river = await readRiverDischarge(db);'), 'the tier mail sits behind the river gate, one discharge read reused for the mail body');
+assert.ok(/riverGateOpen\(river\)[\s\S]*?sent = true/.test(job), 'sent stays false when the gate is closed, so the mail retries once the river crosses');
+const gate = new Function(src.slice(src.indexOf('const FLOOD_RIVER_GATE_PCT'), src.indexOf('// Hourly: training site')) + '\nreturn riverGateOpen;')();
+const stn = (q2, q13, q29) => ({ stations: [{ code: 'C.2', q: q2, cap: 3735 }, { code: 'C.13', q: q13, cap: 2720 }, { code: 'C.29B', q: q29, cap: 3600 }] });
+assert.equal(gate(stn(2700, 2000, 2600)), true, 'all three above 70% -> open');
+assert.equal(gate(stn(2700, 1900, 2600)), false, 'C.13 at 69.9% -> closed (AND of all three)');
+assert.equal(gate(stn(2614.5, 2000, 2600)), false, 'exactly 70.0% is not over 70% -> closed');
+assert.equal(gate(stn(2700, null, 2600)), false, 'a missing reading counts as not high');
+assert.equal(gate({ stations: [{ code: 'C.2', q: 3000, cap: 3735 }] }), false, 'a missing station counts as not high');
+assert.equal(gate(null), false, 'no discharge doc at all -> closed');
+assert.ok(src.includes('และเจ้าพระยาเกิน 70% ของความจุครบทั้ง 3 สถานี') && !src.includes('LINE กลุ่มแอดมินส่งตั้งแต่ระดับ 3'), 'the mail footer states the gate and no longer claims a LINE push (FLOOD_LINE_PUSH is off)');
 assert.ok(!/flood_gauge_log/.test(fs.readFileSync('firestore.rules', 'utf8')), 'log has no client rule (closed, admin SDK only)');
 
 // ---- the mail renders for every tier, with and without a gauge ----
@@ -85,4 +98,4 @@ const w4 = floodTier({ risk: 'high', pop: null, road: null }, [], now);
 const m4 = mail(w4, { risk: 'high', pop: null, road: null }, 13.8, 100.6, null, null);
 assert.ok(m4.subject.startsWith('🚨 น้ำระดับ 4') && m4.text.includes('พิจารณาอพยพ') && m4.text.includes('credit'), 'no gauge, no POPNIX: still renders');
 
-console.log('PASS: flood tiers — ETA-to-watch 12 h / 6 h, at-mark, critical / road cut / High; noise + falling + far-gauge guards; hourly readings; escalation-only email, LINE from tier 3; mail renders for every tier');
+console.log('PASS: flood tiers — ETA-to-watch 12 h / 6 h, at-mark, critical / road cut / High; noise + falling + far-gauge guards; hourly readings; escalation-only email behind the 70%×3 river gate; mail renders for every tier');
