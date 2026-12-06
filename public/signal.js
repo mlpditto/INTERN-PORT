@@ -133,7 +133,7 @@
             ['เริ่มด้วยเหรียญห้าร้อย ซื้อและขายได้ตลอดรอบค่ะ', 'Start with 500 🪙 · buy and sell any time during the round', '500 🪙로 시작 · 라운드 중 자유롭게 사고팔기'],
             ['ราคาขยับตอนปิดรอบเท่านั้น หุ้นแต่ละตัวทำตามกฎลับของตัวเองนะคะ', 'Prices move only at the round close · each stock follows its own hidden rule', '가격은 마감에만 · 종목마다 숨은 규칙'],
             ['มีคำใบ้ตอนหนึ่งส่วนสี่ ครึ่งทาง และสามส่วนสี่ของคืน ค่อยๆ เผยกฎทีละคำค่ะ', 'Hints at 25 · 50 · 75% of the night fill the rule in word by word', '밤의 25·50·75%에 힌트가 단어씩 공개'],
-            ['กดส่องได้สองครั้งต่อเกม เห็นคำใบ้ถัดไปของหุ้นหนึ่งตัวก่อนเวลานะคะ', '🔍 Peek twice a game · see one stock’s next hint early', '🔍 게임당 2번 · 한 종목의 다음 힌트를 먼저'],   // V101.474 owner: the Peek quota reads "per game" (อาจเล่นกลางวัน); the t5 voice is re-recorded separately — ห้ามแตะไฟล์เสียงที่นี่
+            ['กดส่องได้สองครั้งต่อเกม เห็นคำใบ้ถัดไปของหุ้นหนึ่งตัวก่อนเวลานะคะ', '🔍 Peek twice a game · see one stock’s next hint early', '🔍 게임당 2번 · 한 종목의 다음 힌트를 먼저'],   // V101.474 owner: the Peek quota reads "per game" (อาจเล่นกลางวัน); the t5 voice matches (owner-approved re-record, copied in — never regenerate)
             ['กดพักได้ไม่จำกัด นาฬิกา บอท และราคาจะหยุดรอ แต่ซื้อขายไม่ได้ระหว่างพักค่ะ', '⏸ Pause any time · the clock, the bots and the prices wait (no trading while paused)', '⏸ 언제든 일시정지 · 시계·봇·가격이 멈춰요'],
             ['จบคืนใครรวยสุดชนะ นับเงินสดรวมหุ้นคูณราคาปิดนะคะ', 'Richest at the end wins · cash + shares × the closing price', '마지막에 가장 부자가 승리 · 현금 + 주식×종가']],
         voice: 'signal-voice/t', music: 'assets/sounds/signal-bgm.mp3',

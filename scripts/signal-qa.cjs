@@ -69,7 +69,7 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
     'Start with 500 🪙 · buy and sell any time during the round',
     'Prices move only at the round close · each stock follows its own hidden rule',
     'Hints at 25 · 50 · 75% of the night fill the rule in word by word',
-    '🔍 Peek twice a game · see one stock’s next hint early',   // V101.474 owner: the Peek quota reads "per game" (the t5 voice re-record rides separately)
+    '🔍 Peek twice a game · see one stock’s next hint early',   // V101.474 owner: the Peek quota reads "per game" (the t5 voice matches)
     '⏸ Pause any time · the clock, the bots and the prices wait (no trading while paused)',
     'Richest at the end wins · cash + shares × the closing price'], 'rule 44: ❓ 📄 Rules: one page, 7 lines (the doc\'s table)');
   assert.equal(await p.$eval('#sg-tour .sg-rule:nth-child(6) small', (e) => e.textContent), 'กดพักได้ไม่จำกัด นาฬิกา บอท และราคาจะหยุดรอ แต่ซื้อขายไม่ได้ระหว่างพักค่ะ', 'rule 44: the Thai voice line under each (t6 ⏸)');

@@ -112,7 +112,7 @@ Later (owner picks): more rules for the pool, one small PR each (a new rule neve
 | 6 | ⏸ Pause any time · the clock, the bots and the prices wait (no trading while paused) | กดพักได้ไม่จำกัด นาฬิกา บอท และราคาจะหยุดรอ แต่ซื้อขายไม่ได้ระหว่างพักค่ะ |
 | 7 | Richest at the end wins · cash + shares × the closing price | จบคืนใครรวยสุดชนะ นับเงินสดรวมหุ้นคูณราคาปิดนะคะ |
 
-*(V101.474: the line-5 caption reads "per game" on screen; the **t5 / a5 voice files** still say "ต่อคืน" — a re-record goes to the owner separately and lands as its own commit; ห้ามแตะไฟล์เสียงใน PR นี้.)*
+*(V101.474: the t5 / a5 voices were re-recorded to "ต่อเกม" — the owner listened and approved; the files were copied in byte-for-byte, never regenerated.)*
 
 ## Files
 
