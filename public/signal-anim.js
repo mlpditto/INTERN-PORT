@@ -72,8 +72,8 @@
             'พอหมดรอบ ราคาทุกตัวขยับพร้อมกันค่ะ ไม่มีการสุ่มเลยนะคะ หุ้นแต่ละตัวมีกฎลับของตัวเอง', '마감에 모든 가격이 한꺼번에 — 운이 아니라 각자의 숨은 규칙대로'] },
         { say: ['a4'], scene: 'hint', fx: 'sga-pop', cap: ['Round 3: the next hint piece opens for everyone (piece 1 shows from the deal) · ▢▢▢ keeps the word count',
             'ถึงรอบสาม ระบบจะเผยใบ้ของทุกหุ้นพร้อมกันนะคะ ช่องว่างบอกจำนวนคำ ลองเดากฎจากราคาประกอบดูค่ะ', '3라운드: 모두 같은 힌트 시트 · ▢▢▢가 단어 수를 알려줘요'] },
-        { say: ['a5'], scene: 'peek', cap: ['🔍 Peek twice a night: the next hint piece early · everyone sees you used it, never what you saw',
-            'เรามีตาส่องสองครั้งต่อคืนค่ะ เห็นใบ้ถัดไปก่อนใคร แต่ทุกคนจะรู้ว่าเราใช้สิทธิ์นะคะ', '🔍 밤에 2번: 다음 힌트를 먼저 · 사용한 건 모두에게 보여요'] },
+        { say: ['a5'], scene: 'peek', cap: ['🔍 Peek twice a game: the next hint piece early · everyone sees you used it, never what you saw',   // V101.474 owner: the quota reads "per game" (อาจเล่นกลางวัน); the a5 voice is re-recorded separately — the file stays
+            'เรามีตาส่องสองครั้งต่อเกมค่ะ เห็นใบ้ถัดไปก่อนใคร แต่ทุกคนจะรู้ว่าเราใช้สิทธิ์นะคะ', '🔍 게임당 2번: 다음 힌트를 먼저 · 사용한 건 모두에게 보여요'] },
         { say: ['a6'], scene: 'sell', cap: ['Crack the rule, buy low, sell high · the strip shows everyone’s wealth and rank all night',
             'พอจับทางได้ ซื้อถูกขายแพงนะคะ กระดานกลางโชว์ทรัพย์สินและอันดับของทุกคนตลอดเวลาค่ะ', '규칙을 읽고 싸게 사서 비싸게 팔기 · 모두의 재산과 순위가 항상 표시'] },
         { say: ['a7'], scene: 'pause', cap: ['⏸ Pause any time vs bots — the clock, the bots and the prices wait · no trading while paused',

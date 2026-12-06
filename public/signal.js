@@ -99,7 +99,7 @@
         // V101.472 owner "ควรมีปุ่ม buy sell สีให้ชัดเจน": + (buy) = clear green · − (sell) = clear red, the stock-market language;
         // the +/− glyphs (and the Buy/Sell aria-labels + titles) stay so colour is never the only signal; disabled only fades.
         + '#sgModal .sg-st .tr{display:flex;align-items:center;gap:4px}#sgModal .sg-st .tr b{flex:1;text-align:center;color:#ecfdf5;font-size:.9em}#sgModal .sg-st .tr button{flex:1;min-width:0;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:900;font-size:1.05em;padding:7px 0;min-height:38px}#sgModal .sg-st .tr button.sl{background:#dc2626}#sgModal .sg-st .tr button:disabled{opacity:.4;cursor:default}'
-        + '#sgModal .sg-st .pkb{border:1px dashed #1f5244;border-radius:8px;background:none;color:#fbbf24;font-weight:800;font-size:.68em;padding:2px 4px;min-height:22px}#sgModal .sg-st .pkb:disabled{opacity:.35}'
+        + '#sgModal .sg-st .pkb{border:1px dashed #1f5244;border-radius:8px;background:none;color:#fbbf24;font-weight:800;font-size:.68em;padding:2px 4px;min-height:22px}#sgModal .sg-st .pkb:disabled{opacity:.35}#sgModal .sg-st .pkb.out{opacity:.3}'   // V101.474: "🔍 0" — the quota spent fades even harder
         + '#sgModal .sg-cash{display:flex;align-items:center;gap:8px;font-weight:900;color:#fde68a;font-size:.95em}#sgModal .sg-cash small{color:#9fd8c8;font-weight:700;font-size:.78em}'
         + '#sgModal .sg-acts{display:flex;gap:8px}#sgModal .sg-acts button{flex:1;min-width:0;border:1px solid #1f5244;border-radius:14px;background:#123229;color:#ecfdf5;font-weight:900;font-size:.95em;padding:10px 4px;min-height:46px;white-space:nowrap}#sgModal .sg-acts button.on{border-color:#fbbf24;color:#fbbf24}'
         + '#sgModal .sg-line{font-size:.8em;font-weight:800;color:#fde68a;text-align:center;min-height:1.3em}'
@@ -133,7 +133,7 @@
             ['เริ่มด้วยเหรียญห้าร้อย ซื้อและขายได้ตลอดรอบค่ะ', 'Start with 500 🪙 · buy and sell any time during the round', '500 🪙로 시작 · 라운드 중 자유롭게 사고팔기'],
             ['ราคาขยับตอนปิดรอบเท่านั้น หุ้นแต่ละตัวทำตามกฎลับของตัวเองนะคะ', 'Prices move only at the round close · each stock follows its own hidden rule', '가격은 마감에만 · 종목마다 숨은 규칙'],
             ['มีคำใบ้ตอนหนึ่งส่วนสี่ ครึ่งทาง และสามส่วนสี่ของคืน ค่อยๆ เผยกฎทีละคำค่ะ', 'Hints at 25 · 50 · 75% of the night fill the rule in word by word', '밤의 25·50·75%에 힌트가 단어씩 공개'],
-            ['กดส่องได้สองครั้งต่อคืน เห็นคำใบ้ถัดไปของหุ้นหนึ่งตัวก่อนเวลานะคะ', '🔍 Peek twice a night · see one stock’s next hint early', '🔍 밤에 2번 · 한 종목의 다음 힌트를 먼저'],
+            ['กดส่องได้สองครั้งต่อเกม เห็นคำใบ้ถัดไปของหุ้นหนึ่งตัวก่อนเวลานะคะ', '🔍 Peek twice a game · see one stock’s next hint early', '🔍 게임당 2번 · 한 종목의 다음 힌트를 먼저'],   // V101.474 owner: the Peek quota reads "per game" (อาจเล่นกลางวัน); the t5 voice is re-recorded separately — ห้ามแตะไฟล์เสียงที่นี่
             ['กดพักได้ไม่จำกัด นาฬิกา บอท และราคาจะหยุดรอ แต่ซื้อขายไม่ได้ระหว่างพักค่ะ', '⏸ Pause any time · the clock, the bots and the prices wait (no trading while paused)', '⏸ 언제든 일시정지 · 시계·봇·가격이 멈춰요'],
             ['จบคืนใครรวยสุดชนะ นับเงินสดรวมหุ้นคูณราคาปิดนะคะ', 'Richest at the end wins · cash + shares × the closing price', '마지막에 가장 부자가 승리 · 현금 + 주식×종가']],
         voice: 'signal-voice/t', music: 'assets/sounds/signal-bgm.mp3',
@@ -280,7 +280,8 @@
                 + spark(v.hist.map(function (h2) { return h2[j]; }), 100, 24)
                 + '<div class="bd" id="sg-bd' + j + '" title="' + K.tt('Last round: bought / sold · everyone’s shares held', 'รอบที่แล้ว ซื้อ/ขาย · หุ้นที่ทุกคนถือรวมกัน', '지난 라운드 매수/매도 · 전체 보유') + '"><span>last 🛒' + (v.lastBuys ? v.lastBuys[j] : '—') + ' 💸' + (v.lastSells ? v.lastSells[j] : '—') + '</span><span>all ' + v.held[j] + ' · me ' + v.mine[j] + '</span></div>'
                 + '<div class="tr"><button type="button" class="sl" id="sg-sell' + j + '" onclick="SG.sell(' + j + ')"' + (canSell ? '' : ' disabled') + ' aria-label="Sell 1 ' + st.name + '" title="' + K.tt('Sell', 'ขาย', '매도') + '">−</button><b id="sg-mine' + j + '">' + v.mine[j] + '</b><button type="button" id="sg-buy' + j + '" onclick="SG.buy(' + j + ')"' + (canBuy ? '' : ' disabled') + ' aria-label="Buy 1 ' + st.name + '" title="' + K.tt('Buy', 'ซื้อ', '매수') + '">+</button></div>'
-                + '<button type="button" class="pkb" id="sg-peek' + j + '" onclick="SG.peek(' + j + ')"' + (canPeek && !paused ? '' : ' disabled') + ' title="' + K.tt('See this stock’s next hint early (' + v.peeksLeft + ' left)', 'ดูคำใบ้ถัดไปของหุ้นนี้ก่อนเวลา', '이 종목의 다음 힌트를 먼저') + '">🔍 Peek</button></div>';
+                // V101.474 (owner ✓): the button carries the quota left — "🔍 Peek ·2" → "·1" → "🔍 0" faded + disabled (still 2 per game)
+                + '<button type="button" class="pkb' + (v.peeksLeft ? '' : ' out') + '" id="sg-peek' + j + '" onclick="SG.peek(' + j + ')"' + (canPeek && !paused ? '' : ' disabled') + ' title="' + K.tt('See this stock’s next hint early (' + v.peeksLeft + ' of 2 left per game)', 'ดูคำใบ้ถัดไปของหุ้นนี้ก่อนเวลา เหลือ ' + v.peeksLeft + ' จาก 2 ครั้งต่อเกม', '이 종목의 다음 힌트를 먼저 · 게임당 2번') + '">' + (v.peeksLeft ? '🔍 Peek ·' + v.peeksLeft : '🔍 0') + '</button></div>';
         }).join('') + '</div>';
     }
     function tradeHtml() {
@@ -320,7 +321,7 @@
                 var txt = cur.map(function (w2, i) { return w2 !== '▢▢▢' && prv[i] === '▢▢▢' ? '<mark class="sg-new">' + esc(w2) + '</mark>' : esc(w2); }).join(' ');
                 var canPeek = !g.over && v.peeksLeft > 0 && lv <= R().revealLevel(g) && R().revealLevel(g) < 5 && ui.phase === 'trade' && !ui.paused;
                 return '<div class="sg-hint" id="sg-hint' + j + '"><b><span aria-hidden="true">' + st.icon + '</span>' + st.name
-                    + '<button type="button" class="pkb sm" id="sg-speek' + j + '" onclick="SG.peek(' + j + ')"' + (canPeek ? '' : ' disabled') + ' aria-label="Peek ' + st.name + '" title="' + K.tt('See this stock’s next hint early (' + v.peeksLeft + ' left)', 'ดูคำใบ้ถัดไปของหุ้นนี้ก่อนเวลา', '이 종목의 다음 힌트를 먼저') + '">🔍</button>'
+                    + '<button type="button" class="pkb sm" id="sg-speek' + j + '" onclick="SG.peek(' + j + ')"' + (canPeek ? '' : ' disabled') + ' aria-label="Peek ' + st.name + '" title="' + K.tt('See this stock’s next hint early (' + v.peeksLeft + ' of 2 left per game)', 'ดูคำใบ้ถัดไปของหุ้นนี้ก่อนเวลา เหลือ ' + v.peeksLeft + ' จาก 2 ครั้งต่อเกม', '이 종목의 다음 힌트를 먼저 · 게임당 2번') + '">🔍</button>'
                     + '<span class="lv">' + (lv >= 5 ? 'in full' : 'piece ' + lv + '/4') + '</span></b><small>' + txt + '</small></div>';
             }).join('')
             + '<button type="button" class="sg-go" id="sg-cont" onclick="SG.' + (cont ? 'go()' : 'sheetEnd()') + '">' + (cont ? '▸ Round ' + (g.r + 1) : '▸ Back to the market') + '</button></div>';

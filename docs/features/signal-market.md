@@ -45,7 +45,7 @@ Later (owner picks): more rules for the pool, one small PR each (a new rule neve
 8. A rule that needs history is **idle (price unchanged)** until the data it reads exists (e.g. round 1 has no "last round"). *(Read precisely: see Stage 1 changes — "last round" trades = the previous round's, the board's own numbers.)*
 9. Price moves are % of the current price, rounded to a whole 🪙, then clamped to the floor.
 10. **Hints**: **V101.472 (owner: "ควรแสดงคำใบ้บางส่วนให้เดาได้บ้าง?")** piece 1 of every stock's rule sentence (≈ 20–25 % of the words, deterministic, the same for everyone) opens **with the deal** — the sheet is never all ▢▢▢. The closes at **25% · 50% · 75%** of the night (12 → 3/6/9 · 16 → 4/8/12 · 20 → 5/10/15 · 24 → 6/12/18) each open the **next** piece (shared levels 1–4; level 4 still keeps ≥ 1 word hidden) — the full sentence shows only on the result page (or a 🔍 after the last reveal, rule 11). Blank = ▢▢▢ keeping the word count visible; labels run "piece 1/4…4/4", then "in full".
-11. **🔍 Peek — 2 per player per night**: pick one stock, see its **next hint piece one reveal early**; a used peek is public ("🔍 used" badge), the content is not. **V101.473 (proposal C3)**: on the hint sheet the **just-opened words glow pale yellow ~2 s** (reduced motion: a still highlight), and each stock's line carries its own **mini 🔍 Peek** — the same peek, same count, same conditions as the card button (trade phase only, not paused/read, never past the last piece).
+11. **🔍 Peek — 2 per player per game** *(V101.474 owner: every on-screen quota line reads "per game" — อาจเล่นกลางวัน; the night-flavour wording elsewhere stays)*: pick one stock, see its **next hint piece one reveal early**; a used peek is public ("🔍 used" badge), the content is not. **V101.474 (owner ✓)**: the card button carries the quota — "🔍 Peek ·2" → "·1" → "🔍 0" faded + disabled (the quota itself stays 2 at every round count). **V101.473 (proposal C3)**: on the hint sheet the **just-opened words glow pale yellow ~2 s** (reduced motion: a still highlight), and each stock's line carries its own **mini 🔍 Peek** — the same peek, same count, same conditions as the card button (trade phase only, not paused/read, never past the last piece).
 12. End screen reveals the 7 drawn rules in full, on each stock's price graph with the rounds where the rule fired marked — the 15 undrawn rules stay secret (คลังกฎไม่ถูกเฉลย).
 
 ### The rule pool (22) — ระบบสุ่มหยิบ 4 ต่อคืน
@@ -108,9 +108,11 @@ Later (owner picks): more rules for the pool, one small PR each (a new rule neve
 | 2 | Start with 500 🪙 · buy and sell any time during the round | เริ่มด้วยเหรียญห้าร้อย ซื้อและขายได้ตลอดรอบค่ะ |
 | 3 | Prices move only at the round close · each stock follows its own hidden rule | ราคาขยับตอนปิดรอบเท่านั้น หุ้นแต่ละตัวทำตามกฎลับของตัวเองนะคะ |
 | 4 | Hints at 25 · 50 · 75% of the night fill the rule in word by word | มีคำใบ้ตอนหนึ่งส่วนสี่ ครึ่งทาง และสามส่วนสี่ของคืน ค่อยๆ เผยกฎทีละคำค่ะ |
-| 5 | 🔍 Peek twice a night · see one stock's next hint early | กดส่องได้สองครั้งต่อคืน เห็นคำใบ้ถัดไปของหุ้นหนึ่งตัวก่อนเวลานะคะ |
+| 5 | 🔍 Peek twice a game · see one stock's next hint early | กดส่องได้สองครั้งต่อเกม เห็นคำใบ้ถัดไปของหุ้นหนึ่งตัวก่อนเวลานะคะ |
 | 6 | ⏸ Pause any time · the clock, the bots and the prices wait (no trading while paused) | กดพักได้ไม่จำกัด นาฬิกา บอท และราคาจะหยุดรอ แต่ซื้อขายไม่ได้ระหว่างพักค่ะ |
 | 7 | Richest at the end wins · cash + shares × the closing price | จบคืนใครรวยสุดชนะ นับเงินสดรวมหุ้นคูณราคาปิดนะคะ |
+
+*(V101.474: the line-5 caption reads "per game" on screen; the **t5 / a5 voice files** still say "ต่อคืน" — a re-record goes to the owner separately and lands as its own commit; ห้ามแตะไฟล์เสียงใน PR นี้.)*
 
 ## Files
 
