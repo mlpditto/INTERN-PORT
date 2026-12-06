@@ -187,7 +187,26 @@
         + '@keyframes sga-call{50%{transform:scale(1.045);box-shadow:0 0 0 6px rgba(45,212,191,.6),0 0 34px rgba(45,212,191,.8)}}'
         + '@media (prefers-reduced-motion:reduce){#sgModal.sga-first #sga.still #sga-start{animation:none!important}}'
         + '#sgModal .sga-bar button{font-family:inherit;margin:0;box-shadow:none;cursor:pointer;width:auto}'
-        + '#sgModal .sga-bar>.sg-go,#sgModal .sga-bar .sga-endrow{width:100%}#sgModal .sga-bar .sga-endrow{display:flex;gap:8px}#sgModal .sga-bar .sga-endrow .sg-go{flex:1;min-height:48px}'
+        // V101.473 owner: "พยายาม merge lean+inline UI ส่วนนี้" — the Coach bar collapses from 3 layers to 2 (phone) / 1 (PC).
+        // Signal-only on purpose: game-tutor.js is shared by 5 other games, so this restyles OUR bar through spec.css —
+        // .sga-ctl{display:contents} lifts the dots / 📄 / ✕ up into the bar's own flex row and `order` lines everything up as
+        // caption → ● dots → (⏸ ⏭ ↺) → 📄 Rules → the main ▶ button (Start tutorial / Next ▸ / ▸ Play · ▸ Try it) → ✕ last.
+        // Phone: the caption keeps its own line (2 layers), the main ▶ flexes wide in the control row and stays ≥ 44 px;
+        // at very narrow widths it may wrap under — never clipped. The #sga-start element is unchanged, so the first-open
+        // guide's pulse / glow / auto-scroll still point at the right button.
+        + '#sgModal .sga-bar{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px}'
+        + '#sgModal .sga-bar .sga-cap{flex:1 1 100%;min-height:0}'
+        + '#sgModal .sga-bar .sga-ctl{display:contents}'
+        + '#sgModal .sga-bar .sga-dots{order:1;flex:none;gap:2px}#sgModal .sga-bar .sga-dots i{width:5px;height:5px}'   // the small ● set the owner asked for
+        + '#sgModal #sga-pause{order:2}#sgModal #sga-next{order:3}#sgModal #sga-again{order:4}#sgModal #sga-rules{order:5;padding:0 6px}#sgModal #sga-skip{order:7}'
+        + '#sgModal .sga-bar>.sg-go,#sgModal .sga-bar .sga-endrow{order:6;flex:1 1 110px;width:auto;min-width:0;min-height:44px;font-size:.85em;padding:0 10px}'
+        + '#sgModal .sga-bar .sga-endrow{display:flex;gap:8px}#sgModal .sga-bar .sga-endrow .sg-go{flex:1;min-height:44px}'
+        + '@media (min-width:900px) and (pointer:fine){'   // PC: ONE row — Coach pill · caption · ● · 📄 · ▶ · ✕ (same break as the wide board)
+        + '#sgModal .sga-bar .sga-cap{flex:1 1 auto;min-height:0;text-align:left;justify-content:flex-start}'
+        + '#sgModal .sga-bar>.sg-go,#sgModal .sga-bar .sga-endrow{flex:0 1 auto;min-height:44px}'
+        + '#sgModal .sga-bar>.sg-go{padding:0 18px;font-size:1em}#sgModal .sga-bar .sga-endrow .sg-go{flex:none;padding:0 14px}'
+        + '#sgModal .sga-bar .sga-dots{gap:4px}#sgModal .sga-bar .sga-dots i{width:7px;height:7px}'
+        + '#sgModal .sga-bar .sga-start{width:auto;min-height:44px;font-size:1em}}'
         + '#sgModal .sga-bar .sga-endrow .sga-back{flex:none;min-height:48px;padding:0 14px;border:1px solid #1f5244;border-radius:14px;background:#123229;color:#9fd8c8;font-weight:800;font-size:1em;white-space:nowrap;cursor:pointer}'
         + '#sgModal .sga-pop .sg-grid,#sgModal .sga-pop .sg-close,#sgModal .sga-pop .sg-sheet,#sgModal .sga-pop .sg-pod{animation:sga-pop .45s ease-out}@keyframes sga-pop{from{transform:scale(.97);opacity:.6}}';
     window.SGAnim = GameTutor.create({

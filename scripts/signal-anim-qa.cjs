@@ -68,7 +68,15 @@ assert.ok(html.includes('<script src="signal-anim.js?v=V101.473" defer></script>
   const tip = await page.$eval('#sga-cap', (e) => e.title); assert.ok(/[฀-๿]/.test(tip) && /[가-힯]/.test(tip), 'caption: Thai + Korean on hover');
   assert.ok(await page.$eval('#sga', (e) => e.classList.contains('still')), 'waiting = still');
   assert.ok(await page.isVisible('#sga-start') && await page.isVisible('#sga-rules') && await page.isVisible('#sga-skip') && !(await page.$('#sga-pause')), '▶ Start tutorial · 📄 Rules · ✕');
-  const bb = await page.$eval('#sga-start', (e) => e.getBoundingClientRect()); assert.ok(bb.height >= 48 && bb.width >= 200, 'a big button');
+  // V101.473 owner "merge lean+inline UI": the phone bar is 2 layers — the caption, then ONE control row ● · 📄 · ▶ · ✕ (▶ last-but-one, ≥ 44 px)
+  const lean = await page.evaluate(() => {
+    const r = (q) => document.querySelector(q).getBoundingClientRect();
+    const cap = r('#sga-cap'), st = r('#sga-start'), sk = r('#sga-skip'), ru = r('#sga-rules'), dt = r('#sga-bar .sga-dots');
+    const row = (a, b) => Math.abs((a.top + a.bottom) - (b.top + b.bottom)) < Math.max(a.height, b.height);
+    return { h: st.height, w: st.width, capFirst: cap.bottom <= st.top + 1, oneRow: row(st, sk) && row(st, ru) && row(st, dt), xLast: sk.left >= st.right - 1, full: st.width >= r('#sga-bar').width - 24 };
+  });
+  assert.ok(lean.h >= 44 && lean.w >= 120 && !lean.full, 'V101.473 lean: ▶ Start tutorial still ≥ 44 px but no longer a full-width third layer');
+  assert.ok(lean.capFirst && lean.oneRow && lean.xLast, 'V101.473 lean: caption on top, then ONE row ● · 📄 Rules · ▶ · ✕ (✕ last)');
   assert.deepEqual(await page.evaluate(() => window.__bgm() && [window.__bgm().paused, window.__bgm().loop]), [false, true], 'the music starts on the open');
   const look = () => page.evaluate(() => JSON.stringify([SGAnim._i(), SGAnim._wait(), SGAnim._played(), document.getElementById('sg-body').innerHTML.length]));
   const before = await look(); await page.waitForTimeout(2500); assert.equal(await look(), before, '2.5 s later: the same, nothing played');
@@ -266,6 +274,16 @@ assert.ok(html.includes('<script src="signal-anim.js?v=V101.473" defer></script>
   assert.ok(await pp.$eval('#sgModal', (m) => m.classList.contains('sga-first')), 'PC: the first open shows the guide sheet too');
   assert.ok(await pp.$eval('#sgModal .modal-content', (m) => m.getBoundingClientRect().width >= 900), 'PC: the modal opens out sideways under the tutorial');
   assert.deepEqual(await pp.$$eval('#sga #sg-grid .sg-st', (cs) => { const tops = [...new Set(cs.map((c) => Math.round(c.getBoundingClientRect().top)))].sort((a, b) => a - b); return tops.map((tp) => cs.filter((c) => Math.round(c.getBoundingClientRect().top) === tp).length); }), [4, 3], 'PC: the demo board sits 4 + 3 in four columns');
+  // V101.473 lean bar on a PC: ONE row — caption · ● · 📄 Rules · ▶ Start tutorial · ✕ (and ▶ still the guide's pulsing target)
+  const prow = await pp.evaluate(() => {
+    const r = (q) => document.querySelector(q).getBoundingClientRect();
+    const cap = r('#sga-cap'), st = r('#sga-start'), sk = r('#sga-skip'), ru = r('#sga-rules'), dt = r('#sga-bar .sga-dots');
+    const row = (a, b) => Math.abs((a.top + a.bottom) - (b.top + b.bottom)) < Math.max(a.height, b.height);
+    return { oneRow: row(cap, st) && row(st, sk) && row(st, ru) && row(st, dt), order: cap.left < dt.left && dt.left < ru.left && ru.left < st.left && st.left < sk.left,
+      pulse: getComputedStyle(document.getElementById('sga-start')).animationName };
+  });
+  assert.ok(prow.oneRow && prow.order, 'V101.473 lean PC: one row — caption · ● · 📄 · ▶ · ✕');
+  assert.equal(prow.pulse, 'sga-call', 'V101.473 lean PC: the first-open pulse still lands on ▶ in the new layout');
   if (SHOTS) await pp.screenshot({ path: path.join(SHOTS, 'sga-pc-wait.png') });
   await pp.evaluate(() => document.getElementById('sga-start').click());   // the pulse keeps Playwright's stability check waiting — a real tap, not a bug
   assert.equal(await pp.$eval('#sgModal', (m) => m.classList.contains('sga-first')), false, 'PC: ▶ drops the guide');
@@ -276,5 +294,5 @@ assert.ok(html.includes('<script src="signal-anim.js?v=V101.473" defer></script>
   if (SHOTS) await pp.screenshot({ path: path.join(SHOTS, 'sga-pc-try.png') });
   assert.deepEqual(pp.errors, []);
   await browser.close();
-  console.log('signal-anim-qa: OK — first open paused (no voice) with ▶ Start tutorial · 📄 Rules · ✕ + the V101.472 guide (dark sheet dims the board, ▶ pulses, cards untappable; ▶/✕ drop it, a replay never shows it, reduced motion = no pulse), the tap plays a1, 8 steps a1…a8 on the real screens (7 cards + 500 🪙, ⚡ ×3 bought, close 3 ⚡ +15/💊 −10 by the locked 🫣/📣 then the read break + ▶ Next round, sheet ×7 with piece 1 from the deal + piece 2/4 at round 3, 🔍 used badge + piece 3/4, sell → 527 🪙, ⏸ screen, end podium + 7 rules with the game\'s ⬅ Games/↻ hidden), music ducked, demo inert, ⏸ ▶ ⏭ ↺, 📄 Rules and back, ✕ = sgAnimSeen, next open = lobby, ❓ replays; Try it: buy (time-out b1, 2nd miss points at +), ⚡ on the 🫣 hint (wrong stock b2, 📜 neutral), 🔍 Peek (time-out b3, 2nd miss = the teacher peeks with Next ▸), Ready! ▸ Play, clean path too; NO game_plays; ❓ mid-night holds clock + bots + prices and the REAL end keeps ⬅ Games + ↻; reduced motion; 320 px; PC 1366×768 (guide + 4+3 grid + highlights); V101.473 the sheet\'s small 🔍 live in Try it');
+  console.log('signal-anim-qa: OK — first open paused (no voice) with ▶ Start tutorial · 📄 Rules · ✕ + the V101.472 guide (dark sheet dims the board, ▶ pulses, cards untappable; ▶/✕ drop it, a replay never shows it, reduced motion = no pulse), the tap plays a1, 8 steps a1…a8 on the real screens (7 cards + 500 🪙, ⚡ ×3 bought, close 3 ⚡ +15/💊 −10 by the locked 🫣/📣 then the read break + ▶ Next round, sheet ×7 with piece 1 from the deal + piece 2/4 at round 3, 🔍 used badge + piece 3/4, sell → 527 🪙, ⏸ screen, end podium + 7 rules with the game\'s ⬅ Games/↻ hidden), music ducked, demo inert, ⏸ ▶ ⏭ ↺, 📄 Rules and back, ✕ = sgAnimSeen, next open = lobby, ❓ replays; Try it: buy (time-out b1, 2nd miss points at +), ⚡ on the 🫣 hint (wrong stock b2, 📜 neutral), 🔍 Peek (time-out b3, 2nd miss = the teacher peeks with Next ▸), Ready! ▸ Play, clean path too; NO game_plays; ❓ mid-night holds clock + bots + prices and the REAL end keeps ⬅ Games + ↻; reduced motion; 320 px; PC 1366×768 (guide + 4+3 grid + highlights); V101.473 the sheet\'s small 🔍 live in Try it + the lean Coach bar (phone 2 layers, PC 1 row, ▶ ≥ 44 px, pulse still on ▶)');
 })().catch((e) => { console.error(e); process.exit(1); });
