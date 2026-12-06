@@ -14,7 +14,7 @@ The 🎬 step tutorial and its Thai voice come after stage 1 (script to the owne
 
 ## How to get to it (user POV)
 
-1. Games grid / 🎮 Games / 🎮 menu ▸ **⛵ Tide Vault** (tile slot + `🔒 LV.?` set by owner — Open #1). Below the lock level: `🔒` and the lock sheet.
+1. Games grid / 🎮 Games / 🎮 menu ▸ **⛵ Tide Vault** (17th tile, after ◈). Below LV.6: `🔒 LV.6` and the lock sheet (owner 2026-12-07, Open #1 = A).
 2. **Lobby**: 2-line EN rule summary (TH/KR on hover), seats `3 · 4 · 5 · 6`, bot level `🥄 · 🥄🥄 · 🥄🥄🥄`, 🏆 Top 5 line, `▸ Start`; ❓ tutorial, 📄 Rules.
 3. **Start of a dive** (4 dives total): everyone automatically enters **Chamber 1**, splits Chamber 1's pearls into their unbanked pouch (`🎒`), remainder drops to the cave floor, and the 1st Tide Surge is drawn from the 8-token bag.
 4. **Choose simultaneously** (Depth 2 → 6, ⏱ 15 s per step): tap `🤿 Push`, `⚓ Anchor`, or `🫧 Vent` (once per game). The seat strip shows `⏳` / `✅` (never what others chose) plus each seat's banked pearls (`🏦`), pouch (`🎒`), and whether `🫧` is still available.
@@ -128,3 +128,10 @@ The 🎬 step tutorial and its Thai voice come after stage 1 (script to the owne
 4. **Step timer in solo vs bots**:
    - **A (Recommended):** `15 s` per step, with `⏸ Pause` available vs bots (like Signal Market) or no auto-pressure after reveal (`▸ Next` tap to continue).
    - **B:** Strict `15 s` with no pause (faster arcade tempo, ~3–4 min/game).
+
+## Stage 1 build notes (V101.478)
+- Option A, the simpler reading: LV.6 (ORDER after 🃏) · chambers 6·8·10·12·16·20 + 🐚 +3 · 🫧 shown on every seat card · ⏱ 15 s a step with the kit's normal clock (it stands still while ❓ is open; no ⏸) and the reveal waits for `▸ Next` with bots.
+- `game_plays` res = each dive's banked pearls as a string (`'11'`), or `'x'` on a flood.
+- Fairness (scripts/tide-rules-check.cjs, `TIDE_SIM=1`; a shared 1st counts 1/k of a win — "fair 25 %"): Hard vs 3 Medium 51.0 % ✓ · Medium vs 3 Medium 24.1 % ✓ (36.1 % if a shared 1st counted whole — 32 % of all-Medium games share 1st) · all-Medium flood rate 30.2 % ✓.
+- **Two rule-19 gates are not reachable with these rules — for the owner:** 🥄 Easy vs 3 Medium wins 26.3 % (gate ≤ 18 %): one seat that plays unlike a table that thinks alike keeps the 🐚 and whole chambers to itself; a table that reads the others (3 Hard) holds Easy to 17.9 %, so it is rule 17's Medium (no opponent model), not the engine. Depth 6 reached in 6.8 % of all-Medium dives (gate ≥ 15 %): even a table that always Pushes reaches Depth 6 in only ~15 % of dives (5 draws must stay < 10). Levers if wanted: a smaller lone bonus (Open #2 B / C), a higher flood line or a softer bag.
+- ❓ in stage 1 = the kit's one-page rules tour (silent until 🔈 Listen, as ◈); the 🎬 step tutorial (rule 20's "▶ Start tutorial") and the Thai voice come after stage 1. 🎵 points at `assets/sounds/tide-bgm.mp3`, picked by the owner later (as ◈). 🥄 Easy's "Depth ≥ 4" = the chamber it is in (it decides about Depth 5 on).

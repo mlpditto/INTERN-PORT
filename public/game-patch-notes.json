@@ -1112,5 +1112,17 @@
     "th": "เพิ่มเกมที่ 16 ◈ Mosaic Auction ประมูลปิดซองเรียงแผ่นบนกระดาน 3×3 เล่นกับบอท (ขั้นที่ 1)"
    }
   ]
+ },
+ "tide": {
+  "v": "v1.1",
+  "notes": [
+   {
+    "date": "2026-12-07",
+    "v": "v1.1",
+    "title": "⛵ Tide Vault stage 1: a cave-dive press-your-luck with a public tide bag vs bots, the 17th game",
+    "pr": null,
+    "th": "เพิ่มเกมที่ 17 ⛵ Tide Vault ดำน้ำเก็บไข่มุกในถ้ำ ดูถุงกระแสน้ำ เลือกดำต่อ ทอดสมอ หรือระบายฟอง เล่นกับบอท (ขั้นที่ 1)"
+   }
+  ]
  }
 }

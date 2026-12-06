@@ -16,7 +16,7 @@ const files = (specs) => execFileSync('git', ['ls-files', '--', ...specs], { cwd
 
 // 1. every tile in the Games section has a path list, and every list has a tile
 const tiles = [...html.matchAll(/class="gs-tile" id="gs-([a-z0-9]+)"/g)].map((m) => m[1]);
-assert.equal(tiles.length, 16, '16 tiles in #section-games (V101.477 ◈ · V101.470 📈)');
+assert.equal(tiles.length, 17, '17 tiles in #section-games (V101.478 ⛵ · V101.477 ◈ · V101.470 📈)');
 assert.deepEqual([...tiles].sort(), Object.keys(GAMES).sort(), 'scripts/game-patch-gen.cjs GAMES = the #section-games tiles (a new game needs its paths there)');
 
 // 2. every path in a list matches a tracked file (a typo would silently date the game by nothing)
