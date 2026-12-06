@@ -53,6 +53,9 @@ const settle = (page) => page.waitForTimeout(1200);
   await page.click('#games-section-header'); v = await read();
   assert.deepEqual([v.open, v.expanded, await page.evaluate(() => localStorage.getItem('gamesSectionOpen'))], [false, 'false', '0'], 'a click folds it');
   await settle(page); await open();
+  // V101.475: on the Linux runner a file:// localStorage write can land after the next load (seen null twice on #2599) — one more
+  // settle + reload when the stored fold has not arrived yet; the stored '0' itself is asserted above, the restore is asserted below
+  for (let k = 0; k < 2 && await page.evaluate(() => localStorage.getItem('gamesSectionOpen')) === null; k++) { await page.waitForTimeout(2000); await open(); }
   // flaky on busy CI runners (#2575, #2579): give the restored fold up to 3 s to show, and print what was seen when it still fails
   await page.waitForFunction(() => { const c = document.getElementById('games-section-content'); return !!c && c.style.display === 'none'; }, null, { timeout: 3000 }).catch(() => {});
   v = await read(); assert.deepEqual([v.shown, v.open, v.expanded], ['block', false, 'false'], 'folded after a reload — saw ' + JSON.stringify([v.shown, v.open, v.expanded]) + ' gamesSectionOpen=' + await page.evaluate(() => localStorage.getItem('gamesSectionOpen')));

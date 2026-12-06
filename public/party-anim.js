@@ -35,14 +35,14 @@
     function D5() { return { game: 'b', round: 5, done: true, pop: 14, size: [12, 10, 7, 0], popped: [false, false, false, true], stop: [true, true, true, true], val: [12, 10, 7, null], place: [1, 2, 3, 4], gain: [6, 4, 2, 0] }; }
 
     var STEPS = [
-        { say: ['a1'], scene: 'start', cap: ['A night = 5 rounds of quick mini-games · everyone plays at the same time · most points wins', 'หนึ่งคืนมี 5 รอบ เป็นมินิเกมสั้น ๆ ทุกคนเล่นพร้อมกัน · แต้มรวมมากสุดชนะ', '한 밤 = 짧은 미니게임 5라운드 · 모두 동시에 플레이 · 점수가 가장 많으면 승리'] },
+        { say: ['a1'], scene: 'start', cap: ['A game = 5 rounds of quick mini-games in a random order · everyone plays at the same time · most points wins', 'หนึ่งเกมมี 5 รอบ เป็นมินิเกมสั้น ๆ สุ่มลำดับว่าเกมไหนมาก่อน ทุกคนเล่นพร้อมกัน · แต้มรวมมากสุดชนะ', '한 게임 = 짧은 미니게임 5라운드 · 순서는 랜덤 · 모두 동시에 플레이 · 점수가 가장 많으면 승리'] },   // V101.475 owner: เกม not คืน + the random order said out loud (the a1 voice matches — owner-approved re-record, copied in, never regenerate)
         { say: ['a2'], scene: 'pump', fx: 'pta-pop', cap: ['🎈 Pop Last: pump it big, stop before it pops · popped = size 0', '🎈 สูบลูกโป่งให้ใหญ่ แล้วหยุดก่อนแตก · ถ้าแตก = ขนาด 0', '🎈 Pop Last: 크게 불고 터지기 전에 멈춰요 · 터지면 크기 0'] },
         { say: ['a3'], scene: 'bres', fx: 'pta-pop', cap: ['After each round: 1st 3 · 2nd 2 · 3rd 1 points', 'จบแต่ละรอบ ที่หนึ่งได้ 3 ที่สองได้ 2 ที่สามได้ 1 แต้ม', '라운드마다 1등 3점 · 2등 2점 · 3등 1점'] },
         { say: ['a4'], scene: 'gates', fx: 'pta-pop', cap: ['🐑 Lonely Gate: secretly pick 1 of 3 gates · the fewest sheep win', '🐑 แอบเลือก 1 จาก 3 ประตู · ประตูที่แกะน้อยสุดชนะ', '🐑 Lonely Gate: 3개 중 문 하나를 몰래 선택 · 양이 가장 적은 문이 승리'] },
         { say: ['a5'], scene: 'clock', fx: 'pta-pop', cap: ['⏱ Ten Seconds: the clock hides after 3 s · stop at 10.00 s', '⏱ นาฬิกาซ่อนหลัง 3 วินาที · หยุดให้ตรง 10.00 วินาที', '⏱ Ten Seconds: 3초 뒤 시계가 숨어요 · 10.00초에 멈추기'] },
         { say: ['a6'], scene: 'pad', fx: 'pta-pop', cap: ['🎯 Point Eight: pick 0–100 · the target = 0.8 × the average', '🎯 เลือกเลข 0–100 · เป้าหมาย = 0.8 เท่าของค่าเฉลี่ยทุกคน', '🎯 Point Eight: 0–100 선택 · 목표 = 평균의 0.8배'] },
         { say: ['a7'], scene: 'five', fx: 'pta-pop', cap: ['The last round counts ×2', 'รอบสุดท้ายคะแนนคูณสอง', '마지막 라운드는 점수 2배'] },
-        { say: ['a8'], scene: 'podium', fx: 'pta-pop', cap: ['The podium ends the night · ties share the win · up to 6 friends', 'จบคืนด้วยโพเดียม 🥇🥈🥉 · เสมอ = ชนะร่วมกัน · เล่นได้ถึง 6 คน', '시상대로 마무리 · 동점은 함께 승리 · 최대 6명'] }
+        { say: ['a8'], scene: 'podium', fx: 'pta-pop', cap: ['The podium ends the game · ties share the win · up to 6 friends', 'จบเกมด้วยโพเดียม 🥇🥈🥉 · เสมอ = ชนะร่วมกัน · เล่นได้ถึง 6 คน', '시상대로 마무리 · 동점은 함께 승리 · 최대 6명'] }   // V101.475 owner: เกม not คืน (the a8 voice matches — owner-approved re-record, copied in, never regenerate)
     ];
     /** the state at the start of step k (made fresh, so ⏭ and ↺ always land on the same picture) */
     function stateAt(k) {
