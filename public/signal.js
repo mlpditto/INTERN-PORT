@@ -98,7 +98,7 @@
         + '#sgModal .sg-st svg{width:100%;height:24px;display:block}#sgModal .sg-st .bd{font-size:.64em;color:#9fd8c8;font-weight:700;display:flex;gap:6px;white-space:nowrap}#sgModal .sg-st .bd span{min-width:0;overflow:hidden;text-overflow:ellipsis}'
         // V101.472 owner "ควรมีปุ่ม buy sell สีให้ชัดเจน": + (buy) = clear green · − (sell) = clear red, the stock-market language;
         // the +/− glyphs (and the Buy/Sell aria-labels + titles) stay so colour is never the only signal; disabled only fades.
-        + '#sgModal .sg-st .tr{display:flex;align-items:center;gap:4px}#sgModal .sg-st .tr b{flex:1;text-align:center;color:#ecfdf5;font-size:.9em}#sgModal .sg-st .tr button{flex:1;min-width:0;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:900;font-size:.92em;padding:7px 0;min-height:38px;white-space:nowrap}#sgModal .sg-st .tr button.sl{background:#dc2626}#sgModal .sg-st .tr button:disabled{opacity:.4;cursor:default}'
+        + '#sgModal .sg-st .tr{display:flex;align-items:center;gap:4px}#sgModal .sg-st .tr b{flex:0 0 auto;min-width:1.4em;text-align:center;color:#ecfdf5;font-size:.9em}#sgModal .sg-st .tr button{flex:1;min-width:0;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:900;font-size:.92em;padding:7px 0;min-height:38px;white-space:nowrap}#sgModal .sg-st .tr button.sl{background:#dc2626}#sgModal .sg-st .tr button:disabled{opacity:.4;cursor:default}'
         + '#sgModal small.tth{display:block;color:#9fd8c8;opacity:.85;margin-top:1px}'
         + '#sgModal .sg-st .pkb{border:1px dashed #1f5244;border-radius:8px;background:none;color:#fbbf24;font-weight:800;font-size:.68em;padding:2px 4px;min-height:22px}#sgModal .sg-st .pkb:disabled{opacity:.35}#sgModal .sg-st .pkb.out{opacity:.3}'   // V101.474: "🔍 0" — the quota spent fades even harder
         + '#sgModal .sg-cash{display:flex;align-items:center;gap:8px;font-weight:900;color:#fde68a;font-size:.95em}#sgModal .sg-cash small{color:#9fd8c8;font-weight:700;font-size:.78em}'
@@ -123,7 +123,7 @@
         // the cash row, the ⏸ / 📜 row and the Coach bar simply span the wider modal.
         + '@media (min-width:900px) and (pointer:fine){:root #sgModal .modal-content{max-width:940px}#sgModal .sg-grid{grid-template-columns:repeat(4,1fr)}#sgModal .sg-st:last-child:nth-child(odd){grid-column:auto}'
         + '#sgModal .sg-ruls{display:grid;grid-template-columns:1fr 1fr;gap:8px}#sgModal .sg-ruls .sg-rul:last-child:nth-child(odd){grid-column:1/-1}}'   // V101.474 lean end: the 7 graphs 2-up on a PC, the odd last one full-width
-        + '@media (max-width:359px){#sgModal .sg-top h3{font-size:.95em}}';   // V101.474: the header holds 🎵 🔊 ❓ ✕ — the title gives 2 px back at 320
+        + '@media (max-width:359px){#sgModal .sg-top h3{font-size:.95em}#sgModal .sg-st .tr button{font-size:.78em}}';   // V101.474: the header holds 🎵 🔊 ❓ ✕ — the title gives 2 px back at 320
 
     var K = GameKit.create({
         key: 'sg', game: 'signal', name: 'Signal Market', icon: '📈', th: 'ซิกแนล มาร์เก็ต · ตลาดหุ้นกฎลับ', ko: '시그널 마켓 · 숨은 규칙 주식 시장',

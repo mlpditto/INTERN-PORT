@@ -56,7 +56,7 @@
             fx: function (c) { return c.buys ? (c.buys[c.s] > c.sells[c.s] ? 10 : c.sells[c.s] > c.buys[c.s] ? -10 : 0) : null; } },
         { k: 'mirror', icon: '🪞', name: 'Mirror', pair: true, text: 'its partner stock rose last round · down 10% · partner fell · up 10%', th: 'หุ้นคู่ของมันขึ้นรอบที่แล้ว · ลง 10% · หุ้นคู่ลง · ขึ้น 10%',
             fx: function (c) { return c.dPrev ? (c.dPrev[c.partner] > 0 ? -10 : c.dPrev[c.partner] < 0 ? 10 : 0) : null; } },
-        { k: 'echo', icon: '🔁', name: 'Echo', text: 'repeats its own move of two rounds ago · when that was still · the other stocks’ average move', th: 'ทำซ้ำการขยับของตัวเองเมื่อสองรอบก่อน · ถ้าตอนนั้นนิ่ง · ใช้ค่าเฉลี่ยการขยับของหุ้นตัวอื่นแทน',
+        { k: 'echo', icon: '🔁', name: 'Echo', text: 'repeats its own move of two rounds ago · when that was still · the other stocks’ average move', th: 'ทำซ้ำการขยับของตัวเองเมื่อ 2 รอบก่อน · ถ้าตอนนั้นนิ่ง · ใช้ค่าเฉลี่ยการขยับของหุ้นตัวอื่นแทน',
             // read precisely: echoing only itself would echo its own idle rounds 1–2 forever (silence all night), so a zero of its
             // own echoes the market of two rounds ago instead — the average % move of the other stocks (public state, rule 7)
             fx: function (c) { if (!c.pPrev2) return null; var own = c.pPrev2[c.s]; if (own) return own; var sum = 0, k = 0; for (var o = 0; o < c.pPrev2.length; o++) if (o !== c.s) { sum += c.pPrev2[o]; k++; } return Math.round(sum / k); } },
@@ -68,7 +68,7 @@
             fx: function (c) { return c.streak[c.s] >= 3 ? -20 : 8; } },
         { k: 'loyal', icon: '🤝', name: 'Loyal', text: 'no one sold it last round · up 10% · any sell · down 10%', th: 'รอบที่แล้วไม่มีใครขาย · ขึ้น 10% · มีคนขาย · ลง 10%',
             fx: function (c) { return c.sells ? (c.sells[c.s] === 0 ? 10 : -10) : null; } },
-        { k: 'scarce', icon: '💎', name: 'Scarce', text: 'five or fewer shares held in total · up 15% · fifteen or more · down 10%', th: 'ถือรวมกันทั้งตลาดไม่เกินห้าหุ้น · ขึ้น 15% · สิบห้าหุ้นขึ้นไป · ลง 10%',
+        { k: 'scarce', icon: '💎', name: 'Scarce', text: 'five or fewer shares held in total · up 15% · fifteen or more · down 10%', th: 'หุ้นนี้ถูกถือรวมกันไม่เกิน 5 หุ้น · ขึ้น 15% · 15 หุ้นขึ้นไป · ลง 10%',
             fx: function (c) { return c.held[c.s] <= 5 ? 15 : c.held[c.s] >= 15 ? -10 : 0; } },
         { k: 'leader', icon: '🥇', name: 'Leader', text: 'it took the most buys last round · up 12% · the fewest · down 8%', th: 'ถูกซื้อมากที่สุดรอบที่แล้ว · ขึ้น 12% · น้อยที่สุด · ลง 8%',
             fx: function (c) { if (!c.buys) return null; var hi = Math.max.apply(null, c.buys), lo = Math.min.apply(null, c.buys); return hi === lo ? 0 : c.buys[c.s] === hi ? 12 : c.buys[c.s] === lo ? -8 : 0; } },
@@ -76,7 +76,7 @@
             fx: function (c) { var p = c.price, me = p[c.s], lo = Math.min.apply(null, p), hi = Math.max.apply(null, p); var los = p.filter(function (x) { return x === lo; }).length, his = p.filter(function (x) { return x === hi; }).length; return me === lo && los === 1 ? 15 : me === hi && his === 1 ? -5 : 0; } },
         { k: 'quiet', icon: '🤫', name: 'Quiet market', text: 'fewer than 3 trades in the whole market last round · up 18% · else · down 6%', th: 'รอบที่แล้วทั้งตลาดซื้อขายรวมไม่ถึง 3 ครั้ง · ขึ้น 18% · นอกนั้น · ลง 6%',
             fx: function (c) { return c.tradeN ? (c.tradeN.reduce(function (a, b) { return a + b; }, 0) < 3 ? 18 : -6) : null; } },
-        { k: 'rebound', icon: '⛑️', name: 'Rebound', text: 'it fell last round · up 12% · it rose · down 4% · still · it follows the market', th: 'รอบที่แล้วมันลง · ขึ้น 12% · มันขึ้น · ลง 4% · นิ่ง · ใช้การขยับของตลาดแทน',
+        { k: 'rebound', icon: '⛑️', name: 'Rebound', text: 'it fell last round · up 12% · it rose · down 4% · still · it follows the market', th: 'รอบที่แล้วมันลง · ขึ้น 12% · มันขึ้น · ลง 4% · ถ้านิ่ง · ดูหุ้นตัวอื่นรวมกันแทน (ลง → ขึ้น 12% · ขึ้น → ลง 4%)',
             // read precisely: its own price moves only by this rule, so "flat → 0" would hold it flat all night; when its own price
             // was still it reads the other stocks' average move last round instead (fell → +12, rose → −4, flat → 0)
             fx: function (c) { if (!c.dPrev) return null; var d = c.dPrev[c.s]; if (d === 0) { var sum = 0; for (var o = 0; o < c.dPrev.length; o++) if (o !== c.s) sum += c.dPrev[o]; d = sum; } return d < 0 ? 12 : d > 0 ? -4 : 0; } },
@@ -88,11 +88,11 @@
             fx: function (c) { if (!c.dPrev) return null; var up = 0, dn = 0; for (var o = 0; o < c.dPrev.length; o++) { if (o === c.s) continue; if (c.dPrev[o] > 0) up++; if (c.dPrev[o] < 0) dn++; } return up > dn ? -10 : dn > up ? 10 : 0; } },
         { k: 'odd', icon: '🎭', name: 'Odd rounds', text: 'up 9% on odd rounds · down 6% on even rounds', th: 'ขึ้น 9% ในรอบเลขคี่ · ลง 6% ในรอบเลขคู่',
             fx: function (c) { return c.r % 2 ? 9 : -6; } },
-        { k: 'burst', icon: '💥', name: 'Burst', text: 'every 4th round · up 25% · other rounds · down 5%', th: 'ทุกรอบที่ 4 · ขึ้น 25% · รอบอื่น · ลง 5%',
+        { k: 'burst', icon: '💥', name: 'Burst', text: 'every 4th round · up 25% · other rounds · down 5%', th: 'ทุก ๆ 4 รอบ (4, 8, 12…) · ขึ้น 25% · รอบอื่น · ลง 5%',
             fx: function (c) { return c.r % 4 === 0 ? 25 : -5; } },
-        { k: 'balance', icon: '☯️', name: 'Balance', text: 'last round its buys equalled its sells with both above zero · up 16% · else · down 4%', th: 'รอบที่แล้วยอดซื้อเท่ายอดขายและมากกว่าศูนย์ทั้งคู่ · ขึ้น 16% · นอกนั้น · ลง 4%',
+        { k: 'balance', icon: '☯️', name: 'Balance', text: 'last round its buys equalled its sells with both above zero · up 16% · else · down 4%', th: 'รอบที่แล้วยอดซื้อเท่ายอดขายและมากกว่า 0 ทั้งคู่ · ขึ้น 16% · นอกนั้น · ลง 4%',
             fx: function (c) { return c.buys ? (c.buys[c.s] === c.sells[c.s] && c.buys[c.s] > 0 ? 16 : -4) : null; } },
-        { k: 'hot', icon: '🔥', name: 'Hot streak', text: 'six or more trades on it last round · up 12% · zero trades · down 10%', th: 'รอบที่แล้วถูกซื้อขายรวมหกครั้งขึ้นไป · ขึ้น 12% · ไม่มีการซื้อขายเลย · ลง 10%',
+        { k: 'hot', icon: '🔥', name: 'Hot streak', text: 'six or more trades on it last round · up 12% · zero trades · down 10%', th: 'รอบที่แล้วถูกซื้อขายรวม 6 ครั้งขึ้นไป · ขึ้น 12% · ไม่มีการซื้อขายเลย · ลง 10%',
             fx: function (c) { return c.tradeN ? (c.tradeN[c.s] >= 6 ? 12 : c.tradeN[c.s] === 0 ? -10 : 0) : null; } },
         { k: 'anchor', icon: '⚓', name: 'Anchor', text: 'price above 100 · down 7% · below 100 · up 7% · at 100 · it leans against the market', th: 'ราคาเกิน 100 · ลง 7% · ต่ำกว่า 100 · ขึ้น 7% · ที่ 100 พอดี · ขยับสวนค่าเฉลี่ยของตลาด',
             // read precisely: a stock dealt ⚓ starts at exactly 100 and would sit there all night; exactly at home it leans against
@@ -143,6 +143,7 @@
     function rule(g, s) { return POOL[g.deal[s]]; }
     /** the hint sentence of stock s (🪞 names its partner at the deal — rule 15) */
     function sentence(g, s) { var R2 = rule(g, s), t = R2.text; return R2.pair ? 'partner ' + STOCKS[g.partner[s]].icon + ' · ' + t : t; }
+    function sentenceTh(g, s) { var R2 = rule(g, s); return R2.th ? (R2.pair ? 'หุ้นคู่ ' + STOCKS[g.partner[s]].icon + ' · ' + R2.th : R2.th) : null; }   // V101.475: the Thai line names the 🪞 partner like the English one
     function words(g, s) { return sentence(g, s).split(' '); }
 
     // ---- trading (rule 4) ----------------------------------------------------------------------------------------------------------
@@ -214,10 +215,10 @@
             held: range().map(function (j) { return g.hold.reduce(function (a, h) { return a + h[j]; }, 0); }),
             wealth: w, places: places(w), peeks: g.peeksLeft.map(function (x) { return PEEKS - x; }),
             cash: g.cash[s], mine: g.hold[s].slice(), peeksLeft: g.peeksLeft[s],
-            hints: range().map(function (j) { var lv = Math.max(revealLevel(g), g.peekAt[s][j]); return { text: hintText(g, s, j), level: lv, th: lv >= 5 ? rule(g, j).th || null : null }; }),   // V101.475 owner "เพิ่ม version คำใบ้ภาษาไทยด้วย": Thai only once the sentence is IN FULL — a translation of a part-hidden line would leak the ▢▢▢ words
+            hints: range().map(function (j) { var lv = Math.max(revealLevel(g), g.peekAt[s][j]); return { text: hintText(g, s, j), level: lv, th: lv >= 5 ? sentenceTh(g, j) : null }; }),   // V101.475 owner "เพิ่ม version คำใบ้ภาษาไทยด้วย": Thai only once the sentence is IN FULL — a translation of a part-hidden line would leak the ▢▢▢ words
             over: null };
         if (g.over) v.over = { win: g.over.win.slice(),
-            rules: range().map(function (j) { var R2 = rule(g, j); return { icon: R2.icon, name: R2.name, text: sentence(g, j), th: R2.th || null, fired: g.fired[j].slice() }; }) };
+            rules: range().map(function (j) { var R2 = rule(g, j); return { icon: R2.icon, name: R2.name, text: sentence(g, j), th: sentenceTh(g, j), fired: g.fired[j].slice() }; }) };
         return v;
     }
 

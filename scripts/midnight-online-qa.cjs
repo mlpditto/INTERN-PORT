@@ -109,7 +109,7 @@ const KIND = { J: '💎', G: '🪙', A: '🖼', T: '📡' }, num = (n) => (n < 0
     assert.deepEqual(v.you, ['You']); assert.deepEqual(v.seats, names.map((n) => n + (n === NAME[order[bud]] ? '*' : '')), 'seat ' + s + ': the others in table order, my buddy marked');
     assert.equal(v.mine, cardText(sec().at['p' + s]), 'my own card, face up'); assert.deepEqual([v.up, v.back], [0, 3 + 3 + 1], 'everything else face down');
     assert.equal(v.mate, '🤝 ' + NAME[order[bud]] + ' ⭐ 0'); assert.equal(v.held, false, 'the room on my phone holds no card');
-    assert.deepEqual(Object.keys(v.hand.know), ['p' + s], 'my hand: my own card only'); assert.equal(v.head, '🌙 Midnight Market');   // V101.475: the game name stays; Heist n/3 is a pill (#mm-heist) assert.ok(v.resign, '🏳 is in the top bar'); assert.equal(v.cur, 'midnight', 'the game clock for the admin runs');
+    assert.deepEqual(Object.keys(v.hand.know), ['p' + s], 'my hand: my own card only'); assert.equal(v.head, '🌙 Midnight Market'); assert.ok(v.resign, '🏳 is in the top bar'); assert.equal(v.cur, 'midnight', 'the game clock for the admin runs');   // V101.475: the game name stays; Heist n/3 is a pill (#mm-heist)
   }
   // the phone in turn: "Your turn" + the room's seconds; the others: "<name> is choosing…", nothing to tap
   let T = inTurn(), tName = NAME[order[M.turn(G())]];

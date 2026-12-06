@@ -324,7 +324,7 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
     assert.ok(one, '320 px with 6 seats: the strip fits one line — ' + sz[0]);
   }
   await p.setViewportSize({ width: 390, height: 844 });
-  await H.fit(t, { key: 'sg', cut: '.sg-sc .nm, .sg-acts button, .sg-top h3' });
+  await H.fit(t, { key: 'sg', cut: '.sg-sc .nm, .sg-acts button, .sg-top h3, .sg-st .tr button' });
 
   // owner 2026-12-05: up to 10 players — a seeded 10-player night: 10 wealth rows, the strip wraps to 2 rows, podium + mode 10p
   await p.evaluate(() => { SG.K.set('n', 10); SG._ms({ close: 60000 }); SG.K.start(909); SG._speed(60000, 60000); });
@@ -335,7 +335,7 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   await shot('signal-board10');
   for (const sz of [[320, 568], [360, 640]]) {
     await p.setViewportSize({ width: sz[0], height: sz[1] });
-    await H.fit(t, { key: 'sg', cut: '.sg-sc .nm, .sg-acts button, .sg-top h3' });
+    await H.fit(t, { key: 'sg', cut: '.sg-sc .nm, .sg-acts button, .sg-top h3, .sg-st .tr button' });
   }
   await p.setViewportSize({ width: 390, height: 844 });
   await p.evaluate(() => { SG.K.stop(); const ui = SG._ui(); ui.plan = []; const g2 = SG._g(); while (!g2.over) { SignalRules.botRound(g2); SignalRules.close(g2); } ui.phase = 'end'; SG.K.render(); });
