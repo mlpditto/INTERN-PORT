@@ -20,7 +20,7 @@ const SHOTS = process.env.PTA_SHOTS || '';
 const html = fs.readFileSync(path.resolve('public/index.html'), 'utf8');
 const at = (f) => html.indexOf('<script src="' + f + '?v=V');
 assert.ok(at('game-tutor.js') > 0 && at('game-tutor.js') < at('party-anim.js') && at('party.js') < at('party-anim.js'), 'game-tutor.js, then party.js, then party-anim.js');
-assert.ok(/party-anim\.js\?v=V101\.469/.test(html) && /party\.js\?v=V101\.469/.test(html), 'party.js and party-anim.js at V101.469');
+assert.ok(/party-anim\.js\?v=V101\.474/.test(html) && /party\.js\?v=V101\.469/.test(html), 'party.js V101.469, party-anim.js V101.474 (the engine grew 🔈 Listen)');
 for (let i = 1; i <= 6; i++) assert.ok(fs.existsSync(path.resolve('public/party-voice/t' + i + '.mp3')), 't' + i + '.mp3 (the tour voices, untouched)');
 const anim = fs.readFileSync(path.resolve('public/party-anim.js'), 'utf8');
 for (const f of ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8']) assert.ok(anim.includes("'" + f + "'"), 'party-anim.js references the voice ' + f + ' (party-voice/' + f + '.mp3, recorded separately)');

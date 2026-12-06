@@ -25,10 +25,10 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 for (const f of ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'b1', 'b2', 'b3', 't1', 't7']) assert.ok(fs.statSync(path.resolve('public/signal-voice/' + f + '.mp3')).size > 10000, 'signal-voice/' + f + '.mp3 is there');
 const html = fs.readFileSync(path.resolve('public/index.html'), 'utf8');
-assert.ok(html.includes('(V101.473)</title>'), 'the title is V101.473');
+assert.ok(html.includes('(V101.474)</title>'), 'the title is V101.474');
 const at = (f) => html.indexOf('<script src="' + f + '?v=V');
 assert.ok(at('game-tutor.js') > 0 && at('game-tutor.js') < at('signal-anim.js') && at('signal.js') < at('signal-anim.js'), 'game-tutor.js, then signal.js, then signal-anim.js');
-assert.ok(html.includes('<script src="signal-anim.js?v=V101.473" defer></script>'), 'signal-anim.js?v=V101.473');
+assert.ok(html.includes('<script src="signal-anim.js?v=V101.474" defer></script>'), 'signal-anim.js?v=V101.474');
 
 (async () => {
   const browser = await chromium.launch();
@@ -114,6 +114,16 @@ assert.ok(html.includes('<script src="signal-anim.js?v=V101.473" defer></script>
       assert.equal(await st('s.g.hold[0][0]'), 3, 'step 2: the teacher bought ⚡ ×3');
       assert.match(await page.textContent('#sga #sg-cash'), /^🪙 200/, 'cash down to 200');
       assert.equal(await page.textContent('#sga #sg-mine0'), '3', 'the shares on the card');
+      // V101.474 theme A (owner picked mockup theme-a): amber frame + 🎓 Tutorial tag + the board faded EXCEPT the highlighted piece
+      const thA = await page.evaluate(() => ({
+        frame: getComputedStyle(document.querySelector('#sgModal .modal-content')).outline,
+        tag: getComputedStyle(document.querySelector('#sga .sg-top h3'), '::after').content,
+        faded: getComputedStyle(document.getElementById('sg-st1')).filter,
+        vivid: getComputedStyle(document.getElementById('sg-st0')).filter
+      }));
+      assert.ok(/3px.*rgb\(245, 158, 11\)|rgb\(245, 158, 11\).*3px/.test(thA.frame), 'V101.474 A: the amber 3 px frame on the demo (' + thA.frame + ')');
+      assert.ok(thA.tag.includes('🎓 Tutorial'), 'V101.474 A: the 🎓 Tutorial tag by the game name');
+      assert.ok(/saturate/.test(thA.faded) && thA.vivid === 'none', 'V101.474 A: 💻 faded, the highlighted ⚡ card full colour');
     }
     if (k === 2) {
       assert.ok(await page.isVisible('#sga #sg-close'), 'step 3: the close screen');
@@ -191,6 +201,16 @@ assert.ok(html.includes('<script src="signal-anim.js?v=V101.473" defer></script>
   let x = await t(); assert.deepEqual([x.tri, x.voice], [0, null], 'Try it 1: buy — no voice of its own'); assert.match(x.cap, /no score/);
   assert.equal(await st('s.g.deal[0]'), 0, 'the try night locks ⚡ = 🫣 Shy (pool 0)');
   assert.ok(await st('SignalRules.revealLevel(s.g)') === 2, 'round 4: piece 2 is open (piece 1 came with the deal — V101.472)');
+  // V101.474 theme A2 (owner picked mockup theme-a2): green frame + "✋ Try it · not scored" strip, the board FULL colour
+  const thT = await page.evaluate(() => ({
+    frame: getComputedStyle(document.querySelector('#sgModal .modal-content')).outline,
+    strip: getComputedStyle(document.querySelector('#sga .sg-play'), '::before').content,
+    tag: getComputedStyle(document.querySelector('#sga .sg-top h3'), '::after').content,
+    vivid: [...document.querySelectorAll('#sga #sg-grid .sg-st')].every((e) => getComputedStyle(e).filter === 'none')
+  }));
+  assert.ok(/rgb\(22, 163, 74\)/.test(thT.frame), 'V101.474 A2: the green frame on Try it (' + thT.frame + ')');
+  assert.ok(thT.strip.includes('✋ Try it · not scored') && thT.vivid, 'V101.474 A2: the ✋ strip, every card full colour');
+  assert.ok(!thT.tag.includes('🎓'), 'V101.474 A2: the 🎓 demo tag does not bleed into Try it');
   await shot('sga-try');
   // a time-out = the miss voice b1; the 2nd points at +
   await page.evaluate(() => SG._demo.tap('timeout')); x = await t(); assert.deepEqual([x.tri, x.miss, x.voice], [0, 1, 'b1.mp3'], 'time-out → hint b1'); assert.match(x.cap, /Tap \+/);
@@ -258,6 +278,13 @@ assert.ok(html.includes('<script src="signal-anim.js?v=V101.473" defer></script>
   assert.deepEqual(await page.evaluate(() => [SG._ui().left, JSON.stringify(SG._g().cur), SG._g().r]), held, 'the night stands still under the tutorial');
   await page.evaluate(() => SGAnim.stop());
   assert.ok(await page.isVisible('#sg-grid'), '▸ Play returns to the live night');
+  // V101.474: a REAL night keeps the plain theme — no amber/green frame, no 🎓 tag, no fade
+  const thR = await page.evaluate(() => ({
+    frame: getComputedStyle(document.querySelector('#sgModal .modal-content')).outline,
+    tag: getComputedStyle(document.querySelector('#sgModal .sg-top h3'), '::after').content,
+    vivid: getComputedStyle(document.querySelector('#sg-grid .sg-st')).filter
+  }));
+  assert.ok(!/rgb\(245, 158, 11\)|rgb\(22, 163, 74\)/.test(thR.frame) && thR.tag === 'none' && thR.vivid === 'none', 'V101.474: the real night wears none of the tutorial theme');
   // a REAL night's end keeps the game's own buttons (only the tutorial hides them — owner "มี Play กับ Play again ชวนงง")
   await page.evaluate(() => { const ui = SG._ui(); ui.plan = []; const g2 = SG._g(); while (!g2.over) { SignalRules.botRound(g2); SignalRules.close(g2); } ui.phase = 'end'; SG.K.render(); });
   assert.ok(await page.isVisible('#sg-pod') && await page.isVisible('#sg-games') && await page.isVisible('#sg-again'), 'V101.472: the real end screen still has ⬅ Games + ↻ Play again');
@@ -304,5 +331,5 @@ assert.ok(html.includes('<script src="signal-anim.js?v=V101.473" defer></script>
   if (SHOTS) await pp.screenshot({ path: path.join(SHOTS, 'sga-pc-try.png') });
   assert.deepEqual(pp.errors, []);
   await browser.close();
-  console.log('signal-anim-qa: OK — first open paused (no voice) with ▶ Start tutorial · 📄 Rules · ✕ + the V101.472 guide (dark sheet dims the board, ▶ pulses, cards untappable; ▶/✕ drop it, a replay never shows it, reduced motion = no pulse), the tap plays a1, 8 steps a1…a8 on the real screens (7 cards + 500 🪙, ⚡ ×3 bought, close 3 ⚡ +15/💊 −10 by the locked 🫣/📣 then the read break + ▶ Next round, sheet ×7 with piece 1 from the deal + piece 2/4 at round 3, 🔍 used badge + piece 3/4, sell → 527 🪙, ⏸ screen, end podium + 7 rules with the game\'s ⬅ Games/↻ hidden), music ducked, demo inert, ⏸ ▶ ⏭ ↺, 📄 Rules and back, ✕ = sgAnimSeen, next open = lobby, ❓ replays; Try it: buy (time-out b1, 2nd miss points at +), ⚡ on the 🫣 hint (wrong stock b2, 📜 neutral), 🔍 Peek (time-out b3, 2nd miss = the teacher peeks with Next ▸), Ready! ▸ Play, clean path too; NO game_plays; ❓ mid-night holds clock + bots + prices and the REAL end keeps ⬅ Games + ↻; reduced motion; 320 px; PC 1366×768 (guide + 4+3 grid + highlights); V101.473 the sheet\'s small 🔍 live in Try it + the lean Coach bar (phone 2 layers, PC 1 row, ▶ ≥ 44 px, pulse still on ▶) + ▶/▸ Try it while 🔇 flips the sound back on');
+  console.log('signal-anim-qa: OK — first open paused (no voice) with ▶ Start tutorial · 📄 Rules · ✕ + the V101.472 guide (dark sheet dims the board, ▶ pulses, cards untappable; ▶/✕ drop it, a replay never shows it, reduced motion = no pulse), the tap plays a1, 8 steps a1…a8 on the real screens (7 cards + 500 🪙, ⚡ ×3 bought, close 3 ⚡ +15/💊 −10 by the locked 🫣/📣 then the read break + ▶ Next round, sheet ×7 with piece 1 from the deal + piece 2/4 at round 3, 🔍 used badge + piece 3/4, sell → 527 🪙, ⏸ screen, end podium + 7 rules with the game\'s ⬅ Games/↻ hidden), music ducked, demo inert, ⏸ ▶ ⏭ ↺, 📄 Rules and back, ✕ = sgAnimSeen, next open = lobby, ❓ replays; Try it: buy (time-out b1, 2nd miss points at +), ⚡ on the 🫣 hint (wrong stock b2, 📜 neutral), 🔍 Peek (time-out b3, 2nd miss = the teacher peeks with Next ▸), Ready! ▸ Play, clean path too; NO game_plays; ❓ mid-night holds clock + bots + prices and the REAL end keeps ⬅ Games + ↻; reduced motion; 320 px; PC 1366×768 (guide + 4+3 grid + highlights); V101.473 the sheet\'s small 🔍 live in Try it + the lean Coach bar (phone 2 layers, PC 1 row, ▶ ≥ 44 px, pulse still on ▶) + ▶/▸ Try it while 🔇 flips the sound back on; V101.474 theme A/A2 — demo amber frame + 🎓 tag + faded board (highlight vivid), Try it green frame + ✋ not-scored strip full colour, the real night plain');
 })().catch((e) => { console.error(e); process.exit(1); });

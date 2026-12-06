@@ -1061,13 +1061,25 @@
   ]
  },
  "signal": {
-  "v": "v1.4",
+  "v": "v1.6",
   "notes": [
    {
     "date": "2026-12-06",
-    "v": "v1.4",
-    "title": "📈 Signal Market: proposal C UX — ring clock, PC side panel ≥ 1200, sheet glow + 🔍, pause mm:ss, cracked n/7 + share",
+    "v": "v1.6",
+    "title": "📈 Signal Market: 🎵 BGM-only toggle + the lean Result page",
     "pr": null
+   },
+   {
+    "date": "2026-12-06",
+    "v": "v1.5",
+    "title": "🎓 Tutorials: 🔈 Listen on a refused voice, the tutorial theme A/A2, the candy-cane tape hides in-game",
+    "pr": null
+   },
+   {
+    "date": "2026-12-06",
+    "v": "v1.4",
+    "title": "📈 Signal Market: proposal C UX — ring clock, PC side panel ≥ 1200 px, sheet glow + 🔍, pause mm:ss, cracked n/7 + share",
+    "pr": 2595
    },
    {
     "date": "2026-12-06",

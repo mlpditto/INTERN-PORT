@@ -1,4 +1,4 @@
-/* V101.473 📈 Signal Market · the step tutorial (plan "ทุกเกมมีสอนเล่นแบบ step by step"; script + voices approved by the owner
+/* V101.474 📈 Signal Market · the step tutorial (plan "ทุกเกมมีสอนเล่นแบบ step by step"; script + voices approved by the owner
    2026-12-06, docs/features/signal-tutorial.md) on the shared engine public/game-tutor.js (as 🔢 secret-anim.js / 🧊 count-anim.js).
    A) 8 steps on the REAL Signal Market screens (signal.js paints them from this file's state through SG._demo): the teacher (Kore)
    plays a scripted short night with 🤖 Fox · Owl · Cat — the demo night LOCKS two rules so the picture reads at a glance:
@@ -16,7 +16,11 @@
    recorded with the โหมดอัดเสียงครู skill — never regenerate). window.SGAnim.
    V101.472 (owner 2026-12-06): the first open adds .sga-first — a dark sheet dims the board and ▶ Start tutorial pulses
    (reduced motion = a still glow; gone on ▶ / ✕ / ▸ and on every later open) — and the game's own ⬅ Games / ↻ Play again row
-   hides while the tutorial paints (step 8 only keeps the Coach's ▸ Play · ▸ Try it). */
+   hides while the tutorial paints (step 8 only keeps the Coach's ▸ Play · ▸ Try it).
+   V101.474 (owner picked mockups theme-a/theme-a2 — "แยกสามสถานะชัดสุด"): the tutorial wears its own theme — the demo fades the
+   board amber-framed with a 🎓 Tutorial tag (the highlighted piece keeps full colour), ▸ Try it goes full-colour in a green frame
+   with "✋ Try it · not scored", a real night keeps the plain theme. Signal-scoped CSS below; the engine's new 🔈 Listen button
+   (a refused voice line) slots into the lean bar after the dots. */
 (function () {
     'use strict';
     if (!window.GameTutor) return;
@@ -68,8 +72,8 @@
             'พอหมดรอบ ราคาทุกตัวขยับพร้อมกันค่ะ ไม่มีการสุ่มเลยนะคะ หุ้นแต่ละตัวมีกฎลับของตัวเอง', '마감에 모든 가격이 한꺼번에 — 운이 아니라 각자의 숨은 규칙대로'] },
         { say: ['a4'], scene: 'hint', fx: 'sga-pop', cap: ['Round 3: the next hint piece opens for everyone (piece 1 shows from the deal) · ▢▢▢ keeps the word count',
             'ถึงรอบสาม ระบบจะเผยใบ้ของทุกหุ้นพร้อมกันนะคะ ช่องว่างบอกจำนวนคำ ลองเดากฎจากราคาประกอบดูค่ะ', '3라운드: 모두 같은 힌트 시트 · ▢▢▢가 단어 수를 알려줘요'] },
-        { say: ['a5'], scene: 'peek', cap: ['🔍 Peek twice a night: the next hint piece early · everyone sees you used it, never what you saw',
-            'เรามีตาส่องสองครั้งต่อคืนค่ะ เห็นใบ้ถัดไปก่อนใคร แต่ทุกคนจะรู้ว่าเราใช้สิทธิ์นะคะ', '🔍 밤에 2번: 다음 힌트를 먼저 · 사용한 건 모두에게 보여요'] },
+        { say: ['a5'], scene: 'peek', cap: ['🔍 Peek twice a game: the next hint piece early · everyone sees you used it, never what you saw',   // V101.474 owner: the quota reads "per game" (อาจเล่นกลางวัน); the a5 voice matches (owner-approved re-record, copied in — never regenerate)
+            'เรามีตาส่องสองครั้งต่อเกมค่ะ เห็นใบ้ถัดไปก่อนใคร แต่ทุกคนจะรู้ว่าเราใช้สิทธิ์นะคะ', '🔍 게임당 2번: 다음 힌트를 먼저 · 사용한 건 모두에게 보여요'] },
         { say: ['a6'], scene: 'sell', cap: ['Crack the rule, buy low, sell high · the strip shows everyone’s wealth and rank all night',
             'พอจับทางได้ ซื้อถูกขายแพงนะคะ กระดานกลางโชว์ทรัพย์สินและอันดับของทุกคนตลอดเวลาค่ะ', '규칙을 읽고 싸게 사서 비싸게 팔기 · 모두의 재산과 순위가 항상 표시'] },
         { say: ['a7'], scene: 'pause', cap: ['⏸ Pause any time vs bots — the clock, the bots and the prices wait · no trading while paused',
@@ -208,7 +212,21 @@
         + '#sgModal .sga-bar .sga-dots{gap:4px}#sgModal .sga-bar .sga-dots i{width:7px;height:7px}'
         + '#sgModal .sga-bar .sga-start{width:auto;min-height:44px;font-size:1em}}'
         + '#sgModal .sga-bar .sga-endrow .sga-back{flex:none;min-height:48px;padding:0 14px;border:1px solid #1f5244;border-radius:14px;background:#123229;color:#9fd8c8;font-weight:800;font-size:1em;white-space:nowrap;cursor:pointer}'
-        + '#sgModal .sga-pop .sg-grid,#sgModal .sga-pop .sg-close,#sgModal .sga-pop .sg-sheet,#sgModal .sga-pop .sg-pod{animation:sga-pop .45s ease-out}@keyframes sga-pop{from{transform:scale(.97);opacity:.6}}';
+        + '#sgModal .sga-pop .sg-grid,#sgModal .sga-pop .sg-close,#sgModal .sga-pop .sg-sheet,#sgModal .sga-pop .sg-pod{animation:sga-pop .45s ease-out}@keyframes sga-pop{from{transform:scale(.97);opacity:.6}}'
+        // V101.474 the tutorial theme A + A2 (owner picked the mockups theme-a / theme-a2: "แยกสามสถานะชัดสุด") — Signal-scoped:
+        // DEMO (amber classroom): the board fades (saturate .7 / brightness .85) except whatever the teacher highlights, the modal
+        // wears a 3 px amber frame and a "🎓 Tutorial" tag sits by the game's name. ▸ TRY IT (green): full colour, a 3 px green
+        // frame, a "✋ Try it · not scored" strip above the board. A REAL night has no .sga, so none of it exists there — and
+        // browsers without :has() simply keep the plain modal frame. Plain colours, no animation (reduced-motion safe).
+        + '@supports selector(:has(a)){'
+        + ':root #sgModal .modal-content:has(.sga:not(.sga-try)){outline:3px solid #f59e0b;outline-offset:-3px}'
+        + ':root #sgModal .modal-content:has(.sga.sga-try){outline:3px solid #16a34a;outline-offset:-3px}'
+        + '#sgModal .sga:not(.sga-try) :is(.sg-st,.sg-strip,.sg-cash,.sg-acts,.sg-rh,.sg-hint,.sg-mv,.sg-side,.sg-read,.sg-pbar):not(.sga-hl):not(:has(.sga-hl)){filter:saturate(.7) brightness(.85)}'
+        + '#sgModal .sga:not(.sga-try) .sga-hl :is(.sg-st,.sg-strip,.sg-cash,.sg-acts,.sg-rh,.sg-hint,.sg-mv,.sg-side,.sg-read,.sg-pbar){filter:none!important}'   // a step that highlights a whole block (step 1 = the grid) keeps everything inside it vivid
+        + '}'
+        + '#sgModal .sga:not(.sga-try) .sg-top h3::after{content:"🎓 Tutorial";margin-left:8px;font-size:.6em;font-weight:900;color:#78350f;background:#fbbf24;border-radius:999px;padding:2px 8px;vertical-align:middle;letter-spacing:.3px}'
+        + '#sgModal .sga.sga-try .sg-play::before{content:"✋ Try it · not scored";align-self:center;background:#16a34a;color:#fff;font-weight:900;font-size:.8em;border-radius:999px;padding:4px 12px;order:-1}'
+        + '#sgModal #sga-listen{order:2}';   // V101.474 the engine's 🔈 Listen (a refused voice) slots in right after the ● dots on the lean bar
     window.SGAnim = GameTutor.create({
         name: 'SGAnim', pre: 'sga', scope: '#sgModal', dir: 'signal-voice/', seen: 'sgAnimSeen',
         host: D, ready: function () { return !!(D() && window.SignalRules); },

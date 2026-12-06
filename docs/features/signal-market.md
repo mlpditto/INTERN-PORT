@@ -45,7 +45,7 @@ Later (owner picks): more rules for the pool, one small PR each (a new rule neve
 8. A rule that needs history is **idle (price unchanged)** until the data it reads exists (e.g. round 1 has no "last round"). *(Read precisely: see Stage 1 changes — "last round" trades = the previous round's, the board's own numbers.)*
 9. Price moves are % of the current price, rounded to a whole 🪙, then clamped to the floor.
 10. **Hints**: **V101.472 (owner: "ควรแสดงคำใบ้บางส่วนให้เดาได้บ้าง?")** piece 1 of every stock's rule sentence (≈ 20–25 % of the words, deterministic, the same for everyone) opens **with the deal** — the sheet is never all ▢▢▢. The closes at **25% · 50% · 75%** of the night (12 → 3/6/9 · 16 → 4/8/12 · 20 → 5/10/15 · 24 → 6/12/18) each open the **next** piece (shared levels 1–4; level 4 still keeps ≥ 1 word hidden) — the full sentence shows only on the result page (or a 🔍 after the last reveal, rule 11). Blank = ▢▢▢ keeping the word count visible; labels run "piece 1/4…4/4", then "in full".
-11. **🔍 Peek — 2 per player per night**: pick one stock, see its **next hint piece one reveal early**; a used peek is public ("🔍 used" badge), the content is not. **V101.473 (proposal C3)**: on the hint sheet the **just-opened words glow pale yellow ~2 s** (reduced motion: a still highlight), and each stock's line carries its own **mini 🔍 Peek** — the same peek, same count, same conditions as the card button (trade phase only, not paused/read, never past the last piece).
+11. **🔍 Peek — 2 per player per game** *(V101.474 owner: every on-screen quota line reads "per game" — อาจเล่นกลางวัน; the night-flavour wording elsewhere stays)*: pick one stock, see its **next hint piece one reveal early**; a used peek is public ("🔍 used" badge), the content is not. **V101.474 (owner ✓)**: the card button carries the quota — "🔍 Peek ·2" → "·1" → "🔍 0" faded + disabled (the quota itself stays 2 at every round count). **V101.473 (proposal C3)**: on the hint sheet the **just-opened words glow pale yellow ~2 s** (reduced motion: a still highlight), and each stock's line carries its own **mini 🔍 Peek** — the same peek, same count, same conditions as the card button (trade phase only, not paused/read, never past the last piece).
 12. End screen reveals the 7 drawn rules in full, on each stock's price graph with the rounds where the rule fired marked — the 15 undrawn rules stay secret (คลังกฎไม่ถูกเฉลย).
 
 ### The rule pool (22) — ระบบสุ่มหยิบ 4 ต่อคืน
@@ -77,7 +77,7 @@ Later (owner picks): more rules for the pool, one small PR each (a new rule neve
 
 ### End of the night
 36. After the last round: wealth = cash + shares × closing price · highest wins · equal wealth shares the place (🤝 shared win).
-37. End row: podium with faces and totals, **🏆 All-time Top 5** counting only nights won against 🧠 Hard bots, play again / lobby. **V101.473 (proposal C5)**: a "🧩 You cracked n/7 rules" line (the same count as `res c`, rule 38) and a **📤 Share** button — plain text only (Web Share where it exists, else the clipboard): my place, my wealth and cracked n/7 with the player/round counts — **no other player's name, no links, no tracking**.
+37. End row: podium with faces and totals, **🏆 All-time Top 5** counting only nights won against 🧠 Hard bots, play again / lobby. **V101.473 (proposal C5)**: a "🧩 You cracked n/7 rules" line (the same count as `res c`, rule 38) and a **📤 Share** button — plain text only (Web Share where it exists, else the clipboard): my place, my wealth and cracked n/7 with the player/round counts — **no other player's name, no links, no tracking**. **V101.474 (owner "พยายาม lean เพื่อลด scroll down")**: the verdict line, my place, the 🧩 n/7 chip (full story on hover) and a small 📤 Share merge into **one bar** under the podium (a phone may wrap it to two lines); "The 7 rules revealed" becomes a one-line head; the 7 graphs shrink to 36 px and sit **2-up on a PC ≥ 900 px** (the odd last one full-width) — the 🟡 fired dots still read. The podium and ⬅ Games · ↺ Play again stay as they were; the tutorial's step 8 shows the same lean page.
 38. `game_plays`: game `signal`, mode `<n>p-l<lv>-r<rounds>`, score = my final wealth, win `w` on a (shared) win, res = final rank + rules cracked count (`p<place>`, `c<count>`; cracked = seen in full before the end via a late 🔍).
 
 ### Bots
@@ -89,8 +89,8 @@ Later (owner picks): more rules for the pool, one small PR each (a new rule neve
 42. 🧠 Hard (1 vs 3 Medium) wins 35–60% · Easy vs 3 Medium ≤20% (เกณฑ์เดียวกับ Party Night ที่ผ่อนแล้ว) — วัดเฉลี่ยทั้งคลังกฎ ไม่ใช่ชุดเดียว.
 
 ### Shell (มาตรฐานโปรเจกต์)
-43. 15th game tile + PC menu + admin chip (`['signal','📈','Signal Market']`, unit 'night') · EN first, TH/KR on hover · 🔒 opens at **LV.4** (อนุมัติ 2026-12-05) · GameKit popup, 🎵 new BGM (ให้เจ้าของเลือกตาม skill BGM), 🔊/❓/✕.
-44. First open = step tutorial (next PR — ร่างสคริปต์แยกให้ ✓ ก่อนอัดเสียง, แบบ Party Night; stage 1 shows the one-page tour) · 📄 Rules one page ~7 lines + voice · keys: `sgTourSeen, sgAnimSeen, sgSound, sgRounds, sgStats` (+ the kit's `sgSeats, sgLevel`).
+43. 15th game tile + PC menu + admin chip (`['signal','📈','Signal Market']`, unit 'night') · EN first, TH/KR on hover · 🔒 opens at **LV.4** (อนุมัติ 2026-12-05) · GameKit popup, 🎵 new BGM (ให้เจ้าของเลือกตาม skill BGM), 🔊/❓/✕ **V101.474 (owner "ควรมีปุ่มให้ปิด BGM ของเกมได้ด้วย")**: a 🎵 button in the header toggles the BGM alone (kept as `sgMusic`, kit `spec.musicBtn` — other games' headers unchanged until the owner asks); 🔊 still rules cues + voices.
+44. First open = step tutorial (next PR — ร่างสคริปต์แยกให้ ✓ ก่อนอัดเสียง, แบบ Party Night; stage 1 shows the one-page tour) · 📄 Rules one page ~7 lines + voice · keys: `sgTourSeen, sgAnimSeen, sgSound, sgMusic (V101.474), sgRounds, sgStats` (+ the kit's `sgSeats, sgLevel`).
 45. No pts / beri · 🌐 friends rooms = stage 2 (own PR, functions/room-signal.js).
 49. **(owner 2026-12-05, numbered 49 so the pause rules 46–48 keep their numbers)** Lobby tip at **7+ seats**: one line under the seat/round chips — EN "👥 7+ players · best on an iPad or a PC browser", TH/KO on hover ("ผู้เล่น 7 คนขึ้นไป แนะนำ iPad หรือเบราว์เซอร์บนคอมพิวเตอร์" · "7명 이상은 iPad나 PC 브라우저 권장"); hidden at ≤ 6 seats (`#sg-bigtip`).
 
@@ -108,9 +108,11 @@ Later (owner picks): more rules for the pool, one small PR each (a new rule neve
 | 2 | Start with 500 🪙 · buy and sell any time during the round | เริ่มด้วยเหรียญห้าร้อย ซื้อและขายได้ตลอดรอบค่ะ |
 | 3 | Prices move only at the round close · each stock follows its own hidden rule | ราคาขยับตอนปิดรอบเท่านั้น หุ้นแต่ละตัวทำตามกฎลับของตัวเองนะคะ |
 | 4 | Hints at 25 · 50 · 75% of the night fill the rule in word by word | มีคำใบ้ตอนหนึ่งส่วนสี่ ครึ่งทาง และสามส่วนสี่ของคืน ค่อยๆ เผยกฎทีละคำค่ะ |
-| 5 | 🔍 Peek twice a night · see one stock's next hint early | กดส่องได้สองครั้งต่อคืน เห็นคำใบ้ถัดไปของหุ้นหนึ่งตัวก่อนเวลานะคะ |
+| 5 | 🔍 Peek twice a game · see one stock's next hint early | กดส่องได้สองครั้งต่อเกม เห็นคำใบ้ถัดไปของหุ้นหนึ่งตัวก่อนเวลานะคะ |
 | 6 | ⏸ Pause any time · the clock, the bots and the prices wait (no trading while paused) | กดพักได้ไม่จำกัด นาฬิกา บอท และราคาจะหยุดรอ แต่ซื้อขายไม่ได้ระหว่างพักค่ะ |
 | 7 | Richest at the end wins · cash + shares × the closing price | จบคืนใครรวยสุดชนะ นับเงินสดรวมหุ้นคูณราคาปิดนะคะ |
+
+*(V101.474: the t5 / a5 voices were re-recorded to "ต่อเกม" — the owner listened and approved; the files were copied in byte-for-byte, never regenerated.)*
 
 ## Files
 

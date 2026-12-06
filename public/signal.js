@@ -1,5 +1,6 @@
-/* V101.473 📈 Signal Market · a hidden-rule stock market vs 🤖, game 15 (owner approved "Ok" 2026-12-05, docs/features/signal-market.md;
-   our own market and rules) — on the 🧰 game kit (game-kit.js): popup, 🔊 / ❓ / ✕, 🎵 music, the one-page voiced tour, the lobby, the
+/* V101.474 📈 Signal Market · a hidden-rule stock market vs 🤖, game 15 (owner approved "Ok" 2026-12-05, docs/features/signal-market.md;
+   our own market and rules) — on the 🧰 game kit (game-kit.js): popup, 🎵 (V101.474 the BGM-only toggle, kept as sgMusic — the owner:
+   "ควรมีปุ่มให้ปิด BGM ของเกมได้ด้วย"; 🔊 still rules cues + voices) / 🔊 / ❓ / ✕, 🎵 music, the one-page voiced tour, the lobby, the
    bot seats, the end row and 🏆 All time Top 5 come from GameKit. Rules + bots + the price engine in signal-rules.js.
    A night = 12 rounds (lobby chips 12 · 16 · 20 · 24, kept as sgRounds) × 25 s on ONE shared clock (rule 1); you + 3–9 🤖 (4–10
    seats, rule 2 — owner 2026-12-05: up to 10 players; the wealth strip wraps to 2 rows past 6 seats, the wolf.js pattern);
@@ -74,9 +75,12 @@
         + '#sgModal .pkb.sm{min-height:20px;padding:0 5px;margin-left:6px;flex:none;font-size:.8em}'
         // V101.473 C4/C5: the pause stopwatch · the cracked row · 📤 share
         + '#sgModal .sg-pbar .pt{text-decoration:none;color:#fbbf24;font-variant-numeric:tabular-nums}'
-        + '#sgModal .sg-crk{text-align:center;font-weight:800;color:#ecfdf5;background:#123229;border:1px solid #1f5244;border-radius:12px;padding:8px}'
-        + '#sgModal .sg-crk small{display:block;color:#9fd8c8;font-weight:700;font-size:.74em}'
-        + '#sgModal .sg-share{border:1px solid #1f5244;border-radius:14px;background:#123229;color:#ecfdf5;font-weight:900;min-height:46px;font-size:.95em;width:100%}'
+        // V101.474 owner "พยายาม lean เพื่อลด scroll down" (the Result page): the night's verdict, my place, 🧩 n/7 and 📤 Share
+        // merge into ONE compact bar under the podium (the kit's .sg-res card look kept; a phone may wrap it to two lines).
+        + '#sgModal .sg-res{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px}'
+        + '#sgModal .sg-res .ln{font-size:.92em;min-width:0}'
+        + '#sgModal #sg-crack{color:#fbbf24;cursor:help}'
+        + '#sgModal .sg-share{border:1px solid #1f5244;border-radius:999px;background:#0c211b;color:#ecfdf5;font-weight:900;min-height:36px;font-size:.8em;padding:0 12px;flex:none}'
 
         + '#sgModal .sg-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}#sgModal .sg-sc{min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;background:#123229;border:1px solid #1f5244;border-radius:10px;padding:4px 1px;font-size:.68em;font-weight:800;color:#9fd8c8;line-height:1.2}'
         + '#sgModal .sg-sc .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ecfdf5}#sgModal .sg-sc .nm.lg{font-size:.8em;letter-spacing:-.3px}#sgModal .sg-sc b{color:#fde68a;font-size:1.1em}#sgModal .sg-sc.me{border-color:#2dd4bf}#sgModal .sg-sc .pk{min-height:1em;font-size:.9em;color:#fbbf24}'
@@ -95,7 +99,7 @@
         // V101.472 owner "ควรมีปุ่ม buy sell สีให้ชัดเจน": + (buy) = clear green · − (sell) = clear red, the stock-market language;
         // the +/− glyphs (and the Buy/Sell aria-labels + titles) stay so colour is never the only signal; disabled only fades.
         + '#sgModal .sg-st .tr{display:flex;align-items:center;gap:4px}#sgModal .sg-st .tr b{flex:1;text-align:center;color:#ecfdf5;font-size:.9em}#sgModal .sg-st .tr button{flex:1;min-width:0;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:900;font-size:1.05em;padding:7px 0;min-height:38px}#sgModal .sg-st .tr button.sl{background:#dc2626}#sgModal .sg-st .tr button:disabled{opacity:.4;cursor:default}'
-        + '#sgModal .sg-st .pkb{border:1px dashed #1f5244;border-radius:8px;background:none;color:#fbbf24;font-weight:800;font-size:.68em;padding:2px 4px;min-height:22px}#sgModal .sg-st .pkb:disabled{opacity:.35}'
+        + '#sgModal .sg-st .pkb{border:1px dashed #1f5244;border-radius:8px;background:none;color:#fbbf24;font-weight:800;font-size:.68em;padding:2px 4px;min-height:22px}#sgModal .sg-st .pkb:disabled{opacity:.35}#sgModal .sg-st .pkb.out{opacity:.3}'   // V101.474: "🔍 0" — the quota spent fades even harder
         + '#sgModal .sg-cash{display:flex;align-items:center;gap:8px;font-weight:900;color:#fde68a;font-size:.95em}#sgModal .sg-cash small{color:#9fd8c8;font-weight:700;font-size:.78em}'
         + '#sgModal .sg-acts{display:flex;gap:8px}#sgModal .sg-acts button{flex:1;min-width:0;border:1px solid #1f5244;border-radius:14px;background:#123229;color:#ecfdf5;font-weight:900;font-size:.95em;padding:10px 4px;min-height:46px;white-space:nowrap}#sgModal .sg-acts button.on{border-color:#fbbf24;color:#fbbf24}'
         + '#sgModal .sg-line{font-size:.8em;font-weight:800;color:#fde68a;text-align:center;min-height:1.3em}'
@@ -105,7 +109,8 @@
         + '#sgModal .sg-pod{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;gap:6px;text-align:center}#sgModal .sg-pod>div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;font-weight:800;font-size:.8em;color:#ecfdf5}'
         + '#sgModal .sg-pod .blk{width:100%;border-radius:10px 10px 0 0;background:#1f5244;display:flex;align-items:flex-start;justify-content:center;padding-top:4px;font-size:1.4em}#sgModal .sg-pod .p1 .blk{height:70px;background:#b45309}#sgModal .sg-pod .p2 .blk{height:50px}#sgModal .sg-pod .p3 .blk{height:36px}'
         + '#sgModal .sg-pod .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sgModal .sg-pod b{color:#fde68a}'
-        + '#sgModal .sg-rul{background:#123229;border:1px solid #1f5244;border-radius:12px;padding:8px}#sgModal .sg-rul svg{width:100%;height:46px;display:block}#sgModal .sg-rul b{display:flex;gap:6px;color:#ecfdf5;font-size:.82em}#sgModal .sg-rul b .fi{margin-left:auto;color:#fbbf24;font-size:.75em}#sgModal .sg-rul small{display:block;color:#9fd8c8;font-weight:700;font-size:.74em;line-height:1.45;white-space:normal;word-break:break-word}'
+        + '#sgModal .sg-ruls{display:flex;flex-direction:column;gap:8px}'   // V101.474 lean: the 7 graphs sit tighter (and 2-up on a PC below)
+        + '#sgModal .sg-rul{background:#123229;border:1px solid #1f5244;border-radius:12px;padding:8px}#sgModal .sg-rul svg{width:100%;height:36px;display:block}#sgModal .sg-rul b{display:flex;flex-wrap:wrap;gap:2px 6px;color:#ecfdf5;font-size:.82em}#sgModal .sg-rul b .fi{margin-left:auto;color:#fbbf24;font-size:.75em}#sgModal .sg-rul small{display:block;color:#9fd8c8;font-weight:700;font-size:.74em;line-height:1.45;white-space:normal;word-break:break-word}'
         // V101.472 the thin paused bar (was a full-screen .sg-pause panel): sticky over the board so the cards stay readable
         + '#sgModal .sg-pbar{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:8px;background:#123229;border:1px solid #fbbf24;border-radius:14px;padding:8px 10px;box-shadow:0 -6px 18px rgba(0,0,0,.45);color:#fde68a;font-weight:800;font-size:.78em}'
         + '#sgModal .sg-pbar span{flex:1;min-width:0}#sgModal .sg-pbar button{border:1px solid #1f5244;border-radius:12px;background:#0c211b;color:#ecfdf5;font-weight:900;font-size:1.05em;min-height:40px;padding:0 10px;white-space:nowrap}'
@@ -115,7 +120,9 @@
         // pointer: coarse (game-tablet.css) and phones are < 900 px, so both keep the phone column exactly as before.
         // The modal opens out to 940 px and the 7 cards sit 4 + 3 in four columns (no full-width 7th); the strip, the heads,
         // the cash row, the ⏸ / 📜 row and the Coach bar simply span the wider modal.
-        + '@media (min-width:900px) and (pointer:fine){:root #sgModal .modal-content{max-width:940px}#sgModal .sg-grid{grid-template-columns:repeat(4,1fr)}#sgModal .sg-st:last-child:nth-child(odd){grid-column:auto}}';
+        + '@media (min-width:900px) and (pointer:fine){:root #sgModal .modal-content{max-width:940px}#sgModal .sg-grid{grid-template-columns:repeat(4,1fr)}#sgModal .sg-st:last-child:nth-child(odd){grid-column:auto}'
+        + '#sgModal .sg-ruls{display:grid;grid-template-columns:1fr 1fr;gap:8px}#sgModal .sg-ruls .sg-rul:last-child:nth-child(odd){grid-column:1/-1}}'   // V101.474 lean end: the 7 graphs 2-up on a PC, the odd last one full-width
+        + '@media (max-width:359px){#sgModal .sg-top h3{font-size:.95em}}';   // V101.474: the header holds 🎵 🔊 ❓ ✕ — the title gives 2 px back at 320
 
     var K = GameKit.create({
         key: 'sg', game: 'signal', name: 'Signal Market', icon: '📈', th: 'ซิกแนล มาร์เก็ต · ตลาดหุ้นกฎลับ', ko: '시그널 마켓 · 숨은 규칙 주식 시장',
@@ -126,10 +133,11 @@
             ['เริ่มด้วยเหรียญห้าร้อย ซื้อและขายได้ตลอดรอบค่ะ', 'Start with 500 🪙 · buy and sell any time during the round', '500 🪙로 시작 · 라운드 중 자유롭게 사고팔기'],
             ['ราคาขยับตอนปิดรอบเท่านั้น หุ้นแต่ละตัวทำตามกฎลับของตัวเองนะคะ', 'Prices move only at the round close · each stock follows its own hidden rule', '가격은 마감에만 · 종목마다 숨은 규칙'],
             ['มีคำใบ้ตอนหนึ่งส่วนสี่ ครึ่งทาง และสามส่วนสี่ของคืน ค่อยๆ เผยกฎทีละคำค่ะ', 'Hints at 25 · 50 · 75% of the night fill the rule in word by word', '밤의 25·50·75%에 힌트가 단어씩 공개'],
-            ['กดส่องได้สองครั้งต่อคืน เห็นคำใบ้ถัดไปของหุ้นหนึ่งตัวก่อนเวลานะคะ', '🔍 Peek twice a night · see one stock’s next hint early', '🔍 밤에 2번 · 한 종목의 다음 힌트를 먼저'],
+            ['กดส่องได้สองครั้งต่อเกม เห็นคำใบ้ถัดไปของหุ้นหนึ่งตัวก่อนเวลานะคะ', '🔍 Peek twice a game · see one stock’s next hint early', '🔍 게임당 2번 · 한 종목의 다음 힌트를 먼저'],   // V101.474 owner: the Peek quota reads "per game" (อาจเล่นกลางวัน); the t5 voice matches (owner-approved re-record, copied in — never regenerate)
             ['กดพักได้ไม่จำกัด นาฬิกา บอท และราคาจะหยุดรอ แต่ซื้อขายไม่ได้ระหว่างพักค่ะ', '⏸ Pause any time · the clock, the bots and the prices wait (no trading while paused)', '⏸ 언제든 일시정지 · 시계·봇·가격이 멈춰요'],
             ['จบคืนใครรวยสุดชนะ นับเงินสดรวมหุ้นคูณราคาปิดนะคะ', 'Richest at the end wins · cash + shares × the closing price', '마지막에 가장 부자가 승리 · 현금 + 주식×종가']],
         voice: 'signal-voice/t', music: 'assets/sounds/signal-bgm.mp3',
+        musicBtn: true,   // V101.474 (owner "ควรมีปุ่มให้ปิด BGM ของเกมได้ด้วย"): the kit's 🎵 BGM-only toggle in the header (kept as sgMusic); 🔊 still rules cues + voices
         seats: [4, 10], seat: 4, level: 2, turn: SEC, unit: 'round',   // owner 2026-12-05: up to 10 players
         bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000'],
             ['Hen', '2103012'], ['Frog', '0312120'], ['Mole', '3021201'], ['Swan', '1203021']],   // 9 bots = a full table of 10
@@ -272,7 +280,8 @@
                 + spark(v.hist.map(function (h2) { return h2[j]; }), 100, 24)
                 + '<div class="bd" id="sg-bd' + j + '" title="' + K.tt('Last round: bought / sold · everyone’s shares held', 'รอบที่แล้ว ซื้อ/ขาย · หุ้นที่ทุกคนถือรวมกัน', '지난 라운드 매수/매도 · 전체 보유') + '"><span>last 🛒' + (v.lastBuys ? v.lastBuys[j] : '—') + ' 💸' + (v.lastSells ? v.lastSells[j] : '—') + '</span><span>all ' + v.held[j] + ' · me ' + v.mine[j] + '</span></div>'
                 + '<div class="tr"><button type="button" class="sl" id="sg-sell' + j + '" onclick="SG.sell(' + j + ')"' + (canSell ? '' : ' disabled') + ' aria-label="Sell 1 ' + st.name + '" title="' + K.tt('Sell', 'ขาย', '매도') + '">−</button><b id="sg-mine' + j + '">' + v.mine[j] + '</b><button type="button" id="sg-buy' + j + '" onclick="SG.buy(' + j + ')"' + (canBuy ? '' : ' disabled') + ' aria-label="Buy 1 ' + st.name + '" title="' + K.tt('Buy', 'ซื้อ', '매수') + '">+</button></div>'
-                + '<button type="button" class="pkb" id="sg-peek' + j + '" onclick="SG.peek(' + j + ')"' + (canPeek && !paused ? '' : ' disabled') + ' title="' + K.tt('See this stock’s next hint early (' + v.peeksLeft + ' left)', 'ดูคำใบ้ถัดไปของหุ้นนี้ก่อนเวลา', '이 종목의 다음 힌트를 먼저') + '">🔍 Peek</button></div>';
+                // V101.474 (owner ✓): the button carries the quota left — "🔍 Peek ·2" → "·1" → "🔍 0" faded + disabled (still 2 per game)
+                + '<button type="button" class="pkb' + (v.peeksLeft ? '' : ' out') + '" id="sg-peek' + j + '" onclick="SG.peek(' + j + ')"' + (canPeek && !paused ? '' : ' disabled') + ' title="' + K.tt('See this stock’s next hint early (' + v.peeksLeft + ' of 2 left per game)', 'ดูคำใบ้ถัดไปของหุ้นนี้ก่อนเวลา เหลือ ' + v.peeksLeft + ' จาก 2 ครั้งต่อเกม', '이 종목의 다음 힌트를 먼저 · 게임당 2번') + '">' + (v.peeksLeft ? '🔍 Peek ·' + v.peeksLeft : '🔍 0') + '</button></div>';
         }).join('') + '</div>';
     }
     function tradeHtml() {
@@ -312,7 +321,7 @@
                 var txt = cur.map(function (w2, i) { return w2 !== '▢▢▢' && prv[i] === '▢▢▢' ? '<mark class="sg-new">' + esc(w2) + '</mark>' : esc(w2); }).join(' ');
                 var canPeek = !g.over && v.peeksLeft > 0 && lv <= R().revealLevel(g) && R().revealLevel(g) < 5 && ui.phase === 'trade' && !ui.paused;
                 return '<div class="sg-hint" id="sg-hint' + j + '"><b><span aria-hidden="true">' + st.icon + '</span>' + st.name
-                    + '<button type="button" class="pkb sm" id="sg-speek' + j + '" onclick="SG.peek(' + j + ')"' + (canPeek ? '' : ' disabled') + ' aria-label="Peek ' + st.name + '" title="' + K.tt('See this stock’s next hint early (' + v.peeksLeft + ' left)', 'ดูคำใบ้ถัดไปของหุ้นนี้ก่อนเวลา', '이 종목의 다음 힌트를 먼저') + '">🔍</button>'
+                    + '<button type="button" class="pkb sm" id="sg-speek' + j + '" onclick="SG.peek(' + j + ')"' + (canPeek ? '' : ' disabled') + ' aria-label="Peek ' + st.name + '" title="' + K.tt('See this stock’s next hint early (' + v.peeksLeft + ' of 2 left per game)', 'ดูคำใบ้ถัดไปของหุ้นนี้ก่อนเวลา เหลือ ' + v.peeksLeft + ' จาก 2 ครั้งต่อเกม', '이 종목의 다음 힌트를 먼저 · 게임당 2번') + '">🔍</button>'
                     + '<span class="lv">' + (lv >= 5 ? 'in full' : 'piece ' + lv + '/4') + '</span></b><small>' + txt + '</small></div>';
             }).join('')
             + '<button type="button" class="sg-go" id="sg-cont" onclick="SG.' + (cont ? 'go()' : 'sheetEnd()') + '">' + (cont ? '▸ Round ' + (g.r + 1) : '▸ Back to the market') + '</button></div>';
@@ -350,18 +359,20 @@
         var ord = g.players.map(function (p, s) { return s; }).sort(function (a, b) { return pl[a] - pl[b] || a - b; });
         var col = function (pos) { var ss = ord.filter(function (s) { return pl[s] === pos; }); return '<div class="p' + pos + '">' + ss.map(function (s) { return K.face(s, 26, g.players) + '<span class="nm">' + K.name(s, g.players) + '</span><b>' + w[s] + '</b>'; }).join('') + '<div class="blk">' + ['🥇', '🥈', '🥉'][pos - 1] + '</div></div>'; };
         var who = win.length > 1 ? '🤝 ' + win.map(function (s) { return K.name(s, g.players); }).join(' · ') + ' share the win' : me ? '🏆 You win the night' : K.name(win[0], g.players) + ' wins the night';
-        var reveal = '<div class="sg-head"><b>The 7 rules revealed</b><small>🟡 = the rounds the rule fired · the other 15 in the pool stay sealed</small></div>'
-            + v.over.rules.map(function (x, j) {
+        // V101.474 owner "พยายาม lean เพื่อลด scroll down": one head line (like the round head) + the 7 graphs in a tight stack
+        // (2-up on a PC ≥ 900 px, the CSS above); the graphs shrank 46 → 36 px — the 🟡 fired dots still read.
+        var reveal = '<div class="sg-head sg-rh"><b>The 7 rules revealed</b><small title="' + K.tt('🟡 = the rounds the rule fired · the other 15 in the pool stay sealed', 'จุดเหลือง = รอบที่กฎทำงาน · อีก 15 กฎในคลังไม่ถูกเฉลย', '🟡 = 규칙이 발동한 라운드 · 나머지 15개는 비공개') + '">· 🟡 fired · 15 sealed</small></div>'
+            + '<div class="sg-ruls" id="sg-ruls">' + v.over.rules.map(function (x, j) {
                 return '<div class="sg-rul" id="sg-rul' + j + '"><b><span aria-hidden="true">' + stocks()[j].icon + '</span>' + stocks()[j].name + ' · ' + x.icon + ' ' + esc(x.name) + '<span class="fi">fired ' + x.fired.length + '×</span></b>'
-                    + spark(v.hist.map(function (h2) { return h2[j]; }), 100, 46, x.fired) + '<small>' + esc(x.text) + '</small></div>';
-            }).join('');
-        // V101.473 C5 (mockup ✓): "You cracked n/7 rules" (the res c count — 🔍 at level 5 = read in full early) + 📤 Share:
-        // my result as PLAIN TEXT (place · wealth · cracked n/7 · seats · rounds) — no other player's name, no links.
+                    + spark(v.hist.map(function (h2) { return h2[j]; }), 100, 36, x.fired) + '<small>' + esc(x.text) + '</small></div>';
+            }).join('') + '</div>';
+        // V101.473 C5 → V101.474 lean: the verdict · my place · 🧩 n/7 (res c — 🔍 at level 5 = read in full early) · 📤 Share
+        // all on ONE bar under the podium; the share text itself is unchanged (plain text, no other names, no links).
         var n = cracked();
-        var extra = '<div class="sg-crk" id="sg-crack">🧩 You cracked ' + n + '/7 rules<small>' + (n ? 'read in full before the end with 🔍' : 'a 🔍 after the last reveal shows a rule in full') + '</small></div>'
-            + '<button type="button" class="sg-share" id="sg-share" onclick="SG.share()" title="' + K.tt('Share my result as plain text — no names, no links', 'แชร์ผลเป็นข้อความล้วน ไม่มีชื่อผู้เล่นอื่น ไม่มีลิงก์', '결과를 텍스트로 공유 · 이름/링크 없음') + '">📤 Share my result</button>';
-        return K.endHtml('📈 ' + (me ? 'You win' : 'Result'), '<div class="sg-pod" id="sg-pod">' + col(2) + col(1) + col(3) + '</div>'
-            + '<div class="sg-res' + (me ? ' win' : '') + '" id="sg-final">' + who + '<small id="sg-mine">You: ' + ordinal(pl[0]) + ' place · ' + w[0] + ' 🪙</small></div>' + extra + reveal);
+        var fin = '<div class="sg-res' + (me ? ' win' : '') + '" id="sg-final"><span class="ln">' + who
+            + ' · <span id="sg-mine">You ' + ordinal(pl[0]) + ' · ' + w[0] + ' 🪙</span> · <span id="sg-crack" title="' + K.tt('You cracked ' + n + '/7 rules — ' + (n ? 'read in full before the end with 🔍' : 'a 🔍 after the last reveal shows a rule in full'), 'ถอดกฎได้ ' + n + ' จาก 7 ข้อ', '규칙 ' + n + '/7 해독') + '">🧩 ' + n + '/7</span></span>'
+            + '<button type="button" class="sg-share" id="sg-share" onclick="SG.share()" title="' + K.tt('Share my result as plain text — no names, no links', 'แชร์ผลเป็นข้อความล้วน ไม่มีชื่อผู้เล่นอื่น ไม่มีลิงก์', '결과를 텍스트로 공유 · 이름/링크 없음') + '">📤 Share</button></div>';
+        return K.endHtml('📈 ' + (me ? 'You win' : 'Result'), '<div class="sg-pod" id="sg-pod">' + col(2) + col(1) + col(3) + '</div>' + fin + reveal);
     }
     function ordinal(n) { return n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'); }
 

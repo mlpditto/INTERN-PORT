@@ -44,6 +44,9 @@ html.xm #u-img { -webkit-touch-callout: none; -webkit-user-select: none; user-se
 html.xm body { background: linear-gradient(180deg, #0f3d2e 0%, #14532d 60%, #166534 100%) fixed !important; }
 html.xm #main-app { background: transparent !important; }
 html.xm body::after { content: ""; position: fixed; left: 0; right: 0; top: 0; height: 8px; z-index: 2147482999; pointer-events: none; background: repeating-linear-gradient(45deg, #dc2626 0 12px, #fff 12px 24px); }
+/* V101.474 (owner "เส้น theme แดงขาว ควรซ่อนไว้เมื่อเล่นเกม"): christmas.js flags html.xm-game while any of the 15 game popups
+   (or a game tour) is open — the candy-cane tape hides with the snow and comes back when the game closes. */
+html.xm.xm-game body::after { display: none; }
 html.xm .xm-snow i { box-shadow: 0 0 4px rgba(255, 255, 255, .95), 0 0 1px rgba(100, 116, 139, .85); }
 html.xm #intern-footer-line { color: #d1fae5 !important; }   /* 4.5:1+ on the pine; #475569 would vanish */
 /* the mute hint (christmas.js, once per device the first time the music starts): a ring pulses on the photo, a card points at it */

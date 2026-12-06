@@ -1,4 +1,8 @@
-/* V101.462 🎓 GameTutor — the shared step-by-step tutorial engine (plan "ทุกเกมมีสอนเล่นแบบ step by step", owner 2026-12-04, step 0).
+/* V101.474 🎓 GameTutor — the shared step-by-step tutorial engine (plan "ทุกเกมมีสอนเล่นแบบ step by step", owner 2026-12-04, step 0).
+   V101.474 (owner "กดบทสอนแล้วไม่มีเสียงสอน", approved after #2595): a demo voice line the browser REFUSES to play no longer fails
+   silently — the Coach bar grows a bright "🔈 Listen" button that replays that line (the tap is a fresh gesture, which unlocks
+   autoplay) and the step walks on normally once it ends. The old silent timer (1.2 s + 45 ms a letter) stays as the fallback when
+   the player never taps; ✕ / ⏭ / ↺ / a new line clear the button. Every tutorial on this engine gets it for free.
    What 🃏 liar-anim.js, 💰 sealed-anim.js and 🌙 midnight-anim.js each wrote out by hand, in one place:
    - A · the demo: a list of steps, each with its voice lines, a caption (English; Thai + Korean on hover) and a scene name. One voice
      ends → the next line → the next step after a 0.7 s pause; a voice the phone refuses to play waits 1.2 s + 45 ms a Thai letter
@@ -32,6 +36,7 @@
             + '@keyframes ' + P + '-glow{50%{outline-color:' + c.glow + '}}'
             + p + '.still *{animation:none!important}'
             + p + '-ctl #' + P + '-rules{white-space:nowrap;font-size:.8em}'
+            + p + '-ctl #' + P + '-listen{white-space:nowrap;background:' + c.now + ';border-color:' + c.now + ';color:#111827}'   // V101.474: bright — the voice is waiting on this tap
             + '@media (max-width:359px){' + p + '-ctl{gap:3px}' + p + '-ctl button{min-width:32px;padding:0 5px}' + p + '-dots{gap:3px;min-width:0;flex-wrap:wrap}' + p + '-dots i{width:6px;height:6px}' + p + '-ctl #' + P + '-rules{font-size:.72em}}'
             + p + '-bar .' + P + '-start{width:100%;min-height:52px;font-size:1.1em;font-weight:900}';
     }
@@ -67,6 +72,7 @@
         var C = spec.cls || {}, GO = C.go || 'gt-go', BACK = C.back || 'gt-back', ENDROW = C.endrow || 'gt-endrow', COACH = spec.coach || '🎓 Coach';
         var on = false, wait = false, i = 0, paused = false, aud = null, timers = [], st = null, fx = '', played = [], speaking = '', line = '';
         var tri = -1, tcap = null, hints = 0, miss = 0, shown = false;   // ▸ Try it: the stage, its caption, wrong taps (all · this stage), the answer shown
+        var deaf = null;   // V101.474 a refused demo line { f, next, tm }: the 🔈 Listen button replays it; tm = the silent fallback timer
         function H() { return spec.host(); }
         function cue(k) { var h = H(); if (h && h.cue) h.cue(k); }
         function duck(v) { H().duck(v); }
@@ -78,7 +84,7 @@
             scene: function () { return tri >= 0 ? 'try' : STEPS[i].scene; }, fx: function (v) { fx = v; }, paint: paint, cue: cue, hl: hl, reduced: reduced,
             later: function (ms, fn) { timers.push(setTimeout(function () { if (on) fn(); }, ms)); }
         };
-        function clear() { timers.forEach(clearTimeout); timers = []; if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; duck(false); } speaking = ''; line = ''; }
+        function clear() { timers.forEach(clearTimeout); timers = []; if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; duck(false); } speaking = ''; line = ''; deaf = null; }
         /** one line (Try it), then `then`; a refused voice just stays quiet */
         function voice1(f, then) {
             clear(); if (!f) return;
@@ -95,13 +101,16 @@
             if (k >= list.length) { timers.push(setTimeout(function () { if (on && !paused) go(i + 1); }, 700)); return; }
             var f = list[k], len = (STEPS[i].cap[1] || '').length;
             speaking = f.charAt(0); line = f; var w = document.getElementById(P + '-who'); if (w) w.textContent = who();
-            var next = function () { if (aud) { aud.onended = null; aud = null; duck(false); } if (spec.beat) spec.beat(f, T); say(list, k + 1); };
+            var next = function () { if (deaf) deaf = null; if (aud) { aud.onended = null; aud = null; duck(false); } if (spec.beat) spec.beat(f, T); say(list, k + 1); };
             played.push(spec.dir + f + '.mp3');
+            // V101.474: a refused line paints 🔈 Listen (a new tap = a new gesture = autoplay unlocked) AND arms the old silent
+            // timer as the fallback — whichever comes first moves the step on; `deaf` dies with it either way.
+            var refuse = function () { deaf = { f: f, next: next, tm: setTimeout(function () { if (on && !paused) next(); }, 1200 + len * 45) }; timers.push(deaf.tm); paint(); };
             try {
                 var x = aud = new Audio(spec.dir + f + '.mp3'); duck(true);
                 x.onended = function () { if (aud === x) next(); };
-                var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud.onended = null; aud = null; duck(false); timers.push(setTimeout(next, 1200 + len * 45)); } });
-            } catch (e) { aud = null; duck(false); timers.push(setTimeout(next, 1200 + len * 45)); }
+                var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud.onended = null; aud = null; duck(false); refuse(); } });
+            } catch (e) { aud = null; duck(false); refuse(); }
         }
         function go(k) {
             clear();
@@ -150,6 +159,7 @@
                 + '<button type="button" class="' + GO + ' ' + P + '-start" id="' + P + '-start" onclick="' + N + '.begin()" title="เริ่มสอน · 튜토리얼 시작">▶ Start tutorial</button></div>';
             return '<div class="' + P + '-bar" id="' + P + '-bar"><div class="' + P + '-who" id="' + P + '-who">' + who() + '</div>' + cap()
                 + '<div class="' + P + '-ctl">' + dots(STEPS.length, i, true)
+                + (deaf ? btn('listen', 'listen', '🔈 Listen', '', 'เสียงถูกเบราว์เซอร์กันไว้ แตะเพื่อฟังบรรทัดนี้ · 눌러서 이 줄 듣기') : '')   // V101.474 the refused line
                 + btn('pause', 'pause', paused ? '▶' : '⏸', paused ? 'Play' : 'Pause') + btn('next', 'next', '⏭', 'Next step') + btn('again', 'restart', '↺', 'From the top')
                 + btn('rules', 'rules', '📄 Rules', '', RULES_T) + btn('skip', 'stop', '✕', 'Skip the tutorial') + '</div>'
                 + (i === STEPS.length - 1 ? '<div class="' + ENDROW + '"><button type="button" class="' + BACK + '" id="' + P + '-play" onclick="' + N + '.stop()">▸ Play</button>'
@@ -181,10 +191,22 @@
             next: function () { if (on) { wait = false; paused = false; go(Math.min(i + 1, STEPS.length - 1)); } },
             restart: function () { if (on) { wait = false; paused = false; go(0); } },
             rules: function () { if (!on) return; paused = true; clear(); H().put(spec.seen, '1'); spec.rules(); },   // the one-page rules; ✕ there comes back here
+            listen: function () {   // V101.474 🔈 on a refused line: this tap is the gesture the browser wanted — play it, then walk on
+                if (!on || !deaf) return;
+                var d = deaf; deaf = null; clearTimeout(d.tm);
+                var fall = function () { if (aud) { aud.onended = null; aud = null; duck(false); } timers.push(setTimeout(function () { if (on && !paused) d.next(); }, 1200)); };
+                try {
+                    var x = aud = new Audio(spec.dir + d.f + '.mp3'); duck(true); speaking = d.f.charAt(0); line = d.f;
+                    x.onended = function () { if (aud === x) d.next(); };
+                    var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) fall(); });
+                } catch (e) { aud = null; fall(); }
+                paint();
+            },
             active: function () { return on; },
             // for the QA scripts
             _i: function () { return i; }, _try: function () { return tri; }, _hints: function () { return hints; }, _miss: function () { return miss; }, _shown: function () { return shown; },
-            _paused: function () { return paused; }, _wait: function () { return wait; }, _played: function () { return played.slice(); }, _steps: STEPS, _st: function () { return st; }
+            _paused: function () { return paused; }, _wait: function () { return wait; }, _played: function () { return played.slice(); }, _steps: STEPS, _st: function () { return st; },
+            _deaf: function () { return !!deaf; }   // V101.474 a refused line is waiting on 🔈 Listen
         };
         return api;
     }

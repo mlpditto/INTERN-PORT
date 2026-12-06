@@ -42,7 +42,9 @@
     // V101.377 (owner "หิมะควรหยุดตก ตอนเปิดเกม"): the flakes hide while one of the 4 game popups is open (a quiz keeps its snow)
     var GAMES = ['cerealModal', 'cerealTour', 'wolfModal', 'wolfTour', 'countModal', 'bwModal', 'snModal', 'r13Modal', 'spModal', 'mmModal', 'sbModal', 'llModal', 'bgrModal', 'hrModal', 'escModal', 'ptModal', 'sgModal'];   // V101.419 every game + the two tours outside a popup (was the first four) · V101.422 🃏 · V101.453 🎲 · V101.454 ♟ · V101.455 🔦 · V101.466 🎪
     function inGame() { return GAMES.some(function (id) { var q = document.getElementById(id); return !!(q && getComputedStyle(q).display !== 'none'); }); }
-    function snowSync() { if (snow) snow.style.display = inGame() ? 'none' : ''; }
+    // V101.474 (owner "เส้น theme แดงขาว ควรซ่อนไว้เมื่อเล่นเกม เนื่องจากดึงสายตาพอสมควร"): the same game-open watch also flags
+    // <html> with .xm-game — christmas.css hides the fixed candy-cane tape (html.xm body::after) under it and brings it back on close.
+    function snowSync() { var g = inGame(); document.documentElement.classList.toggle('xm-game', g); if (snow) snow.style.display = g ? 'none' : ''; }
     function quizSync() {
         snowSync();
         if (!audio) return;
@@ -126,7 +128,7 @@
     }
 
     // V101.419 (owner 2026-12-01: "หน้าสอนเล่นจริง ไม่ควรมีหิมะตกผ่าน หรือเมื่อเล่นเกม"): no snow while a game or its tour is open
-    setInterval(function () { if (snow) { var hide = inGame(); if ((snow.style.display === 'none') !== hide) snow.style.display = hide ? 'none' : ''; } }, 400);
+    setInterval(snowSync, 400);   // V101.474: one sync for the flakes AND the .xm-game flag (the candy-cane tape), with or without snow
 
     function apply() { paintSnow(); bindPhoto(); watchQuiz(); if (!on() || bdMe()) pause(); }
     // the theme can switch after load (app_settings/theme is read later), so follow the <html> class
