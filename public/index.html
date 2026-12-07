@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.482)</title>
+    <title>Internship Portfolio (V101.483)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -2614,6 +2614,7 @@
         .qr-admin-note .qan-bonus { display:flex; align-items:center; gap:5px; margin-top:8px; font-weight:800; font-size:0.85em; color:#b45309; }
     </style>
 <link rel="stylesheet" href="personal-profile-tabs.css?v=V101.461">
+<link rel="stylesheet" href="google-nudge.css?v=V101.481">
 <script src="personal-profile-tabs.js?v=V101.328"></script>
 <link rel="stylesheet" href="submit-system-grid.css?v=V101.133">
 <link rel="stylesheet" href="case-extras.css?v=V101.304">
@@ -9281,6 +9282,7 @@
 
                     // Check Missing Dates for Alert
                     paintDateAlert(!da.startDate || !da.endDate);
+                    if (typeof gnPaint === 'function') gnPaint(da);   // V101.481 🔗 not connected to Google → avatar badge + banner (google-nudge.js)
 
                     // V97.08: these four used to hang off the `users` LEADERBOARD
                     // listener, which is a collection query (`.orderBy("score")` over
@@ -28566,6 +28568,7 @@ async function archiveDoneCard(cardId) {
 <script src="tester-join.js?v=V101.384" defer></script>
 <script src="intern-guide.js?v=V101.136" defer></script>
 <script src="home-tip.js?v=V101.476" defer></script>
+<script src="google-nudge.js?v=V101.481" defer></script>   <!-- V101.481 🔗 Connect Google nudge (owner pick C) -->
 <script src="complete-moments.js?v=V101.212" defer></script>
 <script src="articles.js?v=V101.415" defer></script>
 <script src="cafe-content.js?v=V101.345" defer></script>
