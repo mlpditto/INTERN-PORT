@@ -33,6 +33,16 @@ const setScore = (page, s) => page.evaluate(s => { myScore = s; updateGrandLineD
 const card = page => page.evaluate(() => { const c = document.getElementById('section-profile-combined'), r = document.getElementById('u-crew-rank'), cs = getComputedStyle(c);
     return { cls: [...c.classList].filter(x => /^lv/.test(x)).join(' '), edge: cs.borderLeftColor, emb: getComputedStyle(c, '::after').content, chip: getComputedStyle(r).color, title: r.title, text: r.textContent }; });
 
+const emblemFit = page => page.evaluate(() => {
+    const c = document.getElementById('section-profile-combined'), cr = c.getBoundingClientRect(), a = getComputedStyle(c, '::after');
+    const m = new DOMMatrix(a.transform === 'none' ? undefined : a.transform), w = parseFloat(a.width) || 34, h = parseFloat(a.height) || 34;
+    const x = cr.left + parseFloat(getComputedStyle(c).borderLeftWidth) + parseFloat(a.left) + m.e, y = cr.top + parseFloat(getComputedStyle(c).borderTopWidth) + parseFloat(a.top) + m.f;
+    const box = { l: x, t: y, r: x + w, b: y + h };
+    const onRail = [...document.querySelectorAll('#profile-quick-actions > *')].filter(e => e.offsetParent).some(e => { const r = e.getBoundingClientRect();
+        return r.width && r.left < box.r - 2 && r.right > box.l + 2 && r.top < box.b - 2 && r.bottom > box.t + 2; });
+    return { inside: box.l >= cr.left - 1 && box.r <= cr.right + 1 && box.t >= cr.top - 1 && box.b <= cr.bottom + 1, onRail, box: [box.l, box.t, box.r, box.b].map(Math.round), card: [cr.left, cr.top, cr.right, cr.bottom].map(Math.round) };
+});
+
 (async () => {
     const browser = await chromium.launch();
     try {
@@ -57,12 +67,21 @@ const card = page => page.evaluate(() => { const c = document.getElementById('se
         assert.equal(new Set(looks.map(l => l.chip)).size, 10, 'ten different LV text colours: ' + looks.map(l => l.chip).join(' | '));
         assert.equal(new Set(looks.slice(0, 9).map(l => l.edge)).size, 9, 'nine different edge colours (LV.10 is the rainbow rim)');
         assert.equal(looks[9].title, 'LV.10 Captain · 🌊 tap: wave theme on', 'max level: no "pts to"');
-        // V101.283: the card does not clip — the flood 🏠 / 🏥 gauges straddle its edges (they were cut in half under overflow:hidden)
-        const clip = await page.evaluate(() => { const c = document.getElementById('section-profile-combined'), g = document.createElement('span');
-            g.className = 'fw-side'; g.style.cssText = 'left:-13px;bottom:0'; c.appendChild(g);
-            const r = g.getBoundingClientRect(), hit = document.elementFromPoint(r.left + 3, r.top + 13); g.remove();
-            return { overflow: getComputedStyle(c).overflow, visible: hit === g }; });
-        assert.deepEqual(clip, { overflow: 'visible', visible: true }, 'the flood gauge outside the card edge shows: ' + JSON.stringify(clip));
+        // V101.283: the card does not clip (the rail's menus hang out of it)
+        assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('section-profile-combined')).overflow), 'visible', 'the card does not clip');
+        // V101.486 (owner pick B, screenshot 2026-12-07: 🏠 / 🏥 cut at the card edge, the emblem under 🏥 and the rail): no edge markers, the emblem
+        // sits inside the card and clear of every rail button, and the 🌊 button carries a home dot (top-right) and a site dot (bottom-right)
+        const fit = await emblemFit(page);
+        assert.ok(fit.inside && !fit.onRail, 'one-row card: the LV emblem is inside the card and off the rail: ' + JSON.stringify(fit));
+        const dots = await page.evaluate(() => { const b = document.getElementById('fw-btn'); b.className = 'btn-sm fw-tb fw-r-moderate fw-h-low fw-s-moderate';
+            if (!b.querySelector('.fw-site-dot')) { const d = document.createElement('span'); d.className = 'fw-site-dot'; b.appendChild(d); }
+            const r = b.getBoundingClientRect(), h = b.querySelector('.fw-home-dot').getBoundingClientRect(), s = b.querySelector('.fw-site-dot').getBoundingClientRect();
+            const out = { home: getComputedStyle(b.querySelector('.fw-home-dot')).backgroundColor, site: getComputedStyle(b.querySelector('.fw-site-dot')).backgroundColor,
+                homeTop: h.top < r.top + 4, siteBottom: s.bottom > r.bottom - 4, edge: document.querySelectorAll('#section-profile-combined .fw-side').length };
+            b.className = 'btn-sm fw-tb'; return out; });
+        assert.deepEqual(dots, { home: 'rgb(2, 132, 199)', site: 'rgb(234, 88, 12)', homeTop: true, siteBottom: true, edge: 0 }, '🌊 dots: ' + JSON.stringify(dots));
+        assert.equal(await page.evaluate(() => { const m = document.createElement('div'); m.className = 'fw-moon'; document.getElementById('section-profile-combined').appendChild(m);
+            const d = getComputedStyle(m).display; m.remove(); return d; }), 'none', 'one-row card: no moon under the rail');
         // V101.301 (owner screenshot): a Content Creator's card is one row — the LV emblem sat under the rail's 🎬 switch. No LV there, no emblem.
         const cafe = await page.evaluate(() => { document.body.classList.add('cafe-mode'); const c = document.getElementById('section-profile-combined');
             const v = getComputedStyle(c, '::after').content; document.body.classList.remove('cafe-mode'); return [v, getComputedStyle(c, '::after').content]; });
@@ -85,6 +104,13 @@ const card = page => page.evaluate(() => { const c = document.getElementById('se
         await setScore(p2.page, 35);
         await p2.page.click('#achievementUnlockModal button:has-text("CONTINUE")');
         assert.equal(await p2.page.evaluate(() => window.__writes.length), 0, 'an admin preview never writes');
+        // V101.486 phone (touch, the rail is its own row): the emblem is top-right, inside the card and off the rail; the moon shows left of it
+        const pf = await emblemFit(p2.page);
+        assert.ok(pf.inside && !pf.onRail, 'phone: the LV emblem is inside the card and off the rail: ' + JSON.stringify(pf));
+        const moon = await p2.page.evaluate(() => { const c = document.getElementById('section-profile-combined'), m = document.createElement('div'); m.className = 'fw-moon'; c.appendChild(m);
+            const r = m.getBoundingClientRect(), cr = c.getBoundingClientRect(), out = { d: getComputedStyle(m).display, right: Math.round(cr.right - r.right) }; m.remove(); return out; });
+        assert.ok(moon.d === 'block' && moon.right >= 50, 'phone: the moon shows, left of the emblem: ' + JSON.stringify(moon));
+        if (process.env.OUTDIR) await (await p2.page.$('#section-profile-combined')).screenshot({ path: process.env.OUTDIR + '/lv-phone.png' });
         await p2.ctx.close();
         assert.deepEqual(errors.filter(e => /lv|level/i.test(e)), [], 'no errors');
         console.log('PASS: LV cards — 10 looks (edge, emblem, LV text colour), next LV in the tooltip, first run silent, LEVEL UP once with the new emblem, CONTINUE = users.lvSeen + device, preview never writes');

@@ -34,13 +34,17 @@
 .fw-card-water .fw-slope { position: absolute; left: 0; top: 0; width: 100%; height: var(--fw-base, 100%); border-radius: 0 0 15px 11px; }
 .fw-card-water.fw-open .fw-slope { border-radius: 0; }
 .fw-card-water .fw-fill { position: absolute; left: 0; right: 0; top: calc(var(--fw-base, 100%) - 1px); bottom: 0; border-radius: 0 0 15px 11px; }
-/* V101.33: 🏠 / 🏥 markers — glass circles straddling the card edge (like a gauge on a wall, clear of the
-   check-in row) at their side's water level, ringed in the side's risk colour */
-.fw-side {
-    position: absolute; width: 26px; height: 26px; border-radius: 50%; box-sizing: border-box;
-    display: flex; align-items: center; justify-content: center; font-size: 14px; line-height: 1;
-    background: rgba(255, 255, 255, .88); border: 2px solid #60a5fa; box-shadow: 0 2px 6px rgba(15, 23, 42, .15);
+/* V101.486 (owner pick B, 2026-12-08): the 🏠 / 🏥 glass markers that straddled the card edge are gone — they stuck out of the card and
+   the 🏥 one sat on the LV emblem. The 🌊 button carries both places instead: the home dot top-right (above) and this site dot
+   bottom-right, each in its risk colour, plus a soft ring while both are set. */
+.fw-tb .fw-site-dot {
+    display: none; position: absolute; right: -2px; bottom: -2px;
+    width: 9px; height: 9px; border-radius: 50%; border: 2px solid #fff;
 }
+.fw-tb.fw-s-low .fw-site-dot      { display: block; background: #14b8a6; }
+.fw-tb.fw-s-moderate .fw-site-dot { display: block; background: #ea580c; }
+.fw-tb.fw-s-high .fw-site-dot     { display: block; background: #dc2626; }
+.fw-tb.fw-s-low, .fw-tb.fw-s-moderate, .fw-tb.fw-s-high { box-shadow: 0 0 0 2px #93c5fd; }
 
 /* V101.33: A · sky above the water (site weather, Open-Meteo) — mood only, no text */
 .fw-sky { position: absolute; inset: 0; overflow: hidden; border-radius: 15px 15px 15px 11px; }
@@ -48,6 +52,10 @@
 .fw-sky.wet { background: linear-gradient(180deg, rgba(148, 163, 184, .18), transparent 60%); }
 .fw-sun { position: absolute; right: -60px; top: -80px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, rgba(253, 224, 71, .5), rgba(253, 186, 116, .22) 45%, transparent 70%); }
 .fw-moon { position: absolute; right: 30px; top: 14px; width: 24px; height: 24px; border-radius: 50%; box-shadow: -7px 5px 0 0 rgba(250, 204, 21, .75); }
+/* V101.486: on the one-row card the moon sat under the rail's ⋯ button — hidden there (the night tint stays). On a touch phone the rail is
+   its own row, so the moon shows again, left of the LV emblem in the top-right corner (lv-card.css). */
+#section-profile-combined .fw-moon { display: none; }
+@media (pointer: coarse) and (max-width: 600px) { #section-profile-combined .fw-moon { display: block; right: 56px; top: 8px; } }
 .fw-cloud { position: absolute; top: -4%; height: 26px; border-radius: 30px; background: rgba(203, 213, 225, .32); filter: blur(9px); animation: fwDriftX 38s ease-in-out infinite alternate; }
 .fw-cloud::before, .fw-cloud::after { content: ""; position: absolute; border-radius: 50%; background: inherit; }
 .fw-cloud::before { width: 46%; height: 180%; left: 14%; top: -70%; }

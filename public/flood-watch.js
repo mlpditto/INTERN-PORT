@@ -189,7 +189,9 @@
         var site = riskOf(places.site);
         var home = homeSet() ? riskOf(places.home) : null;
         if (btn) {
-            btn.className = 'btn-sm fw-tb' + (site ? ' fw-r-' + site : '') + (home ? ' fw-h-' + home : '');
+            btn.className = 'btn-sm fw-tb' + (site ? ' fw-r-' + site : '') + (home ? ' fw-h-' + home : '') + (home && site ? ' fw-s-' + site : '');
+            // V101.486: the site dot (bottom-right) pairs with the home dot once both places are set — they replace the card-edge 🏠 / 🏥 markers
+            if (!btn.querySelector('.fw-site-dot')) { var sd = document.createElement('span'); sd.className = 'fw-site-dot'; btn.appendChild(sd); }
             btn.setAttribute('aria-label', 'Flood watch: site ' + (site || '—') + (home ? ', home ' + home : ''));
         }
         var water = document.getElementById('fw-water');
@@ -231,17 +233,9 @@
         var fill = '<div class="fw-fill" style="background:linear-gradient(to right,' + lc[0] + ' 35%,' + rc[0] + ' 65%)"></div>';
         var svg = fill + '<svg class="fw-slope" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs>' + grad('fwgFront', 0) + grad('fwgBack', 1) + '</defs>' +
             layer(LEVEL[L] + 1.5, LEVEL[R] + 1.5, 20, 'url(#fwgBack)', ' opacity=".55"') + layer(LEVEL[L], LEVEL[R], 0, 'url(#fwgFront)') + '</svg>';
-        // Which side is which: only needed once there are two places.
-        // V101.33: larger glass markers with a ring in the side's risk colour.
-        var RING = { low: null, moderate: '#f97316', high: '#dc2626' };
-        var marker = function (side, emoji, level, risk, def, title) {
-            return '<span class="fw-side" style="' + side + ':-13px;top:calc(var(--fw-base, 100%) * ' + (1 - level / 100) + ' - 13px);border-color:' + (RING[risk] || def) +
-                '" title="' + title + ': ' + risk + '">' + emoji + '</span>';
-        };
-        var icons = home && site
-            ? marker('left', '🏠', LEVEL[L], L, '#60a5fa', 'Home') + marker('right', '🏥', LEVEL[R], R, '#2dd4bf', 'Training site')
-            : '';
-        return svg + icons;
+        // V101.486 (owner pick B, 2026-12-08): no 🏠 / 🏥 glass markers on the card edge any more — they stuck out of the card and the 🏥 one
+        // sat on the LV emblem. Which side is which now rides the 🌊 rail button: a home dot top-right, a site dot bottom-right (paint()).
+        return svg;
     }
 
     // V101.56: river flow at C.2 → C.13 → C.29B on the card water — a compact capsule per gauge on the surface

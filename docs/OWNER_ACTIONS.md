@@ -70,7 +70,7 @@ None of these has been run on a real LINE account yet (all were verified with ha
 
 **Profile card, before tapping anything**
 1. **Top rail:** one row of five circles: 👤 · EN · 🌊 · ⚙ · ↻. There is no ⋯ menu any more.
-2. **Water:** behind the card, water sits at the training site's level. After step 7 it **slopes** from your home (left) to the site (right), with **🏠 / 🏥 circles on the card edges** at each side's level, ringed orange or red when that side is at risk.
+2. **Water:** behind the card, water sits at the training site's level. After step 7 it **slopes** from your home (left) to the site (right), and the **🌊 button** shows which side is which: a dot top-right for home and a dot bottom-right for the site, each blue / teal, orange or red by risk (V101.486: the 🏠 / 🏥 circles on the card edges are gone — they stuck out of the card).
 3. **Sky:** the part above the water matches the site's weather: sun glow, soft clouds, rain streaks, or a night tint.
 
 **🌊 popup**
