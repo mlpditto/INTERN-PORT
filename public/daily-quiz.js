@@ -31,7 +31,9 @@
     function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
     function optText(o) { return o && typeof o === 'object' ? String(o.text || o.label || '') : String(o == null ? '' : o); }
     function keyOf(q) { var c = q && q.correct; if (Array.isArray(c)) { if (c.length !== 1) return -1; c = c[0]; } var n = Number(c); return c === '' || c == null || !Number.isInteger(n) ? -1 : n; }
-    function qText(q) { return String((q && (q.question || q.text)) || '').trim(); }
+    // the quiz bank keeps the stem in q.q (V101.488; question / text for older or hand-made sets) and an optional case text in q.content
+    function qText(q) { return String((q && (q.q || q.question || q.text)) || '').trim(); }
+    function stem(q) { var c = String((q && q.content) || '').trim(); return (c ? md(c) + '<br>' : '') + md(qText(q)); }
     // R3: single-answer multiple choice with an explanation
     function usable(q) {
         if (!q || (q.type && q.type !== 'choice')) return false;
@@ -260,7 +262,7 @@
             var q = find(qs, k), a = e.a ? e.a[i] : null;
             if (!q) { h += '<div class="dq-hq">' + (i + 1) + '. ' + esc(W.gone) + '</div>'; return; }
             var key = keyOf(q), mine = a == null || a < 0 ? esc(W.notyet) : ABC.charAt(a) + '. ' + esc(optText(q.options[a]));
-            h += '<div><div class="dq-hq">' + (i + 1) + '. ' + md(qText(q)) + '</div><div class="dq-ha">' + esc(W.yours) + ': <span class="' + (a === key ? 'ok">✓ ' : 'no">✗ ') + mine + '</span>' +
+            h += '<div><div class="dq-hq">' + (i + 1) + '. ' + stem(q) + '</div><div class="dq-ha">' + esc(W.yours) + ': <span class="' + (a === key ? 'ok">✓ ' : 'no">✗ ') + mine + '</span>' +
                 (a === key ? '' : ' · ' + esc(W.key) + ': <span class="ok">' + ABC.charAt(key) + '. ' + esc(optText(q.options[key])) + '</span>') + '</div>' +
                 (a == null && m.day === today() ? '' : '<div class="dq-why md-render">' + md(q.explanation) + '</div>') + '</div>';
         });

@@ -45,11 +45,11 @@ async function boot(browser, width) {
     const ov = document.getElementById('loading-overlay'); if (ov) ov.style.setProperty('display', 'none', 'important');
     document.querySelectorAll('.modal').forEach(m => { m.style.display = 'none'; });
     const g = document.getElementById('internGuideOverlay'); if (g) g.classList.remove('open');
-    const now = Date.now(), q = (t, k, x) => ({ type: 'choice', question: t, options: ['Alpha', 'Bravo', 'Charlie', 'Delta'], correct: k, explanation: x === undefined ? 'Because **' + t + '**' : x });
+    const now = Date.now(), q = (t, k, x) => ({ type: 'choice', q: t, content: '', options: ['Alpha', 'Bravo', 'Charlie', 'Delta'], correct: [k], explanation: x === undefined ? 'Because **' + t + '**' : x });   // the quiz bank's shape: stem in q, correct = [index]
     // ended bank quiz (3 usable + 1 without explanation + 1 multi-answer), a tagged set (2), a live quiz, a poll, a future quiz
     quizzesCache = [
       { id: 'ended', deadline: now - D, isActive: false, questions: [q('E0', 0), q('E1', 1), q('E2', 2), q('E3', 3, ''), Object.assign(q('E4', 0), { correct: [0, 1] })] },
-      { id: 'set1', tags: ['daily-quiz'], isActive: false, questions: [q('S0', 1), q('S1', 2)] },
+      { id: 'set1', tags: ['daily-quiz'], isActive: false, questions: [q('S0', 1), Object.assign(q('', 2), { q: undefined, question: 'S1' })] },   // a hand-made set may use question
       { id: 'live', deadline: now + D, isActive: true, questions: [q('L0', 0)] },
       { id: 'poll', deadline: now - D, isPoll: true, questions: [q('P0', 0)] },
       { id: 'later', deadline: now + D, isActive: false, questions: [q('F0', 0)] }
@@ -81,14 +81,14 @@ async function boot(browser, width) {
         roundUnique: new Set(round).size, roundLen: round.length,
         usable: [Q._usable({ options: ['a', 'b'], correct: 0, question: 'x', explanation: 'y' }), Q._usable({ options: ['a', 'b'], correct: 0, question: 'x', explanation: '' }),
           Q._usable({ options: ['a'], correct: 0, question: 'x', explanation: 'y' }), Q._usable({ type: 'text', options: ['a', 'b'], correct: 0, question: 'x', explanation: 'y' }),
-          Q._usable({ options: ['a', 'b'], correct: [1], question: 'x', explanation: 'y' }), Q._usable({ options: ['a', 'b'], correct: 5, question: 'x', explanation: 'y' })],
+          Q._usable({ options: ['a', 'b'], correct: [1], question: 'x', explanation: 'y' }), Q._usable({ options: ['a', 'b'], correct: 5, question: 'x', explanation: 'y' }), Q._usable({ type: 'choice', q: 'x', content: '', options: ['a', 'b'], correct: [1], explanation: 'y' })],
         eligible: [Q._eligible({ id: '--x', tags: ['daily-quiz'] }, now), Q._eligible({ id: 'r', quizType: 'read_only', deadline: now - D }, now), Q._eligible({ id: 't', tagList: ['#Daily-Quiz'] }, now),
           Q._eligible({ id: 'n', deadline: { toMillis: () => now - 1 } }, now), Q._eligible({ id: 'nd' }, now)],
         bkk: Q._bkkDay(Date.UTC(2026, 11, 8, 17, 30))
       };
     }, { D });
     assert.deepEqual(p.keys, ['ended#0', 'ended#1', 'ended#2', 'set1#0', 'set1#1'], 'R3: ended + tagged quizzes, single-answer with an explanation; not live, not a poll, not a future quiz');
-    assert.deepEqual(p.usable, [true, false, false, false, true, false], 'R3: usable = choice, ≥2 options, one valid key, an explanation');
+    assert.deepEqual(p.usable, [true, false, false, false, true, false, true], 'R3: usable = choice, ≥2 options, one valid key, an explanation (V101.488: the bank keeps the stem in q.q)');
     assert.deepEqual(p.eligible, [false, false, true, true, false], 'R3: "--" ids and read-only never; the daily-quiz tag (any case, #) or a passed deadline; no deadline and no tag = not in the pool');
     assert.ok(p.ordered && p.same, 'R2: the same pool and the same day give the same 3 questions, whatever order the quizzes load in');
     assert.deepEqual(p.three, [3, 3, 3, 3, 3], 'R2/D3: 3 questions a day');
@@ -238,7 +238,7 @@ async function boot(browser, width) {
     const small = await boot(browser, 320);
     const fit = await small.page.evaluate(async () => {
       const wait = ms => new Promise(res => setTimeout(res, ms));
-      quizzesCache[0].questions[0].question = 'Which of the following is the best first-line choice for a long question that wraps onto several lines on a small phone?';
+      quizzesCache[0].questions[0].q = 'Which of the following is the best first-line choice for a long question that wraps onto several lines on a small phone?';
       quizzesCache.forEach(z => (z.questions || []).forEach(q => { q.options = ['A long option text that must wrap inside the card on a 320 px phone', 'Short', 'Another fairly long option text here', 'D']; }));
       window.myUserDoc = { id: 'U1' }; dailyQuiz.open(); await wait(20);
       document.querySelector('#dq-sheet .dq-o').click(); await wait(10);
