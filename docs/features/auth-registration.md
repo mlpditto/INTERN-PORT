@@ -20,7 +20,7 @@ Intern: first open → Register / enrollment modal; Profile ▸ Request Access. 
 - Background writers that `set(..., {merge:true})` on a missing user doc recreate the ghost; stub Firestore must report the doc as missing, not empty.
 - The intern harness needs `window.userId` AND `window.myUserDoc`; with only one of them the page sits on the Register modal and every later selector is hidden.
 
-## 🔗 Connect Google nudge (V101.481, owner pick C 2026-12-07)
+## 🔗 Connect Google nudge (V101.483, owner pick C 2026-12-07)
 
 - An intern whose `users/{id}` has no `googleLink` (and who is not in a Google browser session) sees a G badge with a pulsing amber ring on the header avatar, and a banner under the profile card: "Connect Google · iPad / PC".
 - Badge tap = Info. While not connected, Info shows the Connect Google row at the top (out of the folded 🔗 Social), glowing.

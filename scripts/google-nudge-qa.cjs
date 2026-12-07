@@ -1,4 +1,4 @@
-// V101.481 — 🔗 Connect Google nudge (public/google-nudge.js; owner 2026-12-07 pick C: avatar badge + home banner).
+// V101.483 — 🔗 Connect Google nudge (public/google-nudge.js; owner 2026-12-07 pick C: avatar badge + home banner).
 // Proves: index.html loads the css/js and the own-doc listener calls gnPaint(da); a user without googleLink gets the G badge on the
 // avatar and the banner under the profile card, and the Info Connect row moves out of 🔗 Social to the top and glows; the badge opens
 // Info; the banner Connect calls connectGoogleAccount(); ✕ hides it for 7 days (stays hidden on the next paint, back after 7 days);
@@ -25,15 +25,15 @@ const FIXTURE = `<!doctype html><html><head><meta name="viewport" content="width
 </div></div></body></html>`;
 
 (async () => {
-    assert.ok(HTML.includes('<link rel="stylesheet" href="google-nudge.css?v=V101.481">'), 'css loaded');
-    assert.ok(HTML.includes('<script src="google-nudge.js?v=V101.481" defer></script>'), 'js loaded');
+    assert.ok(HTML.includes('<link rel="stylesheet" href="google-nudge.css?v=V101.483">'), 'css loaded');
+    assert.ok(HTML.includes('<script src="google-nudge.js?v=V101.483" defer></script>'), 'js loaded');
     const mk = HTML.indexOf("String(link.email).replace("), mask = mk > 0 ? HTML.slice(mk + 27, HTML.indexOf(", '$1•••@')", mk)) : '';
     assert.ok(mask.startsWith('/'), 'Info row masks the e-mail');
     const re = eval(mask);
     assert.equal('joeyjoey@gmail.com'.replace(re, '$1•••@'), 'joey•••@gmail.com'); assert.equal('ab@x.io'.replace(re, '$1•••@'), 'ab•••@x.io');
     assert.ok(HTML.includes("'✓ Google connected'"), 'Info row title ✓');
     assert.ok(/paintDateAlert\(!da\.startDate \|\| !da\.endDate\);\s*\n\s*if \(typeof gnPaint === 'function'\) gnPaint\(da\);/.test(HTML), 'own-doc listener paints the nudge');
-    assert.ok(HTML.includes('<title>Internship Portfolio (V101.481)</title>'));
+    assert.ok(HTML.includes('<title>Internship Portfolio (V101.483)</title>'));
     for (const id of ['u-img', 'status-row', 'pi-google-row', 'pi-settings']) assert.ok(HTML.includes(`id="${id}"`), id + ' still in index.html');
     assert.ok(/<details class="pi-socials">/.test(HTML), 'Social fold still there');
 

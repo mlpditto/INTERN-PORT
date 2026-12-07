@@ -1,4 +1,4 @@
-/* V101.481 🔗 Connect Google nudge (owner 2026-12-07, mockup pick C = both): an intern whose users/{id} has no googleLink sees
+/* V101.483 🔗 Connect Google nudge (owner 2026-12-07, mockup pick C = both): an intern whose users/{id} has no googleLink sees
    (1) a small G badge on the header avatar with an amber ring that pulses — tap it = Info, where the Connect Google row is moved
        out of the folded 🔗 Social to the top of the sheet and glows;
    (2) a banner under the profile card that drops in (a shine runs across it, the G wiggles) — Connect, or ✕ = hidden for 7 days.
