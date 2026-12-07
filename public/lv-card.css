@@ -1,9 +1,12 @@
 /* V101.278 (owner pick, mockup-lv-card-10-levels.html, 2026-11-06): a different profile card for every LV — its own edge colour, a soft
    wash, an emblem in the corner that matches the LV name, and its own LV text colour (the chip). The ring around the photo stays the Division
    colour. index.html puts `lv lv-N` on #section-profile-combined. CSS only; with reduced motion the LV.9 sweep is still. */
-#section-profile-combined.lv{position:relative}   /* V101.283: no overflow:hidden — the flood 🏠 / 🏥 gauges straddle the card edge on purpose (flood-watch.css .fw-side) */
+#section-profile-combined.lv{position:relative}   /* V101.283: no overflow:hidden (V101.486: the flood gauges that straddled the edge are gone, but the rail's ⋯ menus still hang out of the card) */
 #section-profile-combined.lv #u-crew-rank{display:inline-flex;align-items:center;padding:1px 9px;border-radius:999px;font-weight:900;letter-spacing:.02em}
-#section-profile-combined.lv::after{content:var(--em);position:absolute;right:12px;bottom:4px;font-size:22px;opacity:.35;pointer-events:none}
+/* V101.486 (owner pick B): the emblem was in the bottom-right corner, under the rail and the flood 🏥 marker. Now a large faint mark: on the
+   one-row card it sits in the middle (behind the empty space between pts and the rail); on a touch phone (rail on its own row) top-right. */
+#section-profile-combined.lv::after{content:var(--em);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:34px;line-height:1;opacity:.12;pointer-events:none}
+@media (pointer: coarse) and (max-width: 600px){#section-profile-combined.lv::after{left:auto;right:12px;top:8px;transform:none}}
 #section-profile-combined.lv-1{--em:'🧭';border-left-color:#94a3b8!important;background:linear-gradient(120deg,#fff 50%,#f8fafc)!important;box-shadow:0 0 0 1px #94a3b855,0 6px 16px #94a3b822!important}
 #section-profile-combined.lv-1 #u-crew-rank{background:#f1f5f9;color:#475569}
 #section-profile-combined.lv-2{--em:'🎯';border-left-color:#0ea5e9!important;background:linear-gradient(120deg,#fff 50%,#f0f9ff)!important;box-shadow:0 0 0 1px #0ea5e955,0 6px 16px #0ea5e922!important}
