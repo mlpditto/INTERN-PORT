@@ -40,7 +40,7 @@ async function phone(browser, auth) {
     window.__clip = null; window.__logs = [];
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } }, configurable: true });
-    const poll = (get, cb) => { let last = '@'; const f = async () => { const v = await get(); const j = JSON.stringify(v); if (j !== last) { last = j; cb(v); } }; f(); const t = setInterval(f, 100); return () => clearInterval(t); };
+    const poll = (get, cb) => { let last = '@', busy = false; const f = async () => { if (busy) return; busy = true; let v; try { v = await get(); } finally { busy = false; } const j = JSON.stringify(v); if (j !== last) { last = j; cb(v); } }; f(); const t = setInterval(f, 100); return () => clearInterval(t); };
     const docApi = (p) => ({ onSnapshot: (cb) => poll(() => window.__doc(p), (v) => cb({ exists: !!v, data: () => v })), collection: (n) => ({ doc: (id) => docApi(p + '/' + n + '/' + id) }) });
     const fake = { collection: (c) => ({ doc: (id) => docApi(c + '/' + id), where: (f, op, uid) => ({ onSnapshot: (cb) => poll(() => window.__list(c, uid), (v) => cb({ docs: v.map((x) => ({ id: x.__id, data: () => x })) })) }), add: () => Promise.resolve() }) };
     window.firebase = { auth: () => ({ currentUser: { uid: auth }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }),
@@ -69,7 +69,7 @@ const shot = (X, n) => (process.env.LL_SHOTS ? X.locator('#llModal .modal-conten
   assert.deepEqual(await A.$$eval('#llModal [aria-label="Mode"] button', (b) => b.map((x) => x.textContent + (x.classList.contains('on') ? '*' : ''))), ['🤖 Bots*', '🌐 Friends']);
   assert.ok(await A.$('#ll-start'), 'practice is still there');
   await A.click('#ll-mode-1'); await until(A, () => !!document.getElementById('llo-new'));
-  assert.equal(await A.$('#ll-start'), null); assert.equal(await text(A, '#llo-new'), '＋ New room · ⚡ live');
+  assert.equal(!!(await A.$('#ll-start')), false); assert.equal(await text(A, '#llo-new'), '＋ New room · ⚡ live');
   assert.deepEqual(await A.$eval('#llo-key', (e) => [e.textContent, /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title)]), ['👥 2–6 · ＋ 🤖 if you like · ⏱ 30 s a turn', true]);
   await A.click('#llo-new'); await until(A, () => !!document.getElementById('llo-roomcode'));
   const code = (await text(A, '#llo-roomcode')).replace(/\D/g, '');
@@ -83,7 +83,7 @@ const shot = (X, n) => (process.env.LL_SHOTS ? X.locator('#llModal .modal-conten
   await until(B, () => !!document.getElementById('llo-code'));
   await B.fill('#llo-code', code); await B.click('#llo-join');
   await until(B, () => !!document.getElementById('llo-wait'));
-  assert.equal(await B.$('#llo-start'), null, 'only the host starts'); assert.equal(await B.$('#llo-bots'), null, 'only the host adds bots');
+  assert.equal(!!(await B.$('#llo-start')), false, 'only the host starts'); assert.equal(!!(await B.$('#llo-bots')), false, 'only the host adds bots');
   await until(A, () => document.querySelectorAll('#llo-seats .llo-f').length === 2);
   await A.click('#llo-b1'); await until(A, () => !!document.getElementById('llo-lv2'));
   assert.match(await text(A, '#llo-room-key'), /👥 2 \+ 🤖 1/); assert.equal(await text(A, '#llo-start'), '▸ Start · 3 seats');
@@ -147,7 +147,7 @@ const shot = (X, n) => (process.env.LL_SHOTS ? X.locator('#llModal .modal-conten
     if (await A.$('#ll-rank')) break;
     if (await A.$('#ll-rev')) {   // the page redraws whenever the room changes: a tap that lands on a node being replaced is tapped again
       for (let t = 0; t < 5 && (await A.$('#ll-rev')); t++) { await A.click('#ll-next').catch(() => {}); await A.waitForFunction(() => !document.getElementById('ll-rev'), null, { timeout: 2000 }).catch(() => {}); }
-      assert.equal(await A.$('#ll-rev'), null, 'Next round ▸ moves the room on'); continue;
+      assert.equal(!!(await A.$('#ll-rev')), false, 'Next round ▸ moves the room on'); continue;
     }
     if (await A.$('#ll-outnote')) { late(rk); await new Promise((r) => setTimeout(r, 1500)); continue; }   // A is out: the bots go on (claim moves the reveal on)
     if (await A.$('#ll-call:not([disabled])')) await A.click('#ll-call'); else await A.click('#ll-raise');
@@ -157,7 +157,7 @@ const shot = (X, n) => (process.env.LL_SHOTS ? X.locator('#llModal .modal-conten
   room = store.get(rk); assert.equal(room.status, 'done');
   if (await A.$('#ll-rank')) {
     assert.equal(await A.$$eval('#ll-rank > div', (r) => r.length), 3);
-    assert.ok(await A.$('#ll-rooms'), '⬅ Rooms at the end'); assert.equal(await A.$('#ll-again'), null, 'no ↻ Play again in a room');
+    assert.ok(await A.$('#ll-rooms'), '⬅ Rooms at the end'); assert.equal(!!(await A.$('#ll-again')), false, 'no ↻ Play again in a room');
     const log = await A.evaluate(() => window.__logs.pop());
     assert.deepEqual([log.g, log.mode], ['liar', 'live']); assert.equal(log.win, room.result.win.includes('authA') ? 'w' : 'l');
   }
@@ -174,12 +174,12 @@ const shot = (X, n) => (process.env.LL_SHOTS ? X.locator('#llModal .modal-conten
   await until(A, () => document.querySelectorAll('#llo-seats .llo-f').length === 2); await until(G, () => !!document.getElementById('llo-seats'));
   assert.deepEqual(await A.$$eval('#llo-seats .llo-f', (r) => r.map((x) => { const k = x.querySelector('.ip-kick'); return k ? k.getAttribute('aria-label') : null; })), [null, 'Remove Guest Gal'], 'the host: ✕ on the guest, none on their own seat');
   assert.match(await text(A, '#llo-seats'), /Guest Gal✓ · guest/, '· guest on the guest seat');
-  assert.equal(await G.$('#llo-seats .ip-kick'), null, 'only the host sees ✕');
+  assert.equal(!!(await G.$('#llo-seats .ip-kick')), false, 'only the host sees ✕');
   let askedK = ''; A.once('dialog', (d) => { askedK = d.message(); }); await A.click('#llo-seats [data-kick="authG"]');
   await until(G, (m) => !!document.getElementById('llo-new') && ((document.getElementById('llo-msg') || {}).textContent || '') === m, KICKED);
   assert.equal(askedK, 'Remove Guest Gal from the room?');
   await until(A, () => document.querySelectorAll('#llo-seats .llo-f').length === 1);
-  assert.equal(await G.$('.llo-room'), null, 'the room is gone from their list');
+  assert.equal(!!(await G.$('.llo-room')), false, 'the room is gone from their list');
   await G.evaluate(() => { LLOnline._st().msg = ''; }); await G.fill('#llo-code', codeK); await G.click('#llo-join');
   await until(G, (m) => ((document.getElementById('llo-msg') || {}).textContent || '') === m, KICKED);
   await A.evaluate(() => LLOnline.leave());

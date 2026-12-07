@@ -65,7 +65,7 @@ assert.deepEqual([...new Set(tA.concat(tB))].sort(), ['T1', 'T2', 'T3', 'T4', 'T
   assert.equal(await p.evaluate(() => !!document.getElementById('escModal')), false);
   await p.click('#gl-close');
   await p.evaluate(() => { myScore = 81; updateGrandLineDashboard(); const m = document.getElementById('achievementUnlockModal'); if (m) m.style.display = 'none'; });   // LV.9
-  assert.equal(await p.$('#sch-esc-btn.gl-lock'), null, 'LV.9: open');
+  assert.equal(!!(await p.$('#sch-esc-btn.gl-lock')), false, 'LV.9: open');
 
   // ---- the first open = the tour, silent until 🔈 Listen, then the 5 voice files in order; the open (a tap) starts the music
   await p.click('#sch-esc-btn');
@@ -96,7 +96,7 @@ assert.deepEqual([...new Set(tA.concat(tB))].sort(), ['T1', 'T2', 'T3', 'T4', 'T
     assert.equal(await tx('#esc-clock'), note, 'the room clock follows the level (rule 5)');
     assert.ok(await p.$('#escModal [data-gtop="escape' + lv + '"]'), 'the 🏆 line of board escape' + lv);
   }
-  assert.equal(await p.$('#esc-won'), null, 'no "escaped X of Y" before a game');
+  assert.equal(!!(await p.$('#esc-won')), false, 'no "escaped X of Y" before a game');
   await H.fit(t, { key: 'esc', cut: '.esc-pick button small, .esc-go' });
 
   // ---- helpers: ask Pip through a chip, and type / tap / build the answer on the lock's own input
@@ -138,7 +138,7 @@ assert.deepEqual([...new Set(tA.concat(tB))].sort(), ['T1', 'T2', 'T3', 'T4', 'T
   assert.deepEqual(await p.$$eval('#esc-strip i', (i) => i.map((x) => x.textContent)), ['🔢', '🔒', '🔒', '🔒', '🚪'], 'the lock strip: the active lock lit, the door last');
   assert.match(await tx('#esc-sec'), /^⏱ 12:00$/);
   assert.match(await tx('#esc-tok'), /🔑 yours: none yet/);
-  assert.equal(await p.$('#esc-c-all'), null, '🥄🥄: Pip never reads its whole half');
+  assert.equal(!!(await p.$('#esc-c-all')), false, '🥄🥄: Pip never reads its whole half');
   // T6 🔢 Torn Strip: numbers 1–2 are mine, 3–4 torn; Pip reads one number a tap
   assert.match(await tx('#esc-ph'), /TORN STRIP/);
   assert.deepEqual(await p.$$eval('#esc-strp > div', (d) => d.map((x) => x.className)), ['', '', 'torn', 'torn', 'ask'], 'numbers 1–2 mine, 3–4 torn, 5 = ?');
@@ -251,7 +251,7 @@ assert.deepEqual([...new Set(tA.concat(tB))].sort(), ['T1', 'T2', 'T3', 'T4', 'T
   assert.match(await tx('#esc-ph'), /SWITCH BOARD/);
   r = await askChip('flipLamp'); assert.equal(r.say, r.want); assert.match(r.say, /^(Yes, switch|No, switch|I can't see that)/);
   const st0 = await tx('#esc-start'); await p.click('#esc-sw0'); await p.click('#esc-sw1');
-  assert.equal(await tx('#esc-start'), st0, 'flipping changes no lamp'); assert.equal(await p.$('#esc-tried'), null, 'nothing lit before ▸ Try');
+  assert.equal(await tx('#esc-start'), st0, 'flipping changes no lamp'); assert.equal(!!(await p.$('#esc-tried')), false, 'nothing lit before ▸ Try');
   const sw = await p.evaluate(() => ESC.state().ui.L.inp.sw.join(''));
   if (sw !== (await S()).ans) {
     await p.click('#esc-try'); assert.ok(await p.$('#esc-tried'), '▸ Try lights the lamps that set makes');

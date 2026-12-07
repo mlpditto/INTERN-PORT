@@ -34,6 +34,7 @@ async function open(browser, authUid) {
     await page.addInitScript((authUid) => {
         if (!sessionStorage.getItem('__init')) { sessionStorage.setItem('__init', '1'); localStorage.setItem('internGuideSeen', '1'); localStorage.setItem('journalTourSeen', '1'); localStorage.setItem('cerealTourSeen', '1'); localStorage.setItem('cerealCoachSeen', 'all'); localStorage.setItem('cerealSound', 'off'); }
         window.__authUid = authUid;
+        const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 15000) return 0; return st.call(this, fn, ms, ...a); };   // V101.479 the 15 s LIFF reload never fires in a test
         window.firebase = { auth: () => ({ currentUser: { uid: authUid }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }),
             functions: () => ({ httpsCallable: (name) => async (data) => { if (name !== 'cerealAct') return { data: {} }; const r = JSON.parse(await window.__act(JSON.stringify(data))); if (r.err) { const e = new Error(r.err.message); e.code = r.err.code; e.details = r.err.details; throw e; } return { data: r.ok }; } }),
             firestore: Object.assign(() => ({ collection: () => ({ doc: () => ({ get: () => Promise.resolve({ exists: false, data: () => ({}) }), onSnapshot: () => () => {} }), where: () => ({ get: () => Promise.resolve({ docs: [] }), onSnapshot: () => () => {} }), get: () => Promise.resolve({ docs: [] }), orderBy: () => ({ get: () => Promise.resolve({ docs: [] }) }) }) }), { FieldValue: { serverTimestamp: () => 0, delete: () => 0, increment: n => n } }) };
@@ -60,7 +61,7 @@ async function open(browser, authUid) {
 }
 const cell = id => `#cerealModal .ck-cell[data-id="${id}"]`;
 const txt = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; }, sel);
-const until = (page, fn, arg, msg) => page.waitForFunction(fn, arg, { timeout: 5000 }).catch(() => { throw new Error('timed out: ' + msg); });
+const until = (page, fn, arg, msg) => page.waitForFunction(fn, arg, { timeout: 5000 }).catch((e) => { throw new Error('timed out: ' + msg + ' โ€” ' + e.message); });
 
 store.set('user_auth_links/authL', { effectiveUserId: 'Ulola' }); store.set('users/Ulola', { nickName: 'Doggo' });
 
@@ -74,7 +75,7 @@ store.set('user_auth_links/authL', { effectiveUserId: 'Ulola' }); store.set('use
         await K.page.click('#ck-on-new');
         await K.page.click('#ck-on-lola');
         assert.ok(await K.page.$('#ck-on-role-lola'), '🐕 Lola seat chip appears');
-        assert.equal(await K.page.$('#ck-on-side-A'), null, '3 คน: the pair chip instead of A | B');
+        assert.equal(!!(await K.page.$('#ck-on-side-A')), false, '3 คน: the pair chip instead of A | B');
         assert.equal(await txt(K.page, '#ck-on-pair'), '🗺 🥄🥄');
         await K.page.click('#ck-on-role-killer'); await K.page.click('#ck-on-create');
         await until(K.page, () => !!document.getElementById('ck-on-room-code'), null, 'room');

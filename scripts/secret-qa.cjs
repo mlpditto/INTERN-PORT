@@ -119,10 +119,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   // 📏 the range; 🧠 the log only
   await page.evaluate(() => { SN.lobby(); SN.help(3); SN.start(); });
   await page.click('[data-q="range"]'); await page.fill('#sn-a', '30'); await page.fill('#sn-b', '60'); await page.click('#sn-ask');
-  assert.equal(await page.textContent('#sn-range'), '30–60'); assert.equal(await page.$('#sn-grid'), null, '📏 no board');
+  assert.equal(await page.textContent('#sn-range'), '30–60'); assert.equal(!!(await page.$('#sn-grid')), false, '📏 no board');
   await page.fill('#sn-g', '42'); await page.click('#sn-guess'); assert.ok(await page.isVisible('#sn-final'));
   await page.evaluate(() => { SN.lobby(); SN.help(4); SN.start(); });
-  assert.equal(await page.$('#sn-grid'), null); assert.equal(await page.$('#sn-bar'), null, '🧠 no help');
+  assert.equal(!!(await page.$('#sn-grid')), false); assert.equal(!!(await page.$('#sn-bar')), false, '🧠 no help');
   for (const [q, v] of [['gt', 10], ['gt', 20], ['gt', 30], ['gt', 40]]) { await page.click('[data-q="' + q + '"]'); await page.fill('#sn-a', String(v)); await page.click('#sn-ask'); }
   assert.equal(await page.$$eval('#sn-log > div', (d) => d.length), 3, 'the log shows the last 3'); assert.equal(await page.textContent('#sn-more'), '+1 more ▾');
   await page.click('#sn-more'); assert.equal(await page.$$eval('#sn-log > div', (d) => d.length), 4); await page.click('#sn-more');

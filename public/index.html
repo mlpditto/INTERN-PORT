@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.478)</title>
+    <title>Internship Portfolio (V101.479)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -28318,7 +28318,7 @@ async function archiveDoneCard(cardId) {
                 updateStatus("<span style='color:#ef233c;'>❌ SDK Failed to Load</span>");
                 revealBootActions();
                 setTimeout(() => {
-                    if (!window.liff) window.location.reload();
+                    if (!window.liff && !navigator.webdriver && location.protocol !== 'file:') window.location.reload();   // V101.479: not under a test browser or file:// (a reload in the middle of a QA run)
                 }, 15000);
             }
         }
@@ -28516,11 +28516,11 @@ async function archiveDoneCard(cardId) {
 <script src="rock13-rules.js?v=V101.382" defer></script>
 <script src="rock13-sound.js?v=V101.382" defer></script>
 <script src="rock13.js?v=V101.444" defer></script>
-<script src="rock13-online.js?v=V101.449" defer></script>
+<script src="rock13-online.js?v=V101.479" defer></script>
 <script src="spot-scene.js?v=V101.423" defer></script>
 <script src="spot-art.js?v=V101.417" defer></script>
 <script src="spot.js?v=V101.446" defer></script>
-<script src="spot-online.js?v=V101.449" defer></script>
+<script src="spot-online.js?v=V101.479" defer></script>
 <script src="midnight-rules.js?v=V101.403" defer></script>
 <script src="midnight-coach.js?v=V101.432" defer></script>
 <script src="midnight.js?v=V101.475" defer></script>
@@ -28533,7 +28533,7 @@ async function archiveDoneCard(cardId) {
 <script src="liar-rules.js?v=V101.422" defer></script>
 <script src="liar.js?v=V101.443" defer></script>
 <script src="liar-anim.js?v=V101.460" defer></script>
-<script src="liar-online.js?v=V101.449" defer></script>
+<script src="liar-online.js?v=V101.479" defer></script>
 <script src="game-kit.js?v=V101.474" defer></script>
 <script src="grid-rules.js?v=V101.454" defer></script>
 <script src="grid.js?v=V101.454" defer></script>

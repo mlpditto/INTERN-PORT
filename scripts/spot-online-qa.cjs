@@ -46,7 +46,7 @@ async function phone(browser, auth) {
     window.__bgm = () => window.__auds.find((a) => /spot-bgm/.test(a.src));
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } }, configurable: true });
-    const poll = (get, cb) => { let last = '@'; const f = async () => { const v = await get(); const j = JSON.stringify(v); if (j !== last) { last = j; cb(v); } }; f(); const t = setInterval(f, 100); return () => clearInterval(t); };
+    const poll = (get, cb) => { let last = '@', busy = false; const f = async () => { if (busy) return; busy = true; let v; try { v = await get(); } finally { busy = false; } const j = JSON.stringify(v); if (j !== last) { last = j; cb(v); } }; f(); const t = setInterval(f, 100); return () => clearInterval(t); };
     const docApi = (p) => ({ onSnapshot: (cb) => poll(() => window.__doc(p), (v) => cb({ exists: !!v, data: () => v })), collection: (n) => ({ doc: (id) => docApi(p + '/' + n + '/' + id) }) });
     const fake = { collection: (c) => ({ doc: (id) => docApi(c + '/' + id), where: (f, op, uid) => ({ onSnapshot: (cb) => poll(() => window.__list(c, uid), (v) => cb({ docs: v.map((x) => ({ id: x.__id, data: () => x })) })) }), add: (d) => { if (c === 'game_plays') window.__plays.push(JSON.parse(JSON.stringify(d))); return Promise.resolve(); } }) };
     window.firebase = { auth: () => ({ currentUser: { uid: auth }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }),
@@ -78,7 +78,7 @@ const fmt = (n) => String(Math.round(n * 10) / 10);
   assert.deepEqual(await A.$$eval('#spModal [aria-label="Mode"] button', (b) => b.map((x) => x.textContent + (x.classList.contains('on') ? '*' : ''))), ['🤖 Practice*', '🌐 Friends']);
   assert.ok(await A.$('#sp-start'), 'practice is still there');
   await A.click('#sp-mode-1'); await until(A, () => !!document.getElementById('spo-new'));
-  assert.equal(await A.$('#sp-start'), null); assert.equal(await text(A, '#spo-new'), '＋ New room · ⚡ live');
+  assert.equal(!!(await A.$('#sp-start')), false); assert.equal(await text(A, '#spo-new'), '＋ New room · ⚡ live');
   assert.deepEqual(await A.$$eval('#spModal [aria-label="Level"] button', (b) => b.map((x) => x.textContent + (x.classList.contains('on') ? '*' : ''))), ['🥄*', '🥄🥄', '🥄🥄🥄'], 'the level row, short');
   await shot(A, 'r1-friends-tab');
   await A.click('#spo-new'); await until(A, () => !!document.getElementById('spo-roomcode'));
@@ -89,7 +89,7 @@ const fmt = (n) => String(Math.round(n * 10) / 10);
   await until(A, () => /\?spot=\d{4}/.test(window.__clip || '')); assert.match(await A.evaluate(() => window.__clip), new RegExp('Mint invites you to Memory Fracture · code ' + code));
   await B.evaluate(() => { spotOpen(); SP.online(1); }); await until(B, () => !!document.getElementById('spo-code')); await B.fill('#spo-code', code); await B.click('#spo-join'); await until(B, () => !!document.getElementById('spo-seats'));
   await C.evaluate((c) => { spotOpen(); SP.tourEnd(); SP.online(1); SPOnline.deepLink(c); }, code); await until(C, () => !!document.getElementById('spo-seats'));   // what ?spot=<code> runs
-  assert.equal(await B.$('#spo-start'), null, 'only the host starts'); assert.equal(await text(B, '.sp-note'), '⏳ Waiting for the host');
+  assert.equal(!!(await B.$('#spo-start')), false, 'only the host starts'); assert.equal(await text(B, '.sp-note'), '⏳ Waiting for the host');
   await until(A, () => /Start · 3$/.test((document.getElementById('spo-start') || {}).textContent || ''));
   await shot(A, 'r2-room-waiting');
   // 🎵 the room header has the game's 🔊 / 🔇 and fits 320 px (title + 📤 Invite + 🔊 + ✕)
@@ -148,7 +148,7 @@ const fmt = (n) => String(Math.round(n * 10) / 10);
   for (const k of hitAll) await A.evaluate((k) => SPOnline.tap(k), k);
   await shot(A, 'r5-find');
   await A.click('#spo-done'); await until(A, () => !!document.getElementById('spo-sent'));
-  assert.equal(await text(A, '#spo-sent'), '🔒 Sent · waiting for 2'); assert.equal(await A.$('#spo-done'), null);
+  assert.equal(await text(A, '#spo-sent'), '🔒 Sent · waiting for 2'); assert.equal(!!(await A.$('#spo-done')), false);
   for (const k of [hitAll[0]].concat(wrong)) await B.evaluate((k) => SPOnline.tap(k), k);
   await B.click('#spo-done'); await C.click('#spo-done');
   for (const X of all) await phase(X, 'show', 1);
@@ -163,7 +163,7 @@ const fmt = (n) => String(Math.round(n * 10) / 10);
     assert.equal(await text(X, '#spo-gem'), '💎 ' + G().gem[seat(X)]);
   }
   assert.equal(await A.$$eval('#spo-list > div.ok', (d) => d.length), n); assert.equal(await B.$$eval('#spo-list > div.ok', (d) => d.length), 1, 'my own ✅ on my phone');
-  assert.equal(await text(A, '#spo-next'), '▸ Round 2'); assert.equal(await B.$('#spo-next'), null); assert.equal(await text(B, '#spo-wait'), '⏳ Round 2 comes next');
+  assert.equal(await text(A, '#spo-next'), '▸ Round 2'); assert.equal(!!(await B.$('#spo-next')), false); assert.equal(await text(B, '#spo-wait'), '⏳ Round 2 comes next');
   await shot(B, 'r6-show');
   await A.click('#spo-next');
   for (const X of all) await phase(X, 'look', 2);
@@ -222,7 +222,7 @@ const fmt = (n) => String(Math.round(n * 10) / 10);
   await A.setViewportSize({ width: 390, height: 844 });
   await C.click('#spo-resign');
   await until(A, () => !!document.querySelector('#spo-row [data-seat="2"].out'));
-  assert.equal(await text(A, '#spo-row [data-seat="2"] small'), '🏳'); assert.equal(await C.$('#spo-done'), null, 'the leaver has nothing to send');
+  assert.equal(await text(A, '#spo-row [data-seat="2"] small'), '🏳'); await until(C, () => !document.getElementById('spo-done')).catch(() => {}); assert.equal(!!(await C.$('#spo-done')), false, 'the leaver has nothing to send');   // V101.479: wait on the leaver's own phone (its 100 ms poll can trail A's)
   await B.click('#spo-resign');
   await until(A, () => !!document.getElementById('spo-final')); assert.equal(await text(A, '#spo-final'), '🏆 You win');
   await B.evaluate(() => SP.close()); assert.equal((await mix(B)).on, false, '✕ closing the game stops the music');

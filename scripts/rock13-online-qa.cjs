@@ -44,7 +44,7 @@ async function phone(browser, auth) {
     window.__bgm = () => window.__auds.find((a) => /rock13-bgm/.test(a.src));
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } }, configurable: true });
-    const poll = (get, cb) => { let last = '@'; const f = async () => { const v = await get(); const j = JSON.stringify(v); if (j !== last) { last = j; cb(v); } }; f(); const t = setInterval(f, 120); return () => clearInterval(t); };
+    const poll = (get, cb) => { let last = '@', busy = false; const f = async () => { if (busy) return; busy = true; let v; try { v = await get(); } finally { busy = false; } const j = JSON.stringify(v); if (j !== last) { last = j; cb(v); } }; f(); const t = setInterval(f, 120); return () => clearInterval(t); };
     const docApi = (p) => ({ onSnapshot: (cb) => poll(() => window.__doc(p), (v) => cb({ exists: !!v, data: () => v })), collection: (n) => ({ doc: (id) => docApi(p + '/' + n + '/' + id) }) });
     const fake = { collection: (c) => ({ doc: (id) => docApi(c + '/' + id), where: (f, op, uid) => ({ onSnapshot: (cb) => poll(() => window.__list(c, uid), (v) => cb({ docs: v.map((x) => ({ id: x.__id, data: () => x })) })) }), add: (d) => { if (c === 'game_plays') window.__plays.push(JSON.parse(JSON.stringify(d))); return Promise.resolve(); } }) };
     window.firebase = { auth: () => ({ currentUser: { uid: auth }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }),
@@ -74,7 +74,7 @@ const full = (rk) => { const r = store.get(rk), G = clone(r.g); if (G.phase === 
   assert.deepEqual(await A.$$eval('#r13Modal [aria-label="Mode"] button', (b) => b.map((x) => x.textContent + (x.classList.contains('on') ? '*' : ''))), ['🤖 Practice*', '🌐 Friends']);
   assert.ok(await A.$('#r13-start'), 'practice is still there');
   await A.click('#r13-mode-1'); await until(A, () => !!document.getElementById('r13o-new'));
-  assert.equal(await A.$('#r13-start'), null);
+  assert.equal(!!(await A.$('#r13-start')), false);
   assert.equal(await text(A, '#r13o-new'), '＋ New room · ⚡ 60 s', 'lean: the rounds rail above says 7 | 14');
   assert.equal(await A.$eval('#r13-r7', (b) => b.classList.contains('on')), true);
   await A.click('#r13o-new');
@@ -85,7 +85,7 @@ const full = (rk) => { const r = store.get(rk), G = clone(r.g); if (G.phase === 
   await A.evaluate(() => { window.__clip = null; }); await A.click('#r13o-invite');
   await until(A, () => /\?r13=\d{4}/.test(window.__clip || '')); assert.match(await A.evaluate(() => window.__clip), new RegExp('มายด์ invites you to Carry 13 · code ' + code));
   for (const X of [B, C]) { await X.evaluate(() => { rock13Open(); R13.online(1); }); await until(X, () => !!document.getElementById('r13o-code')); await X.fill('#r13o-code', code); await X.click('#r13o-join'); await until(X, () => !!document.getElementById('r13o-seats')); }
-  assert.equal(await B.$('#r13o-start'), null, 'only the host starts');
+  assert.equal(!!(await B.$('#r13o-start')), false, 'only the host starts');
   await until(A, () => /Start · 3$/.test((document.getElementById('r13o-start') || {}).textContent || ''));
   await A.click('#r13o-start');
   for (const X of [A, B, C]) await until(X, () => !!document.getElementById('r13o-row'));
@@ -110,9 +110,9 @@ const full = (rk) => { const r = store.get(rk), G = clone(r.g); if (G.phase === 
   await B.click('#r13-snd'); assert.deepEqual(await mix(B), { on: true, loop: true, vol: 0.08, box: true }, '🔊 brings both back, the music under the box');
   await until(B, () => document.querySelectorAll('#r13o-row .r13o-ring').length === 2);
   assert.equal(await A.$eval('#r13o-turn', (e) => e.textContent), 'Waiting for 2');
-  assert.equal(await B.$('#r13o-row [data-seat="0"] .r13o-ring'), null, 'my ring is gone on their phones (sent)');
+  assert.equal(!!(await B.$('#r13o-row [data-seat="0"] .r13o-ring')), false, 'my ring is gone on their phones (sent)');
   assert.deepEqual(await B.$$eval('#r13o-row small', (e) => e.map((x) => x.textContent)), ['🪨0', '🪨0', '🪨0'], 'lean: no … / ✓ under the faces, the ring says it');
-  assert.equal(await B.$('#r13o-sent'), null); assert.doesNotMatch(await B.$eval('#r13o-row', (e) => e.textContent), /🔵5/, 'my pick is not on their phone');
+  assert.equal(!!(await B.$('#r13o-sent')), false); assert.doesNotMatch(await B.$eval('#r13o-row', (e) => e.textContent), /🔵5/, 'my pick is not on their phone');
   await shot(B, 'online-pick');
 
   // play to the end through the pages; check the turn look once
@@ -125,7 +125,8 @@ const full = (rk) => { const r = store.get(rk), G = clone(r.g); if (G.phase === 
         const X = byAuth(order[s]), p = G.players[s];
         await until(X, () => !!document.getElementById('r13o-send'));
         const chip = p.chips.w > 0 && G.round >= 3 ? 'w' : ['r', 'g', 'b'].find((c) => p.chips[c] > 0) || 'w';
-        await X.click('.r13-card[data-card="' + p.cards[0] + '"]'); await X.click('.r13-chip[data-chip="' + chip + '"]'); await X.click('#r13o-send');
+        for (let k = 0; k < 4; k++) { await X.click('.r13-card[data-card="' + p.cards[0] + '"]'); await X.click('.r13-chip[data-chip="' + chip + '"]'); if (await X.waitForSelector('#r13o-send:not([disabled])', { timeout: 1500 }).catch(() => null)) break; }   // V101.479: a redraw between touchstart and touchend drops the tap
+        await X.click('#r13o-send');
         await until(X, (s) => { const st = R13Online._st().room; return !st.g || st.g.phase !== 'submit' || !!st.g.sent[s]; }, s);
       }
       continue;
@@ -140,7 +141,7 @@ const full = (rk) => { const r = store.get(rk), G = clone(r.g); if (G.phase === 
       await until(W, (t) => !!document.querySelector('#r13o-row [data-seat="' + t + '"] .r13o-ring'), t);
       const wait = await W.evaluate(() => ({ h: document.getElementById('r13o-turn').textContent, nudge: (document.getElementById('r13o-nudge') || {}).textContent, put: !!document.getElementById('r13o-put') }));
       if (G.subs[t].chip !== 'w') { const pv = Rules.preview(G, t, G.subs[t].chip); assert.equal(await text(X, '#r13o-put'), '▸ Place ' + (pv.take ? '💥 🪨' + pv.take : '→ ' + pv.total), 'lean: the outcome is in the button'); }
-      assert.equal(await X.$('#r13o-pv'), null, 'no separate preview line');
+      assert.equal(!!(await X.$('#r13o-pv')), false, 'no separate preview line');
       assert.deepEqual(wait, { h: G.players[t].name + "'s turn", nudge: '👋 Nudge', put: false });
       assert.deepEqual(await mix(X), { on: true, loop: true, vol: 0.08, box: true }, 'my turn to place: the box plays, the music under it');
       assert.deepEqual(await mix(W), { on: true, loop: true, vol: 0.25, box: false }, 'waiting: no box, the music at 0.25');

@@ -75,7 +75,7 @@ const shot = (X, n) => (process.env.WW_SHOTS ? X.locator('#wolfModal .modal-cont
   assert.deepEqual(await A.$$eval('#ww-mode button', (b) => b.map((x) => x.textContent + (x.classList.contains('on') ? '*' : ''))), ['🤖 Bots*', '🌐 Friends']);
   assert.ok(await A.$('#ww-start'), 'practice is still there');
   await A.click('#ww-mode-1'); await until(A, () => !!document.getElementById('wwo-new'));
-  assert.equal(await A.$('#ww-start'), null); assert.equal(await text(A, '#wwo-new'), '＋ New room · ⚡ live');
+  assert.equal(!!(await A.$('#ww-start')), false); assert.equal(await text(A, '#wwo-new'), '＋ New room · ⚡ live');
   assert.deepEqual(await A.$eval('#wwo-key', (e) => [/[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title)]), [true], 'TH + KR on hover');
   await A.click('#wwo-new'); await until(A, () => !!document.getElementById('wwo-roomcode'));
   const code = (await text(A, '#wwo-roomcode')).replace(/\D/g, '');
@@ -88,7 +88,7 @@ const shot = (X, n) => (process.env.WW_SHOTS ? X.locator('#wolfModal .modal-cont
     await X.fill('#wwo-code', code); await X.click('#wwo-join'); await until(X, () => !!document.getElementById('wwo-wait'));
   }
   await until(A, () => document.querySelectorAll('#wwo-who > div').length === 3);
-  assert.equal(await B.$('#wwo-start'), null, 'only the host starts');
+  assert.equal(!!(await B.$('#wwo-start')), false, 'only the host starts');
   // the host: 6 seats (3 🤖) at 🌆 Easy · V101.431 seats up to 12 and the 🎲 extras (🏹 💘 ticked; 😈 🧱 need 7+ → grey)
   assert.deepEqual(await A.$$eval('#wwo-seats button', (b) => b.map((x) => x.textContent)), ['5', '6', '7', '8', '9', '10', '11', '12'], 'seats 5–12');
   await A.click('#wwo-s6'); await A.click('#wwo-lv1');

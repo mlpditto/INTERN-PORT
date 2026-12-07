@@ -78,7 +78,7 @@ const GAMES = [
   await page.waitForTimeout(200);
   assert.equal(await asks() - closed, 3, 'the next look finds the sign-in');
   assert.equal(await run('window.__subs'), 1, 'the rooms are listened to once');
-  assert.equal(await page.$(G.err), null, 'the "open in LINE" line is gone');
+  assert.equal(!!(await page.$(G.err)), false, 'the "open in LINE" line is gone');
   assert.ok(await page.$(G.box), 'the rooms list is on screen');
   await page.waitForTimeout(RETRY + 400);
   assert.equal(await asks() - closed, 3, 'signed in: no more asks');

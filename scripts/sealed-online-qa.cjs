@@ -68,7 +68,7 @@ const shot = (X, n) => (process.env.SB_SHOTS ? X.locator('#sbModal .modal-conten
   assert.deepEqual(await A.$$eval('#sbModal [aria-label="Mode"] button', (b) => b.map((x) => x.textContent + (x.classList.contains('on') ? '*' : ''))), ['🤖 Bots*', '🌐 Friends']);
   assert.ok(await A.$('#sb-start'), 'practice is still there');
   await A.click('#sb-mode-1'); await until(A, () => !!document.getElementById('sbo-new'));
-  assert.equal(await A.$('#sb-start'), null); assert.equal(await text(A, '#sbo-new'), '＋ New room · ⚡ live');
+  assert.equal(!!(await A.$('#sb-start')), false); assert.equal(await text(A, '#sbo-new'), '＋ New room · ⚡ live');
   assert.deepEqual(await A.$eval('#sbo-key', (e) => [e.textContent, /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title)]), ['👥 2–6 · 🤖 fill to 3 · ⏱ 20 s a round', true]);
   await shot(A, 'r0-friends-tab');
   await A.click('#sbo-new'); await until(A, () => !!document.getElementById('sbo-roomcode'));

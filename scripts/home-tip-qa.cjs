@@ -46,7 +46,7 @@ const UA = {
     let s = await steps(p);
     assert.equal(s.length, 4); assert.ok(/Safari/.test(s[0]) && /Share/.test(s[1]) && /Add to Home Screen/.test(s[2]) && /เพิ่มไปยังหน้าจอโฮม/.test(s[2]), 'iOS steps: Safari → Share → Add to Home Screen');
     assert.ok(/Add Bookmark/.test(await p.textContent('.ht-alt')), 'iOS: the bookmark alternative');
-    assert.equal(await p.$('#ht-inline'), null, 'no LINE box in Safari');
+    assert.equal(!!(await p.$('#ht-inline')), false, 'no LINE box in Safari');
     assert.equal(await p.inputValue('#ht-link'), 'https://mlpditto.github.io/INTERN-PORT/', 'the link box holds the app address');
     let f = await fits(p); assert.ok(!f.side && !f.cut.length, '320 px: nothing sideways or cut ' + JSON.stringify(f));
     if (shots) await p.screenshot({ path: 'shots/home-tip-iphone-320.png' });
@@ -86,7 +86,7 @@ const UA = {
     await p.context().close();
     p = await page(UA.pc, 1024, false);
     assert.equal(await pressed(p), 'pc', 'PC opens on 💻'); assert.ok(/Ctrl \+ D/.test((await steps(p))[0]));
-    assert.equal(await p.$('.ht-alt'), null, 'PC: no alternative line');
+    assert.equal(!!(await p.$('.ht-alt')), false, 'PC: no alternative line');
     await p.context().close();
 
     await browser.close();

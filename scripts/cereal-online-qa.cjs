@@ -43,6 +43,7 @@ async function open(browser, authUid) {
     await page.addInitScript((authUid) => {
         if (!sessionStorage.getItem('__init')) { sessionStorage.setItem('__init', '1'); localStorage.setItem('internGuideSeen', '1'); localStorage.setItem('journalTourSeen', '1'); localStorage.setItem('cerealTourSeen', '1'); localStorage.setItem('cerealCoachSeen', 'all'); localStorage.setItem('cerealSound', 'off'); }
         window.__authUid = authUid; localStorage.setItem('intern_theme', 'off');
+        const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 15000) return 0; return st.call(this, fn, ms, ...a); };   // V101.479 the 15 s LIFF reload never fires in a test
         window.__auds = []; window.Audio = function (src) { const a = { src: String(src || ''), loop: false, volume: 1, paused: true, preload: '', onended: null, onerror: null, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; } }; window.__auds.push(a); return a; };
         window.__bgm = () => window.__auds.find((a) => /cereal-bgm/.test(a.src));
         window.firebase = { auth: () => ({ currentUser: { uid: authUid }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }),
@@ -72,7 +73,7 @@ async function open(browser, authUid) {
 const cell = id => `#cerealModal .ck-cell[data-id="${id}"]`;
 const txt = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; }, sel);
 const mix = (page) => page.evaluate(() => { const b = window.__bgm(); return b ? { on: !b.paused, loop: b.loop, vol: b.volume } : null; });
-const until = (page, fn, arg, msg) => page.waitForFunction(fn, arg, { timeout: 20000 }).catch(() => { throw new Error('timed out: ' + msg); });   // 5 s timed out on a loaded runner · V101.446: this .catch had slipped into the comment (#2527), so the test below became an argument of until() and never ran
+const until = (page, fn, arg, msg) => page.waitForFunction(fn, arg, { timeout: 20000 }).catch((e) => { throw new Error('timed out: ' + msg + ' โ€” ' + e.message); });   // 5 s timed out on a loaded runner · V101.446: this .catch had slipped into the comment (#2527), so the test below became an argument of until() and never ran
 
 (async () => {
     const browser = await chromium.launch({ headless: true });
@@ -110,7 +111,7 @@ const until = (page, fn, arg, msg) => page.waitForFunction(fn, arg, { timeout: 2
         await D.page.fill('#ck-on-code', code.toLowerCase()); await D.page.press('#ck-on-code', 'Enter');
         await until(D.page, () => !!document.getElementById('ck-on-wait'), null, 'detective waits for the killer');
         assert.ok((await txt(D.page, '#ck-on-wait')).includes('ตา Pond'), 'waiting card names the killer');
-        assert.equal(await D.page.$('#ck-hand-go'), null, 'no hand-off screen online');
+        assert.equal(!!(await D.page.$('#ck-hand-go')), false, 'no hand-off screen online');
         await D.page.click('#cerealModal #ck-snd'); assert.deepEqual(await mix(D.page), { on: true, loop: true, vol: 0.25 }, '🔊 on the waiting screen: music on');
         await D.page.click('#cerealModal #ck-snd'); assert.deepEqual([(await mix(D.page)).on, await D.page.evaluate(() => localStorage.getItem('cerealSound'))], [false, 'off'], '🔇 in the room stops it, kept');
         await D.page.click('#cerealModal #ck-snd'); assert.deepEqual(await mix(D.page), { on: true, loop: true, vol: 0.25 }, '🔊 brings it back');

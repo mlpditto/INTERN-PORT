@@ -28,7 +28,7 @@ const cap = (page) => page.$eval('#cg-tcap', (e) => e.textContent);
   // ---- motion allowed: first open = the tour, scene 1 lights up step by step ----
   const { page, errors } = await open(browser, true);
   await page.evaluate(() => countOpen());
-  assert.ok(await page.$('#cg-tour'), 'the first open plays the tour'); assert.equal(await page.$('#cg-rect'), null, 'not the lobby');
+  assert.ok(await page.$('#cg-tour'), 'the first open plays the tour'); assert.equal(!!(await page.$('#cg-rect')), false, 'not the lobby');
   // V101.460 (owner 2026-12-04: "เกมที่มี tutorial แบบ animation จะยังไม่ auto play ทันที user ควรกดก่อนเสมอ"): opened silent = the whole
   // ① ② ③ picture at once and it stands still; the ① → ② → ③ steps play only after 🔈 Listen (count-voice-qa)
   assert.match(await cap(page), /^③ รวมทั้งกรอบ = 3 รูป/, 'opened: the whole picture at once');

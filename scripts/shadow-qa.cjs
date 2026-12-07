@@ -102,7 +102,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const sheet = await page.evaluate(() => { const sh = document.getElementById('bw-sheet'), r = sh && sh.getBoundingClientRect(); return { pos: sh && getComputedStyle(sh).position, bottom: r && Math.round(r.bottom), h: innerHeight, row: sh && sh.querySelector('.bw-r').textContent, exp: document.getElementById('bw-nb').getAttribute('aria-expanded') }; });
   assert.equal(sheet.pos, 'fixed'); assert.equal(sheet.bottom, sheet.h, 'the sheet sits on the bottom edge'); assert.equal(sheet.exp, 'true');
   assert.ok(sheet.row.startsWith('1' + n0 + ' vs ?'), '📓: my number vs the 🤖 colour ' + sheet.row);
-  await page.click('#bw-nb'); assert.equal(await page.$('#bw-sheet'), null, 'a second tap folds it');
+  await page.click('#bw-nb'); assert.equal(!!(await page.$('#bw-sheet')), false, 'a second tap folds it');
   await page.click('#bw-next');
   assert.equal(await page.$eval(`#bw-hand button[data-n="${n0}"]`, (b) => b.disabled && b.classList.contains('used')), true, '🥄🥄: a used tile is dim and off');
 

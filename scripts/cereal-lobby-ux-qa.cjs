@@ -77,7 +77,7 @@ const ONLINE = [
   }
   const cur = await page.$eval('#cerealModal .ck-game.cur', (e) => ({ bw: getComputedStyle(e).borderTopWidth, go: getComputedStyle(e.querySelector('.go')).color }));
   assert.equal(cur.bw, '2px'); assert.equal(cur.go, 'rgb(255, 255, 255)', 'the .cur row has a solid ▸');
-  assert.equal(await page.$('#ck-empty'), null, 'no empty line with games');
+  assert.equal(!!(await page.$('#ck-empty')), false, 'no empty line with games');
   assert.ok(await noSideScroll());
   assert.equal(await page.getAttribute('#cerealModal .ck-game.cur', 'onclick'), "CK.resume('g4')", 'the .cur row resumes the newest unfinished game');
 
@@ -119,7 +119,7 @@ const ONLINE = [
   await page.waitForSelector('#cerealModal .ck-game[data-game="o1"]');
   const on = await page.$$eval('#cerealModal .ck-game[data-game]', (els) => Object.fromEntries(els.map((e) => [e.dataset.game, (e.className.match(/r-[a-z]/) || [''])[0]])));
   assert.deepEqual(on, { o1: 'r-w', o2: 'r-l', o3: 'r-p' }, 'online: won / lost / playing');
-  assert.equal(await page.$('#ck-on-empty'), null, 'no empty line with games');
+  assert.equal(!!(await page.$('#ck-on-empty')), false, 'no empty line with games');
 
   // ---- 320 px ----
   await page.setViewportSize({ width: 320, height: 700 });

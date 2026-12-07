@@ -41,7 +41,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   // the lobby: 💊 Shelf (default) │ 🖼 Art, remembered
   assert.deepEqual(await cats(), ['💊 Shelf*', '🖼 Art']);
   assert.deepEqual(await page.$$eval('#sp-cat button', (b) => b.map((x) => /[฀-๿]/.test(x.title) && /[가-힯]/.test(x.title))), [true, true], 'Thai + Korean on hover');
-  assert.equal(await page.$('#sp-artnote'), null); assert.match(await page.textContent('#sp-lv2 small'), /^13 items · 6 changes$/);
+  assert.equal(!!(await page.$('#sp-artnote')), false); assert.match(await page.textContent('#sp-lv2 small'), /^13 items · 6 changes$/);
   await page.click('#sp-cat-art');
   assert.deepEqual(await cats(), ['💊 Shelf', '🖼 Art*']); assert.equal(await page.evaluate(() => localStorage.getItem('spotCat')), 'art');
   assert.deepEqual(await page.$eval('#sp-artnote', (e) => [e.textContent, /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title)]), ['🖼 wall → 🏺 jars → 🧩 one painting · 3 rounds', true]);
@@ -100,7 +100,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.waitForSelector('#sp-ready');
   assert.deepEqual(await page.evaluate(() => { const g = SP._g(), c = g.rounds[0]; return [g.cat, c.kind, document.querySelector('#spModal .sp-pic svg').classList.contains('sp-art'), document.querySelector('#spModal .sp-top h3').textContent, document.querySelectorAll('#spModal .sp-pic svg image').length]; }), ['shelf', '', false, '🪞 Round 1/3', 0]);
   await page.evaluate(() => { SP.lobby(); SP.cat('art'); SP.online(1); });   // this page has no database (V101.408: the rooms list no longer asks for the sign-in without end)
-  assert.equal(await page.$('#sp-cat'), null, 'with friends: no scene rail'); assert.match(await page.$eval('#sp-lv2', (b) => b.title), /^13 items · 6 changes$/, 'rooms stay on the shelf');
+  assert.equal(!!(await page.$('#sp-cat')), false, 'with friends: no scene rail'); assert.match(await page.$eval('#sp-lv2', (b) => b.title), /^13 items · 6 changes$/, 'rooms stay on the shelf');
   await page.evaluate(() => SP.online(0)); assert.deepEqual(await cats(), ['💊 Shelf', '🖼 Art*']);
 
   // V101.417 (owner 2026-12-01: nothing disappears or appears) each look change really shows on the phone: the slot's pixels in 👀

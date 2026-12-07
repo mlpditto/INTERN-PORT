@@ -57,14 +57,14 @@ async function waitBeatDone(page) { await page.waitForSelector('#ck-bot-ok, #cer
             assert.ok(await page.evaluate(() => document.getElementById('ck-me-killer').classList.contains('on') && document.querySelector('.ck-gorow .ck-lv.on').dataset.lv === '3'), 'pick shows on the card and the 🥄 chip');
             await page.evaluate(() => CK.botDelay(120));
             await page.click('#ck-start');
-            assert.equal(await page.$('#ck-hand-go'), null, 'no hand-off screen in a solo game');
+            assert.equal(!!(await page.$('#ck-hand-go')), false, 'no hand-off screen in a solo game');
             let g = await game(page);
             assert.deepEqual(g.bot, { seat: 'detective', level: 3 });
             await page.click(cell(8)); for (const id of [3, 2, 1]) await page.click(cell(id));
             await page.click('#ck-kill .ck-chip:has-text("🏠 3")'); await page.click('#ck-wit .ck-chip:has-text("🌳 4")');
             await page.click('#ck-lock');
             assert.ok((await txt(page, '#ck-beat')).includes('กำลังคิด'), 'the thinking beat shows first');
-            assert.equal(await page.$('#ck-hand-go'), null, 'still no hand-off');
+            assert.equal(!!(await page.$('#ck-hand-go')), false, 'still no hand-off');
             await waitBeatDone(page);
             g = await game(page);
             if (g.status === 'playing') {

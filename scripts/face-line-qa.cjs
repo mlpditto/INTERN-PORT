@@ -71,7 +71,7 @@ assert.match(fs.readFileSync('functions/index.js', 'utf8'), /px: \/\^\\d\{7\}\$\
   assert.deepEqual(await rowFace('snModal'), { svg: false, img: PHOTO }, '🔢 row');
   await page.evaluate(() => { SN.close(); rock13Open(); });
   assert.equal(await page.$eval('#r13Modal .r13-top #pxa-face img.pxa-ph', (i) => i.src), PHOTO, '🪨 title-row face');
-  assert.equal(await page.$('#pxa-ready'), null, 'no "🎲 Your pixel is ready"');
+  assert.equal(!!(await page.$('#pxa-ready')), false, 'no "🎲 Your pixel is ready"');
   await page.evaluate(() => { R13.close(); wolfOpen(); });
   assert.equal(await page.$eval('#wolfModal .ww-top #pxa-face img.pxa-ph', (i) => i.src), PHOTO, '🐺 title-row face');
   await page.evaluate(() => { WW.start(); WW.night(); });

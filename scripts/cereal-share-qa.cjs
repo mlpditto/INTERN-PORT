@@ -98,7 +98,7 @@ const until = (page, fn, arg, msg) => page.waitForFunction(fn, arg, { timeout: 5
             applyTabDeepLink(inner);
         }, code);
         await until(K.page, () => !!document.getElementById('ck-on-room-code') && document.getElementById('cerealModal').style.display !== 'none', null, 'own link → my room');
-        assert.equal(await K.page.$('#cerealModal .ck-warn'), null, 'no error on my own link');
+        assert.equal(!!(await K.page.$('#cerealModal .ck-warn')), false, 'no error on my own link');
         // friend taps the card: ?cereal=<code> (lower case) → joins without typing
         await D.page.evaluate((c) => applyTabDeepLink(new URLSearchParams('cereal=' + c.toLowerCase())), code);
         await until(D.page, () => !!document.getElementById('ck-on-wait'), null, 'deep link joined → detective waits');
@@ -106,7 +106,7 @@ const until = (page, fn, arg, msg) => page.waitForFunction(fn, arg, { timeout: 5
         // nudge B: 📤 สะกิด first in the bottom row of the waiting screen
         const btns = await D.page.evaluate(() => [...document.querySelectorAll('#cerealModal .ck-row .ck-chip')].map(b => b.textContent.trim()).filter(t => /สะกิด|เกมของฉัน|ยอมแพ้/.test(t)));
         assert.deepEqual(btns, ['📤 สะกิด', '📋 เกมของฉัน', '🏳️ ยอมแพ้'], 'waiting row: 📤 สะกิด · 📋 · 🏳️');
-        assert.equal(await D.page.$('#ck-on-wait .ck-chip, #ck-on-wait button:not(#ck-on-claim)'), null, 'nothing new inside the waiting card (pick B)');
+        assert.equal(!!(await D.page.$('#ck-on-wait .ck-chip, #ck-on-wait button:not(#ck-on-claim)')), false, 'nothing new inside the waiting card (pick B)');
         if (process.env.QA_SHOTS) await D.page.screenshot({ path: process.env.QA_SHOTS + '/share-wait.png' });
         await D.page.click('#ck-on-nudge');
         await until(D.page, () => window.__shared.length === 1, null, 'nudge sent');

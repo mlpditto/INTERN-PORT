@@ -27,13 +27,13 @@ const cell = id => '#cerealModal .ck-cell[data-id="' + id + '"]';
       const noHScroll = () => page.evaluate(() => { const m = document.querySelector('#cerealModal .modal-content'); return m.scrollWidth <= m.clientWidth + 1; });
 
       // ---- lobby: 🐕 3 คน shows Lola's card; the map chip cycles the 4 pairs
-      assert.equal(await page.$('#ck-n3'), null, '2 players by default: no Lola card');
+      assert.equal(!!(await page.$('#ck-n3')), false, '2 players by default: no Lola card');
       await page.fill('#ck-n1', 'Pond'); await page.fill('#ck-n2', 'Mint');
       await page.click('#ck-lola');
       assert.ok(await page.isVisible('#ck-n3'), '🐕 3 คน shows her card');
       assert.equal(await page.inputValue('#ck-n1'), 'Pond', 'names survive the toggle');
       assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#cerealModal .ck-seat')].map(s => s.className.replace('ck-seat ', '').replace(' on', ''))), ['killer', 'lola', 'detective'], 'seats 🔪 🐕 🕵️');
-      assert.equal(await page.$('#ck-side-A'), null, '3 players: the A | B chips give way to the pair chip');
+      assert.equal(!!(await page.$('#ck-side-A')), false, '3 players: the A | B chips give way to the pair chip');
       assert.equal(await txt('#ck-pair'), '🗺 🥄🥄', 'default pair = Skilled killer (A + A)');
       await page.click('#ck-pair'); assert.equal(await txt('#ck-pair'), '🗺 🥄🥄🥄');
       await page.click('#ck-pair'); await page.click('#ck-pair'); assert.equal(await txt('#ck-pair'), '🗺 🥄', 'cycles 4 → 1');

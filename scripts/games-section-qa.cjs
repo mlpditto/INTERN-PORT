@@ -17,6 +17,7 @@ const settle = (page) => page.waitForTimeout(1200);
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
     for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'bwTourSeen', 'countTourSeen', 'countAnimSeen', 'snTourSeen', 'snAnimSeen', 'ptAnimSeen', 'r13TourSeen', 'spotTourSeen', 'mmTourSeen', 'sgTourSeen', 'sgAnimSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all'); localStorage.setItem('cerealCoachSeen', 'all');
+    const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 15000) return 0; return st.call(this, fn, ms, ...a); };   // V101.479 the 15 s LIFF reload never fires in a test
     window.firebase = { auth: () => ({ currentUser: { uid: 'u1' }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }), functions: () => ({ httpsCallable: () => () => Promise.resolve({ data: {} }) }), firestore: Object.assign(() => ({}), { FieldValue: { serverTimestamp: () => 0 } }) };
   });
   await page.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
@@ -52,7 +53,8 @@ const settle = (page) => page.waitForTimeout(1200);
   // fold / unfold: mouse, keyboard, remembered on this device; another section does not close it
   await page.click('#games-section-header'); v = await read();
   assert.deepEqual([v.open, v.expanded, await page.evaluate(() => localStorage.getItem('gamesSectionOpen'))], [false, 'false', '0'], 'a click folds it');
-  await settle(page); await open();
+  for (let t = Date.now(); Date.now() - t < 5000; await page.waitForTimeout(100)) if ((await page.context().storageState()).origins.some((o) => o.localStorage.some((x) => x.name === 'gamesSectionOpen' && x.value === '0'))) break;   // V101.479 wait until the write reached the browser
+  await settle(page); await page.reload({ waitUntil: 'load' }); await page.evaluate(() => { document.getElementById('main-app').style.setProperty('display', 'block', 'important'); const ov = document.getElementById('loading-overlay'); if (ov) ov.style.setProperty('display', 'none', 'important'); });   // V101.479 reload in place, not goto (goto file:// swaps the renderer)
   // V101.475: on the Linux runner a file:// localStorage write can land after the next load (seen null twice on #2599) — one more
   // settle + reload when the stored fold has not arrived yet; the stored '0' itself is asserted above, the restore is asserted below
   for (let k = 0; k < 2 && await page.evaluate(() => localStorage.getItem('gamesSectionOpen')) === null; k++) { await page.waitForTimeout(2000); await open(); }

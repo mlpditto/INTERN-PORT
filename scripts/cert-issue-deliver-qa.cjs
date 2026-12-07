@@ -126,7 +126,7 @@ const slice = (src, a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); 
         await p2.click('#certSheet .cs-dl');
         assert.deepEqual(await p2.evaluate(() => log), [['toast', '📱 Open in LINE to download · เปิดใน LINE เพื่อดาวน์โหลด']], 'outside LINE: no call');
         await p2.click('#certSheet .cs-x');
-        assert.equal(await p2.$('#certSheet'), null, '✕ closes');
+        assert.equal(!!(await p2.$('#certSheet')), false, '✕ closes');
         console.log('PASS: cert issue + deliver (C + 1) — getMyCertificate helpers (LINE token, owner, valid cert, newest certificate-files/ path) and order; Certificate Request card = 2 labelled rows (👤 name = Hub · 🎓 Certificate / ⏳ Waiting n d · ✅ Issued · No. · 🎓 Issue / ✓ Close card / 📥 Archive · ⋯ 📄 💬 🗑); 🎓✓ sheet ⬇️ opens the PDF outside LINE, 📤 shares only the verify link, errors → toasts');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

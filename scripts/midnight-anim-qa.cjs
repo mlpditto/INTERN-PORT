@@ -108,13 +108,13 @@ assert.ok(html.indexOf('<script src="midnight-anim.js?v=V') > html.indexOf('<scr
   assert.equal(await page.textContent('#mma #mm-final'), '🏆 You win');
   assert.match(await page.textContent('#mma #mm-rank'), /^🥇You14 × +12168🥈🤝 Cat12 × +9108/, 'final = 14 × my buddy Cat\'s 12');
   assert.ok(await page.isVisible('#mma-play') && await page.isVisible('#mma-try'), 'the last step waits on ▸ Play / ▸ Try it');
-  assert.equal(await page.$('#mma #mm-again:visible'), null, 'the real end buttons are hidden in the demo');
+  assert.equal(!!(await page.$('#mma #mm-again:visible')), false, 'the real end buttons are hidden in the demo');
   // the reveal: 🖼 3 × 2 = 6, the 📡 minus, Cat's +3
   await page.click('#mma-again'); for (let k = 0; k < 5; k++) await page.click('#mma-next');
   s = await v(); assert.deepEqual([s.i, s.phase], [5, 'show']);
   const rows = await page.$$eval('#mma #mm-res .mm-row', (r) => r.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
   assert.deepEqual(rows, ['Cat🪙 ×1 · +3 📡🪙4+7', 'You🖼 ×2🖼3+6', 'Foxno buyer💎50', 'Owlstarts next📡−3−3'].map((x) => x.replace(/Cat/, '🤝 Cat')), 'the reveal: ' + JSON.stringify(rows));
-  assert.equal(await page.$('#mma #mm-next:visible'), null, 'no ▸ Heist 2 in the demo'); assert.equal(await page.$('#mma #mm-coach-head'), null, 'no 🧭 in the demo');
+  assert.equal(!!(await page.$('#mma #mm-next:visible')), false, 'no ▸ Heist 2 in the demo'); assert.equal(!!(await page.$('#mma #mm-coach-head')), false, 'no 🧭 in the demo');
   assert.ok(await hl('#mm-res'));
   // the demo buttons do nothing to a real game
   await page.click('#mma-again'); await page.click('#mma-next'); await page.click('#mma-next'); await page.click('#mma-next');
