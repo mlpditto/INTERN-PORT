@@ -14,3 +14,18 @@
 .qzb-bd .qzb-no { flex:0 0 auto; width:auto; padding:0 16px; background:#f1f5f9; color:#334155; border:1px solid #e2e8f0 !important; }
 .qzb-bd .qzb-go { flex:1; width:auto; background:#1e293b; color:#fff; }
 .qzb-bd .qzb-go:disabled { opacity:.6; }
+
+/* V101.480 ก: ⏸ on every question page — a small round button beside the ⏱ timer */
+#quizModal .quiz-focus-header .qzb-top { flex:0 0 auto; width:36px; height:36px; min-height:0; margin:0 0 0 6px; padding:0; border:1px solid #e2e8f0; border-radius:999px; background:#f1f5f9; color:#334155; font-size:15px; line-height:1; cursor:pointer; }
+#quizModal .quiz-focus-header .qzb-top[hidden] { display:none; }
+#quizModal .quiz-focus-header .qzb-top::after { content:''; position:absolute; inset:-4px; }   /* 44 px to tap */
+#quizModal .quiz-focus-header .qzb-top { position:relative; }
+
+/* V101.480 ค: during the break the question, its image, its choices and the case text blur and take no taps (B4) */
+#quizModal.qzb-paused #quiz-run-container,
+#quizModal.qzb-paused #quiz-case-passage-area { filter:blur(14px); pointer-events:none; user-select:none; -webkit-user-select:none; }
+#quizModal.qzb-paused #quiz-run-footer { visibility:hidden; pointer-events:none; }
+.qzb-hold { display:flex; flex-direction:column; align-items:center; gap:6px; margin:12px 0 4px; padding:14px; border-radius:14px; background:#fef3c7; color:#78350f; text-align:center; font-size:13px; }
+.qzb-hold > b { font-size:16px; }
+.qzb-hold .qzb-resume { width:100%; max-width:320px; height:48px; min-height:0; margin:6px 0 0; border:none; border-radius:12px; background:#1e293b; color:#fff; font:inherit; font-size:16px; font-weight:800; cursor:pointer; }
+@media (prefers-reduced-motion: no-preference) { #quizModal #quiz-run-container { transition:filter .2s ease; } }

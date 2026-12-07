@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.479)</title>
+    <title>Internship Portfolio (V101.480)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -2629,7 +2629,7 @@
 <script src="internship-progress.js?v=V101.184"></script><link rel="stylesheet" href="internship-progress.css?v=V101.184">
 <script src="monthly-progress.js?v=V101.79"></script><link rel="stylesheet" href="monthly-progress.css?v=V101.39">
 <script src="assigned-goals.js?v=V100.30"></script><link rel="stylesheet" href="assigned-goals.css?v=V100.30">
-<link rel="stylesheet" href="quiz-user-focus.css?v=V101.250"><link rel="stylesheet" href="quiz-flag.css?v=V101.288"><script defer src="quiz-flag.js?v=V101.288"></script><link rel="stylesheet" href="quiz-break.css?v=V101.289"><script defer src="quiz-break.js?v=V101.289"></script><script defer src="rank-quiz.js?v=V101.231"></script><script defer src="writing-progress.js?v=V101.232"></script><script defer src="quiz-term-highlight.js?v=V101.250"></script><script defer src="quiz-feedback-lang.js?v=V101.237"></script><script defer src="quiz-feedback-ai.js?v=V101.96"></script><script defer src="quiz-feedback-remind.js?v=V101.176"></script><script defer src="owed-remind.js?v=V101.228"></script>
+<link rel="stylesheet" href="quiz-user-focus.css?v=V101.250"><link rel="stylesheet" href="quiz-flag.css?v=V101.288"><script defer src="quiz-flag.js?v=V101.288"></script><link rel="stylesheet" href="quiz-break.css?v=V101.480"><script defer src="quiz-break.js?v=V101.480"></script><script defer src="rank-quiz.js?v=V101.231"></script><script defer src="writing-progress.js?v=V101.232"></script><script defer src="quiz-term-highlight.js?v=V101.250"></script><script defer src="quiz-feedback-lang.js?v=V101.237"></script><script defer src="quiz-feedback-ai.js?v=V101.96"></script><script defer src="quiz-feedback-remind.js?v=V101.176"></script><script defer src="owed-remind.js?v=V101.228"></script>
 <link rel="stylesheet" href="quiz-cover.css?v=V101.282">
 <link rel="stylesheet" href="case-insight-rail.css?v=V101.59">
 <script src="quiz-cover.js?v=V101.282"></script>
@@ -7314,7 +7314,7 @@
         window.GDRIVE_API_KEY = 'AIzaSyC5JAPSLDCkHGEOPKc9mm9UqOIJk0i_7tw';
         window.GDRIVE_APP_ID = 'intern-port-edfa7';
     </script>
-    <script src="cheat-detector.js"></script>
+    <script src="cheat-detector.js?v=V101.480"></script>
     <!-- V94.55: cache-bust on taxonomy.js for the LP Firestore overlay rollout -->
     <script src="taxonomy.js?v=V94.55"></script>
     <!-- V94.22: cache-busting on case-taxonomy.js so browser refetches when shim changes (script URL is otherwise constant) -->
@@ -7393,6 +7393,10 @@
         let isPracticeMode = false; // 🔥 V78: ONE-TIME practice mode flag
         let assignmentPage = 1; // 🔥 V79.7: Track current page for assignments
         let currentQuiz = null;
+        // V101.480: cheat-detector.js reads window.currentQuiz / window.userId, but these are top-level `let`s (not window
+        // properties), so the detector stopped at its first line and never counted anything. Expose them (write-through, like a var).
+        Object.defineProperty(window, 'currentQuiz', { get: () => currentQuiz, set: (v) => { currentQuiz = v; }, configurable: true });
+        Object.defineProperty(window, 'userId', { get: () => userId, set: (v) => { userId = v; }, configurable: true });
         let currentStep = 0;
         let userAnswers = [];
         let quizTotalStartTime = null; // 🔥 V84.1: Track when quiz actually started
@@ -12852,10 +12856,11 @@
                 if (currentQuiz.deadline && new Date() > currentQuiz.deadline.toDate()) { currentQuiz = null; qzBreak.checkDue(); return; }   // past the deadline: what was answered is sent
                 _brkAtt = existing;
                 qzBreak.restore(existing);
-                isResuming = currentQuiz.timerMode === 'total_time';
-                const _brkBack = qzBreak.resumeData(existing);
-                quizAttemptsCache[quizId] = { ...existing, ..._brkBack };
-                db.collection("quiz_attempts").doc(`${quizId}_${userId}`).set({ ..._brkBack, ...(_oohStamp || {}) }, { merge: true }).catch(e => console.warn('[qzBreak] resume save', e));
+                const _brkHold = qzBreak.holdsOnOpen(existing);   // V101.480 ค: a mid-question break reopens on that question, blurred, with its own seconds left
+                isResuming = currentQuiz.timerMode === 'total_time' || _brkHold;
+                const _brkBack = _brkHold ? {} : qzBreak.resumeData(existing);   // `back` is written at ▶ Resume instead
+                if (!_brkHold) quizAttemptsCache[quizId] = { ...existing, ..._brkBack };
+                if (!_brkHold || _oohStamp) db.collection("quiz_attempts").doc(`${quizId}_${userId}`).set({ ..._brkBack, ...(_oohStamp || {}) }, { merge: true }).catch(e => console.warn('[qzBreak] resume save', e));
             } else if (existing && (existing.status === 'started' || existing.status === 'abandoned')) {
                 if (currentQuiz.quizType === 'read_only') {
                     // V94.72 PR 4a: read_only (learning) quizzes resume from the saved page
@@ -13017,7 +13022,8 @@
             }
             const modal = document.getElementById('quizModal');
             const open = modal && (modal.style.display === 'flex' || modal.style.display === 'block');
-            if (currentQuiz && currentQuiz.quizType !== 'read_only' && open && !isSubmittingQuiz) {
+            // V101.480: during a ⏸ break the attempt is already saved as paused — leaving the app then is not "abandoned"
+            if (currentQuiz && currentQuiz.quizType !== 'read_only' && open && !isSubmittingQuiz && !(window.qzBreak && qzBreak.pausedNow())) {
                 const docId = `${currentQuiz.id}_${userId}`;
                 db.collection("quiz_attempts").doc(docId).update({ status: 'abandoned' });
             }
@@ -14525,7 +14531,7 @@
                 }
                 { const qm0 = document.getElementById('quizModal'); if (qm0) qm0.classList.remove('rk-on'); }   // V101.231: lean Rank hides the shared footer; every render starts with it back
                 { const ps0 = document.getElementById('btn-quiz-primer-start'); if (ps0) ps0.style.display = 'none'; const bd0 = document.getElementById('quiz-q-type-badge'); if (bd0) bd0.removeAttribute('title'); }   // V101.141: the Read-first page's Start slot / badge hover
-                if (window.qzBreak) qzBreak.hide();   // V101.289 ⏸ shows on Read first only (quiz-break.js)
+                if (window.qzBreak) qzBreak.hide();   // V101.289 ⏸ (quiz-break.js) — shown again by onPrimer / onQuestion (V101.480)
 
                 // 🔥 V80: Read-only Learning Mode UI
                 if (currentQuiz.quizType === 'read_only') {
@@ -14744,6 +14750,7 @@
                     terms: (currentQuiz.questions[currentStep] || {}).terms   // V101.207: the admin's AI-marked terms for this question
                 });
                 if (window.qzFlag) qzFlag.onRender('q');   // V101.288 🚩 marks for this question (after the highlighter, which moves the text)
+                if (window.qzBreak) qzBreak.onQuestion();   // V101.480 ก: ⏸ beside the timer on every question page (quiz-break.js)
 
                 // Update footer buttons
                 document.getElementById('btn-quiz-prev').style.display = currentStep > 0 ? 'inline-block' : 'none';
@@ -15464,6 +15471,7 @@
         }
 
         function closeQuiz() {
+            if (window.qzBreak && qzBreak.leaveHeld()) return;   // V101.480 ✕ during a ⏸ break: it is saved — close, ▶ Resume on the card
             if (confirm("Close this quiz? Your answers will NOT be saved.")) {
                 clearInterval(quizTimerInterval);
                 document.getElementById('quizModal').style.display = 'none';
