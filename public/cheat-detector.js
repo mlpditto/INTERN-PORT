@@ -177,8 +177,11 @@
         console.warn('[CheatDetector]', type, details);
     }
 
+    // V101.480 ⏸ (quiz-break.js): leaving the page / app during a break adds no cheat points (docs/features/quiz-break.md B7)
+    function onBreak() { return !!(window.qzBreak && window.qzBreak.pausedNow && window.qzBreak.pausedNow()); }
+
     function onVisibilityChange() {
-        if (!window.cheatMonitor.active) return;
+        if (!window.cheatMonitor.active || onBreak()) return;
         if (document.hidden) {
             window.cheatMonitor.lastHiddenAt = Date.now();
             window.cheatMonitor.tabSwitchCount += 1;
@@ -193,14 +196,14 @@
     }
 
     function onWindowBlur() {
-        if (!window.cheatMonitor.active) return;
+        if (!window.cheatMonitor.active || onBreak()) return;
         window.cheatMonitor.blurCount += 1;
         window.cheatMonitor.lastBlurAt = Date.now();
         logCheatEvent('window_blur', { blurCount: window.cheatMonitor.blurCount });
     }
 
     function onWindowFocus() {
-        if (!window.cheatMonitor.active) return;
+        if (!window.cheatMonitor.active || onBreak()) return;
         let refocusDelay = null;
         if (window.cheatMonitor.lastBlurAt) {
             refocusDelay = Math.round((Date.now() - window.cheatMonitor.lastBlurAt) / 1000);
@@ -210,14 +213,14 @@
     }
 
     function onContextMenu(e) {
-        if (!window.cheatMonitor.active || !isQuizActive()) return;
+        if (!window.cheatMonitor.active || onBreak() || !isQuizActive()) return;
         e.preventDefault();
         window.cheatMonitor.copyPasteBlocked += 1;
         logCheatEvent('contextmenu_blocked', { count: window.cheatMonitor.copyPasteBlocked });
     }
 
     function onKeyDown(e) {
-        if (!window.cheatMonitor.active || !isQuizActive()) return;
+        if (!window.cheatMonitor.active || onBreak() || !isQuizActive()) return;
         const key = (e.key || '').toLowerCase();
         if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'a'].includes(key)) {
             e.preventDefault();
@@ -228,7 +231,7 @@
     }
 
     function onCopy(e) {
-        if (!window.cheatMonitor.active || !isQuizActive()) return;
+        if (!window.cheatMonitor.active || onBreak() || !isQuizActive()) return;
         e.preventDefault();
         window.cheatMonitor.copyPasteBlocked += 1;
         logCheatEvent('copy_blocked', {});
@@ -236,7 +239,7 @@
     }
 
     function onPaste(e) {
-        if (!window.cheatMonitor.active || !isQuizActive()) return;
+        if (!window.cheatMonitor.active || onBreak() || !isQuizActive()) return;
         e.preventDefault();
         window.cheatMonitor.copyPasteBlocked += 1;
         logCheatEvent('paste_blocked', {});
@@ -244,7 +247,7 @@
     }
 
     function onCut(e) {
-        if (!window.cheatMonitor.active || !isQuizActive()) return;
+        if (!window.cheatMonitor.active || onBreak() || !isQuizActive()) return;
         e.preventDefault();
         window.cheatMonitor.copyPasteBlocked += 1;
         logCheatEvent('cut_blocked', {});
@@ -252,7 +255,7 @@
     }
 
     function onMouseMove(e) {
-        if (!window.cheatMonitor.active || !isQuizActive()) return;
+        if (!window.cheatMonitor.active || onBreak() || !isQuizActive()) return;
         const modal = getQuizModal();
         if (!modal) return;
         const rect = modal.getBoundingClientRect();
@@ -268,7 +271,7 @@
     }
 
     function onFullscreenChange() {
-        if (!window.cheatMonitor.active) return;
+        if (!window.cheatMonitor.active || onBreak()) return;
         const isFullscreen = !!document.fullscreenElement;
         if (!isFullscreen && window.cheatMonitor.wasFullscreen) {
             window.cheatMonitor.fullscreenExitCount += 1;

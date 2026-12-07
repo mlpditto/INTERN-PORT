@@ -73,7 +73,8 @@ const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
         let b = await btn();
         assert.ok(b.shown && b.left && b.row, '⏸ beside ▶'); assert.equal(b.text, '⏸ Break', 'in the quiz language'); assert.ok(b.h >= 44, 'thumb-sized');
         await page.evaluate(() => startQuizQuestionAfterPrimer());
-        assert.equal((await btn()).shown, false, 'no ⏸ while a question runs (its clock is on)');
+        // V101.480 ก (docs/features/quiz-break.md B3): the question page has its own ⏸, in the top row beside the timer — not in the footer
+        assert.deepEqual(await page.evaluate(() => { const b = document.getElementById('btn-quiz-break'), t = document.getElementById('quiz-q-timer'); return { shown: !!b && !b.hidden && getComputedStyle(b).display !== 'none', top: !!b && b.parentNode === t.parentNode && t.nextSibling === b }; }), { shown: true, top: true }, 'B3: ⏸ beside the timer on a question page');
         await page.locator('#quiz-run-container .qt-choice-list label').nth(0).click();   // shuffled [1,0,2] → the first shown option is original #1
         const picked = await page.evaluate(() => userAnswers[0]);
         await page.evaluate(() => nextQuizStep());
