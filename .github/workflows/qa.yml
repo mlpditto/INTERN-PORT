@@ -23,9 +23,18 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
-  qa:
+  # 2026-12-07: the scripts are split over 4 runners that run at the same time (one runner took 38–55 min).
+  # Script i (in the order of the loop below) goes to shard i % 4 — no timings file to keep up to date;
+  # on the 648 scripts of 2026-12-07 this gives 8.8–10.6 min per shard. The `qa` job at the end
+  # keeps the old check name and fails when any shard failed.
+  qa-shard:
+    name: qa (${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04   # ubuntu-latest moved to 26.04 (2026-11-10): Playwright has no Chromium build for it yet
-    timeout-minutes: 65   # 2026-12-06: 643 scripts take 31–38 min; slow runners hit 55+ — 45 cut them off ("cancelled")
+    timeout-minutes: 30   # a shard takes ~10 min; 30 leaves room for a slow runner
+    strategy:
+      fail-fast: false   # one failing shard must not cancel the others — we want every failure in one run
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -48,7 +57,11 @@ jobs:
         run: |
           failed=()
           total=0
+          i=0
+          LC_COLLATE=C   # (shell only, not passed to the scripts) same glob order on every shard, so each script lands on exactly one
           for f in scripts/*-qa.cjs scripts/*-check.cjs; do
+            i=$((i + 1))
+            if [ $(( (i - 1) % 4 + 1 )) -ne ${{ matrix.shard }} ]; then continue; fi
             total=$((total + 1))
             echo "::group::$f"
             t0=$(date +%s)
@@ -65,11 +78,23 @@ jobs:
             echo "::endgroup::"
           done
           {
-            echo "### QA: $((total - ${#failed[@]}))/$total passed"
+            echo "### QA shard ${{ matrix.shard }}/4: $((total - ${#failed[@]}))/$total passed (of $i scripts)"
             for f in "${failed[@]}"; do echo "- ❌ \`$f\`"; done
           } >> "$GITHUB_STEP_SUMMARY"
           if [ ${#failed[@]} -gt 0 ]; then
             echo "Failed (${#failed[@]}/$total): ${failed[*]}"
             exit 1
           fi
-          echo "All $total QA scripts passed"
+          echo "All $total QA scripts of shard ${{ matrix.shard }}/4 passed"
+
+  # The check name PRs and the release notes look for. Passes only when all 4 shards passed.
+  qa:
+    needs: qa-shard
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: All shards passed
+        run: |
+          echo "shards: ${{ needs.qa-shard.result }}"
+          [ "${{ needs.qa-shard.result }}" = "success" ]
