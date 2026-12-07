@@ -45,8 +45,8 @@ const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
             timeLeftForStep = currentQuiz.timerMode === 'total_time' ? currentQuiz.totalTimer : 0;   // runQuiz sets the whole-quiz clock; renderQuizStep keeps it
             document.getElementById('quizModal').style.display = 'flex';
             renderQuizStep();
-            // cheat-detector.js reads window.currentQuiz, which the runner's `let currentQuiz` never sets — mirror it so B7 is tested on a live detector
-            window.currentQuiz = currentQuiz; stopCheatDetector(); initCheatDetector();
+            // runQuiz ends with initCheatDetector(); this stub skips runQuiz, so start it the same way (no window.currentQuiz mirror: V101.480 exposes the real one)
+            stopCheatDetector(); initCheatDetector();
         }, o || null);
         const st = () => page.evaluate(() => ({
             open: document.getElementById('quizModal').style.display, paused: document.getElementById('quizModal').classList.contains('qzb-paused'),
@@ -64,6 +64,15 @@ const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
 
         // ---- per-question quiz, question 1 not answered yet
         await start();
+        // V101.480: the detector sees the runner's quiz and user (before: window.currentQuiz was undefined, so it never started)
+        assert.deepEqual(await page.evaluate(() => [window.currentQuiz === currentQuiz, window.userId, cheatMonitor.active]), [true, 'U1', true], 'cheat detector is live in a quiz');
+        {
+            const c = await page.evaluate(() => cheatMonitor.tabSwitchCount);
+            await hide(true); await hide(false);
+            assert.equal(await page.evaluate(() => cheatMonitor.tabSwitchCount), c + 1, 'leaving the quiz counts');
+            await page.waitForFunction(() => __sets.some(x => x.col === 'quiz_attempts' && x.id === 'pz1_U1' && x.d.cheatMonitoring && x.d.cheatMonitoring.summary.tabSwitchCount >= 1), null, { timeout: 8000 });
+            await page.evaluate(() => { stopCheatDetector(); initCheatDetector(); });   // fresh counts for the B7 checks below
+        }
         let s = await st();
         assert.ok(s.btn, 'B3: ⏸ on a question page of a quiz with no Read first');
         await page.waitForTimeout(2200);

@@ -7393,6 +7393,10 @@
         let isPracticeMode = false; // 🔥 V78: ONE-TIME practice mode flag
         let assignmentPage = 1; // 🔥 V79.7: Track current page for assignments
         let currentQuiz = null;
+        // V101.480: cheat-detector.js reads window.currentQuiz / window.userId, but these are top-level `let`s (not window
+        // properties), so the detector stopped at its first line and never counted anything. Expose them (write-through, like a var).
+        Object.defineProperty(window, 'currentQuiz', { get: () => currentQuiz, set: (v) => { currentQuiz = v; }, configurable: true });
+        Object.defineProperty(window, 'userId', { get: () => userId, set: (v) => { userId = v; }, configurable: true });
         let currentStep = 0;
         let userAnswers = [];
         let quizTotalStartTime = null; // 🔥 V84.1: Track when quiz actually started
