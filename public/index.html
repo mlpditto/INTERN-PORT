@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.486)</title>
+    <title>Internship Portfolio (V101.487)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -2630,7 +2630,7 @@
 <script src="internship-progress.js?v=V101.184"></script><link rel="stylesheet" href="internship-progress.css?v=V101.184">
 <script src="monthly-progress.js?v=V101.79"></script><link rel="stylesheet" href="monthly-progress.css?v=V101.39">
 <script src="assigned-goals.js?v=V100.30"></script><link rel="stylesheet" href="assigned-goals.css?v=V100.30">
-<link rel="stylesheet" href="quiz-user-focus.css?v=V101.250"><link rel="stylesheet" href="quiz-flag.css?v=V101.288"><script defer src="quiz-flag.js?v=V101.288"></script><link rel="stylesheet" href="quiz-break.css?v=V101.480"><script defer src="quiz-break.js?v=V101.480"></script><script defer src="rank-quiz.js?v=V101.231"></script><script defer src="writing-progress.js?v=V101.232"></script><script defer src="quiz-term-highlight.js?v=V101.250"></script><script defer src="quiz-feedback-lang.js?v=V101.237"></script><script defer src="quiz-feedback-ai.js?v=V101.96"></script><script defer src="quiz-feedback-remind.js?v=V101.176"></script><script defer src="owed-remind.js?v=V101.228"></script>
+<link rel="stylesheet" href="quiz-user-focus.css?v=V101.250"><link rel="stylesheet" href="quiz-flag.css?v=V101.288"><script defer src="quiz-flag.js?v=V101.288"></script><link rel="stylesheet" href="quiz-break.css?v=V101.480"><script defer src="quiz-break.js?v=V101.480"></script><script defer src="rank-quiz.js?v=V101.231"></script><script defer src="writing-progress.js?v=V101.232"></script><script defer src="quiz-term-highlight.js?v=V101.250"></script><script defer src="quiz-feedback-lang.js?v=V101.237"></script><script defer src="quiz-feedback-ai.js?v=V101.96"></script><script defer src="quiz-feedback-remind.js?v=V101.487"></script><script defer src="owed-remind.js?v=V101.487"></script>
 <link rel="stylesheet" href="quiz-cover.css?v=V101.282">
 <link rel="stylesheet" href="case-insight-rail.css?v=V101.59">
 <script src="quiz-cover.js?v=V101.282"></script>
@@ -9309,7 +9309,8 @@
                     if (window.bdBirthdays) bdBirthdays.sync(); // V101.295: 🎂 confetti + toasts (birthday.js), once a day
                     if (typeof schRefreshOpenPane === 'function') schRefreshOpenPane();
                     if (typeof fwOnUserDoc === 'function') fwOnUserDoc(da.floodWatch); // V101.27
-                    if (window.internArticles) internArticles.onUserDoc(); // V101.176: 📰 article popup (articles.js) — arms once, then keeps History in step
+                    if (window.internArticles) internArticles.onUserDoc(); // V101.176: 📰 articles (articles.js) — History rows (V101.487: no daily popup any more)
+                    if (window.dailyQuiz) dailyQuiz.onUserDoc(); // V101.487: 🧠 Daily Quiz popup once a day (daily-quiz.js) — arms once, then keeps History in step
                     if (window.ktNudge) { ktNudge.arm(); ktNudge.paintC(); } // V101.214: 🧭 Know thyself nudges (knowthyself-nudge.js) — gone once it is done
                     if (window.owedRemind) owedRemind.arm(); // V101.228: 🔔 'still to do' sheet on open (owed-remind.js) — holds the day's one popup slot
                     if (window.internMessages) internMessages.onUserDoc(); // V101.247: ✉️ own copy of the messages to admin (intern-messages.js) → History rows + the reply
@@ -11233,6 +11234,7 @@
         function loadQuizzes() {
             db.collection("quizzes").onSnapshot(s => {
                 quizzesCache = s.docs.map(d => ({ id: d.id, ...d.data() }));
+                window.quizzesLoaded = true;   // V101.487 🧠 Daily Quiz waits for the first snapshot (quizzesCache starts as [])
                 renderAssignments();
                 renderHistory();
                 updateGrandLineDashboard();
@@ -26505,7 +26507,7 @@ async function archiveDoneCard(cardId) {
 
         // V95.16: Single source for the unified timeline — submissions + quiz attempts.
         function getUnifiedAllItems() {
-            const _all = (unifiedSubmissionsCache || []).concat(mapQuizAttemptsToUnified(), mapLinkSuggestionsToUnified(), window.internArticles ? internArticles.historyItems() : [], window.internMessages ? internMessages.historyItems() : []);   // V101.176: + 📰 articles · V101.247: + ✉️ the intern's own copy of each message to admin (score 0, never pending)
+            const _all = (unifiedSubmissionsCache || []).concat(mapQuizAttemptsToUnified(), mapLinkSuggestionsToUnified(), window.internArticles ? internArticles.historyItems() : [], window.dailyQuiz ? dailyQuiz.historyItems() : [], window.internMessages ? internMessages.historyItems() : []);   // V101.176: + 📰 articles · V101.247: + ✉️ the intern's own copy of each message to admin (score 0, never pending)
             // V101.121: in the Content (CAFE) UI the History is about CONTENT only — the posts and their review / score; never quiz, journal, case or explore entries (this also feeds the header totals, chips, sparkline and the empty state)
             if (!(typeof window.isContentCreator === 'function' && window.isContentCreator())) return _all;
             // V101.124: split by role — own content posts (a creator), plus the reviews filed (an Audit member: window.cafeContentHistoryItems)
@@ -26548,7 +26550,7 @@ async function archiveDoneCard(cardId) {
             // other), so they DO reach the timeline — but `counts[s.submissionType]` was
             // undefined for them, the guard below skipped them, and getFilteredUnifiedItems
             // dropped them under every pill. They were reachable only under "All".
-            const counts = { all: 0, case: 0, work: 0, quiz: 0, quest: 0, reflective: 0, learning_note: 0, product: 0, explore_link: 0, content_review: 0, article: 0, message: 0 };   // V101.176: + article · V101.247: + message
+            const counts = { all: 0, case: 0, work: 0, quiz: 0, quest: 0, reflective: 0, learning_note: 0, product: 0, explore_link: 0, content_review: 0, article: 0, daily_quiz: 0, message: 0 };   // V101.176: + article · V101.247: + message · V101.487: + daily_quiz
             getUnifiedAllItems().forEach(s => {
                 counts.all++;
                 if (counts[s.submissionType] !== undefined) counts[s.submissionType]++;
@@ -28490,9 +28492,9 @@ async function archiveDoneCard(cardId) {
     <div id="toast" class="lang-no-toggle"></div>
 <script src="history-review.js?v=V99.81"></script>
 <script src="daily-canvas.js?v=V101.266"></script>
-<script src="knowthyself-nudge.js?v=V101.267"></script>
-<script src="journal-tour.js?v=V101.284" defer></script>
-<script src="cert-tour.js?v=V101.294" defer></script>
+<script src="knowthyself-nudge.js?v=V101.487"></script>
+<script src="journal-tour.js?v=V101.487" defer></script>
+<script src="cert-tour.js?v=V101.487" defer></script>
 <script src="cert-download.js?v=V101.388" defer></script>
 <script src="nika-think.js?v=V101.307"></script>
 <script src="nika-ask.js?v=V101.308"></script>
@@ -28573,9 +28575,9 @@ async function archiveDoneCard(cardId) {
 <script src="home-tip.js?v=V101.476" defer></script>
 <script src="google-nudge.js?v=V101.484" defer></script>   <!-- V101.483 🔗 Connect Google nudge (owner pick C) -->
 <script src="complete-moments.js?v=V101.212" defer></script>
-<script src="articles.js?v=V101.415" defer></script>
+<script src="articles.js?v=V101.487" defer></script><script src="daily-quiz.js?v=V101.487" defer></script>   <!-- V101.487 🧠 Daily Quiz replaces the 📰 daily popup (docs/features/daily-quiz.md) -->
 <script src="cafe-content.js?v=V101.345" defer></script>
-<script src="intern-messages.js?v=V101.247"></script><script src="ln-plan.js?v=V101.298"></script><script src="history-lean.js?v=V101.298"></script><script src="history-compact.js?v=V101.189"></script><script src="delete-requests.js?v=V101.114"></script>
+<script src="intern-messages.js?v=V101.247"></script><script src="ln-plan.js?v=V101.298"></script><script src="history-lean.js?v=V101.487"></script><script src="history-compact.js?v=V101.189"></script><script src="delete-requests.js?v=V101.114"></script>
 <script>   /* V101.378 🎮 PC games menu (owner pick A) */
 function toggleGamesMenu(e, force) {
     var m = document.getElementById('u-games-menu'), c = document.getElementById('u-games-chip'); if (!m || !c) return;

@@ -54,7 +54,7 @@ const D = 864e5;
         const o = {};
         A._show({ a: A._S.list[0], kind: 'live' }); await wait(50);
         const h = sheet().querySelector('.foot .bm.hist');
-        o.btn = h && [h.firstChild.textContent, h.querySelector('i') && h.querySelector('i').textContent, h.getAttribute('aria-label'), h.previousElementSibling.classList.contains('mute')];
+        o.btn = h && [h.firstChild.textContent, h.querySelector('i') && h.querySelector('i').textContent, h.getAttribute('aria-label'), !h.parentElement.querySelector('.mute') && h.previousElementSibling.getAttribute('onclick') === 'internArticles.save()'];
         o.badge = h && h.querySelector('i') && getComputedStyle(h.querySelector('i')).backgroundColor;
         o.fits = fits();
         A.gotIt(); await wait(50); o.btnGot = !!sheet().querySelector('.foot .bm.hist');
@@ -74,7 +74,7 @@ const D = 864e5;
     }
     for (const w of [360, 390]) {
       const o = out[w];
-      assert.deepEqual(o.btn, ['📰', '3', 'All articles in History (3)', true], w + ': 📰 right after 🔕 with how many articles History has: ' + JSON.stringify(o.btn));
+      assert.deepEqual(o.btn, ['📰', '3', 'All articles in History (3)', true], w + ': 📰 right after 🔖 (V101.487: 🔕 is gone with the popup) with how many articles History has: ' + JSON.stringify(o.btn));
       assert.equal(o.badge, 'rgb(67, 97, 238)', 'the count is the indigo badge');
       assert.ok(o.fits, w + ' px: the footer row still fits on one line');
       assert.equal(o.btnGot, false, 'not in the 7 s ✓ Read · 💬 moment (that row is full; the sheet closes itself)');

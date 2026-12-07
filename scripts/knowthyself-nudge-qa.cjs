@@ -8,7 +8,7 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const html = fs.readFileSync('public/index.html', 'utf8'), js = fs.readFileSync('public/knowthyself-nudge.js', 'utf8');
 assert.ok(/<script src="daily-canvas\.js\?v=V101\.\d+"><\/script>\s*<script src="knowthyself-nudge\.js\?v=V101\.\d+"><\/script>/.test(html), 'loads right after daily-canvas.js (the card hangs on its hero)');
-assert.ok(/internArticles\.onUserDoc\(\);[^\n]*\n\s*if \(window\.ktNudge\) \{ ktNudge\.arm\(\); ktNudge\.paintC\(\); \}/.test(html), 'the users/{uid} snapshot arms it');
+assert.ok(/internArticles\.onUserDoc\(\);[^\n]*\n(\s*if \(window\.dailyQuiz\) dailyQuiz\.onUserDoc\(\);[^\n]*\n)?\s*if \(window\.ktNudge\) \{ ktNudge\.arm\(\); ktNudge\.paintC\(\); \}/.test(html), 'the users/{uid} snapshot arms it');
 assert.ok(!/score|beri|increment|collection\(/i.test(js.replace(/never affects any score|ไม่มีผลกับคะแนน|점수에는|scores, ranks or rewards/g, '')), 'no score, Beri or Firestore write anywhere in the nudge');
 
 (async () => {

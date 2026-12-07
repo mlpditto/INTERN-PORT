@@ -26,6 +26,8 @@ const C = {
     CASE_SUBMIT_AUTO_BONUS: 0.1,
     ARTICLE_QUIZ_BERI: 1,
     ARTICLE_SHARE_SCORE: 0.1,
+    DAILY_QUIZ_BERI: 1,                 // 🧠 Daily Quiz finished, once a Bangkok day (V101.487)
+    DAILY_QUIZ_N: 3,
     FRESH_MS: 24 * 3600000              // a per-item submit bonus is paid only for an item made in the last 24 h (older ones were paid by the old page)
 };
 const INFO_POINT_FIELDS = ['firstName', 'lastName', 'nickName', 'nationality', 'birthday', 'birthPlace',
@@ -33,7 +35,7 @@ const INFO_POINT_FIELDS = ['firstName', 'lastName', 'nickName', 'nationality', '
     'phone', 'email', 'addressIdCard', 'address', 'refName1', 'refPhone1', 'refName2', 'refPhone2',
     'startDate', 'endDate', 'socials.facebook', 'socials.line', 'socials.instagram', 'socials.tiktok', 'socials.duolingo'];
 const KINDS = ['info', 'exploreLink', 'shopRedeem', 'quizRank', 'productSubmit', 'morningQuiz', 'streakBonus', 'finExpense', 'checkin',
-    'reflectiveLog', 'claimReflective', 'questFail', 'caseSubmit', 'articleQuiz', 'articleShare'];
+    'reflectiveLog', 'claimReflective', 'questFail', 'caseSubmit', 'articleQuiz', 'articleShare', 'dailyQuiz'];
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 /** Bangkok (UTC+7, no DST) parts of a ms time */
@@ -348,6 +350,21 @@ async function handle(request, deps) {
             if (!had.length) f.score = inc(C.ARTICLE_SHARE_SCORE);
             tx.set(userRef, f, { merge: true });
             return had.length ? { status: 'already', awarded: false } : { status: 'awarded', awarded: true, amount: C.ARTICLE_SHARE_SCORE };
+        });
+    }
+    // 17. 🧠 Daily Quiz (V101.487, docs/features/daily-quiz.md): +1 Beri once a Bangkok day (server clock) when TODAY's entry on the
+    //     caller's own users doc is done with every question answered (daily-quiz.js writes users.dailyQuiz.<day> = { q, a, ok, done })
+    if (k === 'dailyQuiz') {
+        const day = bkk(now).dateKey;
+        return db.runTransaction(async (tx) => {
+            const u = (await tx.get(userRef)).data() || {}, e = (u.dailyQuiz || {})[day];
+            const full = !!e && e.done === true && Array.isArray(e.q) && Array.isArray(e.a) && e.q.length >= C.DAILY_QUIZ_N && e.a.length >= e.q.length && e.a.every((v) => v !== null && v !== undefined);
+            if (!full) return { status: 'none' };
+            const bl = beriLedger('daily_quiz', day + '_' + uid, C.DAILY_QUIZ_BERI, '🧠 Daily Quiz ' + day);
+            if ((await tx.get(bl.ref)).exists) return { status: 'already' };
+            tx.set(userRef, { beri: inc(C.DAILY_QUIZ_BERI) }, { merge: true });
+            tx.set(bl.ref, bl.data);
+            return { status: 'awarded', amount: C.DAILY_QUIZ_BERI };
         });
     }
     bad('kind');

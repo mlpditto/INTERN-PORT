@@ -11,10 +11,10 @@ const html = fs.readFileSync('public/index.html', 'utf8').replace(/\r\n/g, '\n')
 assert.ok(/<title>Internship Portfolio \(V101\.\d+\)<\/title>/.test(html));
 assert.ok(/<script src="articles\.js\?v=V101\.\d+" defer><\/script>/.test(html), 'the module is loaded');
 assert.ok(/fwOnUserDoc\(da\.floodWatch\);[^\n]*\n\s*if \(window\.internArticles\) internArticles\.onUserDoc\(\);/.test(html), 'the users/{uid} snapshot hands over to articles.js');
-assert.ok(/mapLinkSuggestionsToUnified\(\), window\.internArticles \? internArticles\.historyItems\(\) : \[\], window\.internMessages \? internMessages\.historyItems\(\) : \[\]\)/.test(html), 'History includes the article rows (V101.247: and the messages to admin after them)');
-assert.ok(/content_review: 0, article: 0, message: 0 \}/.test(html), 'History counts the 📰 type (V101.247: and ✉️)');
+assert.ok(/mapLinkSuggestionsToUnified\(\), window\.internArticles \? internArticles\.historyItems\(\) : \[\], window\.dailyQuiz \? dailyQuiz\.historyItems\(\) : \[\], window\.internMessages \? internMessages\.historyItems\(\) : \[\]\)/.test(html), 'History includes the article rows (V101.247: and the messages to admin after them)');
+assert.ok(/content_review: 0, article: 0, daily_quiz: 0, message: 0 \}/.test(html), 'History counts the 📰 type (V101.247: and ✉️)');
 const lean = fs.readFileSync('public/history-lean.js', 'utf8'), remind = fs.readFileSync('public/quiz-feedback-remind.js', 'utf8');
-assert.ok(/article: \{ e: '📰', n: 'Article' \}/.test(lean) && /'content_review', 'article', 'message'\]/.test(lean), 'history-lean knows the 📰 type and gives it a chip');
+assert.ok(/article: \{ e: '📰', n: 'Article' \}/.test(lean) && /'content_review', 'article', 'daily_quiz', 'message'\]/.test(lean), 'history-lean knows the 📰 type and gives it a chip');
 assert.ok(/getElementById\('art-back'\)/.test(remind), 'the feedback reminder waits while an article is open');
 
 const D = 864e5, BKK = 7 * 3600e3;
@@ -103,12 +103,15 @@ assert.deepEqual([p.thFirst, p.pills], ['th', ['🩺 Acute porphyria', '💊 Dru
       window.dxOpenDetail = id => spy.codex.push('dx:' + id);   // V101.196: the 🩺 Disease Codex entry drafted from the article
       if (window.fbRemind) window.fbRemind.check = () => { spy.fb++; };
       // another popup is open → the article waits
+      // V101.487: the daily popup is off by default (🧠 Daily Quiz took its place); nothing opens on its own
+      out.popupDefault = internArticles._popupOn();
       const enroll = document.getElementById('enrollModal'); enroll.style.display = 'flex';
       internArticles.onUserDoc();
       await wait(2800);
       out.waited = [!!document.getElementById('art-sheet'), out.query];
       enroll.style.display = 'none';
-      await wait(2300);
+      await wait(2300); out.offStays = !!document.getElementById('art-sheet');
+      internArticles._popup(true); internArticles._later(); await wait(300);   // the sheet itself is still covered below (test switch)
       const sh = document.getElementById('art-sheet');
       out.shown = !!sh;
       if (!sh) return out;
@@ -185,12 +188,13 @@ assert.deepEqual([p.thFirst, p.pills], ['th', ['🩺 Acute porphyria', '💊 Dru
       return out;
     }, { D });
     assert.deepEqual(r.waited, [false, ['articles', 'status', '==', 'scheduled']], 'loads only status == scheduled (the rule), and waits while another popup is open');
-    assert.equal(r.shown, true, 'the sheet opens once the other popup has closed');
+    assert.equal(r.popupDefault, false, 'V101.487: the daily 📰 popup is off by default'); assert.equal(r.offStays, false, 'V101.487: no article sheet opens on its own');
+    assert.equal(r.shown, true, 'the sheet opens once the other popup has closed (with the popup switched on)');
     assert.deepEqual(r.src, ['Source: MIMS ↗', true, 'inline-block', true], 'V101.264: a short Source line, not a full-width button (V101.268: the link on the same line as Source:)');
     assert.deepEqual(r.srcOpen, ['https://www.mims.com/thailand/x', '_blank', 'noopener'], 'opens the page outside');
     assert.ok(r.sheet.bottom === 0 && r.sheet.w === 390, 'a bottom sheet across the phone: ' + JSON.stringify(r.sheet));
     assert.equal(r.sheet.title, '3 inhaler mistakes we see every week'); assert.equal(r.sheet.kicker, 'Article · 1 min', 'V101.177: "Article · n min" is the cover tooltip'); assert.equal(r.sheet.cover, '🫁', 'the header is the cover emoji');
-    assert.deepEqual(r.sheet.foot, ['🔖', '🔕', '📰', '📋', '🌞', 'Read more ▾', '👍 Got it'], 'one footer row: 🔖 🔕 📰 📋 🌞 left (V101.269: 📰 = all articles in History; V101.354 📋 copy; V101.306 🌞 Ask Nika), Read more + Got it right'); assert.equal(r.sheet.okBg, 'rgb(22, 163, 74)', 'Got it is the green pill (G4)'); assert.ok(r.sheet.okW < 160, 'Got it is small, not full width: ' + r.sheet.okW); assert.ok(r.sheet.noOld, 'no grab handle, tile, kicker line or text mute line');
+    assert.deepEqual(r.sheet.foot, ['🔖', '📰', '📋', '🌞', 'Read more ▾', '👍 Got it'], 'one footer row (V101.487: no 🔕, the popup is off): 🔖 📰 📋 🌞 left (V101.269: 📰 = all articles in History; V101.354 📋 copy; V101.306 🌞 Ask Nika), Read more + Got it right'); assert.equal(r.sheet.okBg, 'rgb(22, 163, 74)', 'Got it is the green pill (G4)'); assert.ok(r.sheet.okW < 160, 'Got it is small, not full width: ' + r.sheet.okW); assert.ok(r.sheet.noOld, 'no grab handle, tile, kicker line or text mute line');
     assert.ok(r.sheet.clamp && !r.sheet.moreHidden, 'a long body is clamped with Read more'); assert.ok(r.sheet.bold, 'the body goes through the app’s renderMd (marked + DOMPurify in the app; the CDN is blocked here)');
     assert.deepEqual(r.sheet.lng, ['🇬🇧|Language: English (tap for ไทย)'], 'V101.202: one language pill showing the language on screen (V101.268: as its flag); it offers only the versions the article has (no KO here)');
     assert.deepEqual(r.cyc, ['🇹🇭', true, '🇬🇧', 'Language: English (tap for ไทย)'], 'a tap on the pill cycles EN → TH → EN with the body swapped (a1 has no ko)');

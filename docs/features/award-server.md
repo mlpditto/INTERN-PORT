@@ -39,6 +39,7 @@ Nothing changes on screen. These still pay (and toast) as before: check-in, quiz
 | `questFail {questId}` | `failQuest` | `quest_submissions/{quest}_{user}` is `received` and the deadline has passed (server clock); the status changes only once | `status:'unsuccessful'`, `cooldownUntil` (+15 min), `score −0.1` (no ledger, as before) |
 | `caseSubmit {caseDocId}` | `submitCase` → `awardCaseSubmitBonus` | the caller's own `cases` doc (userId or authUid), made in the last 24 h | `score +0.1`, `checkin_logs/case_submit_bonus_{caseDocId}` |
 | `articleQuiz {articleId}` | articles.js `awardQuizBeri` | the article exists; once per article | `beri +1`, `beri_ledger/article_quiz__{article}_{user}` |
+| `dailyQuiz {}` | daily-quiz.js `next()` (V101.487) | today's (Bangkok) `users/{uid}.dailyQuiz.<day>` is done, ≥3 questions, every answer given; once per day | `beri +1`, `beri_ledger/daily_quiz__{day}_{user}` |
 | `articleShare {articleId, where}` | articles.js `markShared` | `where` is `line` or `fb`; the article exists | `articleSeen[id].shared / sharedAt`, `score +0.1` on the first share |
 
 ## Decisions

@@ -89,7 +89,7 @@
     function busy() {
         var m = document.getElementById('main-app'); if (!m || getComputedStyle(m).display === 'none') return true;
         var g = document.getElementById('internGuideOverlay'); if (g && g.classList.contains('open')) return true;
-        if (['art-back', 'fbr-back', 'cm-back', 'kt-back', 'ord-back', 'journalTour'].some(function (id) { return document.getElementById(id); })) return true;
+        if (['dq-back', 'art-back', 'fbr-back', 'cm-back', 'kt-back', 'ord-back', 'journalTour'].some(function (id) { return document.getElementById(id); })) return true;
         return document.hidden || [].some.call(document.querySelectorAll('[aria-modal="true"], #kt-sheet'), function (d) { return !d.closest('#certTour') && shown(d); });
     }
     var waiting = 0;

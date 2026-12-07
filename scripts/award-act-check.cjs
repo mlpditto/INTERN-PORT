@@ -23,9 +23,11 @@ assert.equal(norm('functions/rank-quiz.js'), norm('public/rank-quiz.js'), 'funct
   ['info', 'exploreLink', 'shopRedeem', 'quizRank', 'productSubmit', 'morningQuiz', 'streakBonus', 'finExpense', 'checkin', 'reflectiveLog', 'claimReflective', 'questFail', 'caseSubmit']
     .forEach((k) => assert.ok(html.includes("awardAct('" + k + "'"), 'index.html asks ' + k));
   ['articleQuiz', 'articleShare'].forEach((k) => assert.ok(art.includes("awardAct('" + k + "'"), 'articles.js asks ' + k));
+  assert.ok(norm('public/daily-quiz.js').includes("awardAct('dailyQuiz'"), 'daily-quiz.js asks dailyQuiz');
+  assert.ok(!/increment\(/.test(norm('public/daily-quiz.js')), 'daily-quiz.js writes no increment()');
   assert.ok(!/score: Number\.isFinite\(parseFloat\(existingUser\.score\)\)/.test(html), 'claiming a CODE on an existing doc leaves score alone');
   assert.ok(/exports\.awardAct = onCall\(/.test(norm('functions/index.js')), 'awardAct is exported');
-  assert.deepEqual(A.KINDS.slice().sort(), ['articleQuiz', 'articleShare', 'caseSubmit', 'checkin', 'claimReflective', 'exploreLink', 'finExpense', 'info', 'morningQuiz', 'productSubmit', 'questFail', 'quizRank', 'reflectiveLog', 'shopRedeem', 'streakBonus']);
+  assert.deepEqual(A.KINDS.slice().sort(), ['articleQuiz', 'articleShare', 'caseSubmit', 'checkin', 'claimReflective', 'exploreLink', 'finExpense', 'info', 'morningQuiz', 'productSubmit', 'questFail', 'quizRank', 'reflectiveLog', 'shopRedeem', 'streakBonus', 'dailyQuiz'].sort());
 }
 
 const INC = '__inc', TS = '__ts', DEL = '__del';
@@ -313,6 +315,20 @@ const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, (msg || '') + ' ' 
     S.set('quest_submissions/Q2_UB', { status: 'received', deadline: { _seconds: Math.floor((T - 5000) / 1000), _nanoseconds: 0 } });
     assert.equal((await call('B', { kind: 'questFail', questId: 'Q2' })).status, 'failed', 'a Firestore Timestamp deadline');
     T -= 2000;
+  }
+
+  // ---- 17 dailyQuiz (V101.487): +1 Beri once a Bangkok day for today's finished entry on the caller's own users doc
+  {
+    const day = new Date(T + 7 * 3600000).toISOString().slice(0, 10), b0 = get('users/UA').beri;
+    assert.equal((await call('A', { kind: 'dailyQuiz' })).status, 'none', 'no entry today = nothing');
+    get('users/UA').dailyQuiz = { [day]: { q: ['Q1#0', 'Q1#1', 'Q2#0'], a: [1, 0, null], ok: 1, done: false } };
+    assert.equal((await call('A', { kind: 'dailyQuiz' })).status, 'none', 'not finished = nothing');
+    get('users/UA').dailyQuiz = { '2000-01-01': { q: ['a', 'b', 'c'], a: [0, 0, 0], ok: 3, done: true } };
+    assert.equal((await call('A', { kind: 'dailyQuiz', day: '2000-01-01' })).status, 'none', 'another day (the client date is ignored) = nothing');
+    get('users/UA').dailyQuiz = { [day]: { q: ['Q1#0', 'Q1#1', 'Q2#0'], a: [1, 0, 2], ok: 2, done: true } };
+    let r = await call('A', { kind: 'dailyQuiz', amount: 50 }); assert.deepEqual([r.status, r.amount], ['awarded', 1]); assert.equal(get('users/UA').beri, b0 + 1, '+1 Beri, never the client amount');
+    const lg = get('beri_ledger/daily_quiz__' + day + '_UA'); assert.deepEqual([lg.amount, lg.source, lg.refId, lg.note], [1, 'daily_quiz', day + '_UA', '🧠 Daily Quiz ' + day]);
+    assert.equal((await call('A', { kind: 'dailyQuiz' })).status, 'already'); assert.equal(get('users/UA').beri, b0 + 1, 'once a day');
   }
 
   // ---- 15 articleQuiz: +1 Beri once per article · 16 articleShare: +0.1 on the first share, where it was shared
