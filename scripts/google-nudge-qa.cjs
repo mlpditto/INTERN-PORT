@@ -27,6 +27,11 @@ const FIXTURE = `<!doctype html><html><head><meta name="viewport" content="width
 (async () => {
     assert.ok(HTML.includes('<link rel="stylesheet" href="google-nudge.css?v=V101.481">'), 'css loaded');
     assert.ok(HTML.includes('<script src="google-nudge.js?v=V101.481" defer></script>'), 'js loaded');
+    const mk = HTML.indexOf("String(link.email).replace("), mask = mk > 0 ? HTML.slice(mk + 27, HTML.indexOf(", '$1•••@')", mk)) : '';
+    assert.ok(mask.startsWith('/'), 'Info row masks the e-mail');
+    const re = eval(mask);
+    assert.equal('joeyjoey@gmail.com'.replace(re, '$1•••@'), 'joey•••@gmail.com'); assert.equal('ab@x.io'.replace(re, '$1•••@'), 'ab•••@x.io');
+    assert.ok(HTML.includes("'✓ Google connected'"), 'Info row title ✓');
     assert.ok(/paintDateAlert\(!da\.startDate \|\| !da\.endDate\);\s*\n\s*if \(typeof gnPaint === 'function'\) gnPaint\(da\);/.test(HTML), 'own-doc listener paints the nudge');
     assert.ok(HTML.includes('<title>Internship Portfolio (V101.481)</title>'));
     for (const id of ['u-img', 'status-row', 'pi-google-row', 'pi-settings']) assert.ok(HTML.includes(`id="${id}"`), id + ' still in index.html');
@@ -88,9 +93,14 @@ const FIXTURE = `<!doctype html><html><head><meta name="viewport" content="width
     assert.ok(await p.$$eval('.gn-spark', (l) => l.length) > 0, 'burst');
     assert.equal(await p.evaluate(() => document.querySelector('.pi-socials summary').nextElementSibling.id), 'pi-google-row', 'row back first in Social');
     if (shots) await p.screenshot({ path: 'shots/google-nudge-done.png', clip: { x: 0, y: 0, width: 320, height: 160 } });
+    assert.ok(!(await p.$('#gn-seal')), 'no seal yet while the ✓ shows');
     await p.waitForTimeout(6000);
     s = await state(p);
     assert.ok(!s.badge && !s.banner, '✓ fades and the banner is gone');
+    assert.ok(await p.$('#gn-seal.gn-seal-in'), 'pick A: the ✓ settles into the Google seal');
+    if (shots) await p.screenshot({ path: 'shots/google-nudge-seal.png', clip: { x: 0, y: 0, width: 320, height: 120 } });
+    await p.click('#gn-seal');
+    assert.equal((await p.evaluate(() => window.__calls)).slice(-1)[0], 'info', 'seal tap = Info');
     await p.context().close();
 
     // 3. ✕ = hidden for 7 days
@@ -114,11 +124,18 @@ const FIXTURE = `<!doctype html><html><head><meta name="viewport" content="width
     // 4. already connected / Google session / no doc → nothing
     p = await page(390);
     await p.evaluate(() => { gnPaint({ googleLink: { uid: 'g1' } }); gnPaint(null); });
-    s = await state(p); assert.ok(!s.badge && !s.banner && s.rowInSocial && !s.rowGlow, 'connected: nothing shown');
+    s = await state(p); assert.ok(!s.badge && !s.banner && s.rowInSocial && !s.rowGlow, 'connected: no nudge');
+    assert.equal(await p.$$eval('#gn-seal', (l) => l.length), 1, 'connected on load: one seal, no pop-in');
+    const sb = await p.$eval('#gn-seal', (e) => { const r = e.getBoundingClientRect(), a = document.getElementById('u-img').getBoundingClientRect(); return { dx: r.right - a.right, dy: r.bottom - a.bottom, w: r.width }; });
+    assert.ok(sb.w === 20 && sb.dx > 0 && sb.dy > 0, 'seal at the avatar bottom-right: ' + JSON.stringify(sb));
+    await p.evaluate(() => gnPaint({ googleLink: { uid: 'g1' } }));
+    assert.equal(await p.$$eval('#gn-seal', (l) => l.length), 1, 'repaint: still one seal');
+    await p.evaluate(() => gnPaint({}));
+    s = await state(p); assert.ok(s.badge && !(await p.$('#gn-seal')), 'unlinked again: seal gone, nudge back');
     await p.context().close();
     p = await page(390, { googleSession: true });
     await p.evaluate(() => gnPaint({}));
-    s = await state(p); assert.ok(!s.badge && !s.banner, 'Google browser session: nothing shown');
+    s = await state(p); assert.ok(!s.badge && !s.banner && !!(await p.$('#gn-seal')), 'Google browser session: no nudge, seal shown');
     await p.context().close();
 
     // 5. reduced motion: shown, no animation

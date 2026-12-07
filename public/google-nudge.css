@@ -32,7 +32,16 @@
 #personalInfoModal .pi-google-row.gn-glow { background: #fffbeb; border-color: #fbbf24; animation: gn-glow 2s ease-in-out .6s 3; }
 @keyframes gn-glow { 50% { box-shadow: 0 0 0 5px #fde68a; } }
 
+/* A · connected seal (always on) */
+.gn-seal { position: absolute; right: -5px; bottom: -5px; width: 20px; height: 20px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 3px #0004; display: grid; place-items: center; cursor: pointer; z-index: 2; }
+.gn-seal::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: conic-gradient(#ea4335 0 25%, #fbbc05 0 50%, #34a853 0 75%, #4285f4 0);
+    -webkit-mask: radial-gradient(circle, transparent 3.5px, #000 4px); mask: radial-gradient(circle, transparent 3.5px, #000 4px); }
+.gn-seal::after { content: "✓"; position: absolute; right: -4px; top: -5px; width: 11px; height: 11px; border-radius: 50%; background: #22c55e; color: #fff;
+    font: 900 8px/11px Arial, sans-serif; text-align: center; border: 1.5px solid #fff; }
+.gn-seal.gn-seal-in { animation: gn-pop .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+
 @media (prefers-reduced-motion: reduce) {
-    .gn-badge, .gn-badge::after, .gn-banner, .gn-banner::before, .gn-g, .gn-spark, #personalInfoModal .pi-google-row.gn-glow { animation: none !important; }
+    .gn-seal, .gn-badge, .gn-badge::after, .gn-banner, .gn-banner::before, .gn-g, .gn-spark, #personalInfoModal .pi-google-row.gn-glow { animation: none !important; }
     .gn-spark { display: none; }
 }

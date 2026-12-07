@@ -4,7 +4,9 @@
    (2) a banner under the profile card that drops in (a shine runs across it, the G wiggles) — Connect, or ✕ = hidden for 7 days.
    When googleLink appears (the own-doc listener fires after the phone's browser finishes the link), the badge turns into a green ✓,
    Google-coloured dots burst out of it, the banner slides away, and the ✓ fades after a few seconds. The Info row goes back into
-   🔗 Social. prefers-reduced-motion: no animation. Painted by gnPaint(userDoc) from the own-doc listener in index.html. */
+   🔗 Social. prefers-reduced-motion: no animation.
+   (3) owner pick A (2026-12-07): a connected intern keeps a small Google seal (4-colour G ring + green ✓) at the avatar's bottom-right,
+       always on — tap = Info. Right after linking, the ✓ burst badge settles into this seal instead of fading away. Painted by gnPaint(userDoc) from the own-doc listener in index.html. */
 (function () {
     'use strict';
     var HIDE_KEY = 'gnHideUntil', WEEK = 7 * 864e5, wasMissing = null;
@@ -22,6 +24,19 @@
             img.parentElement.appendChild(b);
         }
         return b;
+    }
+
+    function seal(on) {
+        var sl = document.getElementById('gn-seal'), img = document.getElementById('u-img');
+        if (!on) { if (sl && sl.parentElement) sl.parentElement.removeChild(sl); return null; }
+        if (!sl && img && img.parentElement) {
+            sl = document.createElement('button');
+            sl.type = 'button'; sl.id = 'gn-seal'; sl.className = 'gn-seal';
+            sl.title = 'Google connected · เชื่อม Google แล้ว'; sl.setAttribute('aria-label', 'Google connected');
+            sl.onclick = function (e) { e.stopPropagation(); if (typeof openPersonalInfoModal === 'function') openPersonalInfoModal(); };
+            img.parentElement.appendChild(sl);
+        }
+        return sl;
     }
 
     function banner(make) {
@@ -74,6 +89,7 @@
         if (typeof isGoogleBrowserSession !== 'undefined' && isGoogleBrowserSession === true) missing = false;   // already signed in with Google
         placeRow(missing);
         if (missing) {
+            seal(false);
             badge(true);
             if (!hiddenNow()) banner(true); else leave(document.getElementById('gn-banner'));
         } else {
@@ -83,8 +99,11 @@
                 b.classList.add('gn-ok'); b.title = 'Google connected · เชื่อม Google แล้ว'; b.onclick = null;
                 b.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i>';
                 burst(b);
-                setTimeout(function () { b.classList.add('gn-fade'); setTimeout(function () { if (b.parentElement) b.parentElement.removeChild(b); }, 600); }, 5000);
-            } else if (b && !b.classList.contains('gn-ok')) b.parentElement.removeChild(b);
+                setTimeout(function () { b.classList.add('gn-fade'); setTimeout(function () { if (b.parentElement) b.parentElement.removeChild(b); var sl = seal(true); if (sl) sl.classList.add('gn-seal-in'); }, 600); }, 5000);
+            } else {
+                if (b && !b.classList.contains('gn-ok')) b.parentElement.removeChild(b);
+                if (!b || !b.classList.contains('gn-ok')) seal(true);
+            }
         }
         wasMissing = missing;
     }

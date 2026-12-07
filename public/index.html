@@ -9065,8 +9065,10 @@
             const link = d && d.googleLink;
             const connected = !!(link && link.uid);
             document.getElementById('pi-google-row').classList.toggle('is-connected', connected);
-            document.getElementById('pi-google-title').textContent = connected ? 'Google connected' : 'Connect Google';
-            document.getElementById('pi-google-sub').textContent = connected ? (link.email || '') : 'Use the app without LINE';
+            document.getElementById('pi-google-title').textContent = connected ? '✓ Google connected' : 'Connect Google';
+            // V101.481 owner pick A: masked e-mail (the sheet is often open on a shared screen) + where it works
+            const em = connected && link.email ? String(link.email).replace(/^([^@]{1,4})[^@]*@/, '$1•••@') : '';
+            document.getElementById('pi-google-sub').textContent = connected ? (em ? em + ' · ใช้บน iPad / PC ได้' : 'ใช้บน iPad / PC ได้') : 'Use the app without LINE';
             const btn = document.getElementById('pi-google-btn');
             btn.hidden = connected && !isGoogleBrowserSession;
             btn.textContent = connected ? 'Sign out' : 'Connect';
