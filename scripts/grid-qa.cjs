@@ -18,12 +18,12 @@ assert.ok(fs.statSync(path.join(ROOT, 'public/assets/sounds/grid-bgm.mp3')).size
 const html = rd('public/index.html');
 for (const f of ['game-kit.js', 'grid-rules.js', 'grid.js']) assert.ok(html.includes('<script src="' + f + '?v=V'), f + ' is loaded with a version');
 assert.ok(html.indexOf('"game-kit.js?v=') < html.indexOf('"grid-rules.js?v=') && html.indexOf('"grid-rules.js?v=') < html.indexOf('"grid.js?v=') && html.indexOf('"grid.js?v=') < html.indexOf('"game-lock.js?v='), 'kit → rules → game → lock');
-assert.ok(/'liar', 'grid'(, 'house')?(, 'escape')?(, 'party')?(, 'signal')?(, 'mosaic')?]/.test(rd('firestore.rules')), 'firestore.rules lets game_plays take game grid');
+assert.ok(/'liar', 'grid'(, 'house')?(, 'escape')?(, 'party')?(, 'signal')?(, 'mosaic')?(, 'tide')?]/.test(rd('firestore.rules')), 'firestore.rules lets game_plays take game grid');
 assert.equal(rd('functions/game-top-rank.js'), rd('public/game-top-rank.js'), 'the 🏆 ranking: both copies the same');
 const GT = require(path.join(ROOT, 'functions/game-top-rank.js'));
 assert.ok(GT.GAMES.includes('grid'), 'gameTop ranks grid');
 assert.deepEqual([{ game: 'grid', win: 'w', mode: 'l3' }, { game: 'grid', win: 'w', mode: 'l2' }, { game: 'grid', win: 'd', mode: 'l3' }].map((p) => GT.value(p, 'grid')), [1, null, null], '🏆 = wins against 🧠 Hard');
-assert.ok(/grid: 7/.test(rd('public/game-lock.js')) && /'liar', 'grid'(, 'house')?(, 'esc')?]/.test(rd('public/game-lock.js')), 'game-lock: LV.7, after 🃏');
+assert.ok(/grid: 7/.test(rd('public/game-lock.js')) && /'liar', ('tide', )?'grid'(, 'house')?(, 'esc')?]/.test(rd('public/game-lock.js')), 'game-lock: LV.7, after 🃏');
 assert.ok(rd('public/christmas.js').split("'bgrModal'").length === 3, 'christmas.js: no theme music or snow over ♟ (QUIET + GAMES)');
 assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /grid: 'round'/.test(rd('public/game-admin.js')), 'admin 🎮: the ♟ chip, unit round');
 
@@ -34,7 +34,7 @@ assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /g
 
   // the door: the 11th tile after 🃏, English first, Thai + Korean on hover; 🔒 LV.7 before that level
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
-  assert.equal(tiles.length, 16);   // V101.470 📈 the 15th game assert.deepEqual([tiles[9].t, tiles[10].t, tiles[10].id], ['🃏Liar', '♟Grid', 'sch-grid-btn']);
+  assert.equal(tiles.length, 17);   // V101.470 📈 the 15th game assert.deepEqual([tiles[9].t, tiles[10].t, tiles[10].id], ['🃏Liar', '♟Grid', 'sch-grid-btn']);
   assert.ok(/^Blind Grid · /.test(tiles[10].title) && H.TH.test(tiles[10].title) && H.KO.test(tiles[10].title) && tiles[10].w, 'hover: Thai + Korean; the name is not cut');
   for (const id of ['gs-grid', 'u-grid-chip']) assert.equal(await p.$eval('#' + id, (e) => e.getAttribute('onclick')), 'gridOpen()', id + ' opens the game too');
   await p.evaluate(() => { window.myUserDoc = {}; myScore = 55; updateGrandLineDashboard(); });   // LV.6

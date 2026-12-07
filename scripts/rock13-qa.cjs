@@ -36,7 +36,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
   // the doorway: the 4th tile (LV order); the first open = the tour, read aloud
   const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => x.textContent.replace(/\s+/g, '')));
-  assert.equal(tiles.length, 16); assert.match(tiles[3], /🪨Carry13/);
+  assert.equal(tiles.length, 17); assert.match(tiles[3], /🪨Carry13/);
   await page.click('#u-games-row .u-game:nth-child(4)');
   const bgm = () => page.evaluate(() => window.__bgm && { src: window.__bgm.src, loop: window.__bgm.loop, paused: window.__bgm.paused, vol: window.__bgm.volume, box: R13Sound.playing });
   assert.deepEqual(await bgm(), { src: 'assets/sounds/rock13-bgm.mp3', loop: true, paused: false, vol: 0.25, box: false }, 'the tap on the tile starts the music, loops at 0.25 (no music box in the tour)');

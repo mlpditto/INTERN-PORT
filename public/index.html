@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.477)</title>
+    <title>Internship Portfolio (V101.478)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="game-tablet.css?v=V101.466">   <!-- V101.457 📱 iPad: bigger game popups, 44 px header buttons, button / input font (tablet touch screens only) -->
     <link rel="stylesheet" href="lv-card.css?v=V101.283">
     <link rel="stylesheet" href="wave-theme.css?v=V101.285">
-    <script defer src="christmas.js?v=V101.477"></script>
+    <script defer src="christmas.js?v=V101.478"></script>
     <link rel="stylesheet" href="birthday.css?v=V101.295">
     <script defer src="birthday.js?v=V101.296"></script>
     <script>/* V101.235: 20 Oct – 2 Nov (Bangkok) the Journal wears Halloween (halloween.css), then it goes back on its own.
@@ -2721,6 +2721,7 @@
                         <button type="button" class="btn-sm u-party-chip" onclick="partyOpen()" id="u-party-chip" title="Party Night · ปาร์ตี้มินิเกม ทุกคนเล่นพร้อมกัน&#10;파티 나이트 · 모두 동시에 하는 미니게임&#10;👥 🤖 3–6" aria-label="Party Night game" role="menuitem"><span aria-hidden="true">🎪</span>Party Night<small>mini-game night</small></button>
                         <button type="button" class="btn-sm u-signal-chip" onclick="signalOpen()" id="u-signal-chip" title="Signal Market · ตลาดหุ้นกฎลับ เผยกฎทีละคำ&#10;시그널 마켓 · 숨은 규칙 주식 시장&#10;👥 🤖 1–10" aria-label="Signal Market game" role="menuitem"><span aria-hidden="true">📈</span>Signal Market<small>hidden-rule market</small></button>
                         <button type="button" class="btn-sm u-mosaic-chip" onclick="mosaicOpen()" id="u-mosaic-chip" title="Mosaic Auction · โมเสกประมูล ประมูลปิดซองเรียงแผ่นให้ได้เส้น&#10;모자이크 옥션 · 비밀 입찰로 타일을 모아 줄 만들기&#10;👥 🤖 6–8" aria-label="Mosaic Auction game" role="menuitem"><span aria-hidden="true">◈</span>Mosaic Auction<small>sealed tile auction</small></button>
+                        <button type="button" class="btn-sm u-tide-chip" onclick="tideOpen()" id="u-tide-chip" title="Tide Vault · ห้องนิรภัยน้ำขึ้น ดำน้ำเก็บไข่มุกก่อนน้ำท่วมถ้ำ&#10;타이드 볼트 · 물이 차기 전에 진주를 모아 나오기&#10;👥 🤖 3–6" aria-label="Tide Vault game" role="menuitem"><span aria-hidden="true">⛵</span>Tide Vault<small>dive &amp; bank pearls</small></button>
                     </div></span>
                     <button type="button" class="btn-sm" onclick="schOpenFromHeader()" id="u-schedule-chip" title="Open Schedule" data-th-title="เปิดตารางฝึกงาน" data-kr-title="실습 일정표 열기" aria-label="Schedule"
                         style="position: relative; width: 28px; height: 28px; border-radius: 50%; padding: 0; background: #f5f3ff; color: #7c3aed; border: 1px solid #ddd6fe; display: flex; align-items: center; justify-content: center; min-height: auto; font-size: 0.8em;">
@@ -5724,6 +5725,7 @@
                         <button type="button" class="gs-tile" id="gs-party" onclick="partyOpen()" title="Party Night · ปาร์ตี้มินิเกม ทุกคนเล่นพร้อมกัน&#10;파티 나이트 · 모두 동시에 하는 미니게임&#10;👥 🤖 3–6" aria-label="Party Night game"><span class="e" aria-hidden="true">🎪</span><span class="t"><b>Party Night</b><small>mini-game night</small></span></button>
                         <button type="button" class="gs-tile" id="gs-signal" onclick="signalOpen()" title="Signal Market · ตลาดหุ้นกฎลับ เผยกฎทีละคำ&#10;시그널 마켓 · 숨은 규칙 주식 시장&#10;👥 🤖 1–10" aria-label="Signal Market game"><span class="e" aria-hidden="true">📈</span><span class="t"><b>Signal Market</b><small>hidden-rule market</small></span></button>
                         <button type="button" class="gs-tile" id="gs-mosaic" onclick="mosaicOpen()" title="Mosaic Auction · โมเสกประมูล ประมูลปิดซองเรียงแผ่นให้ได้เส้น&#10;모자이크 옥션 · 비밀 입찰로 타일을 모아 줄 만들기&#10;👥 🤖 6–8" aria-label="Mosaic Auction game"><span class="e" aria-hidden="true">◈</span><span class="t"><b>Mosaic Auction</b><small>sealed tile auction</small></span></button>
+                        <button type="button" class="gs-tile" id="gs-tide" onclick="tideOpen()" title="Tide Vault · ห้องนิรภัยน้ำขึ้น ดำน้ำเก็บไข่มุกก่อนน้ำท่วมถ้ำ&#10;타이드 볼트 · 물이 차기 전에 진주를 모아 나오기&#10;👥 🤖 3–6" aria-label="Tide Vault game"><span class="e" aria-hidden="true">⛵</span><span class="t"><b>Tide Vault</b><small>dive &amp; bank pearls</small></span></button>
                         </div>
                     </div>
                 </div>
@@ -5760,6 +5762,7 @@
                 <button type="button" id="sch-party-btn" class="u-game" onclick="partyOpen()" title="Party Night · ปาร์ตี้มินิเกม ทุกคนเล่นพร้อมกัน&#10;파티 나이트 · 모두 동시에 하는 미니게임&#10;👥 🤖 3–6" aria-label="Party Night game"><span aria-hidden="true">🎪</span><small>Party</small></button>   <!-- V101.466 🎪 the 14th game (on game-kit.js, after 🔦) -->
                 <button type="button" id="sch-signal-btn" class="u-game" onclick="signalOpen()" title="Signal Market · ตลาดหุ้นกฎลับ เผยกฎทีละคำ&#10;시그널 마켓 · 숨은 규칙 주식 시장&#10;👥 🤖 1–10" aria-label="Signal Market game"><span aria-hidden="true">📈</span><small>Signal</small></button>   <!-- V101.470 📈 the 15th game (on game-kit.js, after 🎪) -->
                 <button type="button" id="sch-mosaic-btn" class="u-game" onclick="mosaicOpen()" title="Mosaic Auction · โมเสกประมูล ประมูลปิดซองเรียงแผ่นให้ได้เส้น&#10;모자이크 옥션 · 비밀 입찰로 타일을 모아 줄 만들기&#10;👥 🤖 6–8" aria-label="Mosaic Auction game"><span aria-hidden="true">◈</span><small>Mosaic</small></button>   <!-- V101.477 ◈ the 16th game (on game-kit.js, after 📈) -->
+                <button type="button" id="sch-tide-btn" class="u-game" onclick="tideOpen()" title="Tide Vault · ห้องนิรภัยน้ำขึ้น ดำน้ำเก็บไข่มุกก่อนน้ำท่วมถ้ำ&#10;타이드 볼트 · 물이 차기 전에 진주를 모아 나오기&#10;👥 🤖 3–6" aria-label="Tide Vault game"><span aria-hidden="true">⛵</span><small>Tide</small></button>   <!-- V101.478 ⛵ the 17th game (on game-kit.js, after ◈) -->
             </div>
             <div id="intern-footer-line" style="display:flex; align-items:center; min-height:52px; margin-top:12px; padding-left:4px; font-size:11px; color:#475569;">
                 <span id="intern-app-name" style="display:none;">LINE LIFF Internship Management System</span><span id="intern-version-current"></span>   <!-- V101.121: cafe-content.js gives the Content (CAFE) UI its own name here -->
@@ -28485,7 +28488,7 @@ async function archiveDoneCard(cardId) {
 <script src="quiz-watch-first.js?v=V101.326"></script>
 <script src="game-log.js?v=V101.375"></script>
 <script src="pixel-avatar.js?v=V101.410" defer></script>
-<script src="game-top.js?v=V101.477"></script>
+<script src="game-top.js?v=V101.478"></script>
 <script src="cereal-maps.js?v=V101.327"></script>
 <script src="cereal-rules.js?v=V101.327"></script>
 <script src="cereal-bot.js?v=V101.347"></script>
@@ -28547,7 +28550,9 @@ async function archiveDoneCard(cardId) {
 <script src="signal-anim.js?v=V101.475" defer></script>   <!-- V101.471 the step tutorial (on game-tutor.js; V101.472 first-open guide) -->
 <script src="mosaic-rules.js?v=V101.477" defer></script>
 <script src="mosaic.js?v=V101.477" defer></script>   <!-- V101.477 ◈ Mosaic Auction (stage 1: you + bots) -->
-<script src="game-lock.js?v=V101.477" defer></script>
+<script src="tide-rules.js?v=V101.478" defer></script>
+<script src="tide.js?v=V101.478" defer></script>   <!-- V101.478 ⛵ Tide Vault (stage 1: you + bots) -->
+<script src="game-lock.js?v=V101.478" defer></script>
 <script src="game-tablet.js?v=V101.466" defer></script>
 <script src="game-patch.js?v=V101.463" defer></script>
 <script src="tester-join.js?v=V101.384" defer></script>

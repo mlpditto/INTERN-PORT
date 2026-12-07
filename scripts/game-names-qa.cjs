@@ -24,6 +24,7 @@ const TIPS = [
   'Party Night · ปาร์ตี้มินิเกม ทุกคนเล่นพร้อมกัน\n파티 나이트 · 모두 동시에 하는 미니게임\n👥 🤖 3–6',
   'Signal Market · ตลาดหุ้นกฎลับ เผยกฎทีละคำ\n시그널 마켓 · 숨은 규칙 주식 시장\n👥 🤖 1–10',
   'Mosaic Auction · โมเสกประมูล ประมูลปิดซองเรียงแผ่นให้ได้เส้น\n모자이크 옥션 · 비밀 입찰로 타일을 모아 줄 만들기\n👥 🤖 6–8',   // V101.477 ◈ (stage 1: you + bots) — V101.470 📈 (owner 2026-12-05: up to 10)
+  'Tide Vault · ห้องนิรภัยน้ำขึ้น ดำน้ำเก็บไข่มุกก่อนน้ำท่วมถ้ำ\n타이드 볼트 · 물이 차기 전에 진주를 모아 나오기\n👥 🤖 3–6',   // V101.478 ⛵ (stage 1: you + bots)
 ];
 
 (async () => {
@@ -46,9 +47,9 @@ const TIPS = [
 
   // phone row: short English names, Thai + Korean on hover
   let r = await read('#u-games-row button');
-  assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed', '🃏 Liar', '♟ Grid', '🎲 House', '🔦 Half-Lit', '🎪 Party', '📈 Signal', '◈ Mosaic'], 'phone row: English names');
+  assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed', '🃏 Liar', '♟ Grid', '🎲 House', '🔦 Half-Lit', '🎪 Party', '📈 Signal', '◈ Mosaic', '⛵ Tide'], 'phone row: English names');
   assert.deepEqual(r.map((x) => x.tip), TIPS, 'phone row: hover = a Thai line + a Korean line + 👥 players');
-  assert.deepEqual(r.map((x) => x.aria), ['Count Fast game', 'Secret number game', 'Shadow tiles game', 'Carry 13 game', 'Cereal Killer game', 'Memory Fracture game', 'Werewolf game', 'Midnight Market game', 'Sealed Bid game', "Liar's Ledger game", 'Blind Grid game', 'House Rule game', 'Half-Lit Room game', 'Party Night game', 'Signal Market game', 'Mosaic Auction game'], 'the English name stays for screen readers');
+  assert.deepEqual(r.map((x) => x.aria), ['Count Fast game', 'Secret number game', 'Shadow tiles game', 'Carry 13 game', 'Cereal Killer game', 'Memory Fracture game', 'Werewolf game', 'Midnight Market game', 'Sealed Bid game', "Liar's Ledger game", 'Blind Grid game', 'House Rule game', 'Half-Lit Room game', 'Party Night game', 'Signal Market game', 'Mosaic Auction game', 'Tide Vault game'], 'the English name stays for screen readers');
   assert.ok(r.every((x) => !x.swap), 'no data-th-title / data-kr-title: the language button cannot rewrite the hover');
   for (const w of [390, 360, 320]) {
     await page.setViewportSize({ width: w, height: 800 });
@@ -61,7 +62,7 @@ const TIPS = [
     await page.evaluate(() => window.cycleLang());
     r = await read('#u-games-row button');
     assert.deepEqual(r.map((x) => x.tip), TIPS, 'language state ' + (i + 1) + ': the hover is the same');
-    assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed', '🃏 Liar', '♟ Grid', '🎲 House', '🔦 Half-Lit', '🎪 Party', '📈 Signal', '◈ Mosaic']);
+    assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed', '🃏 Liar', '♟ Grid', '🎲 House', '🔦 Half-Lit', '🎪 Party', '📈 Signal', '◈ Mosaic', '⛵ Tide']);
   }
   await page.evaluate(() => window.cycleLang());   // back to EN
 
@@ -77,7 +78,7 @@ const TIPS = [
   await page.setViewportSize({ width: 1024, height: 800 });
   await page.click('#u-games-chip');
   r = await read('#u-games-menu button');
-  assert.deepEqual(r.map((x) => x.name), ['🧊 Count Fast count shapes', '🔢 Secret number guess 1–100', '⚫ Shadow tiles number duel', '🪨 Carry 13 stay under 13', '🥣 Cereal 2-player detective', '🪞 Memory Fracture spot changes', '🐺 Werewolf hidden roles', '🌙 Midnight Market swap & match', '💰 Sealed Bid bid in secret', "🃏 Liar's Ledger bluff the total", '♟ Blind Grid secret squares', '🎲 House Rule guess the rule', '🔦 Half-Lit Room escape together', '🎪 Party Night mini-game night', '📈 Signal Market hidden-rule market', '◈ Mosaic Auction sealed tile auction'], 'PC menu: English names and English subtitles (V101.394)');
+  assert.deepEqual(r.map((x) => x.name), ['🧊 Count Fast count shapes', '🔢 Secret number guess 1–100', '⚫ Shadow tiles number duel', '🪨 Carry 13 stay under 13', '🥣 Cereal 2-player detective', '🪞 Memory Fracture spot changes', '🐺 Werewolf hidden roles', '🌙 Midnight Market swap & match', '💰 Sealed Bid bid in secret', "🃏 Liar's Ledger bluff the total", '♟ Blind Grid secret squares', '🎲 House Rule guess the rule', '🔦 Half-Lit Room escape together', '🎪 Party Night mini-game night', '📈 Signal Market hidden-rule market', '◈ Mosaic Auction sealed tile auction', '⛵ Tide Vault dive & bank pearls'], 'PC menu: English names and English subtitles (V101.394)');
   assert.deepEqual(r.map((x) => x.tip), TIPS, 'PC menu: hover = a Thai line + a Korean line + 👥 players');
   assert.ok(r.every((x) => x.h <= 44 && x.h === r[0].h && !x.swap), 'PC menu: every row stays one line (40 px, 44 px on a touch screen) ' + JSON.stringify(r.map((x) => x.h)));
 

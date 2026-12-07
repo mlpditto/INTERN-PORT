@@ -12,7 +12,7 @@ async function open(browser, opts = {}) {
     await page.addInitScript(({ webkit, music }) => { const opts = { music };
         window.__calls = []; window.__opened = 0;
         if (opts.music) localStorage.setItem('xm_music', 'on');   // a device where the user already turned the music on
-        for (const k of ['cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'countAnimSeen', 'bwTourSeen', 'sgTourSeen', 'sgAnimSeen', 'mosTourSeen']) localStorage.setItem(k, '1');   // a game's first-open tour is a full-screen layer over the photo
+        for (const k of ['cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'countAnimSeen', 'bwTourSeen', 'sgTourSeen', 'sgAnimSeen', 'mosTourSeen', 'tvTourSeen']) localStorage.setItem(k, '1');   // a game's first-open tour is a full-screen layer over the photo
         // webkit: like iPhone / LINE on it — a finger's touchstart / pointerdown may not start sound, only touchend / click may
         window.Audio = function (src) { this.src = src; this.paused = true; this.play = () => { const t = window.event && window.event.type; if (webkit && /touchstart|pointerdown/.test(t)) { window.__calls.push('refused'); return Promise.reject(new Error('NotAllowedError')); } this.paused = false; window.__calls.push('play'); return Promise.resolve(); }; this.pause = () => { this.paused = true; window.__calls.push('pause'); }; };
         window.liff = { isInClient: () => true, openWindow: () => { window.__opened++; }, init: () => new Promise(() => {}), isLoggedIn: () => false, getProfile: () => new Promise(() => {}) };
@@ -97,7 +97,7 @@ async function open(browser, opts = {}) {
         // V101.474 (owner "เส้น theme แดงขาว ควรซ่อนไว้เมื่อเล่นเกม"): the fixed candy-cane tape (html.xm body::after) hides with the snow
         const tapeShown = () => page.evaluate(() => getComputedStyle(document.body, '::after').display !== 'none' && getComputedStyle(document.body, '::after').content !== 'none');
         assert.equal(await tapeShown(), true, 'the candy-cane tape shows on the plain page');
-        for (const [open, id] of [['cerealOpen', 'cerealModal'], ['wolfOpen', 'wolfModal'], ['countOpen', 'countModal'], ['bwOpen', 'bwModal'], ['secretOpen', 'snModal'], ['rock13Open', 'r13Modal'], ['spotOpen', 'spModal'], ['midnightOpen', 'mmModal'], ['sealedOpen', 'sbModal'], ['liarOpen', 'llModal'], ['gridOpen', 'bgrModal'], ['houseOpen', 'hrModal'], ['escapeOpen', 'escModal'], ['partyOpen', 'ptModal'], ['signalOpen', 'sgModal'], ['mosaicOpen', 'mosModal']]) {
+        for (const [open, id] of [['cerealOpen', 'cerealModal'], ['wolfOpen', 'wolfModal'], ['countOpen', 'countModal'], ['bwOpen', 'bwModal'], ['secretOpen', 'snModal'], ['rock13Open', 'r13Modal'], ['spotOpen', 'spModal'], ['midnightOpen', 'mmModal'], ['sealedOpen', 'sbModal'], ['liarOpen', 'llModal'], ['gridOpen', 'bgrModal'], ['houseOpen', 'hrModal'], ['escapeOpen', 'escModal'], ['partyOpen', 'ptModal'], ['signalOpen', 'sgModal'], ['mosaicOpen', 'mosModal'], ['tideOpen', 'tvModal']]) {
             await page.evaluate((f) => window[f](), open); await page.waitForTimeout(50);
             assert.equal(await page.evaluate(() => window.xmMusic.isOn()), false, open + ': game open = music paused');
             await page.waitForTimeout(500); assert.equal(await snowShown(), false, open + ': no snow over the game or its tour');
