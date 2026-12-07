@@ -59,6 +59,8 @@ Files:
 
 ⚠️ The look-alike pairs and the strengths are real drug data. A pharmacist should check `DRUGS` in `spot-scene.js` before the game is promoted.
 
+**Fact check (V101.482, owner 2026-12-07):** CC-Seek checked all 26 drugs with two models from two companies against ISMP, EMC, DailyMed and Thai FDA (full table with sources: [spot-shelf-drug-check.md](spot-shelf-drug-check.md)). LASA pairs and Tall Man letters 7/7 match ISMP. Owner picks: Thai strengths (glipiZIDE 5, prednisoLONE 5, metroNIDAZOLE 200/400), directions as the labels (glyBURIDE `cc` with breakfast, Atorvastatin any time, ALPRAZolam 3 a day), rOPINIRole counts as sleepy, glipiZIDE ↔ glyBURIDE is not "another drug class" (both sulfonylureas). glyBURIDE moved to `hs` / `am` (away from food) is ⚠️. metFORMIN ↔ metroNIDAZOLE now share no strength, so that pair still sits on the shelf together but its 🔤 change does not come up. Check: `scripts/spot-shelf-facts-check.cjs`. A pharmacist's final look is still open.
+
 ## 🌐 Friends — rooms (referee + screens, V101.401)
 
 Owner 2026-11-28: "เล่นกับเพื่อนพร้อมเดิมพัน" (plan PR 2). Picks: the room layout of `mock-spot-room/`; 2 players = winner 💎+2 · loser 0; no "found all" bonus in a room; after 📊 the host goes on or the room does in 30 s.

@@ -20,24 +20,27 @@
         ['Ibuprofen', [200, 400], 'x', '#ffedd5', 'orange'], ['Warfarin', [2, 3, 5], 'b', '#f8fafc', 'blue'], ['Enalapril', [5, 20], 'b', '#f8fafc', 'teal'],
         ['Atenolol', [25, 50, 100], 'b', '#fef3c7', 'green'], ['Cetirizine', [10], 'x', '#e0f2fe', 'teal'], ['Amoxicillin', [250, 500], 'x', '#fef9c3', 'orange'],
         ['hydrALAZINE', [25, 50], 'b', '#fef3c7', 'green', 'hydrOXYzine'], ['hydrOXYzine', [10, 25], 'b', '#ecfccb', 'orange', 'hydrALAZINE'],
-        ['glipiZIDE', [5, 10], 'b', '#f8fafc', 'pink', 'glyBURIDE'], ['glyBURIDE', [2.5, 5], 'b', '#f8fafc', 'blue', 'glipiZIDE'],
-        ['predniSONE', [5, 20], 'x', '#fef9c3', 'orange', 'prednisoLONE'], ['prednisoLONE', [5, 20], 'x', '#ecfccb', 'green', 'predniSONE'],
+        ['glipiZIDE', [5], 'b', '#f8fafc', 'pink', 'glyBURIDE'], ['glyBURIDE', [2.5, 5], 'b', '#f8fafc', 'blue', 'glipiZIDE'],
+        ['predniSONE', [5, 20], 'x', '#fef9c3', 'orange', 'prednisoLONE'], ['prednisoLONE', [5], 'x', '#ecfccb', 'green', 'predniSONE'],
         ['traMADol', [50], 'x', '#ede9fe', 'purple', 'traZODone'], ['traZODone', [50, 100], 'x', '#e0f2fe', 'blue', 'traMADol'],
         ['ALPRAZolam', [0.25, 0.5], 'b', '#f8fafc', 'purple', 'LORazepam'], ['LORazepam', [0.5, 1], 'b', '#f8fafc', 'teal', 'ALPRAZolam'],
         ['risperiDONE', [1, 2], 'b', '#f8fafc', 'orange', 'rOPINIRole'], ['rOPINIRole', [0.25, 1], 'b', '#fef3c7', 'red', 'risperiDONE'],
-        ['metFORMIN', [500, 850], 'x', '#dbeafe', 'blue', 'metroNIDAZOLE'], ['metroNIDAZOLE', [200, 500], 'x', '#fef9c3', 'green', 'metFORMIN']
+        ['metFORMIN', [500, 850], 'x', '#dbeafe', 'blue', 'metroNIDAZOLE'], ['metroNIDAZOLE', [200, 400], 'x', '#fef9c3', 'green', 'metFORMIN']
     ];
+    // V101.482 (owner 2026-12-07, CC-Seek fact check docs/features/spot.md): Thai strengths — glipiZIDE 5, prednisoLONE 5, metroNIDAZOLE 200/400
     var BY = {}; DRUGS.forEach(function (d, i) { BY[d[0]] = i; });
-    // ✍️ directions (owner-checked draft 2026-12-02): [times a day or 'q6h', when: '' · ac · pc · hs · prn]
-    var SIG = { Amlodipine: [1, ''], Losartan: [1, ''], Simvastatin: [1, 'hs'], Atorvastatin: [1, 'hs'], Omeprazole: [1, 'ac'], Paracetamol: ['q6h', 'prn'],
+    // ✍️ directions (owner-checked draft 2026-12-02): [times a day or 'q6h', when: '' · ac · pc · cc (with a meal) · hs · prn]
+    // V101.482 (fact check): glyBURIDE with breakfast (cc), Atorvastatin any time of day, ALPRAZolam 3 a day (label start)
+    var SIG = { Amlodipine: [1, ''], Losartan: [1, ''], Simvastatin: [1, 'hs'], Atorvastatin: [1, ''], Omeprazole: [1, 'ac'], Paracetamol: ['q6h', 'prn'],
         Ibuprofen: [3, 'pc'], Warfarin: [1, 'hs'], Enalapril: [2, ''], Atenolol: [1, ''], Cetirizine: [1, 'hs'], Amoxicillin: [3, 'pc'],
-        hydrALAZINE: [3, ''], hydrOXYzine: [3, 'prn'], glipiZIDE: [1, 'ac'], glyBURIDE: [1, 'ac'], predniSONE: [1, 'pc'], prednisoLONE: [1, 'pc'],
-        traMADol: [3, 'prn'], traZODone: [1, 'hs'], ALPRAZolam: [1, 'hs'], LORazepam: [1, 'hs'], risperiDONE: [1, 'hs'], rOPINIRole: [1, 'hs'],
+        hydrALAZINE: [3, ''], hydrOXYzine: [3, 'prn'], glipiZIDE: [1, 'ac'], glyBURIDE: [1, 'cc'], predniSONE: [1, 'pc'], prednisoLONE: [1, 'pc'],
+        traMADol: [3, 'prn'], traZODone: [1, 'hs'], ALPRAZolam: [3, ''], LORazepam: [1, 'hs'], risperiDONE: [1, 'hs'], rOPINIRole: [1, 'hs'],
         metFORMIN: [2, 'pc'], metroNIDAZOLE: [3, 'pc'] };
     // ⚠️ what makes a change dangerous (owner-checked draft): more doses of a high-alert drug · a sleepy one from bedtime to the morning ·
     // a sulfonylurea off "before meals" · a look-alike of another class
-    var HIGH = ['Warfarin', 'glipiZIDE', 'glyBURIDE', 'ALPRAZolam', 'LORazepam', 'traMADol'], SLEEPY = ['hydrOXYzine', 'traZODone', 'ALPRAZolam', 'LORazepam', 'risperiDONE'],
-        SU = ['glipiZIDE', 'glyBURIDE'], LASA_RISK = ['glipiZIDE', 'glyBURIDE', 'hydrALAZINE', 'hydrOXYzine', 'traMADol', 'traZODone', 'risperiDONE', 'rOPINIRole', 'metFORMIN', 'metroNIDAZOLE'];
+    // V101.482 (fact check): rOPINIRole is sleepy (label: somnolence, sudden sleep); glipiZIDE ↔ glyBURIDE are both sulfonylureas, not another class
+    var HIGH = ['Warfarin', 'glipiZIDE', 'glyBURIDE', 'ALPRAZolam', 'LORazepam', 'traMADol'], SLEEPY = ['hydrOXYzine', 'traZODone', 'ALPRAZolam', 'LORazepam', 'risperiDONE', 'rOPINIRole'],
+        SU = ['glipiZIDE', 'glyBURIDE'], LASA_RISK = ['hydrALAZINE', 'hydrOXYzine', 'traMADol', 'traZODone', 'risperiDONE', 'rOPINIRole', 'metFORMIN', 'metroNIDAZOLE'];
     function sigText(g) { return g[0] === 'q6h' ? '1 q6h' + (g[1] ? ' ' + g[1] : '') : '1×' + g[0] + (g[1] ? ' ' + g[1] : ''); }
     // 🥄 bigger changes only · 🥄🥄 + strengths and names · 🥄🥄🥄 more slots, more changes, names and strengths count double
     var LEVELS = {
@@ -70,9 +73,9 @@
             var c = free()[0]; if (c == null) return null; var s = ch[c], to = shuffle(CN.filter(function (n) { return n !== s.col; }), r)[0];
             var said = s.name + ': ' + (s.form === 'b' ? s.col + ' cap → ' + to : s.col + ' box → ' + to); s.col = to; return { cells: [c], say: '🎨 ' + said };
         }, sig: function () {
-            // ✍️ how often (1×1 ↔ 1×2 ↔ 1×3) or when (ac · pc · hs · am); prn and q6h keep their own
+            // ✍️ how often (1×1 ↔ 1×2 ↔ 1×3) or when (ac · pc · hs · am; cc changes away too); prn and q6h keep their own
             var c = free()[0]; if (c == null) return null; var s = ch[c], g = s.sig, was = sigText(g), name = s.name, danger = '';
-            var canWhen = ['ac', 'pc', 'hs', ''].indexOf(g[1]) >= 0, canHow = typeof g[0] === 'number';
+            var canWhen = ['ac', 'pc', 'cc', 'hs', ''].indexOf(g[1]) >= 0, canHow = typeof g[0] === 'number';
             if (!canWhen && !canHow) return null;
             if (canHow && (!canWhen || r() < .5)) {
                 var to = shuffle([1, 2, 3].filter(function (n) { return n !== g[0]; }), r)[0];
@@ -82,6 +85,7 @@
                 var tw = shuffle(['ac', 'pc', 'hs', 'am'].filter(function (t) { return t !== (g[1] || 'am'); }), r)[0];
                 if (g[1] === 'hs' && tw === 'am' && SLEEPY.indexOf(name) >= 0) danger = 'a sleepy drug moved to the morning';
                 else if (g[1] === 'ac' && SU.indexOf(name) >= 0) danger = 'a sulfonylurea off "before meals": low sugar';
+                else if (g[1] === 'cc' && (tw === 'hs' || tw === 'am') && SU.indexOf(name) >= 0) danger = 'a sulfonylurea away from meals: low sugar';
                 g[1] = tw === 'am' ? 'am' : tw;
             }
             var d = { cells: [c], say: '✍️ ' + name + ': ' + was + ' → ' + sigText(g) };
