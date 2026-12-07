@@ -26,7 +26,7 @@ const FIXTURE = `<!doctype html><html><head><meta name="viewport" content="width
 
 (async () => {
     assert.ok(/<link rel="stylesheet" href="google-nudge[.]css[?]v=V101[.][0-9]+">/.test(HTML), 'css loaded');
-    assert.ok(/<script src="google-nudge[.]js[?]v=V101[.][0-9]+" defer></script>/.test(HTML), 'js loaded');
+    assert.ok(/<script src="google-nudge[.]js[?]v=V101[.][0-9]+" defer><[/]script>/.test(HTML), 'js loaded');
     const mk = HTML.indexOf("String(link.email).replace("), mask = mk > 0 ? HTML.slice(mk + 27, HTML.indexOf(", '$1•••@')", mk)) : '';
     assert.ok(mask.startsWith('/'), 'Info row masks the e-mail');
     const re = eval(mask);
