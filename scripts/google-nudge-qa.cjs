@@ -25,8 +25,8 @@ const FIXTURE = `<!doctype html><html><head><meta name="viewport" content="width
 </div></div></body></html>`;
 
 (async () => {
-    assert.ok(HTML.includes('<link rel="stylesheet" href="google-nudge.css?v=V101.483">'), 'css loaded');
-    assert.ok(HTML.includes('<script src="google-nudge.js?v=V101.483" defer></script>'), 'js loaded');
+    assert.ok(/<link rel="stylesheet" href="google-nudge[.]css[?]v=V101[.][0-9]+">/.test(HTML), 'css loaded');
+    assert.ok(/<script src="google-nudge[.]js[?]v=V101[.][0-9]+" defer></script>/.test(HTML), 'js loaded');
     const mk = HTML.indexOf("String(link.email).replace("), mask = mk > 0 ? HTML.slice(mk + 27, HTML.indexOf(", '$1•••@')", mk)) : '';
     assert.ok(mask.startsWith('/'), 'Info row masks the e-mail');
     const re = eval(mask);
@@ -126,8 +126,9 @@ const FIXTURE = `<!doctype html><html><head><meta name="viewport" content="width
     await p.evaluate(() => { gnPaint({ googleLink: { uid: 'g1' } }); gnPaint(null); });
     s = await state(p); assert.ok(!s.badge && !s.banner && s.rowInSocial && !s.rowGlow, 'connected: no nudge');
     assert.equal(await p.$$eval('#gn-seal', (l) => l.length), 1, 'connected on load: one seal, no pop-in');
-    const sb = await p.$eval('#gn-seal', (e) => { const r = e.getBoundingClientRect(), a = document.getElementById('u-img').getBoundingClientRect(); return { dx: r.right - a.right, dy: r.bottom - a.bottom, w: r.width }; });
-    assert.ok(sb.w === 20 && sb.dx > 0 && sb.dy > 0, 'seal at the avatar bottom-right: ' + JSON.stringify(sb));
+    const sb = await p.$eval('#gn-seal', (e) => { const r = e.getBoundingClientRect(), a = document.getElementById('u-img').getBoundingClientRect(); return { dl: a.left - r.left, dy: r.bottom - a.bottom, inR: r.right < a.right, w: r.width }; });
+    assert.ok(sb.w === 18 && sb.dl > 0 && sb.dy > 0 && sb.inR, 'V101.484: seal at the avatar bottom-LEFT, nothing past the avatar right edge (the ✓ covered the pts): ' + JSON.stringify(sb));
+    assert.equal(await p.$eval('#gn-seal', (e) => getComputedStyle(e, '::after').gridArea), '1 / 1', 'the ✓ sits inside the G ring');
     await p.evaluate(() => gnPaint({ googleLink: { uid: 'g1' } }));
     assert.equal(await p.$$eval('#gn-seal', (l) => l.length), 1, 'repaint: still one seal');
     await p.evaluate(() => gnPaint({}));

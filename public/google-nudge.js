@@ -5,7 +5,7 @@
    When googleLink appears (the own-doc listener fires after the phone's browser finishes the link), the badge turns into a green ✓,
    Google-coloured dots burst out of it, the banner slides away, and the ✓ fades after a few seconds. The Info row goes back into
    🔗 Social. prefers-reduced-motion: no animation.
-   (3) owner pick A (2026-12-07): a connected intern keeps a small Google seal (4-colour G ring + green ✓) at the avatar's bottom-right,
+   (3) owner pick A (2026-12-07): a connected intern keeps a small Google seal (4-colour G ring + green ✓) at the avatar's bottom-left (V101.484),
        always on — tap = Info. Right after linking, the ✓ burst badge settles into this seal instead of fading away. Painted by gnPaint(userDoc) from the own-doc listener in index.html. */
 (function () {
     'use strict';
