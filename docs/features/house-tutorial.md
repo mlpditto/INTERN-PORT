@@ -37,7 +37,11 @@ The same demo table; the secret rule is again "The same colour as the last" (the
 | 3 | "ทายกฎ" — 💡 Guess ▸ pick ▸ Confirm | "The same colour as the last" → 🎉 win (voice b6) | another rule → it is crossed out, ❤ −1, hint "ทุกใบในแถวมีอะไรเหมือนกัน" (voice b7); the 2nd miss → the answer is shown |
 | done | "Ready! ▸ Play" → ▸ Play | — | — |
 
-## Voices (made only after approval)
+## Voices (owner listened ✓ 2026-12-08)
+
+Recorded 6–10 takes a line, picked nearest the count-voice a6 / b3 reference (pitch 203–231 Hz, all −16 LUFS ±1); the owner listened and passed all 16. a3 was re-recorded: the TTS misread "กฎลับ", so its text to the voice spells it "กดลับ" (same sound; the caption keeps กฎลับ).
+
+### How they were made
 
 `public/house-voice/a1…a9.mp3` (steps) and `b1…b7.mp3` (Try it): Google Cloud TTS, Gemini `gemini-2.5-flash-tts`, Thai, voice Kore, about −16 LUFS, 24 kHz mono 64 kbps, made with the 🎙️ teacher-voice skill (several takes, the owner listens before the merge). The tour's existing files in `house-voice/` are not touched.
 
