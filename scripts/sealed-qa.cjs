@@ -78,7 +78,7 @@ assert.ok(/'midnight', 'sealed'(, 'liar')?(, 'grid')?(, 'house')?(, 'escape')?(,
   assert.equal(await page.$$eval('#sb-seats .sb-seat', (s) => s.length), 4);
   assert.match(await page.textContent('#sb-prize'), new RegExp('^PRIZE⭐ ' + g.order[0] + 'next: ⭐ ' + g.order[1]), 'the card says PRIZE only (the round is in the header) and holds the next prize');
   assert.match(await page.textContent('.sb-top h3'), /Round 1\/8/);
-  assert.equal(await page.$('.sb-play .sb-row'), null, 'no separate row under the prize card');
+  assert.equal(!!(await page.$('.sb-play .sb-row')), false, 'no separate row under the prize card');
   assert.ok(await page.$eval('#sb-prize', (c) => !!c.querySelector('#sb-sec') && !!c.querySelector('#sb-bar')), 'the clock and its bar are inside the card');
   assert.equal(await page.textContent('#sb-next'), 'next: ⭐ ' + g.order[1]);
   assert.match(await page.textContent('#sb-sec'), /^⏱ 0:(20|19)$/);

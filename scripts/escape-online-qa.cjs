@@ -78,7 +78,7 @@ const poke = (rk, f) => { const r = clone(store.get(rk)); f(r); store.set(rk, r)
   assert.ok(await A.$('#esc-start'), 'solo ▸ Start is still there'); assert.match(await text(A, '#esc-duo'), /You\s*\+\s*🤖 Pip/);
   await shot(A, 'lobby');
   await A.click('#esc-mode-1'); await until(A, () => !!document.getElementById('eso-new'));
-  assert.equal(await A.$('#esc-start'), null, 'no solo Start on the friends tab');
+  assert.equal(!!(await A.$('#esc-start')), false, 'no solo Start on the friends tab');
   assert.ok(await A.$('#esc-lv1') && await A.$('#esc-clock'), 'the level and the room clock on the friends tab too');
   await A.click('#esc-lv1');
   assert.match(await text(A, '#eso-key'), /^👥 2–4/);
@@ -211,11 +211,11 @@ const poke = (rk, f) => { const r = clone(store.get(rk)); f(r); store.set(rk, r)
   for (const X of [A, C]) {
     assert.equal(await text(X, '#esc-final'), '🚪✨ ESCAPED in ' + Math.floor(room.result.used / 60) + ':' + String(room.result.used % 60).padStart(2, '0') + '🥄 · ' + (X === A ? 'You + Poom + Fern' : 'Mint + Poom + You'));
     assert.equal(await text(X, '#esc-rooms'), '⬅ Rooms'); await X.evaluate(() => { GameTop._set({ escape1: { week: { top: [], me: null }, all: { top: [{ v: 61, name: 'Nan', pic: '', px: '' }], me: null } } }); ESC.K.render(); }); assert.ok(await X.$('#escModal [data-gtop-end="escape1"]'), '🏆 Top 5 of escape1');
-    assert.equal(await X.$('#esc-reveal'), null);
+    assert.equal(!!(await X.$('#esc-reveal')), false);
   }
   await shot(A, 'end');
   await until(B, () => window.__logs.some((x) => x.g === 'escape'));   // B was not on the room: the rooms list logs the team time
-  assert.equal(await B.$('#escModal .eso-room'), null, 'a finished room leaves the list');
+  assert.equal(!!(await B.$('#escModal .eso-room')), false, 'a finished room leaves the list');
   for (const X of [A, B]) {
     const logs = await X.evaluate(() => window.__logs.filter((x) => x.g === 'escape'));
     assert.equal(logs.length, 1); assert.deepEqual([logs[0].mode, logs[0].win, logs[0].score, logs[0].n], ['live3-l1', 'w', String(room.result.used), 4], 'game_plays: escape · live3-l1 · w · the team time');

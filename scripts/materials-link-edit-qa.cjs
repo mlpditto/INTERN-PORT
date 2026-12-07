@@ -62,12 +62,12 @@ const code = ['function adminOpenQuizMaterials(', 'async function adminSaveMater
         assert.equal(u.id, 'q1');
         assert.deepEqual(u.d.materials, [{ url: 'https://1drv.ms/a', name: 'Guide' }, { url: '', name: 'broken' }, { url: 'https://1drv.ms/b2?e=x', name: 'Case worksheet 1' }], 'link + name saved, trimmed; other entries untouched');
         assert.ok(/Saved/.test(await page.evaluate(() => TOASTS.at(-1))));
-        assert.equal(await page.$('#matUrlInput'), null, 'back to normal mode');
+        assert.equal(!!(await page.$('#matUrlInput')), false, 'back to normal mode');
         assert.equal(await page.$eval('#adminQuizMaterialsModal a[href="https://1drv.ms/b2?e=x"]', e => e.textContent.includes('Case worksheet 1')), true, 'new link + name shown');
         // Enter in the link box saves; Escape cancels
         await page.evaluate(() => adminOpenQuizMaterials('q1', 0));
         await page.focus('#matUrlInput'); await page.keyboard.press('Escape');
-        assert.equal(await page.$('#matUrlInput'), null, 'Escape leaves edit mode');
+        assert.equal(!!(await page.$('#matUrlInput')), false, 'Escape leaves edit mode');
         await page.evaluate(() => adminOpenQuizMaterials('q1', 0));
         await page.fill('#matNoteInput', 'Guide v2'); await page.focus('#matUrlInput'); await page.keyboard.press('Enter');
         await page.waitForFunction(() => UPDATES.length === 2);

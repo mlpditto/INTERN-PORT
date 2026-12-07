@@ -246,7 +246,7 @@ const admFns = ['function gsFoldCards(', 'function gsBodyClick(', 'function gsEd
             assert.deepEqual(await page.evaluate(() => gsNewFieldWrites()), { birthPlace: 'Khon Kaen', 'health.hospitalizations': '', workLink: 'https://drive.google.com/drive/folders/x' }, 'V102.451: the work link rides the same changed-only write');
             assert.deepEqual(await page.$eval('.gs-card-share .gs-read-value a', a => [a.href, a.target, a.rel]), ['https://drive.google.com/drive/folders/x', '_blank', 'noopener noreferrer'], 'an http(s) work link opens in a new tab');
             await set('gs-work-link', 'javascript:alert(1)'); await page.evaluate(() => gsRefreshProfileCards());
-            assert.equal(await page.$('.gs-card-share .gs-read-value a'), null, 'a non-http value is never a link');
+            assert.equal(!!(await page.$('.gs-card-share .gs-read-value a')), false, 'a non-http value is never a link');
 
             // ---------------------------------------------------- 📇 Personal data
             const full = { id: 'u1', fullName: 'A Full', nickname: 'a', phone: '081', group: 'G1', birthPlace: 'X', refName1: 'Mae', refPhone1: '089', health: { allergies: 'shrimp', conditions: '-', hospitalizations: '-' } };

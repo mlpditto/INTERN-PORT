@@ -65,7 +65,7 @@ const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
   await page.click('#ww-roles .ww-tile[data-role="guard"]');
   assert.match(await page.textContent('#ww-tip'), /^🛡️ การ์ด คุ้มกัน 1 คนทุกคืน · ห้ามคนเดิม 2 คืนติด$/, 'tap a tile = its tip, inline');
   await page.click('#ww-roles .ww-tile[data-role="guard"]');
-  assert.equal(await page.$('#ww-tip'), null, 'tap it again = the tip closes');
+  assert.equal(!!(await page.$('#ww-tip')), false, 'tap it again = the tip closes');
   assert.deepEqual(await page.$$eval('#ww-levels button', (b) => b.map((x) => [x.textContent, x.getAttribute('aria-pressed')])), [['🌆หัวค่ำง่าย', 'false'], ['🌙เที่ยงคืนกลาง', 'true'], ['🌕คืนเดือนเพ็ญยาก', 'false']], 'three nights, เที่ยงคืน by default');
   assert.equal(await page.$eval('#ww-levels button.on', (b) => getComputedStyle(b).backgroundColor), 'rgb(49, 46, 129)', 'night tiles are dark');
   await page.click('#ww-levels button:has-text("คืนเดือนเพ็ญ")');

@@ -111,7 +111,7 @@ async function playToArrest() {
         await D.page.click('#ck-self [data-ach="real"]');
         await until(D.page, () => /⏳/.test((document.querySelector('#ck-self [data-ach="real"]') || {}).textContent || ''), null, '⏳ while Pond decides');
         assert.deepEqual(await chips(D), ['real:🥛 ซีเรียลจริง ⏳:off']);
-        assert.equal(await D.page.$('.ck-self-ask'), null, 'no ✓ / ✕ card on my own ask');
+        assert.equal(!!(await D.page.$('.ck-self-ask')), false, 'no ✓ / ✕ card on my own ask');
         // killer (the loser) opens the same reveal: Mint's ask with ✓ / ✕, above his own chips; ✓ → the card goes
         await reveal(K);
         await until(K.page, () => !!document.querySelector('.ck-self-ask[data-ach="real"]'), null, 'ask card');

@@ -74,7 +74,7 @@ const KIND = { J: '💎', G: '🪙', A: '🖼', T: '📡' }, num = (n) => (n < 0
   assert.deepEqual(await A.$$eval('#mmModal [aria-label="Mode"] button', (b) => b.map((x) => x.textContent + (x.classList.contains('on') ? '*' : ''))), ['🤖 Practice*', '🌐 Friends']);
   assert.ok(await A.$('#mm-start'), 'practice is still there'); assert.ok(await A.$('#mm-clock'));
   await A.click('#mm-mode-1'); await until(A, () => !!document.getElementById('mmo-new'));
-  assert.equal(await A.$('#mm-start'), null); assert.equal(await text(A, '#mmo-new'), '＋ New room · ⚡ live');
+  assert.equal(!!(await A.$('#mm-start')), false); assert.equal(await text(A, '#mmo-new'), '＋ New room · ⚡ live');
   assert.deepEqual(await A.$eval('#mm-key', (e) => [e.textContent, /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title)]), ['👥 3–7 · 🤖 fill to 4 · ⏱ 45 s a swap', true]);
   await shot(A, 'r1-friends-tab');
   await A.click('#mmo-new'); await until(A, () => !!document.getElementById('mmo-roomcode'));
@@ -85,7 +85,7 @@ const KIND = { J: '💎', G: '🪙', A: '🖼', T: '📡' }, num = (n) => (n < 0
   await B.evaluate(() => { midnightOpen(); MM.online(1); }); await until(B, () => !!document.getElementById('mmo-code')); await B.fill('#mmo-code', code); await B.click('#mmo-join'); await until(B, () => !!document.getElementById('mmo-seats'));
   assert.equal(await text(A, '#mmo-start'), '▸ Start · needs 3', '2 people: still waiting (the owner\'s pick is 3–7)');
   await C.evaluate((c) => { midnightOpen(); MM.tourEnd(); MM.online(1); MMOnline.deepLink(c); }, code); await until(C, () => !!document.getElementById('mmo-seats'));   // what ?mm=<code> runs
-  assert.equal(await B.$('#mmo-start'), null, 'only the host starts'); assert.equal(await text(B, '#mmo-wait'), '⏳ Waiting for the host');
+  assert.equal(!!(await B.$('#mmo-start')), false, 'only the host starts'); assert.equal(await text(B, '#mmo-wait'), '⏳ Waiting for the host');
   await until(A, () => /Start · 3$/.test((document.getElementById('mmo-start') || {}).textContent || ''));
   assert.equal(await text(A, '#mmo-key'), '3 heists · 👥 3–7 · + 🤖 1 · ⏱ 45 s a swap', '3 people: a 🤖 will take the 4th seat');
   assert.deepEqual(await A.$$eval('#mmo-seats .mmo-f', (f) => f.map((x) => x.querySelector('.nm').textContent + ':' + x.querySelector('small').textContent)), ['You:host', 'Poom:✓', 'Fern:✓']);
@@ -124,7 +124,7 @@ const KIND = { J: '💎', G: '🪙', A: '🖼', T: '📡' }, num = (n) => (n < 0
   {
     await T.click('#mm-peek'); await T.click('#mm-s-f1'); await until(T, () => !!document.querySelector('#mm-s-f1 .mm-kn') && !MMOnline._st().busy);
     assert.equal(await text(T, '#mm-s-f1 .mm-kn'), cardText(sec().at.f1)); assert.equal(await text(T, '#mm-peek'), '👁 Peek · 0');
-    for (const X of all.filter((x) => x !== T)) assert.equal(await X.$('#mm-s-f1 .mm-kn'), null, 'nobody else sees it');
+    for (const X of all.filter((x) => x !== T)) assert.equal(!!(await X.$('#mm-s-f1 .mm-kn')), false, 'nobody else sees it');
     assert.equal(G().log.length, n0, 'a look is not a swap');
   }
   // a swap with another person: a sentence everywhere, "took your card" where it was lost, both hands change

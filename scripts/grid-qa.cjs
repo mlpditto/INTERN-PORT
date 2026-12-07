@@ -44,7 +44,7 @@ assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /g
   assert.equal(await p.evaluate(() => !!document.getElementById('bgrModal')), false);
   await p.click('#gl-close');
   await p.evaluate(() => { myScore = 61; updateGrandLineDashboard(); const m = document.getElementById('achievementUnlockModal'); if (m) m.style.display = 'none'; });   // LV.7
-  assert.equal(await p.$('#sch-grid-btn.gl-lock'), null, 'LV.7: open');
+  assert.equal(!!(await p.$('#sch-grid-btn.gl-lock')), false, 'LV.7: open');
 
   // the first open = the tour, silent until 🔈 Listen, then the 5 voice files in order; the open (a tap) starts the music
   await p.click('#sch-grid-btn');

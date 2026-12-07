@@ -73,7 +73,7 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 8000 });
   assert.deepEqual(await A.$$eval('#cg-with button', (b) => b.map((x) => x.textContent + (x.classList.contains('on') ? '*' : ''))), ['🤖 Solo*', '🌐 Friends']);
   assert.ok(await A.$('#cg-rect'), 'solo is still there');
   await A.click('#cg-friends'); await until(A, () => !!document.getElementById('cgo-new'));
-  assert.equal(await A.$('#cg-rect'), null); assert.equal(await text(A, '#cgo-new'), '＋ New room · ⚡ live');
+  assert.equal(!!(await A.$('#cg-rect')), false); assert.equal(await text(A, '#cgo-new'), '＋ New room · ⚡ live');
   assert.deepEqual(await A.$eval('#cgo-key', (e) => [e.textContent, /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title)]), ['👥 2–6 · the same 5 pictures · ⏱ 30 s each', true]);
   await A.click('#cgo-new'); await until(A, () => !!document.getElementById('cgo-roomcode'));
   const code = (await text(A, '#cgo-roomcode')).replace(/\D/g, '');
@@ -89,7 +89,7 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 8000 });
   await B.fill('#cgo-code', code); await B.click('#cgo-join');
   await until(B, () => !!document.getElementById('cgo-wait'));
   await until(A, () => document.querySelectorAll('#cgo-seats .cgo-f').length === 2);
-  assert.equal(await B.$('#cgo-start'), null, 'only the host starts');
+  assert.equal(!!(await B.$('#cgo-start')), false, 'only the host starts');
   await A.click('#cgo-m-cube'); await A.click('#cgo-lv3');
   await shotC(A, 'countroom-lobby');
   await A.click('#cgo-start');
@@ -128,7 +128,7 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 8000 });
   const rowsA = await A.$$eval('#cgo-res .cgo-r', (r) => r.map((x) => x.querySelector('.a').textContent));
   assert.deepEqual(rowsA, ['✓ ' + want, '✗ ' + wrong], 'the reveal: each answer, ✓ / ✗');
   assert.equal(await text(A, '#cgo-truth'), '= ' + want);
-  assert.ok(await A.$('#cgo-next'), 'the host goes on'); assert.equal(await B.$('#cgo-next'), null); assert.match(await text(B, '#cgo-wait'), /^⏳ Host/);
+  assert.ok(await A.$('#cgo-next'), 'the host goes on'); assert.equal(!!(await B.$('#cgo-next')), false); assert.match(await text(B, '#cgo-wait'), /^⏳ Host/);
   await shotC(A, 'countroom-reveal');
 
   // question 2: nobody answers → the time runs out → the reveal with no answers

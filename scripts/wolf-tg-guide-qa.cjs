@@ -26,7 +26,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const row = await page.$eval('#ww-tgrow', (r) => ({ prev: r.previousElementSibling.id, txt: r.textContent, exp: r.getAttribute('aria-expanded'), bg: getComputedStyle(r).backgroundColor }));
   assert.equal(row.prev, 'ww-start', 'the row sits right under ▸ เริ่ม');
   assert.equal(row.txt, '✈️เล่นกับเพื่อนใน Telegram · ไม่มีบอท▾'); assert.equal(row.exp, 'false'); assert.equal(row.bg, 'rgb(240, 249, 255)', 'light blue, visible while folded');
-  assert.equal(await page.$('#ww-tg'), null, 'folded at first');
+  assert.equal(!!(await page.$('#ww-tg')), false, 'folded at first');
 
   await page.click('#ww-tgrow');
   const g = await page.evaluate(() => {
@@ -49,7 +49,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.setViewportSize({ width: 320, height: 700 });
   assert.ok(await page.$eval('#wolfModal .modal-content', (c) => c.scrollWidth <= c.clientWidth + 1), 'no sideways scroll at 320 px with the guide open');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.click('#ww-tgrow'); assert.equal(await page.$('#ww-tg'), null, 'a tap on the row folds it');
+  await page.click('#ww-tgrow'); assert.equal(!!(await page.$('#ww-tg')), false, 'a tap on the row folds it');
 
   const src = fs.readFileSync('public/wolf.js', 'utf8');
   assert.ok(!/\d{8,10}:[A-Za-z0-9_-]{30,}/.test(src), 'no bot token in the page source');

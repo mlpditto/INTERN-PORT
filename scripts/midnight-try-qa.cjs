@@ -57,7 +57,7 @@ for (const f of ['b1', 'b2', 'b3', 'b4', 'b5']) assert.ok(fs.statSync(path.resol
   await page.click('#mma #mm-swap'); v = await s();
   assert.deepEqual([v.t, v.phase, v.p0, v.voice], [2, 'show', 'J6', 'b5.mp3'], 'my 💎 6 back, the cards turn, b5'); assert.match(v.cap, /^Well done/);
   assert.match(await page.textContent('#mma #mm-res .mm-row.me'), /^You💎 ×1.*\+6$/, '💎 6 × 1 = +6');
-  assert.equal(await page.$('#mma #mm-next:visible'), null, 'no ▸ Heist 2 once done');
+  assert.equal(!!(await page.$('#mma #mm-next:visible')), false, 'no ▸ Heist 2 once done');
   assert.equal(await page.evaluate(() => MM._g()), null, 'no real game touched');
   await page.click('#mma-play'); assert.ok(await page.isVisible('#mm-start'), '▸ Play → the lobby');
   assert.equal(await page.evaluate(() => localStorage.getItem('mmAnimSeen')), '1');

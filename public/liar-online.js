@@ -55,7 +55,7 @@
             st.err = ''; st.unList = db.collection('rooms').where('authUids', 'array-contains', st.uid).onSnapshot(function (s) {
                 st.list = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (x) { return x.game === 'liar'; });
                 if (st.pending) { var c = st.pending; st.pending = null; LLOnline.join(c); }
-                rr();
+                if (!st.open) rr();   // V101.479: the list only draws the lobby โ€” redrawing an open room here wiped a card mid-tap (dropped taps)
             }, function () { st.err = 'Could not load rooms'; rr(); });
             rr();
         }).catch(function () { failed('Open in LINE to play with friends'); });

@@ -54,7 +54,7 @@ const UA = 'Mozilla/5.0 (Linux; Android 14; V2250 Build/UP1A.231005.007; wv) App
   // Skip → 🍎 · a full code
   await page.evaluate(() => { window.__calls = []; window.__reply = (d) => d.peek ? { label: 'Game test', untilMs: Date.now() + 864e5 } : Object.assign(new Error('full'), { details: { code: 'full' } }); TesterJoin.open('TEST-4821'); });
   await page.waitForSelector('#tj-os-ios:not([disabled])'); await page.click('#tj-os-ios');
-  assert.match(await page.textContent('#tj-os'), /🍎\s*iOS/); assert.equal(await page.$('#tj-model'), null, 'skip = OS only');
+  assert.match(await page.textContent('#tj-os'), /🍎\s*iOS/); assert.equal(!!(await page.$('#tj-model')), false, 'skip = OS only');
   await page.click('#tj-start'); await page.waitForSelector('#tj-err');
   assert.equal(await page.textContent('#tj-err'), 'This code is full');
   assert.deepEqual((await page.evaluate(() => window.__calls[1]))[1].device, { os: 'ios', osVer: '', model: '', modelCode: '', line: '', screen: '', read: false });
@@ -71,7 +71,7 @@ const UA = 'Mozilla/5.0 (Linux; Android 14; V2250 Build/UP1A.231005.007; wv) App
 
   // an ended tester
   await page.evaluate(() => TesterJoin.check({ isTester: true, testerUntil: Date.now() - 1, testerCode: 'TEST-4821' }));
-  assert.match(await page.textContent('#tj-ended'), /Test ended/); assert.equal(await page.$('#tjModal .tj-x'), null, 'no way around it');
+  assert.match(await page.textContent('#tj-ended'), /Test ended/); assert.equal(!!(await page.$('#tjModal .tj-x')), false, 'no way around it');
   assert.equal(await page.evaluate(() => TesterJoin.check({ isTester: true, testerUntil: Date.now() + 1e6 })), false);
   assert.equal(await page.evaluate(() => TesterJoin.check({ group: 'Junior' })), false, 'interns are never stopped');
 

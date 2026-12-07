@@ -88,7 +88,7 @@ assert.ok(fs.statSync(path.resolve('public/assets/sounds/liar-bgm.mp3')).size > 
   s = await v(); assert.equal(s.i, 6); assert.equal(s.vol, 0.25, 'back to 0.25 once the voice ends');
   assert.match(await page.textContent('#lla #ll-total'), /Table total 11/); assert.match(await page.textContent('#lla #ll-out'), /Ace loses a ❤/);
   assert.ok(await page.isVisible('#lla-play'), 'the last step waits on ▸ Play');
-  assert.equal(await page.$('#lla #ll-next:visible'), null, 'the real Next is hidden in the demo');
+  assert.equal(!!(await page.$('#lla #ll-next:visible')), false, 'the real Next is hidden in the demo');
   // the demo buttons do nothing to a real game
   await page.evaluate(() => { LLAnim.restart(); LLAnim.next(); LLAnim.next(); });
   await page.evaluate(() => { LL.add(1); LL.raise(); LL.liar(); }); assert.equal(await page.evaluate(() => LL._g()), null, 'no real game started by the demo buttons');

@@ -46,7 +46,7 @@ const SAMPLE = `
             assert.equal(await page.$eval('#u-division-badge', e => getComputedStyle(e).display), 'none', 'badge row hidden even when JS shows it');
             assert.equal(await page.$eval('#u-img', e => e.style.borderColor), 'rgb(224, 33, 138)', 'ring = division colour (V101.158: CU is pinned to Chulalongkorn pink #e0218a; the hash gave it the same purple as BUU)');
             assert.equal(await page.$eval('#u-img', e => e.title), 'CU › EXTERN', 'tooltip names division › group');
-            assert.equal(await page.$('#u-group-dot'), null, 'V101.281: no corner dot on the avatar any more');
+            assert.equal(!!(await page.$('#u-group-dot')), false, 'V101.281: no corner dot on the avatar any more');
             assert.deepEqual(await page.$eval('#pi-group-chip', e => [e.hidden, e.textContent.replace(/\s+/g, ''), e.querySelector('.pi-grp-ic').style.backgroundColor, e.title]), [false, 'CU›EXTERN', 'rgb(230, 126, 34)', 'CU › EXTERN'], 'the group chip in the Info title row: icon in the group colour · division › group');
             assert.deepEqual(errs, [], 'no page errors ' + tag);
             await page.context().close();

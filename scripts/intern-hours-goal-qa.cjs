@@ -54,7 +54,7 @@ assert.ok(/personal-profile-tabs\.css\?v=V101\.19[2-9]|personal-profile-tabs\.cs
     });
 
     // 0. the Goals pane has no Hours button any more
-    assert.equal(await page.$('#ip-hours-btn'), null, 'no Hours button in Schedule ▸ Goals');
+    assert.equal(!!(await page.$('#ip-hours-btn')), false, 'no Hours button in Schedule ▸ Goals');
 
     // 1. not set → grey "not set" on the head (no bar), the set-up form in the body, name prefilled from fullName
     let s = await st();
@@ -100,7 +100,7 @@ assert.ok(/personal-profile-tabs\.css\?v=V101\.19[2-9]|personal-profile-tabs\.cs
     s = await st();
     assert.equal(s.label, '⏱ 16 / 200 h (8%)', 'ok label: ' + s.label); assert.equal(s.fill, '8%'); assert.equal(s.fillColor, 'rgb(37, 99, 235)', 'blue bar'); assert.equal(s.cls, ''); assert.equal(s.color, 'rgb(30, 64, 175)');
     assert.equal(s.text, '⏱ 2 days · Clock span − 1 h break, max 8 h a day · synced 22 Oct, 00:15', 'ok body is one grey line: ' + s.text);
-    assert.equal(await page.$('#pi-hours-body .ip-h-card'), null, 'no card frame in the ok state');
+    assert.equal(!!(await page.$('#pi-hours-body .ip-h-card')), false, 'no card frame in the ok state');
     assert.ok(s.sumH <= 48, 'the head is two short lines (time bar + hours bar), not more: ' + s.sumH);
     if (process.env.SHOT) await page.screenshot({ path: 'output/intern-hours-goal.png' });
     await page.evaluate(() => { myUserDoc.internHours = { status: 'ok', total: 216, days: 27 }; ipHoursRender(); });

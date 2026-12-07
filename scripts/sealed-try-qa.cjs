@@ -60,7 +60,7 @@ for (const f of ['b1', 'b2', 'b3', 'b4', 'b5', 'b6']) assert.ok(fs.statSync(path
   await page.click('#sba #sb-q0'); await page.click('#sba #sb-seal'); v = await s();
   assert.deepEqual([v.t, v.phase, v.chips, v.voice], [3, 'show', 17, 'b6.mp3'], 'bid 0 → I keep 💰 17, voice b6');
   assert.match(v.out, /^🏆 Baron takes ⭐ 1/); assert.match(v.cap, /^Well done/);
-  assert.equal(await page.$('#sba button#sb-next:visible'), null, 'no Next prize once done');
+  assert.equal(!!(await page.$('#sba button#sb-next:visible')), false, 'no Next prize once done');
   assert.equal(await page.evaluate(() => SB._g()), null, 'no real game touched');
   await page.click('#sba-play'); assert.ok(await page.isVisible('#sb-start'), '▸ Play → the lobby');
   assert.equal(await page.evaluate(() => localStorage.getItem('sbAnimSeen')), '1');

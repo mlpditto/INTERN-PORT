@@ -28,7 +28,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   assert.deepEqual(await page.$$eval('[aria-label="Who"] button', (b) => b.map((x) => x.textContent + (x.classList.contains('on') ? '*' : ''))), ['🤖 Bot*', '📱 2 players', '🌐 Friends']);   // V101.410 layout A: one rail, English
   assert.ok(await page.$('#bw-lv2'), 'levels with the bot');
   await page.click('#bw-who-two');
-  assert.equal(await page.$('#bw-lv2'), null, 'no levels for 2 คน'); assert.match(await page.textContent('#bw-two-note'), /Pass the phone each turn/);
+  assert.equal(!!(await page.$('#bw-lv2')), false, 'no levels for 2 คน'); assert.match(await page.textContent('#bw-two-note'), /Pass the phone each turn/);
 
   // a full game by taps, checking the cover and what is on the page
   await page.click('#bw-start');
@@ -42,7 +42,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       covers++;
       const who = st.lt == null ? st.lead : other(st.lead);
       assert.match(await page.textContent('#bw-cvt'), new RegExp('ส่งเครื่องให้ ' + P[who]));
-      assert.equal(await page.$('#bw-hand'), null, 'the cover shows no hand');
+      assert.equal(!!(await page.$('#bw-hand')), false, 'the cover shows no hand');
       if (st.lt != null) assert.match(await page.textContent('#bw-cover .bw-note'), st.lt % 2 ? /⚪/ : /⚫/, 'the follower is told the colour');
       const txt = await page.$eval('#bw-cover', (c) => [...c.children].filter((x) => !x.classList.contains('bw-top')).map((x) => x.textContent).join(' '));
       assert.doesNotMatch(txt.replace(/[12]️⃣/g, ''), /\d/, 'no number on the cover');
@@ -65,7 +65,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   assert.equal(await page.$$eval('#bw-reveal .bw-t.back', (e) => e.length), 0, 'the end opens every number');
   const fin = await page.textContent('#bw-final');
   assert.match(fin, end.sc.me === end.sc.bot ? /🤝/ : new RegExp('🏆 ' + (end.sc.me > end.sc.bot ? '1️⃣' : '2️⃣')));
-  assert.equal(await page.$('#bw-share'), null, 'no 📤 for 2 คน'); assert.equal(await page.textContent('#bw-lvl'), '📱');
+  assert.equal(!!(await page.$('#bw-share')), false, 'no 📤 for 2 คน'); assert.equal(await page.textContent('#bw-lvl'), '📱');
   void g0;
 
   // the rules over 200 random games (through BW.pick / BW.play / BW.ready / BW.next)
@@ -110,7 +110,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.fill('#bw-n1', '  แนน  '); await page.fill('#bw-n2', '<b>บิว</b>');
   await page.click('#bw-start');
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('bwNames'))), { me: 'แนน', bot: '<b>บิว</b>' });
-  assert.match(await page.textContent('#bw-score'), /แนน 0 : 0 <b>บิว<\/b>/, 'names in the score pill, escaped'); assert.equal(await page.$('#bw-score b'), null, 'no injected markup');
+  assert.match(await page.textContent('#bw-score'), /แนน 0 : 0 <b>บิว<\/b>/, 'names in the score pill, escaped'); assert.equal(!!(await page.$('#bw-score b')), false, 'no injected markup');
   assert.match(await page.textContent('#bw-cvt'), /ส่งเครื่องให้ (แนน|<b>บิว<\/b>)$/);
   await page.evaluate(() => { const g = BW._g(); while (!g.end) { if (g.cover) BW.ready(); else if (g.last) BW.next(); else { const s2 = g.lt == null ? g.lead : (g.lead === 'me' ? 'bot' : 'me'); BW.pick(g[s2][0]); BW.play(); } } });
   assert.match(await page.textContent('#bw-final'), /แนน \d : \d <b>บิว<\/b>/, 'names at the end');

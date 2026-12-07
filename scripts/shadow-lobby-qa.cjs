@@ -45,13 +45,13 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   // 🤖 Bot: one rail of three, levels with names, the won line, the 🧠 line
   assert.deepEqual(await rail('#bwModal [aria-label="Who"]'), ['🤖 Bot*', '📱 2 players', '🌐 Friends'], 'one rail, three ways (the live room moved into 🌐)');
   await both('#bwModal [aria-label="Who"] button', 'the rail');
-  assert.equal(await page.$('#bw-how'), null, 'no second rail with the bot');
+  assert.equal(!!(await page.$('#bw-how')), false, 'no second rail with the bot');
   assert.deepEqual(await page.$$eval('#bwModal .bw-lv3 button', (b) => b.map((x) => [x.id, x.innerText.replace(/\s+/g, ' '), x.classList.contains('on'), x.getAttribute('aria-pressed')])),
     [['bw-lv1', '🥄 Easy', false, 'false'], ['bw-lv2', '🥄🥄 Medium', true, 'true'], ['bw-lv3', '🥄🥄🥄 Hard 🧠', false, 'false']]);
   await both('#bwModal .bw-lv3 button', 'the levels');
   assert.equal(await page.$eval('#bw-won', (e) => e.textContent), '🏆 won 1 of 3 at this level'); await both('#bw-won', 'the won line');
-  assert.equal(await page.$('#bw-l3-note'), null);
-  await page.click('#bw-lv1'); assert.equal(await page.$('#bw-won'), null, 'a level never played has no won line');
+  assert.equal(!!(await page.$('#bw-l3-note')), false);
+  await page.click('#bw-lv1'); assert.equal(!!(await page.$('#bw-won')), false, 'a level never played has no won line');
   await page.click('#bw-lv3');
   assert.equal(await page.$eval('#bw-l3-note', (e) => e.textContent), '🧠 Played tiles don\'t fade · the notebook hides your numbers'); await both('#bw-l3-note', 'the 🧠 line');
   assert.equal(await page.$eval('#bw-start', (b) => b.textContent), '▸ Start'); await both('#bw-start', 'Start');

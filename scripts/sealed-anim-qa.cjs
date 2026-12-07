@@ -96,7 +96,7 @@ assert.ok(fs.statSync(path.resolve('public/assets/sounds/sealed-bgm.mp3')).size 
   assert.match(await page.textContent('#sba #sb-final'), /You win.*most 💰 left gets ⭐ \+3/);
   assert.match(await page.textContent('#sba #sb-rank'), /You💰 16 · ⭐ \+3⭐ 11/, 'the most 💰 left gets ⭐ +3');
   assert.ok(await page.isVisible('#sba-play') && await page.isVisible('#sba-try'), 'the last step waits on ▸ Play / ▸ Try it');
-  assert.equal(await page.$('#sba .sb-end .sb-endrow:visible'), null, 'the real end buttons are hidden in the demo');
+  assert.equal(!!(await page.$('#sba .sb-end .sb-endrow:visible')), false, 'the real end buttons are hidden in the demo');
   // the steps in between: the reveal, the tie, the roll-over
   await page.click('#sba-again'); for (let k = 0; k < 3; k++) await page.click('#sba-next');
   s = await v(); assert.deepEqual([s.i, s.phase, s.out], [3, 'show', '🏆 Duchess takes ⭐ 4pays 💰 7 · the others keep their chips'], 'Duchess’s 7 takes ⭐ 4');

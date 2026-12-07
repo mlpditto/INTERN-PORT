@@ -111,7 +111,7 @@ assert.ok(!/[฀-๿]/.test(js), 'no Thai in the companion file (the Korean-gap 
         assert.ok(await page.$('#pkcb') && (await page.evaluate(() => window.__confirm.length)) === 1, 'unsaved lines → confirm, "no" keeps it open');
         await page.evaluate(() => { window.__yes = true; });
         await page.click('#pkcb [data-act="close"]');
-        assert.equal(await page.$('#pkcb'), null);
+        assert.equal(!!(await page.$('#pkcb')), false);
         // 7. nothing to do → says so
         await page.evaluate(() => { dcaState.codex.forEach(d => { if (d.absorption) d.pkCard = { a: 'x' }; }); PkCardBatch.open(); });
         assert.match(await page.$eval('#pkcb .empty', e => e.textContent), /Every drug with pharmacokinetics text has card lines/);

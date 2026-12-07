@@ -37,7 +37,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   assert.deepEqual(h, { clock: '⏱ 0:02', up: true, pts: false, res: false, mark: '✓ 0' }, 'counts up, no 🏆, no answer forced');
   await page.evaluate(() => { CG._g().el = 31; });
   await page.waitForTimeout(1100);
-  assert.equal(await page.$('#cg-res'), null, 'past 30 s still waiting'); assert.match(await page.textContent('#cg-clock'), /^⏱ 0:3\d$/);
+  assert.equal(!!(await page.$('#cg-res')), false, 'past 30 s still waiting'); assert.match(await page.textContent('#cg-clock'), /^⏱ 0:3\d$/);
 
   // ---- 🟥 answer: numbered small pictures, grouped ----
   await page.evaluate(() => { CG.key(0); CG.ok(); });

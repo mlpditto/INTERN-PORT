@@ -108,7 +108,7 @@ const DATA = {
   assert.match(await line('bw'), /มายด์30 ชนะ.*คุณ #9 · 6 ชนะ/, 'ตลอดกาล');
   assert.ok(await page.$('[data-gtop="bw"] .gtop-b'), 'the rail tap does not fold it');
   await page.click('[data-gtop="bw"]');
-  assert.equal(await page.$('[data-gtop="bw"] .gtop-b'), null, 'a second tap folds it');
+  assert.equal(!!(await page.$('[data-gtop="bw"] .gtop-b')), false, 'a second tap folds it');
   assert.match(await line('bw'), /🥇30/, 'the line follows the period');
   await page.click('[data-gtop="bw"]'); await page.click('[data-gtop="bw"] .gtop-rail button:nth-child(1)'); await page.click('[data-gtop="bw"]');
   await page.evaluate(() => { BW.close(); countOpen(); }); await page.click('[data-gtop="count"]');
@@ -143,7 +143,7 @@ const DATA = {
   assert.deepEqual(await rows(), ['🥇A11', 'B01'], 'this week: everyone who played, 0 wins too; last week and ignored left out');
   await ad.click('text=ตลอดกาล'); await ad.waitForFunction(() => window.__allReads === 1);
   assert.deepEqual(await rows(), ['🥇C22', '🥈A11'], 'all time = every game_plays doc');
-  await ad.click('text=⏱ เวลา'); assert.equal(await ad.$('#gt-rank'), null, 'back to time');
+  await ad.click('text=⏱ เวลา'); assert.equal(!!(await ad.$('#gt-rank')), false, 'back to time');
   await browser.close();
   console.log('game-top-qa: OK — one ranking file in functions/ + public/, week from Monday Bangkok, wins / 🧊 best 5/5 time, ties to the first, ignored never rank; 🏆 line under each of the 4 game titles, tap = board สัปดาห์นี้ │ ตลอดกาล, empty week, failing call hidden, asks again after a game, 320 px; admin 🏆 อันดับ lists everyone, ตลอดกาล reads all');
 })().catch((e) => { console.error(e); process.exit(1); });
