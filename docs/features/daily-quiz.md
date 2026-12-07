@@ -1,0 +1,49 @@
+# Daily Quiz (intern popup, replaces the daily 📰 article popup) (V101.487)
+
+Owner request 2026-12-08 (via CC-Seek): "ปรับให้เป็น daily quiz แทน Articles ที่ขึ้นมารายวัน / Articles ไปหาอ่านเองใน History".
+Interns get a short quiz once a day in the place where the article used to pop up. Articles stop popping up and are read from History.
+
+## How to get to it (user POV)
+
+1. Intern opens the app → once a Bangkok day, the **🧠 Daily Quiz** bottom sheet opens (the same slot and waiting rules the 📰 article popup had:
+   never on top of Register / Guide / another popup, and it yields to the 🔔 "still to do" sheet, where it is a row instead).
+2. The sheet shows **3 questions, one at a time** (single-answer multiple choice). Tap a choice → it locks, the key turns green, a wrong pick red,
+   and the question's **explanation** shows under it. ▸ Next.
+3. After the last question: **n of 3 correct**, **🪙 +1 Beri** (first finish of the day) and **Done**. Closing early (✕ / backdrop / Esc) keeps the answers given so far.
+4. History gets one row per day: **🧠 Daily Quiz · n/3** (chip 🧠 Daily) — tap = the questions with your answers, the key and the explanations.
+   Today's row, not finished, says **▶ Continue** and opens the sheet where it stopped (until midnight Bangkok).
+5. **📰 Articles:** no popup any more (and no 🔕 button). Every article is still a 📰 row in History (read in place, 🔖 save, Any Q?, Nika), and Codex 📰 links still open them.
+
+## Rules (each one has an assert in `daily-quiz-qa`)
+
+- R1 At most one Daily Quiz popup per Bangkok day per intern (`users/{uid}.dailyQuizPopDay`). A day's quiz can be answered only on that day (00:00–23:59 Bangkok); after that its History row is read-only.
+- R2 Everyone gets the **same 3 questions** on the same day (chosen from the pool by the date), so interns can talk about them.
+- R3 Pool = single-answer multiple-choice questions **that have an explanation**, from quizzes that are **not live now** (`isActive` off, not a poll, not read-only) and either
+  **ended** (deadline passed — so the Daily Quiz never shows the answers of a quiz someone still has to take) or **tagged `daily-quiz`** (sets made for the Daily Quiz).
+  Fewer than 3 usable questions = no Daily Quiz that day.
+- R4 The pool goes round in a fixed shuffled order, 3 a day: a question comes back only after every other question in the pool has had its turn.
+- R5 Answers are saved on `users/{uid}.dailyQuiz.<YYYY-MM-DD> = { q: [quizId#index ×3], a: [choice or null ×3], ok: n, done: bool, at }` — nothing goes into quiz attempts, pts or rankings. The 3 questions stay fixed for that day once picked.
+- R6 Finishing all 3 pays **+1 Beri once a day** through the award server (`awardAct('dailyQuiz')`, ledger `beri_ledger/daily_quiz__<day>_<uid>`); the server checks today's entry is done with every answer given. No pts.
+- R7 The 📰 article popup never opens (`internArticles` keeps History, Codex links and the admin read counts). The 🔔 "still to do" sheet lists **🧠 Daily Quiz (not done today)** instead of unread articles.
+- R8 Fits a 320 px phone; EN / TH / KO labels; Reduce Motion = no animation.
+
+## Owner decisions (2026-12-08)
+
+- D1 Questions: **both** — the existing quiz bank (ended quizzes, R3) and sets written for the Daily Quiz. New sets (e.g. drug questions checked by CC-Seek against sources and approved by the pharmacist) go in as a quiz tagged `daily-quiz`, not live (`isActive` off).
+- D2 Reward: **+1 Beri per day** for finishing.
+- D3 **3 questions** a day.
+
+## Scripts that drive it
+
+- `daily-quiz-qa` (new) — R1–R8 on a 390 px and 320 px phone with a fake Firestore
+- `award-act-check` — block 17: the `dailyQuiz` kind pays once a day, only for a finished day
+- `articles-intern-qa`, `articles-nika-qa`, `articles-history-link-qa`, `owed-remind-qa`, `knowthyself-nudge-qa` — updated: no 📰 popup, no 🔕, History rows unchanged, the "still to do" row is the Daily Quiz
+
+## What usually lies
+
+- The day is the **Bangkok** date, not the phone's date.
+- `quizzesCache` starts as `[]`; the Daily Quiz waits for `window.quizzesLoaded` (the first quizzes snapshot) before it decides anything.
+- A quiz that goes live again later can have had a question in an earlier Daily Quiz — R3 is checked on the day the question is chosen.
+- Adding or removing a quiz changes the pool, so the order of the days after it shifts (today's 3 are saved once picked and do not change).
+- Test harness: set `myUserDoc.dailyQuizPopDay` to today or the popup opens over everything on load (the same trap the article popup had).
+- awardAct needs a functions deploy after merge, or finishing shows no Beri.

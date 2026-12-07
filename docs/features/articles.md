@@ -4,7 +4,7 @@ Admin 📰 Articles list / editor with AI draft, translate, Codex drafts and lin
 
 ## How to get to it (user POV)
 
-Admin: Dashboard ▸ 📰 Articles. Intern: the daily popup, History row, Codex entry ▸ 📰 block.
+Admin: Dashboard ▸ 📰 Articles. Intern: History row, Codex entry ▸ 📰 block. **V101.487: the daily popup is off** (`POPUP = false` in articles.js, no 🔕) — the 🧠 Daily Quiz (`daily-quiz.md`) took its slot; the popup tests switch it on with `internArticles._popup(true)`.
 
 ## Scripts that drive it
 
@@ -39,7 +39,7 @@ Admin: Dashboard ▸ 📰 Articles. Intern: the daily popup, History row, Codex 
 
 ## What usually lies
 
-- The 📰 popup yields to the "still to do" sheet (`owedRemind.holds()`) when the sheet will show; the same article is then a row in it. Outside the internship period or with nothing owed the popup is unchanged.
+- (Before V101.487) The 📰 popup yielded to the "still to do" sheet (`owedRemind.holds()`) when the sheet will show; the same article is then a row in it. Outside the internship period or with nothing owed the popup is unchanged.
 - Intern harness: set `myUserDoc.articlePopDay = internArticles._bkkDay(new Date())` or the daily popup opens over everything on load.
 - `Articles.load()` rejects unless the fake db has `collection().get()`; the codex listeners also need `where / orderBy / limit`.
 - Markdown needs `window.marked` + `DOMPurify` stubs in the harness or `**bold**` stays literal.

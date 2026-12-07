@@ -1,3 +1,5 @@
+// V101.487: the 📰 unread-article rows are gone (articles no longer pop up — History only); a 🧠 Daily Quiz row (not finished today, any hour,
+//   weekends too) takes their place, and the slot rule watches dailyQuizPopDay instead of articlePopDay.
 // V101.228: "still to do" bottom sheet when the app opens (owner's pick A, mockup remind_png/A_sheet): Journal / Case not sent today + 📰 articles
 // not read yet, with a short chime. Defaults (the owner did not answer the 7 questions, so the recommended ones):
 // • Journal + Case count as owed on weekdays (the Schedule's own `schDailyTiles`), but only from 16:00 Bangkok (owner's pick from the journal history:
@@ -18,11 +20,11 @@
     var KEY = 'owedRemind:', MUTE = 'owedRemind.mute', MAX_LATER = 3, ART_ROWS = 3, MAX_ROWS = 5, armed = false, tries = 0;
     var D = {
         en: { title: function (n) { return n === 1 ? '1 thing waiting for you' : n + ' things waiting for you'; }, sub: 'Each one is a tap away.', later: 'Later', journal: 'Journal', jh: 'not sent today', kase: 'Case', ch: 'not sent today',
-            art: 'Read', go: { journal: '📝 Write Journal', case: '🩺 Add a Case', article: '📰 Read now' }, foot: 'Once a day · “Later” 3 times stops it', on: '🔔 Sound on', off: '🔕 Muted', tap: 'Tap anywhere to hear the chime', more: function (n) { return '+' + n + ' more'; }, close: 'Close' },
+            art: 'Read', dq: 'Daily Quiz', dqh: '3 questions · 🪙 +1 Beri', dqc: 'Start', go: { journal: '📝 Write Journal', case: '🩺 Add a Case', article: '📰 Read now', dquiz: '🧠 Start the quiz' }, foot: 'Once a day · “Later” 3 times stops it', on: '🔔 Sound on', off: '🔕 Muted', tap: 'Tap anywhere to hear the chime', more: function (n) { return '+' + n + ' more'; }, close: 'Close' },
         th: { title: function (n) { return 'วันนี้ยังมีค้าง ' + n + ' อย่าง'; }, sub: 'แตะแล้วไปที่งานนั้นได้เลย', later: 'ภายหลัง', journal: 'Journal', jh: 'ยังไม่ได้ส่งวันนี้', kase: 'Case', ch: 'ยังไม่ได้ส่งวันนี้',
-            art: 'อ่าน', go: { journal: '📝 เขียน Journal', case: '🩺 บันทึกเคส', article: '📰 อ่านเลย' }, foot: 'วันละครั้ง · กด “ภายหลัง” 3 ครั้งติดจะหยุดเตือน', on: '🔔 เปิดเสียง', off: '🔕 ปิดเสียง', tap: 'แตะที่ใดก็ได้เพื่อฟังเสียงเตือน', more: function (n) { return 'อีก ' + n + ' อย่าง'; }, close: 'ปิด' },
+            art: 'อ่าน', dq: 'Daily Quiz', dqh: '3 ข้อ · 🪙 +1 Beri', dqc: 'เริ่ม', go: { journal: '📝 เขียน Journal', case: '🩺 บันทึกเคส', article: '📰 อ่านเลย', dquiz: '🧠 เริ่มทำควิซ' }, foot: 'วันละครั้ง · กด “ภายหลัง” 3 ครั้งติดจะหยุดเตือน', on: '🔔 เปิดเสียง', off: '🔕 ปิดเสียง', tap: 'แตะที่ใดก็ได้เพื่อฟังเสียงเตือน', more: function (n) { return 'อีก ' + n + ' อย่าง'; }, close: 'ปิด' },
         ko: { title: function (n) { return '오늘 남은 일 ' + n + '개'; }, sub: '탭하면 바로 이동해요.', later: '나중에', journal: 'Journal', jh: '오늘 아직 안 보냄', kase: 'Case', ch: '오늘 아직 안 보냄',
-            art: '읽기', go: { journal: '📝 Journal 쓰기', case: '🩺 케이스 쓰기', article: '📰 지금 읽기' }, foot: '하루 한 번 · "나중에"를 3번 누르면 멈춰요', on: '🔔 소리 켬', off: '🔕 소리 끔', tap: '아무 곳이나 탭하면 알림음이 나와요', more: function (n) { return '외 ' + n + '개'; }, close: '닫기' }
+            art: '읽기', dq: 'Daily Quiz', dqh: '3문제 · 🪙 +1 Beri', dqc: '시작', go: { journal: '📝 Journal 쓰기', case: '🩺 케이스 쓰기', article: '📰 지금 읽기', dquiz: '🧠 퀴즈 시작' }, foot: '하루 한 번 · "나중에"를 3번 누르면 멈춰요', on: '🔔 소리 켬', off: '🔕 소리 끔', tap: '아무 곳이나 탭하면 알림음이 나와요', more: function (n) { return '외 ' + n + '개'; }, close: '닫기' }
     };
     function lang() { var b = document.body; return b && b.classList.contains('lang-th-on') ? 'th' : b && b.classList.contains('lang-kr-on') ? 'ko' : 'en'; }
     function bkk(d) { return (d || new Date()).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }); }
@@ -36,6 +38,7 @@
         inp = inp || {}; var out = [];
         if (inp.daily && inp.journal === true) out.push({ k: 'journal' });
         if (inp.daily && inp.case === true) out.push({ k: 'case' });
+        if (inp.dquiz === true) out.push({ k: 'dquiz' });   // V101.487 🧠 today's Daily Quiz not finished
         (inp.articles || []).forEach(function (a) { out.push({ k: 'article', id: a.id, title: a.title }); });
         return out;
     }
@@ -65,15 +68,16 @@
     function me() { return typeof myOwnRow === 'function' ? myOwnRow() : (window.myUserDoc || {}); }
     function blocked() { var u = uid(); return !u || u === 'preview-admin' || (typeof isPreview !== 'undefined' && isPreview) || window.myRegistered === false; }
     function ls(k) { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (_) { return {}; } }
-    function otherDays(u) { var kt = ls('ktNudge:' + u).b || []; return { art: me().articlePopDay || '', fb: ls('fbRemind:' + u).day || '', kt: kt[kt.length - 1] || '' }; }
+    function otherDays(u) { var kt = ls('ktNudge:' + u).b || []; return { art: me().dailyQuizPopDay || '', fb: ls('fbRemind:' + u).day || '', kt: kt[kt.length - 1] || '' }; }
 
     // the rows from the app's own state; articles === null while the 📰 list is still loading
     function gather() {
         var tiles = typeof schDailyTiles === 'function' ? schDailyTiles() : [];
         var pas = typeof profileActivityState !== 'undefined' ? profileActivityState : {};
         function owed(kind, key) { var t = tiles.filter(function (x) { return x.kind === kind; })[0]; return t && pas[key] === 'ready' ? !t.done : null; }
-        var arts = window.internArticles && typeof internArticles.owed === 'function' ? internArticles.owed() : [];
-        return { journal: owed('j', 'logs'), case: owed('c', 'cases'), articles: arts, daily: dailyDue(bkkHour(), bkkWeekday()) };
+        // V101.487: no article rows (articles are History only); dquiz = null while the quizzes are loading
+        var dq = window.dailyQuiz && typeof dailyQuiz.owed === 'function' ? dailyQuiz.owed() : false;
+        return { journal: owed('j', 'logs'), case: owed('c', 'cases'), articles: [], dquiz: dq, daily: dailyDue(bkkHour(), bkkWeekday()) };
     }
     function ctx() {
         if (blocked() || !window.myUserDoc) return null;
@@ -139,6 +143,7 @@
     }
 
     function rowHtml(L, r) {
+        if (r.k === 'dquiz') return '<button type="button" class="ord-row" data-k="dquiz"><span class="ord-ic" aria-hidden="true">🧠</span><span class="ord-tx"><b>' + esc(L.dq) + '</b><span>' + esc(L.dqh) + '</span></span><span class="ord-chip">' + esc(L.dqc) + '</span><span class="ord-arr" aria-hidden="true">›</span></button>';
         if (r.k === 'article') return '<button type="button" class="ord-row" data-k="article" data-id="' + esc(r.id) + '"><span class="ord-ic" aria-hidden="true">📰</span><span class="ord-tx"><b>' + esc(r.title || '') + '</b></span><span class="ord-chip">' + esc(L.art) + '</span><span class="ord-arr" aria-hidden="true">›</span></button>';
         var j = r.k === 'journal';
         return '<button type="button" class="ord-row" data-k="' + r.k + '"><span class="ord-ic" aria-hidden="true">' + (j ? '📝' : '🩺') + '</span><span class="ord-tx"><b>' + (j ? L.journal : L.kase) + '</b><span>' + (j ? L.jh : L.ch) + '</span></span><span class="ord-arr" aria-hidden="true">›</span></button>';
@@ -153,6 +158,7 @@
         try {
             if (r.k === 'journal') { if (typeof gotoLog === 'function') gotoLog(); }
             else if (r.k === 'case') { if (typeof gotoCaseSubmit === 'function') gotoCaseSubmit(); }
+            else if (r.k === 'dquiz') { if (window.dailyQuiz) dailyQuiz.open(); }
             else if (window.internArticles && typeof internArticles.openArticle === 'function') internArticles.openArticle(r.id);
         } catch (e) { console.warn('owedRemind go:', e); }
     }
@@ -202,16 +208,16 @@
         var g = sh.querySelector('#ord-go'); if (g) g.focus();
     }
     function busy() {
-        if (['ord-back', 'art-back', 'fbr-back', 'cm-back', 'kt-back'].some(function (id) { return document.getElementById(id); })) return true;
+        if (['ord-back', 'dq-back', 'art-back', 'fbr-back', 'cm-back', 'kt-back'].some(function (id) { return document.getElementById(id); })) return true;
         var g = document.getElementById('internGuideOverlay'); if (g && g.classList.contains('open')) return true;
         return Array.prototype.some.call(document.querySelectorAll('.modal'), function (m) { var d = m.style.display; return d === 'flex' || d === 'block' || m.classList.contains('open') || m.classList.contains('show'); });
     }
     // what the sheet would do right now: { c, list, d } or null
     function plan() {
         var c = ctx(); if (!c) return null;
-        var g = gather(), list = pending({ journal: g.journal, case: g.case, articles: g.articles || [], daily: g.daily });
+        var g = gather(), list = pending({ journal: g.journal, case: g.case, articles: g.articles || [], dquiz: g.dquiz, daily: g.daily });
         var d = decide(load(c.u), list.length, c.today);
-        return { c: c, list: list, d: d, wait: g.articles === null, others: others(otherDays(c.u), c.today) };
+        return { c: c, list: list, d: d, wait: g.dquiz === null, others: others(otherDays(c.u), c.today) };
     }
     // true while the sheet has today's popup slot (open, shown today, or about to show): the 📰 popup, feedback reminder and Know thyself stay quiet
     function holds() {

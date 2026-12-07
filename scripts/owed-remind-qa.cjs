@@ -1,3 +1,5 @@
+// V101.487: the 📰 unread-article rows are gone (articles = History only) — a 🧠 Daily Quiz row (today's quiz not finished, any hour) takes their place;
+//   the slot rule reads dailyQuizPopDay. In this test `arts` non-empty = today's Daily Quiz is still open (dailyQuiz.owed() stubbed).
 // V101.228: 🔔 "still to do" sheet on open (public/owed-remind.js) — the REAL script inside the REAL index.html on a 390 px phone (Bangkok clock fixed),
 // with the real articles.js, quiz-feedback-remind.js and knowthyself-nudge.js next to it. Pure rules (pending / inPeriod / decide / others / afternoon),
 // Journal + Case only from 16:00 on weekdays but an unread article any hour, the sheet (EN / TH / KO, rows, "+n more", fits 390 px, 44 px targets), Later /
@@ -14,8 +16,8 @@ assert.ok(/<title>Internship Portfolio \(V101\.\d+\)<\/title>/.test(html));
 assert.ok(/<script defer src="owed-remind\.js\?v=V101\.\d+"><\/script>/.test(html), 'index.html loads the sheet');
 assert.ok(/ktNudge\.paintC\(\); \}[^\n]*\n\s*if \(window\.owedRemind\) owedRemind\.arm\(\);/.test(html), 'armed from the users/{uid} snapshot, next to Know thyself');
 const src = n => fs.readFileSync('public/' + n, 'utf8').replace(/\r\n/g, '\n');
-for (const n of ['articles.js', 'quiz-feedback-remind.js', 'knowthyself-nudge.js']) assert.ok(/getElementById\('ord-back'\)/.test(src(n)), n + ' waits while the sheet is open');
-for (const n of ['articles.js', 'quiz-feedback-remind.js', 'knowthyself-nudge.js']) assert.ok(/owedRemind\.holds\(\)/.test(src(n)), n + ' stays quiet while the sheet holds the day');
+for (const n of ['articles.js', 'daily-quiz.js', 'quiz-feedback-remind.js', 'knowthyself-nudge.js']) assert.ok(/getElementById\('ord-back'\)|'ord-back'/.test(src(n)), n + ' waits while the sheet is open');
+for (const n of ['articles.js', 'daily-quiz.js', 'quiz-feedback-remind.js', 'knowthyself-nudge.js']) assert.ok(/owedRemind\.holds\(\)/.test(src(n)), n + ' stays quiet while the sheet holds the day');
 
 const D = 864e5;
 (async () => {
@@ -39,7 +41,7 @@ const D = 864e5;
     });
     await page.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
     await page.goto(pathToFileURL(path.resolve('public/index.html')).href, { waitUntil: 'load' });
-    await page.waitForFunction(() => window.owedRemind && window.internArticles && window.fbRemind && window.ktNudge && typeof schDailyTiles === 'function');
+    await page.waitForFunction(() => window.owedRemind && window.internArticles && window.dailyQuiz && window.fbRemind && window.ktNudge && typeof schDailyTiles === 'function');
     await page.evaluate(() => {
       document.getElementById('main-app').style.setProperty('display', 'block', 'important');
       const ov = document.getElementById('loading-overlay'); if (ov) ov.style.setProperty('display', 'none', 'important');
@@ -55,6 +57,7 @@ const D = 864e5;
         noon: R.pending({ journal: true, case: true, articles: arts, daily: true }).map(r => r.k),
         done: R.pending({ journal: false, case: true, articles: [], daily: true }).map(r => r.k),
         unknown: R.pending({ journal: null, case: null, articles: [], daily: true }).length,
+        dq: R.pending({ journal: true, case: true, articles: [], dquiz: true, daily: true }).map(r => r.k), dqMorning: R.pending({ journal: true, case: true, dquiz: true, daily: false }).map(r => r.k), dqLoading: R.pending({ dquiz: null, daily: false }).length,
         inP: [R.inPeriod({ endDate: '2026-12-31' }, '2026-10-16'), R.inPeriod({ endDate: '2026-10-15' }, '2026-10-16'), R.inPeriod({ endDate: '2026-10-16' }, '2026-10-16'), R.inPeriod({ endDate: '2026-12-31', startDate: '2026-11-01' }, '2026-10-16'), R.inPeriod({}, '2026-10-16'), R.inPeriod({ endDate: '2026-12-31', notAnInternship: true }, '2026-10-16')],
         hours: [R.dailyDue(11, 'Wed'), R.dailyDue(12, 'Wed'), R.dailyDue(15, 'Wed'), R.dailyDue(16, 'Wed'), R.dailyDue(23, 'Fri'), R.dailyDue(16, 'Sat'), R.dailyDue(20, 'Sun'), R.dailyDue(16, 'Mon')],
         dec: [R.decide(null, 2, 'T').show, R.decide({ day: 'T', later: 0, n: 2 }, 2, 'T').show, R.decide({ day: 'Y', later: 3, n: 2 }, 2, 'T').show, R.decide({ day: 'Y', later: 3, n: 2 }, 1, 'T').show, R.decide({ day: 'Y', later: 3, n: 2 }, 1, 'T').state.later, R.decide(null, 0, 'T').show, R.decide({ day: 'Y', later: 2, n: 2 }, 2, 'T').show],
@@ -65,6 +68,7 @@ const D = 864e5;
     assert.deepEqual(pure.noon, ['journal', 'case', 'article', 'article'], 'when due, Journal + Case first, then the articles');
     assert.deepEqual(pure.done, ['case'], 'a sent Journal is not owed');
     assert.equal(pure.unknown, 0, 'a cache that has not loaded is not "owed"');
+    assert.deepEqual([pure.dq, pure.dqMorning, pure.dqLoading], [['journal', 'case', 'dquiz'], ['dquiz'], 0], 'V101.487: Journal + Case when due, then the 🧠 Daily Quiz (any hour); loading = not owed');
     assert.deepEqual(pure.inP, [true, false, true, false, false, false], 'internship period gate: ' + pure.inP);
     assert.deepEqual(pure.hours, [false, false, false, true, true, false, false, true], '16:00 Bangkok, Mon–Fri only: ' + pure.hours);
     assert.deepEqual(pure.dec, [true, false, false, true, 0, false, true], 'decide: first look · once a day · 3 Laters stop it · done resets · nothing owed: ' + pure.dec);
@@ -75,7 +79,7 @@ const D = 864e5;
     async function setup({ now, arts, me, state }) {
       await page.clock.setFixedTime(now);
       await page.evaluate(({ now, arts, me, D, state }) => {
-        document.querySelectorAll('#ord-back,#ord-sheet,#art-back,#art-sheet,#fbr-back,#kt-back,#kt-sheet').forEach(e => e.remove());
+        document.querySelectorAll('#ord-back,#ord-sheet,#dq-back,#dq-sheet,#art-back,#art-sheet,#fbr-back,#kt-back,#kt-sheet').forEach(e => e.remove());
         document.querySelectorAll('.modal').forEach(m => { m.style.display = 'none'; });
         localStorage.clear(); if (state) Object.keys(state).forEach(k => localStorage.setItem(k, JSON.stringify(state[k])));
         userId = 'u1'; window.myRegistered = true;
@@ -86,6 +90,8 @@ const D = 864e5;
         internArticles._S.list = (arts || []).map(a => art(a.id, a));
         window.__go = []; window.gotoLog = () => __go.push('journal'); window.gotoCaseSubmit = () => __go.push('case');
         internArticles.openArticle = id => __go.push('article:' + id);
+        // V101.487: today's Daily Quiz is open when the old fixture had unread articles; its row opens the quiz sheet
+        const dqOpen = (arts || []).length > 0; dailyQuiz.owed = () => dqOpen; dailyQuiz.open = () => __go.push('dquiz'); dailyQuiz.later = () => {};
         window.__audioOk = true; window.__dings = 0; window.__vib = 0;
       }, { now, arts, me, D, state });
     }
@@ -100,10 +106,10 @@ const D = 864e5;
     fs.mkdirSync(process.env.OWED_PNG || 'C:/Users/HP/AppData/Local/Temp/remind_png', { recursive: true });
     await page.screenshot({ path: (process.env.OWED_PNG || 'C:/Users/HP/AppData/Local/Temp/remind_png') + '/final_before.png' });   // the same Home with no sheet
     await page.evaluate(() => owedRemind.check());
-    assert.deepEqual(await rows(), ['journal', 'case', 'article:a1', 'article:a2'], 'weekday evening rows: ' + await rows());
+    assert.deepEqual(await rows(), ['journal', 'case', 'dquiz'], 'weekday evening rows (V101.487: the Daily Quiz, no article rows): ' + await rows());
     let txt = await sheetText();
-    assert.match(txt, /4 things waiting for you/, txt);
-    assert.match(txt, /Journal not sent today/); assert.match(txt, /ไทย a1/);   /* V101.301: article titles in Thai first */ assert.match(txt, /Write Journal/); assert.match(txt, /Once a day/); assert.match(txt, /Sound on/);
+    assert.match(txt, /3 things waiting for you/, txt);
+    assert.match(txt, /Journal not sent today/); assert.match(txt, /Daily Quiz 3 questions · 🪙 \+1 Beri/); assert.doesNotMatch(txt, /a1/, 'no article titles'); assert.match(txt, /Write Journal/); assert.match(txt, /Once a day/); assert.match(txt, /Sound on/);
     const fit = await page.evaluate(() => {
       const s = document.getElementById('ord-sheet').getBoundingClientRect();
       const small = Array.from(document.querySelectorAll('#ord-sheet button')).filter(b => b.getBoundingClientRect().height < 44).map(b => b.id || b.className);
@@ -136,7 +142,7 @@ const D = 864e5;
     assert.equal(await page.evaluate(() => !!document.getElementById('art-back') || !!document.getElementById('fbr-back') || !!document.getElementById('kt-back')), false, 'the others stay quiet for the rest of the day');
 
     // ---- three Laters in a row stop it; a done item resets; the next day it shows again
-    const Y = { 'owedRemind:u1': { day: '2026-10-20', later: 2, n: 4, chime: '2026-10-20' } };
+    const Y = { 'owedRemind:u1': { day: '2026-10-20', later: 2, n: 3, chime: '2026-10-20' } };
     await setup({ now: T0, arts: TWO, state: Y });
     await page.evaluate(() => owedRemind.check());
     assert.ok(await sheetText(), 'two Laters so far — shows');
@@ -155,7 +161,7 @@ const D = 864e5;
     assert.equal((await stateOf()).later, 1, 'backdrop = Later');
 
     // ---- rows go straight to the item
-    for (const [sel, want] of [['[data-k=journal]', ['journal']], ['[data-k=case]', ['case']], ['[data-id=a2]', ['article:a2']], ['#ord-go', ['journal']]]) {
+    for (const [sel, want] of [['[data-k=journal]', ['journal']], ['[data-k=case]', ['case']], ['[data-k=dquiz]', ['dquiz']], ['#ord-go', ['journal']]]) {
       await setup({ now: T0, arts: TWO });
       await page.evaluate(() => owedRemind.check());
       await page.click('#ord-sheet ' + sel);
@@ -164,18 +170,18 @@ const D = 864e5;
       assert.equal((await stateOf()).later || 0, 0, 'opening an item is not a Later');
     }
 
-    // ---- morning: only the unread article, no Journal / Case; the article is the primary action; nothing owed → no sheet
+    // ---- morning: only the Daily Quiz, no Journal / Case; the quiz is the primary action; nothing owed → no sheet
     await setup({ now: Date.parse('2026-10-21T09:00:00+07:00'), arts: [{ id: 'a1' }] });
     await page.evaluate(() => owedRemind.check());
-    assert.deepEqual(await rows(), ['article:a1'], 'morning: just the article');
-    txt = await sheetText(); assert.match(txt, /1 thing waiting for you/); assert.match(txt, /Read now/);
+    assert.deepEqual(await rows(), ['dquiz'], 'morning: just the Daily Quiz');
+    txt = await sheetText(); assert.match(txt, /1 thing waiting for you/); assert.match(txt, /Start the quiz/);
     await close();
     await setup({ now: Date.parse('2026-10-21T09:00:00+07:00'), arts: [] });
     await page.evaluate(() => owedRemind.check());
-    assert.equal(await sheetText(), null, 'morning with nothing to read: no sheet');
+    assert.equal(await sheetText(), null, 'morning with the Daily Quiz done: no sheet');
     assert.equal(await page.evaluate(() => owedRemind.holds()), false);
     // Journal / Case from 16:00 Bangkok, never on Sat / Sun; articles any time
-    for (const [label, iso, want] of [['15:59 Wed', '2026-10-21T15:59:00+07:00', ['article:a1']], ['16:00 Wed', '2026-10-21T16:00:00+07:00', ['journal', 'case', 'article:a1']], ['18:00 Sat', '2026-10-24T18:00:00+07:00', ['article:a1']], ['20:00 Sun', '2026-10-25T20:00:00+07:00', ['article:a1']], ['16:00 Mon', '2026-10-26T16:00:00+07:00', ['journal', 'case', 'article:a1']]]) {
+    for (const [label, iso, want] of [['15:59 Wed', '2026-10-21T15:59:00+07:00', ['dquiz']], ['16:00 Wed', '2026-10-21T16:00:00+07:00', ['journal', 'case', 'dquiz']], ['18:00 Sat', '2026-10-24T18:00:00+07:00', ['dquiz']], ['20:00 Sun', '2026-10-25T20:00:00+07:00', ['dquiz']], ['16:00 Mon', '2026-10-26T16:00:00+07:00', ['journal', 'case', 'dquiz']]]) {
       await setup({ now: Date.parse(iso), arts: [{ id: 'a1' }] });
       await page.evaluate(() => owedRemind.check());
       assert.deepEqual(await rows(), want, label + ': ' + await rows());
@@ -183,11 +189,11 @@ const D = 864e5;
     }
     await setup({ now: Date.parse('2026-10-24T18:00:00+07:00'), arts: [] });
     await page.evaluate(() => owedRemind.check());
-    assert.equal(await sheetText(), null, 'Saturday with nothing to read: no sheet');
+    assert.equal(await sheetText(), null, 'Saturday with the Daily Quiz done: no sheet');
     assert.equal(await page.evaluate(() => owedRemind.holds()), false);
     await setup({ now: Date.parse('2026-10-21T15:59:00+07:00'), arts: [] });
     await page.evaluate(() => owedRemind.check());
-    assert.equal(await sheetText(), null, 'before 16:00 with nothing to read: no sheet');
+    assert.equal(await sheetText(), null, 'before 16:00 with the Daily Quiz done: no sheet');
     // a Journal already sent → only the Case row at 14:00
     await setup({ now: T0, arts: [] });
     await page.evaluate((t) => { window.myReflectiveLogsCache = [{ timestamp: { toDate: () => new Date(t) } }]; }, T0 - 3600e3);
@@ -199,15 +205,15 @@ const D = 864e5;
     await page.evaluate(() => { profileActivityState.logs = 'loading'; profileActivityState.cases = 'loading'; owedRemind.check(); });
     assert.equal(await sheetText(), null, 'not loaded = not owed');
 
-    // ---- "+n more": 3 article rows at most, then +n
+    // ---- V101.487: articles are History only — even with unread articles the sheet lists none (no "+n more" of articles)
     await setup({ now: T0, arts: [1, 2, 3, 4, 5].map(i => ({ id: 'x' + i, startAt: T0 - i * 3600e3 })) });
     await page.evaluate(() => owedRemind.check());
-    assert.deepEqual(await rows(), ['journal', 'case', 'article:x1', 'article:x2', 'article:x3'], 'Journal + Case + 3 articles');
-    assert.match(await sheetText(), /7 things waiting for you.*\+2 more/, 'the rest is a "+2 more"');
+    assert.deepEqual(await rows(), ['journal', 'case', 'dquiz'], 'unread articles add no rows');
+    assert.doesNotMatch(await sheetText(), /more/, 'no "+n more"');
     await close();
 
     // ---- languages
-    for (const [cls, re] of [['lang-th-on', /วันนี้ยังมีค้าง 4 อย่าง.*ยังไม่ได้ส่งวันนี้.*ภายหลัง.*เปิดเสียง/], ['lang-kr-on', /오늘 남은 일 4개.*오늘 아직 안 보냄.*나중에.*소리 켬/]]) {
+    for (const [cls, re] of [['lang-th-on', /วันนี้ยังมีค้าง 3 อย่าง.*ยังไม่ได้ส่งวันนี้.*3 ข้อ · 🪙 \+1 Beri.*ภายหลัง.*เปิดเสียง/], ['lang-kr-on', /오늘 남은 일 3개.*오늘 아직 안 보냄.*3문제.*나중에.*소리 켬/]]) {
       await setup({ now: T0, arts: TWO });
       await page.evaluate(c => { document.body.classList.remove('lang-th-on', 'lang-kr-on'); document.body.classList.add(c); }, cls);
       await page.evaluate(() => owedRemind.check());
@@ -251,17 +257,21 @@ const D = 864e5;
     assert.equal(await page.evaluate(() => __dings), 2, 'no preview when muting');
     await close();
     // the chime rings once a day: a second sheet the same day (after 3 Later? no — state already has chime today) stays silent
-    await setup({ now: T0, arts: TWO, state: { 'owedRemind:u1': { day: '2026-10-20', later: 0, n: 4, chime: '2026-10-21' } } });
+    await setup({ now: T0, arts: TWO, state: { 'owedRemind:u1': { day: '2026-10-20', later: 0, n: 3, chime: '2026-10-21' } } });
     await page.evaluate(() => owedRemind.check());
     assert.ok(await sheetText()); assert.equal(await page.evaluate(() => __dings), 0, 'already chimed today: silent');
     await close();
 
     // ---- precedence: gives way when another popup already showed today
     const todayKey = '2026-10-21';
+    await setup({ now: T0, arts: TWO, me: { dailyQuizPopDay: todayKey } });
+    await page.evaluate(() => owedRemind.check());
+    assert.equal(await sheetText(), null, 'the 🧠 Daily Quiz popup showed today → the sheet gives way');
     await setup({ now: T0, arts: TWO, me: { articlePopDay: todayKey } });
     await page.evaluate(() => owedRemind.check());
-    assert.equal(await sheetText(), null, 'the 📰 popup showed today → the sheet gives way');
-    assert.equal(await page.evaluate(() => owedRemind.holds()), false);
+    assert.ok(await sheetText(), 'V101.487: an old articlePopDay no longer takes the slot');
+    await close();
+    assert.equal(await page.evaluate(() => owedRemind.holds()), true, 'the sheet showed, so it keeps the day’s slot');
     await setup({ now: T0, arts: TWO, state: { 'fbRemind:u1': { day: todayKey, later: 0, n: 1 } } });
     await page.evaluate(() => owedRemind.check());
     assert.equal(await sheetText(), null, 'the feedback reminder showed today → the sheet gives way');
@@ -278,13 +288,13 @@ const D = 864e5;
     assert.equal(await page.evaluate(() => owedRemind.holds()), true, 'pending sheet holds the slot');
     await page.evaluate(() => { internArticles._later(); fbRemind.check(); ktNudge.check(); });
     assert.equal(await page.evaluate(() => !!document.getElementById('art-back') || !!document.getElementById('fbr-back') || !!document.getElementById('kt-back') || !!document.getElementById('kt-sheet')), false, 'popup / feedback / Know thyself yield to the pending sheet');
-    // outside the internship period nothing changes: the 📰 popup opens as before
+    // outside the internship period: no sheet (V101.487: and the 📰 popup stays off — articles are History only)
     await setup({ now: T0, arts: TWO, me: { endDate: '2026-10-01' } });
     await page.evaluate(() => owedRemind.check());
     assert.equal(await sheetText(), null, 'past the internship end: no sheet');
     assert.equal(await page.evaluate(() => owedRemind.holds()), false, 'and it does not hold the slot');
     await page.evaluate(() => { document.querySelectorAll('.modal').forEach(m => { m.style.display = 'none'; }); internArticles._later(); });
-    assert.equal(await page.evaluate(() => !!document.getElementById('art-back')), true, 'the 📰 popup is unchanged');
+    assert.equal(await page.evaluate(() => !!document.getElementById('art-back')), false, 'V101.487: the 📰 popup never opens (History only)');
     // notAnInternship / admin preview / unregistered: nothing
     for (const [label, fn] of [['notAnInternship', () => { window.myUserDoc.notAnInternship = true; }], ['preview-admin', () => { userId = 'preview-admin'; }], ['unregistered', () => { window.myRegistered = false; }]]) {
       await setup({ now: T0, arts: TWO });

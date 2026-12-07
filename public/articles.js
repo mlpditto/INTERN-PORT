@@ -9,8 +9,11 @@
 // • State on the intern's own users/{uid}: articleSeen.<id> = { act, at, day, saved? }, articlePopDay (Bangkok date), articlesMuted.
 // • Opening the linked quiz pays +1 Beri once per article (beri_ledger article_quiz__<articleId>_<uid> is the dedupe record).
 // • History: rows of type 'article' (📰 chip) via historyItems() / detailHtml() / pillHtml(), read in place = read.
+// V101.487 (owner 2026-12-08): NO daily popup any more — the 🧠 Daily Quiz (daily-quiz.js) has that slot. Articles are read from History
+//   (and Codex 📰 links / the admin's links); the sheet below still opens from there. 🔕 "Don't pop up articles" is gone with the popup.
 (function () {
     'use strict';
+    var POPUP = false;   // V101.487: the daily article popup is off (later() returns at once)
     var BKK = 7 * 3600e3, DONE = ['ok', 'quiz', 'codex', 'hist'];
     var S = { list: null, loading: false, armed: false, tries: 0, cur: null, cl: 'th', lang: 'en', more: false, sig: '', qs: [], qsUnsub: null };
     // V101.302 (owner pick C): 🎬 an article with a clip opens on it — the chat plays muted with its own captions; tap = sound, ✕ / ⌃ / swipe up = the text
@@ -438,7 +441,6 @@
             '<h3 id="art-title">' + esc(tx.title) + '</h3>' + prevHtml(a, tx.lang) + '<div class="art-md' + (S.more ? '' : ' clamp') + '" id="art-text">' + md(tx.body) + '</div>' +
             srcHtml(a, S.lang) + linksHtml(a) + (S.nk ? nkHtml() : '') +
             '<div class="foot"><button type="button" class="bm" onclick="internArticles.save()" aria-pressed="' + saved + '" title="' + (saved ? t.saved : t.save) + '" aria-label="' + (saved ? t.saved : t.save) + '">🔖</button>' +
-            '<button type="button" class="bm mute" onclick="internArticles.mute()" title="' + t.mute + '" aria-label="' + t.mute + '">🔕</button>' +
             (S.got ? '' : histBtn(t)) +   // V101.269: not in the 7 s ✓ Read · 💬 moment (the sheet closes itself; that row is full)
             '<button type="button" class="bm cpb" onclick="internArticles.copy(' + esc(JSON.stringify(a.id)) + ',this,\'' + tx.lang + '\')" title="' + t.copy + '" aria-label="' + t.copy + '">📋</button>' +   // V101.354 (owner): 📋 left of 🌞 copies this article as shown
             '<button type="button" class="bm nkb" onclick="internArticles.nika()" aria-pressed="' + !!S.nk + '" title="' + esc((NKT[S.lang] || NKT.en).nk) + '" aria-label="' + esc((NKT[S.lang] || NKT.en).nk) + '">🌞</button>' +
@@ -537,7 +539,7 @@
         return p;
     }
     function later() {
-        if (blocked() || S.cur) return;
+        if (!POPUP || blocked() || S.cur) return;
         var c = pick(S.list, me(), Date.now());
         if (!c) return;
         if (window.owedRemind && owedRemind.holds()) return;   // V101.228: the 'still to do' sheet has today's popup slot — this article is a row in it
@@ -839,6 +841,6 @@
             if (S.cur) close('codex'); else markRead(articleId, 'codex');
             if (typeof dxOpenLinkedDrug === 'function') dxOpenLinkedDrug(drugId);
         },
-        _S: S, _clipFor: clipFor, _pick: pick, _owed: owed, _kindOf: kindOf, _audienceOk: audienceOk, _historyItems: historyItems, _textOf: textOf, _linksHtml: linksHtml, _bkkDay: bkkDay, _isDone: isDone, _later: later, _show: show, _award: awardQuizBeri
+        _S: S, _clipFor: clipFor, _pick: pick, _owed: owed, _kindOf: kindOf, _audienceOk: audienceOk, _historyItems: historyItems, _textOf: textOf, _linksHtml: linksHtml, _bkkDay: bkkDay, _isDone: isDone, _later: later, _popup: function (on) { POPUP = !!on; }, _popupOn: function () { return POPUP; }, _show: show, _award: awardQuizBeri
     };
 })();
