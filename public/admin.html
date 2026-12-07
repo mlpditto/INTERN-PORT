@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.736)</title>
+    <title>Nika Admin (V102.738)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
@@ -9136,8 +9136,8 @@
 <script src="case-import.js?v=V102.560"></script>
 <script src="up-next.js?v=V102.650"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.736"></script>
-<script src="game-admin.js?v=V102.736"></script>
+<script src="game-top-rank.js?v=V102.738"></script>
+<script src="game-admin.js?v=V102.738"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -15705,7 +15705,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     <label data-ic="🔀" class="logic-chip m-vio" title="Shuffle Choices · สลับตัวเลือก"><input type="checkbox" id="quiz-shuffle-choices" checked> <span>Shuffle</span></label>
                     <label data-ic="➗" class="logic-chip m-amb" title="Partial Credit (multi-answer): (correct − wrong) / total correct, min 0. Single-answer unaffected. · ให้คะแนนบางส่วนในข้อหลายคำตอบ"><input type="checkbox" id="quiz-partial-credit"> <span>Partial</span></label>
                     <label data-ic="🎓" class="logic-chip m-green" title="Practice: after each choice question the intern presses Check and sees right / wrong, the answer and the explanation straight away (the choice then locks). Leave OFF for exam sets — it shows the key. · ฝึก: เฉลยทีละข้อระหว่างทำ"><input type="checkbox" id="quiz-instant-answer"> <span>Practice</span></label>
-                    <label data-ic="⏸" class="logic-chip m-vio" title="Break: on a Read first page the intern may tap ⏸ พัก and come back later — at most 2 breaks, before the Deadline. The clock stops and the answers given stay. If the Deadline passes during a break, what was answered is sent. OFF (default): leaving mid-quiz still counts as done. · พักระหว่างทำได้"><input type="checkbox" id="quiz-allow-break"> <span>Break</span></label>
+                    <label data-ic="⏸" class="logic-chip m-vio" title="Break: the intern may tap ⏸ พัก on any question (or a Read first page) and come back later — at most 2 breaks, before the Deadline. The question and its choices blur, the clock stops and the answers given stay. If the Deadline passes during a break, what was answered is sent. ON by default for a new quiz. · พักระหว่างทำได้"><input type="checkbox" id="quiz-allow-break"> <span>Break</span></label>
                     <i class="qe-sep" aria-hidden="true"></i>
                     <label data-ic="🔔" class="logic-chip m-cy" title="Notify LINE every submit. OFF (normal): an active quiz already announces two milestones to the LINE group by itself — the first intern to submit, and when everyone eligible has finished. ON: announce EVERY submission instead — one message per intern, so only use it on quizzes worth watching live (the OA's monthly message quota is shared with the case and digest pushes). · แจ้ง LINE ทุกครั้งที่ส่ง"><input type="checkbox" id="quiz-notify-group"> <span>Notify</span></label>
                     <label data-ic="⏰" class="logic-chip m-red" title="Deadline alert (LINE). ON (default): once the quiz has a Deadline, LINE alerts the intern group when it closes within 24 h, then sends each intern who has not submitted yet one message in the last hour, with their other quizzes closing within 6 h in it. Nothing is sent 22:00–07:00. Personal messages stop when the month's LINE quota is critical or the daily cap is reached. Turn OFF for a quiz that should close quietly. · เตือนก่อนหมดเวลาทาง LINE"><input type="checkbox" id="quiz-notify-deadline" checked> <span>Deadline</span></label>
@@ -28360,7 +28360,7 @@ SELF-CHECK before responding: re-read the LANGUAGE CONTRACT above. If any string
             document.getElementById('quiz-shuffle-choices').checked = true;
             { const pc = document.getElementById('quiz-partial-credit'); if (pc) pc.checked = false; }
             { const ia = document.getElementById('quiz-instant-answer'); if (ia) ia.checked = false; }   // V102.502
-            { const ab = document.getElementById('quiz-allow-break'); if (ab) ab.checked = false; }   // V102.610
+            { const ab = document.getElementById('quiz-allow-break'); if (ab) ab.checked = true; }   // V102.738 a NEW quiz starts with ⏸ ON (quiz-break.md step 1); a loaded quiz keeps q.allowBreak === true
             { const wf = document.getElementById('quiz-watch-first'); if (wf) { wf.value = ''; wf.style.borderColor = '#334155'; } }   // V102.662
             if (window.QuizWatchStory) QuizWatchStory.set(null);   // V102.666
             { const ng = document.getElementById('quiz-notify-group'); if (ng) ng.checked = false; }
@@ -32198,7 +32198,7 @@ ${JSON.stringify(sourceObj)}`;
                     // V102.610 ⏸ breaks taken during the run (intern quiz-break.js)
                     const _brk = Array.isArray(att.breaks) ? att.breaks : [];
                     const breakNote = _brk.length
-                        ? `<div class="lang-no-toggle" style="font-size:0.78em; color:#92400e; margin-bottom:4px;">⏸ ${_brk.length} · ${Math.round(_brk.reduce((t, b) => t + (b && b.back && b.at ? Math.max(0, b.back - b.at) : 0), 0) / 60000)}m${_brk.map(b => ({ work: ' 🏥', meal: ' 🍱', net: ' 📶', other: ' ✍️' })[b && b.reason] || '').join('')}${att.breakAutoSubmitted ? ' · sent at the deadline' : ''}</div>`
+                        ? `<div class="lang-no-toggle" style="font-size:0.78em; color:#92400e; margin-bottom:4px;">⏸ ${_brk.length} · ${Math.round(_brk.reduce((t, b) => t + (b && b.back && b.at ? Math.max(0, b.back - b.at) : 0), 0) / 60000)}m${_brk.map(b => ({ work: ' 🏥', meal: ' 🍱', net: ' 📶', other: ' ✍️' })[b && b.reason] || '').join('')}${quizBreakWhereMarks(_brk)}${att.breakAutoSubmitted ? ' · sent at the deadline' : ''}</div>`
                         : '';
                     // V102.663 🎬 Watch first (intern quiz-watch-first.js): did this intern watch the film before question 1
                     const _wf = att.watchFirst && typeof att.watchFirst === 'object' ? att.watchFirst : null;
@@ -32798,7 +32798,7 @@ ${JSON.stringify(sourceObj)}`;
                             const perQ = qN > 0 ? Math.round(diffSec / qN) : 0;
                             const perQStr = perQ ? ` · <span title="Average per question (${qN} questions)">⌀ ${perQ >= 60 ? Math.floor(perQ / 60) + 'm ' + (perQ % 60) + 's' : perQ + 's'}/Q</span>` : '';
                             const slow = perQ > 0 && avgQ > 0 && perQ > avgQ;
-                            durationStr = ` <br> <small style="color:${slow ? '#c2610c' : '#4361ee'}; font-weight:bold;${slow ? ' background:#ffe8cc; padding:2px 7px; border-radius:999px;' : ''}"${slow ? ' title="Slower than the class average per question"' : ''}>⏱ ${mm}m ${ss}s${perQStr}${_brkP.length ? ` · <span title="Breaks — not counted in the time">⏸ ${_brkP.length} · ${Math.round(_brkMs / 60000)}m</span>` : ''}</small>`;
+                            durationStr = ` <br> <small style="color:${slow ? '#c2610c' : '#4361ee'}; font-weight:bold;${slow ? ' background:#ffe8cc; padding:2px 7px; border-radius:999px;' : ''}"${slow ? ' title="Slower than the class average per question"' : ''}>⏱ ${mm}m ${ss}s${perQStr}${_brkP.length ? ` · <span title="Breaks — not counted in the time">⏸ ${_brkP.length} · ${Math.round(_brkMs / 60000)}m${quizBreakWhereMarks(_brkP)}</span>` : ''}</small>`;
                         }
                     }
 
@@ -36517,6 +36517,19 @@ ${qs}`;
                 : (Number(a.practiceTotalQ) > 0 ? Number(a.practiceTotalQ) : ((quiz && quiz.questions && quiz.questions.length) || 0));
             const c = a.correctCount !== undefined && a.correctCount !== null ? a.correctCount : a.practiceScore;
             return { correct: Number.isFinite(Number(c)) ? Number(c) : 0, total };
+        }
+
+        // V102.738 ⏸ where each break was taken (docs/features/quiz-break.md B8/B10): a break in the middle of a
+        // question gets a mark with how long the question was on screen first; one taken after answering stays plain;
+        // an old break without `where` was on a Read first page (primer) — no mark.
+        function quizBreakWhereMarks(brks) {
+            return (Array.isArray(brks) ? brks : []).map(b => {
+                if (!b || !b.where || b.where === 'primer') return '';
+                const n = (Number(b.step) || 0) + 1;
+                const s = Math.round(Number(b.seen) || 0);
+                if (b.where === 'question') return ` · <b style="color:#b45309;" title="Paused in the middle of question ${n} after seeing it for ${s}s">mid-Q ${n} (${s}s)</b>`;
+                return ` · <span title="Paused after answering question ${n}">Q ${n} ✓</span>`;
+            }).join('');
         }
 
         function calculateAttemptScoring(att, quiz) {
