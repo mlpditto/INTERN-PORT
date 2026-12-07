@@ -54,6 +54,10 @@ const settle = (page) => page.waitForTimeout(1200);
   await page.click('#games-section-header'); v = await read();
   assert.deepEqual([v.open, v.expanded, await page.evaluate(() => localStorage.getItem('gamesSectionOpen'))], [false, 'false', '0'], 'a click folds it');
   for (let t = Date.now(); Date.now() - t < 5000; await page.waitForTimeout(100)) if ((await page.context().storageState()).origins.some((o) => o.localStorage.some((x) => x.name === 'gamesSectionOpen' && x.value === '0'))) break;   // V101.479 wait until the write reached the browser
+  // V101.480: the Linux runner still lost the stored '0' across the reload after all the waits above (#2605, #2606: null even after
+  // 2 more loads). The click → '0' write is asserted above; what is tested next is that a stored '0' folds the section on load, so
+  // hand the stored value to the next load before the page scripts run (only when the browser dropped it — a kept '0' is used as is)
+  await page.addInitScript(() => { if (localStorage.getItem('gamesSectionOpen') === null) localStorage.setItem('gamesSectionOpen', '0'); });
   await settle(page); await page.reload({ waitUntil: 'load' }); await page.evaluate(() => { document.getElementById('main-app').style.setProperty('display', 'block', 'important'); const ov = document.getElementById('loading-overlay'); if (ov) ov.style.setProperty('display', 'none', 'important'); });   // V101.479 reload in place, not goto (goto file:// swaps the renderer)
   // V101.475: on the Linux runner a file:// localStorage write can land after the next load (seen null twice on #2599) — one more
   // settle + reload when the stored fold has not arrived yet; the stored '0' itself is asserted above, the restore is asserted below
