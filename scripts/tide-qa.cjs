@@ -262,7 +262,10 @@ assert.match(read('public/tide.js'), /tide-voice\/t/, 'the tour voice tide-voice
     for (const [w, hh] of [[320, 568], [360, 640]]) {
       await p.setViewportSize({ width: w, height: hh });
       assert.deepEqual(await seatRows(), { n, rows: n <= 4 ? 1 : 2 }, 'rule 22: ' + n + ' seats at ' + w + ' px — ' + (n <= 4 ? 'one row' : '2 rows'));
-      assert.ok(await p.$eval('#tv-bag', (b) => new Set([...b.querySelectorAll('.tv-tok')].map((c) => Math.round(c.getBoundingClientRect().top))).size === 1 && b.scrollWidth <= b.clientWidth + 1), 'rule 22: the bag strip on one line, no sideways scroll (' + n + ' seats, ' + w + ' px)');
+      // V101.479: one line = every token's top within 4 px (a second row sits ~20 px lower) — on the Linux runner 🌀 falls back to a taller
+      // font and its centred box starts 1 px higher, which an exact-equal check read as a second line (#2602, #2603); the numbers print on a fail
+      const bag = await p.$eval('#tv-bag', (b) => { const tops = [...b.querySelectorAll('.tv-tok')].map((c) => c.getBoundingClientRect().top); return { spread: Math.round(Math.max(...tops) - Math.min(...tops)), sw: b.scrollWidth, cw: b.clientWidth, w: [...b.querySelectorAll('.tv-tok')].map((c) => Math.round(c.getBoundingClientRect().width) + '/' + c.scrollWidth) }; });
+      assert.ok(bag.spread <= 4 && bag.sw <= bag.cw + 1, 'rule 22: the bag strip on one line, no sideways scroll (' + n + ' seats, ' + w + ' px) — ' + JSON.stringify(bag));
       assert.ok(await p.$eval('#tv-tide', (b) => b.scrollWidth <= b.clientWidth + 1), 'rule 22: the tide bar fits');
       assert.ok(await big('#tv-push, #tv-anchor, #tv-vent'), 'rule 22: buttons ≥ 44 px tall at ' + w + ' px');
     }
