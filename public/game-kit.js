@@ -243,7 +243,8 @@
         function clockStop() { clearInterval(clock); clock = null; onOut = null; }
         function stopAll() { timers.forEach(clearTimeout); timers = []; held = []; clockStop(); }
         function bar(l) { return Math.max(0, Math.min(100, l / (FULL || TURN) * 100)) + '%'; }
-        function clockHtml() { return '<div class="' + P + '-tm' + (left <= LOW ? ' low' : '') + '" id="' + id('tm') + '"><i><u id="' + id('bar') + '" style="width:' + bar(left) + '"></u></i><span class="t" id="' + id('sec') + '">' + secText(left) + '</span></div>'; }
+        /** the turn clock; l = the seconds to show (V101.485: a tutorial shows a full, still clock), else the running clock's */
+        function clockHtml(l) { var x = typeof l === 'number' ? l : left; return '<div class="' + P + '-tm' + (x <= LOW ? ' low' : '') + '" id="' + id('tm') + '"><i><u id="' + id('bar') + '" style="width:' + bar(x) + '"></u></i><span class="t" id="' + id('sec') + '">' + secText(x) + '</span></div>'; }
         function secText(l) { l = Math.max(0, l); return '⏱ ' + Math.floor(l / 60) + ':' + ('0' + (l % 60)).slice(-2); }
         function tick(l) { var e = el('sec'), b2 = el('bar'), m = el('tm'); if (e) e.textContent = secText(l); if (b2) b2.style.width = bar(l); if (m) m.classList.toggle('low', l <= LOW); }
         /** my turn: the clock runs from `sec` (default spec.turn); at 0 the cue 'no' and out() — the game's auto move.

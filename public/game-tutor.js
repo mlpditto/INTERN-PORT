@@ -123,7 +123,8 @@
         // ---- ▸ Try it ----
         function tryGo(k) {
             tri = k; miss = 0; shown = false; if (STAGES[k].enter) STAGES[k].enter(T); tcap = val(STAGES[k].cap, T); fx = STAGES[k].fx || '';
-            paint(); voice1(STAGES[k].say);
+            paint(); var sy = STAGES[k].say;   // V101.485: a stage may say two lines in a row ([b2, b4] = ✓ well done, then what to do next)
+            if (sy && sy.push) voice1(sy[0], function () { if (on && tri === k && !shown) voice1(sy[1]); }); else voice1(sy);
         }
         function wrong() {
             var s = STAGES[tri]; hints++; miss++;

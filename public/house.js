@@ -7,11 +7,14 @@
    cards wins (🤝 shared). ⏱ 30 s a turn: out of time = the tapped card, else a random card; the clock never guesses.
    No pts, no beri. Kept: hrSeats, hrLevel, hrSound, hrStats (+ hrTourSeen). game_plays: game 'house', mode '<n>p-l<lv>', rounds =
    turns, score = my cards left (0 on a win), win 'w' when I win (a shared cap win counts), res per my turn p ✓ · x ✗ · g right 💡 ·
-   m wrong 💡 · o out of time. Opens at LV.8 (game-lock.js). window.houseOpen, window.HR (tests). */
+   m wrong 💡 · o out of time. Opens at LV.8 (game-lock.js). window.houseOpen, window.HR (tests).
+   V101.485 the 🎬 step tutorial (house-anim.js, HRAnim on game-tutor.js; owner-approved script 2026-12-08, docs/features/house-tutorial.md)
+   paints these same screens through HR._demo — the first open (hrAnimSeen) shows it paused on step 1; ❓ replays it outside a game
+   (mid-game ❓ keeps the one-page tour); while it is open the table's buttons only knock on it, no game_plays row. */
 (function () {
     'use strict';
     var R = function () { return window.HouseRules; };
-    var g = null, ui = null;
+    var g = null, ui = null, demo = null;   // demo: V101.485 the step tutorial (house-anim.js) paints the table from its own state
     var CSS = '#hrModal .hr-turn{font-size:.72em;font-weight:800;color:#a7f3d0;white-space:nowrap;margin-right:2px}'
         + '#hrModal .hr-seat .st{font-size:.95em;min-height:1.1em}#hrModal .hp{letter-spacing:-1px;font-size:.9em;color:#f87171}'
         + '#hrModal .hr-cd{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:34px;height:46px;border-radius:7px;border:2px solid;font-weight:900;line-height:1;flex:none;box-sizing:border-box;padding:0;position:relative}'
@@ -52,10 +55,12 @@
         css: CSS,
         lobby: function (K) { return '<div class="hr-note" id="hr-lvnote" title="' + K.tt('🥄 one condition · 🥄🥄 two · 🥄🥄🥄 number + colour', 'ระดับ 🥄 ตั้งทั้งความยากของกฎและฝีมือบอท', '🥄 단계가 규칙 난이도와 봇 실력을 함께 정해요') + '">🥄 sets both: the rule and the bots</div>'; },
         reset: function () { g = null; ui = null; },
+        onClose: function () { if (window.HRAnim && HRAnim.active()) HRAnim.stop(true); demo = null; },   // V101.485 ✕ ends the tutorial for good (hrAnimSeen)
+        tutorial: function () { return !!(!g && window.HRAnim && HRAnim.start()); },   // V101.485 the first open (hrAnimSeen) and ❓ outside a game
         start: function (K, seed) { g = R().create(K.players(), seed, K.cfg.lv); ui = { id: K.newId(), sel: -1, guess: false, pick: -1, open: false, res: [], rec: false }; step(true); },
-        view: function (K) { return !g ? '' : g.over ? endHtml() : tableHtml(); },
-        log: function (K) { if (!g) return null; var w = won(); return { id: ui.id, n: g.turns, done: !!g.over, mode: K.mode(), win: g.over ? (w ? 'w' : 'l') : null, score: g.over ? String(w ? 0 : g.players[0].hand.length) : '', res: ui.res }; },
-        after: function () { var r = document.getElementById('hr-row'); if (r) r.scrollLeft = r.scrollWidth; }
+        view: function (K) { return demo ? demo.html() : !g ? '' : g.over ? endHtml() : tableHtml(); },
+        log: function (K) { if (!g || demo) return null; var w = won(); return { id: ui.id, n: g.turns, done: !!g.over, mode: K.mode(), win: g.over ? (w ? 'w' : 'l') : null, score: g.over ? String(w ? 0 : g.players[0].hand.length) : '', res: ui.res }; },
+        after: function () { var r = document.getElementById('hr-row'); if (r) r.scrollLeft = r.scrollWidth; if (demo && demo.after) demo.after(); }
     });
     var esc = K.esc;
     function won() { return !!(g && g.over && g.over.win.indexOf(0) >= 0); }
@@ -85,12 +90,24 @@
     function mine() { return g && !g.over && g.turn === 0; }
     var HR = window.HR = {
         _g: function () { return g; }, _ui: function () { return ui; }, K: K,
-        sel: function (i) { if (!mine() || ui.guess) return; ui.sel = ui.sel === i ? -1 : i; K.cue('tap'); K.render(); },
-        play: function () { if (!mine() || ui.sel < 0) return; K.clockStop(); var r = R().play(g, 0, ui.sel); if (!r.ok) return; ui.res.push(r.fit ? 'p' : 'x'); after0(); },
-        guess: function (on) { if (!mine() || (on && g.players[0].hearts <= 0)) return; ui.guess = !!on; ui.pick = -1; ui.sel = -1; K.render(); },
-        pick: function (j) { if (!mine() || !ui.guess || g.crossed[j]) return; ui.pick = j; K.cue('tap'); K.render(); },
-        confirm: function () { if (!mine() || !ui.guess || ui.pick < 0) return; K.clockStop(); var r = R().guess(g, 0, ui.pick); if (!r.ok) return; ui.res.push(r.right ? 'g' : 'm'); ui.guess = false; after0(); },
-        fold: function () { if (!ui) return; ui.open = !ui.open; K.render(); }
+        sel: function (i) { if (demo) return demo.tap && demo.tap('sel', i); if (!mine() || ui.guess) return; ui.sel = ui.sel === i ? -1 : i; K.cue('tap'); K.render(); },
+        play: function () { if (demo) return demo.tap && demo.tap('play'); if (!mine() || ui.sel < 0) return; K.clockStop(); var r = R().play(g, 0, ui.sel); if (!r.ok) return; ui.res.push(r.fit ? 'p' : 'x'); after0(); },
+        guess: function (on) { if (demo) return demo.tap && demo.tap('guess', on ? 1 : 0); if (!mine() || (on && g.players[0].hearts <= 0)) return; ui.guess = !!on; ui.pick = -1; ui.sel = -1; K.render(); },
+        pick: function (j) { if (demo) return demo.tap && demo.tap('pick', j); if (!mine() || !ui.guess || g.crossed[j]) return; ui.pick = j; K.cue('tap'); K.render(); },
+        confirm: function () { if (demo) return demo.tap && demo.tap('confirm'); if (!mine() || !ui.guess || ui.pick < 0) return; K.clockStop(); var r = R().guess(g, 0, ui.pick); if (!r.ok) return; ui.res.push(r.right ? 'g' : 'm'); ui.guess = false; after0(); },
+        fold: function () { if (demo) return demo.tap && demo.tap('fold'); if (!ui) return; ui.open = !ui.open; K.render(); },
+        _demo: {   // V101.485 for house-anim.js (the step tutorial on the shared engine game-tutor.js)
+            set: function (d) { demo = d; K.render(); }, render: function () { K.render(); }, duck: K.duck, cue: K.cue,
+            put: function (k, v) { K.put(k, String(v)); },
+            resume: function () { demo = null; K.render(); },   // ▸ Play / ✕: back to the lobby
+            tap: function (k, v) { if (demo && demo.tap) return demo.tap(k, v); },
+            view: function (s) {   // the real table drawn from the tutorial's state (the game's own tableHtml / endHtml)
+                var og = g, ou = ui;
+                g = s.g; ui = s.ui;
+                try { return !g ? K.lobbyHtml() : g.over ? endHtml() : tableHtml(); }
+                finally { g = og; ui = ou; }
+            }
+        }
     };
     window.houseOpen = function () { K.open(); };
 
@@ -124,12 +141,12 @@
     function tableHtml() {
         var me = g.players[0], my = mine(), nx = g.crossed.filter(function (x) { return x; }).length, body;
         if (my && ui.guess) {
-            body = '<div class="hr-mine"><span>💡 Name the rule · <span class="hp">' + hearts(me.hearts) + '</span></span>' + K.clockHtml() + '</div>' + rulesHtml(true)
+            body = '<div class="hr-mine"><span>💡 Name the rule · <span class="hp">' + hearts(me.hearts) + '</span></span>' + K.clockHtml(demo ? 30 : null) + '</div>' + rulesHtml(true)
                 + '<div class="hr-acts"><button type="button" class="hr-alt" id="hr-cancel" onclick="HR.guess(0)">✕ Cancel</button><button type="button" class="hr-go" id="hr-confirm" onclick="HR.confirm()"' + (ui.pick < 0 ? ' disabled' : '') + '>💡 Confirm</button></div>';
         } else {
             var sel = my && ui.sel >= 0 ? me.hand[ui.sel] : null;
             body = '<button type="button" class="hr-fold" id="hr-fold" onclick="HR.fold()" aria-expanded="' + !!ui.open + '">💡 Rules (' + g.cards.length + ') ' + (ui.open ? '▴' : '▾') + (nx ? '<small>✗ ' + nx + ' crossed out</small>' : '') + '</button>' + (ui.open ? rulesHtml(false) : '')
-                + '<div class="hr-mine"><span>Your hand · <span class="hp">' + hearts(me.hearts) + '</span></span>' + (my ? K.clockHtml() : '') + '</div>'
+                + '<div class="hr-mine"><span>Your hand · <span class="hp">' + hearts(me.hearts) + '</span></span>' + (my ? K.clockHtml(demo ? 30 : null) : '') + '</div>'
                 + '<div class="hr-hand" id="hr-hand">' + me.hand.map(function (k, i) { return card(k, 'button', ' type="button" id="hr-c' + i + '" onclick="HR.sel(' + i + ')"' + (my ? '' : ' disabled') + ' aria-pressed="' + (ui.sel === i) + '"').replace('class="hr-cd', 'class="hr-cd' + (my && ui.sel === i ? ' on' : '')); }).join('') + '</div>'
                 + '<div class="hr-acts"><button type="button" class="hr-go" id="hr-play" onclick="HR.play()"' + (sel === null ? ' disabled' : '') + '>▶ Play' + (sel !== null ? ' ' + R().label(sel) : '') + '</button>'
                 + '<button type="button" class="hr-alt" id="hr-guess" onclick="HR.guess(1)"' + (my && me.hearts > 0 ? '' : ' disabled') + ' title="' + K.tt('Guess the rule', 'ทายกฎ', '규칙 맞히기') + '">💡 Guess</button></div>';

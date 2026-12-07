@@ -40,6 +40,7 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) asser
   await p.click('#gl-close');
 
   // the first open = the tour (one page, 5 lines), silent until 🔈 Listen (houseOpen() itself is not locked, as every game's)
+  await p.evaluate(() => localStorage.setItem('hrAnimSeen', '1'));   // V101.485: the step tutorial has its own test (house-tutorial-qa)
   await p.evaluate(() => houseOpen());
   assert.equal(await p.textContent('#hr-tour h3'), '🎲 House Rule');
   await H.tour(t, { key: 'hr', lines: 5, voice: 'house-voice/t' });
