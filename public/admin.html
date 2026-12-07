@@ -36519,16 +36519,22 @@ ${qs}`;
             return { correct: Number.isFinite(Number(c)) ? Number(c) : 0, total };
         }
 
-        // V102.738 ⏸ where each break was taken (docs/features/quiz-break.md B8/B10): a break in the middle of a
-        // question gets a mark with how long the question was on screen first; one taken after answering stays plain;
-        // an old break without `where` was on a Read first page (primer) — no mark.
+        // V102.738 ⏸ where each break was taken and for how long (docs/features/quiz-break.md B8/B10).
+        // "ดู Xs" = seconds the question was on screen BEFORE ⏸ (b.seen) — not the break length;
+        // "⏸ 4m" = the break itself (back - at); back == null = still paused right now.
+        // A break in the middle of a question is bold; after answering plain; an old primer break
+        // (no `where`, Read first page) shows only its length.
         function quizBreakWhereMarks(brks) {
+            const fmt = ms => { const s = Math.round(ms / 1000); return s < 60 ? s + 's' : Math.round(s / 60) + 'm'; };
+            const len = b => !b.at ? '' : (b.back ? ` ⏸ ${fmt(Math.max(0, b.back - b.at))}` : ` ⏸ กำลังพัก (${fmt(Date.now() - b.at)})`);
             return (Array.isArray(brks) ? brks : []).map(b => {
-                if (!b || !b.where || b.where === 'primer') return '';
+                if (!b) return '';
                 const n = (Number(b.step) || 0) + 1;
                 const s = Math.round(Number(b.seen) || 0);
-                if (b.where === 'question') return ` · <b style="color:#b45309;" title="Paused in the middle of question ${n} after seeing it for ${s}s">mid-Q ${n} (${s}s)</b>`;
-                return ` · <span title="Paused after answering question ${n}">Q ${n} ✓</span>`;
+                if (b.where === 'question') return ` · <b style="color:#b45309;" title="Paused in the middle of question ${n} — ดู = saw the question ${s}s before ⏸; the ⏸ time is the break itself">mid-Q ${n} (ดู ${s}s)${len(b)}</b>`;
+                if (b.where === 'answered') return ` · <span title="Paused after answering question ${n}">Q ${n} ✓${len(b)}</span>`;
+                const l = len(b);
+                return l ? ` · <span title="Break on a 📖 Read first page">📖${l}</span>` : '';
             }).join('');
         }
 
