@@ -60,7 +60,7 @@
         cues: { lock: [[520, .05], [700, .07]], reveal: [[440, .08], [554, .08], [659, .12]] },
         css: CSS,
         note: function (K) { return '<div class="mos-note" id="mos-clock" title="' + K.tt('', 'เลือกทรง 20 วินาที · ประมูล 25 วินาที · 7 รอบ ราว 6 นาที', '도형 20초 · 입찰 25초 · 7라운드 약 6분') + '">⏱ choose 20 s · bid 25 s · 7 rounds · about 6 min</div>'; },
-        lobby: function (K) { return '<button type="button" class="mos-btn ghost" id="mos-rules" onclick="MOS.rules()" title="' + K.tt('The rules page', 'กติกา', '규칙') + '">📄 Rules</button>'; },
+        startWith: function (K) { return '<button type="button" class="mos-btn ghost" id="mos-rules" onclick="MOS.rules()" title="' + K.tt('The rules page', 'กติกา', '규칙') + '">📄 Rules</button>'; },
         reset: function () { g = null; ui = null; rulesOpen = false; },
         onClose: function () { rulesOpen = false; },
         after: function () { var b = document.getElementById('mos-start'); if (b && !g) b.textContent = '▸ Play with bots'; },

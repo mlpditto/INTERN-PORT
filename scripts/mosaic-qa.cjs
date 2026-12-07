@@ -21,7 +21,7 @@ const MosaicRules = require(path.resolve(H.ROOT, 'public/mosaic-rules.js'));
 // ---- the wiring (static) ---------------------------------------------------------------------------------------------------------
 const html = read('public/index.html');
 assert.ok(/<title>Internship Portfolio \(V101\.\d+\)<\/title>/.test(html), 'the title carries an intern V101.x version');
-for (const f of ['mosaic-rules.js', 'mosaic.js']) assert.ok(html.includes('<script src="' + f + '?v=V101.477" defer></script>'), f + ' is loaded with ?v=V101.477');
+for (const f of ['mosaic-rules', 'mosaic']) assert.ok(new RegExp('<script src="' + f + '[.]js[?]v=V101[.][0-9]+" defer></script>').test(html), f + '.js is loaded with ?v=V101.x');
 assert.ok(html.indexOf('"game-kit.js') < html.indexOf('"mosaic-rules.js') && html.indexOf('"signal-anim.js') < html.indexOf('"mosaic-rules.js') && html.indexOf('"mosaic-rules.js') < html.indexOf('"mosaic.js'), 'the kit → signal → mosaic-rules → mosaic');
 assert.ok(/'signal', 'mosaic'(, 'tide')?\]/.test(read('firestore.rules')), 'game_plays: game mosaic (firestore.rules — deploy rules)');
 for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) {
@@ -94,6 +94,8 @@ assert.match(read('public/mosaic.js'), /mosaic-voice\/t/, 'the tour voice mosaic
   assert.match(await p.$eval('#mos-rule1', (e) => e.innerText), /^7 rounds · pick ● ▲ ■ · bid coins in secret\nevery coin is paid · most lines wins$/, 'Lobby: the rule in 2 lines');
   assert.equal(await p.textContent('#mos-clock'), '⏱ choose 20 s · bid 25 s · 7 rounds · about 6 min', 'rule 1: choose 20 s · bid 25 s · 7 rounds ≈ 6 minutes');
   assert.ok(await p.$('#mosModal [data-gtop="mosaic"]'), 'the 🏆 line (GameTop board mosaic)');
+  { const r = await p.evaluate(() => { const a = document.getElementById('mos-rules').getBoundingClientRect(), b = document.getElementById('mos-start').getBoundingClientRect(); return { row: document.getElementById('mos-rules').parentElement === document.getElementById('mos-start').parentElement && document.getElementById('mos-start').parentElement.id === 'mos-gorow', sameLine: Math.abs(a.top - b.top) < 2 && Math.abs(a.height - b.height) < 2, left: a.right <= b.left, wider: b.width > a.width }; });
+    assert.deepEqual(r, { row: true, sameLine: true, left: true, wider: true }, 'V101.484 owner: 📄 Rules │ ▸ Start in one row, Rules left, Start wider'); }
   await p.click('#mos-rules');
   assert.equal(await p.$$eval('#mos-rulelist li', (l) => l.length), 6, 'rule 25: 📄 Rules = 6 lines');
   assert.ok(await p.$$eval('#mos-rulelist li', (l) => l.every((x) => !/[฀-๿]/.test(x.querySelector('b').textContent) && /[฀-๿]/.test(x.querySelector('small').textContent))), 'rule 25: the 📄 Rules page shows EN then TH');

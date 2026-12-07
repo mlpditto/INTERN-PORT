@@ -227,8 +227,13 @@
         function lobbyHtml() {
             var head = top(esc(spec.icon || '') + ' ' + esc(spec.name)) + topLine() + faceRow() + ruleLine() + modePick();
             if (multi && spec.net && spec.net()) return '<div class="' + P + ' ' + P + '-lobby">' + head + spec.net().lobbyHtml() + '</div>';
+            var go = '<button type="button" class="' + P + '-go" id="' + id('start') + '" onclick="' + ME + '.start()">▸ Start</button>';
+            // V101.484: spec.startWith(K) = a button that sits left of ▸ Start in one row (owner 2026-12-07: 📄 Rules │ ▸ Start)
+            var w = spec.startWith ? spec.startWith(K) || '' : '';
+            if (w) go = '<div class="' + P + '-gorow" id="' + id('gorow') + '" style="display:flex;gap:8px;align-items:stretch">'
+                + w.replace('<button ', '<button style="flex:1;min-width:0;margin:0" ') + go.replace('<button ', '<button style="flex:1.6;min-width:0;margin:0" ') + '</div>';
             return '<div class="' + P + ' ' + P + '-lobby">' + head + seatPick() + levelPick() + (spec.lobby ? spec.lobby(K) || '' : '') + wonLine() + clockNote()
-                + '<button type="button" class="' + P + '-go" id="' + id('start') + '" onclick="' + ME + '.start()">▸ Start</button></div>';
+                + go + '</div>';
         }
 
         // ---- timers: bot moves and my turn clock ------------------------------------------------------------------------------

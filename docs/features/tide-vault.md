@@ -15,7 +15,7 @@ The 🎬 step tutorial and its Thai voice come after stage 1 (script to the owne
 ## How to get to it (user POV)
 
 1. Games grid / 🎮 Games / 🎮 menu ▸ **⛵ Tide Vault** (17th tile, after ◈). Below LV.6: `🔒 LV.6` and the lock sheet (owner 2026-12-07, Open #1 = A).
-2. **Lobby**: 2-line EN rule summary (TH/KR on hover), seats `3 · 4 · 5 · 6`, bot level `🥄 · 🥄🥄 · 🥄🥄🥄`, 🏆 Top 5 line, `▸ Start`; ❓ tutorial, 📄 Rules.
+2. **Lobby**: 2-line EN rule summary (TH/KR on hover), seats `3 · 4 · 5 · 6`, bot level `🥄 · 🥄🥄 · 🥄🥄🥄`, 🏆 Top 5 line; ❓ tutorial; last row `📄 Rules │ ▸ Start` side by side, Rules left, Start wider (owner 2026-12-07, V101.484).
 3. **Start of a dive** (4 dives total): everyone automatically enters **Chamber 1**, splits Chamber 1's pearls into their unbanked pouch (`🎒`), remainder drops to the cave floor, and the 1st Tide Surge is drawn from the 8-token bag.
 4. **Choose simultaneously** (Depth 2 → 6, ⏱ 15 s per step): tap `🤿 Push`, `⚓ Anchor`, or `🫧 Vent` (once per game). The seat strip shows `⏳` / `✅` (never what others chose) plus each seat's banked pearls (`🏦`), pouch (`🎒`), and whether `🫧` is still available.
 5. **Step reveal** (~2.5 s, or `▸ Next` with bots): shows who Anchored (and floor / lone bonus banked), whether anyone Vented, the surge token drawn, the new `🌊 Tide` bar, and either the next chamber's pearl split or `🌊 FLOODED!` (unbanked pouches lost).
