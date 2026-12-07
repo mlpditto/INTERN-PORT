@@ -62,7 +62,7 @@
         cues: { lock: [[520, .05], [700, .07]], reveal: [[392, .07], [494, .09]], flood: [[220, .12], [165, .22]], safe: [[523, .06], [784, .12]] },
         css: CSS,
         note: function (K) { return '<div class="tv-note" id="tv-clock" title="' + K.tt('', 'ขั้นละ 15 วินาที · หมดเวลาทอดสมอให้ · ดำน้ำ 4 รอบ ราว 4–6 นาที', '단계당 15초 · 시간 초과 = 닻 · 4번 잠수 약 4–6분') + '">⏱ 15 s a step · out of time = ⚓ Anchor · 4 dives · about 4–6 min</div>'; },
-        lobby: function (K) { return '<button type="button" class="tv-btn ghost" id="tv-rules" onclick="TV.rules()" title="' + K.tt('The rules page', 'กติกา', '규칙') + '">📄 Rules</button>'; },
+        startWith: function (K) { return '<button type="button" class="tv-btn ghost" id="tv-rules" onclick="TV.rules()" title="' + K.tt('The rules page', 'กติกา', '규칙') + '">📄 Rules</button>'; },
         reset: function () { g = null; ui = null; rulesOpen = false; },
         onClose: function () { rulesOpen = false; },
         start: function (K, seed) {

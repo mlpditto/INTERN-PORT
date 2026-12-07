@@ -33,7 +33,7 @@ const FIXTURE = `<!doctype html><html><head><meta name="viewport" content="width
     assert.equal('joeyjoey@gmail.com'.replace(re, '$1•••@'), 'joey•••@gmail.com'); assert.equal('ab@x.io'.replace(re, '$1•••@'), 'ab•••@x.io');
     assert.ok(HTML.includes("'✓ Google connected'"), 'Info row title ✓');
     assert.ok(/paintDateAlert\(!da\.startDate \|\| !da\.endDate\);\s*\n\s*if \(typeof gnPaint === 'function'\) gnPaint\(da\);/.test(HTML), 'own-doc listener paints the nudge');
-    assert.ok(HTML.includes('<title>Internship Portfolio (V101.483)</title>'));
+    assert.ok(/<title>Internship Portfolio \(V101\.\d+\)<\/title>/.test(HTML), 'title');
     for (const id of ['u-img', 'status-row', 'pi-google-row', 'pi-settings']) assert.ok(HTML.includes(`id="${id}"`), id + ' still in index.html');
     assert.ok(/<details class="pi-socials">/.test(HTML), 'Social fold still there');
 

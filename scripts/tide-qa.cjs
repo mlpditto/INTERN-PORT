@@ -93,6 +93,8 @@ assert.match(read('public/tide.js'), /tide-voice\/t/, 'the tour voice tide-voice
   assert.ok(H.TH.test(await p.$eval('#tv-rule1', (e) => e.title)), 'rule 21: Thai on hover');
   assert.equal(await p.textContent('#tv-clock'), '⏱ 15 s a step · out of time = ⚓ Anchor · 4 dives · about 4–6 min', 'rules 1 + 7 + 8: 15 s a step, out of time = Anchor, ~4–6 min');
   assert.ok(await p.$('#tvModal [data-gtop="tide"]'), 'user POV 2: the 🏆 Top 5 line (GameTop board tide)');
+  { const r = await p.evaluate(() => { const a = document.getElementById('tv-rules').getBoundingClientRect(), b = document.getElementById('tv-start').getBoundingClientRect(); return { row: document.getElementById('tv-rules').parentElement === document.getElementById('tv-start').parentElement && document.getElementById('tv-start').parentElement.id === 'tv-gorow', sameLine: Math.abs(a.top - b.top) < 2 && Math.abs(a.height - b.height) < 2, left: a.right <= b.left, wider: b.width > a.width }; });
+    assert.deepEqual(r, { row: true, sameLine: true, left: true, wider: true }, 'V101.484 owner: 📄 Rules │ ▸ Start in one row, Rules left, Start wider'); }
   await p.click('#tv-rules');
   assert.equal(await p.$$eval('#tv-rulelist li', (l) => l.length), 6, 'rule 21: 📄 Rules = 6 lines');
   assert.ok(await p.$$eval('#tv-rulelist li', (l) => l.every((x) => !/[฀-๿]/.test(x.querySelector('b').textContent) && /[฀-๿]/.test(x.querySelector('small').textContent))), 'rule 21: the 📄 Rules page shows EN then TH');

@@ -15,7 +15,7 @@ The 🎬 step tutorial and its voice come after stage 1 (script to the owner for
 ## How to get to it (user POV)
 
 1. Games grid / 🎮 Games / 🎮 menu ▸ **◈ Mosaic Auction** (16th tile). Below LV.5: `🔒 LV.5` and the lock sheet (owner 2026-12-06).
-2. Lobby: seats 6 · 7 · 8, bot level, `▸ Play with bots`; ❓ how to play, 📄 Rules.
+2. Lobby: seats 6 · 7 · 8, bot level; ❓ how to play; last row `📄 Rules │ ▸ Play with bots` side by side, Rules left (owner 2026-12-07, V101.484).
 3. **Choose a shape** (20 s): tap ● ▲ ■, `Lock ●`. Each seat's shape shows on the seat row as soon as that seat locks.
 4. **Place your bid** (25 s): tap coins (tap again to take back, `Clear`), `Seal bid · n`. The row shows `Bidding` / `Sealed` per seat.
 5. **Round reveal** (5 s, or `Next round` with bots): per shape the number who chose it and the winning price, `Secret`, or `No bids`.
