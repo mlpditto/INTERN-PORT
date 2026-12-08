@@ -1,4 +1,4 @@
-# Daily Quiz (intern popup, replaces the daily 📰 article popup) (V101.487)
+# Daily Quiz (intern popup, replaces the daily 📰 article popup) (V101.487, UI V101.489)
 
 Owner request 2026-12-08 (via CC-Seek): "ปรับให้เป็น daily quiz แทน Articles ที่ขึ้นมารายวัน / Articles ไปหาอ่านเองใน History".
 Interns get a short quiz once a day in the place where the article used to pop up. Articles stop popping up and are read from History.
@@ -8,8 +8,10 @@ Interns get a short quiz once a day in the place where the article used to pop u
 1. Intern opens the app → once a Bangkok day, the **🧠 Daily Quiz** bottom sheet opens (the same slot and waiting rules the 📰 article popup had:
    never on top of Register / Guide / another popup, and it yields to the 🔔 "still to do" sheet, where it is a row instead).
 2. The sheet shows **3 questions, one at a time** (single-answer multiple choice). Tap a choice → it locks, the key turns green, a wrong pick red,
-   and the question's **explanation** shows under it. ▸ Next.
-3. After the last question: **n of 3 correct**, **🪙 +1 Beri** (first finish of the day) and **Done**. Closing early (✕ / backdrop / Esc) keeps the answers given so far.
+   and the question's **explanation** shows under it (no "✓ Correct" line — the colours say it). ▸ Next, and **‹** back to the question before.
+   The **🇹🇭 / 🇺🇸 / 🇰🇷** capsule on the **1 / 3** row switches the question, its choices and the explanation to that language (the flag of the language it was written in = the original).
+3. After the last question: **n of 3 correct**, **🪙 +1 Beri** (first finish of the day) and a row **‹ Review | Done** — ‹ Review goes back through the questions with their keys and explanations.
+   Closing early (✕ / backdrop / Esc) keeps the answers given so far.
 4. History gets one row per day: **🧠 Daily Quiz · n/3** (chip 🧠 Daily) — tap = the questions with your answers, the key and the explanations.
    Today's row, not finished, says **▶ Continue** and opens the sheet where it stopped (until midnight Bangkok).
 5. **📰 Articles:** no popup any more (and no 🔕 button). Every article is still a 📰 row in History (read in place, 🔖 save, Any Q?, Nika), and Codex 📰 links still open them.
@@ -26,6 +28,13 @@ Interns get a short quiz once a day in the place where the article used to pop u
 - R6 Finishing all 3 pays **+1 Beri once a day** through the award server (`awardAct('dailyQuiz')`, ledger `beri_ledger/daily_quiz__<day>_<uid>`); the server checks today's entry is done with every answer given. No pts.
 - R7 The 📰 article popup never opens (`internArticles` keeps History, Codex links and the admin read counts). The 🔔 "still to do" sheet lists **🧠 Daily Quiz (not done today)** instead of unread articles.
 - R8 Fits a 320 px phone; EN / TH / KO labels; Reduce Motion = no animation.
+- R9 (V101.489, owner: "Daily Quiz อยากให้มีปุ่มเปลี่ยนภาษาด้วยครับ") Question language capsule: original + the other two of TH / EN / KO. A translation is the admin's one stored on the quiz
+  (`quizzes/{id}.translations.<lang>`) while it still fits the question, else the quiz runner's translator (on-device, else Typhoon via `qtTranslateText`), kept in this browser (`dq_tr_<quizId#i>_<lang>`, dropped when the question changes).
+  While it works the row says **⏳ Translating…** and the original shows; a failure says so and keeps the original. The choice is shared with the quiz page (`quizUiLang`). The key and the saved answers are choice positions, so a language never changes them. History shows a translation already made, else the original.
+- R10 (V101.489, owner: "✓ Correct ไม่ต้องแสดง เนื่องจากสีบอกแล้ว" / "🪙 +1 Beri แสดงแค่จุดเดียว ที่ popup Daily Quiz") No "✓ Correct" / "✗ Not quite" line (screen readers still hear it).
+  The Beri shows only as the badge on the score page — no toast, unless the sheet was already closed when the server answered.
+- R11 (V101.489, owner: "แถวเดียวกับ done ควรจะมีย้อนไปดูข้อก่อนหน้าได้") The score page has **‹ Review** next to **Done** (→ question 3); an answered question has **‹** next to Next (→ the one before).
+  Going back never unlocks an answer; on a finished day Next walks to the score page again without a second save or award.
 
 ## Owner decisions (2026-12-08)
 
@@ -48,3 +57,4 @@ Interns get a short quiz once a day in the place where the article used to pop u
 - Adding or removing a quiz changes the pool, so the order of the days after it shifts (today's 3 are saved once picked and do not change).
 - Test harness: set `myUserDoc.dailyQuizPopDay` to today or the popup opens over everything on load (the same trap the article popup had).
 - awardAct needs a functions deploy after merge, or finishing shows no Beri.
+- Translated choices must keep their order — the key is a position (R9). A cached translation made from an older wording is ignored (`sig`).
