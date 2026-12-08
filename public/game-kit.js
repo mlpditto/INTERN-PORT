@@ -91,7 +91,7 @@
      *   game: 'blind'             game_plays game id and the 🏆 GameTop board
      *   name, icon                'Blind Grid', '🔲' (English); th, ko: the name in Thai / Korean for the hover
      *   rule: [en, th, ko]        the rule in 2 lines under the faces (en may hold one <br>)
-     *   tour: [[th, en, ko], …]   the ❓ page, one line each (ko optional: the line's hover); voice: 'blind-voice/t' → t1.mp3 … tN.mp3 (optional: no 🔈 Listen without)
+     *   tour: [[th, en, ko], …]   the ❓ page, one line each (ko optional: the line's hover); voice: 'blind-voice/t' → t1.mp3 … tN.mp3 (optional: no 🔈 Listen without); voices: 6 = only lines 1–6 are read (later lines not recorded yet)
      *   music: 'assets/sounds/blind-bgm.mp3' (optional)
      *   seats: [3, 6], seat: 4    players at the table (you + bots) and the first pick; [2, 2] = a duel, no seat pick; levels: false hides 🥄 (default shown), level: 2
      *   bots: [['Baron', '1320211'], …]  one per bot seat: name + PixelAvatar code (7 digits)
@@ -158,7 +158,7 @@
             hush();
             try {
                 var x = aud = new Audio(spec.voice + (i + 1) + '.mp3'); mark(i); duck(true);
-                x.onended = function () { if (aud !== x) return; aud = null; duck(false); if (tour >= 0 && i < TOUR.length - 1) say(i + 1); else mark(-1); };
+                x.onended = function () { if (aud !== x) return; aud = null; duck(false); if (tour >= 0 && i < Math.min(TOUR.length, spec.voices || TOUR.length) - 1) say(i + 1); else mark(-1); };
                 var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud = null; duck(false); mark(-1); } });
             } catch (e) { aud = null; mark(-1); }
         }
