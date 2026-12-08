@@ -221,7 +221,7 @@ Tab: **🏴‍☠️ Grand Line Deck** → the three modes at the top: 🏴 Miss
 
 1. Pick a look in **Visual Style Collection** on the left (Pirate Crew Life, Jolly Roger Vector, 3D Devil Fruit, Grand Line Map, Oda Manga Style, Wano Arc Anime). The style is added to every prompt.
 2. Describe the picture in **🪄 Vision** — the formula beside the title is the recipe: *Context + Goal + Source + Expectations*. Thai is fine.
-3. On the toolbar under the box, ✒ is the **enhancer model** (it rewrites your text into a structured English prompt; the logo tabs pick the provider, the chips the model). Pick the **engine**: **Nano Banana 2.1** (Google, cheapest, good for diagrams and infographics) or **Image 2** (OpenAI, strongest on text).
+3. On the toolbar under the box, ✒ is the **enhancer model** (it rewrites your text into a structured English prompt; the logo tabs pick the provider, the chips the model). Pick the **engine**: **Nano Banana 3** (Google, cheapest, good for diagrams and infographics) or **Image 2** (OpenAI, strongest on text).
 4. Press **✨ Create**. The enhancer shows its English prompt first — edit it or accept — then the engine renders.
 5. The picture lands in the preview card. From there: download, send to a Codex entry, or regenerate with the other engine.
 

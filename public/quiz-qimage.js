@@ -157,7 +157,7 @@ window.QuizQImage = (() => {
     // findings added to the rules. 📊 Chart from the numbers: histogram / Q-Q plot / box plot drawn in the page from numbers read out of the stem
     // (editable) — no AI, exact, free. Either way the picture becomes this panel's candidate and the panel's Insert uploads it as before.
     const SCENE_MODELS = [
-        { id: 'as/gemini-nano-banana-2.1', logo: 'gemini', label: 'Nano Banana 2.1' },
+        { id: 'as/gemini-nano-banana-3', logo: 'gemini', label: 'Nano Banana 3' },
         { id: 'or/openai/gpt-image-2.6-flare', logo: 'openai', label: 'Image 2.6 Flare', imageApi: true },
         { id: 'or/bytedance-seed/seedream-5-0-lite', label: 'Seedream 5.0 Lite', imageApi: true },
         { id: 'or/x-ai/grok-imagine-image-2.0', logo: 'grok', label: 'Grok Imagine 2.0', imageApi: true }

@@ -4,7 +4,7 @@
 // The Case Card rail is vendor-first: vendor logos, then only that vendor's models (the other chips stay in the DOM, hidden).
 (function () {
     const PRICES = {
-        'as/gemini-nano-banana-2.1': { shown: '$0.03', note: '$0.034 ต่อรูป 1K (หน้าราคา Google AI Studio)' },
+        'as/gemini-nano-banana-3': { shown: '$0.03', note: '$0.034 ต่อรูป 1K (หน้าราคา Google AI Studio — Nano Banana 3 ราคา 1K เท่า 2.1)' },
         'as/gemini-3.1-flash-lite-image': { shown: '≈$0.04', est: true, note: 'ประมาณจากราคาต่อ token ใน OpenRouter' },
         'as/gemini-3-pro-image': { shown: '≈$0.13', est: true, note: 'ประมาณจากราคาต่อ token ใน OpenRouter' },
         'gpt-image-2.6-sunburst': { shown: '≈$0.04–0.08', est: true, note: 'ประมาณตามเรตของ Image 2' },

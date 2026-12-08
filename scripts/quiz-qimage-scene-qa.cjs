@@ -69,7 +69,7 @@ const OPTS = ['ใช้การทดสอบแมนน์–วิทน�
         assert.equal(await page.evaluate(() => window.__calls.length), 0, 'nothing runs on open (owner rule: no AI until asked)');
         assert.deepEqual(await sheet.locator('.qsc-tab').evaluateAll(bs => bs.map(b => [b.textContent.trim(), b.getAttribute('aria-pressed')])), [['✨ AI picture', 'true'], ['📊 Chart from the numbers', 'false']]);
         assert.equal(await sheet.locator('.qsc-no span').count(), 4, 'the four "never" rules are shown');
-        assert.deepEqual(await sheet.locator('[data-model]').evaluateAll(bs => bs.map(b => b.getAttribute('aria-pressed'))), ['true', 'false', 'false', 'false'], 'Nano Banana 2.1 first');
+        assert.deepEqual(await sheet.locator('[data-model]').evaluateAll(bs => bs.map(b => b.getAttribute('aria-pressed'))), ['true', 'false', 'false', 'false'], 'Nano Banana 3 first');
         await sheet.locator('[data-model="or/openai/gpt-image-2.6-flare"]').evaluate(b => b.click());
         assert.equal(await page.evaluate(() => localStorage.getItem('quiz_scene_ai_model')), 'or/openai/gpt-image-2.6-flare', 'the pick is remembered');
 

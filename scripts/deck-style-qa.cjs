@@ -82,7 +82,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 
         // 4. the 🛡️ line on every prompt that renders something
         const p = await page.evaluate(async ({ PNG }) => {
-            selectDesignEngine(document.querySelector('.alabasta-genmage-quick-chip[data-value="as/gemini-nano-banana-2.1"]'));
+            selectDesignEngine(document.querySelector('.alabasta-genmage-quick-chip[data-value="as/gemini-nano-banana-3"]'));
             document.getElementById('design-prompt').value = 'INR target';
             const calls = [];
             window.callUniversalAI = async (model, prompt, isJson, v, s, opts) => { calls.push({ prompt, opts: opts || {} }); return { text: opts && opts.feature === 'design_enhance' ? 'An infographic about INR' : PNG }; };

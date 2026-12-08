@@ -59,7 +59,7 @@ const PUB = path.resolve('public').replace(/\\/g, '/');
         await page.evaluate(() => selectDesignEngine(document.querySelector('.alabasta-genmage-quick-chip[data-value="or/google/veo-3.1-lite"]')));
         await page.evaluate(() => selectDesignStyle(document.querySelectorAll('.style-option')[2]));
         assert.match(await page.$eval('#design-prompt', e => e.placeholder), /10-episode 9:16 series/, 'clip placeholder stays');
-        await page.evaluate(() => selectDesignEngine(document.querySelector('.alabasta-genmage-quick-chip[data-value="as/gemini-nano-banana-2.1"]')));
+        await page.evaluate(() => selectDesignEngine(document.querySelector('.alabasta-genmage-quick-chip[data-value="as/gemini-nano-banana-3"]')));
         assert.match(await page.$eval('#design-prompt', e => e.placeholder), /^\[Context \+ Goal/, 'image mode: formula hint back');
 
         // 3. ghosts come from GLC_ENGINES
@@ -67,7 +67,7 @@ const PUB = path.resolve('public').replace(/\\/g, '/');
         assert.equal(await ghost(), '8 s · $0.40');
         await page.evaluate(() => { GLC_ENGINES['or/google/veo-3.1-lite'].usd = 0.07; glcPaintGhosts(); });
         assert.equal(await ghost(), '8 s · $0.56', 'a price change in GLC_ENGINES reaches the chip');
-        assert.equal(await page.$eval('.alabasta-genmage-quick-chip[data-value="as/gemini-nano-banana-2.1"] .gm-ghost', e => e.textContent), '$0.03', 'image chips keep their own ghost');
+        assert.equal(await page.$eval('.alabasta-genmage-quick-chip[data-value="as/gemini-nano-banana-3"] .gm-ghost', e => e.textContent), '$0.03', 'image chips keep their own ghost');
 
         // 4. Plan says free; steps line + series total; the spinner names the engine
         await page.evaluate(() => selectDesignEngine(document.querySelector('.alabasta-genmage-quick-chip[data-value="or/kwaivgi/kling-v3.0-std"]')));

@@ -40,7 +40,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         assert.equal(await page.locator('[data-discard]').innerText(), '👎');
         // the saved tally shows on the model chip
         await page.waitForFunction(() => document.querySelector('[data-model-chip][data-value="or/openai/gpt-image-2.6-flare"]').title.includes('👍 2/3'));
-        assert.equal((await page.locator('[data-model-chip][data-value="as/gemini-nano-banana-2.1"]').getAttribute('title')).includes('👍'), false, 'no votes → no tally');
+        assert.equal((await page.locator('[data-model-chip][data-value="as/gemini-nano-banana-3"]').getAttribute('title')).includes('👍'), false, 'no votes → no tally');
 
         // V102.412: the hint is a faint note to the RIGHT of 👍 / 👎 (inside the candidate row), not a line of its own under it
         await page.locator('[data-model-chip][data-value="or/openai/gpt-image-2.6-flare"]').click();

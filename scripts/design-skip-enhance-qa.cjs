@@ -36,7 +36,7 @@ const window_safe = h => /window\.GM_STYLE_SAFE = '([^']+)'/.exec(h)[1];
 
         // one run: records enhancer calls, whether the modal ever opened, the image call's prompt, toasts, the button afterwards
         const run = (brief, opts) => page.evaluate(async ({ brief, opts, PNG }) => {
-            selectDesignEngine(document.querySelector('.alabasta-genmage-quick-chip[data-value="as/gemini-nano-banana-2.1"]'));
+            selectDesignEngine(document.querySelector('.alabasta-genmage-quick-chip[data-value="as/gemini-nano-banana-3"]'));
             document.getElementById('design-prompt').value = brief;
             const calls = []; let modalSeen = false;
             const modal = document.getElementById('aiDesignPromptModal');

@@ -5,7 +5,7 @@ const QuizCover = (() => {
     // icon-only cells so five models stay readable; `imageApi` models go through OpenRouter's Image API
     // (POST /api/v1/images, aspect_ratio 3:4) — Seedream 5.0 Lite and Muse Image output images only.
     const AI_MODELS = [
-        { id: 'as/gemini-nano-banana-2.1', logo: 'gemini', ref: true, label: 'Nano Banana 2.1', ariaLabel: 'Nano Banana 2.1 (recommended)', titleTh: 'Nano Banana 2.1 · Google AI Studio · แนะนำ' },
+        { id: 'as/gemini-nano-banana-3', logo: 'gemini', ref: true, label: 'Nano Banana 3', ariaLabel: 'Nano Banana 3 (recommended)', titleTh: 'Nano Banana 3 · Google AI Studio · แนะนำ' },
         // V102.518: GPT Image 2.5 Flare (the fast tier of GPT Image 2.5, OpenRouter 2026-09-09) replaces GPT Image 2 on the cover — the Image API like Seedream, 3:4
         { id: 'or/openai/gpt-image-2.6-flare', logo: 'openai', label: 'Image 2.6 Flare', imageApi: true, ariaLabel: 'GPT Image 2.6 Flare via OpenRouter', titleTh: 'GPT Image 2.6 Flare · รุ่นเร็วของ GPT Image 2.6 · ผ่าน OpenRouter · GPT Image 2.6의 빠른 버전 · OpenRouter 경유' },
         { id: 'or/bytedance-seed/seedream-5-0-lite', label: 'Seedream 5.0 Lite', imageApi: true, ariaLabel: 'ByteDance Seedream 5.0 Lite via OpenRouter', titleTh: 'ByteDance Seed: Seedream 5.0 Lite · ผ่าน OpenRouter' },
@@ -16,7 +16,7 @@ const QuizCover = (() => {
     const MODEL_PREF_KEY = 'quiz_cover_ai_model';
     // V102.262: style reference — the admin ticks up to 2 covers of other quizzes; they are stitched into ONE sheet and sent as the
     // model's base image (visionData), so a new cover follows the collection's look. Only models flagged `ref` take an image
-    // (Nano Banana 2.1 via AI Studio); the others get no sheet and no reference sentence.
+    // (Nano Banana 3 via AI Studio); the others get no sheet and no reference sentence.
     const REF_MAX = 2;
     const REF_LINE = 'An image is attached: a reference sheet of existing covers from this collection. Match their illustration style, colour palette, lighting, hero scale and title-band treatment closely, but draw a NEW hero subject for the topic below; do not copy their subjects or text.';
     let refs = [];
@@ -317,12 +317,12 @@ const QuizCover = (() => {
         const ok = refOk(currentModel(el));
         toggle.classList.toggle('has-value', refs.length > 0);
         toggle.classList.toggle('ref-off', !ok);
-        toggle.title = ok ? 'Style reference: pick up to ' + REF_MAX + ' covers of other quizzes (optional)' : 'Only Nano Banana 2.1 takes a reference cover';
+        toggle.title = ok ? 'Style reference: pick up to ' + REF_MAX + ' covers of other quizzes (optional)' : 'Only Nano Banana 3 takes a reference cover';
         if (box.hidden) return;
         const covers = (typeof quizzesData !== 'undefined' && Array.isArray(quizzesData) ? quizzesData : []).filter(q => safeUrl(q.coverUrl)).slice(0, 40);
         box.classList.toggle('ref-off', !ok);
         box.innerHTML = covers.length
-            ? '<span aria-hidden="true">🧬</span>' + covers.map(q => `<button type="button" data-ref-tile data-url="${attr(safeUrl(q.coverUrl))}" aria-pressed="${refs.includes(safeUrl(q.coverUrl))}" title="${attr(q.title || q.id)}"><img src="${attr(safeUrl(q.coverUrl))}" alt="${attr(q.title || q.id)}" loading="lazy"></button>`).join('') + `<small>${ok ? refs.length + ' / ' + REF_MAX : '🚫 Nano Banana 2.1 only'}</small>`
+            ? '<span aria-hidden="true">🧬</span>' + covers.map(q => `<button type="button" data-ref-tile data-url="${attr(safeUrl(q.coverUrl))}" aria-pressed="${refs.includes(safeUrl(q.coverUrl))}" title="${attr(q.title || q.id)}"><img src="${attr(safeUrl(q.coverUrl))}" alt="${attr(q.title || q.id)}" loading="lazy"></button>`).join('') + `<small>${ok ? refs.length + ' / ' + REF_MAX : '🚫 Nano Banana 3 only'}</small>`
             : '<small>No other covers yet</small>';
     }
     // The ticked covers side by side on one 3:4-per-cover sheet (white ground), as a base64 JPEG for visionData.
@@ -484,7 +484,7 @@ const QuizCover = (() => {
         }
     }
     const isModerationBlock = error => /moderation|content (?:filter|policy)|safety (?:filter|system)/i.test(String(error && error.message || ''));
-    // Rail text is not unique (Nano Banana 2.1 on two routes), so the OpenRouter one says so.
+    // Rail text is not unique (Nano Banana 3 on two routes), so the OpenRouter one says so.
     const modelName = id => { const m = AI_MODELS.find(x => x.id === id); return m ? m.label + (id.startsWith('or/') && AI_MODELS.some(x => x !== m && x.label === m.label) ? ' (OpenRouter)' : '') : id; };
     async function coverFrom(model, prompt, vision = null) {
         // V101.53: Image-API models get the collection's 3:4 as a real parameter, not just prompt text.

@@ -221,7 +221,7 @@
 
 1. เลือกสไตล์ใน **Visual Style Collection** ด้านซ้าย (Pirate Crew Life, Jolly Roger Vector, 3D Devil Fruit, Grand Line Map, Oda Manga Style, Wano Arc Anime) สไตล์จะถูกใส่ในทุก prompt
 2. บรรยายภาพในช่อง **🪄 Vision** สูตรข้างหัวข้อคือ *Context + Goal + Source + Expectations* พิมพ์ไทยได้
-3. บน toolbar ใต้ช่อง ✒ คือ **โมเดล enhancer** (แปลงข้อความเป็น prompt อังกฤษที่มีโครงสร้าง แท็บโลโก้เลือกเจ้า ชิปเลือกรุ่น) แล้วเลือก **engine**: **Nano Banana 2.1** (Google ถูกสุด เหมาะกับไดอะแกรม/อินโฟกราฟิก) หรือ **Image 2** (OpenAI เก่งตัวหนังสือ)
+3. บน toolbar ใต้ช่อง ✒ คือ **โมเดล enhancer** (แปลงข้อความเป็น prompt อังกฤษที่มีโครงสร้าง แท็บโลโก้เลือกเจ้า ชิปเลือกรุ่น) แล้วเลือก **engine**: **Nano Banana 3** (Google ถูกสุด เหมาะกับไดอะแกรม/อินโฟกราฟิก) หรือ **Image 2** (OpenAI เก่งตัวหนังสือ)
 4. กด **✨ Create** ระบบจะโชว์ prompt อังกฤษให้แก้หรือยืนยันก่อน แล้ว engine ค่อยวาด
 5. ภาพขึ้นในการ์ดพรีวิว จากนั้นดาวน์โหลด ส่งเข้า Codex หรือวาดใหม่ด้วยอีก engine ได้
 
