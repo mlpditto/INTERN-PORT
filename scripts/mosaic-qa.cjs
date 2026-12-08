@@ -37,7 +37,7 @@ assert.ok(!/bingo|devil|genius|tv show/i.test(src), 'our own name and theme — 
 assert.match(read('public/mosaic.js'), /mosaic-voice\/t/, 'the tour voice mosaic-voice/t1…t6 referenced (recorded later)');
 
 (async () => {
-  const t = await H.open({ local: { mosSound: 'on' } });
+  const t = await H.open({ local: { mosSound: 'on', mosAnimSeen: '1' } });   // V101.494: the step tutorial has its own test (mosaic-tutorial-qa)
   const p = t.page, G = () => p.evaluate(() => JSON.parse(JSON.stringify(MOS._g()))), ph = () => p.evaluate(() => MOS._ui().phase);
   const shot = (n) => (SHOTS ? p.screenshot({ path: path.join(SHOTS, n + '.png') }) : null);
   const words = [];   // rule 27: every text + title seen in the popup

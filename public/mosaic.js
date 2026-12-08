@@ -14,7 +14,7 @@
 (function () {
     'use strict';
     var R = function () { return window.MosaicRules; };
-    var g = null, ui = null, rulesOpen = false;
+    var g = null, ui = null, rulesOpen = false, demo = null;   // V101.494 demo = the step tutorial (mosaic-anim.js) while it shows
     var MS = { gap: 450, place: 1400, reveal: 5000 }, SEC = { choose: 20, bid: 25 };
     var SHC = ['#f5b981', '#5eead4', '#d8c4f8'];   // ● copper · ▲ teal · ■ lilac (the same for every seat)
     var TOUR = [
@@ -61,18 +61,19 @@
         css: CSS,
         note: function (K) { return '<div class="mos-note" id="mos-clock" title="' + K.tt('', 'เลือกทรง 20 วินาที · ประมูล 25 วินาที · 7 รอบ ราว 6 นาที', '도형 20초 · 입찰 25초 · 7라운드 약 6분') + '">⏱ choose 20 s · bid 25 s · 7 rounds · about 6 min</div>'; },
         startWith: function (K) { return '<button type="button" class="mos-btn ghost" id="mos-rules" onclick="MOS.rules()" title="' + K.tt('The rules page', 'กติกา', '규칙') + '">📄 Rules</button>'; },
-        reset: function () { g = null; ui = null; rulesOpen = false; },
-        onClose: function () { rulesOpen = false; },
-        after: function () { var b = document.getElementById('mos-start'); if (b && !g) b.textContent = '▸ Play with bots'; },
+        reset: function () { quit(); g = null; ui = null; rulesOpen = false; },
+        onClose: function () { rulesOpen = false; if (window.MOSAnim && MOSAnim.active()) MOSAnim.stop(true); demo = null; },   // V101.494 ✕ ends the tutorial for good (mosAnimSeen)
+        tutorial: function () { return !!(!g && window.MOSAnim && MOSAnim.start()); },   // V101.494 the first open (mosAnimSeen) and ❓ outside a game
+        after: function () { var b = document.getElementById('mos-start'); if (b && !g && !demo) b.textContent = '▸ Play with bots'; if (demo && demo.after && !rulesOpen) demo.after(); },
         start: function (K, seed) {
             rulesOpen = false;
             g = R().create(K.players(), seed);
             ui = { id: K.newId(), phase: 'choose', sel: -1, pick: [], panel: '', rec: false, t: 0 };
             beginChoose();
         },
-        view: function (K) { if (rulesOpen) return rulesHtml(); return !g ? '' : ui.phase === 'end' ? endHtml() : playHtml(); },
+        view: function (K) { if (rulesOpen) return rulesHtml(); if (demo) return demo.html(); return !g ? '' : ui.phase === 'end' ? endHtml() : playHtml(); },
         log: function (K) {
-            if (!g) return null; var over = g.phase === 'over', v = over ? v0() : null, pl = over ? v.over.places[0] : 0, m = over ? v.over.mine : null;
+            if (!g || demo) return null; var over = g.phase === 'over', v = over ? v0() : null, pl = over ? v.over.places[0] : 0, m = over ? v.over.mine : null;
             return { id: ui.id, n: g.r, done: ui.phase === 'end', mode: K.mode(), win: over ? (pl === 1 ? 'w' : 'l') : null, score: over ? String(m.lines) : '0',
                 res: over ? ['p' + pl, 'l' + m.lines, 'c' + m.cells, 'k' + m.coins].concat(m.bottom ? ['z'] : []) : [] };
         }
@@ -83,6 +84,7 @@
     function glyph(i) { return i >= 0 ? '<span class="sh' + i + '" aria-hidden="true">' + shp(i).icon + '</span>' : ''; }
     function ordinal(n) { return n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'); }
     function live() { return g && ui && ui.phase !== 'end'; }
+    function quit() { if (demo && window.MOSAnim && MOSAnim.active()) MOSAnim.stop(true); demo = null; }   // V101.494 the tutorial ends, quietly
 
     // ---- the round's flow: choose → bid → reveal (rule 1) ------------------------------------------------------------------------
     function isHard(s) { return g.players[s].level >= 3; }
@@ -225,7 +227,7 @@
         if (ui.phase === 'placing') body = '<div class="mos-msg" id="mos-placing" style="padding:24px 0">Placing tiles…</div>';
         else if (ui.panel) body = panelHtml(v);
         else body = (ui.phase === 'choose' ? chooseHtml(v) : ui.phase === 'bid' ? bidHtml(v) : revealHtml(v));
-        return '<div class="mos mos-play">' + K.top('◈ Mosaic Auction') + head(v) + (ui.phase === 'choose' || ui.phase === 'bid' ? K.clockHtml() : '') + seatsHtml(v) + body + (ui.phase === 'placing' ? '' : tabs()) + '</div>';
+        return '<div class="mos mos-play">' + K.top('◈ Mosaic Auction') + head(v) + (ui.phase === 'choose' || ui.phase === 'bid' ? K.clockHtml(demo ? ui.clk : undefined) : '') + seatsHtml(v) + body + (ui.phase === 'placing' ? '' : tabs()) + '</div>';
     }
     function rulesHtml() {
         return '<div class="mos mos-rulespage">' + K.top('📄 Rules') + '<ol class="mos-rules" id="mos-rulelist">' + TOUR.map(function (x) { return '<li title="' + esc(x[2]) + '"><b>' + esc(x[1]) + '</b><small>' + esc(x[0]) + '</small></li>'; }).join('') + '</ol>'
@@ -234,7 +236,7 @@
     }
 
     // ---- the end (rules 16–20) --------------------------------------------------------------------------------------------------------
-    function endHtml() {
+    function endHtml(bare) {   // bare = the tutorial's end picture: the result, my board and the places only
         var v = v0(), o = v.over, m = o.mine, pl = o.places, me = pl[0];
         var L = o.board, lines = R().LINES.filter(function (l) { return l.every(function (i) { return L.cells[i] >= 0; }); });
         var res = '<div class="mos-res' + (me === 1 ? ' win' : '') + '" id="mos-final">' + (me === 1 ? (o.win.length > 1 ? '🤝 You share 1st' : '🏆 You win') : 'You ' + ordinal(me))
@@ -245,6 +247,7 @@
         var table = '<div class="mos-h">Places</div><table class="mos-tbl" id="mos-places"><thead><tr><th style="width:2.2em">#</th><th class="nm" style="width:38%">Player</th><th>Lines</th><th>Cells</th><th>Coins</th></tr></thead><tbody>'
             + ord.map(function (s) { var x = o.seats[s]; return '<tr class="' + (s ? '' : 'me') + '"><td>' + pl[s] + (x.bottom ? '⬇' : '') + '</td><td class="nm">' + K.name(s, g.players) + '</td><td>' + x.lines + '</td><td>' + x.cells + (x.full ? '★' : '') + '</td><td>' + (x.coins == null ? '—' : x.coins) + '</td></tr>'; }).join('') + '</tbody></table>'
             + '<div class="mos-sub">⬇ bottom group (a 0 bid) · ★ Full board · only your own coins show</div>';
+        if (bare) return '<div class="mos mos-end">' + K.top('◈ ' + (me === 1 ? 'You win' : 'Result')) + res + board + table + '</div>';
         var hist = '<div class="mos-h">Every price · 🔓 = was Secret</div>' + histRows(v, true);
         var mine = '<div class="mos-h">My bids</div><table class="mos-tbl" id="mos-mybids"><thead><tr><th>Round</th><th>Shape</th><th>Coins</th><th>Bid</th></tr></thead><tbody>'
             + v.mine.map(function (x) { return '<tr><td>' + x.round + '</td><td>' + glyph(x.shape) + '</td><td>' + (x.coins.length ? x.coins.join('+') : '—') + '</td><td>' + x.total + '</td></tr>'; }).join('') + '</tbody></table>';
@@ -258,19 +261,33 @@
         _ms: function (o) { Object.assign(MS, o || {}); return MS; },
         /** tests: the choose / bid seconds (the kit's _clock sets the tick length) */
         _sec: function (o) { Object.assign(SEC, o || {}); return SEC; },
-        pick: function (i) { if (!live() || g.phase !== 'choose' || g.choice[0] >= 0 || !(i >= 0 && i <= 2)) return; ui.sel = i; K.cue('tap'); K.render(); },
-        lock: function () { if (!live() || g.phase !== 'choose' || ui.sel < 0) return; if (R().choose(g, 0, ui.sel).ok) { K.cue('lock'); K.render(); chooseDone(); } },
-        coin: function (i) { if (!live() || g.phase !== 'bid' || g.bid[0]) return; var k = ui.pick.indexOf(i); if (k >= 0) ui.pick.splice(k, 1); else if (i >= 0 && i < g.purse[0].length) ui.pick.push(i); K.cue('tap'); K.render(); },
-        clear: function () { if (!live() || g.phase !== 'bid') return; ui.pick = []; K.render(); },
+        pick: function (i) { if (demo) return demo.tap && demo.tap('pick', i); if (!live() || g.phase !== 'choose' || g.choice[0] >= 0 || !(i >= 0 && i <= 2)) return; ui.sel = i; K.cue('tap'); K.render(); },
+        lock: function () { if (demo) return demo.tap && demo.tap('lock'); if (!live() || g.phase !== 'choose' || ui.sel < 0) return; if (R().choose(g, 0, ui.sel).ok) { K.cue('lock'); K.render(); chooseDone(); } },
+        coin: function (i) { if (demo) return demo.tap && demo.tap('coin', i); if (!live() || g.phase !== 'bid' || g.bid[0]) return; var k = ui.pick.indexOf(i); if (k >= 0) ui.pick.splice(k, 1); else if (i >= 0 && i < g.purse[0].length) ui.pick.push(i); K.cue('tap'); K.render(); },
+        clear: function () { if (demo) return demo.tap && demo.tap('clear'); if (!live() || g.phase !== 'bid') return; ui.pick = []; K.render(); },
         seal: function () {
+            if (demo) return demo.tap && demo.tap('seal');
             if (!live() || g.phase !== 'bid' || g.bid[0]) return;
             var v = v0(), coins = ui.pick.map(function (i) { return v.purse[i]; });
             if (R().bid(g, 0, coins).ok) { ui.pick = []; K.cue('seal'); K.render(); bidDone(); }
         },
-        next: function () { if (!live() || ui.phase !== 'reveal') return; nextRound(); },
-        panel: function (p) { if (!live()) return; ui.panel = p === 'board' || p === 'hist' ? p : ''; K.render(); },
+        next: function () { if (demo) return demo.tap && demo.tap('next'); if (!live() || ui.phase !== 'reveal') return; nextRound(); },
+        panel: function (p) { if (demo) return demo.tap && demo.tap('panel', p); if (!live()) return; ui.panel = p === 'board' || p === 'hist' ? p : ''; K.render(); },
         rules: function () { rulesOpen = true; K.render(); },
-        rulesEnd: function () { rulesOpen = false; K.render(); }
+        rulesEnd: function () { rulesOpen = false; K.render(); },
+        _demo: {   // V101.494 for mosaic-anim.js (the step tutorial on the shared engine game-tutor.js)
+            set: function (d) { demo = d; rulesOpen = false; K.render(); }, render: function () { K.render(); }, duck: K.duck, cue: K.cue,
+            put: function (k, v) { K.put(k, String(v)); },
+            resume: function () { demo = null; rulesOpen = false; K.render(); },   // ▸ Play / ✕: back to the lobby
+            tap: function (k, v) { if (demo && demo.tap) return demo.tap(k, v); },
+            rules: function () { rulesOpen = true; K.render(); },   // 📄 Rules: the rules page; its Back returns to the tutorial
+            view: function (s) {   // the real screen drawn from the tutorial's state (the game's own playHtml / endHtml)
+                var og = g, ou = ui;
+                g = s.g; ui = s.ui;
+                try { return ui.phase === 'end' ? endHtml(true) : playHtml(); }
+                finally { g = og; ui = ou; }
+            }
+        }
     };
     window.mosaicOpen = function () { K.open(); };
 })();
