@@ -30,7 +30,11 @@
     var FB_SVG = '<svg viewBox="0 0 24 16" aria-hidden="true"><circle cx="6" cy="5" r="2.6" fill="#a78bfa"/><path d="M1.5 14.5c0-2.8 2-4.6 4.5-4.6s4.5 1.8 4.5 4.6" fill="#a78bfa"/><circle cx="18" cy="5" r="2.6" fill="#a78bfa"/><path d="M13.5 14.5c0-2.8 2-4.6 4.5-4.6s4.5 1.8 4.5 4.6" fill="#a78bfa"/><circle cx="12" cy="4.2" r="3" fill="#7c3aed"/><path d="M6.8 15.5c0-3.3 2.3-5.4 5.2-5.4s5.2 2.1 5.2 5.4" fill="#7c3aed"/></svg>';
     function badges() {
         document.querySelectorAll('#u-games-row .u-game, #section-games .gs-tile').forEach(function (el) {
-            var k = keyOf(el), n = k && ROOM[k]; if (!n || el.querySelector('.fb-n')) return;
+            var k = keyOf(el), n = k && ROOM[k]; if (!n) return;
+            // V101.500: a PC section tile with the 🌐 badge says so to screen readers too — from ROOM, so the name cannot drift from the badge
+            var al = el.getAttribute('data-gl-label') == null ? 'aria-label' : 'data-gl-label', nm = el.getAttribute(al) || '';
+            if (el.classList.contains('gs-tile') && nm && !/ · with friends$/.test(nm)) el.setAttribute(al, nm + ' · with friends');
+            if (el.querySelector('.fb-n')) return;
             var b = document.createElement('i'); b.className = 'n fb-n'; b.innerHTML = FB_SVG; b.setAttribute('data-room-max', n);   // the number is drawn by CSS (::after), so the door's text stays its name
             b.title = 'เล่นกับเพื่อนได้ สูงสุด ' + n + ' คน\n친구와 최대 ' + n + '명 · up to ' + n + ' with friends'; b.setAttribute('aria-label', 'friends room, up to ' + n);
             el.appendChild(b);

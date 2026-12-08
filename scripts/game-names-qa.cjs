@@ -8,21 +8,21 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const TIPS = [
-  'นับไว · นับสี่เหลี่ยม นับลูกบาศก์\n빨리 세기 · 사각형과 큐브\n👥 1',
+  'นับไว · นับสี่เหลี่ยม นับลูกบาศก์\n빨리 세기 · 사각형과 큐브\n👥 1 · 🌐 2–6',   // V101.500 + the 🌐 room (2–6)
   'เลขลับ · ทายเลขของบอท 1–100\n비밀 숫자 · 봇의 1–100 맞히기\n👥 🤖 2 · 🌐 2–6',
   'ไพ่เงา · ดวลเลขลับกับบอท\n그림자 패 · 봇과 숫자 대결\n👥 🤖 2 · 🌐 2',
   'Carry 13 · ห้ามแบกถึง 13\n돌 나르기 13 · 13을 넘기지 마세요\n👥 🤖 3–7 · 🌐 2–7',
-  'Cereal Killer · เกมนักสืบ 2 คน\nCereal Killer · 2인 추리 게임\n👥 🤖 2–3 · 🌐 2–3',
+  'Cereal Killer · เกมนักสืบ 2–3 คน\nCereal Killer · 2–3인 추리 게임\n👥 🤖 2–3 · 🌐 2–3',
   'Memory Fracture · จำชั้นยา หาจุดที่เปลี่ยน\nMemory Fracture · 선반을 기억하고 바뀐 곳 찾기\n👥 1 · 🌐 2–7',
-  'มนุษย์หมาป่า · บทบาทลับ · เล่นกับบอท\n늑대인간 · 숨겨진 역할 · 봇과 대결\n👥 🤖 5–12 · 🌐 2–12',
+  'มนุษย์หมาป่า · บทบาทลับ · เล่นกับบอทหรือเพื่อน\n늑대인간 · 숨겨진 역할 · 봇이나 친구와 대결\n👥 🤖 5–12 · 🌐 2–12',
   'Midnight Market · สลับไพ่คว่ำให้ตรงใจนายหน้า\n미드나잇 마켓 · 카드를 바꿔 장물아비와 맞추기\n👥 🤖 4–7 · 🌐 3–7',
   'Sealed Bid · ประมูลลับ ใครให้สูงสุดได้รางวัล\n실드 비드 · 비밀 입찰, 최고가가 상품을 가져가요\n👥 🤖 3–6 · 🌐 2–6',
-  "Liar's Ledger · บลัฟยอดรวมไพ่ลับ จับโกหกให้ทัน\n라이어스 레저 · 숨긴 카드 합으로 블러핑, 거짓말을 잡아요\n👥 🤖 2–6",
+  "Liar's Ledger · บลัฟยอดรวมไพ่ลับ จับโกหกให้ทัน\n라이어스 레저 · 숨긴 카드 합으로 블러핑, 거짓말을 잡아요\n👥 🤖 2–6 · 🌐 2–6",
   'Blind Grid · เลือกช่องลับพร้อมกัน ต่อกลุ่มให้ใหญ่ที่สุด\n블라인드 그리드 · 동시에 비밀로 칸을 골라 가장 큰 무리를 만들어요\n👥 🤖 2',   // V101.454 ♟
   'House Rule · กฎลับของบ้าน วางไพ่ให้เข้ากฎแล้วทายให้ถูก\n하우스 룰 · 숨은 규칙에 맞게 카드를 내고 규칙을 맞혀요\n👥 🤖 2–4',   // V101.453 🎲
   'Half-Lit Room · ห้องครึ่งแสง หนีออกจากห้องด้วยกัน แต่ละเครื่องเห็นคำใบ้แค่ครึ่งเดียว\n반쯤 밝은 방 · 함께 방을 탈출해요, 휴대폰마다 단서의 절반만 보여요\n👥 🤖 1 · 🌐 2–4',   // V101.455 🔦,
   'Party Night · ปาร์ตี้มินิเกม ทุกคนเล่นพร้อมกัน\n파티 나이트 · 모두 동시에 하는 미니게임\n👥 🤖 3–6',
-  'Signal Market · ตลาดหุ้นกฎลับ เผยกฎทีละคำ\n시그널 마켓 · 숨은 규칙 주식 시장\n👥 🤖 1–10',
+  'Signal Market · ตลาดหุ้นกฎลับ เผยกฎทีละคำ\n시그널 마켓 · 숨은 규칙 주식 시장\n👥 🤖 4–10',   // V101.500 a table of 4–10 seats (was 1–10)
   'Mosaic Auction · โมเสกประมูล ประมูลปิดซองเรียงแผ่นให้ได้เส้น\n모자이크 옥션 · 비밀 입찰로 타일을 모아 줄 만들기\n👥 🤖 6–8',   // V101.477 ◈ (stage 1: you + bots) — V101.470 📈 (owner 2026-12-05: up to 10)
   'Tide Vault · ห้องนิรภัยน้ำขึ้น ดำน้ำเก็บไข่มุกก่อนน้ำท่วมถ้ำ\n타이드 볼트 · 물이 차기 전에 진주를 모아 나오기\n👥 🤖 3–6',   // V101.478 ⛵ (stage 1: you + bots)
   'Fume Hall · ห้องแล็บแก๊สรั่ว อ่านแถบตรวจ เลือกใส่หน้ากาก เก็บตัวอย่าง\n퓸 홀 · 검사지를 읽고 마스크를 고르고 샘플 모으기\n👥 🤖 3–6',   // V101.496 🧪 (stage 1: you + bots)
@@ -79,7 +79,7 @@ const TIPS = [
   await page.setViewportSize({ width: 1024, height: 800 });
   await page.click('#u-games-chip');
   r = await read('#u-games-menu button');
-  assert.deepEqual(r.map((x) => x.name), ['🧊 Count Fast count shapes', '🔢 Secret number guess 1–100', '⚫ Shadow tiles number duel', '🪨 Carry 13 stay under 13', '🥣 Cereal 2-player detective', '🪞 Memory Fracture spot changes', '🐺 Werewolf hidden roles', '🌙 Midnight Market swap & match', '💰 Sealed Bid bid in secret', "🃏 Liar's Ledger bluff the total", '♟ Blind Grid secret squares', '🎲 House Rule guess the rule', '🔦 Half-Lit Room escape together', '🎪 Party Night mini-game night', '📈 Signal Market hidden-rule market', '◈ Mosaic Auction sealed tile auction', '⛵ Tide Vault dive & bank pearls', '🧪 Fume Hall masks & test strips'], 'PC menu: English names and English subtitles (V101.394)');
+  assert.deepEqual(r.map((x) => x.name), ['🧊 Count Fast count shapes', '🔢 Secret number guess 1–100', '⚫ Shadow tiles number duel', '🪨 Carry 13 stay under 13', '🥣 Cereal 2–3 player detective', '🪞 Memory Fracture spot changes', '🐺 Werewolf hidden roles', '🌙 Midnight Market swap & match', '💰 Sealed Bid bid in secret', "🃏 Liar's Ledger bluff the total", '♟ Blind Grid secret squares', '🎲 House Rule guess the rule', '🔦 Half-Lit Room escape together', '🎪 Party Night mini-game night', '📈 Signal Market hidden-rule market', '◈ Mosaic Auction sealed tile auction', '⛵ Tide Vault dive & bank pearls', '🧪 Fume Hall masks & test strips'], 'PC menu: English names and English subtitles (V101.394)');
   assert.deepEqual(r.map((x) => x.tip), TIPS, 'PC menu: hover = a Thai line + a Korean line + 👥 players');
   assert.ok(r.every((x) => x.h <= 44 && x.h === r[0].h && !x.swap), 'PC menu: every row stays one line (40 px, 44 px on a touch screen) ' + JSON.stringify(r.map((x) => x.h)));
 
