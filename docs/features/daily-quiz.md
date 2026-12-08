@@ -42,6 +42,7 @@ Interns get a short quiz once a day in the place where the article used to pop u
 ## What usually lies
 
 - The day is the **Bangkok** date, not the phone's date.
+- The quiz bank keeps the question stem in `q` (plus an optional case text in `content`) and `correct` as an array — V101.487 read `question` only and found 0 questions on the live bank; fixed in V101.488 (154 usable on 2026-12-08).
 - `quizzesCache` starts as `[]`; the Daily Quiz waits for `window.quizzesLoaded` (the first quizzes snapshot) before it decides anything.
 - A quiz that goes live again later can have had a question in an earlier Daily Quiz — R3 is checked on the day the question is chosen.
 - Adding or removing a quiz changes the pool, so the order of the days after it shifts (today's 3 are saved once picked and do not change).
