@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.738)</title>
+    <title>Nika Admin (V102.739)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
@@ -9136,8 +9136,8 @@
 <script src="case-import.js?v=V102.560"></script>
 <script src="up-next.js?v=V102.650"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.738"></script>
-<script src="game-admin.js?v=V102.738"></script>
+<script src="game-top-rank.js?v=V102.739"></script>
+<script src="game-admin.js?v=V102.739"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -33241,8 +33241,13 @@ ${qs}`;
                 const cheatSummary = cheat.summary || {};
                 const cheatEvents = Array.isArray(cheat.events) ? cheat.events : [];
                 const cheatCount = cheatSummary.totalEvents || cheatEvents.length || 0;
-                const cheatRisk = cheatCount >= 5 ? 'High' : (cheatCount >= 2 ? 'Moderate' : (cheatCount === 1 ? 'Low' : 'None'));
-                const cheatColor = cheatCount >= 5 ? '#ef4444' : (cheatCount >= 2 ? '#f59e0b' : (cheatCount === 1 ? '#22c55e' : '#94a3b8'));
+                // V102.739 iPad Quiz R9 (docs/features/ipad-quiz.md): the attempt's own summary.riskLabel wins —
+                // cheat-detector.js already weighs split_view (3 pts) into it; the count fallback stays for
+                // attempts written before riskLabel existed, so old attempts read exactly as before.
+                const cheatRisk = cheatSummary.riskLabel || (cheatCount >= 5 ? 'High' : (cheatCount >= 2 ? 'Moderate' : (cheatCount === 1 ? 'Low' : 'None')));
+                const cheatColor = cheatRisk === 'High' ? '#ef4444' : (cheatRisk === 'Moderate' ? '#f59e0b' : (cheatRisk === 'Low' ? '#22c55e' : '#94a3b8'));
+                const cheatAwaySec = typeof cheatSummary.awayTotalSec === 'number' && isFinite(cheatSummary.awayTotalSec) ? Math.round(cheatSummary.awayTotalSec) : null;
+                const cheatAwayStr = cheatAwaySec === null ? null : (cheatAwaySec < 60 ? cheatAwaySec + 's' : Math.floor(cheatAwaySec / 60) + 'm ' + (cheatAwaySec % 60) + 's');
                 const createCheatBadge = (label, value) => `
                     <div style="background:#fff; border:1px solid rgba(15,23,42,0.08); border-radius:12px; padding:12px; min-width:120px;">
                         <div style="font-size:0.72em; color:#64748b; text-transform:uppercase; letter-spacing:0.04em;">${label}</div>
@@ -33253,6 +33258,7 @@ ${qs}`;
                         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
                             <div style="min-width:220px; flex:1;">
                                 <div style="font-size:1.05em; font-weight:800; color:#102a43;">Cheat Monitoring Summary</div>
+                                ${cheatSummary.device ? `<div style="margin-top:6px; font-size:0.85em; font-weight:700; color:#334155;" title="Device the attempt was taken on (summary.device, iPad Quiz R9)">📱 ${escapeHtml(cheatSummary.device)}</div>` : ''}
                                 <div style="margin-top:8px; color:#475569; line-height:1.6;">Browser-level events recorded during the quiz session. Use this as a quick risk checkpoint before reviewing answers.</div>
                             </div>
                             <span style="display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 16px; border-radius:999px; background:${cheatColor}; color:white; font-weight:800; font-size:0.95em; box-shadow:0 8px 16px rgba(15,23,42,0.12);">${cheatRisk} • ${cheatCount}</span>
@@ -33263,6 +33269,8 @@ ${qs}`;
                             ${createCheatBadge('Copy/Paste Blocked', cheatSummary.copyPasteBlocked || 0)}
                             ${createCheatBadge('FullScreen Exits', cheatSummary.fullscreenExitCount || 0)}
                             ${createCheatBadge('Mouse boundary', cheatSummary.mouseBoundaryCount || 0)}
+                            ${cheatSummary.splitViewCount > 0 ? createCheatBadge('Split Screen', cheatSummary.splitViewCount) : ''}
+                            ${cheatAwayStr !== null ? createCheatBadge('Away', cheatAwayStr) : ''}
                         </div>
                         ${cheatEvents.length ? `
                             <div style="margin-top:18px;">
@@ -33270,7 +33278,7 @@ ${qs}`;
                                 <div style="display:grid; gap:10px;">
                                     ${cheatEvents.slice(-5).map(evt => {
                                         const details = evt.details || {};
-                                        const detailText = details.hiddenDurationSec ? `Hidden ${details.hiddenDurationSec}s` : details.count ? `Count ${details.count}` : (details.key ? `Key ${details.key}` : '');
+                                        const detailText = details.hiddenDurationSec ? `Hidden ${details.hiddenDurationSec}s` : details.width ? `${details.width}px of ${details.screenWidth || '?'}px screen` : details.seconds ? `${details.seconds}s` : details.count ? `Count ${details.count}` : (details.key ? `Key ${details.key}` : '');
                                         const ts = evt.timestamp ? new Date(evt.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-';
                                         return `
                                             <div style="padding:12px; border-radius:12px; background:#ffffff; border:1px solid rgba(15,23,42,0.08); display:flex; justify-content:space-between; gap:12px; align-items:center;">
