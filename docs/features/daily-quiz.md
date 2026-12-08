@@ -1,4 +1,4 @@
-# Daily Quiz (intern popup, replaces the daily 📰 article popup) (V101.487, UI V101.489)
+# Daily Quiz (intern popup, replaces the daily 📰 article popup) (V101.487, UI V101.489, toast V101.491)
 
 Owner request 2026-12-08 (via CC-Seek): "ปรับให้เป็น daily quiz แทน Articles ที่ขึ้นมารายวัน / Articles ไปหาอ่านเองใน History".
 Interns get a short quiz once a day in the place where the article used to pop up. Articles stop popping up and are read from History.
@@ -33,6 +33,7 @@ Interns get a short quiz once a day in the place where the article used to pop u
   While it works the row says **⏳ Translating…** and the original shows; a failure says so and keeps the original. The choice is shared with the quiz page (`quizUiLang`). The key and the saved answers are choice positions, so a language never changes them. History shows a translation already made, else the original.
 - R10 (V101.489, owner: "✓ Correct ไม่ต้องแสดง เนื่องจากสีบอกแล้ว" / "🪙 +1 Beri แสดงแค่จุดเดียว ที่ popup Daily Quiz") No "✓ Correct" / "✗ Not quite" line (screen readers still hear it).
   The Beri shows only as the badge on the score page — no toast, unless the sheet was already closed when the server answered.
+  That toast closes itself after **7 s** with a draining line (no seconds shown; V101.491, owner: "toast มีนับถอยหลังแบบเส้น แล้วหายไปเองใน 7 วิ ไม่ต้องบอกตัวเลขเวลา").
 - R11 (V101.489, owner: "แถวเดียวกับ done ควรจะมีย้อนไปดูข้อก่อนหน้าได้") The score page has **‹ Review** next to **Done** (→ question 3); an answered question has **‹** next to Next (→ the one before).
   Going back never unlocks an answer; on a finished day Next walks to the score page again without a second save or award.
 
