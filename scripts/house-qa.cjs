@@ -6,6 +6,10 @@
 // ✗ lies under the last ✓ and draws 1, a wrong 💡 costs ❤ and strikes the card for everyone, out of time plays a card, a right 💡
 // wins; the end shows how, the secret rule highlighted, 🏆 All time Top 5, ⬅ Players · ↻ Play again; one game_plays (house, 4p-l2,
 // res p x m o g, score 0, win w); "won 1 of 1"; 320 / 360 px: nothing sideways with a 12-card hand; ✕ stops the music.
+// V101.492 (docs/features/house-rule.md rules 26–30): the 💡 Rules panel is open from the start with `n/8 left` (TH + KO hover), folds and
+// unfolds; a tap strikes a rule as my own note (the game does not change; the counter does; a new game has none; a noted rule can still
+// be named); every card has its colour's shape in the corner and every 🔴🟡🟢🔵 on screen has its shape after it; 390 × 844 with the
+// panel open and 4 seats: the hand and ▶ Play · 💡 Guess on screen; the end screen has one Play (↻ Play again).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -74,16 +78,49 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) asser
   assert.equal(await p.$$eval('#hr-hand .hr-cd', (c) => c.length), 7, 'my 7 cards');
   assert.ok(await p.$eval('#hr-play', (b) => b.disabled), '▶ Play waits for a card');
   assert.match(await p.textContent('#hr-sec'), /^⏱ 0:(30|29)$/, 'my clock: 30 s');
-  assert.equal(await p.$$eval('#hr-rules', (r) => r.length), 0, '💡 Rules folded'); await p.click('#hr-fold');
-  assert.equal(await p.$$eval('#hr-rules .hr-rl', (r) => r.length), 8, '8 rule cards'); assert.ok(H.TH.test(await p.getAttribute('#hr-r0', 'title')), 'Thai on hover');
+  // V101.492 rule 26: the panel is open from the start, `8/8 left` with Thai + Korean on hover; it folds and unfolds
+  assert.equal(await p.$$eval('#hr-rules .hr-rl', (r) => r.length), 8, 'rule 26: the 8 rules in view from the start'); assert.ok(H.TH.test(await p.getAttribute('#hr-r0', 'title')), 'Thai on hover');
+  assert.equal(await p.textContent('#hr-left'), '8/8 left', 'rule 26: the counter');
+  { const tl = await p.getAttribute('#hr-left', 'title'); assert.ok(tl.includes('เหลือ 8 จาก 8 ข้อ') && tl.includes('8개 중 8개 남음'), 'rule 26: TH + KO on the counter ' + tl); }
+  await p.click('#hr-fold'); assert.equal(await p.$$eval('#hr-rules', (r) => r.length), 0, 'rule 26: it folds');
+  await p.click('#hr-fold'); assert.equal(await p.$$eval('#hr-rules .hr-rl', (r) => r.length), 8, 'rule 26: and opens again');
+  // V101.492 rule 29: shapes on every card corner and after every colour in text
+  const SH = { '🔴': '●', '🟡': '▲', '🟢': '■', '🔵': '◆' };
+  const shapes = async (where, noCards) => {
+    const r = await p.evaluate(() => ({ txt: (() => { const m = document.getElementById('hrModal').cloneNode(true); m.querySelectorAll('.hr-cd').forEach((c) => c.remove()); return m.textContent + ' ' + [...m.querySelectorAll('[title]')].map((e) => e.title).join(' '); })(),   // the text; the cards are checked below
+      cards: [...document.querySelectorAll('#hrModal .hr-cd')].map((c) => [c.querySelector('i').textContent, (c.querySelector('s') || {}).textContent, getComputedStyle(c.querySelector('s') || c).visibility]) }));
+    for (const [e, sh] of Object.entries(SH)) { const bare = r.txt.split(e).slice(1).filter((x) => !x.startsWith(sh)); assert.equal(bare.length, 0, 'rule 29 (' + where + '): every ' + e + ' has ' + sh + ' after it'); }
+    assert.ok((noCards || r.cards.length > 0) && r.cards.every((c) => SH[c[0]] === c[1] && c[2] === 'visible'), 'rule 29 (' + where + '): every card shows its shape ' + JSON.stringify(r.cards.slice(0, 3)));
+    return r;
+  };
+  await shapes('table');
+  assert.ok((await p.textContent('#hr-rules')).includes('🟢■'), 'rule 29: "Odd numbers only or colour 🟢■"');
+  assert.ok(/^Your turn · the row starts with 🔴●4$/.test(await p.textContent('#hr-line')), 'rule 29: the turn line ' + await p.textContent('#hr-line'));
+  // V101.492 rule 27: a tap = my own strike-out; the game does not change, the counter does
+  const sj = await p.evaluate(() => HR._g().cards.indexOf(HR._g().secret));   // strike even the secret: only a note
+  const g0 = await G();
+  await p.click('#hr-r' + sj);
+  assert.ok(await p.$eval('#hr-r' + sj, (b) => b.classList.contains('my') && getComputedStyle(b.querySelector('span')).textDecorationLine === 'line-through' && b.getAttribute('aria-pressed') === 'true'), 'rule 27: struck');
+  assert.equal(await p.textContent('#hr-left'), '7/8 left', 'rule 27: 7/8 left');
+  { const g1 = await G(); assert.deepEqual([g1.crossed, g1.turn, g1.turns, g1.players[0].hearts, g1.secret], [g0.crossed, g0.turn, g0.turns, g0.players[0].hearts, g0.secret], 'rule 27: the game is not changed'); }
+  await p.click('#hr-r' + sj); assert.equal(await p.textContent('#hr-left'), '8/8 left', 'rule 27: a 2nd tap clears it');
+  await p.click('#hr-r' + sj); assert.equal(await p.textContent('#hr-left'), '7/8 left');
+  // V101.492 rule 28: 390 × 844, 4 seats, the panel open: the whole hand and ▶ Play · 💡 Guess on screen
+  { const b = await p.evaluate(() => ['#hr-hand', '#hr-play', '#hr-guess', '#hr-rules'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().bottom)).concat(innerHeight));
+    assert.ok(b[0] <= b[4] && b[1] <= b[4] && b[2] <= b[4], 'rule 28: hand / Play / Guess on a 390 × 844 screen ' + b); }
 
   // ▶ Play ✓: 🔴7 after 🔴4 under "same colour or same number"
-  await p.click('#hr-c0'); assert.equal(await p.textContent('#hr-play'), '▶ Play 🔴7');
+  await p.click('#hr-c0'); assert.equal(await p.textContent('#hr-play'), '▶ Play 🔴●7');   // V101.492 rule 29
   await p.click('#hr-play');
   g = await G(); assert.deepEqual([g.row.length, g.players[0].hand.length, g.last.fit], [2, 6, true], '✓ joins the row');
-  assert.equal(await p.textContent('#hr-line'), 'You played 🔴7 ✓');
+  assert.equal(await p.textContent('#hr-line'), 'You played 🔴●7 ✓');
   await myTurn();
 
+  // V101.492 rule 28 again with ✗ cards under the row: everything still on screen
+  await p.evaluate(() => { const g = HR._g(); g.row[0].x = [9, 20]; HR.K.render(); });
+  { const b = await p.evaluate(() => ['#hr-hand', '#hr-play', '#hr-guess'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().bottom)).concat(innerHeight));
+    assert.ok(b[0] <= b[3] && b[1] <= b[3] && b[2] <= b[3], 'rule 28: with ✗ cards too ' + b); }
+  await shapes('✗ cards');
   // ▶ Play ✗: a card that does not fit goes under the last ✓, and I draw 1 (the last ✓ stays the last)
   const before = await p.evaluate(() => { const g = HR._g(), R = HouseRules, l = g.row[g.row.length - 1].k; for (let k = 0; k < 36; k++) if (!R.fits(g.secret, k, l)) { g.players[0].hand[0] = k; break; } HR.K.render(); return { row: g.row.length, deck: g.deck.length, last: l }; });
   await p.click('#hr-c0'); await p.click('#hr-play');
@@ -101,7 +138,7 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) asser
   const wrong = await p.evaluate(() => { const g = HR._g(); return g.cards.findIndex((id, j) => id !== g.secret && !g.crossed[j]); });
   await p.click('#hr-r' + wrong); await p.click('#hr-confirm');
   g = await G(); assert.deepEqual([g.players[0].hearts, g.crossed[wrong]], [1, true], '❤ −1, crossed out');
-  assert.equal(await p.textContent('#hr-line'), 'You guessed “' + (await p.evaluate((j) => HouseRules.rule(HR._g().cards[j]).en, wrong)) + '” ✗ · ❤ −1');
+  assert.equal(await p.textContent('#hr-line'), 'You guessed “' + (await p.evaluate((j) => HouseRules.tag(HouseRules.rule(HR._g().cards[j]).en), wrong)) + '” ✗ · ❤ −1');
   assert.ok(!(await p.evaluate(() => HouseRules.possible(HouseRules.view(HR._g(), 2)))).includes(wrong), 'crossed out for the bots too');
   // out of time on my next turn: a card is played for me (the clock never guesses)
   await p.evaluate(() => HR.K._clock(2, 40));
@@ -109,9 +146,11 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) asser
   g = await G(); const o = g.hist.filter((x) => x.s === 0 && x.why === 'time');
   assert.equal(o.length, 1, 'out of time = one card played'); assert.equal(o[0].act, 'play');
   await myTurn();
-  assert.ok(await p.$eval('#hr-fold small', (e) => e.textContent === '✗ 1 crossed out'));
+  assert.equal(await p.textContent('#hr-left'), '6/8 left', 'rule 27: 8 − 1 crossed out − 1 my note');
+  assert.ok(await p.$eval('#hr-r' + wrong, (b) => b.disabled && b.classList.contains('out')), 'rule 27: a crossed-out rule cannot be noted');
   await p.click('#hr-guess');
   assert.ok(await p.$eval('#hr-r' + wrong, (b) => b.disabled && b.classList.contains('out')), 'the crossed card is struck and cannot be named');
+  assert.ok(await p.$eval('#hr-r' + sj, (b) => !b.disabled && b.classList.contains('my')), 'rule 27: my note stays struck in 💡 but can still be named');
 
   // 💡 right: a win at once
   const right = await p.evaluate(() => HR._g().cards.indexOf(HR._g().secret));
@@ -121,6 +160,8 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) asser
   assert.match(await p.textContent('#hr-final small'), /^💡 named the rule · turn \d+$/);
   assert.equal(await p.$eval('#hrModal .hr-rl.sec', (e) => e.querySelector('span').textContent), 'Same colour or same number as the last', 'the secret rule highlighted');
   await H.endRow(t, { key: 'hr' });
+  await shapes('end', true);   // the end screen shows no cards, only text
+  { const plays = await p.$$eval('#hrModal button', (b) => b.filter((x) => /\bPlay\b/.test(x.textContent) && x.offsetParent).map((x) => x.id)); assert.deepEqual(plays, ['hr-again'], 'rule 30: one Play on the end screen ' + plays); }
   assert.equal(await p.$$eval('#hrModal [data-gtop-end="house"] .gtop-r', (r) => r.length), 5, '🏆 All time Top 5 on the end screen');
   const play = await t.lastPlay();
   assert.deepEqual([play.g, play.mode, play.win, play.score, play.res], ['house', '4p-l2', 'w', '0', ['p', 'x', 'm', 'o', 'g']], 'game_plays: house 4p-l2, my turns p x m o g');
@@ -136,6 +177,7 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) asser
   // 320 / 360 px: a 12-card hand after many ✗, 4 seats, a long row — nothing sideways
   await p.evaluate(() => { HR.K._bots(60000, 60001); HR.K.start(777); const g = HR._g(); g.players[0].hand = [0, 10, 20, 30, 5, 15, 25, 35, 8, 17, 26, 34]; for (let i = 0; i < 14; i++) g.row.push({ k: (i * 7) % 36, x: i % 3 ? [] : [(i * 5) % 36, (i * 11) % 36] }); HR.sel(3); });
   if (process.env.HOUSE_SHOTS) await p.screenshot({ path: path.join(process.env.HOUSE_SHOTS, 'house-mid.png') });
+  assert.equal(await p.$$eval('#hr-rules .hr-rl.my', (r) => r.length), 0, 'rule 27: a new game starts with no notes'); assert.equal(await p.textContent('#hr-left'), '8/8 left');
   const rv = await p.$eval('#hr-row', (r) => [r.scrollLeft, r.clientWidth, r.scrollWidth]); assert.ok(rv[0] + rv[1] >= rv[2] - 2, 'the newest card is in view ' + rv);
   await H.fit(t, { key: 'hr', cut: '.hr-seat .nm, .hr-go, .hr-alt, .hr-top h3' });
   await p.click('#hr-close');

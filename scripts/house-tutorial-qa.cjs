@@ -1,4 +1,7 @@
 // V101.485 🎲 House Rule · the step tutorial (house-anim.js, HRAnim on game-tutor.js; owner-approved script 2026-12-08,
+// V101.492 (docs/features/house-rule.md rules 26, 29, 30): the end screen (step 9 and Try it done) has ONE Play — ↻ Play again, no Coach
+// ▸ Play, the last caption 'Ready! ↻ Play again = a real game'; ⬅ Players ends the tutorial to the lobby, ↻ Play again into a real game
+// (the 💡 panel open there); colours carry their shape (🔴● 🔵◆) in the turn line and captions.
 // docs/features/house-tutorial.md) on the REAL index.html, 390×844 touch phone (+ 320 px and an iPad for the fit). Proves: the first
 // open shows it PAUSED on step 1 (no voice, 3 s still) on the real table with ▶ Start tutorial · 📄 Rules · ✕; the tap plays a1 inside
 // it; 9 steps, each with its voice a1…a9 and its caption (EN; TH + KR on hover), each marking the place it explains on the real table
@@ -72,6 +75,7 @@ const HAVE = VOICES.every((f) => fs.existsSync(path.resolve('public/house-voice/
 
   // ---- the 9 steps, one voice each, each marking its place on the real table
   const order = [];
+  const plays = () => page.$$eval('#hrModal button', (b) => b.filter((x) => /\bPlay\b/.test(x.textContent) && x.offsetParent).map((x) => x.id));   // V101.492 every visible Play button
   const lastCard = () => page.$eval('#hra .hr-col.last > .hr-cd', (e) => e.getAttribute('aria-label'));
   for (let k = 0; k < 9; k++) {
     s = await v(); assert.equal(s.i, k, 'step ' + (k + 1)); order.push(s.voice);
@@ -82,14 +86,14 @@ const HAVE = VOICES.every((f) => fs.existsSync(path.resolve('public/house-voice/
     if (k === 3) {
       assert.ok(await hl('#hr-hand') && await hl('.hr-mine'), 'step 4 marks the hand + ⏱');
       await page.waitForTimeout(1600);
-      assert.match(await page.textContent('#hra #hr-play'), /^▶ Play 🔴6$/, 'a card lifts and ▶ Play shows it');
+      assert.match(await page.textContent('#hra #hr-play'), /^▶ Play 🔴●6$/, 'a card lifts and ▶ Play shows it');
       assert.ok(await hl('#hr-play'), 'and ▶ Play is marked');
     }
     if (k === 4) { await page.waitForTimeout(1600); assert.equal(await lastCard(), 'red 6', '🔴6 joins the end of the row ✓'); assert.ok(await hl('.hr-col.last'), 'the new last card is marked'); }
     if (k === 5) {
       await page.waitForTimeout(1600);
       assert.equal(await page.$$eval('#hra .hr-x .hr-cd', (c) => c.map((x) => x.getAttribute('aria-label')).join()), 'blue 4', 'Fox\'s 🔵4 goes ✗ under the row');
-      assert.match(await page.textContent('#hra #hr-line'), /^Fox played 🔵4 ✗ and drew 1$/);
+      assert.match(await page.textContent('#hra #hr-line'), /^Fox played 🔵◆4 ✗ and drew 1$/);   // V101.492 rule 29: the shape after the colour
       assert.ok(await hl('.hr-x'), 'the ✗ card is marked');
     }
     if (k === 6) { assert.ok(await hl('#hr-fold') && await hl('#hr-rules'), 'step 7 marks 💡 Rules (8)'); assert.equal(await page.$$eval('#hra #hr-rules > *', (r) => r.length), 8, '8 rules'); }
@@ -104,7 +108,9 @@ const HAVE = VOICES.every((f) => fs.existsSync(path.resolve('public/house-voice/
       assert.match(await page.textContent('#hra #hr-final'), /🏆 You win.*💡 named the rule/, 'naming the rule wins at once');
       await page.waitForTimeout(3200);
       assert.match(await page.textContent('#hra #hr-final'), /🃏 emptied the hand/, 'an empty hand wins too');
-      assert.ok(await page.isVisible('#hra-play') && await page.isVisible('#hra-try'), 'the last step: ▸ Play + ▸ Try it');
+      // V101.492 rule 30 (house-rule.md): on the end screen the Coach has no ▸ Play — the end screen's ↻ Play again is the one Play
+      assert.ok(!(await page.$('#hra-play')) && await page.isVisible('#hra-try'), 'rule 30: the last step on the end screen: ▸ Try it, no Coach ▸ Play');
+      assert.deepEqual(await plays(), ['hr-again'], 'rule 30: one Play on the end screen');
     }
     await shot('hra-step' + (k + 1));
     await page.evaluate(() => window.__end()); await page.waitForTimeout(800);
@@ -145,20 +151,26 @@ const HAVE = VOICES.every((f) => fs.existsSync(path.resolve('public/house-voice/
   assert.ok(await page.$eval('#hra #hr-r0', (e) => e.classList.contains('out') && e.disabled), 'that rule is crossed out');
   await shot('hra-try3');
   await page.click('#hra #hr-r1'); await page.click('#hra #hr-confirm');
-  x = await t(); assert.deepEqual([x.tri, x.voice], [3, 'b6.mp3'], 'the right rule → พร้อมแล้ว!, b6'); assert.match(x.cap, /^พร้อมแล้ว!/);
+  x = await t(); assert.deepEqual([x.tri, x.voice], [3, 'b6.mp3'], 'the right rule → Ready!, b6'); assert.match(x.cap, /^Ready! ↻ Play again = a real game$/, 'rule 30: the caption points at ↻ Play again');
+  assert.ok(!/▸ Play/.test(x.cap) && !/▸ Play/.test(await page.getAttribute('#hra-cap', 'title')), 'rule 30: no "พร้อมแล้ว! ▸ Play" prompt');
   assert.match(await page.textContent('#hra #hr-final'), /💡 named the rule/, 'the win shows');
-  await page.click('#hra-play'); assert.ok(await page.isVisible('#hr-start') && !(await page.$('#hra')), '▸ Play → the lobby');
+  assert.deepEqual(await plays(), ['hr-again'], 'rule 30: one Play on the Try-it end screen');
+  await page.click('#hra #hr-games'); assert.ok(await page.isVisible('#hr-start') && !(await page.$('#hra')), 'rule 30: ⬅ Players → the lobby, the tutorial over');
+  assert.equal(await page.evaluate(() => localStorage.getItem('hrAnimSeen')), '1', 'rule 30: ⬅ Players writes hrAnimSeen');
   assert.deepEqual(await page.evaluate(() => window.__logged.filter((g) => g === 'house')), [], 'no GameLog (no game_plays row) during the whole tutorial');
   assert.deepEqual(await page.evaluate(() => [HR._g(), localStorage.getItem('hrStats')]), [null, null], 'no game played, nothing saved');
 
   // ---- the 2nd wrong guess: the answer + Next ▸
   await toTry();
   await page.evaluate(() => { HR.sel(1); HR.play(); HR.fold(); HR.guess(1); HR.pick(0); HR.confirm(); HR.pick(2); HR.confirm(); });
-  x = await t(); assert.deepEqual([x.tri, x.miss, x.shown], [2, 2, true], 'the 2nd wrong guess shows the answer'); assert.match(x.cap, /^The answer: “The same colour as the last”/);
+  x = await t(); assert.deepEqual([x.tri, x.miss, x.shown], [2, 2, true], 'the 2nd wrong guess shows the answer'); assert.match(x.cap, /^The answer: “The same colour as the last”.*🔴●/);   // V101.492 rule 29
   await page.waitForFunction(() => document.querySelector('#hra #hr-final'), null, { timeout: 4000 });
   assert.ok(await page.isVisible('#hra-tnext'), 'Next ▸');
-  await page.click('#hra-tnext'); assert.match((await t()).cap, /^พร้อมแล้ว!/);
-  await page.click('#hra-skip'); assert.ok(await page.isVisible('#hr-start'), '✕ skips the try');
+  await page.click('#hra-tnext'); assert.match((await t()).cap, /^Ready! ↻ Play again/);
+  assert.deepEqual(await plays(), ['hr-again'], 'rule 30: one Play after the answer too');
+  await page.click('#hra #hr-again');   // V101.492 rule 30: ↻ Play again ends the tutorial and starts a real game
+  assert.ok(await page.evaluate(() => !!HR._g() && !HR._g().over && !document.getElementById('hra') && !HRAnim.active()), 'rule 30: ↻ Play again → a real game');
+  assert.equal(await page.$$eval('#hr-rules .hr-rl', (r) => r.length), 8, 'rule 26: the real game opens the 💡 panel');
   await page.evaluate(() => HR.K.close());
   assert.deepEqual(page.errors, []);
   await page.close();
