@@ -12,7 +12,7 @@ assert.ok(/if \(window\.internArticles\) internArticles\.onUserDoc\(\);[^\n]*\n\
 assert.ok(/quizzesCache = s\.docs\.map[^\n]*\n\s*window\.quizzesLoaded = true;/.test(html), 'the quizzes snapshot marks the cache as loaded');
 assert.ok(/var POPUP = false;/.test(arts), 'R7: the 📰 article popup is switched off');
 assert.ok(!/increment\(/.test(js), 'R6: the page never writes Beri itself');
-for (const r of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8']) assert.ok(doc.includes('- ' + r + ' '), 'the doc has rule ' + r);
+for (const r of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11']) assert.ok(doc.includes('- ' + r + ' '), 'the doc has rule ' + r);
 
 const D = 864e5;
 async function boot(browser, width) {
@@ -123,7 +123,7 @@ async function boot(browser, width) {
       const find = k => { const [id, i] = k.split('#'); return quizzesCache.find(z => z.id === id).questions[+i]; };
       const key0 = find(e0.q[0]).correct, wrongPick = (key0 + 1) % 4;
       sh.querySelectorAll('.dq-o')[wrongPick].click(); await wait(20);
-      out.locked = [sh.querySelector('.dq-o.key').dataset.j === String(key0), sh.querySelector('.dq-o.bad').dataset.j === String(wrongPick), sh.querySelectorAll('.dq-o[disabled]').length, sh.querySelector('.dq-v').textContent,
+      out.locked = [sh.querySelector('.dq-o.key').dataset.j === String(key0), sh.querySelector('.dq-o.bad').dataset.j === String(wrongPick), sh.querySelectorAll('.dq-o[disabled]').length, sh.querySelector('.dq-v') ? 'a visible verdict line' : sh.querySelector('.dq-sr').textContent,
         /<strong>|\*\*/.test(sh.querySelector('.dq-why').innerHTML)];
       sh.querySelectorAll('.dq-o')[key0].click(); out.noChange = window.myUserDoc.dailyQuiz[today].a[0] === wrongPick;
       out.write1 = (__writes.filter(w => w[2].dailyQuiz).pop() || [])[2];
@@ -163,7 +163,7 @@ async function boot(browser, width) {
     assert.deepEqual([r.sheet.title, r.sheet.n, r.sheet.opts, r.sheet.role], ['Daily Quiz', '1 / 3', 4, 'dialog'], 'one question at a time, 1 / 3, its options');
     assert.equal(r.sheet.anim, 'none', 'R8: Reduce Motion = no animation');
     assert.deepEqual(r.saved, [3, ',,', false], 'R5: today\'s 3 are saved when the sheet opens, no answers yet');
-    assert.deepEqual(r.locked, [true, true, 4, '✗ Not quite', true], 'tap = locked; the key green, the wrong pick red; the explanation shows (markdown)');
+    assert.deepEqual(r.locked, [true, true, 4, '✗ Not quite', true], 'tap = locked; the key green, the wrong pick red; the explanation shows (markdown); R10: no visible ✓ Correct / ✗ Not quite line, screen readers still hear it');
     assert.equal(r.noChange, true, 'a locked answer does not change');
     assert.ok(r.write1 && Array.isArray(r.write1.dailyQuiz[Object.keys(r.write1.dailyQuiz)[0]].q), 'R5: the answer is written to users/{uid}.dailyQuiz.<day>');
     assert.equal(r.esc, false, 'Esc closes and keeps the answers');
@@ -208,7 +208,8 @@ async function boot(browser, width) {
       return out;
     });
     assert.deepEqual(w.asked, ['dailyQuiz'], 'R6: finishing asks awardAct(\'dailyQuiz\')');
-    assert.ok(w.pill && w.toasts.includes('🪙 +1 Beri'), 'R6: +1 Beri shows when the server paid');
+    assert.ok(w.pill, 'R6: +1 Beri shows when the server paid');
+    assert.deepEqual(w.toasts, [], 'R10: the Beri shows once — the badge in the sheet, no toast on top');
     assert.ok(/✓ 2\/3/.test(w.pill2), 'a finished row says ✓ n/3: ' + w.pill2);
     assert.deepEqual(w.detail, [false, 3, 3], 'a finished row: no Continue, every explanation, the key in green on each question (your right pick, or the key next to the wrong one)');
     assert.equal(w.past[0], false, 'R1: a past day is read-only (no Continue)');
@@ -216,6 +217,98 @@ async function boot(browser, width) {
     assert.equal(w.owedAfter, false, 'R7: done today = nothing owed');
     assert.equal(w.rows, 2, 'History lists one 🧠 row per day');
     assert.ok(w.chip, 'History has the 🧠 type chip');
+
+    // ---- R11: ‹ Review on the score page, ‹ back on a question — answers stay locked, no second save / award
+    const rv = await page.evaluate(async () => {
+      const wait = ms => new Promise(res => setTimeout(res, ms));
+      const asked = []; window.awardAct = async k => { asked.push(k); return { status: 'already' }; };
+      const nW = window.__writes.length;
+      dailyQuiz.open(); await wait(10);
+      const sh = document.getElementById('dq-sheet'), out = {};
+      const back = sh.querySelector('.dq-end ~ .dq-btns .dq-back'), done = sh.querySelector('.dq-end ~ .dq-btns .dq-go');
+      out.row = [back && back.textContent, done && done.textContent, !!back && !!done && Math.abs(back.getBoundingClientRect().top - done.getBoundingClientRect().top) < 2];
+      back.click(); await wait(10);
+      out.q3 = [sh.querySelector('.dq-n').textContent, sh.querySelectorAll('.dq-o[disabled]').length, !!sh.querySelector('.dq-why'), sh.querySelector('.dq-go').textContent];
+      sh.querySelector('.dq-back').click(); await wait(10);
+      out.q2 = sh.querySelector('.dq-n').textContent;
+      sh.querySelector('.dq-back').click(); await wait(10);
+      out.q1 = [sh.querySelector('.dq-n').textContent, !!sh.querySelector('.dq-back')];
+      for (let i = 0; i < 3; i++) { sh.querySelector('.dq-go').click(); await wait(10); }
+      out.end = !!sh.querySelector('.dq-end');
+      out.noSave = [window.__writes.length - nW, asked.length];
+      dailyQuiz.close();
+      return out;
+    });
+    assert.deepEqual(rv.row, ['‹ Review', 'Done', true], 'R11: the score page has ‹ Review next to Done, in one row');
+    assert.deepEqual(rv.q3, ['3 / 3', 4, true, 'See my score'], 'R11: ‹ Review opens question 3, still locked, with its explanation');
+    assert.equal(rv.q2, '2 / 3', 'R11: ‹ goes to the question before');
+    assert.deepEqual(rv.q1, ['1 / 3', false], 'R11: no ‹ on question 1');
+    assert.equal(rv.end, true, 'R11: Next walks back to the score page');
+    assert.deepEqual(rv.noSave, [0, 0], 'R11: reviewing a finished day writes nothing and asks no second award');
+
+    // ---- R10: a toast only when the sheet was closed before the server answered
+    const late = await page.evaluate(async () => {
+      const wait = ms => new Promise(res => setTimeout(res, ms)), today = dailyQuiz._bkkDay(Date.now());
+      const toasts = [], tf = window.showToast; window.showToast = m => toasts.push(m);
+      window.awardAct = () => new Promise(res => setTimeout(() => res({ status: 'awarded' }), 60));
+      const e = window.myUserDoc.dailyQuiz[today]; e.done = false;
+      dailyQuiz.open(); await wait(10);
+      document.querySelector('#dq-sheet .dq-go').click(); await wait(5);
+      dailyQuiz.close(); await wait(120);
+      window.showToast = tf;
+      return toasts;
+    });
+    assert.deepEqual(late, ['🪙 +1 Beri'], 'R10: closed before the server paid = one toast instead of the badge');
+
+    // ---- R9: question language capsule
+    const tr = await page.evaluate(async () => {
+      const wait = ms => new Promise(res => setTimeout(res, ms)), today = dailyQuiz._bkkDay(Date.now()), out = {};
+      out.real = typeof window.qtTranslateText === 'function';
+      const realTr = window.qtTranslateText, calls = [];
+      window.qtTranslateText = async (t, l) => { calls.push(l); await wait(30); if (l === 'ko') throw new Error('offline'); return { text: '[' + l + '] ' + t, source: 'typhoon' }; };
+      Object.keys(localStorage).filter(k => k.indexOf('dq_tr_') === 0).forEach(k => localStorage.removeItem(k));
+      localStorage.removeItem('quizUiLang');
+      const e = window.myUserDoc.dailyQuiz[today]; e.done = false; e.a = [null, null, null];
+      const find = k => { const [id, i] = k.split('#'); return quizzesCache.find(z => z.id === id).questions[+i]; };
+      // question 2 has an admin-made Thai translation on its quiz
+      const [id2, i2] = e.q[1].split('#'), z2 = quizzesCache.find(z => z.id === id2);
+      z2.translations = { th: { questions: [] } }; z2.translations.th.questions[+i2] = { q: 'PRE-TH', options: ['ก', 'ข', 'ค', 'ง'] };
+      dailyQuiz.open(); await wait(10);
+      const sh = document.getElementById('dq-sheet'), q0 = find(e.q[0]);
+      out.chips = [...sh.querySelectorAll('.dq-lang button')].map(b => b.textContent + (b.classList.contains('on') ? '*' : ''));
+      sh.querySelector('.dq-lang [data-l="th"]').click(); await wait(5);
+      out.wait = [(sh.querySelector('.dq-ts') || {}).textContent, sh.querySelector('.dq-q').textContent.trim() === (q0.q || q0.question)];
+      await wait(60);
+      out.th = [sh.querySelector('.dq-q').textContent.trim(), sh.querySelector('.dq-o span').textContent, !sh.querySelector('.dq-ts'), localStorage.getItem('quizUiLang')];
+      const k0 = dailyQuiz._keyOf(q0);
+      sh.querySelectorAll('.dq-o')[k0].click(); await wait(10);
+      out.key = [sh.querySelector('.dq-o.key').dataset.j === String(k0), window.myUserDoc.dailyQuiz[today].a[0] === k0, /^\[th\] /.test(sh.querySelector('.dq-why').textContent.trim())];
+      sh.querySelector('.dq-go').click(); await wait(80);
+      out.pre = [sh.querySelector('.dq-q').textContent.trim(), sh.querySelector('.dq-o span').textContent];
+      out.preCalls = calls.length;
+      // a failed translation keeps the original and says so
+      sh.querySelector('.dq-lang [data-l="ko"]').click(); await wait(80);
+      out.fail = [(sh.querySelector('.dq-ts') || {}).textContent, sh.querySelector('.dq-q').textContent.trim() === (find(e.q[1]).q || find(e.q[1]).question)];
+      sh.querySelector('.dq-lang [data-l="orig"]').click(); await wait(10);
+      out.orig = sh.querySelector('.dq-q').textContent.trim() === (find(e.q[1]).q || find(e.q[1]).question);
+      dailyQuiz.close();
+      // History shows the translation already made
+      localStorage.setItem('quizUiLang', 'th');
+      const box = document.createElement('div'); box.innerHTML = dailyQuiz.detailHtml(dailyQuiz.historyItems().find(i => i.metadata.day === today));
+      out.hist = /\[th\] /.test(box.querySelector('.dq-hq').textContent);
+      localStorage.removeItem('quizUiLang'); delete z2.translations; window.qtTranslateText = realTr;
+      e.done = true; e.a = e.a.map(v => v == null ? 0 : v);
+      return out;
+    });
+    assert.equal(tr.real, true, 'R9: the page has the quiz runner\'s translator (qtTranslateText)');
+    assert.deepEqual(tr.chips, ['🇺🇸*', '🇹🇭', '🇰🇷'], 'R9: the capsule = the original (its own flag, on) + the other two languages');
+    assert.deepEqual(tr.wait, ['⏳ Translating…', true], 'R9: while it works the row says ⏳ Translating… and the original shows');
+    assert.ok(/^\[th\] /.test(tr.th[0]) && tr.th[1] === '[th] Alpha' && tr.th[2] && tr.th[3] === 'th', 'R9: the question and its choices switch to Thai; the choice is kept (quizUiLang): ' + JSON.stringify(tr.th));
+    assert.deepEqual(tr.key, [true, true, true], 'R9: the key and the saved answer are positions — Thai changes neither; the explanation is translated too');
+    assert.deepEqual(tr.pre, ['PRE-TH', 'ก'], 'R9: the admin-made translation on the quiz comes first');
+    assert.deepEqual(tr.fail, ['⚠️ Could not translate — original shown', true], 'R9: a failed translation says so and keeps the original');
+    assert.equal(tr.orig, true, 'R9: the original flag goes back to the original');
+    assert.equal(tr.hist, true, 'R9: History shows a translation already made');
 
     // ---- languages (R8)
     const lang = await page.evaluate(async () => {

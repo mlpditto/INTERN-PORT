@@ -6,6 +6,10 @@
 // • State: users/{uid}.dailyQuiz.<YYYY-MM-DD> = { q: ['quizId#index' ×3], a: [choice|null ×3], ok, done, at } and dailyQuizPopDay.
 //   Nothing goes into quiz attempts, pts or rankings. Finishing asks awardAct('dailyQuiz') (+1 Beri, once a day, checked on the server).
 // • History: one 🧠 row per day (tap = the questions, your answers, the key, the explanations); today's unfinished row has ▶ Continue.
+// V101.489 (owner): a 🇹🇭 / 🇺🇸 / 🇰🇷 capsule on the 1 / 3 row translates the question, its choices and the explanation ("Daily Quiz อยากให้มีปุ่มเปลี่ยนภาษาด้วยครับ");
+//   the admin-made translation on the quiz first, else the quiz runner's translator (qtTranslateText), kept in this browser. Same choice as the quiz page (quizUiLang).
+//   The score page has ‹ Review next to Done, and every answered question ‹ back ("แถวเดียวกับ done ควรจะมีย้อนไปดูข้อก่อนหน้าได้").
+//   No "✓ Correct" / "✗ Not quite" line any more ("✓ Correct ไม่ต้องแสดง เนื่องจากสีบอกแล้ว") — the green key / red pick say it; screen readers still hear it.
 (function () {
     'use strict';
     var N = 3, TAG = 'daily-quiz', BKK = 7 * 3600e3;
@@ -13,13 +17,16 @@
     var T = {
         en: { title: 'Daily Quiz', of: function (i, n) { return i + ' / ' + n; }, next: 'Next', finish: 'See my score', done: 'Done', right: 'Correct', wrong: 'Not quite',
             score: function (k, n) { return k + ' of ' + n + ' correct'; }, beri: '🪙 +1 Beri', cont: '▶ Continue', yours: 'Your answer', key: 'Answer', gone: 'This question was removed',
-            close: 'Close', hint: 'Answer to see why · back tomorrow with 3 new ones', notyet: 'Not answered', row: function (k, n) { return k + '/' + n; } },
+            close: 'Close', hint: 'Back tomorrow with 3 new ones', back: '‹', backL: 'Previous question', review: '‹ Review', notyet: 'Not answered', row: function (k, n) { return k + '/' + n; },
+            lang: 'Question language', orig: 'Original', trWait: '⏳ Translating…', trFail: '⚠️ Could not translate — original shown' },
         th: { title: 'Daily Quiz', of: function (i, n) { return i + ' / ' + n; }, next: 'ข้อต่อไป', finish: 'ดูคะแนน', done: 'เสร็จแล้ว', right: 'ถูกต้อง', wrong: 'ยังไม่ใช่',
             score: function (k, n) { return 'ถูก ' + k + ' จาก ' + n + ' ข้อ'; }, beri: '🪙 +1 Beri', cont: '▶ ทำต่อ', yours: 'คุณตอบ', key: 'เฉลย', gone: 'ข้อนี้ถูกลบไปแล้ว',
-            close: 'ปิด', hint: 'ตอบแล้วดูคำอธิบายได้เลย · พรุ่งนี้มีชุดใหม่อีก 3 ข้อ', notyet: 'ยังไม่ได้ตอบ', row: function (k, n) { return k + '/' + n; } },
+            close: 'ปิด', hint: 'พรุ่งนี้มีชุดใหม่อีก 3 ข้อ', back: '‹', backL: 'ข้อก่อนหน้า', review: '‹ ดูเฉลย', notyet: 'ยังไม่ได้ตอบ', row: function (k, n) { return k + '/' + n; },
+            lang: 'ภาษาของคำถาม', orig: 'ต้นฉบับ', trWait: '⏳ กำลังแปล…', trFail: '⚠️ แปลไม่ได้ — แสดงต้นฉบับ' },
         ko: { title: 'Daily Quiz', of: function (i, n) { return i + ' / ' + n; }, next: '다음', finish: '점수 보기', done: '완료', right: '정답', wrong: '아쉬워요',
             score: function (k, n) { return n + '문제 중 ' + k + '개 정답'; }, beri: '🪙 +1 Beri', cont: '▶ 계속하기', yours: '내 답', key: '정답', gone: '삭제된 문제예요',
-            close: '닫기', hint: '답하면 해설이 나와요 · 내일 새 3문제', notyet: '답하지 않음', row: function (k, n) { return k + '/' + n; } }
+            close: '닫기', hint: '내일 새 3문제', back: '‹', backL: '이전 문제', review: '‹ 해설 보기', notyet: '답하지 않음', row: function (k, n) { return k + '/' + n; },
+            lang: '문제 언어', orig: '원문', trWait: '⏳ 번역 중…', trFail: '⚠️ 번역 실패 — 원문 표시' }
     };
     var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
     var msOf = function (t) { return t == null ? NaN : typeof t === 'number' ? t : t.toMillis ? t.toMillis() : t instanceof Date ? t.getTime() : typeof t.seconds === 'number' ? t.seconds * 1000 : (Date.parse(t) || NaN); };
@@ -77,6 +84,57 @@
         return (e.q || []).reduce(function (n, k, i) { var q = find(quizzes, k); return n + (q && e.a && e.a[i] === keyOf(q) ? 1 : 0); }, 0);
     }
 
+    // ---- question language (V101.489, R9)
+    var FLAG = { th: '🇹🇭', en: '🇺🇸', ko: '🇰🇷' }, TR = {}, PEND = {};
+    function srcLang(q) { var t = qText(q) + ' ' + String((q && q.content) || ''); return /[\u0E00-\u0E7F]/.test(t) ? 'th' : /[\uAC00-\uD7AF]/.test(t) ? 'ko' : 'en'; }
+    function qLang() { var l = ''; try { l = localStorage.getItem('quizUiLang') || ''; } catch (e) { /* private mode */ } return FLAG[l] ? l : 'orig'; }
+    function canTr() { return typeof window.qtTranslateText === 'function'; }
+    function sigOf(q) { return String(hash([qText(q), String(q.content || ''), (q.options || []).map(optText).join('\u0001'), String(q.explanation || '')].join('\u0002'))); }
+    function trId(k, l) { return 'dq_tr_' + k + '_' + l; }
+    function withTr(q, t) { return Object.assign({}, q, { q: t.q || qText(q), content: t.content != null ? t.content : q.content, options: t.options, explanation: t.explanation || q.explanation }); }
+    // the question in language l: q itself (original / already in l), the translated copy, or null (not translated yet)
+    function inLang(k, q, l) {
+        if (l === 'orig' || l === srcLang(q)) return q;
+        var id = trId(k, l), t = TR[id];
+        if (!t) { try { t = JSON.parse(localStorage.getItem(id) || 'null'); } catch (e) { t = null; } }
+        if (!t || t.sig !== sigOf(q) || !Array.isArray(t.options) || t.options.length !== q.options.length) return null;
+        TR[id] = t; return withTr(q, t);
+    }
+    // the admin's translation stored on the quiz (quizzes/{id}.translations.<l>.questions[i]) while it still fits this question
+    function prebuilt(k, q, l) {
+        var p = String(k).split('#'), z = (quizzes() || []).filter(function (x) { return x.id === p[0]; })[0];
+        var pre = z && z.translations && z.translations[l] && Array.isArray(z.translations[l].questions) ? z.translations[l].questions[Number(p[1])] : null;
+        if (!pre || !pre.q || !Array.isArray(pre.options) || pre.options.length !== q.options.length) return null;
+        if (pre.src && typeof window.qtSrcSig === 'function' && pre.src !== window.qtSrcSig(q)) return null;
+        return pre;
+    }
+    function fetchTr(k, q, l) {
+        var id = trId(k, l); if (PEND[id] || !canTr()) return;
+        PEND[id] = 1; S.trFail = false;
+        var pre = prebuilt(k, q, l), one = function (t) { return String(t || '').trim() ? Promise.resolve(window.qtTranslateText(String(t), l, 'intern_quiz_translate')).then(function (r) { return (r && r.text) || t; }) : Promise.resolve(t || ''); };
+        Promise.all([pre ? pre.q : one(qText(q)), pre && pre.content != null ? pre.content : one(q.content),
+            Promise.all(q.options.map(function (o, j) { return pre && String(pre.options[j] || '').trim() ? pre.options[j] : one(optText(o)); })), one(q.explanation)])
+            .then(function (r) {
+                var t = { sig: sigOf(q), q: r[0], content: r[1], options: r[2], explanation: r[3] };
+                TR[id] = t; try { localStorage.setItem(id, JSON.stringify(t)); } catch (e) { /* full: kept for this visit */ }
+            }, function (e) { S.trFail = true; console.warn('dailyQuiz translate:', e && e.message); })
+            .then(function () { delete PEND[id]; render(); });
+    }
+    function setLang(l) {
+        try { localStorage.setItem('quizUiLang', FLAG[l] ? l : 'orig'); } catch (e) { /* private mode */ }
+        S.trFail = false; render();
+    }
+    // the capsule: the original (its own flag) + the other two languages
+    function langBar(q) {
+        if (!canTr()) return '';
+        var src = srcLang(q), now = qLang(), W = L();
+        if (now === src) now = 'orig';
+        return '<span class="dq-lang" role="group" aria-label="' + esc(W.lang) + '">' + ['orig'].concat(['th', 'en', 'ko'].filter(function (l) { return l !== src; })).map(function (l) {
+            var on = now === l;
+            return '<button type="button" data-l="' + l + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" title="' + esc(l === 'orig' ? W.orig : l.toUpperCase()) + '" onclick="dailyQuiz.lang(\'' + l + '\')">' + FLAG[l === 'orig' ? src : l] + '</button>';
+        }).join('') + '</span>';
+    }
+
     // ---- data
     function me() { return window.myUserDoc || {}; }
     function uid() { return typeof userId !== 'undefined' ? userId : ''; }
@@ -123,12 +181,17 @@
             '#dq-sheet .dq-dots{display:flex;gap:5px;margin-left:auto}#dq-sheet .dq-dots i{width:9px;height:9px;border-radius:50%;background:#c7d2fe}#dq-sheet .dq-dots i.ok{background:#22c55e}#dq-sheet .dq-dots i.no{background:#ef4444}#dq-sheet .dq-dots i.now{box-shadow:0 0 0 2px #6366f1}' +
             '#dq-sheet .dq-x{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:#e0e7ff;color:#3730a3;font-size:16px;cursor:pointer}' +
             '#dq-sheet .dq-n{font-size:12px;font-weight:800;color:#6366f1}#dq-sheet .dq-q{margin:2px 0 10px;font-size:16px;line-height:1.55;font-weight:600;overflow-wrap:anywhere}' +
-            '#dq-sheet .dq-o{display:flex;align-items:flex-start;gap:10px;width:100%;box-sizing:border-box;min-height:46px;margin:0 0 8px;padding:10px 12px;border:1.5px solid #c7d2fe;border-radius:14px;background:#fff;color:inherit;font-size:15px;line-height:1.45;text-align:left;cursor:pointer;overflow-wrap:anywhere}' +
+            '#dq-sheet .dq-o{display:flex;align-items:flex-start;justify-content:flex-start;gap:10px;width:100%;box-sizing:border-box;min-height:46px;margin:0 0 8px;padding:10px 12px;border:1.5px solid #c7d2fe;border-radius:14px;background:#fff;color:inherit;font-size:15px;line-height:1.45;text-align:left;cursor:pointer;overflow-wrap:anywhere}' +
             '#dq-sheet .dq-o b{flex:none;width:24px;height:24px;border-radius:50%;background:#eef2ff;color:#4338ca;font-size:13px;line-height:24px;text-align:center}' +
             '#dq-sheet .dq-o.key{border-color:#22c55e;background:#f0fdf4}#dq-sheet .dq-o.key b{background:#22c55e;color:#fff}' +
             '#dq-sheet .dq-o.bad{border-color:#ef4444;background:#fef2f2}#dq-sheet .dq-o.bad b{background:#ef4444;color:#fff}#dq-sheet .dq-o[disabled]{cursor:default;opacity:1}' +
-            '#dq-sheet .dq-v{margin:4px 0 6px;font-weight:800}#dq-sheet .dq-v.ok{color:#15803d}#dq-sheet .dq-v.no{color:#b91c1c}' +
+            '#dq-sheet .dq-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#dq-sheet .dq-o.key+.dq-sr,#dq-sheet .dq-why{margin-top:2px}' +
+            '#dq-sheet .dq-row{display:flex;align-items:center;gap:8px;min-height:30px}#dq-sheet .dq-ts{font-size:12px;color:#64748b}' +
+            '#dq-sheet .dq-lang{display:inline-flex;margin-left:auto;padding:2px;border-radius:999px;background:#e0e7ff}#dq-sheet .dq-lang button{min-width:36px;height:28px;padding:0 6px;border:0;border-radius:999px;background:transparent;font-size:16px;line-height:28px;cursor:pointer;opacity:.55}' +
+            '#dq-sheet .dq-lang button.on{background:#fff;opacity:1;box-shadow:0 1px 3px rgba(15,23,42,.15)}' +
             '#dq-sheet .dq-why,.dq-hx .dq-why{padding:9px 12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:14px;line-height:1.6;overflow-wrap:anywhere}' +
+            '#dq-sheet .dq-btns{display:flex;gap:8px;margin-top:12px}#dq-sheet .dq-btns .dq-go{flex:1;margin-top:0}' +
+            '#dq-sheet .dq-back{flex:none;min-width:56px;min-height:46px;padding:0 14px;border:1.5px solid #c7d2fe;border-radius:14px;background:#fff;color:#4338ca;font-size:15px;font-weight:800;cursor:pointer}' +
             '#dq-sheet .dq-go{display:block;width:100%;min-height:46px;margin-top:12px;border:0;border-radius:14px;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-size:15px;font-weight:800;cursor:pointer}' +
             '#dq-sheet .dq-end{text-align:center;padding:10px 0 4px}#dq-sheet .dq-end .big{font-size:44px;line-height:1}#dq-sheet .dq-end b{display:block;margin-top:8px;font-size:19px;color:#3730a3}#dq-sheet .dq-end small{display:block;margin-top:4px;font-size:13px;color:#64748b}' +
             '#dq-sheet .dq-beri{display:inline-block;margin-top:8px;padding:3px 12px;border-radius:999px;background:#fef3c7;color:#92400e;font-weight:800}' +
@@ -155,20 +218,24 @@
             var k = okCount(qs, e);
             h += '<div class="dq-end"><div class="big" aria-hidden="true">' + (k === n ? '🏆' : k ? '👍' : '📚') + '</div><b>' + esc(W.score(k, n)) + '</b>' +
                 (c.paid ? '<span class="dq-beri">' + esc(W.beri) + '</span>' : '') + '<small>' + esc(W.hint) + '</small></div>' +
-                '<button type="button" class="dq-go" onclick="dailyQuiz.close()">' + esc(W.done) + '</button>';
+                '<div class="dq-btns"><button type="button" class="dq-back" onclick="dailyQuiz.prev()">' + esc(W.review) + '</button>' +
+                '<button type="button" class="dq-go" onclick="dailyQuiz.close()">' + esc(W.done) + '</button></div>';
         } else {
             var q = find(qs, e.q[c.i]), a = e.a[c.i];
             if (!q) { h += '<p class="dq-q">' + esc(W.gone) + '</p><button type="button" class="dq-go" onclick="dailyQuiz.next()">' + esc(c.i + 1 < n ? W.next : W.finish) + '</button>'; }
             else {
-                var key = keyOf(q), locked = a != null;
-                h += '<div class="dq-n">' + esc(W.of(c.i + 1, n)) + '</div><div class="dq-q">' + md(qText(q)) + '</div>' +
-                    q.options.map(function (o, j) {
+                var key = keyOf(q), locked = a != null, l = qLang(), v = inLang(e.q[c.i], q, l) || q, wait = v === q && l !== 'orig' && l !== srcLang(q) && canTr();
+                if (wait && !S.trFail) fetchTr(e.q[c.i], q, l);
+                h += '<div class="dq-row"><span class="dq-n">' + esc(W.of(c.i + 1, n)) + '</span>' + (wait ? '<span class="dq-ts" role="status">' + esc(S.trFail ? W.trFail : W.trWait) + '</span>' : '') + langBar(q) + '</div>' +
+                    '<div class="dq-q">' + stem(v) + '</div>' +
+                    v.options.map(function (o, j) {
                         var cls = locked ? (j === key ? ' key' : j === a ? ' bad' : '') : '';
                         return '<button type="button" class="dq-o' + cls + '" data-j="' + j + '"' + (locked ? ' disabled' : ' onclick="dailyQuiz.answer(' + j + ')"') + '><b>' + ABC.charAt(j) + '</b><span>' + esc(optText(o)) + '</span></button>';
                     }).join('');
                 if (locked) {
-                    h += '<div class="dq-v ' + (a === key ? 'ok">✓ ' + esc(W.right) : 'no">✗ ' + esc(W.wrong)) + '</div><div class="dq-why md-render">' + md(q.explanation) + '</div>' +
-                        '<button type="button" class="dq-go" onclick="dailyQuiz.next()">' + esc(c.i + 1 < n ? W.next : W.finish) + '</button>';
+                    h += '<span class="dq-sr" role="status">' + (a === key ? '✓ ' + esc(W.right) : '✗ ' + esc(W.wrong)) + '</span><div class="dq-why md-render">' + md(v.explanation) + '</div>' +
+                        '<div class="dq-btns">' + (c.i > 0 ? '<button type="button" class="dq-back" aria-label="' + esc(W.backL) + '" onclick="dailyQuiz.prev()">' + esc(W.back) + '</button>' : '') +
+                        '<button type="button" class="dq-go" onclick="dailyQuiz.next()">' + esc(c.i + 1 < n ? W.next : W.finish) + '</button></div>';
                 }
             }
         }
@@ -203,8 +270,15 @@
         c.e.a = c.e.a.slice(); c.e.a[c.i] = j; c.e.ok = okCount(quizzes() || [], c.e);
         render(); save(c.day, c.e);
     }
+    // R11: ‹ Review on the score page = the last question; ‹ on a question = the one before (answers stay locked)
+    function prev() {
+        var c = S.cur; if (!c) return;
+        if (c.end) { c.end = false; c.i = c.e.q.length - 1; } else if (c.i > 0) c.i--; else return;
+        render();
+    }
     function next() {
         var c = S.cur; if (!c || c.end) return;
+        if (c.e.done) { if (c.i + 1 < c.e.q.length) c.i++; else c.end = true; render(); return; }   // reviewing a finished day: no second save / award
         if (c.e.a[c.i] == null && find(quizzes() || [], c.e.q[c.i])) return;
         if (c.i + 1 < c.e.q.length) { c.i++; render(); return; }
         // a removed question counts as answered (null → -1) so the day can still finish
@@ -213,7 +287,8 @@
         render(); save(c.day, c.e);
         if (typeof window.awardAct === 'function' && !blocked()) {
             window.awardAct('dailyQuiz', {}).then(function (r) {
-                if (r && r.status === 'awarded') { if (S.cur) { S.cur.paid = true; render(); } if (typeof showToast === 'function') showToast('🪙 +1 Beri'); }
+                // R10 (V101.489, owner: "🪙 +1 Beri แสดงแค่จุดเดียว ที่ popup Daily Quiz"): the badge in the sheet only — a toast only when the sheet was already closed
+                if (r && r.status === 'awarded') { if (S.cur) { S.cur.paid = true; render(); } else if (typeof showToast === 'function') showToast('🪙 +1 Beri'); }
             }).catch(function (e) { console.warn('dailyQuiz beri:', e && e.message); });
         }
     }
@@ -261,6 +336,7 @@
         e.q.forEach(function (k, i) {
             var q = find(qs, k), a = e.a ? e.a[i] : null;
             if (!q) { h += '<div class="dq-hq">' + (i + 1) + '. ' + esc(W.gone) + '</div>'; return; }
+            q = inLang(k, q, qLang()) || q;   // R9: the translation once made, else the original (History never starts one)
             var key = keyOf(q), mine = a == null || a < 0 ? esc(W.notyet) : ABC.charAt(a) + '. ' + esc(optText(q.options[a]));
             h += '<div><div class="dq-hq">' + (i + 1) + '. ' + stem(q) + '</div><div class="dq-ha">' + esc(W.yours) + ': <span class="' + (a === key ? 'ok">✓ ' : 'no">✗ ') + mine + '</span>' +
                 (a === key ? '' : ' · ' + esc(W.key) + ': <span class="ok">' + ABC.charAt(key) + '. ' + esc(optText(q.options[key])) + '</span>') + '</div>' +
@@ -281,9 +357,9 @@
             if (!S.armed) { S.armed = true; if (!blocked()) setTimeout(later, 2500); }
             else refreshHistory();
         },
-        open: open, close: close, answer: answer, next: next, owed: owed, later: later,
+        open: open, close: close, answer: answer, next: next, prev: prev, owed: owed, later: later, lang: setLang,
         historyItems: historyItems, pillHtml: pillHtml, detailHtml: detailHtml,
         // pure part for the test
-        _pool: pool, _pickDay: pickDay, _usable: usable, _eligible: eligible, _keyOf: keyOf, _bkkDay: bkkDay, _okCount: okCount, _S: S, N: N, TAG: TAG
+        _pool: pool, _pickDay: pickDay, _usable: usable, _eligible: eligible, _keyOf: keyOf, _bkkDay: bkkDay, _okCount: okCount, _srcLang: srcLang, _S: S, N: N, TAG: TAG
     };
 })();
