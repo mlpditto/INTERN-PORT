@@ -1,0 +1,66 @@
+name: PR preview (Cloudflare Pages)
+
+# 🔗 every PR gets its own preview link (owner 2026-12-08): public/ as it is in the PR → Cloudflare Pages project
+# intern-port-preview, branch pr-<n> → https://pr-<n>.intern-port-preview.pages.dev, posted once as a PR comment (kept up to date).
+# Not the real site: no LINE / Google sign-in there (those only accept the real domains), noindex, the 25 MB+ files left out.
+# Secrets: CLOUDFLARE_API_TOKEN (Cloudflare Pages: Edit only) + the variable CLOUDFLARE_ACCOUNT_ID. Fork and Dependabot PRs get no
+# secrets, so they are skipped. docs/features/pr-preview.md.
+
+on:
+  pull_request:
+    branches: [ production ]
+    types: [ opened, synchronize, reopened ]
+
+permissions:
+  contents: read
+  pull-requests: write
+  deployments: write
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build the preview folder
+        run: |
+          mkdir -p _preview && cp -r public/. _preview/
+          # Cloudflare Pages takes files up to 25 MiB; the bigger ones (an on-device AI model) stay out of the preview
+          find _preview -type f -size +24M -print -delete
+          printf '/*\n  X-Robots-Tag: noindex, nofollow\n' >> _preview/_headers
+          touch _preview/.nojekyll
+
+      - name: Deploy to Cloudflare Pages
+        id: cf
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 pages deploy _preview --project-name=intern-port-preview --branch="pr-${{ github.event.pull_request.number }}" --commit-hash="${{ github.event.pull_request.head.sha }}" --commit-dirty=true
+          echo "url=https://pr-${{ github.event.pull_request.number }}.intern-port-preview.pages.dev" >> "$GITHUB_OUTPUT"
+
+      - name: Post the link on the PR
+        uses: actions/github-script@v8
+        env:
+          URL: ${{ steps.cf.outputs.url }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        with:
+          script: |
+            const mark = '<!-- pr-preview -->';
+            const body = mark + '\n🔗 **Preview:** ' + process.env.URL + '\n\n' +
+              'Commit `' + process.env.SHA.slice(0, 7) + '` · not the real site: LINE / Google sign-in do not work here, the on-device AI model is left out.';
+            const { owner, repo } = context.repo, issue_number = context.issue.number;
+            const all = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const old = all.find((c) => c.body && c.body.startsWith(mark));
+            if (old) await github.rest.issues.updateComment({ owner, repo, comment_id: old.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
