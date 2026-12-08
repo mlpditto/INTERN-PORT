@@ -35,6 +35,7 @@
         + M + ' .bgr-shb{border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:12px;padding:0 10px;min-height:44px;font-weight:800;font-size:.85em;white-space:nowrap;flex:none}'
         + M + ' .bgr-shb.on{background:#a16207;border-color:#fbbf24;color:#fff}' + M + ' .bgr-shb:disabled{opacity:.45}'
         + M + ' .bgr-score{font-size:1.05em;font-weight:900;text-align:center;color:#f1f5f9}'
+        + M + ' .bgr-go.wait{display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:normal;line-height:1.2;padding:5px 10px;overflow-wrap:anywhere}' + M + ' .bgr-go.wait .w{display:block;font-size:.78em;font-weight:800}'   // V101.501 "waiting for Fox…" is a small 2nd line (same height) instead of widening the box at 320 px
         + '@media (max-width:359px){' + M + ' .bgr-board{gap:3px;grid-template-columns:12px repeat(5,minmax(0,1fr))}' + M + ' .bgr-side{font-size:.74em;padding:4px 8px}' + M + ' .bgr-shb{padding:0 7px;font-size:.78em}}';
 
     var K = GameKit.create({
@@ -145,7 +146,7 @@
             ctl = '<div class="bgr-ctl"><button type="button" class="bgr-shb' + (shOn ? ' on' : '') + '" id="bgr-shield" onclick="BGR.shield()" aria-pressed="' + !!shOn + '"' + (left <= 0 || ui.mine ? ' disabled' : '')
                 + ' title="' + K.tt('Shield: wins a clash if only you used one · spent either way', 'โล่: ชนะช่องที่ชนกันถ้าใช้ฝ่ายเดียว · ใช้แล้วหมด', '방패: 혼자 쓰면 충돌 칸을 가져감 · 쓰면 사라짐') + '">🛡 Shield ' + (shOn ? 'on' : 'off') + ' · ' + left + '</button>'
                 + '<div class="bgr-clk">' + K.clockHtml() + '</div></div>'
-                + (ui.mine ? '<button type="button" class="bgr-go" id="bgr-seal" disabled>✅ Sealed ' + R.label(ui.mine.sq) + (ui.mine.sh ? ' 🛡' : '') + ' · waiting for ' + BOT[0] + '…</button>'
+                + (ui.mine ? '<button type="button" class="bgr-go wait" id="bgr-seal" disabled>✅ Sealed ' + R.label(ui.mine.sq) + (ui.mine.sh ? ' 🛡' : '') + ' <span class="w">waiting for ' + BOT[0] + '…</span></button>'   // V101.501 wraps at 320 px
                     : '<button type="button" class="bgr-go" id="bgr-seal" onclick="BGR.seal()"' + (ui.tap == null ? ' disabled>Tap an empty square' : '>🔒 Seal ' + R.label(ui.tap) + (ui.sh ? ' 🛡' : '')) + '</button>');
         } else ctl = '<div class="bgr-ctl"><div class="bgr-clk"></div></div><button type="button" class="bgr-go" id="bgr-seal" disabled>' + (g.over ? '▸ Result…' : '▸ Round ' + g.round + '…') + '</button>';
         var rd = pick ? g.round : f ? f.round : g.round;

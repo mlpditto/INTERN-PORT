@@ -114,13 +114,17 @@
         + [0, 45, 90, 135, 180, 225, 270, 315].map(function (d) { return '<line x1="20" y1="7" x2="20" y2="11" stroke="#facc15" stroke-width="2" transform="rotate(' + d + ' 20 20)"/>'; }).join('')
         + '<line x1="20" y1="20" x2="27" y2="13" stroke="#facc15" stroke-width="2.5" stroke-linecap="round"/></svg>';
     function lab(key) { return key === 'b' ? '🗑' : key.charAt(0) === 'f' ? '💼' + (+key.slice(1) + 1) : nm(+key.slice(1)); }
+    // V101.501 (review 2026-12-09: holding 📡, a 💼 / 🗑 card could not be picked and nothing said why) — the rule is unchanged
+    // (midnight-rules.js targets(): a 📡 in hand swaps with a player only); the faded cards and the ⇄ button now say it
+    function tracked() { return !!(g && g.at.p0 && g.at.p0.k === 'T'); }
+    var TRK = '📡 Tracker in hand: swap with a player only · not 💼 / 🗑&#10;ถือ 📡 อยู่ สลับได้กับผู้เล่นเท่านั้น · ไม่ใช่นายหน้าหรือถัง&#10;📡을 들고 있으면 플레이어와만 교환 · 💼 / 🗑 불가';
     function say1(key) { return key === 'b' ? 'the Bin' : key.charAt(0) === 'f' ? 'Buyer slot ' + (+key.slice(1) + 1) : nm(+key.slice(1)); }
     /** a card on the table: face down for you, with a tag when you know it */
     function slot(key, badge, bud) {
         var my = R().turn(g) === 0, ok = my && (ui.peek ? R().canPeek(g, 0, key) : R().targets(g, 0).indexOf(key) >= 0), k = g.know[0][key];
-        var hit = ui.hit && (ui.hit[0] === key || ui.hit[1] === key);
-        return '<button type="button" class="mm-card back' + (ui.sel === key ? ' sel' : '') + (hit ? ' hit' : '') + (my && !ok ? ' off' : '') + '" id="mm-s-' + key + '"' + (ok ? '' : ' disabled')
-            + ' onclick="MM.pick(\'' + key + '\')" aria-label="' + say1(key) + (bud ? ' · your buddy' : '') + (k ? ' · ' + KIND[k.k][3] + ' ' + num(k.n) : '') + '" aria-pressed="' + (ui.sel === key) + '">' + DIAL
+        var hit = ui.hit && (ui.hit[0] === key || ui.hit[1] === key), why = my && !ok && !ui.peek && tracked() && key.charAt(0) !== 'p';   // V101.501 the rule (a 📡 swaps with players only) says itself on the faded card
+        return '<button type="button" class="mm-card back' + (ui.sel === key ? ' sel' : '') + (hit ? ' hit' : '') + (my && !ok ? ' off' : '') + '" id="mm-s-' + key + '"' + (ok ? '' : ' disabled') + (why ? ' title="' + TRK + '"' : '')
+            + ' onclick="MM.pick(\'' + key + '\')" aria-label="' + say1(key) + (bud ? ' · your buddy' : '') + (k ? ' · ' + KIND[k.k][3] + ' ' + num(k.n) : '') + (why ? ' · not with a 📡 in hand' : '') + '" aria-pressed="' + (ui.sel === key) + '">' + DIAL
             + (k ? '<i class="mm-kn" style="background:' + KIND[k.k][1] + ';color:' + KIND[k.k][2] + '">' + KIND[k.k][0] + num(k.n) + '</i>' : '') + (badge ? '<span class="fc">' + badge + '</span>' : '') + (bud ? '<i class="mm-hand" aria-hidden="true">🤝</i>' : '') + '</button>';
     }
     function face(c, cls) { return '<span class="mm-card up ' + (cls || '') + '" style="background:' + KIND[c.k][1] + ';color:' + KIND[c.k][2] + '" title="' + KIND[c.k][3] + '"><em>' + KIND[c.k][0] + '</em><b>' + num(c.n) + '</b></span>'; }
@@ -173,7 +177,7 @@
         for (i = 1; i < g.n; i++) others.push(i);
         var go = !my ? '<button type="button" class="mm-go wait" id="mm-swap" disabled>… ' + nm(t) + '</button>'
             : ui.peek ? '<button type="button" class="mm-go alt" id="mm-swap" onclick="MM.peek()">👁 Tap a 💼 / 🗑 card · ✕</button>'
-            : '<button type="button" class="mm-go" id="mm-swap"' + (ui.sel && !ui.busy ? '' : ' disabled') + ' onclick="MM.swap()">' + (ui.sel ? '⇄ Swap with ' + lab(ui.sel) : '👆 Tap a card') + '</button>';
+            : '<button type="button" class="mm-go' + (!ui.sel && tracked() ? ' trk' : '') + '" id="mm-swap"' + (ui.sel && !ui.busy ? '' : ' disabled') + (!ui.sel && tracked() ? ' title="' + TRK + '"' : '') + ' onclick="MM.swap()">' + (ui.sel ? '⇄ Swap with ' + lab(ui.sel) : tracked() ? '📡 Tap a player · not 💼 / 🗑' : '👆 Tap a card') + '</button>';
         return '<div class="mm mm-play">' + top('🌙 ' + NAME, '<span class="mm-pill" id="mm-heist" title="รอบปล้นที่ ' + g.heist + ' จาก ' + g.heists + '">Heist ' + g.heist + '/' + g.heists + '</span>') + strip()   // V101.475 owner "Midnight Market หรือ Heist เกมเดียวกัน?": the game name stays in the head — Heist n/3 is the round counter, now a pill
             + '<div class="mm-felt">' + fence(false) + '<div class="mm-seats" style="grid-template-columns:repeat(' + others.length + ',minmax(0,1fr))">'
             + others.map(function (s) { var note = moved(s), bud = s === mate; return '<div class="mm-seat' + (t === s ? ' turn' : '') + (bud ? ' bud' : '') + '" id="mm-seat-' + s + '">' + slot('p' + s, av(s, 18), bud) + '<span class="nm">' + nm(s) + '</span><small class="' + (note === '↔ You' ? 'y' : '') + '">' + note + '</small></div>'; }).join('') + '</div></div>'
@@ -256,6 +260,7 @@
         + '#mmModal .mm-chip{border:1px solid #e2e8f0;border-radius:999px;padding:4px 10px;font-size:.84em;font-weight:900;background:#fff;color:#0f172a;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;min-height:32px}'
         + '#mmModal button.mm-chip{min-height:36px}#mmModal .mm-chip.on{border-color:#f59e0b;background:#fffbeb}#mmModal .mm-chip:disabled{opacity:.4;cursor:default}'
         + '#mmModal .mm-go{background:#0f172a;color:#facc15;border:0;border-radius:14px;padding:11px 16px;font-weight:900;font-size:1.05em;min-height:48px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+        + '#mmModal .mm-go.trk{font-size:.9em;padding-left:10px;padding-right:10px}'
         + '#mmModal .mm-go.alt{background:#fffbeb;color:#92400e;border:2px solid #fcd34d}#mmModal .mm-go:disabled{background:#e2e8f0;color:#64748b;cursor:default}'
         + '#mmModal .mm-note{font-size:.82em;color:#64748b;text-align:center;font-weight:700}'
         + '#mmModal .mm-rail{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#mmModal .mm-grp{display:inline-flex;align-items:center;gap:4px}#mmModal .mm-lbl{font-size:1.05em}'

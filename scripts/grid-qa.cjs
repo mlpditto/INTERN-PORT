@@ -74,8 +74,9 @@ assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /g
   await H.fit(t, { key: 'bgr', cut: '.bgr-pick button small, .bgr-go' });
 
   // a game vs 🥄 from a seed; the bot seals at a random moment (made quick here), the reveal is shorter
-  await K('_bots', 60, 120); await p.evaluate(() => BGR._flip(150));
+  await K('_bots', 2500, 2500); await p.evaluate(() => BGR._flip(150));   // round 1: Fox takes 2.5 s, so my seal shows the waiting line (V101.501)
   await K('start', 4242);
+  await K('_bots', 60, 120);
   let s = await S(); assert.deepEqual([s.round, s.phase, s.shields, s.board.every((x) => x === 0)], [1, 'pick', [2, 2], true]);
   assert.match(await p.textContent('#bgr-rd'), /^Round 1\/12$/);
   assert.equal(await p.$$eval('#bgr-board .bgr-sq', (b) => b.length), 25);
@@ -88,6 +89,13 @@ assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /g
   await p.click('#bgr-shield'); assert.equal(await p.getAttribute('#bgr-shield', 'aria-pressed'), 'true');
   assert.equal(await p.textContent('#bgr-seal'), '🔒 Seal C3 🛡');
   await p.click('#bgr-seal');
+  // V101.501 (review 2026-12-09: at 320 px "Sealed C3 🛡 · waiting for Fox…" widened the box 270 → 292 px): the waiting line wraps
+  // under the seal inside the button; nothing sideways or cut at 320 / 360 px, the board keeps its size
+  assert.deepEqual(await p.$eval('#bgr-seal', (b) => [b.disabled, b.textContent]), [true, '✅ Sealed C3 🛡 waiting for Fox…']);
+  const sq = await p.$eval('#bgr-c0', (e) => e.getBoundingClientRect().width);
+  await H.fit(t, { key: 'bgr', cut: '.bgr-go, .bgr-shb, .bgr-side .sc' });
+  assert.equal(await p.$eval('#bgr-c0', (e) => e.getBoundingClientRect().width), sq, 'the board is not pushed');
+  assert.equal(await p.evaluate(() => BGR.state().g.hist.length), 0, 'still waiting for Fox while the fit was checked');
   await p.waitForFunction(() => BGR.state().g.hist.length === 1, null, { timeout: 5000 });
   s = await S(); assert.equal(s.shields[0], 1, 'the 🛡 is spent, clash or not');
   assert.ok([1, 3].includes(s.board[12]), 'C3 is mine (or a wall)');

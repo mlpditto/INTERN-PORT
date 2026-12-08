@@ -33,7 +33,7 @@
             var k = keyOf(el), n = k && ROOM[k]; if (!n) return;
             // V101.500: a PC section tile with the 🌐 badge says so to screen readers too — from ROOM, so the name cannot drift from the badge
             var al = el.getAttribute('data-gl-label') == null ? 'aria-label' : 'data-gl-label', nm = el.getAttribute(al) || '';
-            if (el.classList.contains('gs-tile') && nm && !/ · with friends$/.test(nm)) el.setAttribute(al, nm + ' · with friends');
+            if (nm && !/ · with friends$/.test(nm)) el.setAttribute(al, nm + ' · with friends');
             if (el.querySelector('.fb-n')) return;
             var b = document.createElement('i'); b.className = 'n fb-n'; b.innerHTML = FB_SVG; b.setAttribute('data-room-max', n);   // the number is drawn by CSS (::after), so the door's text stays its name
             b.title = 'เล่นกับเพื่อนได้ สูงสุด ' + n + ' คน\n친구와 최대 ' + n + '명 · up to ' + n + ' with friends'; b.setAttribute('aria-label', 'friends room, up to ' + n);

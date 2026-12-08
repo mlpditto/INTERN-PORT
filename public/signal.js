@@ -102,6 +102,9 @@
         + '#sgModal small.tth{display:block;color:#9fd8c8;opacity:.85;margin-top:1px}'
         + '#sgModal .sg-st .pkb{border:1px dashed #1f5244;border-radius:8px;background:none;color:#fbbf24;font-weight:800;font-size:.68em;padding:2px 4px;min-height:22px}#sgModal .sg-st .pkb:disabled{opacity:.35}#sgModal .sg-st .pkb.out{opacity:.3}'   // V101.474: "🔍 0" — the quota spent fades even harder
         + '#sgModal .sg-cash{display:flex;align-items:center;gap:8px;font-weight:900;color:#fde68a;font-size:.95em}#sgModal .sg-cash small{color:#9fd8c8;font-weight:700;font-size:.78em}'
+        // V101.501 (review 2026-12-09: 7 stocks to scroll past before ⏸ Pause): the ⏸ Pause · 📜 Hints row is sticky at the bottom of
+        // the popup, like the paused bar, so it is in reach at once on a phone; on a screen where all fits it sits where it was
+        + '#sgModal .sg-acts{position:sticky;z-index:3;background:#0c211b;box-shadow:0 -10px 12px -6px #0c211b;bottom:calc(-16px - env(safe-area-inset-bottom));margin-bottom:calc(-16px - env(safe-area-inset-bottom));padding:6px 0 calc(16px + env(safe-area-inset-bottom))}'   // covers the popup's bottom padding too, so no card shows under it
         + '#sgModal .sg-acts{display:flex;gap:8px}#sgModal .sg-acts button{flex:1;min-width:0;border:1px solid #1f5244;border-radius:14px;background:#123229;color:#ecfdf5;font-weight:900;font-size:.95em;padding:10px 4px;min-height:46px;white-space:nowrap}#sgModal .sg-acts button.on{border-color:#fbbf24;color:#fbbf24}'
         + '#sgModal .sg-line{font-size:.8em;font-weight:800;color:#fde68a;text-align:center;min-height:1.3em}'
         + '#sgModal .sg-bigtip{font-size:.74em;font-weight:800;color:#9fd8c8;text-align:center;background:#123229;border:1px dashed #1f5244;border-radius:10px;padding:5px 8px}'

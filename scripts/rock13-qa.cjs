@@ -171,6 +171,25 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.setViewportSize({ width: 320, height: 640 });
   assert.ok(await page.$eval('#r13Modal .modal-content', (e) => e.scrollWidth <= e.clientWidth + 1), '320 px fits');
   assert.ok(await page.$eval('#u-games-row', (r) => [...r.children].every((b) => b.getBoundingClientRect().right <= r.getBoundingClientRect().right + 1)), 'the 6 tiles fit 320 px');
+  // V101.501 (review 2026-12-09: 320 px, Start → 1 + 🔴 → send → my placing turn: the ✕ and the queue ran past the box): on my turn
+  // with 5 and 7 players, the header (🔊 ❓ ✕) stays inside the box, the queue wraps — every name, "now" (me) included, in sight, no
+  // hidden side-scroll — and nothing goes sideways; at 390 too
+  for (const n of [5, 7]) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate((n) => { let x = 7; R13._rng(() => { x = (x * 9301 + 49297) % 233280; return x / 233280; }); R13.close(); rock13Open(); R13.set('n', n); R13.start(); const g = R13._g(); R13.card(g.players[0].cards.indexOf(1) >= 0 ? 1 : g.players[0].cards[0]); R13.chip('r'); R13._speed(5); R13.send(); }, n);
+    await page.waitForFunction(() => { const g = R13._g(); return g.phase === 'place' && Rock13Rules.turn(g) === 0; }, null, { timeout: 20000 });
+    for (const [w, h] of [[320, 568], [390, 844]]) {
+      await page.setViewportSize({ width: w, height: h });
+      const f = await page.evaluate(() => {
+        const c = document.querySelector('#r13Modal .modal-content'), cr = c.getBoundingClientRect(), right = cr.right - parseFloat(getComputedStyle(c).paddingRight) + 1, q = document.getElementById('r13-q');
+        const top = document.querySelector('#r13Modal .r13-top'), qr = q.getBoundingClientRect();
+        return { side: c.scrollWidth <= c.clientWidth + 1, head: top.scrollWidth <= top.clientWidth + 1 && [...top.children].every((e) => e.getBoundingClientRect().right <= right), x: document.querySelector('#r13Modal .r13-top [aria-label="Close"]').getBoundingClientRect().right <= right,
+          q: q.scrollWidth <= q.clientWidth + 1 && [...q.children].every((e) => e.getBoundingClientRect().left >= qr.left - 1 && e.getBoundingClientRect().right <= qr.right + 1), now: !!q.querySelector('.now') && /คุณ/.test(q.querySelector('.now').textContent) };
+      });
+      assert.deepEqual(f, { side: true, head: true, x: true, q: true, now: true }, n + ' players, ' + w + ' px, my placing turn: header + queue inside the box ' + JSON.stringify(f));
+    }
+  }
+  await page.setViewportSize({ width: 320, height: 640 });
   assert.deepEqual(errors, []);
   await browser.close();
   console.log('rock13-qa: OK — 6th tile; one-page rules tour (5 lines + the carriers picture, no tactics) read line after line, ❓ + 🔇 kept, ▸ Start in sight at 320 × 568; 👥 3–7 + 7│14 remembered; ▸ ส่ง needs card + chip; bots place in queue order; ▸ วาง says the new weight / 💥; ⏭ only when allowed; 🌈 taps a carrier; 7 rounds to a ranking; logged rock13 bot; the A2 loop only on your turn, cues put/fall/pass/turn/end, 🔇 kept; music rock13-bgm all game long at 0.25, 0.08 under the voice and under the music box, the one 🔇 (r13Sound) / 🔊 / hidden / close; 320 px');

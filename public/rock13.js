@@ -250,7 +250,12 @@
         + '#r13Modal .r13-drop{animation:r13Drop .4s ease-in both}#r13Modal .r13-fall{transform-box:fill-box;transform-origin:center;animation:r13Fall .7s ease-in .15s both}'
         + '@keyframes r13Drop{0%{transform:translateY(-26px);opacity:0}60%{opacity:1}100%{transform:none}}@keyframes r13Fall{to{transform:translate(var(--dx),70px) rotate(var(--r));opacity:0}}'
         + '@keyframes r13Shake{25%{transform:translateX(-1.5px)}75%{transform:translateX(1.5px)}}@keyframes r13Pop{50%{transform:scale(1.04)}}'
-        + '@media (prefers-reduced-motion:reduce){#r13Modal .r13-c.hot,#r13Modal .r13-drop,#r13Modal .r13-tt{animation:none}#r13Modal .r13-fall{display:none}}';
+        + '@media (prefers-reduced-motion:reduce){#r13Modal .r13-c.hot,#r13Modal .r13-drop,#r13Modal .r13-tt{animation:none}#r13Modal .r13-fall{display:none}}'
+        // V101.501 320 px (review 2026-12-09): the ✕ always keeps its room (the title gives way with …, never the buttons), and the
+        // placing queue wraps onto a second line instead of a hidden side-scroll, so "now" (your turn) is always in sight
+        + '#r13Modal .r13-top h3{min-width:0;overflow:hidden;text-overflow:ellipsis}#r13Modal .r13-top>:not(h3){flex:none}'
+        + '#r13Modal .r13-q{flex-wrap:wrap;justify-content:center;overflow:visible;row-gap:3px}'
+        + '@media (max-width:359px){#r13Modal .r13-top{gap:3px}#r13Modal .r13-top .r13-x{padding:2px}#r13Modal .r13{gap:6px}#r13Modal .r13-q{gap:2px}#r13Modal .r13-q span{padding:2px 5px}#r13Modal .r13-turn{padding:7px 10px;gap:5px}}';
     function root() {
         var m = document.getElementById('r13Modal');
         if (!m) {
