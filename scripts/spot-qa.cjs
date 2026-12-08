@@ -78,7 +78,7 @@ for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/spot-v
 
   // the doorway: the 7th tile; the first open = the tour, read aloud, rules only
   const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => x.textContent.replace(/\s+/g, '')));
-  assert.equal(tiles.length, 17); assert.match(tiles[5], /🪞Memory/);
+  assert.equal(tiles.length, 18); assert.match(tiles[5], /🪞Memory/);
   await page.click('#sch-spot-btn');
   const bgm = () => page.evaluate(() => window.__bgm && { src: window.__bgm.src, loop: window.__bgm.loop, paused: window.__bgm.paused, vol: window.__bgm.volume });
   const M = (paused, vol) => ({ src: 'assets/sounds/spot-bgm.mp3', loop: true, paused, vol });
