@@ -14,6 +14,36 @@ numbers, props, names or story: a hospital lab wing, 9 rooms / 4 leaks in 3 wing
 seat, a rotating 🧭 Scout who must show their mask first, and 🧪 samples shared by the brave in clean rooms. No death, no gore: a hit
 costs a `🫁` lung; at 0 you are "sent to the clinic" (out of the run).
 
+## 🚪 Forks — logic doors — APPROVED 2026-12-09 ("อนุมัติตามร่าง", then tune **A** after the sim)
+Owner request 2026-12-08: "เพิ่มความท้าทายให้รวมเกมใน Alice in Borderland เกมแรกที่พระเอกเล่น", then picked **"ประตูคำใบ้ตรรกะ"**.
+**Originality line:** the show's first game (pick one of two doors, a clue says which one is safe, a clock) inspires the mechanic only.
+We keep none of its names, door words, props, numbers or story: here it is a lab corridor fork, the clue is a logic line built from
+**this run's own public history**, and a wrong door costs `🧪` samples, never a lung.
+
+### How it looks (user POV)
+1. After the last room of each wing (after rooms **3, 6 and 9**) the hall shows **`🚪 Fork · Wing A`**: two doors `🚪 Left` and `🚪 Right`
+   and one clue card. ⏱ **15 s**.
+2. Every seat still in picks a door **in secret, at once** (the Scout has no special turn at a fork). Masks are not offered.
+3. Reveal: which door had fumes, everyone's door, `🧪 −3` for the wrong door, `🧪 +3` for the right one.
+
+### Rules (each line checked by a script)
+F1. **3 forks a run**, after rooms 3, 6, 9 (a fork is not a room: it does not count in the 9 rooms, the 4 leaks or the wing signs).
+    The run still ends at once when ≤ 1 seat is in (no fork is played then).
+F2. Each fork has **exactly one fumes door** (seeded, 50/50). The clue **always** decides it: a player who reads the public history correctly is never wrong.
+F3. The clue is built **only from public facts of the run so far** (opened rooms, the wing signs, everyone's revealed picks) — never from strips or closed rooms. One of three kinds, seeded:
+    - **Memory**: `Fumes are behind Left if room 2 leaked — otherwise Right.`
+    - **Count**: `Fumes are behind Right if 2 or more seats went 🙂 in room 5 — otherwise Left.`
+    - **Two signs, one lies**: each door has a sign (`I am clean` · `The other door has fumes` · `Room 4 was clean` …) and the card says
+      `Exactly one sign tells the truth.` The engine keeps a pair of signs only when exactly one of the two worlds fits.
+F4. Wrong door = **−3 `🧪`** (never below 0; a mask never helps at a fork; no `🫁` is lost). Right door = **+3 `🧪`** each (not shared). Out of time = **the wrong door** (shown `⏱💥`).
+    *Tune A (owner 2026-12-09):* the first draft (wrong = −1 `🫁`) sent 69.7 % of all-Medium seats to the clinic (gate 15–40 %); −3 `🧪` keeps it at 33.5 %.
+F5. Places, rule 9b and `game_plays` keep their rules; `res` adds one code per fork walked: `d` + `r` / `w` / `t` (right / wrong / timed out), e.g. `'dr'`.
+F6. `view(g, s)` carries the clue and both doors, never which door has fumes until the reveal.
+F7. **Bots** read the same public clue: 🥄 Easy right **55 %**, 🥄🥄 Medium **75 %**, 🥄🥄🥄 Hard **95 %** (seeded), so the human who reads well has an edge.
+F8. Balance gate (rule 16) is rerun with forks and must still pass; if not, the fork reward/cost is tuned and shown to the owner before shipping.
+F9. Rules page gets a 7th line: `🚪 After each wing, a fork: read the clue, pick a door. Wrong door −3 🧪, right door +3 🧪.`
+    (voice line t7 recorded later, the other six stay as they are).
+
 ## Scope (ขอบเขต)
 Stage 1 (this doc, one PR): ▸ play **you + 🤖 bots** on the 🧰 game kit, **4 seats** by default (lobby chips 3 · 4 · 5 · 6), 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard.
 Stage 2 (own PR, later): 🌐 friends rooms with the strips and secret picks kept server-side.
@@ -68,13 +98,14 @@ The 🎬 step tutorial and its Thai voice come after stage 1 (script to the owne
 17. Game kit header `🎵` `🔊` `❓` `✕`; English on screen, Thai + Korean in `title`; the 📄 Rules page shows EN then TH.
 18. Phone 320 px: the 9 doors fit one row, the seat strip fits 3–6 seats, nothing sideways or cut, buttons ≥ 44 px tall; words "game" / "room", never "night" / "คืน"; no pts and no beri (owner decision 2026-12-04); no death words, "clinic" only.
 
-## The rules page (📄, 6 lines — voice recorded later)
+## The rules page (📄, 7 lines — line 7 voice recorded later)
 1. Walk through 9 lab rooms in 3 wings. 4 rooms leak — each wing's sign says how many inside it.
 2. You have 🫁 3 lungs and 🧯 2 filters. Fumes without a mask cost 1 🫁. At 0 you go to the clinic.
 3. Each room you get your own test strip. It is right 7 times in 10. Nobody else sees it.
 4. The 🧭 Scout chooses 😷 or 🙂 first, out loud. Then everyone else chooses in secret.
 5. A mask uses a filter. Clean rooms share 12 🧪 among everyone without a mask — a bare Scout gets 3 more.
 6. Stay out of the clinic with the most 🧪 to win. ⏱ 12 s a room — out of time means no mask.
+7. 🚪 After each wing, a fork: read the clue, pick a door. Wrong door −3 🧪, right door +3 🧪.
 
 ## Files
 - `public/fume-rules.js` — pure engine + bots (`window.FumeRules`, `module.exports`).
@@ -101,3 +132,4 @@ The 🎬 step tutorial and its Thai voice come after stage 1 (script to the owne
 - Built in V101.496 (stage 1, you + 🤖 bots): the 18th game, 🔒 LV.6 after ⛵ (game-lock ORDER `… 'liar', 'tide', 'fume', 'grid' …`), `game_plays` game `'fume'` in firestore.rules (deploy rules + functions after merge). The tour has no voice yet (no 🔈 Listen until the 6 lines are recorded); the BGM file `assets/sounds/fume-bgm.mp3` is picked later (the 🎵 hook is in).
 - Stage 2 (own PR): 🌐 friends rooms with every strip kept server-side.
 - Clue B1 sim (2,000 seeded 4-seat games a cell): signs alone → Hard 34.0 % · Easy 12.0 % · Medium 24.7 % · clinic 3.6 % · shared 1st 83 %; signs + `🧯 2` + Scout bonus +3 → Hard 33.9 % · Easy 12.5 % · Medium 24.8 % · clinic 34.2 % · shared 1st 44 % (stage 1 without signs: 56 %). Medium reads the signs as well as Hard, so Hard's edge narrows; the floor moved 35 → 33 %.
+- 🚪 Forks (V101.498): 3 forks after rooms 3 · 6 · 9 while ≥ 2 seats are in, tune A (wrong door or out of time −3 🧪, never below 0, no 🫁; right door +3 🧪); bots right 55 / 75 / 95 %. Sim (`FUME_SIM=1`, 2,000 seeded 4-seat games a cell): Hard vs 3 Medium 49.7 % ✓ (33–60 %) · Easy vs 3 Medium 7.9 % ✓ (≤ 18 %) · Medium vs 3 Medium 24.9 % ✓ (22–28 %) · all-Medium clinic 33.5 % a seat ✓ (15–40 %) · shared 1st 25.3 % (was 44 %). The first draft (a wrong door cost 1 🫁) failed the clinic gate at 69.7 %. 🔈 Listen reads t1–t6 only (game-kit `voices: 6`) until line 7 is recorded.

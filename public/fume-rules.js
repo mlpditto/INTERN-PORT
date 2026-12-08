@@ -9,6 +9,10 @@
    Rule 9b (owner 2026-12-08, "คนอยู่นานสุดชนะ"): nobody left (every seat in the clinic) → the 1st place wins and keeps its 🧪 as the score.
    Clue B1 (rule 2b, owner 2026-12-08): 3 wings of 3 rooms; a wing's leak count is public once reached (room 4 shows B and C);
    with it 🧯 2 (not 3) and the Scout bonus: a Scout who chose 🙂 in a 🟢 room gets +3 🧪 (rule 6).
+   Forks F1–F9 (owner approved 2026-12-09, "ประตูคำใบ้ตรรกะ"): after rooms 3, 6 and 9, while ≥ 2 seats are in, a fork — two doors,
+   one with fumes (seeded), a clue built from the run's public history only (memory · count · two signs, one lies); every seat in
+   picks a door in secret (⏱ 15 s, out of time = the wrong door); tune A (owner 2026-12-09): wrong = −3 🧪 (never below 0, no 🫁
+   lost), right = +3 🧪 each; res 'dr' / 'dw' / 'dt'.
    Doc rule → code: 1 ROOMS / SEATS · 2 create() (LUNGS, FILTERS, LEAKS) · 3 newRoom() (the Scout, the strips) · 4 scout() ·
    5 pick() / close() · 6–8 settle() (POOL) · 9 places() · 10 score() + the screens' log (fume.js) · 11–12 view() (only my own
    strip, never the room order or anyone else's strip) · 13 Easy · 14 Medium · 15 Hard · 16 the sims (scripts/fume-rules-check.cjs).
@@ -18,8 +22,9 @@
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
     var ROOMS = 9, LEAKS = 4, LUNGS = 3, FILTERS = 2, BONUS = 3, TRUE = 0.7, OWN = 0.7, POOL = 12,   // rules 2, 3, 6
-        WING = 3, SEATS = [3, 6], SEC = { room: 12 };
+        WING = 3, SEATS = [3, 6], SEC = { room: 12, fork: 15 };
     var PICKS = ['mask', 'none'];
+    var FORKS = [3, 6, 9], DOORS = ['left', 'right'], GAIN = 3, COST = 3, AIM = [0.55, 0.75, 0.95];   // F1, F4, F7 (Easy · Medium · Hard)
 
     function rand(g) {   // mulberry32 in g.rs (seeded: the same seed = the same game for the same moves)
         g.rs = (g.rs + 0x6D2B79F5) >>> 0; var t = g.rs;
@@ -40,6 +45,7 @@
         g.state = g.players.map(function () { return 'in'; });     // in · clinic
         g.reach = g.players.map(function () { return 0; });        // the last room each seat walked into
         g.res = g.players.map(function () { return []; });        // per room walked: 'cm' 'cn' 'fm' 'fn'
+        g.F = o.forks || FORKS; g.gain = o.gain != null ? o.gain : GAIN; g.cost = o.cost != null ? o.cost : COST; g.forks = []; g.fork = null;   // F1: the forks walked
         g.pool = o.pool != null ? o.pool : POOL; g.bonus = o.bonus != null ? o.bonus : BONUS; g.samples = g.players.map(function () { return 0; });
         // rule 2: exactly L of R rooms leak — a Fisher–Yates shuffle (kept only in g, never in a view)
         var a = []; for (var i = 0; i < g.R; i++) a.push(i < g.L ? 1 : 0);
@@ -81,7 +87,7 @@
         if (g.over || g.phase !== 'choose' || s === g.scout || g.state[s] !== 'in' || g.pick[s] || !legal(g, s, k)) return { ok: false };
         g.pick[s] = k; return { ok: true };
     }
-    function allPicked(g) { return g.state.every(function (x, s) { return x !== 'in' || !!g.pick[s]; }); }
+    function allPicked(g) { var a = g.phase === 'fork' ? g.dpick : g.pick; return g.state.every(function (x, s) { return x !== 'in' || !!a[s]; }); }
     /** rule 5: the clock ends — the Scout (if still to pick) and every seat that did not pick go 🙂 (the clock never spends a 🧯) */
     function close(g) {
         if (g.over) return null;
@@ -94,6 +100,7 @@
 
     // ---- the room opens (rules 6–8) ---------------------------------------------------------------------------------------------------
     function settle(g) {
+        if (g.phase === 'fork') return forkSettle(g);
         if (g.over || (g.phase !== 'choose' && g.phase !== 'scout')) return null;
         var c = close(g);
         var leak = g.leak[g.room - 1], rec = { room: g.room, leak: leak, scout: g.scout, scoutPick: g.pick[g.scout], picks: g.pick.slice(), auto: c ? c.auto : [], masked: [], hit: [], clinic: [] };
@@ -107,15 +114,74 @@
             // rule 6: the Scout bonus — only a Scout who chose 🙂 itself (not the clock)
             rec.bonus = 0; if (g.bonus && g.pick[g.scout] === 'none' && rec.auto.indexOf(g.scout) < 0 && g.state[g.scout] === 'in') { rec.bonus = g.bonus; g.samples[g.scout] += g.bonus; } rec.bare = bare; }
         g.rooms.push(rec); g.last = rec; g.phase = 'reveal';
-        rec.end = g.room >= g.R || inSeats(g).length <= 1;   // rule 8
+        rec.fork = g.F.indexOf(g.room) >= 0 && inSeats(g).length >= 2;   // F1: a fork follows (only while ≥ 2 seats are in)
+        rec.end = !rec.fork && (g.room >= g.R || inSeats(g).length <= 1);   // rule 8
         if (rec.end) finish(g);
         return rec;
     }
     /** after the reveal: the next room, or the end (phase 'over') */
     function next(g) {
-        if (g.phase !== 'reveal') return false;
+        if (g.phase === 'reveal' && g.last.fork && !g.over) { newFork(g); return true; }
+        if (g.phase !== 'reveal' && g.phase !== 'freveal') return false;
         if (g.over) { g.phase = 'over'; return true; }
         newRoom(g, false); return true;
+    }
+
+    // ---- 🚪 the forks (F1–F7) ---------------------------------------------------------------------------------------------------------
+    /* a fact of the run so far (F3: opened rooms and their revealed picks only): { t: 'leak', room, no } "room r leaked" (no: "was clean")
+       · { t: 'bare', room, k } "k or more seats went 🙂 in room r". A sign on door d: a fact, or { t: 'clean' } "I am clean" ·
+       { t: 'ofumes' } "the other door has fumes". A clue: { kind: 'memory' | 'count', fact, door } "fumes behind door if fact, else
+       the other" · { kind: 'signs', signs: [left, right] } "exactly one sign tells the truth". Doors are 0 = left, 1 = right. */
+    function truth(hist, f) {
+        var r = hist.filter(function (x) { return x.room === f.room; })[0]; if (!r) return null;
+        if (f.t === 'leak') return !!r.leak !== !!f.no;
+        return r.picks.filter(function (k) { return k === 'none'; }).length >= f.k;
+    }
+    function says(hist, x, d, w) { return x.t === 'clean' ? w !== d : x.t === 'ofumes' ? w !== d : truth(hist, x); }   // sign x on door d, fumes behind w
+    /** F3 two signs: the worlds (fumes behind 0 / 1) where exactly one sign tells the truth */
+    function worlds(hist, sg) { return [0, 1].filter(function (w) { return (says(hist, sg[0], 0, w) ? 1 : 0) + (says(hist, sg[1], 1, w) ? 1 : 0) === 1; }); }
+    /** F2: the door with fumes, read from the public history alone (null = the clue does not decide) */
+    function solve(c, hist) {
+        if (c.kind === 'signs') { var w = worlds(hist, c.signs); return w.length === 1 ? w[0] : null; }
+        var t = truth(hist, c.fact); return t == null ? null : t ? c.door : 1 - c.door;
+    }
+    function fact(g, kind) {
+        var r = g.rooms[Math.floor(rand(g) * g.rooms.length)];
+        if (kind === 'bare') { var n = r.picks.filter(function (k) { return !!k; }).length; return n >= 2 ? { t: 'bare', room: r.room, k: 2 + Math.floor(rand(g) * (n - 1)) } : null; }
+        return { t: 'leak', room: r.room, no: kind === 'not' };
+    }
+    function clue(g, d) {   // F3: seeded, from g.rooms (the opened rooms) only — never the strips or the closed rooms
+        var kind = Math.floor(rand(g) * 3), f;
+        if (kind === 2) for (var i = 0; i < 60; i++) {   // two signs, one lies: keep a pair only when exactly one world fits (= d)
+            var sg = [0, 1].map(function () { var x = rand(g); return x < 0.2 ? { t: 'clean' } : x < 0.4 ? { t: 'ofumes' } : fact(g, x < 0.6 ? 'not' : x < 0.8 ? 'leak' : 'bare') || { t: 'clean' }; });
+            var w = worlds(g.rooms, sg); if (w.length === 1 && w[0] === d) return { kind: 'signs', signs: sg };
+        }
+        if (kind === 1 && (f = fact(g, 'bare'))) return { kind: 'count', fact: f, door: truth(g.rooms, f) ? d : 1 - d };
+        f = fact(g, 'leak'); return { kind: 'memory', fact: f, door: truth(g.rooms, f) ? d : 1 - d };
+    }
+    function newFork(g) {
+        var d = rand(g) < 0.5 ? 0 : 1;   // F2: one fumes door, 50/50 — kept in g.fdoor, never in a view (F6)
+        g.fdoor = d; g.dpick = g.players.map(function () { return null; });
+        g.fork = { n: g.forks.length + 1, after: g.room, wing: Math.floor((g.room - 1) / WING), clue: clue(g, d) };
+        g.phase = 'fork';
+    }
+    /** F4: every seat still in picks a door in secret, at once; once picked it stands */
+    function door(g, s, k) {
+        if (g.over || g.phase !== 'fork' || g.state[s] !== 'in' || g.dpick[s] || DOORS.indexOf(k) < 0) return { ok: false };
+        g.dpick[s] = k; return { ok: true };
+    }
+    /** F4–F5: the fork opens — wrong door (or out of time) = −3 🧪 (never below 0, no 🫁 lost), right door = +3 🧪 each; res 'dr' / 'dw' / 'dt' */
+    function forkSettle(g) {
+        var d = g.fdoor, rec = { n: g.fork.n, after: g.fork.after, wing: g.fork.wing, clue: g.fork.clue, fumes: d, picks: g.dpick.slice(), auto: [], right: [], wrong: [], gain: g.gain, cost: g.cost };
+        inSeats(g).forEach(function (s) {
+            var k = g.dpick[s]; if (!k) rec.auto.push(s);
+            if (k === DOORS[1 - d]) { g.samples[s] += g.gain; rec.right.push(s); g.res[s].push('dr'); return; }
+            g.samples[s] = Math.max(0, g.samples[s] - g.cost); rec.wrong.push(s); g.res[s].push(k ? 'dw' : 'dt');
+        });
+        g.forks.push(rec); g.lfork = rec; g.fork = null; g.phase = 'freveal';
+        rec.end = g.room >= g.R || inSeats(g).length <= 1;
+        if (rec.end) finish(g);
+        return rec;
     }
 
     // ---- the end (rule 9) --------------------------------------------------------------------------------------------------------------
@@ -153,7 +219,11 @@
                 locked: g.phase === 'choose' && g.state[k] === 'in' && k !== g.scout && !!g.pick[k] }; }),
             mine: (g.phase === 'scout' || g.phase === 'choose') && s !== g.scout && g.state[s] === 'in' ? g.own[s] : null, own: g.O,
             pick: g.phase === 'choose' || g.phase === 'scout' ? g.pick[s] : null,
-            last: pubRoom(g.last), hist: g.rooms.map(pubRoom), over: null };
+            last: pubRoom(g.last), hist: g.rooms.map(pubRoom), over: null,
+            // F6: the clue and both doors, my own door — never which door has fumes until the reveal (g.fdoor stays in g)
+            fork: g.phase === 'fork' ? pubRoom(g.fork) : null, door: g.phase === 'fork' ? g.dpick[s] : null,
+            lfork: g.phase === 'freveal' ? pubRoom(g.lfork) : null, forks: g.forks.map(pubRoom) };
+        if (g.phase === 'fork') v.seats.forEach(function (x, k) { x.locked = x.state === 'in' && !!g.dpick[k]; });
         // rule 2b: the signs of the wings reached so far (a count only, never which room); wing / wLeft / wRooms = the current wing
         v.wings = wingsOf(g).map(function (w) {
             var a = w * g.W, b = Math.min(g.R, a + g.W), seen = wingSeen(g, w), hit = 0, done = 0;
@@ -162,7 +232,7 @@
         });
         if (g.W) { v.wing = Math.floor((g.room - 1) / g.W); v.wLeft = v.wings[v.wing].left; v.wRooms = v.wings[v.wing].roomsLeft; }
         v.inside = v.seats.filter(function (x) { return x.state === 'in'; }).length;
-        if (g.phase === 'over' || (g.over && g.phase === 'reveal')) v.over = { places: g.over.places.slice(), win: g.over.win.slice() };
+        if (g.phase === 'over' || (g.over && (g.phase === 'reveal' || g.phase === 'freveal'))) v.over = { places: g.over.places.slice(), win: g.over.win.slice() };
         return v;
     }
 
@@ -177,7 +247,9 @@
          room's 🧪 share, then an exact plan over the rooms left (dp(): rooms, leaks, 🧯, 🫁, both clues of every later room → staying in,
          then 🧪, then 🫁 / 🧯); as Scout, at most one bluff a run: 😷 on a 🟢 strip with a spare 🧯, when a seat is level or ahead.
        2000 seeded 4-seat games a cell, a shared 1st = 1/k of a win: Hard vs 3 Medium 33.9 % · Easy vs 3 Medium 12.5 % ·
-       Medium vs 3 Medium 24.8 % · all-Medium clinic 34.2 % a seat · a shared 1st 44 % (clue B1 + 🧯 2 + the Scout bonus). */
+       Medium vs 3 Medium 24.8 % · all-Medium clinic 34.2 % a seat · a shared 1st 44 % (clue B1 + 🧯 2 + the Scout bonus).
+       With the 🚪 forks (V101.498, tune A −3 / +3 🧪, bots right 55 / 75 / 95 %): Hard 49.7 % · Easy 7.9 % · Medium 24.9 % ·
+       clinic 33.5 % · a shared 1st 25.3 %. */
     var BOT = { easyCopy: 0.5, medLine: 0.5, medRich: 0.3, medLast: 0.15, medLean: 0.08, hardPrior: 20, hardLean: 0.03, bluff: 0.5, hardBig: 10, hardLung: 3, hardFilter: 0.05, hardS: 0.6, hardTwo: 0.7 };
     function post(p, said, t) {   // P(leak | the Scout said 😷 (said = 1) / 🙂 (0)), the Scout right with chance t
         var a = said ? p * t : p * (1 - t), b = said ? (1 - p) * (1 - t) : (1 - p) * t;
@@ -293,6 +365,12 @@
         return lv <= 1 ? easy(v, r) : lv >= 3 ? hard(v, r) : medium(v, r);
     }
 
+    /** F7: a bot's door from its view only — it reads the public clue, then is right with chance AIM[lv] (seeded r) */
+    function botDoor(v, lv, r) {
+        if (v.phase !== 'fork' || v.seats[v.me].state !== 'in' || v.door) return null;
+        var d = solve(v.fork.clue, v.hist), ok = r() < AIM[Math.max(1, Math.min(3, lv)) - 1];
+        return DOORS[d == null ? (r() < 0.5 ? 0 : 1) : ok ? 1 - d : d];
+    }
     /** a whole bot game for the checks: levels = one per seat */
     function playGame(levels, seed, opts) {
         var g = create(levels.map(function (l, i) { return { id: 'p' + i, name: 'P' + i, bot: true, level: l }; }), seed, opts), r = rng((seed * 31 + 7) >>> 0);
@@ -303,12 +381,14 @@
                 settle(g);
                 if (opts && opts.each) opts.each(g);
             }
+            if (g.phase === 'fork') { g.players.forEach(function (p, s) { var d = botDoor(view(g, s), levels[s], r); if (d) door(g, s, d); }); settle(g); }
             next(g);
         }
         return g;
     }
 
     return { create: create, scout: scout, pick: pick, allPicked: allPicked, close: close, settle: settle, next: next, places: places, view: view, score: score, nobody: nobody,
+        door: door, solve: solve, worlds: worlds, truth: truth, botDoor: botDoor, FORKS: FORKS, DOORS: DOORS, GAIN: GAIN, COST: COST, AIM: AIM,
         post: post, dp: dp, dpS: dpS, segs: segs, prior: prior, trust: trust, botPick: botPick, playGame: playGame,
         ROOMS: ROOMS, WING: WING, BONUS: BONUS, LEAKS: LEAKS, LUNGS: LUNGS, FILTERS: FILTERS, TRUE: TRUE, OWN: OWN, POOL: POOL, SEATS: SEATS, SEC: SEC, PICKS: PICKS, BOT: BOT, rand: rand, rng: rng };
 });

@@ -1,4 +1,4 @@
-// 🧪 Fume Hall · the engine against docs/features/fume-hall.md rules 1–16 (node only, no browser). Hand-made states for every rule
+// 🧪 Fume Hall · the engine against docs/features/fume-hall.md rules 1–16 + the forks F1–F7 (node only, no browser). Hand-made states for every rule
 // (Scout rotation skips the clinic, a mask spends a filter in a clean room, 🧯 0 forces 🙂, timeouts are 🙂, the 12 🧪 split with the
 // rest lost, no strip or room order in another seat's view, the end at ≤ 1 seat, places) + seeded balance runs (rule 16: 2000 4-seat
 // games a cell). FUME_SIM=1 prints the table. Every assert's message quotes the doc's rule it checks.
@@ -18,7 +18,8 @@ function room(g, leak, sk, picks) {
   const rec = F.settle(g);
   return rec;
 }
-const nextRoom = (g) => F.next(g);
+/** the next room; a fork on the way (F1) is passed with every seat out of time */
+const nextRoom = (g) => { F.next(g); if (g.phase === 'fork') { F.settle(g); F.next(g); } };
 
 // ---- rules 1–3: the game, the seats, the start ----------------------------------------------------------------------------------------
 assert.equal(F.ROOMS, 9, 'rule 1: 1 game = 1 run of 9 rooms');
@@ -159,7 +160,7 @@ for (const n of [3, 4, 5, 6]) assert.equal(game(n).n, n, 'rule 1: ' + n + ' seat
 }
 {
   const g = game(4, 16); let n = 0;
-  while (g.phase !== 'over') { const sc = g.scout; room(g, null, 'none', [0, 1, 2, 3].map((s) => (s === sc ? null : g.state[s] === 'in' ? 'mask' : null)).map((k, s) => (g.filters[s] > 0 || k == null ? k : 'none'))); n++; F.next(g); }
+  while (g.phase !== 'over') { const sc = g.scout; room(g, null, 'none', [0, 1, 2, 3].map((s) => (s === sc ? null : g.state[s] === 'in' ? 'mask' : null)).map((k, s) => (g.filters[s] > 0 || k == null ? k : 'none'))); n++; nextRoom(g); }
   assert.ok(n <= 9, 'rule 8: the run ends after room 9');
 }
 { // rule 8: a clinic seat picks nothing
@@ -218,7 +219,7 @@ for (const n of [3, 4, 5, 6]) assert.equal(game(n).n, n, 'rule 1: ' + n + ' seat
         assert.ok(!/strip/.test(JSON.stringify(v.hist)), 'rule 4: no strip in the opened rooms');
       }
       if (g.phase === 'scout') F.scout(g, 'none');
-      if (g.phase === 'choose') F.settle(g);
+      if (g.phase === 'choose' || g.phase === 'fork') F.settle(g);
       F.next(g);
     }
   }
@@ -247,7 +248,7 @@ for (const n of [3, 4, 5, 6]) assert.equal(game(n).n, n, 'rule 1: ' + n + ' seat
       assert.equal(v.wLeft, w.leaks - hit, 'rule 2b: the count of a wing drops only on its opened ☣ rooms');
       assert.ok(!/"leak":\[/.test(JSON.stringify(v)) && !('leak' in v), 'rule 2b: a count only, never which room');
       if (g.phase === 'scout') F.scout(g, 'none');
-      if (g.phase === 'choose') F.settle(g);
+      if (g.phase === 'choose' || g.phase === 'fork') F.settle(g);
       F.next(g);
     }
   }
@@ -302,6 +303,92 @@ for (const n of [3, 4, 5, 6]) assert.equal(game(n).n, n, 'rule 1: ' + n + ' seat
   assert.ok(m > 50 && m < 350, 'rule 15: Hard may bluff 😷 on a 🟢 strip with a spare 🧯 when a seat is level (got ' + m + '/400)');
 }
 
+// ---- 🚪 the forks F1–F7 ---------------------------------------------------------------------------------------------------------------
+/** a game played to its end by hand: Scouts 🙂, the clock for the rest; atFork(g) runs at each fork before it opens */
+function walk(g, atFork) { while (g.phase !== 'over') { if (g.phase === 'scout') F.scout(g, 'none'); if (g.phase === 'fork' && atFork) atFork(g); if (g.phase === 'choose' || g.phase === 'fork') F.settle(g); F.next(g); } return g; }
+const pub = (v) => ({ room: v.room, rooms: v.rooms, leaks: v.leaks, leaksLeft: v.leaksLeft, roomsLeft: v.roomsLeft, wings: v.wings, hist: v.hist.length });
+{ // F1: 3 forks a run, after rooms 3, 6, 9, only while ≥ 2 seats are in; a fork is not a room
+  assert.deepEqual(F.FORKS, [3, 6, 9], 'F1: "3 forks a run, after rooms 3, 6, 9"');
+  for (let i = 1; i <= 300; i++) {
+    const g = F.playGame([2, 2, 2, 2], 4000 + i), after = g.forks.map((f) => f.after);
+    assert.deepEqual(after, g.rooms.filter((r) => r.fork).map((r) => r.room), 'F1: a fork follows each room marked for one');
+    g.rooms.forEach((r) => assert.equal(!!r.fork, F.FORKS.includes(r.room) && r.picks.filter((k) => k).length - r.clinic.length >= 2, 'F1: "after rooms 3, 6, 9", "only while ≥ 2 seats are in" (room ' + r.room + ')'));
+    g.forks.forEach((f) => assert.ok(f.right.length + f.wrong.length >= 2, 'F1: "only while ≥ 2 seats are in"'));
+    if (g.rooms.length === 9 && g.rooms[8].fork) assert.equal(g.forks.length, 3, 'F1: "3 forks a run"');
+    assert.ok(g.rooms.length <= 9 && g.rooms.reduce((a, r) => a + r.leak, 0) <= 4, 'F1: "a fork is not a room: it does not count in the 9 rooms, the 4 leaks"');
+  }
+  const g = game(4, 61); for (let r = 0; r < 3; r++) { room(g, 0, 'none', []); if (r < 2) nextRoom(g); }
+  const before = pub(F.view(g, 1)); F.next(g);
+  assert.equal(g.phase, 'fork', 'F1: "after rooms 3" the hall shows the fork');
+  assert.deepEqual(pub(F.view(g, 1)), before, 'F1: "a fork is not a room: it does not count in the 9 rooms, the 4 leaks or the wing signs"');
+  F.settle(g); F.next(g); assert.equal(g.room, 4, 'F1: the next room after the fork is room 4');
+  const e = game(3, 62); e.lungs = [1, 1, 3]; e.room = 3; e.scout = 2; const rec = room(e, 1, 'mask', ['none', 'none', null]);
+  assert.ok(rec.end && !rec.fork && e.forks.length === 0 && (F.next(e), e.phase === 'over'), 'F1: "The run still ends at once when ≤ 1 seat is in (no fork is played then)"');
+}
+{ // F2 + F3: one fumes door (seeded, 50/50); the clue always decides it, from the public history only
+  let left = 0, all = 0; const kinds = { memory: 0, count: 0, signs: 0 };
+  for (let i = 1; i <= 1500; i++) {
+    walk(game(4, 7000 + i), (g) => {
+      all++; left += g.fdoor === 0 ? 1 : 0; const c = g.fork.clue; kinds[c.kind]++;
+      const v = F.view(g, 2), refs = c.kind === 'signs' ? c.signs.filter((x) => x.room) : [c.fact];
+      assert.equal(F.solve(c, v.hist), g.fdoor, 'F2: "The clue always decides it: a player who reads the public history correctly is never wrong"');
+      assert.ok(refs.every((x) => x.room >= 1 && x.room <= g.room), 'F3: "built only from public facts of the run so far" (opened rooms only)');
+      if (c.kind === 'signs') assert.deepEqual(F.worlds(v.hist, c.signs), [g.fdoor], 'F3: "The engine keeps a pair of signs only when exactly one of the two worlds fits"');
+    });
+  }
+  assert.ok(Math.abs(left / all - 0.5) < 0.03, 'F2: "exactly one fumes door (seeded, 50/50)" (left ' + (left / all).toFixed(3) + ')');
+  assert.ok(Object.values(kinds).every((k) => k / all > 0.2), 'F3: "One of three kinds, seeded" (memory · count · two signs) ' + JSON.stringify(kinds));
+  const a = game(4, 81), b = game(4, 81);
+  for (const g of [a, b]) { for (let r = 0; r < 3; r++) { room(g, 0, 'none', []); if (r < 2) nextRoom(g); } }
+  b.leak = b.leak.map((x, k) => (k < 3 ? x : 1 - x)); b.own = b.own.map((x) => 1 - x); b.strip = 1 - b.strip;   // the closed rooms + the strips change
+  F.next(a); F.next(b);
+  assert.deepEqual([b.fork.clue, b.fdoor], [a.fork.clue, a.fdoor], 'F3: "never from strips or closed rooms" (the same clue when they change)');
+}
+{ // F4 + F5: wrong door −3 🧪 (never below 0, no 🫁), right +3 🧪 each, out of time = the wrong door; res 'dr' / 'dw' / 'dt'
+  assert.deepEqual([F.GAIN, F.COST, F.SEC.fork], [3, 3, 15], 'F4: "Wrong door = −3 🧪 … Right door = +3 🧪 each" · ⏱ 15 s');
+  const g = game(4, 91); for (let r = 0; r < 3; r++) { room(g, 0, 'none', []); if (r < 2) nextRoom(g); }
+  assert.equal(F.door(g, 0, 'left').ok, false, 'F4: no door before the fork');
+  F.next(g); g.fdoor = 0; g.samples = [4, 5, 1, 7]; const lungs = g.lungs.slice(), filters = g.filters.slice();
+  assert.equal(F.door(g, 0, 'mask').ok, false, 'F4: "a mask never helps at a fork" (no mask pick at a fork)');
+  assert.ok(F.door(g, 0, 'right').ok && F.door(g, 1, 'left').ok && F.door(g, 2, 'left').ok);
+  assert.equal(F.door(g, 1, 'right').ok, false, 'F4: a door, once picked, stands');
+  assert.equal(F.allPicked(g), false, 'F4: the fork waits for every seat still in');
+  const rec = F.settle(g);
+  assert.deepEqual(g.samples, [7, 2, 0, 4], 'F4: "Wrong door = −3 🧪 (never below 0) … Right door = +3 🧪 each (not shared). Out of time = the wrong door"');
+  assert.deepEqual([g.lungs, g.filters, g.state], [lungs, filters, ['in', 'in', 'in', 'in']], 'F4: "no 🫁 is lost" (and no 🧯 spent) at a fork');
+  assert.deepEqual([rec.right, rec.wrong, rec.auto, rec.fumes], [[0], [1, 2, 3], [3], 0], 'F4: the reveal: which door had fumes, who was right / wrong / out of time');
+  assert.deepEqual(g.res.map((r) => r[3]), ['dr', 'dw', 'dw', 'dt'], 'F5: "res adds one code per fork walked: d + r / w / t"');
+  F.next(g); assert.equal(g.room, 4, 'F5: rounds = rooms played (the fork is not one)');
+  for (let i = 1; i <= 100; i++) {
+    const p = F.playGame([3, 2, 1, 2], 5000 + i);
+    p.res.forEach((r, s) => assert.equal(r.filter((c) => c[0] === 'd').length, p.forks.filter((f) => f.picks[s] || f.wrong.includes(s)).length, 'F5: one res code per fork walked'));
+    assert.deepEqual(p.over.places, F.places(p.players.map((x, s) => ({ in: p.state[s] === 'in', lungs: p.lungs[s], filters: p.filters[s], reach: p.reach[s], samples: p.samples[s] }))), 'F5: "Places, rule 9b and game_plays keep their rules"');
+  }
+}
+{ // F6: view() carries the clue and both doors, never which door has fumes until the reveal
+  for (let i = 1; i <= 200; i++) {
+    walk(game(5, 3000 + i), (g) => {
+      for (let s = 0; s < 5; s++) {
+        const v = F.view(g, s), txt = JSON.stringify(v);
+        assert.ok(v.fork && v.fork.clue && !('fumes' in v.fork) && v.lfork === null, 'F6: "view(g, s) carries the clue and both doors"');
+        g.fdoor = 1 - g.fdoor; const flip = JSON.stringify(F.view(g, s)); g.fdoor = 1 - g.fdoor;
+        assert.equal(flip, txt, 'F6: "never which door has fumes until the reveal" (the view is the same either way)');
+      }
+      const d = g.fdoor; F.settle(g); assert.equal(F.view(g, 1).lfork.fumes, d, 'F6: the reveal shows which door had fumes');
+    });
+  }
+}
+{ // F7: bots read the same public clue — right 55 % / 75 % / 95 %, seeded
+  assert.deepEqual(F.AIM, [0.55, 0.75, 0.95], 'F7: "Easy right 55 %, Medium 75 %, Hard 95 %"');
+  const ok = [0, 0, 0, 0], n = [0, 0, 0, 0], r = F.rng(17);
+  for (let i = 1; i <= 1500; i++) walk(game(4, 9000 + i), (g) => {
+    for (const lv of [1, 2, 3]) { const v = JSON.parse(JSON.stringify(F.view(g, 1))); n[lv]++; if (F.botDoor(v, lv, r) === F.DOORS[1 - g.fdoor]) ok[lv]++; }
+  });
+  [1, 2, 3].forEach((lv) => assert.ok(Math.abs(ok[lv] / n[lv] - F.AIM[lv - 1]) < 0.03, 'F7: "Bots read the same public clue" — lv ' + lv + ' right ' + (ok[lv] / n[lv]).toFixed(3) + ' (from a plain view copy)'));
+  const g = walk(game(4, 11), null), v = F.view(g, 1); assert.equal(F.botDoor(v, 2, r), null, 'F7: a bot picks a door only at a fork');
+  assert.deepEqual(F.playGame([1, 2, 3, 2], 99).forks, F.playGame([1, 2, 3, 2], 99).forks, 'F7: "(seeded)" — the same doors for the same seed');
+}
+
 // ---- rule 16: the balance gate ------------------------------------------------------------------------------------------------------------
 function cell(levels, N) {
   let w = 0, clinic = 0, seatsN = 0, shared = 0;
@@ -327,4 +414,4 @@ assert.ok(med.frac >= 0.22 && med.frac <= 0.28, 'rule 16: Medium vs 3 Medium win
 assert.ok(med.clinic >= 0.15 && med.clinic <= 0.4, 'rule 16: all-Medium seats sent to the clinic 15–40 % (got ' + pc(med.clinic) + ')');
 assert.deepEqual(F.playGame([3, 2, 1, 2], 77).rooms, F.playGame([3, 2, 1, 2], 77).rooms, 'seeded: the same game for the same seed');
 
-console.log('fume-rules-check: OK — rules 1–16 (9 rooms · 4 leaks · 3 wings with public signs · 3–6 seats · 🫁 3 / 🧯 2 / 🧪 0 · a 70 % strip for every seat · the Scout first, in public, rotating over seats still in · secret picks, out of time = 🙂 · 😷 spends a 🧯 · ☣ + 🙂 = −1 🫁 · 🟢 = 12 🧪 split among the bare + 3 for a bare Scout · the clinic · the end at room 9 or ≤ 1 seat · places · no strip or room order in a view · bots) · Hard ' + pc(hard.frac) + ' · Easy ' + pc(easy.frac) + ' · Medium ' + pc(med.frac) + ' · clinic ' + pc(med.clinic));
+console.log('fume-rules-check: OK — rules 1–16 + forks F1–F7 (3 forks after rooms 3 · 6 · 9 while ≥ 2 in · one seeded fumes door · a clue from public history that always decides · −3 / +3 🧪 · res dr / dw / dt · no answer in view · bots 55 / 75 / 95 %; 9 rooms · 4 leaks · 3 wings with public signs · 3–6 seats · 🫁 3 / 🧯 2 / 🧪 0 · a 70 % strip for every seat · the Scout first, in public, rotating over seats still in · secret picks, out of time = 🙂 · 😷 spends a 🧯 · ☣ + 🙂 = −1 🫁 · 🟢 = 12 🧪 split among the bare + 3 for a bare Scout · the clinic · the end at room 9 or ≤ 1 seat · places · no strip or room order in a view · bots) · Hard ' + pc(hard.frac) + ' · Easy ' + pc(easy.frac) + ' · Medium ' + pc(med.frac) + ' · clinic ' + pc(med.clinic));
