@@ -249,16 +249,16 @@ async function boot(browser, width) {
     // ---- R10: a toast only when the sheet was closed before the server answered
     const late = await page.evaluate(async () => {
       const wait = ms => new Promise(res => setTimeout(res, ms)), today = dailyQuiz._bkkDay(Date.now());
-      const toasts = [], tf = window.showToast; window.showToast = m => toasts.push(m);
+      const toasts = [], tf = window.showToast, tc = window.toastCountdown; window.showToast = m => toasts.push(m); window.toastCountdown = ms => toasts.push('drain ' + ms);
       window.awardAct = () => new Promise(res => setTimeout(() => res({ status: 'awarded' }), 60));
       const e = window.myUserDoc.dailyQuiz[today]; e.done = false;
       dailyQuiz.open(); await wait(10);
       document.querySelector('#dq-sheet .dq-go').click(); await wait(5);
       dailyQuiz.close(); await wait(120);
-      window.showToast = tf;
+      window.showToast = tf; window.toastCountdown = tc;
       return toasts;
     });
-    assert.deepEqual(late, ['🪙 +1 Beri'], 'R10: closed before the server paid = one toast instead of the badge');
+    assert.deepEqual(late, ['🪙 +1 Beri', 'drain 7000'], 'R10: closed before the server paid = one toast instead of the badge, and it drains as a line and closes itself after 7 s');
 
     // ---- R9: question language capsule
     const tr = await page.evaluate(async () => {

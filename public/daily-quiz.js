@@ -288,7 +288,7 @@
         if (typeof window.awardAct === 'function' && !blocked()) {
             window.awardAct('dailyQuiz', {}).then(function (r) {
                 // R10 (V101.489, owner: "🪙 +1 Beri แสดงแค่จุดเดียว ที่ popup Daily Quiz"): the badge in the sheet only — a toast only when the sheet was already closed
-                if (r && r.status === 'awarded') { if (S.cur) { S.cur.paid = true; render(); } else if (typeof showToast === 'function') showToast('🪙 +1 Beri'); }
+                if (r && r.status === 'awarded') { if (S.cur) { S.cur.paid = true; render(); } else if (typeof showToast === 'function') { showToast('🪙 +1 Beri'); if (typeof toastCountdown === 'function') toastCountdown(7000); } }   // V101.491 owner: drains as a line, closes itself in 7 s, no seconds shown
             }).catch(function (e) { console.warn('dailyQuiz beri:', e && e.message); });
         }
     }
