@@ -11,6 +11,7 @@
 // ≥ 44 px, ⏱ 15 s, 320 px fit), the clue decides from public history (F2), the screen unchanged when the fumes door flips (F6),
 // a right pick (🧪 +3), a wrong pick (🧪 −3, no 🫁) and an out-of-time pick (⏱💥), the 7th rules line with the voice kept to t1–t6.
 // Every assert's message quotes the doc's rule it checks. FUME_SHOTS=<dir> saves the screens.
+const SCOUT_MS = [800, 900];   // a 🤖 Scout's think time while its wait screen is read
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -121,9 +122,11 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
   await p.evaluate((top) => GameTop._set({ fume: { week: { top: top.slice(0, 3), me: { r: 7, v: 1 } }, all: { top, me: { r: 7, v: 1 } } } }), P5);
   await p.evaluate(() => {
     window.__cues = []; const c = FH.K.cue; FH.K.cue = function (k) { window.__cues.push([FH._ui() && FH._ui().phase, k]); return c.apply(this, arguments); };
-    FH.K._clock(999, 1e7); FH.K._bots(20, 60); FH._ms({ gap: 40 }); FH.K.start(4242);
+    FH.K._clock(999, 1e7); FH.K._bots(800, 900); FH._ms({ gap: 40 }); FH.K.start(4242);
   });
   const until = (fn, arg) => p.waitForFunction(fn, arg, { timeout: 10000 });
+  // a 🤖 Scout is slow (0.8–0.9 s) so its wait screen can be read on a slow runner; the others are fast again once the room is read
+  const slowScout = () => p.evaluate((ms) => FH.K._bots(ms[0], ms[1]), SCOUT_MS), fastBots = () => p.evaluate(() => FH.K._bots(20, 60));
   const toReveal = () => until(() => FH._ui().phase === 'reveal' || FH._ui().phase === 'end');
   const botsIn = () => until(() => { const g2 = FH._g(); return g2.phase === 'choose' && g2.state.every((x, s) => s === 0 || s === g2.scout || x !== 'in' || !!g2.pick[s]); });
   let g = await G();
@@ -321,6 +324,7 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
     assert.ok(await p.isVisible('#fh-next'), 'user POV 5: the reveal waits for ▸ Next with bots');
     assert.equal(await p.textContent('#fh-next'), r.end ? '▸ See the result' : r.fork ? '▸ To the fork' : '▸ Next room', 'F1: a room before a fork leads to it');
     if (r.fork && forkN === 1) await p.evaluate(() => { FH._sec({ fork: 4 }); FH.K._clock(999, 1200); FH.K._bots(60000, 60001); });   // the 2nd fork: the 🤖 let the clock run out
+    else await slowScout();
     await p.click('#fh-next');
   }
   assert.ok(sawRight && sawWrong && sawForkOut, 'F4: the run passed the forks as a right pick, a wrong pick and out of time (' + [forkN, sawRight, sawWrong, sawForkOut] + ')');
