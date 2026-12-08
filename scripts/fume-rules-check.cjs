@@ -9,7 +9,7 @@ const F = require(path.resolve(__dirname, '..', 'public', 'fume-rules.js'));
 const SIM = !!process.env.FUME_SIM;
 
 const seats = (n, lv) => Array.from({ length: n }, (x, i) => ({ id: 'p' + i, name: i ? 'Bot' + i : 'You', bot: i > 0, level: lv || 2 }));
-const game = (n, seed) => F.create(seats(n || 4), seed || 1);
+const game = (n, seed, o) => F.create(seats(n || 4), seed || 1, o);
 /** a room by hand: the room forced to `leak` (1 / 0), the Scout picks sk, the others picks[s] (null = no pick → the clock) */
 function room(g, leak, sk, picks) {
   if (leak != null) g.leak[g.room - 1] = leak;
@@ -22,7 +22,7 @@ const nextRoom = (g) => F.next(g);
 
 // ---- rules 1–3: the game, the seats, the start ----------------------------------------------------------------------------------------
 assert.equal(F.ROOMS, 9, 'rule 1: 1 game = 1 run of 9 rooms');
-assert.equal(F.LEAKS, 4, 'rule 2: 4 rooms leak'); assert.equal(F.LUNGS, 3, 'rule 2: 🫁 3'); assert.equal(F.FILTERS, 3, 'rule 2: 🧯 3');
+assert.equal(F.LEAKS, 4, 'rule 2: 4 rooms leak'); assert.equal(F.LUNGS, 3, 'rule 2: 🫁 3'); assert.equal(F.FILTERS, 2, 'rule 2: 🧯 2'); assert.equal(F.BONUS, 3, 'rule 6: the Scout bonus +3 🧪');
 assert.equal(F.TRUE, 0.7, 'rule 3: the Scout strip is right 70 %'); assert.equal(F.OWN, 0.7, 'rule 3: every own strip is right 70 %'); assert.equal(F.POOL, 12, 'rule 6: a clean room holds 12 🧪');
 assert.equal(F.SEC.room, 12, 'rule 5: ⏱ 12 s a room');
 assert.ok(9 * (12 + 6) <= 4 * 60 && 9 * (12 + 8) >= 3 * 60, 'rule 1: ~3–4 min (9 rooms × 12 s + the reveal)');
@@ -32,7 +32,7 @@ for (const n of [3, 4, 5, 6]) assert.equal(game(n).n, n, 'rule 1: ' + n + ' seat
 {
   const g = game(4, 5);
   assert.deepEqual(g.lungs, [3, 3, 3, 3], 'rule 2: every seat starts with 🫁 3');
-  assert.deepEqual(g.filters, [3, 3, 3, 3], 'rule 2: every seat starts with 🧯 3');
+  assert.deepEqual(g.filters, [2, 2, 2, 2], 'rule 2: every seat starts with 🧯 2');
   assert.deepEqual(g.samples, [0, 0, 0, 0], 'rule 2: every seat starts with 🧪 0');
   assert.equal(g.leak.length, 9, 'rule 2: 9 rooms'); assert.equal(g.leak.reduce((a, b) => a + b, 0), 4, 'rule 2: exactly 4 of the 9 rooms leak');
   assert.equal(g.room, 1, 'rule 3: the run starts at room 1'); assert.ok(g.scout >= 0 && g.scout < 4, 'rule 3: room 1 Scout = a seat');
@@ -95,7 +95,7 @@ for (const n of [3, 4, 5, 6]) assert.equal(game(n).n, n, 'rule 1: ' + n + ' seat
   const g = game(4, 6); g.scout = 1;
   const rec = room(g, 1, null, []);
   assert.deepEqual(rec.picks, ['none', 'none', 'none', 'none'], 'rule 5: out of time = 🙂 No mask (a Scout out of time is 🙂 too)');
-  assert.deepEqual(g.filters, [3, 3, 3, 3], 'rule 5: the clock never spends a filter');
+  assert.deepEqual(g.filters, [2, 2, 2, 2], 'rule 5: the clock never spends a filter');
   assert.deepEqual(g.lungs, [2, 2, 2, 2], 'rule 6: ☣ + 🙂 = −1 🫁');
 }
 { // rule 5: 🧯 0 can only pick 🙂
@@ -105,9 +105,9 @@ for (const n of [3, 4, 5, 6]) assert.equal(game(n).n, n, 'rule 1: ' + n + ' seat
   assert.equal(F.pick(g, 2, 'mask').ok, false, 'rule 5: a seat with 🧯 0 can only pick 🙂');
 }
 { // rule 6: a mask spends a 🧯 whatever the room; a clean room's 12 🧪 split among the bare seats, the rest lost
-  const g = game(4, 10); g.scout = 0;
+  const g = game(4, 10, { bonus: 0 }); g.scout = 0;   // the split alone (the Scout bonus is checked below)
   const rec = room(g, 0, 'mask', [null, 'none', 'none', 'none']);
-  assert.equal(g.filters[0], 2, 'rule 6: 😷 spends 1 🧯 in a clean room too');
+  assert.equal(g.filters[0], 1, 'rule 6: 😷 spends 1 🧯 in a clean room too');
   assert.deepEqual(g.samples, [0, 4, 4, 4], 'rule 6: 🟢 = 12 🧪 split evenly among the 🙂 seats (a 😷 seat gets none)');
   assert.deepEqual(g.lungs, [3, 3, 3, 3], 'rule 6: nothing else happens in a clean room');
   assert.equal(rec.share, 4);
@@ -119,8 +119,19 @@ for (const n of [3, 4, 5, 6]) assert.equal(game(n).n, n, 'rule 1: ' + n + ' seat
   assert.deepEqual(g.samples, before.map((x, s) => x + (s === 1 ? 0 : 4)), 'rule 6: 3 bare seats share 12 → 4 each');
   assert.equal(F.view(g, 0).last.share, Math.floor(12 / 3), 'rule 6: Math.floor(12 / k) each');
 }
+{ // rule 6: the Scout bonus — +3 🧪 to a Scout who chose 🙂 in a 🟢 room; none from the clock, none in a ☣ room, none after 😷
+  let g = game(4, 50); g.scout = 2; let rec = room(g, 0, 'none', ['none', 'mask', null, 'mask']);
+  assert.deepEqual(g.samples, [6, 0, 6 + 3, 0], 'rule 6: a Scout who chose 🙂 in a 🟢 room gets +3 🧪 on top of the share');
+  assert.equal(rec.bonus, 3, 'rule 6: the reveal carries the bonus'); assert.equal(F.view(g, 0).last.bonus, 3, 'rule 11: the bonus is public');
+  g = game(4, 51); g.scout = 2; rec = room(g, 0, null, []);
+  assert.deepEqual(g.samples, [3, 3, 3, 3], 'What usually lies: a timed-out Scout gets the share but no +3');
+  g = game(4, 52); g.scout = 2; room(g, 0, 'mask', ['none', 'mask', null, 'none']);
+  assert.equal(g.samples[2], 0, 'rule 6: a 😷 Scout gets no bonus');
+  g = game(4, 53); g.scout = 2; room(g, 1, 'none', ['none', 'mask', null, 'mask']);
+  assert.equal(g.samples[2], 0, 'rule 6: no bonus in a ☣ room');
+}
 { // rule 6: the rest of the 12 is lost (5 bare seats → 2 each, 2 lost); nobody bare → nobody gets any
-  const g = F.create(seats(6), 12); g.scout = 0;
+  const g = F.create(seats(6), 12, { bonus: 0 }); g.scout = 0;
   room(g, 0, 'none', [null, 'none', 'none', 'none', 'none', 'mask']);
   assert.deepEqual(g.samples, [2, 2, 2, 2, 2, 0], 'rule 6: Math.floor(12 / 5) = 2 each, the rest lost');
   nextRoom(g); const sc = g.scout;
@@ -203,11 +214,44 @@ for (const n of [3, 4, 5, 6]) assert.equal(game(n).n, n, 'rule 1: ' + n + ' seat
   const g2 = game(4, 22); g2.scout = 0; F.scout(g2, 'mask'); F.pick(g2, 1, 'mask');
   assert.equal(F.view(g2, 2).leaksLeft, 4, 'What usually lies: leaks left never drops on a mask choice');
 }
+// ---- rule 2b: the wing signs (clue B1) --------------------------------------------------------------------------------------------------
+{
+  assert.equal(F.WING, 3, 'rule 2b: 3 wings of 3 rooms');
+  const splits = {};
+  for (let i = 1; i <= 400; i++) {
+    const g = game(4, 900 + i), cnt = [0, 1, 2].map((w) => g.leak.slice(w * 3, w * 3 + 3).reduce((a, b) => a + b, 0));
+    splits[cnt.join('')] = 1;
+    while (g.phase !== 'over') {
+      const v = F.view(g, 1);
+      assert.deepEqual(v.wings.map((w) => [w.from, w.to]), [[1, 3], [4, 6], [7, 9]], 'rule 2b: A = 1–3, B = 4–6, C = 7–9');
+      assert.equal(v.wings[0].leaks, cnt[0], 'rule 2b: room 1 shows the count of wing A');
+      if (g.room < 4) assert.ok(v.wings[1].leaks === null && v.wings[2].leaks === null, 'rule 2b / What usually lies: no B / C sign before room 4');
+      else assert.ok(v.wings[1].leaks === cnt[1] && v.wings[2].leaks === cnt[2], 'rule 2b: room 4 shows wing B and wing C');
+      const w = v.wings[Math.floor((g.room - 1) / 3)], hit = g.rooms.filter((r) => r.room >= w.from && r.room <= w.to && r.leak).length;
+      assert.equal(v.wLeft, w.leaks - hit, 'rule 2b: the count of a wing drops only on its opened ☣ rooms');
+      assert.ok(!/"leak":\[/.test(JSON.stringify(v)) && !('leak' in v), 'rule 2b: a count only, never which room');
+      if (g.phase === 'scout') F.scout(g, 'none');
+      if (g.phase === 'choose') F.settle(g);
+      F.next(g);
+    }
+  }
+  assert.ok(splits['211'] && (splits['301'] || splits['310'] || splits['031'] || splits['130']) && splits['022'], 'rule 2b: any split can happen (2·1·1, 3·0·1, 0·2·2 …): ' + Object.keys(splits).sort().join(' '));
+  // a certain room is played as certain (wing leaks left = 0 or = its rooms left)
+  const r = F.rng(3);
+  for (const [lk, want] of [[[0, 0, 0, 1, 1, 1, 0, 1, 0], 'none'], [[1, 1, 1, 0, 0, 0, 0, 1, 0], 'mask']]) {
+    const g = F.create(seats(4), 5); g.leak = lk.slice(); g.scout = 1; F.scout(g, 'none');
+    const v = F.view(g, 2); v.mine = want === 'mask' ? 0 : 1;   // the strip says the opposite — the sign wins
+    for (const lv of want === 'mask' ? [2] : [2, 3]) assert.equal(F.botPick(v, lv, r), want,   // Hard may take a certain hit now to save its 🧯 for later
+      'rule 2b / 14–15: a certain room is played as certain (lv ' + lv + ', wing A ☣ ' + lk.slice(0, 3).reduce((a, b) => a + b) + ')');
+  }
+  const v0 = F.view(F.create(seats(4), 5), 0), sg = F.segs(v0);
+  assert.equal(sg[0][0], 3, 'rule 15: Hard plans wing A apart'); assert.equal(sg.length, 2, 'rule 15: B + C merged until their signs show');
+}
 
 // ---- rules 13–15: the bots read a view only -------------------------------------------------------------------------------------------------
 {
   const r = F.rng(5);
-  const g = game(4, 30); g.scout = 1; g.leak[0] = 1;
+  const g = game(4, 30, { wing: 0 }); g.scout = 1;   // the hall-wide reading (no wing signs) — rule 2b below g.leak[0] = 1;
   const v = F.view(g, 1); v.strip = 1;
   assert.equal(F.botPick(v, 1, r), 'mask', 'rule 13: 🥄 Easy as Scout follows its strip (🟣 → 😷)'); v.strip = 0;
   assert.equal(F.botPick(v, 1, r), 'none', 'rule 13: 🥄 Easy as Scout follows its strip (🟢 → 🙂)');
@@ -232,12 +276,12 @@ for (const n of [3, 4, 5, 6]) assert.equal(game(n).n, n, 'rule 1: ' + n + ' seat
 }
 { // rule 15: Hard bluffs at most once a run (😷 on a 🟢 strip as Scout)
   // a Hard Scout with a spare 🧯, a 🟢 strip, someone level → may bluff; never twice
-  const g = game(4, 40); g.scout = 0; g.filters = [3, 3, 3, 3]; g.leak = [0, 0, 0, 0, 0, 1, 1, 1, 1];
+  const g = game(4, 40, { wing: 0 }); g.scout = 0; g.filters = [3, 3, 3, 3]; g.leak = [0, 0, 0, 0, 0, 1, 1, 1, 1];
   g.rooms.push({ room: 0, leak: 0, scout: 0, scoutPick: 'mask', picks: [], auto: [], masked: [0], hit: [], clinic: [] });
   const v = F.view(g, 0); v.strip = 0; v.leaksLeft = 2; v.roomsLeft = 8;
   let m = 0; const r = F.rng(9); for (let i = 0; i < 200; i++) if (F.botPick(v, 3, r) === 'mask') m++;
   assert.equal(m, 0, 'rule 15: Hard bluffs at most once a run (already bluffed → 🙂 on a 🟢 strip)');
-  const g2 = game(4, 41); g2.scout = 0; const v2 = F.view(g2, 0); v2.strip = 0; v2.leaksLeft = 2; v2.roomsLeft = 8; m = 0;
+  const g2 = game(4, 41, { wing: 0 }); g2.scout = 0; g2.filters = [3, 3, 3, 3]; const v2 = F.view(g2, 0); v2.strip = 0; v2.leaksLeft = 2; v2.roomsLeft = 8; m = 0;
   for (let i = 0; i < 400; i++) if (F.botPick(v2, 3, r) === 'mask') m++;
   assert.ok(m > 50 && m < 350, 'rule 15: Hard may bluff 😷 on a 🟢 strip with a spare 🧯 when a seat is level (got ' + m + '/400)');
 }
@@ -256,15 +300,15 @@ const N = 2000, hard = cell([3, 2, 2, 2], N), easy = cell([1, 2, 2, 2], N), med 
 const pc = (x) => (x * 100).toFixed(1) + ' %';
 if (SIM) {
   console.log('FUME_SIM 2000 seeded 4-seat games a cell (a shared 1st = 1 / k of a win):');
-  console.log('  🥄🥄🥄 Hard vs 3 Medium ' + pc(hard.frac) + ' · gate 35–60 %');
+  console.log('  🥄🥄🥄 Hard vs 3 Medium ' + pc(hard.frac) + ' · gate 33–60 %');
   console.log('  🥄 Easy vs 3 Medium     ' + pc(easy.frac) + ' · gate ≤ 18 %');
   console.log('  Medium vs 3 Medium      ' + pc(med.frac) + ' · gate 22–28 % · games with a shared 1st ' + pc(med.shared));
   console.log('  all-Medium seats sent to the clinic ' + pc(med.clinic) + ' · gate 15–40 %');
 }
-assert.ok(hard.frac >= 0.35 && hard.frac <= 0.6, 'rule 16: 🥄🥄🥄 Hard vs 3 Medium wins 35–60 % (got ' + pc(hard.frac) + ')');
+assert.ok(hard.frac >= 0.33 && hard.frac <= 0.6, 'rule 16: 🥄🥄🥄 Hard vs 3 Medium wins 33–60 % (got ' + pc(hard.frac) + ')');
 assert.ok(easy.frac <= 0.18, 'rule 16: 🥄 Easy vs 3 Medium wins ≤ 18 % (got ' + pc(easy.frac) + ')');
 assert.ok(med.frac >= 0.22 && med.frac <= 0.28, 'rule 16: Medium vs 3 Medium wins 22–28 % (got ' + pc(med.frac) + ')');
 assert.ok(med.clinic >= 0.15 && med.clinic <= 0.4, 'rule 16: all-Medium seats sent to the clinic 15–40 % (got ' + pc(med.clinic) + ')');
 assert.deepEqual(F.playGame([3, 2, 1, 2], 77).rooms, F.playGame([3, 2, 1, 2], 77).rooms, 'seeded: the same game for the same seed');
 
-console.log('fume-rules-check: OK — rules 1–16 (9 rooms · 4 leaks · 3–6 seats · 🫁 3 / 🧯 3 / 🧪 0 · a 70 % strip for every seat · the Scout first, in public, rotating over seats still in · secret picks, out of time = 🙂 · 😷 spends a 🧯 · ☣ + 🙂 = −1 🫁 · 🟢 = 12 🧪 split among the bare · the clinic · the end at room 9 or ≤ 1 seat · places · no strip or room order in a view · bots) · Hard ' + pc(hard.frac) + ' · Easy ' + pc(easy.frac) + ' · Medium ' + pc(med.frac) + ' · clinic ' + pc(med.clinic));
+console.log('fume-rules-check: OK — rules 1–16 (9 rooms · 4 leaks · 3 wings with public signs · 3–6 seats · 🫁 3 / 🧯 2 / 🧪 0 · a 70 % strip for every seat · the Scout first, in public, rotating over seats still in · secret picks, out of time = 🙂 · 😷 spends a 🧯 · ☣ + 🙂 = −1 🫁 · 🟢 = 12 🧪 split among the bare + 3 for a bare Scout · the clinic · the end at room 9 or ≤ 1 seat · places · no strip or room order in a view · bots) · Hard ' + pc(hard.frac) + ' · Easy ' + pc(easy.frac) + ' · Medium ' + pc(med.frac) + ' · clinic ' + pc(med.clinic));

@@ -63,11 +63,11 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
   assert.equal(await p.textContent('#fh-tour h3'), '🧪 Fume Hall');
   await H.tour(t, { key: 'fh', lines: 6 });
   const SIX = [
-    'Walk through 9 lab rooms. 4 of them leak fumes — nobody knows which.',
-    'You have 🫁 3 lungs and 🧯 3 filters. Fumes without a mask cost 1 🫁. At 0 you go to the clinic.',
+    "Walk through 9 lab rooms in 3 wings. 4 rooms leak — each wing's sign says how many inside it.",
+    'You have 🫁 3 lungs and 🧯 2 filters. Fumes without a mask cost 1 🫁. At 0 you go to the clinic.',
     'Each room you get your own test strip. It is right 7 times in 10. Nobody else sees it.',
     'The 🧭 Scout chooses 😷 or 🙂 first, out loud. Then everyone else chooses in secret.',
-    'A mask uses a filter. Clean rooms share 12 🧪 samples among everyone without a mask.',
+    'A mask uses a filter. Clean rooms share 12 🧪 among everyone without a mask — a bare Scout gets 3 more.',
     'Stay out of the clinic with the most 🧪 to win. ⏱ 12 s a room — out of time means no mask.'];
   assert.deepEqual(await p.$$eval('#fh-tour .fh-rule b', (b) => b.map((x) => x.textContent)), SIX, "rule 17: the 📄 rules page = the doc's 6 lines, English first");
   assert.ok(await p.$$eval('#fh-tour .fh-rule', (r) => r.every((x) => /[฀-๿]/.test(x.querySelector('small').textContent) && /[가-힯]/.test(x.title))), 'rule 17: Thai under each line, Korean in title');
@@ -90,7 +90,7 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
   await p.click('#fh-n6'); await p.click('#fh-lv3');
   assert.deepEqual(await p.evaluate(() => [localStorage.getItem('fhSeats'), localStorage.getItem('fhLevel')]), ['6', '3'], 'the lobby picks are kept (fhSeats, fhLevel)');
   await p.click('#fh-n4'); await p.click('#fh-lv2');
-  assert.match(await p.$eval('#fh-rule1', (e) => e.innerText), /^9 lab rooms · 4 leak · your own strip \+ the 🧭 Scout's mask\n😷 uses a 🧯 · fumes bare = −1 🫁 · most 🧪 out of the clinic wins$/, 'user POV 2: the rule in 2 lines');
+  assert.match(await p.$eval('#fh-rule1', (e) => e.innerText), /^9 lab rooms in 3 wings · 4 leak · your own strip \+ the 🧭 Scout's mask\n😷 uses a 🧯 · fumes bare = −1 🫁 · most 🧪 out of the clinic wins$/, 'user POV 2: the rule in 2 lines');
   assert.ok(H.TH.test(await p.$eval('#fh-rule1', (e) => e.title)), 'rule 17: Thai on hover');
   assert.equal(await p.textContent('#fh-clock'), '⏱ 12 s a room · out of time = 🙂 No mask · 9 rooms · about 3–4 min', 'rules 1 + 5: 12 s a room, out of time = 🙂, ~3–4 min');
   assert.ok(await p.$('#fhModal [data-gtop="fume"]'), 'user POV 2: the 🏆 Top 5 line (GameTop board fume)');
@@ -116,11 +116,20 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
   const toReveal = () => until(() => FH._ui().phase === 'reveal' || FH._ui().phase === 'end');
   const botsIn = () => until(() => { const g2 = FH._g(); return g2.phase === 'choose' && g2.state.every((x, s) => s === 0 || s === g2.scout || x !== 'in' || !!g2.pick[s]); });
   let g = await G();
-  assert.deepEqual([g.n, g.R, g.L, g.lungs, g.filters, g.samples, g.pool], [4, 9, 4, [3, 3, 3, 3], [3, 3, 3, 3], [0, 0, 0, 0], 12], 'rules 1–2: 4 seats · 9 rooms · 4 leak · 🫁 3 · 🧯 3 · 🧪 0 · 12 🧪 a clean room');
+  assert.deepEqual([g.n, g.R, g.L, g.lungs, g.filters, g.samples, g.pool], [4, 9, 4, [3, 3, 3, 3], [2, 2, 2, 2], [0, 0, 0, 0], 12], 'rules 1–2: 4 seats · 9 rooms · 4 leak · 🫁 3 · 🧯 2 · 🧪 0 · 12 🧪 a clean room');
   assert.equal(g.leak.reduce((a, b) => a + b, 0), 4, 'rule 2: exactly 4 of the 9 rooms leak');
   assert.equal(await p.$$eval('#fh-doors > div', (d) => d.length), 9, 'user POV 3: a row of 9 doors');
   assert.equal(await p.textContent('#fh-title'), 'Room 1 of 9', 'user POV 3: Room 1 of 9');
   assert.equal(await p.textContent('#fh-left'), '☣ 4 leaks in 9 rooms left', 'rule 2 + user POV 3: the count is public');
+  // rule 2b: the wing signs — A shows at room 1, B and C at room 4; a count only
+  const wc = (g2, w) => g2.leak.slice(w * 3, w * 3 + 3).reduce((a, b) => a + b, 0);
+  const wingSeen = (room, w) => room > w * 3 || (w === 2 && room > 3);
+  const signs = async (g2, label) => {
+    const want = [0, 1, 2].map((w) => ['A', 'B', 'C'][w] + ' ☣ ' + (wingSeen(g2.room, w) ? wc(g2, w) : '?'));
+    assert.deepEqual(await p.$$eval('#fh-wings > span', (x) => x.map((e) => e.textContent)), want, label);
+  };
+  await signs(g, 'rule 2b + user POV 3: room 1 shows wing A, B and C show ☣ ?');
+  assert.equal(await p.textContent('#fh-wleft'), 'Wing A ☣ ' + wc(g, 0) + ' in 3 rooms left', 'user POV 3: Wing A ☣ n in 3 rooms left');
   assert.ok(await p.$$eval('#fh-seats .fh-seat', (x) => x.every((e) => /🫁\d 🧯\d/.test(e.querySelector('.rs').textContent) && /^🧪 \d+$/.test(e.querySelector('.sm').textContent))), 'user POV 3 + rule 11: every seat card shows 🫁 🧯 🧪');
   const seatRows = () => p.$eval('#fh-seats', (s) => ({ n: s.children.length, rows: new Set([...s.children].map((c) => Math.round(c.getBoundingClientRect().top))).size }));
   const doorRow = () => p.$eval('#fh-doors', (d) => new Set([...d.children].map((c) => Math.round(c.getBoundingClientRect().top))).size);
@@ -139,7 +148,12 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
       g2.own = g2.own.map((x, s) => (s ? (x ? 0 : 1) : x));
       if (g2.scout !== 0) g2.strip = g2.strip ? 0 : 1;
       if (g2.phase === 'choose') g2.pick = g2.pick.map((k, s) => (s && s !== g2.scout ? flip(k) : k));
-      g2.leak = g2.leak.map((x, i) => (i >= g2.room ? (x ? 0 : 1) : x));
+      // the closed rooms: shuffled inside a wing whose sign is up (its count is public — rule 2b), flipped where no sign is up yet
+      const L = g2.leak.slice();
+      [0, 1, 2].forEach((w) => {
+        const idx = [0, 1, 2].map((k) => w * 3 + k).filter((i) => i >= g2.room), seen = g2.room > w * 3 || (w === 2 && g2.room > 3);
+        const vals = idx.map((i) => L[i]); (seen ? vals.reverse() : vals.map((x, k) => (vals[k] = x ? 0 : 1))); idx.forEach((i, k) => { g2.leak[i] = vals[k]; });
+      });
       FH.K.render(); const out = document.querySelector('#fhModal .modal-content').innerHTML;
       Object.assign(g2, JSON.parse(keep)); FH.K.render(); return out;
     });
@@ -148,7 +162,7 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
 
   // every room: my plan — room 1 my real pick; the room after the 1st reveal the clock runs out (1 s); a known ☣ room → 😷 while I hold a 🧯;
   // a 🤖 seat with 🫁 1 and 🧯 0 walks into a ☣ room → 🏥; as 🧭 Scout I show 😷 on a 🟣 strip (with a 🧯), else 🙂
-  let reveals = 0, timeoutRoom = 0, sawTimeout = false, sawMeScout = false, sawBotScout = false, sawMask = false, sawHit = false, sawShare = false, sawClinic = false, sawStrip = false, sawSame = false, forced = false;
+  let reveals = 0, timeoutRoom = 0, sawTimeout = false, sawMeScout = false, sawBotScout = false, sawMask = false, sawHit = false, sawShare = false, sawClinic = false, sawStrip = false, sawSame = false, forced = false, sawBonus = false;
   for (let guard = 0; guard < 60; guard++) {
     const u = await ph(); if (u === 'end') break;
     if (u === 'pick') {
@@ -198,9 +212,12 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
     const r = g.last;
     assert.equal(await p.textContent('#fh-phase'), 'Room reveal');
     assert.equal(await p.textContent('#fh-rdoor'), 'Room ' + r.room + ': ' + (r.leak ? '☣ Fumes!' : '🟢 Clean'), 'user POV 5: the door opens 🟢 Clean / ☣ Fumes');
-    assert.equal(await p.$eval('#fh-door' + r.room, (e) => e.className), r.leak ? 'f' : 'c', 'user POV 3: the opened door shows 🟢 / ☣');
+    assert.equal(await p.$eval('#fh-door' + r.room, (e) => e.className.replace(' wl', '')), r.leak ? 'f' : 'c', 'user POV 3: the opened door shows 🟢 / ☣');
     const leaksSeen = g.rooms.filter((x) => x.leak).length;
     assert.equal(await p.textContent('#fh-left'), '☣ ' + (4 - leaksSeen) + ' leaks in ' + (9 - g.rooms.length) + ' rooms left', 'what usually lies: leaks left drops only on an opened ☣ room');
+    await signs(g, 'rule 2b: the signs of the wings reached so far (room 4 shows B and C)');
+    assert.equal(r.bonus, r.scoutPick === 'none' && !r.leak && !r.auto.includes(r.scout) ? 3 : 0, 'rule 6: the Scout bonus — +3 🧪 only to a Scout who chose 🙂 in a 🟢 room');
+    if (r.bonus) { sawBonus = true; assert.match(await p.textContent('#fh-rshare'), / · 🧭 \+3 /, 'user POV 5: 🧭 +3 for a bare Scout'); }
     assert.equal(await p.$('#fh-strip'), null, 'rule 4: no strip on the reveal — never shown, not even after');
     const pk = await p.textContent('#fh-rpicks');
     assert.ok(/^😷 .* · 🙂 /.test(pk), 'rule 11: everyone\'s pick in the opened room');
@@ -290,5 +307,5 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
 
   await p.click('#fh-close');
   assert.equal(await p.isVisible('#fhModal'), false); assert.equal((await t.music('fh')).on, false, '✕ stops the music');
-  await t.done('fume-qa: OK — 18th tile (EN + TH + KR + 👥 🤖 3–6, menu + PC tile), 🔒 LV.6 after ⛵; one-page rules 6 lines EN→TH; 🎵 🔊 ❓ ✕ + music hook; lobby 3·4·5·6 · 🥄 1–3 · 📄 Rules; a full 9-room run vs bots (me as 🧭 Scout and a 🤖 Scout, my own strip only, the screen unchanged when hidden strips / picks / rooms change, timeout → 🙂 without a 🧯, 😷 spends a 🧯, ☣ −1 🫁, 🧪 split, 🏥 clinic, leaks left on opened ☣ only, ▸ Next reveals); places, the per-room line, Top 5, game_plays fume 4p-l2; 320/360 fit for 3–6 seats, 9 doors one row, ≥ 44 px; never "night"');
+  await t.done('fume-qa: OK — 18th tile (EN + TH + KR + 👥 🤖 3–6, menu + PC tile), 🔒 LV.6 after ⛵; one-page rules 6 lines EN→TH; 🎵 🔊 ❓ ✕ + music hook; lobby 3·4·5·6 · 🥄 1–3 · 📄 Rules; a full 9-room run vs bots (me as 🧭 Scout and a 🤖 Scout, my own strip only, the screen unchanged when hidden strips / picks / rooms change, timeout → 🙂 without a 🧯, 😷 spends a 🧯, ☣ −1 🫁, 🧪 split, 🏥 clinic, leaks left on opened ☣ only, wing signs A at room 1 and B + C at room 4, 🧭 +3 for a bare Scout' + (sawBonus ? ' (seen)' : '') + ', ▸ Next reveals); places, the per-room line, Top 5, game_plays fume 4p-l2; 320/360 fit for 3–6 seats, 9 doors one row, ≥ 44 px; never "night"');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -12,6 +12,8 @@
    strip, the closed rooms, or another seat's secret pick before the reveal.
    game_plays: game 'fume', mode '<n>p-l<lv>', rounds = the rooms played, score = my 🧪 (0 from the clinic), win 'w' on a (shared)
    1st place, res = one code a room I walked ('cm' 'cn' 'fm' 'fn'). Opens at LV.6 (game-lock.js, owner 2026-12-08).
+   Clue B1 (rule 2b): 3 wings of 3 doors, each wing's ☣ sign shows once reached (room 4 shows B and C); 🧯 2; a Scout who chose 🙂
+   in a 🟢 room gets 🧭 +3 🧪 (shown in the reveal).
    window.fumeOpen, window.FH (tests; window.Fume = the same). Stage 2 (own PR): 🌐 friends rooms with the strips kept server-side. */
 (function () {
     'use strict';
@@ -20,17 +22,18 @@
     var MS = { gap: 450 }, SEC = { room: 12 };
     var PICK = { mask: ['😷', 'Mask', 'ใส่หน้ากาก', '마스크 쓰기'], none: ['🙂', 'No mask', 'ไม่ใส่หน้ากาก', '마스크 없이'] };
     var TOUR = [
-        ['เดินผ่านห้องแล็บเก้าห้อง มีสี่ห้องที่แก๊สรั่ว ไม่มีใครรู้ว่าห้องไหนค่ะ', 'Walk through 9 lab rooms. 4 of them leak fumes — nobody knows which.', '실험실 9곳을 지나요 · 4곳에서 가스가 새요 · 어디인지 아무도 몰라요'],
-        ['คุณมีปอดสามและไส้กรองสาม เจอควันโดยไม่ใส่หน้ากากเสียปอดหนึ่ง ถ้าเหลือศูนย์ต้องไปห้องพยาบาลค่ะ', 'You have 🫁 3 lungs and 🧯 3 filters. Fumes without a mask cost 1 🫁. At 0 you go to the clinic.', '🫁 폐 3 · 🧯 필터 3 · 마스크 없이 가스를 만나면 🫁 −1 · 0이면 진료소로'],
+        ['เดินผ่านห้องแล็บเก้าห้อง แบ่งเป็นสามปีก มีสี่ห้องที่แก๊สรั่ว ป้ายของแต่ละปีกบอกว่าในปีกนั้นรั่วกี่ห้องค่ะ', 'Walk through 9 lab rooms in 3 wings. 4 rooms leak — each wing\'s sign says how many inside it.', '실험실 9곳, 구역 3개 · 4곳에서 가스가 새요 · 구역 표지판이 그 안에 몇 곳인지 알려줘요'],
+        ['คุณมีปอดสามและไส้กรองสอง เจอควันโดยไม่ใส่หน้ากากเสียปอดหนึ่ง ถ้าเหลือศูนย์ต้องไปห้องพยาบาลค่ะ', 'You have 🫁 3 lungs and 🧯 2 filters. Fumes without a mask cost 1 🫁. At 0 you go to the clinic.', '🫁 폐 3 · 🧯 필터 2 · 마스크 없이 가스를 만나면 🫁 −1 · 0이면 진료소로'],
         ['ทุกห้องคุณได้แถบตรวจของตัวเอง ถูกเจ็ดในสิบครั้ง ไม่มีใครเห็นนอกจากคุณค่ะ', 'Each room you get your own test strip. It is right 7 times in 10. Nobody else sees it.', '방마다 나만의 검사지 · 10번 중 7번 맞아요 · 다른 사람은 못 봐요'],
         ['หัวหน้าสำรวจเลือกใส่หน้ากากหรือไม่ใส่ก่อน ให้ทุกคนเห็น แล้วคนอื่นเลือกแบบลับค่ะ', 'The 🧭 Scout chooses 😷 or 🙂 first, out loud. Then everyone else chooses in secret.', '🧭 정찰대장이 먼저 😷 또는 🙂를 공개로 골라요 · 나머지는 비밀로'],
-        ['ใส่หน้ากากใช้ไส้กรองหนึ่งอัน ห้องสะอาดแบ่งตัวอย่างสิบสองชิ้นให้ทุกคนที่ไม่ใส่หน้ากากค่ะ', 'A mask uses a filter. Clean rooms share 12 🧪 samples among everyone without a mask.', '마스크는 필터 1개 · 깨끗한 방의 🧪 12개는 마스크 안 쓴 사람끼리 나눠요'],
+        ['ใส่หน้ากากใช้ไส้กรองหนึ่งอัน ห้องสะอาดแบ่งตัวอย่างสิบสองชิ้นให้ทุกคนที่ไม่ใส่หน้ากาก หัวหน้าสำรวจที่ไม่ใส่ได้เพิ่มอีกสามชิ้นค่ะ', 'A mask uses a filter. Clean rooms share 12 🧪 among everyone without a mask — a bare Scout gets 3 more.', '마스크는 필터 1개 · 깨끗한 방의 🧪 12개는 마스크 안 쓴 사람끼리 · 마스크 안 쓴 정찰대장은 3개 더'],
         ['ไม่ต้องไปห้องพยาบาล และเก็บตัวอย่างได้มากที่สุดจึงชนะ ห้องละสิบสองวินาที หมดเวลาถือว่าไม่ใส่หน้ากากค่ะ', 'Stay out of the clinic with the most 🧪 to win. ⏱ 12 s a room — out of time means no mask.', '진료소에 가지 않고 🧪가 가장 많으면 승리 · ⏱ 방마다 12초 · 시간 초과 = 마스크 없음']];
     var CSS = '#fhModal .fh-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:900;color:#a7f3d0;font-size:.92em;min-width:0}#fhModal .fh-head span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fhModal .fh-head small{color:#86efac;font-weight:800;font-size:.82em;white-space:nowrap}'
         + '#fhModal .fh-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'
         + '#fhModal .fh-doors{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}#fhModal .fh-doors>div{border:1px solid #1f4d42;border-radius:8px;background:#16302a;text-align:center;padding:2px 0;font-size:.7em;font-weight:800;color:#86efac;min-width:0;white-space:nowrap;overflow:hidden}'
         + '#fhModal .fh-doors>div b{display:block;font-size:1.35em;line-height:1.25}#fhModal .fh-doors>div.shut b{opacity:.45}#fhModal .fh-doors>div.now{border-color:#34d399;box-shadow:0 0 0 1px #34d399;background:#134e4a}#fhModal .fh-doors>div.f{background:#3b1d2e;border-color:#7e2a55}#fhModal .fh-doors>div.c{background:#123828;border-color:#166534}'
-        + '#fhModal .fh-sum{display:flex;justify-content:space-between;gap:8px;font-size:.78em;font-weight:800;color:#86efac}'
+        + '#fhModal .fh-wings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:-4px}#fhModal .fh-wings>span{text-align:center;font-size:.72em;font-weight:900;color:#86efac;border-bottom:2px solid #1f4d42;white-space:nowrap;overflow:hidden}#fhModal .fh-wings>span.on{color:#fbcfe8;border-color:#a21caf}#fhModal .fh-wings>span.on.z{color:#bbf7d0;border-color:#16a34a}#fhModal .fh-doors>div.wl{margin-left:3px}'
+        + '#fhModal .fh-sum{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:.78em;font-weight:800;color:#86efac}'
         + '#fhModal .fh-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:12px;padding:6px 10px;font-weight:900;font-size:.88em;border:1px solid #1f4d42;background:#16302a;color:#f0fdf4}#fhModal .fh-strip.f{background:#3b1d2e;border-color:#a21caf}#fhModal .fh-strip.c{background:#123828;border-color:#16a34a}#fhModal .fh-strip small{font-weight:700;color:#cbd5e1;font-size:.82em;white-space:nowrap}'
         + '#fhModal .fh-scout{text-align:center;font-weight:900;font-size:.88em;color:#f0fdf4}'
         + '#fhModal .fh-seats.wrap{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}#fhModal .fh-seat .st{font-size:1em;line-height:1.15;min-height:1.15em}#fhModal .fh-seat .rs{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:800}#fhModal .fh-seat .sm{color:#f0fdf4;font-weight:900;white-space:nowrap}'
@@ -52,8 +55,8 @@
     var K = GameKit.create({
         key: 'fh', game: 'fume', name: 'Fume Hall', icon: '🧪', th: 'ห้องแล็บแก๊สรั่ว · อ่านแถบตรวจ เลือกใส่หน้ากาก เก็บตัวอย่าง', ko: '퓸 홀 · 검사지를 읽고 마스크를 고르고 샘플 모으기',
         theme: { bg: '#0f1a17', card: '#16302a', line: '#1f4d42', accent: '#0f766e', hi: '#34d399', title: '#a7f3d0', text: '#e2e8f0', soft: '#86efac', mute: '#6b9a8b', ink: '#f0fdf4' },
-        rule: ['9 lab rooms · 4 leak · your own strip + the 🧭 Scout\'s mask<br>😷 uses a 🧯 · fumes bare = −1 🫁 · most 🧪 out of the clinic wins',
-            'ห้องแล็บเก้าห้อง รั่วสี่ห้อง · ดูแถบตรวจของตัวเองและหน้ากากของหัวหน้าสำรวจ · ไม่ไปห้องพยาบาลและเก็บตัวอย่างได้มากสุดชนะ', '실험실 9곳 · 4곳 누출 · 내 검사지 + 🧭 정찰대장의 마스크 · 진료소에 안 가고 🧪 가장 많으면 승리'],
+        rule: ['9 lab rooms in 3 wings · 4 leak · your own strip + the 🧭 Scout\'s mask<br>😷 uses a 🧯 · fumes bare = −1 🫁 · most 🧪 out of the clinic wins',
+            'ห้องแล็บเก้าห้องในสามปีก รั่วสี่ห้อง · ดูแถบตรวจของตัวเองและหน้ากากของหัวหน้าสำรวจ · ไม่ไปห้องพยาบาลและเก็บตัวอย่างได้มากสุดชนะ', '실험실 9곳, 구역 3개 · 4곳 누출 · 내 검사지 + 🧭 정찰대장의 마스크 · 진료소에 안 가고 🧪 가장 많으면 승리'],
         tour: TOUR, music: 'assets/sounds/fume-bgm.mp3', musicBtn: true,
         seats: [3, 6], seat: 4, level: 2, turn: SEC.room, unit: 'room', back: 'lobby', backName: 'Lobby',
         bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000']],
@@ -133,16 +136,26 @@
     function head(v) {
         var p = PH[step(v)];
         return '<div class="fh-head"><span id="fh-title">' + title(v) + '</span><small id="fh-phase" title="' + K.tt(p[0], p[1], p[2]) + '">' + p[0] + '</small></div>'
-            + '<div class="fh-live" id="fh-live" role="status" aria-live="polite">' + title(v) + ' · ' + p[0] + ' · ' + v.leaksLeft + ' leaks in ' + v.roomsLeft + ' rooms left</div>';
+            + '<div class="fh-live" id="fh-live" role="status" aria-live="polite">' + title(v) + ' · ' + p[0] + wingTxt(v, ' · ') + ' · ' + v.leaksLeft + ' leaks in ' + v.roomsLeft + ' rooms left</div>';
+    }
+    var WN = ['A', 'B', 'C'];
+    function wingTxt(v, pre) {   // rule 2b: 'Wing A ☣ 1 in 2 rooms left' — the current wing's sign
+        var w = v.wings && v.wings[v.wing]; if (!w || w.left == null || !w.roomsLeft) return '';
+        return pre + 'Wing ' + WN[v.wing] + ' ☣ ' + w.left + ' in ' + w.roomsLeft + (w.roomsLeft === 1 ? ' room' : ' rooms') + ' left';
+    }
+    function wingsHtml(v) {
+        return '<div class="fh-wings" id="fh-wings" aria-hidden="true">' + (v.wings || []).map(function (w, i) {
+            return '<span id="fh-wing' + i + '" class="' + (w.leaks == null ? '' : 'on' + (w.leaks ? '' : ' z')) + '" title="' + (w.leaks == null ? K.tt('Wing ' + WN[i] + ' · its sign shows when you reach it', 'ปีก ' + WN[i] + ' · ป้ายขึ้นเมื่อเดินถึง', WN[i] + ' 구역 · 도착하면 표지판이 보여요') : K.tt('Wing ' + WN[i] + ' · ' + w.leaks + ' of its 3 rooms leak', 'ปีก ' + WN[i] + ' · รั่ว ' + w.leaks + ' ใน 3 ห้อง', WN[i] + ' 구역 · 3곳 중 ' + w.leaks + '곳 누출')) + '">' + WN[i] + ' ☣ ' + (w.leaks == null ? '?' : w.leaks) + '</span>';
+        }).join('') + '</div>';
     }
     function doorsHtml(v) {
         var out = [];
         for (var i = 0; i < v.rooms; i++) {
             var h = v.hist[i], now = !h && i === v.room - 1;
-            out.push('<div class="' + (h ? (h.leak ? 'f' : 'c') : 'shut') + (now ? ' now' : '') + '" id="fh-door' + (i + 1) + '" title="Room ' + (i + 1) + (h ? (h.leak ? ' · ☣ fumes' : ' · 🟢 clean') : now ? ' · now' : ' · closed') + '">' + (i + 1) + '<b aria-hidden="true">' + (h ? (h.leak ? '☣' : '🟢') : '🚪') + '</b></div>');
+            out.push('<div class="' + (h ? (h.leak ? 'f' : 'c') : 'shut') + (now ? ' now' : '') + (i && i % 3 === 0 ? ' wl' : '') + '" id="fh-door' + (i + 1) + '" title="Room ' + (i + 1) + (h ? (h.leak ? ' · ☣ fumes' : ' · 🟢 clean') : now ? ' · now' : ' · closed') + '">' + (i + 1) + '<b aria-hidden="true">' + (h ? (h.leak ? '☣' : '🟢') : '🚪') + '</b></div>');
         }
-        return '<div class="fh-doors" id="fh-doors" role="group" aria-label="The 9 rooms">' + out.join('') + '</div>'
-            + '<div class="fh-sum"><span id="fh-left" title="' + K.tt('Leaks still hidden in the closed rooms', 'ห้องรั่วที่ยังไม่เปิด', '아직 닫힌 방의 누출') + '">☣ ' + v.leaksLeft + ' leaks in ' + v.roomsLeft + ' rooms left</span><span id="fh-in">' + v.inside + ' still in</span></div>';
+        return wingsHtml(v) + '<div class="fh-doors" id="fh-doors" role="group" aria-label="The 9 rooms">' + out.join('') + '</div>'
+            + '<div class="fh-sum">' + (wingTxt(v, '') ? '<span id="fh-wleft" title="' + K.tt('This wing\'s sign: leaks left in its closed rooms', 'ป้ายปีกนี้: ห้องรั่วที่ยังไม่เปิดในปีก', '이 구역 표지판: 남은 누출') + '">' + wingTxt(v, '') + '</span>' : '') + '<span id="fh-left" title="' + K.tt('Leaks still hidden in the closed rooms', 'ห้องรั่วที่ยังไม่เปิด', '아직 닫힌 방의 누출') + '">☣ ' + v.leaksLeft + ' leaks in ' + v.roomsLeft + ' rooms left</span><span id="fh-in">' + v.inside + ' still in</span></div>';
     }
     function myStrip(v) { return v.strip != null ? v.strip : v.mine; }
     function stripHtml(v) {
@@ -192,7 +205,7 @@
         out.push('<div id="fh-rpicks">😷 ' + (m.length ? esc(names(m)) : 'nobody') + ' · 🙂 ' + (n.length ? esc(names(n)) : 'nobody')
             + '<small>🧭 ' + esc(nm(r.scout)) + ' showed ' + pe(r.scoutPick) + (r.auto.length ? ' · out of time = 🙂: ' + esc(names(r.auto)) : '') + (r.masked.length ? ' · 🧯 −1: ' + esc(names(r.masked)) : '') + '</small></div>');
         if (r.leak) out.push('<div class="f" id="fh-rhit">' + (r.hit.length ? '🫁 −1: ' + esc(names(r.hit)) : 'Everyone wore a mask · no 🫁 lost') + '</div>');
-        else out.push('<div class="c" id="fh-rshare">' + (r.share ? '🧪 +' + r.share + ' each: ' + esc(names(r.bare)) + (r.share * r.bare.length < v.pool ? '<small>12 split ' + r.bare.length + ' ways · ' + (v.pool - r.share * r.bare.length) + ' lost</small>' : '') : 'Nobody went bare · the 12 🧪 stay in the room') + '</div>');
+        else out.push('<div class="c" id="fh-rshare">' + (r.share ? '🧪 +' + r.share + ' each: ' + esc(names(r.bare)) + (r.bonus ? ' · 🧭 +' + r.bonus + ' ' + esc(nm(r.scout)) : '') + (r.share * r.bare.length < v.pool ? '<small>12 split ' + r.bare.length + ' ways · ' + (v.pool - r.share * r.bare.length) + ' lost</small>' : '') : 'Nobody went bare · the 12 🧪 stay in the room') + '</div>');
         if (r.clinic.length) out.push('<div class="k" id="fh-rclinic">🏥 ' + esc(names(r.clinic)) + ' sent to the clinic</div>');
         if (r.end) out.push('<div id="fh-rend">The run ends<small>' + (r.room >= v.rooms ? 'all 9 rooms walked' : '1 seat or fewer still in') + '</small></div>');
         return '<div class="fh-rv" id="fh-rv">' + out.join('') + '</div><button type="button" class="fh-btn" id="fh-next" onclick="FH.next()">' + (r.end ? '▸ See the result' : '▸ Next room') + '</button>';

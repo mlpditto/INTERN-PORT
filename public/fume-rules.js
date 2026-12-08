@@ -6,6 +6,8 @@
    😷 spends a 🧯 whatever the room is; ☣ + 🙂 = −1 🫁 (0 = sent to the clinic, out of the run); a 🟢 room's 12 🧪 samples split evenly
    among the seats that went 🙂 (the rest is lost). The run ends after room 9 or when ≤ 1 seat is still in.
    Places: still in → most 🧪 → more 🫁 → more 🧯 → (clinic) later room reached → a shared place.
+   Clue B1 (rule 2b, owner 2026-12-08): 3 wings of 3 rooms; a wing's leak count is public once reached (room 4 shows B and C);
+   with it 🧯 2 (not 3) and the Scout bonus: a Scout who chose 🙂 in a 🟢 room gets +3 🧪 (rule 6).
    Doc rule → code: 1 ROOMS / SEATS · 2 create() (LUNGS, FILTERS, LEAKS) · 3 newRoom() (the Scout, the strips) · 4 scout() ·
    5 pick() / close() · 6–8 settle() (POOL) · 9 places() · 10 score() + the screens' log (fume.js) · 11–12 view() (only my own
    strip, never the room order or anyone else's strip) · 13 Easy · 14 Medium · 15 Hard · 16 the sims (scripts/fume-rules-check.cjs).
@@ -14,8 +16,8 @@
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.FumeRules = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var ROOMS = 9, LEAKS = 4, LUNGS = 3, FILTERS = 3, TRUE = 0.7, OWN = 0.7, POOL = 12,   // rules 2, 3, 6
-        SEATS = [3, 6], SEC = { room: 12 };
+    var ROOMS = 9, LEAKS = 4, LUNGS = 3, FILTERS = 2, BONUS = 3, TRUE = 0.7, OWN = 0.7, POOL = 12,   // rules 2, 3, 6
+        WING = 3, SEATS = [3, 6], SEC = { room: 12 };
     var PICKS = ['mask', 'none'];
 
     function rand(g) {   // mulberry32 in g.rs (seeded: the same seed = the same game for the same moves)
@@ -30,14 +32,14 @@
     function create(players, seed, opts) {
         var n = players.length; if (n < SEATS[0] || n > SEATS[1]) throw new Error('3–6 seats');
         var o = opts || {};
-        var g = { n: n, O: o.own != null ? o.own : OWN, R: o.rooms || ROOMS, L: o.leaks || LEAKS, T: o.truth || TRUE, rs: (seed >>> 0) || 1, room: 0, phase: 'scout', over: null };
+        var g = { n: n, W: o.wing != null ? o.wing : WING, O: o.own != null ? o.own : OWN, R: o.rooms || ROOMS, L: o.leaks || LEAKS, T: o.truth || TRUE, rs: (seed >>> 0) || 1, room: 0, phase: 'scout', over: null };
         g.players = players.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot, level: p.level || 2 }; });
         g.lungs = g.players.map(function () { return o.lungs || LUNGS; });
         g.filters = g.players.map(function () { return o.filters || FILTERS; });
         g.state = g.players.map(function () { return 'in'; });     // in · clinic
         g.reach = g.players.map(function () { return 0; });        // the last room each seat walked into
         g.res = g.players.map(function () { return []; });        // per room walked: 'cm' 'cn' 'fm' 'fn'
-        g.pool = o.pool != null ? o.pool : POOL; g.samples = g.players.map(function () { return 0; });
+        g.pool = o.pool != null ? o.pool : POOL; g.bonus = o.bonus != null ? o.bonus : BONUS; g.samples = g.players.map(function () { return 0; });
         // rule 2: exactly L of R rooms leak — a Fisher–Yates shuffle (kept only in g, never in a view)
         var a = []; for (var i = 0; i < g.R; i++) a.push(i < g.L ? 1 : 0);
         for (var j = a.length - 1; j > 0; j--) { var k = Math.floor(rand(g) * (j + 1)), t = a[j]; a[j] = a[k]; a[k] = t; }
@@ -47,6 +49,11 @@
         newRoom(g, true);
         return g;
     }
+    // ---- rule 2b: the wing signs -------------------------------------------------------------------------------------------------------
+    function wingsOf(g) { var a = []; if (!g.W) return a; for (var w = 0; w * g.W < g.R; w++) a.push(w); return a; }
+    function wingLeaks(g, w) { var c = 0; for (var i = w * g.W; i < Math.min(g.R, (w + 1) * g.W); i++) c += g.leak[i]; return c; }
+    /** a wing's sign is public once the run reaches it; the last wing shows with the one before it (it follows from the total) */
+    function wingSeen(g, w) { var last = Math.ceil(g.R / g.W) - 1; return g.room > w * g.W || (w === last && w > 0 && g.room > (w - 1) * g.W); }
     function inSeats(g) { var a = []; g.state.forEach(function (x, s) { if (x === 'in') a.push(s); }); return a; }
     /** rule 3: the next room — the Scout moves to the next seat still in (room 1: a random seat), the strip is drawn */
     function newRoom(g, first) {
@@ -94,8 +101,10 @@
             else if (leak) { g.lungs[s]--; rec.hit.push(s); if (g.lungs[s] <= 0) { g.state[s] = 'clinic'; rec.clinic.push(s); } }
             g.res[s].push((leak ? 'f' : 'c') + (g.pick[s] === 'mask' ? 'm' : 'n'));
         });
-        rec.share = 0;
-        if (!leak && g.pool) { var bare = inSeats(g).filter(function (s) { return g.pick[s] === 'none'; }); if (bare.length) { rec.share = Math.floor(g.pool / bare.length); bare.forEach(function (s) { g.samples[s] += rec.share; }); } rec.bare = bare; }
+        rec.share = 0; rec.bonus = 0;
+        if (!leak && g.pool) { var bare = inSeats(g).filter(function (s) { return g.pick[s] === 'none'; }); if (bare.length) { rec.share = Math.floor(g.pool / bare.length); bare.forEach(function (s) { g.samples[s] += rec.share; }); }
+            // rule 6: the Scout bonus — only a Scout who chose 🙂 itself (not the clock)
+            rec.bonus = 0; if (g.bonus && g.pick[g.scout] === 'none' && rec.auto.indexOf(g.scout) < 0 && g.state[g.scout] === 'in') { rec.bonus = g.bonus; g.samples[g.scout] += g.bonus; } rec.bare = bare; }
         g.rooms.push(rec); g.last = rec; g.phase = 'reveal';
         rec.end = g.room >= g.R || inSeats(g).length <= 1;   // rule 8
         if (rec.end) finish(g);
@@ -134,11 +143,18 @@
             leaksLeft: g.L - leaksSeen, roomsLeft: g.R - opened,
             scoutPick: g.phase === 'scout' ? null : g.pick[g.scout],
             strip: (g.phase === 'scout' || g.phase === 'choose') && s === g.scout ? g.strip : null,   // rule 12: the Scout only, and only before the room opens
-            pool: g.pool, seats: g.players.map(function (p, k) { return { samples: g.samples[k], lungs: g.lungs[k], filters: g.filters[k], state: g.state[k], reach: g.reach[k], res: g.res[k].slice(),
+            pool: g.pool, bonus: g.bonus, seats: g.players.map(function (p, k) { return { samples: g.samples[k], lungs: g.lungs[k], filters: g.filters[k], state: g.state[k], reach: g.reach[k], res: g.res[k].slice(),
                 locked: g.phase === 'choose' && g.state[k] === 'in' && k !== g.scout && !!g.pick[k] }; }),
             mine: (g.phase === 'scout' || g.phase === 'choose') && s !== g.scout && g.state[s] === 'in' ? g.own[s] : null, own: g.O,
             pick: g.phase === 'choose' || g.phase === 'scout' ? g.pick[s] : null,
             last: pubRoom(g.last), hist: g.rooms.map(pubRoom), over: null };
+        // rule 2b: the signs of the wings reached so far (a count only, never which room); wing / wLeft / wRooms = the current wing
+        v.wings = wingsOf(g).map(function (w) {
+            var a = w * g.W, b = Math.min(g.R, a + g.W), seen = wingSeen(g, w), hit = 0, done = 0;
+            g.rooms.forEach(function (r) { if (r.room > a && r.room <= b) { done++; hit += r.leak; } });
+            return { from: a + 1, to: b, leaks: seen ? wingLeaks(g, w) : null, left: seen ? wingLeaks(g, w) - hit : null, roomsLeft: b - a - done };
+        });
+        if (g.W) { v.wing = Math.floor((g.room - 1) / g.W); v.wLeft = v.wings[v.wing].left; v.wRooms = v.wings[v.wing].roomsLeft; }
         v.inside = v.seats.filter(function (x) { return x.state === 'in'; }).length;
         if (g.phase === 'over' || (g.over && g.phase === 'reveal')) v.over = { places: g.over.places.slice(), win: g.over.win.slice() };
         return v;
@@ -154,14 +170,28 @@
          nothing) and each Scout's record vs the opened rooms; it counts how many others go bare (each played as a Medium) for this
          room's 🧪 share, then an exact plan over the rooms left (dp(): rooms, leaks, 🧯, 🫁, both clues of every later room → staying in,
          then 🧪, then 🫁 / 🧯); as Scout, at most one bluff a run: 😷 on a 🟢 strip with a spare 🧯, when a seat is level or ahead.
-       2000 seeded 4-seat games a cell, a shared 1st = 1/k of a win: Hard vs 3 Medium 35.3 % · Easy vs 3 Medium 15.8 % ·
-       Medium vs 3 Medium 25.7 % · all-Medium clinic 26.7 % a seat. */
+       2000 seeded 4-seat games a cell, a shared 1st = 1/k of a win: Hard vs 3 Medium 33.9 % · Easy vs 3 Medium 12.5 % ·
+       Medium vs 3 Medium 24.8 % · all-Medium clinic 34.2 % a seat · a shared 1st 44 % (clue B1 + 🧯 2 + the Scout bonus). */
     var BOT = { easyCopy: 0.5, medLine: 0.5, medRich: 0.3, medLast: 0.15, medLean: 0.08, hardPrior: 20, hardLean: 0.03, bluff: 0.5, hardBig: 10, hardLung: 3, hardFilter: 0.05, hardS: 0.6, hardTwo: 0.7 };
     function post(p, said, t) {   // P(leak | the Scout said 😷 (said = 1) / 🙂 (0)), the Scout right with chance t
         var a = said ? p * t : p * (1 - t), b = said ? (1 - p) * (1 - t) : (1 - p) * t;
         return a + b > 0 ? a / (a + b) : p;
     }
-    function prior(v) { return v.roomsLeft > 0 ? v.leaksLeft / v.roomsLeft : 0; }
+    function prior(v) {   // rule 2b: this wing's leaks left / its rooms left when its sign is up, else the whole hall's
+        if (v.wLeft != null && v.wRooms > 0) return v.wLeft / v.wRooms;
+        return v.roomsLeft > 0 ? v.leaksLeft / v.roomsLeft : 0;
+    }
+    /** the rooms left as segments [rooms, leaks]: the current wing, then each wing whose sign is up, the rest merged (rule 2b) */
+    function segs(v) {
+        if (!v.wings || v.wLeft == null) return [[v.roomsLeft, v.leaksLeft]];
+        var out = [], kn = 0, ur = 0;
+        v.wings.forEach(function (w, i) {
+            if (i < v.wing || w.roomsLeft <= 0) return;
+            if (w.left != null) { out.push([w.roomsLeft, w.left]); kn += w.left; } else ur += w.roomsLeft;
+        });
+        if (ur) out.push([ur, Math.max(0, v.leaksLeft - kn)]);
+        return out;
+    }
     function scoutSaid(v) {   // 1 · 0 · null (nothing to read: the Scout has no 🧯, or it is me)
         if (v.scout === v.me || v.scoutPick == null) return null;
         var sc = v.seats[v.scout]; if (sc.filters <= 0 && v.scoutPick === 'none') return null;
@@ -189,20 +219,28 @@
     }
     /** the best expected end value from here: R rooms left, L leaks among them, f 🧯, h 🫁; every later room comes with a Scout pick right with chance t */
     var memo = {};
-    function dp(R, L, f, h, t, S) {
+    function dp(R, L, f, h, t, S) { return dpS([[R, L]], f, h, t, S); }
+    function drop(sg, leak) {   // the segments after one room of the first segment opens (leak 1 / 0)
+        var a = sg.map(function (x) { return x.slice(); }); a[0][0]--; a[0][1] -= leak;
+        while (a.length && a[0][0] <= 0) a.shift(); return a;
+    }
+    function dpS(sg, f, h, t, S) {
         if (h <= 0) return 0;
-        if (R <= 0) return BOT.hardBig + h * BOT.hardLung + f * BOT.hardFilter;
-        var key = [R, L, f, h, t, S, BOT.hardTwo].join(','); if (memo[key] != null) return memo[key];
-        var p = L / R, best = 0, t2 = BOT.hardTwo;   // a later room: the Scout's pick (right with chance t) and, if strips are dealt to all, my own strip (t2)
+        while (sg.length && sg[0][0] <= 0) sg = sg.slice(1);
+        if (!sg.length) return BOT.hardBig + h * BOT.hardLung + f * BOT.hardFilter;
+        var key = [JSON.stringify(sg), f, h, t, S, BOT.hardTwo, BOT.hardBig, BOT.hardLung, BOT.hardFilter].join(','); if (memo[key] != null) return memo[key];
+        var p = Math.max(0, Math.min(1, sg[0][1] / sg[0][0])), best = 0, t2 = BOT.hardTwo;   // a later room: the Scout's pick (right with chance t) and, if strips are dealt to all, my own strip (t2)
         [1, 0].forEach(function (a) { (t2 ? [1, 0] : [null]).forEach(function (b) {
             var pl = p * (a ? t : 1 - t) * (b == null ? 1 : b ? t2 : 1 - t2), pc = (1 - p) * (a ? 1 - t : t) * (b == null ? 1 : b ? 1 - t2 : t2), ps = pl + pc; if (ps <= 0) return;
-            best += ps * roomBest(R, L, f, h, pl / ps, t, S, S).v;
+            best += ps * roomBest(sg, f, h, pl / ps, t, S, S).v;
         }); });
         memo[key] = best; return best;
     }
-    function roomBest(R, L, f, h, q, t, S, now) {   // this room's leak chance q, my share if I go bare in a clean room = now → the better of 😷 and 🙂
-        var mask = f > 0 ? q * dp(R - 1, L - 1, f - 1, h, t, S) + (1 - q) * dp(R - 1, L, f - 1, h, t, S) : -1;
-        var none = q * dp(R - 1, L - 1, f, h - 1, t, S) + (1 - q) * (now + dp(R - 1, L, f, h, t, S));
+    function roomBest(sg, f, h, q, t, S, now) {   // this room's leak chance q, my share if I go bare in a clean room = now → the better of 😷 and 🙂
+        var y = sg[0][1] > 0 ? drop(sg, 1) : null, n0 = sg[0][1] < sg[0][0] ? drop(sg, 0) : null;   // a certain room has one branch only
+        function at(a, ff, hh) { return a ? dpS(a, ff, hh, t, S) : 0; }
+        var mask = f > 0 ? q * at(y, f - 1, h) + (1 - q) * at(n0, f - 1, h) : -1;
+        var none = q * at(y, f, h - 1) + (1 - q) * (now + at(n0, f, h));
         return mask > none ? { k: 'mask', v: mask, d: mask - none } : { k: 'none', v: none, d: mask - none };
     }
     function hard(v, r) {
@@ -236,7 +274,10 @@
             });
             now = v.pool / bare;
         }
-        var b = roomBest(v.roomsLeft, v.leaksLeft, me.filters, me.lungs, q, v.truth, S, now);
+        if (v.bonus && v.me === v.scout) now += v.bonus;   // rule 6: my Scout bonus if I go bare in a clean room
+        var sg = segs(v); if (!sg.length || sg[0][0] <= 0) sg = [[1, q >= 0.5 ? 1 : 0]];
+        q = sg[0][1] <= 0 ? 0 : sg[0][1] >= sg[0][0] ? 1 : q;   // rule 2b: a certain room is played as certain
+        var b = roomBest(sg, me.filters, me.lungs, q, v.truth, S, now);
         return b.d + (r() * 2 - 1) * BOT.hardLean > 0 ? 'mask' : 'none';
     }
     /** a bot's pick from its view only (lv 1 · 2 · 3); null when it has nothing to pick now */
@@ -262,6 +303,6 @@
     }
 
     return { create: create, scout: scout, pick: pick, allPicked: allPicked, close: close, settle: settle, next: next, places: places, view: view, score: score,
-        post: post, dp: dp, trust: trust, botPick: botPick, playGame: playGame,
-        ROOMS: ROOMS, LEAKS: LEAKS, LUNGS: LUNGS, FILTERS: FILTERS, TRUE: TRUE, OWN: OWN, POOL: POOL, SEATS: SEATS, SEC: SEC, PICKS: PICKS, BOT: BOT, rand: rand, rng: rng };
+        post: post, dp: dp, dpS: dpS, segs: segs, prior: prior, trust: trust, botPick: botPick, playGame: playGame,
+        ROOMS: ROOMS, WING: WING, BONUS: BONUS, LEAKS: LEAKS, LUNGS: LUNGS, FILTERS: FILTERS, TRUE: TRUE, OWN: OWN, POOL: POOL, SEATS: SEATS, SEC: SEC, PICKS: PICKS, BOT: BOT, rand: rand, rng: rng };
 });
