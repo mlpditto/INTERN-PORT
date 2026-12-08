@@ -1,0 +1,294 @@
+// V101.496 🧪 Fume Hall · 9 lab rooms vs bots (docs/features/fume-hall.md) on the REAL index.html through the 🧰 kit harness,
+// phone 390 × 844 + 320 / 360 px. Proves: the 18th tile (phone row after ⛵, PC 🎮 Games tile and 🎮 menu, all fumeOpen()), English
+// first, Thai + Korean + 👥 🤖 3–6 on hover, 🔒 LV.6 (owner 2026-12-08); the first open = the one-page tour with the doc's 6
+// rules-page lines (EN + TH); the header 🎵 🔊 ❓ ✕ (rule 17); the lobby (seats 3 · 4 · 5 · 6, 🥄 levels, 📄 Rules EN then TH); a full
+// seeded 9-room run vs bots with the kit's speed hooks — the run as 🧭 Scout and under a 🤖 Scout (rule 4), my own strip only and the
+// screen unchanged when the hidden strips / picks / closed rooms change under it (rules 4 + 12), a timeout → 🙂 that never spends a 🧯
+// (rule 5), 😷 spends a 🧯, ☣ costs the bare seats a 🫁, a clean room splits 12 🧪 among the bare seats (rule 6), 🏥 the clinic (rule 7),
+// leaks left drops only on an opened ☣ room, the reveal with ▸ Next, the result (places, the per-room line), 🏆, game_plays (rule 10);
+// 320 / 360 px fit for 3–6 seats, the 9 doors on one row, targets ≥ 44 px (rule 18); never "night" / "คืน", no pts / beri, no death
+// words. Every assert's message quotes the doc's rule it checks. FUME_SHOTS=<dir> saves the screens.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const H = require('./lib/game-kit-harness.cjs');
+const SHOTS = process.env.FUME_SHOTS || '';
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+const read = (f) => fs.readFileSync(path.resolve(H.ROOT, f), 'utf8');
+
+// ---- the wiring (static) ---------------------------------------------------------------------------------------------------------
+const html = read('public/index.html');
+assert.ok(/<title>Internship Portfolio \(V101\.\d+\)<\/title>/.test(html), 'the title carries an intern V101.x version');
+for (const f of ['fume-rules.js', 'fume.js']) assert.ok(new RegExp('<script src="' + f.replace('.', '\\.') + '\\?v=V101\\.\\d+" defer></script>').test(html), f + ' is loaded (defer, ?v=)');
+assert.ok(html.indexOf('"game-kit.js') < html.indexOf('"fume-rules.js') && html.indexOf('"tide.js') < html.indexOf('"fume-rules.js') && html.indexOf('"fume-rules.js') < html.indexOf('"fume.js') && html.indexOf('"fume.js') < html.indexOf('"game-lock.js'), 'the kit → tide → fume-rules → fume → game-lock');
+assert.ok(/'tide', 'fume'\]/.test(read('firestore.rules')), "rule 10: game_plays: game 'fume' (firestore.rules — deploy rules)");
+for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) {
+  const T = require(path.resolve(H.ROOT, f)); assert.ok(T.GAMES.includes('fume'), f + ': a 🏆 board for fume');
+  const ps = [{ userId: 'a', game: 'fume', mode: '4p-l3', win: 'w', endedAt: 1 }, { userId: 'a', game: 'fume', mode: '4p-l2', win: 'w', endedAt: 2 }, { userId: 'b', game: 'fume', mode: '6p-l3', win: 'l', endedAt: 3 }];
+  assert.deepEqual(T.board(ps, 'fume').map((r) => [r.userId, r.v]), [['a', 1]], '🏆 Top 5 counts games won against 🥄🥄🥄 Hard bots (<n>p-l3)');
+}
+assert.equal(read('public/game-top-rank.js'), read('functions/game-top-rank.js'), 'the two GameTopRank copies stay identical');
+assert.match(read('public/christmas.js'), /'tvModal', 'fhModal'\]/, 'the season music / snow go quiet while 🧪 is open');
+const src = read('public/fume.js') + read('public/fume-rules.js');
+const BAD = /\bnight|คืน|\bpts\b|\bberi\b|\b(die|dies|died|dead|death|kill)\b|ตาย/i;
+assert.ok(!BAD.test(src), 'rule 18: "game" / "room", never "night" / "คืน"; no pts, no beri; no death words — "clinic" only (code and UI)');
+assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, name and theme — no commercial game or TV show in code or UI');
+
+(async () => {
+  const t = await H.open({ local: { fhSound: 'on' } });
+  const p = t.page, G = () => p.evaluate(() => JSON.parse(JSON.stringify(FH._g()))), ph = () => p.evaluate(() => FH._ui().phase);
+  const shot = (n) => (SHOTS ? p.screenshot({ path: path.join(SHOTS, n + '.png') }) : null);
+  const words = [];   // rule 18: every text + title seen in the popup
+  const grab = async () => words.push(await p.$eval('#fhModal', (m) => m.innerText + ' ' + [...m.querySelectorAll('[title],[aria-label]')].map((e) => (e.title || '') + ' ' + (e.getAttribute('aria-label') || '')).join(' ')));
+
+  // ---- the doorway: 18th tile, hover, menu + PC tile, 🔒 LV.6 --------------------------------------------------------------------
+  const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
+  assert.equal(tiles.length, 18); const last = tiles[17];
+  assert.equal(last.id, 'sch-fume-btn', 'user POV 1: Games grid ▸ 🧪 Fume Hall (18th tile, after ⛵)'); assert.equal(tiles[16].id, 'sch-tide-btn'); assert.equal(last.t, '🧪Fume'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
+  const tip = last.title.split('\n');
+  assert.ok(tip.length === 3 && /^Fume Hall · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 3–6', 'rule 17: hover = English · Thai, Korean, 👥 🤖 3–6');
+  assert.deepEqual(await p.$eval('#u-fume-chip', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick')]), ['🧪FumeHallmasks&teststrips', 'fumeOpen()'], 'user POV 1: 🎮 menu ▸ 🧪 Fume Hall');
+  assert.deepEqual(await p.$eval('#gs-fume', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick')]), ['🧪FumeHallmasks&teststrips', 'fumeOpen()'], 'user POV 1: 🎮 Games ▸ 🧪 Fume Hall');
+  assert.equal(await p.evaluate(() => GameLock.need('fume')), 6, 'user POV 1: Below LV.6: 🔒 (owner 2026-12-08, LV.6)');
+  assert.equal(await p.evaluate(() => GameLock.opens(6)), "🃏 Liar's Ledger · ⛵ Tide Vault · 🧪 Fume Hall", 'LV.6 opens 🃏 · ⛵ · 🧪');
+  assert.equal(await p.evaluate(() => { window.myUserDoc = {}; myScore = 24; updateGrandLineDashboard(); return lvNow; }), 3);
+  assert.equal(await p.$eval('#sch-fume-btn', (e) => e.classList.contains('gl-lock') && e.querySelector('.gl-b').textContent), '🔒 LV.6', 'user POV 1: Below LV.6: `🔒 LV.6`');
+  await p.evaluate(() => { const m = document.getElementById('achievementUnlockModal'); if (m) m.style.display = 'none'; });
+  await p.click('#sch-fume-btn');
+  assert.equal(await p.evaluate(() => [getComputedStyle(document.getElementById('gameLockModal')).display, document.getElementById('gl-name').textContent].join()), 'flex,🔒 Fume Hall', 'user POV 1: … and the lock sheet, not the game');
+  await p.click('#gl-close');
+
+  // ---- rule 17: the first open = the one-page rules (6 lines, EN then TH) ------------------------------------------------------------
+  await p.evaluate(() => fumeOpen());
+  assert.equal(await p.textContent('#fh-tour h3'), '🧪 Fume Hall');
+  await H.tour(t, { key: 'fh', lines: 6 });
+  const SIX = [
+    'Walk through 9 lab rooms. 4 of them leak fumes — nobody knows which.',
+    'You have 🫁 3 lungs and 🧯 3 filters. Fumes without a mask cost 1 🫁. At 0 you go to the clinic.',
+    'Each room you get your own test strip. It is right 7 times in 10. Nobody else sees it.',
+    'The 🧭 Scout chooses 😷 or 🙂 first, out loud. Then everyone else chooses in secret.',
+    'A mask uses a filter. Clean rooms share 12 🧪 samples among everyone without a mask.',
+    'Stay out of the clinic with the most 🧪 to win. ⏱ 12 s a room — out of time means no mask.'];
+  assert.deepEqual(await p.$$eval('#fh-tour .fh-rule b', (b) => b.map((x) => x.textContent)), SIX, "rule 17: the 📄 rules page = the doc's 6 lines, English first");
+  assert.ok(await p.$$eval('#fh-tour .fh-rule', (r) => r.every((x) => /[฀-๿]/.test(x.querySelector('small').textContent) && /[가-힯]/.test(x.title))), 'rule 17: Thai under each line, Korean in title');
+  assert.ok(await p.$$eval('#fh-tour .fh-rule small', (r) => r.every((x) => /ค่ะ$/.test(x.textContent.trim()))), 'the Thai lines end politely (ค่ะ) for the voice later');
+  await grab(); await shot('fume-tour');
+  await p.click('#fh-tnext');
+  assert.equal(await p.evaluate(() => localStorage.getItem('fhTourSeen')), '1', 'the tour is seen once (fhTourSeen)');
+
+  // ---- rule 17: the header 🎵 🔊 ❓ ✕ + the music ---------------------------------------------------------------------------------
+  await H.shell(t, { key: 'fh', name: 'Fume Hall' });
+  assert.ok(await p.isVisible('#fh-mus'), 'rule 17: 🎵 BGM toggle in the header');
+  await H.music(t, { key: 'fh', src: 'assets/sounds/fume-bgm.mp3' });
+  await p.click('#fh-mus'); assert.equal((await t.music('fh')).on, false, 'rule 17: 🎵 off stops the music alone');
+  assert.equal(await p.evaluate(() => localStorage.getItem('fhMusic')), 'off'); await p.click('#fh-mus');
+
+  // ---- the lobby (rule 1 + user POV 2) -----------------------------------------------------------------------------------------------
+  assert.deepEqual(await p.$$eval('#fhModal .fh-pick button', (b) => b.map((x) => x.id)), ['fh-n3', 'fh-n4', 'fh-n5', 'fh-n6', 'fh-lv1', 'fh-lv2', 'fh-lv3'], 'rule 1 + user POV 2: seats 3 · 4 · 5 · 6 + 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard');
+  assert.equal(await p.$eval('#fh-n4', (e) => e.classList.contains('on')), true, 'rule 1: 4 seats by default');
+  assert.equal(await p.textContent('#fh-start'), '▸ Start', 'user POV 2: ▸ Start');
+  await p.click('#fh-n6'); await p.click('#fh-lv3');
+  assert.deepEqual(await p.evaluate(() => [localStorage.getItem('fhSeats'), localStorage.getItem('fhLevel')]), ['6', '3'], 'the lobby picks are kept (fhSeats, fhLevel)');
+  await p.click('#fh-n4'); await p.click('#fh-lv2');
+  assert.match(await p.$eval('#fh-rule1', (e) => e.innerText), /^9 lab rooms · 4 leak · your own strip \+ the 🧭 Scout's mask\n😷 uses a 🧯 · fumes bare = −1 🫁 · most 🧪 out of the clinic wins$/, 'user POV 2: the rule in 2 lines');
+  assert.ok(H.TH.test(await p.$eval('#fh-rule1', (e) => e.title)), 'rule 17: Thai on hover');
+  assert.equal(await p.textContent('#fh-clock'), '⏱ 12 s a room · out of time = 🙂 No mask · 9 rooms · about 3–4 min', 'rules 1 + 5: 12 s a room, out of time = 🙂, ~3–4 min');
+  assert.ok(await p.$('#fhModal [data-gtop="fume"]'), 'user POV 2: the 🏆 Top 5 line (GameTop board fume)');
+  { const r = await p.evaluate(() => { const a = document.getElementById('fh-rules').getBoundingClientRect(), b = document.getElementById('fh-start').getBoundingClientRect(); return { row: document.getElementById('fh-rules').parentElement === document.getElementById('fh-start').parentElement, sameLine: Math.abs(a.top - b.top) < 2, left: a.right <= b.left }; });
+    assert.deepEqual(r, { row: true, sameLine: true, left: true }, 'user POV 2: last row 📄 Rules │ ▸ Start'); }
+  await p.click('#fh-rules');
+  assert.equal(await p.$$eval('#fh-rulelist li', (l) => l.length), 6, 'rule 17: 📄 Rules = 6 lines');
+  assert.ok(await p.$$eval('#fh-rulelist li', (l) => l.every((x) => !/[฀-๿]/.test(x.querySelector('b').textContent) && /[฀-๿]/.test(x.querySelector('small').textContent))), 'rule 17: the 📄 Rules page shows EN then TH');
+  await grab(); await shot('fume-rules');
+  await p.click('#fh-rback');
+  assert.ok(await p.isVisible('#fh-start'), 'back to the lobby');
+  await grab(); await shot('fume-lobby');
+  await H.fit(t, { key: 'fh', cut: '.fh-pick button, .fh-top h3, #fh-start, #fh-clock' });
+
+  // ---- a full seeded run vs 3 🥄🥄 bots (4 seats) ---------------------------------------------------------------------------------
+  const P5 = [1, 2, 3, 4, 5].map((i) => ({ name: 'P' + i, v: 10 - i, px: '1320211' }));
+  await p.evaluate((top) => GameTop._set({ fume: { week: { top: top.slice(0, 3), me: { r: 7, v: 1 } }, all: { top, me: { r: 7, v: 1 } } } }), P5);
+  await p.evaluate(() => {
+    window.__cues = []; const c = FH.K.cue; FH.K.cue = function (k) { window.__cues.push([FH._ui() && FH._ui().phase, k]); return c.apply(this, arguments); };
+    FH.K._clock(999, 1e7); FH.K._bots(20, 60); FH._ms({ gap: 40 }); FH.K.start(4242);
+  });
+  const until = (fn, arg) => p.waitForFunction(fn, arg, { timeout: 10000 });
+  const toReveal = () => until(() => FH._ui().phase === 'reveal' || FH._ui().phase === 'end');
+  const botsIn = () => until(() => { const g2 = FH._g(); return g2.phase === 'choose' && g2.state.every((x, s) => s === 0 || s === g2.scout || x !== 'in' || !!g2.pick[s]); });
+  let g = await G();
+  assert.deepEqual([g.n, g.R, g.L, g.lungs, g.filters, g.samples, g.pool], [4, 9, 4, [3, 3, 3, 3], [3, 3, 3, 3], [0, 0, 0, 0], 12], 'rules 1–2: 4 seats · 9 rooms · 4 leak · 🫁 3 · 🧯 3 · 🧪 0 · 12 🧪 a clean room');
+  assert.equal(g.leak.reduce((a, b) => a + b, 0), 4, 'rule 2: exactly 4 of the 9 rooms leak');
+  assert.equal(await p.$$eval('#fh-doors > div', (d) => d.length), 9, 'user POV 3: a row of 9 doors');
+  assert.equal(await p.textContent('#fh-title'), 'Room 1 of 9', 'user POV 3: Room 1 of 9');
+  assert.equal(await p.textContent('#fh-left'), '☣ 4 leaks in 9 rooms left', 'rule 2 + user POV 3: the count is public');
+  assert.ok(await p.$$eval('#fh-seats .fh-seat', (x) => x.every((e) => /🫁\d 🧯\d/.test(e.querySelector('.rs').textContent) && /^🧪 \d+$/.test(e.querySelector('.sm').textContent))), 'user POV 3 + rule 11: every seat card shows 🫁 🧯 🧪');
+  const seatRows = () => p.$eval('#fh-seats', (s) => ({ n: s.children.length, rows: new Set([...s.children].map((c) => Math.round(c.getBoundingClientRect().top))).size }));
+  const doorRow = () => p.$eval('#fh-doors', (d) => new Set([...d.children].map((c) => Math.round(c.getBoundingClientRect().top))).size);
+  const big = async (sel) => { const bad = await p.evaluate((q) => [...document.querySelectorAll(q)].filter((x) => x.getBoundingClientRect().height < 44).map((x) => x.id), sel); if (bad.length) console.log('small targets', bad); return !bad.length; };
+  assert.deepEqual(await seatRows(), { n: 4, rows: 1 }, 'rule 18: 4 seats on one row');
+  assert.equal(await doorRow(), 1, 'rule 18: the 9 doors on one row');
+  assert.ok(await big('#fh-mask, #fh-none, #fh-tlog, #fh-trules'), 'rule 18: buttons ≥ 44 px (😷, 🙂, Room log, Rules)');
+  assert.ok(await p.$$eval('#fh-mask, #fh-none', (b) => b.every((x) => /[฀-๿]/.test(x.title) && /[가-힯]/.test(x.title))), 'rule 17: Thai + Korean in title');
+
+  // rules 4 + 12: other seats' strips, the closed rooms and the secret picks are never on my screen — flip them all under it
+  const same = async (label) => {
+    const before = await p.$eval('#fhModal .modal-content', (c) => c.innerHTML);
+    const after = await p.evaluate(() => {
+      const g2 = FH._g(), keep = JSON.stringify({ own: g2.own, pick: g2.pick, leak: g2.leak, strip: g2.strip });
+      const flip = (k) => (k === 'mask' ? 'none' : k === 'none' ? 'mask' : k);
+      g2.own = g2.own.map((x, s) => (s ? (x ? 0 : 1) : x));
+      if (g2.scout !== 0) g2.strip = g2.strip ? 0 : 1;
+      if (g2.phase === 'choose') g2.pick = g2.pick.map((k, s) => (s && s !== g2.scout ? flip(k) : k));
+      g2.leak = g2.leak.map((x, i) => (i >= g2.room ? (x ? 0 : 1) : x));
+      FH.K.render(); const out = document.querySelector('#fhModal .modal-content').innerHTML;
+      Object.assign(g2, JSON.parse(keep)); FH.K.render(); return out;
+    });
+    assert.equal(after, before, label);
+  };
+
+  // every room: my plan — room 1 my real pick; the room after the 1st reveal the clock runs out (1 s); a known ☣ room → 😷 while I hold a 🧯;
+  // a 🤖 seat with 🫁 1 and 🧯 0 walks into a ☣ room → 🏥; as 🧭 Scout I show 😷 on a 🟣 strip (with a 🧯), else 🙂
+  let reveals = 0, timeoutRoom = 0, sawTimeout = false, sawMeScout = false, sawBotScout = false, sawMask = false, sawHit = false, sawShare = false, sawClinic = false, sawStrip = false, sawSame = false, forced = false;
+  for (let guard = 0; guard < 60; guard++) {
+    const u = await ph(); if (u === 'end') break;
+    if (u === 'pick') {
+      g = await G();
+      const room = g.room, leak = g.leak[room - 1];
+      assert.equal(g.state[g.scout], 'in', 'rule 7: a clinic seat is never Scout (room ' + room + ')');
+      assert.equal(await p.textContent('#fh-title'), 'Room ' + room + ' of 9');
+      if (g.state[0] !== 'in') { assert.equal(await p.textContent('#fh-msg'), '🏥 In the clinic · watching the others', 'rule 7: no picks from the clinic'); await toReveal(); }
+      else if (room === timeoutRoom) await toReveal();   // rule 5: I pick nothing
+      else if (g.phase === 'scout' && g.scout === 0) {
+        sawMeScout = true;
+        assert.equal(await p.textContent('#fh-msg'), 'You are the 🧭 Scout · everyone sees your choice', 'rule 4: the Scout picks first, in public');
+        assert.equal(await p.$eval('#fh-sec', (e) => e.textContent), '⏱ 0:12', 'rule 5: ⏱ 12 s');
+        const mine = await p.evaluate(() => FumeRules.view(FH._g(), 0).strip);
+        assert.match(await p.textContent('#fh-strip'), mine ? /^Your strip: 🟣 fumes/ : /^Your strip: 🟢 clean/, 'rule 3 + user POV 4: the Scout sees its own strip');
+        const k = mine && g.filters[0] > 0 ? 'mask' : 'none';
+        await p.click('#fh-' + k);
+        await until(() => FH._g().phase !== 'scout');
+        if (await ph() === 'pick') assert.equal(await p.textContent('#fh-scout'), '🧭 You: ' + (k === 'mask' ? '😷 Mask' : '🙂 No mask'), 'rule 4: my Scout pick is shown to all');
+        await toReveal();
+      } else {
+        if (g.phase === 'scout') {
+          sawBotScout = true;
+          assert.match(await p.textContent('#fh-scout'), /^🧭 \S+ is the Scout · choosing first…$/, 'user POV 4: the 🧭 Scout is marked');
+          assert.equal(await p.textContent('#fh-msg'), 'Wait for the 🧭 Scout', 'rule 4: the Scout first');
+          assert.ok(await p.$$eval('#fh-mask, #fh-none', (b) => b.every((x) => x.disabled)), 'rule 4: my buttons wait for the Scout');
+          await until(() => FH._g().phase !== 'scout');
+        }
+        await botsIn();
+        g = await G();
+        const v = await p.evaluate(() => FumeRules.view(FH._g(), 0));
+        assert.equal(v.mine, g.own[0], 'rule 3: view(g, 0) carries my own strip');
+        assert.match(await p.textContent('#fh-strip'), v.mine ? /^Your strip: 🟣 fumes\s*right 7 times in 10$/ : /^Your strip: 🟢 clean\s*right 7 times in 10$/, 'user POV 4: my private strip, "right 7 times in 10"');
+        sawStrip = true;
+        assert.match(await p.textContent('#fh-scout'), /^🧭 \S+: (😷 Mask|🙂 No mask)$/, 'rule 4: the Scout\'s pick is public');
+        const st = await p.$$eval('#fh-seats .fh-seat .st', (x) => x.map((e) => e.textContent));
+        assert.ok(st.every((x, s) => s === g.scout || s === 0 || g.state[s] !== 'in' || x === '✅'), 'rule 12: the others show ✅ only, never their pick ' + st);
+        if (!sawSame) { await same('rules 4 + 12: other strips, secret picks and the closed rooms change under the choose screen — not one character changes'); sawSame = true; await grab(); await shot('fume-choose'); }
+        const k = leak && g.filters[0] > 0 ? 'mask' : 'none';
+        await p.click('#fh-' + k);
+        await toReveal();
+      }
+    }
+    if (await ph() === 'end') break;
+    // the reveal (user POV 5)
+    g = await G(); reveals++;
+    const r = g.last;
+    assert.equal(await p.textContent('#fh-phase'), 'Room reveal');
+    assert.equal(await p.textContent('#fh-rdoor'), 'Room ' + r.room + ': ' + (r.leak ? '☣ Fumes!' : '🟢 Clean'), 'user POV 5: the door opens 🟢 Clean / ☣ Fumes');
+    assert.equal(await p.$eval('#fh-door' + r.room, (e) => e.className), r.leak ? 'f' : 'c', 'user POV 3: the opened door shows 🟢 / ☣');
+    const leaksSeen = g.rooms.filter((x) => x.leak).length;
+    assert.equal(await p.textContent('#fh-left'), '☣ ' + (4 - leaksSeen) + ' leaks in ' + (9 - g.rooms.length) + ' rooms left', 'what usually lies: leaks left drops only on an opened ☣ room');
+    assert.equal(await p.$('#fh-strip'), null, 'rule 4: no strip on the reveal — never shown, not even after');
+    const pk = await p.textContent('#fh-rpicks');
+    assert.ok(/^😷 .* · 🙂 /.test(pk), 'rule 11: everyone\'s pick in the opened room');
+    if (r.leak) {
+      assert.deepEqual(r.hit, r.picks.map((k, s) => (k === 'none' ? s : -1)).filter((s) => s >= 0), 'rule 6: ☣ costs every 🙂 seat 1 🫁');
+      if (r.hit.includes(0)) { sawHit = true; assert.match(await p.textContent('#fh-rhit'), /^🫁 −1: .*You/, 'user POV 5: who lost a 🫁'); }
+    } else if (r.share) {
+      assert.equal(r.share, Math.floor(12 / r.bare.length), 'rule 6: a clean room splits 12 🧪 among the 🙂 seats');
+      if (r.bare.includes(0)) sawShare = true;
+      assert.match(await p.textContent('#fh-rshare'), new RegExp('^🧪 \\+' + r.share + ' each: '), 'user POV 5: 🧪 +n each');
+    }
+    if (r.picks[0] === 'mask') { sawMask = true; assert.ok(r.masked.includes(0), 'rule 6: 😷 spends a 🧯'); }
+    if (r.clinic.length) { sawClinic = true; assert.match(await p.textContent('#fh-rclinic'), /^🏥 .* sent to the clinic$/, 'rule 7: who went to the clinic'); await grab(); await shot('fume-clinic'); }
+    if (r.room === timeoutRoom) {
+      sawTimeout = true;
+      assert.equal(r.picks[0], 'none', 'rule 5: out of time = 🙂 No mask');
+      assert.ok(!r.masked.includes(0), 'rule 5: the clock never spends a 🧯');
+      if (r.scout !== 0) assert.match(pk, /out of time = 🙂: .*You/, 'user POV 5: the timeout shows');
+      await p.evaluate(() => { FH._sec({ room: 12 }); FH.K._clock(999, 1e7); });
+    }
+    if (reveals === 1) {
+      await same('rules 4 + 12: the reveal is drawn from the opened room only');
+      timeoutRoom = r.room + 1;
+      await p.evaluate(() => { FH._sec({ room: 1 }); FH.K._clock(1, 300); });
+      await p.click('#fh-tlog'); assert.equal(await p.$$eval('#fh-log tbody tr', (x) => x.length), 4, 'Room log: one row a seat'); await grab(); await shot('fume-log'); await p.click('#fh-back');
+      await H.fit(t, { key: 'fh', cut: '.fh-doors > div, .fh-seat .rs, .fh-seat .sm, .fh-tabs button, .fh-top h3, #fh-next' });
+    }
+    // rule 7: the next room leaks → a 🤖 seat with 🫁 1 and 🧯 0 goes bare and is sent to the clinic
+    if (!forced && !r.end && g.leak[r.room] && reveals >= 2) {
+      const b = [1, 2, 3].find((s) => g.state[s] === 'in');
+      if (b) { forced = true; await p.evaluate((s) => { const g2 = FH._g(); g2.lungs[s] = 1; g2.filters[s] = 0; FH.K.render(); }, b); }
+    }
+    if (reveals === 3) { await grab(); await shot('fume-reveal'); }
+    assert.ok(await p.isVisible('#fh-next'), 'user POV 5: the reveal waits for ▸ Next with bots');
+    assert.equal(await p.textContent('#fh-next'), r.end ? '▸ See the result' : '▸ Next room');
+    await p.click('#fh-next');
+  }
+  assert.ok(sawTimeout && sawMeScout && sawBotScout && sawMask && sawShare && sawClinic && sawStrip && sawSame, 'the run covered timeout · me as Scout · a bot Scout · 😷 · a 🧪 share · 🏥 · my strip · hidden info (' + [sawTimeout, sawMeScout, sawBotScout, sawMask, sawShare, sawClinic, sawStrip, sawSame] + ')');
+  const cues = await p.evaluate(() => window.__cues.slice());
+  assert.ok(cues.every(([phase, k]) => phase === 'end' || ['tap', 'lock', 'reveal', 'fumes', 'clean', 'clinic', 'tick', 'no'].includes(k)), 'no win / lose sound during play ' + JSON.stringify(cues));
+
+  // ---- the result (rules 8–10, user POV 6) ------------------------------------------------------------------------------------------
+  assert.equal(await ph(), 'end');
+  g = await G();
+  const v = await p.evaluate(() => FumeRules.view(FH._g(), 0)), pl = v.over.places;
+  assert.ok(g.rooms.length === 9 || g.state.filter((x) => x === 'in').length <= 1, 'rule 8: the run ends after room 9 or at ≤ 1 seat in');
+  const line = g.res[0].map((c) => (c[0] === 'f' ? '☣' : '🟢') + (c[1] === 'm' ? '😷' : '🙂') + (c === 'fn' ? '💥' : '')).join(' ');
+  assert.equal(await p.textContent('#fh-line'), line, 'user POV 6: the per-room line (🟢🙂 ☣😷 ☣🙂💥 …)');
+  if (g.state[0] === 'in') assert.equal(await p.textContent('#fh-score'), '🧪 ' + g.samples[0] + ' samples · 🫁 ' + g.lungs[0] + ' · 🧯 ' + g.filters[0], 'user POV 6: my 🧪 🫁 🧯');
+  const rows = await p.$$eval('#fh-places tbody tr', (tr) => tr.map((x) => [...x.children].map((c) => c.textContent)));
+  assert.equal(rows.length, 4, 'rule 9: the places of the whole table');
+  assert.ok(rows.every((r2, i) => i === 0 || +r2[0] >= +rows[i - 1][0]), 'rule 9: best first');
+  const meRow = rows.find((r2) => r2[1] === 'You');
+  assert.deepEqual([+meRow[0], +meRow[2], +meRow[3], +meRow[4]], [pl[0], g.samples[0], g.lungs[0], g.filters[0]], 'rule 9: my place, 🧪 🫁 🧯');
+  assert.ok(rows.some((r2) => /^🏥\d$/.test(r2[5])), 'rule 9: the clinic seat ranks with the room it reached');
+  assert.match(await p.textContent('#fh-final'), pl[0] === 1 ? /^(🏆 You win|🤝 You share 1st)/ : /^You \d(st|nd|rd|th)/, 'user POV 6: podium / place');
+  await H.endRow(t, { key: 'fh' });
+  assert.equal(await p.textContent('#fh-games'), '⬅ Lobby', 'user POV 6: ⬅ Lobby · ↻ Play again');
+  assert.equal(await p.$$eval('#fhModal [data-gtop-end="fume"] .gtop-r', (r2) => r2.length), 5, 'user POV 6: 🏆 All time Top 5');
+  await grab(); await shot('fume-end');
+  await H.fit(t, { key: 'fh', cut: '.fh-top h3, #fh-final, .fh-tbl td.nm' });
+  const play = await t.lastPlay();
+  assert.deepEqual([play.g, play.mode, play.n, play.win, play.score], ['fume', '4p-l2', g.rooms.length, pl[0] === 1 ? 'w' : 'l', String(g.state[0] === 'in' ? g.samples[0] : 0)], "rule 10: game_plays: game 'fume', mode '<n>p-l<lv>', rounds = rooms played, score = my 🧪 (0 from the clinic), win w | l");
+  assert.deepEqual(play.res, g.res[0], "rule 10: res = one code per room I walked ('cm' 'cn' 'fm' 'fn')");
+  assert.ok(await p.evaluate(() => JSON.parse(localStorage.getItem('fhStats'))['4p-l2'].n === 1), '🏆 won X of Y at this table (fhStats)');
+
+  // ---- rule 18: 320 / 360 px, 3–6 seats, the 9 doors on one row ---------------------------------------------------------------------
+  for (const n of [3, 4, 5, 6]) {
+    await p.evaluate((k) => { FH.K.set('n', k); FH.K._clock(999, 1e7); FH.K._bots(60000, 60001); FH.K.start(5); }, n);
+    for (const [w, hh] of [[320, 568], [360, 640]]) {
+      await p.setViewportSize({ width: w, height: hh });
+      const sr = await seatRows();
+      assert.ok(sr.n === n && sr.rows <= 2, 'rule 18: ' + n + ' seats fit at ' + w + ' px ' + JSON.stringify(sr));
+      assert.equal(await doorRow(), 1, 'rule 18: the 9 doors on one row at ' + w + ' px');
+      assert.ok(await big('#fh-mask, #fh-none, #fh-tlog, #fh-trules'), 'rule 18: buttons ≥ 44 px tall at ' + w + ' px');
+    }
+    await p.setViewportSize({ width: 390, height: 844 });
+    await H.fit(t, { key: 'fh', cut: '.fh-doors > div, .fh-seat .rs, .fh-seat .sm, .fh-picks button small, .fh-tabs button, .fh-top h3, #fh-strip' });
+    if (n === 6) { await grab(); await shot('fume-6seats'); }
+  }
+  // rule 18: the 6-seat end screen fits 320 px too
+  await p.evaluate(() => { const g2 = FH._g(); FH.K.stop(); while (g2.phase !== 'over') { if (g2.phase === 'scout') FumeRules.scout(g2, 'none'); if (g2.phase === 'choose') FumeRules.settle(g2); FumeRules.next(g2); } FH._ui().phase = 'end'; FH.K.render(); });
+  await H.fit(t, { key: 'fh', cut: '.fh-top h3, #fh-final, .fh-tbl td.nm' });
+
+  // rule 18: never "night" / "คืน", no pts / beri, no death words anywhere the player read
+  assert.ok(words.length >= 8 && words.every((w) => !BAD.test(w)), 'rule 18: "game" and "room" — never "night" / "คืน", no pts / beri, "clinic" only — on any screen or hover');
+
+  await p.click('#fh-close');
+  assert.equal(await p.isVisible('#fhModal'), false); assert.equal((await t.music('fh')).on, false, '✕ stops the music');
+  await t.done('fume-qa: OK — 18th tile (EN + TH + KR + 👥 🤖 3–6, menu + PC tile), 🔒 LV.6 after ⛵; one-page rules 6 lines EN→TH; 🎵 🔊 ❓ ✕ + music hook; lobby 3·4·5·6 · 🥄 1–3 · 📄 Rules; a full 9-room run vs bots (me as 🧭 Scout and a 🤖 Scout, my own strip only, the screen unchanged when hidden strips / picks / rooms change, timeout → 🙂 without a 🧯, 😷 spends a 🧯, ☣ −1 🫁, 🧪 split, 🏥 clinic, leaks left on opened ☣ only, ▸ Next reveals); places, the per-room line, Top 5, game_plays fume 4p-l2; 320/360 fit for 3–6 seats, 9 doors one row, ≥ 44 px; never "night"');
+})().catch((e) => { console.error(e); process.exit(1); });

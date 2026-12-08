@@ -44,6 +44,7 @@ const GAMES = {
     signal: ['public/signal*', sound('signal')],   // BGM signal-f 'Red Alert' — owner's pick 2026-12-05
     mosaic: ['public/mosaic*'],   // V101.477 ◈ (its BGM joins the list when the owner picks one)
     tide: ['public/tide*'],   // V101.478 ⛵ (its BGM joins the list when the owner picks one)
+    fume: ['public/fume*'],   // V101.496 🧪 (its BGM joins the list when the owner picks one)
 };
 
 /** the only manual part: a new major for a game from a Bangkok day on (its patch counts again from 1), e.g.
