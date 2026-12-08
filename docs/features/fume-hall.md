@@ -98,13 +98,14 @@ The 🎬 step tutorial and its Thai voice come after stage 1 (script to the owne
 17. Game kit header `🎵` `🔊` `❓` `✕`; English on screen, Thai + Korean in `title`; the 📄 Rules page shows EN then TH.
 18. Phone 320 px: the 9 doors fit one row, the seat strip fits 3–6 seats, nothing sideways or cut, buttons ≥ 44 px tall; words "game" / "room", never "night" / "คืน"; no pts and no beri (owner decision 2026-12-04); no death words, "clinic" only.
 
-## The rules page (📄, 6 lines — voice recorded later)
+## The rules page (📄, 7 lines — line 7 voice recorded later)
 1. Walk through 9 lab rooms in 3 wings. 4 rooms leak — each wing's sign says how many inside it.
 2. You have 🫁 3 lungs and 🧯 2 filters. Fumes without a mask cost 1 🫁. At 0 you go to the clinic.
 3. Each room you get your own test strip. It is right 7 times in 10. Nobody else sees it.
 4. The 🧭 Scout chooses 😷 or 🙂 first, out loud. Then everyone else chooses in secret.
 5. A mask uses a filter. Clean rooms share 12 🧪 among everyone without a mask — a bare Scout gets 3 more.
 6. Stay out of the clinic with the most 🧪 to win. ⏱ 12 s a room — out of time means no mask.
+7. 🚪 After each wing, a fork: read the clue, pick a door. Wrong door −3 🧪, right door +3 🧪.
 
 ## Files
 - `public/fume-rules.js` — pure engine + bots (`window.FumeRules`, `module.exports`).
