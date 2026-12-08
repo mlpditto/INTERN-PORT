@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.492)</title>
+    <title>Internship Portfolio (V101.493)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -7315,7 +7315,8 @@
         window.GDRIVE_API_KEY = 'AIzaSyC5JAPSLDCkHGEOPKc9mm9UqOIJk0i_7tw';
         window.GDRIVE_APP_ID = 'intern-port-edfa7';
     </script>
-    <script src="cheat-detector.js?v=V101.480"></script>
+    <script src="cheat-detector.js?v=V101.493"></script>
+    <script src="ipad-quiz.js?v=V101.493"></script>   <!-- V101.493 📲 iPad Quiz 1A (docs/features/ipad-quiz.md) -->
     <!-- V94.55: cache-bust on taxonomy.js for the LP Firestore overlay rollout -->
     <script src="taxonomy.js?v=V94.55"></script>
     <!-- V94.22: cache-busting on case-taxonomy.js so browser refetches when shim changes (script URL is otherwise constant) -->
@@ -8939,6 +8940,12 @@
                 ${BOOT_MSG}`);
             document.getElementById('boot-google-msg').textContent =
                 'Google works once you have connected it in LINE → Personal Info → Social · ใช้ Google ได้หลังเชื่อมต่อในแอป LINE ก่อน';
+            const back = takeGoogleRedirect('signin');   // V101.493 R4: back from the Home Screen redirect with a Google account that is not connected
+            if (back) {
+                const email = back.email;
+                firebase.auth().signOut();
+                setBootMsg(`${email || 'This Google account'} isn't connected yet — open the app in LINE → Personal Info → Social → Connect Google first. ยังไม่ได้เชื่อมต่อบัญชีนี้`, true);
+            }
         }
 
         function setBootMsg(text, isError) {
@@ -8952,9 +8959,33 @@
             return e && (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request');
         }
 
+        // V101.493 iPad Quiz R4: a popup from a 📌 Home Screen app opens a separate Safari that never comes back, so the
+        // Home Screen app signs in with a redirect (the page reloads signed in; the tag says what to finish). Safari /
+        // Chrome keep the popup. Resolves null when the page is leaving for the redirect.
+        const GOOGLE_REDIRECT_KEY = 'ipqGoogleRedirect';
+        function googleSignIn(tag) {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            if (window.cheatDevice && cheatDevice.standalone()) {
+                try { sessionStorage.setItem(GOOGLE_REDIRECT_KEY, tag); } catch (_) { }
+                return firebase.auth().signInWithRedirect(provider).then(() => null);
+            }
+            return firebase.auth().signInWithPopup(provider);
+        }
+        // Back from a redirect started with `tag`: the Google user, or null (+ the "open in Safari" line) when none came back.
+        function takeGoogleRedirect(tag) {
+            let saved = null;
+            try { saved = sessionStorage.getItem(GOOGLE_REDIRECT_KEY); sessionStorage.removeItem(GOOGLE_REDIRECT_KEY); } catch (_) { }
+            if (saved !== tag) return undefined;
+            const u = firebase.auth().currentUser;
+            if (u && !u.isAnonymous && (u.providerData || []).some(p => p && p.providerId === 'google.com')) return u;
+            setBootMsg('Open this page in Safari to sign in · เปิดใน Safari เพื่อเข้าสู่ระบบ', true);
+            return null;
+        }
+
         async function signInWithGoogleForBrowser() {
             try {
-                const cred = await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());
+                const cred = await googleSignIn('signin');
+                if (!cred) return;
                 if (await resolveGoogleBrowserSession(cred.user)) { location.reload(); return; }
                 const email = cred.user && cred.user.email;
                 await firebase.auth().signOut();
@@ -8991,12 +9022,21 @@
                 ${BOOT_MSG}`);
             document.getElementById('boot-link-name').textContent = 'to ' + (data.displayName || 'your account');
             setBootMsg('Next time, sign in with this Google account without LINE · ครั้งต่อไปเข้าด้วย Google ได้เลย');
+            const back = takeGoogleRedirect('link:' + code);   // V101.493 R4
+            if (back) finishGoogleLink(code, back);
         }
 
         async function completeGoogleLink(code) {
             try {
-                const cred = await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());
-                const googleUser = cred.user;
+                const cred = await googleSignIn('link:' + code);
+                if (cred) await finishGoogleLink(code, cred.user);
+            } catch (e) {
+                if (!isPopupCancel(e)) setBootMsg('Could not connect: ' + (e.message || e.code), true);
+            }
+        }
+
+        async function finishGoogleLink(code, googleUser) {
+            try {
                 const snap = await db.collection('web_link_codes').doc(code).get();
                 const data = snap.exists ? snap.data() : null;
                 if (!data || data.used) throw new Error('This link was already used — tap Connect again in LINE.');
@@ -9022,8 +9062,13 @@
                     <div style="font-size:2.2em; margin-bottom:6px;">✅</div>
                     <div style="font-weight:800; margin-bottom:6px;">Google connected</div>
                     <div id="boot-link-email" style="font-size:0.85em; color:#475569; margin-bottom:16px;"></div>
-                    <button onclick="location.replace(location.pathname)" style="background:#7c3aed; color:#fff;">Open the app เปิดแอป</button>`);
+                    <button id="boot-link-open" style="background:#7c3aed; color:#fff;">Open the app เปิดแอป</button>`);
                 document.getElementById('boot-link-email').textContent = googleUser.email || '';
+                // V101.493 iPad Quiz step 3: a QR from 📲 carries &quiz=<id> → straight to that quiz's start card
+                const linkQuiz = (new URLSearchParams(location.search).get('quiz') || '').replace(/[^A-Za-z0-9_-]/g, '');
+                const openBtn = document.getElementById('boot-link-open');
+                if (linkQuiz) openBtn.textContent = 'Open the quiz เปิดควิซ';
+                openBtn.onclick = () => location.replace(location.pathname + (linkQuiz ? '?quiz=' + linkQuiz : ''));
             } catch (e) {
                 if (!isPopupCancel(e)) setBootMsg('Could not connect: ' + (e.message || e.code), true);
             }
@@ -12456,6 +12501,7 @@
                 }
 
                 if (item.type === 'quiz') QuizCover.decorate(card, item.data, card.querySelector('.assign-header[onclick]') !== null);
+                if (item.type === 'quiz' && window.IPQ) IPQ.decorate(card, item.data);   // V101.493 📲 phone: do it on an iPad · 🛡 iPad: what is recorded
                 if (card._materialRibbon) attachQuizMaterialRibbon(card, card._materialRibbon); // V102.21
                 attachQuizDetailsToggle(card); // V101.188
                 if (item.type === 'quiz' && !card.querySelector('.assign-header[onclick]')) attachQuizPreview(card, item.data); // V101.218: tap the card = a summary first
@@ -25673,6 +25719,8 @@ async function archiveDoneCard(cardId) {
                                 setTimeout(() => { card.style.boxShadow = orig; }, 1800);
                             } else if (tries++ < 20) {
                                 setTimeout(findQuizCard, 300);
+                            } else if (typeof showToast === 'function') {
+                                showToast('This quiz is not open for you · ควิซนี้ยังไม่เปิดให้คุณ');   // V101.493 iPad Quiz R3: other group / closed
                             }
                         })();
                     } else {
