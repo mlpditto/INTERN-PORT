@@ -3,6 +3,7 @@
 Status: **APPROVED by the owner 2026-12-08** (first draft "อนุมัติตามร่าง", 9 rooms / 4 leaks, **LV.6**, name 🧪 Fume Hall; then, after the
 2,000-game sim showed the first draft ended in a shared 1st 97 % of the time with 64 % of seats sent to the clinic, **fix B**: a private
 strip for every seat, 🧪 samples in clean rooms, 🫁 3).
+**Nobody left — APPROVED 2026-12-08** ("คนอยู่นานสุดชนะ"): a live game ended with every seat in the clinic and everyone on 0; the sim puts that at 14–18 % of all-Medium games. Now the seats that lasted longest win by most `🧪` and keep it (rule 9b). 🫁 4 was turned down: the clinic would fall to 0.7 % and the run would lose its edge.
 **Clue B1 — wing signs: APPROVED 2026-12-08** ("B1 ป้ายปีก 3×3", then "อนุมัติตามร่าง"). The sim then showed the signs alone made the run too safe and too even
 (clinic 3.6 %, a shared 1st in 83 % of games), so the owner approved **"ป้าย + 🧯2 + โบนัส Scout"**: start with `🧯 2`, a Scout who chose `🙂` in a clean room gets **+3 `🧪`**, and the Hard gate floor is 33 %.
 Owner request 2026-12-08: "นำเกมหน้ากากแก๊ส ใน Alice in Borderland มาพัฒนา".
@@ -49,8 +50,9 @@ The 🎬 step tutorial and its Thai voice come after stage 1 (script to the owne
 8. The run ends after room 9, or at once when **≤ 1 seat** is still in.
 
 ### Places
-9. Rank: **still in** before the clinic → **most `🧪`** → more `🫁` → more `🧯`; clinic seats after them by the later room reached; else a **🤝 shared place** (`1, 2, 2, 4`; a shared 1st counts as a win).
-10. `game_plays`: game `'fume'`, mode `'<n>p-l<lv>'`, `rounds` = rooms played, `score` = my `🧪` (0 from the clinic), `win = 'w' | 'l'`, `res` = one code per room I walked (`c`/`f` = clean/fumes + `m`/`n` = mask/no mask, e.g. `'fn'`).
+9. Rank: **still in** before the clinic → **most `🧪`** → more `🫁` → more `🧯`; clinic seats after them by the later room reached → most `🧪` → more `🧯`; else a **🤝 shared place** (`1, 2, 2, 4`; a shared 1st counts as a win).
+9b. **Nobody left**: if every seat ends in the clinic, the rule above already puts the seats sent there in the latest room first, by most `🧪`; that 1st place (or a 🤝 shared 1st) **wins** and keeps its `🧪` as the score. The end card says `🏥 Nobody left · the last ones standing win by 🧪`.
+10. `game_plays`: game `'fume'`, mode `'<n>p-l<lv>'`, `rounds` = rooms played, `score` = my `🧪` (0 from the clinic, except a rule-9b winner, who keeps it), `win = 'w' | 'l'`, `res` = one code per room I walked (`c`/`f` = clean/fumes + `m`/`n` = mask/no mask, e.g. `'fn'`).
 
 ### What is shown vs hidden
 11. **Public**: room number, leaks left / rooms left, the signs of the wings reached so far, every seat's `🫁` `🧯` `🧪` and in / clinic, who is Scout and (once picked) the Scout's choice, every opened room and everyone's picks in it.

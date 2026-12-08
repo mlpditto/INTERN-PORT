@@ -5,7 +5,8 @@
    seats still in) picks 😷 Mask / 🙂 No mask first, in public; then everyone else picks in secret (⏱ 12 s, out of time = 🙂).
    😷 spends a 🧯 whatever the room is; ☣ + 🙂 = −1 🫁 (0 = sent to the clinic, out of the run); a 🟢 room's 12 🧪 samples split evenly
    among the seats that went 🙂 (the rest is lost). The run ends after room 9 or when ≤ 1 seat is still in.
-   Places: still in → most 🧪 → more 🫁 → more 🧯 → (clinic) later room reached → a shared place.
+   Places: still in → most 🧪 → more 🫁 → more 🧯 → (clinic) later room reached → most 🧪 → more 🧯 → a shared place.
+   Rule 9b (owner 2026-12-08, "คนอยู่นานสุดชนะ"): nobody left (every seat in the clinic) → the 1st place wins and keeps its 🧪 as the score.
    Clue B1 (rule 2b, owner 2026-12-08): 3 wings of 3 rooms; a wing's leak count is public once reached (room 4 shows B and C);
    with it 🧯 2 (not 3) and the Scout bonus: a Scout who chose 🙂 in a 🟢 room gets +3 🧪 (rule 6).
    Doc rule → code: 1 ROOMS / SEATS · 2 create() (LUNGS, FILTERS, LEAKS) · 3 newRoom() (the Scout, the strips) · 4 scout() ·
@@ -118,9 +119,9 @@
     }
 
     // ---- the end (rule 9) --------------------------------------------------------------------------------------------------------------
-    /** still in → more 🫁 → more 🧯 → (clinic) later room reached → a shared place (1, 2, 2, 4) */
+    /** still in → most 🧪 → more 🫁 → more 🧯 → (clinic) later room reached → most 🧪 → more 🧯 → a shared place (1, 2, 2, 4) */
     function places(st) {
-        function key(a) { return a.in ? [1, a.samples || 0, a.lungs, a.filters, 0] : [0, 0, 0, 0, a.reach]; }
+        function key(a) { return a.in ? [1, a.samples || 0, a.lungs, a.filters, 0] : [0, a.reach || 0, a.samples || 0, a.filters, 0]; }
         function better(a, b) { var x = key(a), y = key(b); for (var i = 0; i < 5; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; }
         return st.map(function (a) { var p = 1; st.forEach(function (b) { if (better(b, a)) p++; }); return p; });
     }
@@ -129,8 +130,13 @@
         var st = stats(g), pl = places(st);
         g.over = { stats: st, places: pl, win: pl.map(function (p, s) { return p === 1 ? s : -1; }).filter(function (s) { return s >= 0; }) };
     }
-    /** rule 10: the score kept in game_plays — the 🧪 samples while still in, 0 from the clinic */
-    function score(g, s) { return g.state[s] === 'in' ? g.samples[s] : 0; }
+    /** rule 9b: nobody left — every seat ended in the clinic */
+    function nobody(g) { return g.state.every(function (x) { return x === 'clinic'; }); }
+    /** rule 10: the score kept in game_plays — the 🧪 samples while still in, 0 from the clinic (rule 9b: a 1st place keeps its 🧪) */
+    function score(g, s) {
+        if (g.state[s] === 'in') return g.samples[s];
+        return g.over && nobody(g) && g.over.places[s] === 1 ? g.samples[s] : 0;
+    }
 
     // ---- what seat s may see (rules 11, 12) -------------------------------------------------------------------------------------------
     function pubRoom(r) {
@@ -302,7 +308,7 @@
         return g;
     }
 
-    return { create: create, scout: scout, pick: pick, allPicked: allPicked, close: close, settle: settle, next: next, places: places, view: view, score: score,
+    return { create: create, scout: scout, pick: pick, allPicked: allPicked, close: close, settle: settle, next: next, places: places, view: view, score: score, nobody: nobody,
         post: post, dp: dp, dpS: dpS, segs: segs, prior: prior, trust: trust, botPick: botPick, playGame: playGame,
         ROOMS: ROOMS, WING: WING, BONUS: BONUS, LEAKS: LEAKS, LUNGS: LUNGS, FILTERS: FILTERS, TRUE: TRUE, OWN: OWN, POOL: POOL, SEATS: SEATS, SEC: SEC, PICKS: PICKS, BOT: BOT, rand: rand, rng: rng };
 });

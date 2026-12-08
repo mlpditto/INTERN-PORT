@@ -23,11 +23,11 @@
     var PICK = { mask: ['😷', 'Mask', 'ใส่หน้ากาก', '마스크 쓰기'], none: ['🙂', 'No mask', 'ไม่ใส่หน้ากาก', '마스크 없이'] };
     var TOUR = [
         ['เดินผ่านห้องแล็บเก้าห้อง แบ่งเป็นสามปีก มีสี่ห้องที่แก๊สรั่ว ป้ายของแต่ละปีกบอกว่าในปีกนั้นรั่วกี่ห้องค่ะ', 'Walk through 9 lab rooms in 3 wings. 4 rooms leak — each wing\'s sign says how many inside it.', '실험실 9곳, 구역 3개 · 4곳에서 가스가 새요 · 구역 표지판이 그 안에 몇 곳인지 알려줘요'],
-        ['คุณมีปอดสามและไส้กรองสอง เจอควันโดยไม่ใส่หน้ากากเสียปอดหนึ่ง ถ้าเหลือศูนย์ต้องไปห้องพยาบาลค่ะ', 'You have 🫁 3 lungs and 🧯 2 filters. Fumes without a mask cost 1 🫁. At 0 you go to the clinic.', '🫁 폐 3 · 🧯 필터 2 · 마스크 없이 가스를 만나면 🫁 −1 · 0이면 진료소로'],
+        ['คุณมีปอดสามช่องและไส้กรองสองอัน เข้าห้องที่มีแก๊สโดยไม่ใส่หน้ากาก เสียปอดหนึ่งช่อง ถ้าปอดหมดต้องไปห้องพยาบาลค่ะ', 'You have 🫁 3 lungs and 🧯 2 filters. Fumes without a mask cost 1 🫁. At 0 you go to the clinic.', '🫁 폐 3 · 🧯 필터 2 · 마스크 없이 가스를 만나면 🫁 −1 · 0이면 진료소로'],
         ['ทุกห้องคุณได้แถบตรวจของตัวเอง ถูกเจ็ดในสิบครั้ง ไม่มีใครเห็นนอกจากคุณค่ะ', 'Each room you get your own test strip. It is right 7 times in 10. Nobody else sees it.', '방마다 나만의 검사지 · 10번 중 7번 맞아요 · 다른 사람은 못 봐요'],
         ['หัวหน้าสำรวจเลือกใส่หน้ากากหรือไม่ใส่ก่อน ให้ทุกคนเห็น แล้วคนอื่นเลือกแบบลับค่ะ', 'The 🧭 Scout chooses 😷 or 🙂 first, out loud. Then everyone else chooses in secret.', '🧭 정찰대장이 먼저 😷 또는 🙂를 공개로 골라요 · 나머지는 비밀로'],
-        ['ใส่หน้ากากใช้ไส้กรองหนึ่งอัน ห้องสะอาดแบ่งตัวอย่างสิบสองชิ้นให้ทุกคนที่ไม่ใส่หน้ากาก หัวหน้าสำรวจที่ไม่ใส่ได้เพิ่มอีกสามชิ้นค่ะ', 'A mask uses a filter. Clean rooms share 12 🧪 among everyone without a mask — a bare Scout gets 3 more.', '마스크는 필터 1개 · 깨끗한 방의 🧪 12개는 마스크 안 쓴 사람끼리 · 마스크 안 쓴 정찰대장은 3개 더'],
-        ['ไม่ต้องไปห้องพยาบาล และเก็บตัวอย่างได้มากที่สุดจึงชนะ ห้องละสิบสองวินาที หมดเวลาถือว่าไม่ใส่หน้ากากค่ะ', 'Stay out of the clinic with the most 🧪 to win. ⏱ 12 s a room — out of time means no mask.', '진료소에 가지 않고 🧪가 가장 많으면 승리 · ⏱ 방마다 12초 · 시간 초과 = 마스크 없음']];
+        ['ใส่หน้ากากใช้ไส้กรองหนึ่งอัน ห้องที่ไม่รั่วมีตัวอย่างสิบสองชิ้น แบ่งให้ทุกคนที่ไม่ใส่หน้ากาก หัวหน้าสำรวจที่ไม่ใส่หน้ากากได้เพิ่มอีกสามชิ้นค่ะ', 'A mask uses a filter. Clean rooms share 12 🧪 among everyone without a mask — a bare Scout gets 3 more.', '마스크는 필터 1개 · 깨끗한 방의 🧪 12개는 마스크 안 쓴 사람끼리 · 마스크 안 쓴 정찰대장은 3개 더'],
+        ['อย่าโดนส่งห้องพยาบาล และเก็บตัวอย่างให้ได้มากที่สุดจึงจะชนะ แต่ละห้องมีเวลาสิบสองวินาที ถ้าหมดเวลาถือว่าไม่ใส่หน้ากากค่ะ', 'Stay out of the clinic with the most 🧪 to win. ⏱ 12 s a room — out of time means no mask.', '진료소에 가지 않고 🧪가 가장 많으면 승리 · ⏱ 방마다 12초 · 시간 초과 = 마스크 없음']];
     var CSS = '#fhModal .fh-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:900;color:#a7f3d0;font-size:.92em;min-width:0}#fhModal .fh-head span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fhModal .fh-head small{color:#86efac;font-weight:800;font-size:.82em;white-space:nowrap}'
         + '#fhModal .fh-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'
         + '#fhModal .fh-doors{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}#fhModal .fh-doors>div{border:1px solid #1f4d42;border-radius:8px;background:#16302a;text-align:center;padding:2px 0;font-size:.7em;font-weight:800;color:#86efac;min-width:0;white-space:nowrap;overflow:hidden}'
@@ -57,7 +57,7 @@
         theme: { bg: '#0f1a17', card: '#16302a', line: '#1f4d42', accent: '#0f766e', hi: '#34d399', title: '#a7f3d0', text: '#e2e8f0', soft: '#86efac', mute: '#6b9a8b', ink: '#f0fdf4' },
         rule: ['9 lab rooms in 3 wings · 4 leak · your own strip + the 🧭 Scout\'s mask<br>😷 uses a 🧯 · fumes bare = −1 🫁 · most 🧪 out of the clinic wins',
             'ห้องแล็บเก้าห้องในสามปีก รั่วสี่ห้อง · ดูแถบตรวจของตัวเองและหน้ากากของหัวหน้าสำรวจ · ไม่ไปห้องพยาบาลและเก็บตัวอย่างได้มากสุดชนะ', '실험실 9곳, 구역 3개 · 4곳 누출 · 내 검사지 + 🧭 정찰대장의 마스크 · 진료소에 안 가고 🧪 가장 많으면 승리'],
-        tour: TOUR, music: 'assets/sounds/fume-bgm.mp3', musicBtn: true,
+        tour: TOUR, voice: 'fume-voice/t', music: 'assets/sounds/fume-bgm.mp3', musicBtn: true,
         seats: [3, 6], seat: 4, level: 2, turn: SEC.room, unit: 'room', back: 'lobby', backName: 'Lobby',
         bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000']],
         cues: { lock: [[520, .05], [700, .07]], reveal: [[392, .07], [494, .09]], fumes: [[233, .12], [175, .2]], clean: [[523, .06], [784, .12]], clinic: [[196, .12], [147, .24]] },
@@ -237,10 +237,11 @@
         var res = '<div class="fh-res' + (me === 1 ? ' win' : '') + '" id="fh-final">' + (me === 1 ? (o.win.length > 1 ? '🤝 You share 1st' : '🏆 You win') : 'You ' + ordinal(me))
             + '<small id="fh-score">' + (mine.state === 'in' ? '🧪 ' + mine.samples + ' samples · 🫁 ' + mine.lungs + ' · 🧯 ' + mine.filters : '🏥 Sent to the clinic in room ' + mine.reach + ' · 🧪 ' + mine.samples) + '</small>'
             + '<small id="fh-line">' + mine.res.map(code).join(' ') + '</small></div>';
+        if (v.seats.every(function (x) { return x.state === 'clinic'; })) res += '<div class="fh-sub" id="fh-nobody">🏥 Nobody left · the last ones standing win by 🧪</div>';   // rule 9b
         var ord = g.players.map(function (p, s) { return s; }).sort(function (a, b) { return pl[a] - pl[b] || a - b; });
         var table = '<div class="fh-h">Places</div><table class="fh-tbl" id="fh-places"><thead><tr><th style="width:2.2em">#</th><th class="nm" style="width:32%">Player</th><th>🧪</th><th>🫁</th><th>🧯</th><th style="width:18%"></th></tr></thead><tbody>'
             + ord.map(function (s) { var x = v.seats[s]; return '<tr class="' + (s ? '' : 'me') + '"><td>' + pl[s] + '</td><td class="nm">' + nm(s) + '</td><td>' + x.samples + '</td><td>' + x.lungs + '</td><td>' + x.filters + '</td><td title="' + (x.state === 'in' ? 'still in' : 'clinic, room ' + x.reach) + '">' + (x.state === 'in' ? '✓' : '🏥' + x.reach) + '</td></tr>'; }).join('') + '</tbody></table>'
-            + '<div class="fh-sub">Still in first · most 🧪 → more 🫁 → more 🧯 · the clinic by the room reached · else a shared place</div>';
+            + '<div class="fh-sub">Still in first · most 🧪 → more 🫁 → more 🧯 · the clinic by the room reached → most 🧪 · else a shared place</div>';
         return K.endHtml('🧪 ' + (me === 1 ? 'You win' : 'Result'), res + table);
     }
 
