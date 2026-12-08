@@ -10,7 +10,10 @@
    fits (a wrong one = ✗ under the row + draw 1, hint b3) · 2 open 💡 Rules (8) · 3 💡 Guess ▸ pick ▸ Confirm (wrong = crossed out,
    ❤ −1, hint b7; the 2nd miss shows the answer). Then "พร้อมแล้ว!" → ▸ Play. Voices b1…b7.
    Opens paused on step 1 with ▶ Start tutorial (owner rule V101.460); the first open (hrAnimSeen) and ❓ (outside a game) replay it;
-   📄 Rules = the one-page ❓ tour (t1…t5 untouched). window.HRAnim. */
+   📄 Rules = the one-page ❓ tour (t1…t5 untouched). window.HRAnim.
+   V101.492 (owner "UI มี Play ซ้ำหลายจุด", docs/features/house-rule.md rule 30): on the end screen (step 9 after the win, Try it done)
+   the Coach bar has no ▸ Play of its own — the end screen's ⬅ Players · ↻ Play again are live and end the tutorial (house.js quit());
+   the last caption points at ↻ Play again. Colours in captions carry their shape (HouseRules.tag). */
 (function () {
     'use strict';
     var D = function () { return window.HR && HR._demo; };
@@ -78,6 +81,7 @@
     }
     function mark(T) {   // what this step is about, on the real screen
         var sc = T.scene(), st = T.st(), g = st.g, hl = T.hl;
+        if (g.over) { var dup = document.getElementById('hra-play'); if (dup) dup.parentNode.removeChild(dup); }   // V101.492 one Play: the end screen's own ↻
         if (sc === 'seats') hl('#hr-seats');
         if (sc === 'row') hl('.hr-rowbox');
         if (sc === 'last') hl('.hr-col.last');
@@ -123,7 +127,7 @@
         { say: 'b5', fx: 'hra-pop',
             cap: ['💡 Guess ▸ pick the rule you think it is ▸ 💡 Confirm', '💡 Guess ▸ เลือกข้อที่คิดว่าใช่ ▸ 💡 Confirm', '💡 Guess ▸ 맞다고 생각하는 규칙 선택 ▸ 💡 Confirm'],
             hint: { say: 'b7', cap: ['✗ Not that one (❤ −1) — what do all the cards in the row share?', '✗ ยังไม่ใช่ (❤ −1) · ทุกใบในแถวมีอะไรเหมือนกัน?', '✗ 아니에요 (❤ −1) — 줄의 카드들이 공통으로 가진 건?'] },
-            reveal: { cap: ['The answer: “The same colour as the last” — every card in the row is 🔴 · Next ▸', 'เฉลย: “สีเดียวกับใบล่าสุด” · ทุกใบในแถวเป็นสีแดง · กด Next ▸', '정답: “마지막 카드와 같은 색” — 줄이 모두 🔴 · Next ▸'],
+            reveal: { cap: function () { return ['The answer: “The same colour as the last” — every card in the row is 🔴 · Next ▸', 'เฉลย: “สีเดียวกับใบล่าสุด” · ทุกใบในแถวเป็นสีแดง · กด Next ▸', '정답: “마지막 카드와 같은 색” — 줄이 모두 🔴 · Next ▸'].map(R().tag); },   // V101.492 🔴●
                 show: function (T) {
                     var st = T.st(), g = st.g; st.ui.guess = true; st.ui.pick = SECRET; T.paint();
                     arm(1300, 2, st, function () { g.turn = 0; g.players[0].hearts = Math.max(1, g.players[0].hearts); R().guess(g, 0, SECRET); T.fx('hra-pop'); T.paint(); });
@@ -140,12 +144,12 @@
                     g.turn = 0; st.ui.pick = -1; T.paint(); return false;
                 }
             } },
-        { say: 'b6', fx: 'hra-pop', end: true, cap: ['พร้อมแล้ว! ▸ Play', 'พร้อมแล้ว! กด ▸ Play เล่นจริงได้เลย', '준비 완료! ▸ Play'] }
+        { say: 'b6', fx: 'hra-pop', end: true, cap: ['Ready! ↻ Play again = a real game', 'พร้อมแล้ว! กด ↻ Play again เพื่อเล่นจริงได้เลย', '준비 완료! ↻ Play again = 실전 게임'] }   // V101.492 no ▸ Play prompt on the end screen
     ];
 
     var CSS = '#hrModal .hra #hr-help{display:none}'
         + '#hrModal .hra:not(.hra-try) .hr-hand button,#hrModal .hra:not(.hra-try) .hr-acts button,#hrModal .hra:not(.hra-try) .hr-fold,#hrModal .hra:not(.hra-try) .hr-rl{pointer-events:none}'
-        + '#hrModal .hra #hr-again,#hrModal .hra #hr-games,#hrModal .hra #hr-start,#hrModal .hra .hr-pick button{pointer-events:none}'
+        + '#hrModal .hra #hr-start,#hrModal .hra .hr-pick button{pointer-events:none}'   // V101.492 ⬅ Players · ↻ Play again stay live on the end screen
         + '#hrModal .hra-bar button{font-family:inherit;margin:0;box-shadow:none;cursor:pointer;width:auto;min-height:0}'
         + '#hrModal .hra-bar>.hr-go,#hrModal .hra-bar .hra-endrow{width:100%}#hrModal .hra-bar .hra-endrow{display:flex;gap:8px}#hrModal .hra-bar .hra-endrow .hr-go{flex:1;min-height:48px}'
         + '#hrModal .hra-bar .hra-endrow .hra-back{flex:none;min-height:48px;padding:0 14px;border:1px solid #23533d;border-radius:14px;background:#143326;color:#a7f3d0;font-weight:800;font-size:1em;white-space:nowrap;cursor:pointer}'

@@ -35,7 +35,9 @@ The same demo table; the secret rule is again "The same colour as the last" (the
 | 1 | "ลองเล่นไพ่ที่น่าจะเข้ากฎ" — tap a card ▸ ▶ Play | a 🔴 card → ✓ joins the row (voice b2) | another colour → ✗ under the row + draw 1, hint "ดูสีของไพ่ในแถว" (voice b3) — then try again |
 | 2 | "เปิดดูกฎแปดข้อ" — tap 💡 Rules (8) | the list opens (voice b4) | — |
 | 3 | "ทายกฎ" — 💡 Guess ▸ pick ▸ Confirm | "The same colour as the last" → 🎉 win (voice b6) | another rule → it is crossed out, ❤ −1, hint "ทุกใบในแถวมีอะไรเหมือนกัน" (voice b7); the 2nd miss → the answer is shown |
-| done | "Ready! ▸ Play" → ▸ Play | — | — |
+| done | V101.492: "Ready! ↻ Play again = a real game" on the end screen — no ▸ Play in the Coach bar; ↻ Play again starts a real game, ⬅ Players goes to the lobby (both end the tutorial) | — | — |
+
+V101.492 (owner "UI มี Play ซ้ำหลายจุด", [house-rule](house-rule.md) rule 30): whenever the tutorial shows the end screen (step 9 after the win, and ▸ Try it done), the end screen's own ⬅ Players · ↻ Play again are the only Play — the Coach bar drops its ▸ Play there (▸ Try it stays on step 9). Steps 1–6 show the 💡 Rules panel folded so step 7 can open it, and ▸ Try it stage 2 starts it folded (the voices b4 / a7 are unchanged); a real game opens it.
 
 ## Voices (owner listened ✓ 2026-12-08)
 

@@ -105,11 +105,21 @@ Later (ทำทีหลัง): 🌐 friends rooms 2–6 with one shared secre
     Voice: Google Cloud TTS (Gemini, Kore), loudness-normalised to about −16 LUFS, 24 kHz mono 64 kbps, as 💰 🃏 🌙.
 25. 🎵 Music (provisional, the owner picks): `house-a` "lucky shuffle" is in the game; `house-b` and `house-c` wait in the agent's `tools/bgm/` (19.2 s loops, 48 kHz mono 96 kbps, −24.3 LUFS).
 
+### V101.492 · the UI pass (owner 2026-12-08, relayed by CC-Seek)
+
+Owner's three asks, in short: the rules always in view while playing, with a private strike-out; a shape for every colour (colour-blind); "UI มี Play ซ้ำหลายจุด" — one Play on the end screen.
+
+26. **V101.492 Rules always in view.** The "💡 Rules (8) ▾" dropdown is gone during play: the 8 rules sit in a compact panel under the turn line, **open by default** at the start of every game. Its header `💡 Rules (8) · 5/8 left ▴` (hover: EN · TH `เหลือ 5 จาก 8 ข้อ` · KO `8개 중 5개 남음`) folds it if the player wants the room (▾), and unfolds it again.
+27. **V101.492 My own strike-out.** Tapping a rule in the panel strikes it through (and tapping again clears it) — a private detective note: it changes nothing in the game, nobody else sees it, it is not saved, it is per game and a new game starts with none. A rule crossed out by a wrong 💡 is struck for everyone as before (✗, not tappable). The counter `n/8 left` = the 8 rules minus the crossed-out ones minus my own notes. In 💡 Guess my notes stay struck but can still be picked (they are only notes).
+28. **V101.492 It fits.** On a 390 × 844 phone, 4 seats and a row with ✗ cards, the whole hand and ▶ Play · 💡 Guess stay on screen with the panel open; at 320 px nothing goes sideways. On an iPad the play screen is 675 px tall in its own pixels (`game-tablet.js` table `G`), so on its side it zooms less (Air ×1.50 → ×1.14, mini ×1.35 → ×1.03; upright unchanged); see docs/features/ipad.md.
+29. **V101.492 A shape for every colour** (colour-blind): 🔴 ● · 🟡 ▲ · 🟢 ■ · 🔵 ◆, always the same shape for the same colour. Every card shows its shape in its top-left corner (the row, the ✗ cards under it, the hand, the end screen and the tutorial — they all use the one card painter), and every colour mention in text gets its shape next to it: the rule texts (`Colour is 🔴● or 🔵◆`, `Colours go in order 🔴●→🟡▲→🟢■→🔵◆→🔴●`), the turn line (`the row starts with 🔴●1`, `Owl played 🟡▲7 ✗`), ▶ Play 🔴●7, the tutorial captions, and the Thai on hover (`แดง●`). Added in one place: `HouseRules.SHAPES` + `dot()` / `label()` / `tag()` in `house-rules.js`; the rule library text itself is unchanged.
+30. **V101.492 One Play on the end screen** (owner: "UI มี Play ซ้ำหลายจุด"). The end screen keeps only **⬅ Players · ↻ Play again**. In the step tutorial, once the demo or ▸ Try it reaches the end screen, the Coach bar shows no ▸ Play of its own and its last caption no longer says "พร้อมแล้ว! ▸ Play"; it points at ↻ Play again instead (`Ready! ↻ Play again = a real game`). ⬅ Players and ↻ Play again work there (they end the tutorial, as ✕ does: ⬅ to the lobby, ↻ straight into a real game). ▸ Try it, ⏸ ⏭ ↺ 📄 ✕ stay. Kept inside House Rule (`house-anim.js` + `house.js`); the shared Coach engine `game-tutor.js` is not changed.
+
 ## Screens
 
-- **Table**: the seats strip (face, name, 🃏 cards in hand, ❤ ❤, ⏳ when their turn); the row (scrolls sideways if long, the newest card always in view, ✗ cards tucked and tilted under their ✓); 💡 Rules (8) folded into one chip row, crossed-out ones struck; your hand (7+ cards, two lines at 320 px); ▶ Play · 💡 Guess; the turn line (`Owl played 🟡7 ✗ and drew 1`).
+- **Table**: the seats strip (face, name, 🃏 cards in hand, ❤ ❤, ⏳ when their turn); the row (scrolls sideways if long, the newest card always in view, ✗ cards tucked and tilted under their ✓); V101.492 the 💡 Rules panel, open (rule 26), crossed-out ones ✗ and my own notes struck (rule 27), `n/8 left`; your hand (7+ cards, two lines at 320 px); ▶ Play · 💡 Guess; the turn line (`Owl played 🟡▲7 ✗ and drew 1`). Every card has its colour's shape in a corner (rule 29).
 - **💡 sheet**: the 8 rule cards as plain sentences (English, Thai on hover), crossed-out ones disabled, ❤ count, Confirm.
-- **Result**: winner, how, the secret rule highlighted on its card, ↻ / ⬅.
+- **Result**: winner, how, the secret rule highlighted on its card, ⬅ Players · ↻ Play again — the only Play there (rule 30).
 
 ## Mockup at 390 px (main screen)
 
@@ -127,7 +137,11 @@ Later (ทำทีหลัง): 🌐 friends rooms 2–6 with one shared secre
 │      ✗🟡5   ✗🔵8      ✗🔴1           │
 │ Cat played 🔴1 ✗ and drew 1          │
 ├──────────────────────────────────────┤
-│ 💡 Rules (8)  ▾   ✗ 2 crossed out    │
+│ 💡 Rules (8) · 5/8 left           ▴  │  ← V101.492 open by default
+│ 1 Number 5 or more                   │
+│ ✗ Same colour as the last  (💡 miss) │
+│ 3 Odd and even take turns  (struck)  │  ← tap = my own note
+│ 4 Colour is 🔴● or 🔵◆  … 8 lines    │
 ├──────────────────────────────────────┤
 │ Your hand · ❤❤ · ⏱ ▓▓▓▓▓▓░ 21s      │
 │ ┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐         │

@@ -23,6 +23,17 @@
     'use strict';
     var HAND = 7, HEARTS = 2, CAP = 40, MIN = 2, MAX = 4;
     var COLORS = ['🔴', '🟡', '🟢', '🔵'], CNAME = ['red', 'yellow', 'green', 'blue'];
+    // V101.492 colour-blind (docs/features/house-rule.md rule 29): one fixed shape a colour, next to every colour on screen
+    var SHAPES = ['●', '▲', '■', '◆'], THC = ['แดง', 'เหลือง', 'เขียว', 'น้ำเงิน'];
+    /** colour c as it is shown: the dot + its shape (🔴●) */
+    function dot(c) { return COLORS[c] + SHAPES[c]; }
+    /** a text with every colour mention given its shape: 🔴 → 🔴●, and the Thai words แดง → แดง● (rule texts, captions, hovers) */
+    function tag(t) {
+        var s = String(t);
+        COLORS.forEach(function (e, c) { s = s.split(e).join(dot(c)); });
+        THC.forEach(function (w, c) { s = s.split(w).join(w + SHAPES[c]); });
+        return s;
+    }
     function rand(g) {   // mulberry32; the state is one number in g.rs, so a game can be stored and go on
         g.rs = (g.rs + 0x6D2B79F5) >>> 0; var t = g.rs;
         t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -31,7 +42,7 @@
     function shuffle(g, a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rand(g) * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
     /** card k (0–71) → its face { c: 0–3, n: 1–9 }; k and k + 36 are the two copies */
     function face(k) { var f = k % 36; return { c: Math.floor(f / 9), n: f % 9 + 1 }; }
-    function label(k) { var f = face(k); return COLORS[f.c] + f.n; }
+    function label(k) { var f = face(k); return dot(f.c) + f.n; }   // V101.492 🔴●7
     function odd(n) { return n % 2 === 1; }
     function d(a, b) { return Math.abs(a.n - b.n); }
 
@@ -172,5 +183,5 @@
     }
     function rule(id) { return BY[id]; }
     return { create: create, play: play, guess: guess, timeout: timeout, view: view, possible: possible, botMove: botMove, botTurn: botTurn, fits: fits, face: face, label: label,
-        rule: rule, LIB: LIB, BOT: BOT, COLORS: COLORS, CNAME: CNAME, HAND: HAND, HEARTS: HEARTS, CAP: CAP, MIN: MIN, MAX: MAX, rand: rand, seen: seen };
+        rule: rule, LIB: LIB, BOT: BOT, COLORS: COLORS, CNAME: CNAME, SHAPES: SHAPES, dot: dot, tag: tag, HAND: HAND, HEARTS: HEARTS, CAP: CAP, MIN: MIN, MAX: MAX, rand: rand, seen: seen };
 });
