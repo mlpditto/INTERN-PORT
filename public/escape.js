@@ -15,11 +15,15 @@
    limit), win 'w' | 'l', res a lock = L B F G S T O D + x a wrong answer + h a hint + ! open at the time out.
    🏆 one board per level: escape1 / escape2 / escape3 (fastest escape). window.escapeOpen (never window.escape, a built-in), window.ESC.
    Stage 3 seam: every panel is drawn from what this phone may see (lockSeen: the shared part, my clues, my 🔑) and every move goes
-   through act.* (try / hint), so a room client (EscOnline, spec.net) can feed the same screens from the referee. */
+   through act.* (try / hint), so a room client (EscOnline, spec.net) can feed the same screens from the referee.
+   V101.499 the 🎬 step tutorial (escape-anim.js, ESCAnim on game-tutor.js; owner-approved script 2026-12-09, docs/features/escape-tutorial.md)
+   paints this same room through ESC._demo from its own fixed demo state — the first open (escAnimSeen) shows it paused on step 1; ❓
+   replays it outside a game (mid-game ❓ keeps the one-page tour); never over a 🌐 friends room. While it shows, the room's buttons only
+   knock on it: no clock runs, no game_plays row, nothing in escStats / escLast. */
 (function () {
     'use strict';
     if (!window.GameKit || !window.EscapeGen) return;
-    var E = window.EscapeGen, g = null, ui = null;
+    var E = window.EscapeGen, g = null, ui = null, demo = null;   // demo: V101.499 the step tutorial (escape-anim.js) while it shows
     var PIPMS = [250, 1000, 2000], REST = 3000, OFFER = 120000, HINTS = 3, PEN_X = 30, PEN_H = 60;
     var PIP = ['Pip', '2241035'];
     var COLS = ['R', 'Y', 'G', 'B', 'P'], CEMO = { R: '🔴', Y: '🟡', G: '🟢', B: '🔵', P: '🟣' };
@@ -111,17 +115,25 @@
             var lim = E.LIMIT[K.cfg.lv], n = K.cfg.lv === 1 ? 4 : 5;
             return '<div class="esc-note" id="esc-clock" title="' + K.tt('', 'ห้องนี้มีเวลา ' + mmss(lim) + ' นาที · ' + n + ' กุญแจ · คำใบ้เสีย 1 นาที (3 ครั้ง) · ตอบผิดเสีย 30 วินาที', '방 전체 ' + mmss(lim) + ' · 자물쇠 ' + n + '개 · 힌트 −1:00 (3번) · 오답 −0:30') + '">⏱ ' + mmss(lim) + ' for the room · ' + n + ' locks<br>💡 hint −1:00 (3) · wrong −0:30</div>';
         },
-        reset: function () { g = null; ui = null; },
-        start: function (K, seed) { begin(seed); },
-        view: function () { return !g ? '' : ui.over ? endHtml() : roomHtml(); },
+        reset: function () { quit(); g = null; ui = null; },
+        start: function (K, seed) { quit(); begin(seed); },
+        view: function () { if (demo) return demo.html(); return !g ? '' : ui.over ? endHtml() : roomHtml(); },
+        onClose: function () { if (window.ESCAnim && ESCAnim.active()) ESCAnim.stop(true); demo = null; },   // V101.499 ✕ ends the tutorial for good (escAnimSeen)
+        tutorial: function () { return !!(!g && !friends() && window.ESCAnim && ESCAnim.start()); },   // V101.499 the first open (escAnimSeen) and ❓ outside a game
+        after: function () { if (demo && demo.after) demo.after(); },
         log: function (K) {
-            if (!g) return null;
+            if (!g || demo) return null;
             var done = !!ui.over, reached = done ? (ui.over === 'w' ? g.locks.length : ui.at + 1) : ui.at;
             return { id: ui.id, n: reached, done: done, mode: 'solo-l' + ui.lv, win: done ? ui.over : null, score: done ? String(ui.over === 'w' ? ui.used : g.limit) : '',
                 res: ui.locks.slice(0, done ? reached : ui.at).map(resCode) };
         }
     });
     var esc = K.esc;
+    function quit() { if (demo && window.ESCAnim && ESCAnim.active()) ESCAnim.stop(true); demo = null; }   // V101.499 the tutorial ends, quietly
+    /** V101.499 a 🌐 friends room is open, coming (?esc=<code>) or chosen in the lobby: the tutorial stays away */
+    function friends() { return !!((window.EscOnline && EscOnline.active()) || /[?&]esc=\d{4}/.test(location.search) || document.querySelector('#escModal #esc-mode-1.on')); }
+    /** the room clock's seconds (the tutorial shows its own still clock) */
+    function left() { return demo ? ui.clk : K.left(); }
     function resCode(r) { return r.code + new Array(r.x + 1).join('x') + new Array(r.h + 1).join('h') + (r.bang ? '!' : ''); }
 
     // ---- a game ----------------------------------------------------------------------------------------------------------------
@@ -197,6 +209,7 @@
     // ---- moves (stage 3: the same calls go to the referee) ------------------------------------------------------------------------
     var act = {
         try: function (ans) {
+            if (demo) return;
             if (!g || ui.over || ui.L.rest || ans == null || ans === '') return;
             if (g.live) return liveAct('try', { lock: ui.at, answer: String(ans) });   // 🌐 only the referee checks
             var l = lock();
@@ -210,7 +223,7 @@
             K.render();
         },
         hint: function () {
-            if (!hintOk()) return;
+            if (demo || !hintOk()) return;
             if (g.live) { ui.L.confirm = false; return liveAct('hint', { lock: ui.at, k: ui.L.h + 1 }); }   // 🌐 k = 1 or 2: the same k twice costs once
             var l = lock(), L = ui.L, h = l.hints[L.h];
             ui.hintsLeft--; L.h++; ui.locks[ui.at].h = L.h; L.confirm = false; L.offer = false;
@@ -219,7 +232,7 @@
             K.render();
         }
     };
-    function hintOk() { return !!(g && !ui.over && ui.hintsLeft > 0 && ui.L.h < 2 && K.left() >= 60 && !ui.sending && !(g.live && lock().wait)); }
+    function hintOk() { return !!(g && !ui.over && ui.hintsLeft > 0 && ui.L.h < 2 && left() >= 60 && !ui.sending && !(g.live && lock().wait)); }
     function reveal(l, r) {
         if (!r) return; var L = ui.L;
         if (l.t === 'T1') { L.inp.lamps[r.lamp - 1] = COLS.indexOf(r.colour); L.fix.lamp = r.lamp - 1; }
@@ -286,6 +299,7 @@
     function padTile() { var p = ui.L.inp; return p.c >= 0 && p.s >= 0 && p.n > 0 ? { c: p.c, s: p.s, num: p.n } : null; }
     var PIPC = {
         tap: function (id) {
+            if (demo) return demo.tap && demo.tap('chip', id);
             if (!g || ui.over || ui.busy) return;
             var c = chipById(id); if (!c) return;
             if (c.args) { ui.L.pick = ui.L.pick && ui.L.pick.id === id ? null : { id: id, a: {} }; K.cue('tap'); K.render(); return; }
@@ -293,8 +307,9 @@
             if (c.pad) { var t = padTile(); if (!t) { ui.bubble = { q: c.label, a: 'Build a tile on the pad first.' }; K.render(); return; } return ask(c, t); }
             ask(c, {});
         },
-        arg: function (k, v) { if (!ui || !ui.L.pick) return; ui.L.pick.a[k] = v; K.cue('tap'); K.render(); },
+        arg: function (k, v) { if (demo) return demo.tap && demo.tap('arg', { k: k, v: v }); if (!ui || !ui.L.pick) return; ui.L.pick.a[k] = v; K.cue('tap'); K.render(); },
         ask: function () {
+            if (demo) return demo.tap && demo.tap('ask');
             var p = ui && ui.L.pick, c = p && chipById(p.id); if (!c || ui.busy) return;
             if (!c.args.every(function (a) { return p.a[a.k] != null; })) return;
             var a = {}; Object.keys(p.a).forEach(function (k) { a[k] = p.a[k]; });
@@ -336,17 +351,17 @@
     }
 
     // ---- input taps -------------------------------------------------------------------------------------------------------------
-    var IN = {
-        lamp: function (i) { var L = ui.L, l = lock(); if (L.rest || L.fix.lamp === i) return; var n = l.shared.palette.length, v = L.inp.lamps[i]; L.inp.lamps[i] = v + 1 >= n ? -1 : v + 1; K.cue('tap'); K.render(); },
-        wheel: function (i, d) { var L = ui.L; if (L.rest || L.fix.sym === i) return; var v = L.inp.v[i] + d; L.inp.v[i] = v < 1 ? 9 : v > 9 ? 1 : v; K.cue('tap'); K.render(); },
-        sym: function (j) { var L = ui.L; if (L.rest) return; L.inp.sym = lock().shared.pad[j]; K.cue('tap'); K.render(); },
-        sw: function (i) { var L = ui.L; if (L.rest || L.fix.sw === i) return; L.inp.sw[i] = 1 - L.inp.sw[i]; L.tried = null; K.cue('tap'); K.render(); },
-        tile: function (k, v) { var L = ui.L; if (L.rest || (k === 'c' && L.fix.c != null)) return; L.inp[k] = L.inp[k] === v ? (k === 'n' ? 0 : -1) : v; K.cue('tap'); K.render(); },
-        key: function (d) { var L = ui.L, max = keyMax(lock()); if (L.rest) return; if (d === 'del') L.inp.d = L.inp.d.slice(0, -1); else if (L.inp.d.length < max) L.inp.d += d; K.cue('tap'); K.render(); },
-        go: function () { var a = answerOf(lock()); if (a != null) act.try(a); },
-        hint: function () { if (!hintOk()) return; ui.L.confirm = true; K.render(); },
-        hintNo: function () { ui.L.confirm = false; K.render(); },
-        hintYes: function () { act.hint(); }
+    var IN = {   // V101.499 while the tutorial shows, every tap only knocks on it (demo.tap)
+        lamp: function (i) { if (demo) return demo.tap && demo.tap('lamp', i); var L = ui.L, l = lock(); if (L.rest || L.fix.lamp === i) return; var n = l.shared.palette.length, v = L.inp.lamps[i]; L.inp.lamps[i] = v + 1 >= n ? -1 : v + 1; K.cue('tap'); K.render(); },
+        wheel: function (i, d) { if (demo) return demo.tap && demo.tap('wheel', { i: i, d: d }); var L = ui.L; if (L.rest || L.fix.sym === i) return; var v = L.inp.v[i] + d; L.inp.v[i] = v < 1 ? 9 : v > 9 ? 1 : v; K.cue('tap'); K.render(); },
+        sym: function (j) { if (demo) return demo.tap && demo.tap('sym', j); var L = ui.L; if (L.rest) return; L.inp.sym = lock().shared.pad[j]; K.cue('tap'); K.render(); },
+        sw: function (i) { if (demo) return demo.tap && demo.tap('sw', i); var L = ui.L; if (L.rest || L.fix.sw === i) return; L.inp.sw[i] = 1 - L.inp.sw[i]; L.tried = null; K.cue('tap'); K.render(); },
+        tile: function (k, v) { if (demo) return demo.tap && demo.tap('tile', { k: k, v: v }); var L = ui.L; if (L.rest || (k === 'c' && L.fix.c != null)) return; L.inp[k] = L.inp[k] === v ? (k === 'n' ? 0 : -1) : v; K.cue('tap'); K.render(); },
+        key: function (d) { if (demo) return demo.tap && demo.tap('key', d); var L = ui.L, max = keyMax(lock()); if (L.rest) return; if (d === 'del') L.inp.d = L.inp.d.slice(0, -1); else if (L.inp.d.length < max) L.inp.d += d; K.cue('tap'); K.render(); },
+        go: function () { if (demo) return demo.tap && demo.tap('go'); var a = answerOf(lock()); if (a != null) act.try(a); },
+        hint: function () { if (demo) return demo.tap && demo.tap('hint'); if (!hintOk()) return; ui.L.confirm = true; K.render(); },
+        hintNo: function () { if (demo) return demo.tap && demo.tap('hintNo'); ui.L.confirm = false; K.render(); },
+        hintYes: function () { if (demo) return demo.tap && demo.tap('hintYes'); act.hint(); }
     };
     function keyMax(l) { return l.t === 'T4' ? 4 : l.t === 'T8' ? l.shared.digits : 3; }
     /** the answer the input holds now, or null when it is not complete */
@@ -607,7 +622,7 @@
         var hb = '<button type="button" class="esc-hb" id="esc-hint" onclick="ESC.in.hint()"' + (hintOk() && !ui.L.confirm ? '' : ' disabled') + ' title="' + K.tt('Hint −1:00 · ' + ui.hintsLeft + ' left (2 a lock)', 'คำใบ้ เสีย 1 นาที', '힌트 −1:00') + '" aria-label="Hint, ' + ui.hintsLeft + ' left">💡' + ui.hintsLeft + '</button>';
         var flag = g.live ? '<button type="button" class="esc-x" id="esc-flag" onclick="ESC.live.resign()" aria-label="Leave the game" title="' + K.tt('Leave the game · your clues go to the others', 'ออกจากเกม คำใบ้ของคุณจะไปอยู่กับเพื่อน', '게임 나가기 · 단서는 친구에게') + '">🏳</button>' : '';
         return '<div class="esc esc-play">' + K.top('🔦 Half-Lit Room', '<span class="esc-rd" id="esc-rd">Lock ' + (ui.at + 1) + '/' + g.locks.length + '</span>' + flag)
-            + '<div class="esc-bar">' + stripHtml() + '<div class="esc-clk">' + K.clockHtml() + '</div>' + hb + '</div>'
+            + '<div class="esc-bar">' + stripHtml() + '<div class="esc-clk">' + K.clockHtml(demo ? ui.clk : undefined) + '</div>' + hb + '</div>'
             + (g.live ? teamHtml() + panel() : panel() + pipHtml()) + tokensHtml() + '</div>';
     }
     function endHtml() {
@@ -641,6 +656,29 @@
     };
     window.ESC = { K: K, in: IN, pip: PIPC, act: act, live: LIVEAPI,
         state: function () { return { g: g, ui: ui }; }, answer: function () { return g && !ui.over ? answerOf(lock()) : null; },
-        _pip: function (a) { PIPMS = a; }, _clock: function (sec) { if (g && !ui.over) K.clockStart(out, sec, g.limit); }, _rest: function (ms) { REST = ms; }, _offer: function (ms) { OFFER = ms; } };   // test hooks
+        _pip: function (a) { PIPMS = a; }, _clock: function (sec) { if (g && !ui.over) K.clockStart(out, sec, g.limit); }, _rest: function (ms) { REST = ms; }, _offer: function (ms) { OFFER = ms; },   // test hooks
+        _demo: {   // V101.499 for escape-anim.js (the step tutorial on the shared engine game-tutor.js)
+            set: function (d) { demo = d; K.clockStart(null, E.LIMIT[1], E.LIMIT[1]); K.clockStop(); K.render(); },   // the bar's 100 % = 🥄 10:00; nothing runs
+            render: function () { K.render(); }, duck: K.duck, cue: K.cue,
+            put: function (k, v) { K.put(k, String(v)); },
+            resume: function () { demo = null; K.render(); },   // ▸ Play / ✕: back to the lobby
+            tap: function (k, v) { if (demo && demo.tap) return demo.tap(k, v); },
+            rules: function () { K.tour(); },   // 📄 Rules = the one-page tour; its ▸ Start / ✕ paints the tutorial again
+            /** the REAL room drawn from a demo state { g, ui } (the game's own g / ui are put back at once) */
+            view: function (s) { return withState(s, roomHtml); },
+            /** Pip's real chip on a demo state: { id, chip, label, q, text, val } — the answer is EscapeGen.pip over Pip's own share;
+                a chip with args and no `a` yet gives only { id, chip, label, args } (the pick panel opens) */
+            ask: function (s, id, a) {
+                return withState(s, function () {
+                    var c = chipById(id); if (!c) return null;
+                    if (c.args && !a) return { id: id, chip: c.chip, label: c.label, args: c.args };
+                    if (!a) a = c.seq ? { i: ui.L.card++ } : {};
+                    var r = E.pip(ui.view, c.chip, a) || { text: 'My cards don’t say.', val: null };
+                    return { id: id, chip: c.chip, label: c.label, q: question(c, a), text: r.text, val: r.val };
+                });
+            },
+            chips: function (s) { return withState(s, function () { return chips(lock()).map(function (c) { return c.id; }); }); }
+        } };
+    function withState(s, fn) { var g0 = g, u0 = ui; g = s.g; ui = s.ui; try { return fn(); } finally { g = g0; ui = u0; } }
     window.escapeOpen = function () { K.open(); };
 })();

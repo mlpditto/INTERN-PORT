@@ -30,7 +30,9 @@ In the first release (3 stages, one PR each, never stacked):
 - **Stage 2** — 🤖 solo with Pip on the kit: lobby, 🥄 levels, ❓ tour (5 lines, voiced), 🎵 music, the 🔒 LV.9 tile, `game_plays`, 🏆 Top 5.
 - **Stage 3** — 🌐 friends rooms 2–4: `functions/room-escape.js` + `public/escape-online.js`, pings, take-over of a quiet player's clues.
 
-Later (not in this release): an animated tutorial + ▸ Try it; more templates; a weekly board.
+- **V101.499** — the 🎬 step tutorial + ▸ Try it: [escape-tutorial.md](escape-tutorial.md) (`public/escape-anim.js`).
+
+Later (not in this release): more templates; a weekly board.
 
 ## How to get to it (user POV)
 

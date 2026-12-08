@@ -45,7 +45,7 @@ const tA = EG.generate(A.seed, A.lv, 1, {}).locks.map((l) => l.t), tB = EG.gener
 assert.deepEqual([...new Set(tA.concat(tB))].sort(), ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8'], 'the two games hold every template: ' + tA + ' · ' + tB);
 
 (async () => {
-  const t = await H.open({ kit: false, local: { escSound: 'on' } });
+  const t = await H.open({ kit: false, local: { escSound: 'on', escAnimSeen: '1' } });   // V101.499: the step tutorial has its own test (escape-tutorial-qa)
   const p = t.page;
   const S = () => p.evaluate(() => { const s = ESC.state(); if (!s.g) return null; const l = s.g.locks[s.ui.at]; return { at: s.ui.at, t: l.t, ans: l.answer, over: s.ui.over, left: ESC.K.left(), hints: s.ui.hintsLeft, h: s.ui.L.h, x: s.ui.locks[s.ui.at].x, rest: s.ui.L.rest, msg: s.ui.L.msg, n: s.g.locks.length, limit: s.g.limit }; });
   const K = (f, ...a) => p.evaluate(([f, a]) => ESC.K[f](...a), [f, a]);
