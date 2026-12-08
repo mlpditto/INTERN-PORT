@@ -155,7 +155,7 @@ for (const n of [3, 4, 5, 6]) assert.equal(game(n).n, n, 'rule 1: ' + n + ' seat
   assert.equal(g.samples[0], 5, 'rule 7: a clinic seat keeps its 🧪');
   assert.ok(rec.end && g.over, 'rule 8: the run ends at once when ≤ 1 seat is still in');
   F.next(g); assert.equal(g.phase, 'over');
-  assert.deepEqual(g.over.places, [2, 2, 1], 'rule 9: still in before the clinic (the clinic seats share 2nd by the room reached)');
+  assert.deepEqual(g.over.places, [2, 3, 1], 'rule 9: still in before the clinic (the clinic seats by the room reached, then most 🧪)');
 }
 {
   const g = game(4, 16); let n = 0;
@@ -179,6 +179,22 @@ for (const n of [3, 4, 5, 6]) assert.equal(game(n).n, n, 'rule 1: ' + n + ' seat
   assert.deepEqual(P([s(0, 0, 0, 0, 5), s(0, 9, 0, 0, 7), s(1, 0, 1, 0)]), [3, 2, 1], 'rule 9: clinic seats by the later room reached');
   assert.deepEqual(P([s(1, 8, 2, 1), s(1, 8, 2, 1), s(1, 4, 3, 3), s(1, 8, 2, 1)]), [1, 1, 4, 1], 'rule 9: else a 🤝 shared place (1, 1, 4, 1)');
   assert.deepEqual(P([s(1, 9, 2, 1), s(1, 8, 2, 1), s(1, 8, 2, 1), s(1, 2, 3, 3)]), [1, 2, 2, 4], 'rule 9: shared places 1, 2, 2, 4');
+  assert.deepEqual(P([s(0, 3, 0, 0, 7), s(0, 9, 0, 1, 7), s(0, 9, 0, 0, 7)]), [3, 1, 2], 'rule 9: clinic seats from the same room by most 🧪, then more 🧯');
+}
+{ // rule 9b: nobody left — the seats sent to the clinic in the latest room win by most 🧪 and keep it
+  const g = game(4, 19); g.scout = 0; g.room = 9; g.lungs = [1, 1, 1, 2]; g.filters = [0, 0, 0, 0]; g.samples = [10, 15, 12, 20];
+  g.state[3] = 'clinic'; g.reach = [9, 9, 9, 6]; g.lungs[3] = 0;
+  const rec = room(g, 1, 'none', [null, 'none', 'none', null]);
+  assert.ok(F.nobody(g), 'rule 9b: nobody left');
+  assert.ok(rec.end && g.state.every((x) => x === 'clinic'), 'rule 9b: every seat ends in the clinic');
+  F.next(g); assert.equal(g.phase, 'over');
+  assert.deepEqual(g.over.places, [3, 1, 2, 4], 'rule 9b: the latest room first, by most 🧪 (an earlier exit is last whatever its 🧪)');
+  assert.deepEqual(g.over.win, [1], 'rule 9b: that 1st place wins');
+  assert.deepEqual([0, 1, 2, 3].map((s) => F.score(g, s)), [0, 15, 0, 0], 'rule 9b: the winner keeps its 🧪 as the score, the rest 0');
+  const t = game(3, 5); t.state = ['clinic', 'clinic', 'clinic']; t.reach = [4, 4, 2]; t.samples = [6, 6, 30]; t.filters = [0, 0, 1];
+  t.over = { places: F.places(t.players.map((p, k) => ({ in: false, lungs: 0, filters: t.filters[k], reach: t.reach[k], samples: t.samples[k] }))) };
+  assert.deepEqual(t.over.places, [1, 1, 3], 'rule 9b: a tie in the latest room shares 1st');
+  assert.deepEqual([0, 1, 2].map((s) => F.score(t, s)), [6, 6, 0], 'rule 9b: a 🤝 shared 1st each keeps its 🧪');
 }
 { // rule 10: score = my 🧪 while still in, 0 from the clinic
   const g = game(3, 18); g.samples = [7, 4, 2]; g.state[1] = 'clinic';

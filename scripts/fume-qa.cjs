@@ -61,7 +61,8 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
   // ---- rule 17: the first open = the one-page rules (6 lines, EN then TH) ------------------------------------------------------------
   await p.evaluate(() => fumeOpen());
   assert.equal(await p.textContent('#fh-tour h3'), '🧪 Fume Hall');
-  await H.tour(t, { key: 'fh', lines: 6 });
+  await H.tour(t, { key: 'fh', lines: 6, voice: 'fume-voice/t' });
+  for (let i = 1; i <= 6; i++) assert.ok(fs.statSync(path.resolve(H.ROOT, 'public/fume-voice/t' + i + '.mp3')).size > 10000, 'the 🔈 tour voice fume-voice/t' + i + '.mp3 is there');
   const SIX = [
     "Walk through 9 lab rooms in 3 wings. 4 rooms leak — each wing's sign says how many inside it.",
     'You have 🫁 3 lungs and 🧯 2 filters. Fumes without a mask cost 1 🫁. At 0 you go to the clinic.',
@@ -280,7 +281,7 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
   await grab(); await shot('fume-end');
   await H.fit(t, { key: 'fh', cut: '.fh-top h3, #fh-final, .fh-tbl td.nm' });
   const play = await t.lastPlay();
-  assert.deepEqual([play.g, play.mode, play.n, play.win, play.score], ['fume', '4p-l2', g.rooms.length, pl[0] === 1 ? 'w' : 'l', String(g.state[0] === 'in' ? g.samples[0] : 0)], "rule 10: game_plays: game 'fume', mode '<n>p-l<lv>', rounds = rooms played, score = my 🧪 (0 from the clinic), win w | l");
+  assert.deepEqual([play.g, play.mode, play.n, play.win, play.score], ['fume', '4p-l2', g.rooms.length, pl[0] === 1 ? 'w' : 'l', String(g.state[0] === 'in' || (g.state.every((x) => x === 'clinic') && pl[0] === 1) ? g.samples[0] : 0)], "rule 10: game_plays: game 'fume', mode '<n>p-l<lv>', rounds = rooms played, score = my 🧪 (0 from the clinic), win w | l");
   assert.deepEqual(play.res, g.res[0], "rule 10: res = one code per room I walked ('cm' 'cn' 'fm' 'fn')");
   assert.ok(await p.evaluate(() => JSON.parse(localStorage.getItem('fhStats'))['4p-l2'].n === 1), '🏆 won X of Y at this table (fhStats)');
 
@@ -301,6 +302,12 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
   // rule 18: the 6-seat end screen fits 320 px too
   await p.evaluate(() => { const g2 = FH._g(); FH.K.stop(); while (g2.phase !== 'over') { if (g2.phase === 'scout') FumeRules.scout(g2, 'none'); if (g2.phase === 'choose') FumeRules.settle(g2); FumeRules.next(g2); } FH._ui().phase = 'end'; FH.K.render(); });
   await H.fit(t, { key: 'fh', cut: '.fh-top h3, #fh-final, .fh-tbl td.nm' });
+  assert.equal(await p.$$eval('#fh-nobody', (x) => x.length), (await p.evaluate(() => FH._g().state.every((x) => x === 'clinic'))) ? 1 : 0, 'rule 9b: the line only when nobody is left');
+  // rule 9b: nobody left → the end card says so
+  await p.evaluate(() => { const g2 = FH._g(); g2.state = g2.state.map(() => 'clinic'); g2.lungs = g2.lungs.map(() => 0); FH.K.render(); });
+  assert.equal(await p.textContent('#fh-nobody'), '🏥 Nobody left · the last ones standing win by 🧪', 'rule 9b: the end card says 🏥 Nobody left · the last ones standing win by 🧪');
+  await H.fit(t, { key: 'fh', cut: '.fh-top h3, #fh-final, .fh-tbl td.nm' });
+  await grab(); await shot('fume-nobody');
 
   // rule 18: never "night" / "คืน", no pts / beri, no death words anywhere the player read
   assert.ok(words.length >= 8 && words.every((w) => !BAD.test(w)), 'rule 18: "game" and "room" — never "night" / "คืน", no pts / beri, "clinic" only — on any screen or hover');
