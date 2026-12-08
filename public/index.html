@@ -8978,7 +8978,7 @@
             if (saved !== tag) return undefined;
             const u = firebase.auth().currentUser;
             if (u && !u.isAnonymous && (u.providerData || []).some(p => p && p.providerId === 'google.com')) return u;
-            setBootMsg('Open this page in Safari to sign in · เปิดใน Safari เพื่อเข้าสู่ระบบ', true);
+            setBootMsg('Open this page in Safari to sign in · เปิดใน Safari เพื่อเข้าสู่ระบบ · Safari에서 열어 로그인하세요', true);
             return null;
         }
 
@@ -9067,7 +9067,7 @@
                 // V101.493 iPad Quiz step 3: a QR from 📲 carries &quiz=<id> → straight to that quiz's start card
                 const linkQuiz = (new URLSearchParams(location.search).get('quiz') || '').replace(/[^A-Za-z0-9_-]/g, '');
                 const openBtn = document.getElementById('boot-link-open');
-                if (linkQuiz) openBtn.textContent = 'Open the quiz เปิดควิซ';
+                if (linkQuiz) openBtn.textContent = 'Open the quiz เปิดควิซ 퀴즈 열기';
                 openBtn.onclick = () => location.replace(location.pathname + (linkQuiz ? '?quiz=' + linkQuiz : ''));
             } catch (e) {
                 if (!isPopupCancel(e)) setBootMsg('Could not connect: ' + (e.message || e.code), true);
@@ -25720,7 +25720,7 @@ async function archiveDoneCard(cardId) {
                             } else if (tries++ < 20) {
                                 setTimeout(findQuizCard, 300);
                             } else if (typeof showToast === 'function') {
-                                showToast('This quiz is not open for you · ควิซนี้ยังไม่เปิดให้คุณ');   // V101.493 iPad Quiz R3: other group / closed
+                                showToast('This quiz is not open for you · ควิซนี้ยังไม่เปิดให้คุณ · 아직 열리지 않은 퀴즈입니다');   // V101.493 iPad Quiz R3: other group / closed
                             }
                         })();
                     } else {

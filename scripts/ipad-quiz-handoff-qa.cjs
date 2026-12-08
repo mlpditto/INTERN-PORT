@@ -121,7 +121,7 @@ const cardLine = (page, startable) => page.evaluate((s) => {
     await p.evaluate((c) => { window.__docs['web_link_codes/' + c] = { userId: 'U1', rawLiffUserId: 'U_raw', displayName: 'มายด์', used: false }; history.replaceState(null, '', location.pathname + '?link=' + c + '&quiz=q1'); }, code);
     await p.evaluate((c) => finishGoogleLink(c, { uid: 'g1', email: 'g@x.com' }), code);
     const btn = await p.evaluate(() => document.getElementById('boot-link-open').textContent);
-    assert.equal(btn, 'Open the quiz เปิดควิซ', 'R3: the ✅ card opens the quiz');
+    assert.match(btn, /^Open the quiz เปิดควิซ/, 'R3: the ✅ card opens the quiz');
     assert.equal(await p.evaluate((c) => window.__sets['user_auth_links/g1'].linkCode, code), code, 'the link doc is written as before');
     await Promise.all([p.waitForURL(/index\.html\?quiz=q1$/), p.evaluate(() => document.getElementById('boot-link-open').click())]);
     assert.deepEqual(phone.errors, [], 'phone: no page errors');
