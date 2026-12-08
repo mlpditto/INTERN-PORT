@@ -50,7 +50,7 @@ const TIPS = [
   let r = await read('#u-games-row button');
   assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed', '🃏 Liar', '♟ Grid', '🎲 House', '🔦 Half-Lit', '🎪 Party', '📈 Signal', '◈ Mosaic', '⛵ Tide', '🧪 Fume'], 'phone row: English names');
   assert.deepEqual(r.map((x) => x.tip), TIPS, 'phone row: hover = a Thai line + a Korean line + 👥 players');
-  assert.deepEqual(r.map((x) => x.aria), ['Count Fast game', 'Secret number game', 'Shadow tiles game', 'Carry 13 game', 'Cereal Killer game', 'Memory Fracture game', 'Werewolf game', 'Midnight Market game', 'Sealed Bid game', "Liar's Ledger game", 'Blind Grid game', 'House Rule game', 'Half-Lit Room game', 'Party Night game', 'Signal Market game', 'Mosaic Auction game', 'Tide Vault game', 'Fume Hall game'], 'the English name stays for screen readers');
+  assert.deepEqual(r.map((x) => x.aria), ['Count Fast game · with friends', 'Secret number game · with friends', 'Shadow tiles game · with friends', 'Carry 13 game · with friends', 'Cereal Killer game · with friends', 'Memory Fracture game · with friends', 'Werewolf game · with friends', 'Midnight Market game · with friends', 'Sealed Bid game · with friends', "Liar's Ledger game · with friends", 'Blind Grid game', 'House Rule game', 'Half-Lit Room game · with friends', 'Party Night game', 'Signal Market game', 'Mosaic Auction game', 'Tide Vault game', 'Fume Hall game'], 'the English name stays for screen readers');
   assert.ok(r.every((x) => !x.swap), 'no data-th-title / data-kr-title: the language button cannot rewrite the hover');
   for (const w of [390, 360, 320]) {
     await page.setViewportSize({ width: w, height: 800 });
