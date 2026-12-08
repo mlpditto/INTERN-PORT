@@ -57,7 +57,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
         assert.deepEqual([sun.err, sun.imageApi, sun.btnDisabled, sun.btnText], [null, true, false, 'Create'], 'Sunburst → Image API: ' + JSON.stringify(sun));
         const img2 = await run('or/openai/gpt-5.4-image-2');
         assert.deepEqual([img2.err, img2.imageApi, img2.btnText], [null, false, 'Create'], 'Image 2 stays on chat completions: ' + JSON.stringify(img2));
-        const nb = await run('as/gemini-nano-banana-2.1');
+        const nb = await run('as/gemini-nano-banana-3');
         assert.deepEqual([nb.err, nb.imageApi, nb.btnText], [null, false, 'Create'], 'Nano Banana unchanged');
         const bad = await run('or/bytedance-seed/seedream-5-0-flash', true);
         assert.deepEqual([bad.err, bad.btnDisabled, bad.btnText], [null, false, 'Create'], 'a failed render also frees the button: ' + JSON.stringify(bad));

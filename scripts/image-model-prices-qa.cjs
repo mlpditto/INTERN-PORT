@@ -48,12 +48,12 @@ assert(cover.includes('window.imagePriceHtml ? window.imagePriceHtml(model.id)')
             assert.equal(await rail.locator('.gm-vendors').count(), 1, 'one vendor bar');
             assert.deepEqual(await rail.locator('.gm-vendor').evaluateAll(bs => bs.map(b => b.dataset.vendor)), ['gemini', 'openai', 'grok']);
             assert.equal(await rail.locator('.gm-vendor[aria-pressed="true"]').getAttribute('data-vendor'), 'gemini');
-            assert.deepEqual(await shown(), ['as/gemini-nano-banana-2.1', 'as/gemini-3.1-flash-lite-image', 'as/gemini-3-pro-image'], 'Gemini models only');
+            assert.deepEqual(await shown(), ['as/gemini-nano-banana-3', 'as/gemini-3.1-flash-lite-image', 'as/gemini-3-pro-image'], 'Gemini models only');
             assert.equal(await rail.locator('button[data-value]').count(), 6, 'all six chips stay in the DOM');
             assert.equal(await rail.locator('button[data-value] .text-ai-logo').count(), 0, 'no per-chip logo (the vendor icon carries it)');
             await rail.locator('.gm-vendor[data-vendor="openai"]').click();
             assert.deepEqual(await shown(), ['gpt-image-2.6-flare', 'gpt-image-2.6-sunburst'], 'OpenAI models only');
-            assert.equal((await page.locator('#alabasta-case-card-quick-rail button.active').getAttribute('data-value')), 'as/gemini-nano-banana-2.1', 'browsing a vendor does not change the model');
+            assert.equal((await page.locator('#alabasta-case-card-quick-rail button.active').getAttribute('data-value')), 'as/gemini-nano-banana-3', 'browsing a vendor does not change the model');
             await rail.locator('.gm-vendor[data-vendor="grok"]').click();
             assert.deepEqual(await shown(), ['or/x-ai/grok-imagine-image-2.0']);
             // the page code moves `.active` (syncAlabastaCaseCardQuickRail): the vendor follows the picked model
@@ -62,7 +62,7 @@ assert(cover.includes('window.imagePriceHtml ? window.imagePriceHtml(model.id)')
             assert.deepEqual(await shown(), ['gpt-image-2.6-flare', 'gpt-image-2.6-sunburst']);
 
             // prices: from the table; unknown = nothing; idempotent; tooltip says "estimate"
-            assert.deepEqual(await price('as/gemini-nano-banana-2.1'), ['$0.03']);
+            assert.deepEqual(await price('as/gemini-nano-banana-3'), ['$0.03']);
             assert.deepEqual(await price('as/gemini-3-pro-image'), ['≈$0.13']);
             assert.deepEqual(await price('gpt-image-2.6-sunburst'), ['≈$0.04–0.08']);
             for (const id of ['gpt-image-2.6-flare', 'or/x-ai/grok-imagine-image-2.0']) {

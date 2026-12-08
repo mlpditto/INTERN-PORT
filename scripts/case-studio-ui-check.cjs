@@ -92,8 +92,8 @@ const extract = (start, end) => html.slice(html.indexOf(start), html.indexOf(end
         // V102.435: no text Close button (✕ is the one way out)
         assert.deepEqual(await page.evaluate(()=>({ btn: !!document.querySelector('.alabasta-casecard-header [onclick="closeAlabastaCaseCardModal()"]') || !!document.querySelector('.alabasta-casecard-action-group [onclick="closeAlabastaCaseCardModal()"]'), x: !!document.querySelector('#alabastaCaseCardModal .close-modal[onclick="closeAlabastaCaseCardModal()"]') })), { btn: false, x: true }, 'Close button gone, ✕ stays');
         assert.deepEqual([lean.genInHeader, lean.genInView, lean.footShown, lean.shellScrolls], [true, true, false, false], 'actions on the header, no footer, the modal does not scroll: ' + JSON.stringify(lean));
-        assert.deepEqual(await page.locator('#cs-model-lbl + .cs-seg button').evaluateAll(els=>els.map(e=>e.textContent.trim().replace(/\s*★$/,''))),['2.1','2 Lite','Pro','Flare','Sunburst','Grok 2.0'],'short model names');
-        assert.ok((await page.locator('#cs-model-lbl + .cs-seg button[data-value="as/gemini-nano-banana-2.1"]').getAttribute('title')).includes('Nano Banana 2.1'),'the full name stays in the tooltip');
+        assert.deepEqual(await page.locator('#cs-model-lbl + .cs-seg button').evaluateAll(els=>els.map(e=>e.textContent.trim().replace(/\s*★$/,''))),['3','2 Lite','Pro','Flare','Sunburst','Grok 2.0'],'short model names');
+        assert.ok((await page.locator('#cs-model-lbl + .cs-seg button[data-value="as/gemini-nano-banana-3"]').getAttribute('title')).includes('Nano Banana 3'),'the full name stays in the tooltip');
         await page.evaluate(()=>{ document.getElementById('alabasta-case-card-step-2').open = true; });
         await page.waitForFunction(()=>document.getElementById('alabasta-case-card-step-2').open);
         await page.evaluate(()=>{ document.querySelector('.alabasta-casecard-details').open = true; });
@@ -106,7 +106,7 @@ const extract = (start, end) => html.slice(html.indexOf(start), html.indexOf(end
         assert.equal(await page.locator('#cs-model-lbl + .cs-seg button').count(),6,'five Gemini / GPT chips + Grok Imagine');
         // V102.429 style 5: the models sit in one pill per maker, the logo once at its start (no logo inside a chip)
         assert.deepEqual(await page.locator('#cs-model-lbl + .cs-seg > .cs-maker').evaluateAll(gs=>gs.map(g=>[g.dataset.owner, g.firstElementChild.matches('.cs-logo[data-owner="'+g.dataset.owner+'"]'), [...g.querySelectorAll('button')].map(b=>b.textContent.trim().replace(/\s*★$/,''))])),
-            [['gemini',true,['2.1','2 Lite','Pro']],['openai',true,['Flare','Sunburst']],['grok',true,['Grok 2.0']]],'Gemini · OpenAI · Grok, one logo each');
+            [['gemini',true,['3','2 Lite','Pro']],['openai',true,['Flare','Sunburst']],['grok',true,['Grok 2.0']]],'Gemini · OpenAI · Grok, one logo each');
         assert.equal(await page.locator('#cs-model-lbl + .cs-seg button .cs-logo').count(),0,'no logo repeated inside the chips');
         // layout rail: Infographic (default) | Minimal; the HTML-overlay mode forces minimal and locks the rail
         assert.equal(await page.locator('#cs-layout-lbl').innerText(),'Template');
@@ -126,7 +126,7 @@ const extract = (start, end) => html.slice(html.indexOf(start), html.indexOf(end
         const rail = '#cs-model-lbl + .cs-seg button';
         assert.equal(await page.locator('.cs-model-hint').innerText(),'Good all-round · fast enough','the hint of the chosen model');
         assert.deepEqual(await page.locator(rail+'.cs-sug').evaluateAll(els=>els.map(e=>e.dataset.value)),['gpt-image-2.6-sunburst'],'★ on Sunburst for the case infographic');
-        assert.equal(await page.locator('#case-studio-image-model').inputValue(),'as/gemini-nano-banana-2.1','the model is NOT switched by the suggestion');
+        assert.equal(await page.locator('#case-studio-image-model').inputValue(),'as/gemini-nano-banana-3','the model is NOT switched by the suggestion');
         await page.locator('#cs-layout-lbl + .cs-seg button[data-value="selfcare"]').click();
         await page.waitForFunction(()=>!document.getElementById('alabastaCaseCardModal').classList.contains('case-studio-busy'));
         assert.deepEqual(await page.locator(rail+'.cs-sug').evaluateAll(els=>els.map(e=>e.dataset.value)),['gpt-image-2.6-flare'],'the ★ follows the template');

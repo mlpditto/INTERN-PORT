@@ -38,7 +38,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 
         // the REAL generator: note + image → the image; text only → the error pane quoting the text, no Download bar
         const run = reply => page.evaluate(async ({ reply, PNG }) => {
-            selectDesignEngine(document.querySelector('.alabasta-genmage-quick-chip[data-value="as/gemini-nano-banana-2.1"]'));
+            selectDesignEngine(document.querySelector('.alabasta-genmage-quick-chip[data-value="as/gemini-nano-banana-3"]'));
             document.getElementById('design-prompt').value = 'restaurant rules infographic';
             window.callUniversalAI = async (model, prompt, isJson, vision, sys, opts) => (opts && opts.feature === 'design_enhance') ? { text: '[TASK]: an infographic' } : reply;
             const toasts = []; window.showToast = m => toasts.push(m);

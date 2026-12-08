@@ -19,7 +19,7 @@ assert.ok(/\|\| \(proxyProvider === 'gemini-aistudio' && \/\^gemini-omni\/i\.tes
 // V102.303: the Plan / Refine / Manifest buttons count the seconds they wait (gmBusy), the counter is stopped before the label is restored
 assert.ok(html.includes("const stopBusy = window.gmBusy(btn, 'Planning…');") && html.includes("stopBusy = window.gmBusy(btn, skipEnhance ? 'Sending…' : 'Refining…');") && html.includes('let stopBusy = function() {};') && html.includes("stopBusy = window.gmBusy(btn, 'Manifesting…');"), 'all three busy labels go through gmBusy');
 assert.equal((html.match(/stopBusy\(\);/g) || []).length, 4, 'every path stops the counter (plan finally, editor cancel, before Manifesting, create finally)');
-assert.ok(/if \(window\.GLC_ENGINES && window\.GLC_ENGINES\[engine\]\) engine = 'as\/gemini-nano-banana-2\.1';/.test(html), 'Bulk Paste illustrations never go to a video engine');
+assert.ok(/if \(window\.GLC_ENGINES && window\.GLC_ENGINES\[engine\]\) engine = 'as\/gemini-nano-banana-3';/.test(html), 'Bulk Paste illustrations never go to a video engine');
 assert.ok(!/(?:^|[^.\w])confirm\(\s*['"`]/.test(html.slice(html.indexOf('window.GLC_ENGINE ='), html.indexOf('window.downloadDesign = function'))), 'no native confirm() in the clips block');
 assert.ok(/match \/teach-clips\/\{seriesId\}\/\{fileName\} \{[\s\S]*?allow read, delete: if isAdmin\(\);[\s\S]*?contentType == 'video\/mp4'/.test(storageRules), 'storage.rules: teach-clips admin-only, mp4');
 assert.ok(storageRules.indexOf('match /teach-clips/') < storageRules.indexOf('match /{allPaths=**}'), 'teach-clips rule sits before the catch-all');
@@ -229,7 +229,7 @@ assert.ok(fn.indexOf('callerIsAdmin && provider !== "typhoon"') < branchAt, 'the
             selectDesignEngine(chips[0]);
             return out;
         });
-        assert.deepEqual(r.chips, ['as/gemini-nano-banana-2.1', 'or/openai/gpt-5.4-image-2', 'or/bytedance-seed/seedream-5-0-flash', 'or/openai/gpt-image-2.6-sunburst', 'as/gemini-omni-1.1-flash', 'or/google/veo-3.1-lite', 'or/kwaivgi/kling-v3.0-std', 'or/heygen/heygen-video-1', 'or/bytedance/seedance-2.5'], 'V102.306: seven engine chips · V102.315: + Seedream 5 · Sunburst');
+        assert.deepEqual(r.chips, ['as/gemini-nano-banana-3', 'or/openai/gpt-5.4-image-2', 'or/bytedance-seed/seedream-5-0-flash', 'or/openai/gpt-image-2.6-sunburst', 'as/gemini-omni-1.1-flash', 'or/google/veo-3.1-lite', 'or/kwaivgi/kling-v3.0-std', 'or/heygen/heygen-video-1', 'or/bytedance/seedance-2.5'], 'V102.306: seven engine chips · V102.315: + Seedream 5 · Sunburst');
         assert.deepEqual(r.ghosts, ['$0.03', '$0.04–0.08', '$0.02', '≈ $0.04–0.08', '8 s · $0.80', '8 s · $0.40', '8 s · $1.01', '8 s · $0.40', '8 s · $1.84'], 'ghost price · time beside every chip (V102.350: HeyGen $0.05/s upper bound · V102.516: Seedance 2.5 ≈ $0.23/s est.)');
         assert.equal(r.clipChipLabel, 'Clip 9:168 s · $0.80', 'V102.348: Gemini spark logo instead of 🎬'); assert.match(r.clipChipTitle, /9:16 vertical clip with audio · about \$0\.10 per second/);
         assert.deepEqual(r.valid, r.chips, 'pref restore accepts every chip, nothing else');

@@ -21,7 +21,7 @@ for (const l of ['en', 'th', 'ko']) {
     assert.ok(!/section 3|หัวข้อ 3|3절/.test(c), l + ': no stale "section 3" reference');
     assert.ok(/\$0\.80/.test(c) && /teach-clips/.test(c) && /clip_series/.test(c), l + ': cost + save targets');
 }
-for (const label of ['Plan 10 episodes', 'Clip 9:16', 'Nano Banana 2.1', 'Image 2', 'Visual Style Collection', 'Polish', 'Query Brain', 'Suggest Prompts', 'Focus on KB Only', 'Manage Documents', 'Codex Gallery', 'Clear Chat', 'Send to Podcast', 'Target Length', 'Performance Direction', 'CC ไทย', '🔊 เสียงไทย', 'Series ×10', 'One clip', '⇄ Free text', 'Easy to see', 'Stop after this one', 'Save all']) {
+for (const label of ['Plan 10 episodes', 'Clip 9:16', 'Nano Banana 3', 'Image 2', 'Visual Style Collection', 'Polish', 'Query Brain', 'Suggest Prompts', 'Focus on KB Only', 'Manage Documents', 'Codex Gallery', 'Clear Chat', 'Send to Podcast', 'Target Length', 'Performance Direction', 'CC ไทย', '🔊 เสียงไทย', 'Series ×10', 'One clip', '⇄ Free text', 'Easy to see', 'Stop after this one', 'Save all']) {
     assert.ok(admin.includes(label), 'admin.html has "' + label + '"');
     for (const l of ['en', 'th', 'ko']) assert.ok(chapter(adm[l]).split('**').join('').includes(label), l.toUpperCase() + ' Deck chapter names "' + label + '"');
 }
@@ -53,7 +53,7 @@ const harness = `<!doctype html><meta charset="utf-8"><title>Nika Admin (V9.9)</
         await page.click('#adminGuideOverlay .ag-chip[data-i="7"]');
         assert.deepEqual(await page.$$eval('#adminGuideOverlay .ag-fold > summary', els => els.map(e => e.textContent)), subs.en, 'the five parts are the chapter\'s folds');
         const en = await body();
-        assert.ok(/Visual Style Collection/.test(en) && /Nano Banana 2\.1/.test(en), 'images');
+        assert.ok(/Visual Style Collection/.test(en) && /Nano Banana 3/.test(en), 'images');
         assert.ok(/Plan 10 episodes/.test(en) && /\$0\.80/.test(en) && /Intent.*Brief.*Style.*Plan.*Render.*Review/s.test(en) && /Stop after this one/.test(en), 'video');
         assert.ok(/CC ไทย/.test(en) && /Kore \/ Charon \/ Achird/.test(en) && /EPnn-th-voice\.mp4/.test(en), 'Thai clip');
         assert.ok(/Query Brain/.test(en) && /Send to Podcast/.test(en), 'audio + Log Pose');

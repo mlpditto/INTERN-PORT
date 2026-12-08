@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.740)</title>
+    <title>Nika Admin (V102.741)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
@@ -9136,8 +9136,8 @@
 <script src="case-import.js?v=V102.560"></script>
 <script src="up-next.js?v=V102.650"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.740"></script>
-<script src="game-admin.js?v=V102.740"></script>
+<script src="game-top-rank.js?v=V102.741"></script>
+<script src="game-admin.js?v=V102.741"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9147,7 +9147,7 @@
     <link rel="stylesheet" href="ai-settings-ui.css?v=V102.589">
     <link rel="stylesheet" href="quiz-resource-cards.css?v=V102.344">
     <link rel="stylesheet" href="case-split-studio.css?v=V102.594">
-    <script src="case-studio-steps.js?v=V102.592" defer></script>
+    <script src="case-studio-steps.js?v=V102.741" defer></script>
     <script src="case-card-ask-next.js?v=V102.728" defer></script>
     <script src="case-studio-tour.js?v=V102.597" defer></script>
     <script src="quiz-term-ai.js?v=V102.405" defer></script>
@@ -9170,7 +9170,7 @@
     <script src="quiz-watch-story.js?v=V102.697"></script>
     <script src="quiz-watch-tour.js?v=V102.686"></script>
     <link rel="stylesheet" href="case-card-multi.css?v=V102.583">
-    <script src="case-card-multi.js?v=V102.592"></script>
+    <script src="case-card-multi.js?v=V102.741"></script>
     <link rel="stylesheet" href="quiz-compact-toolbar.css?v=V102.406">
     <script src="taxonomy.js?v=V94.55"></script>
     <!-- V91.84: cache-busting on case-taxonomy.js so browser refetches when shim changes (script URL is otherwise constant) -->
@@ -9202,14 +9202,14 @@
      hidden. -->
 <link rel="stylesheet" href="image-model-prices.css?v=V102.488">
 <link rel="stylesheet" href="quiz-cover.css?v=V102.494">
-<script src="image-model-prices.js?v=V102.592"></script>
-<script src="quiz-cover.js?v=V102.592"></script>
+<script src="image-model-prices.js?v=V102.741"></script>
+<script src="quiz-cover.js?v=V102.741"></script>
 <script src="clip-captions.js?v=V102.366"></script>
 <script src="holidays-admin.js?v=V102.330"></script>
 <script src="nika-think-admin.js?v=V102.632"></script>
 <script src="articles-admin.js?v=V102.703"></script>
 <link rel="stylesheet" href="quiz-qimage.css?v=V102.523">
-<script src="quiz-qimage.js?v=V102.592"></script>
+<script src="quiz-qimage.js?v=V102.741"></script>
 <link rel="stylesheet" href="quiz-more-popover.css?v=V100.47">
 <script defer src="quiz-more-popover.js?v=V100.47"></script>
 <script src="certificate-files.js?v=V101.45"></script><link rel="stylesheet" href="certificate-files.css?v=V100.50">
@@ -10510,7 +10510,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                         <!-- V92.56: 2-model only — GPT-5.4 (default) + Nano Banana 2.1; both via OpenRouter.
                                              Canonical state lives in the hidden #design-engine input below this rail. -->
                                         <div class="alabasta-genmage-quick-rail" role="radiogroup" aria-label="Engine quick switch">
-                                            <button type="button" class="alabasta-genmage-quick-chip active" data-value="as/gemini-nano-banana-2.1" onclick="selectDesignEngine(this)" title="Google AI Studio — Gemini Nano Banana 2.1 · $0.034 per 1K image · default." aria-label="Nano Banana 2.1 via Google AI Studio">Nano Banana 2.1<small class="gm-ghost">$0.03</small></button>
+                                            <button type="button" class="alabasta-genmage-quick-chip active" data-value="as/gemini-nano-banana-3" onclick="selectDesignEngine(this)" title="Google AI Studio — Gemini Nano Banana 3 · $0.034 per 1K image · default." aria-label="Nano Banana 3 via Google AI Studio">Nano Banana 3<small class="gm-ghost">$0.03</small></button>
                                             <button type="button" class="alabasta-genmage-quick-chip" data-value="or/openai/gpt-5.4-image-2" onclick="selectDesignEngine(this)" title="OpenRouter — OpenAI GPT-5.4 Image 2 · latest GPT image model." aria-label="OpenAI GPT-5.4 Image 2 via OpenRouter"><span class="text-ai-logo" data-owner="openai" aria-hidden="true"></span>Image 2<small class="gm-ghost">$0.04–0.08</small></button>
                                             <!-- V102.315: two image-only models through OpenRouter's Image API (POST /api/v1/images, generationOptions.imageApi — the Quiz cover path) -->
                                             <button type="button" class="alabasta-genmage-quick-chip" data-value="or/bytedance-seed/seedream-5-0-flash" onclick="selectDesignEngine(this)" title="OpenRouter — ByteDance Seedream 5.0 Flash · $0.018 per image · cheapest; strong at text and diagrams (Thai text untested)" aria-label="Seedream 5.0 Flash via OpenRouter">Seedream 5<small class="gm-ghost">$0.02</small></button>
@@ -10523,7 +10523,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                             <button type="button" class="alabasta-genmage-quick-chip" data-value="or/heygen/heygen-video-1" onclick="selectDesignEngine(this)" title="OpenRouter — HeyGen Video 1 · avatar presenter, 9:16 with audio, 768p · $0.01–0.05 per second (8 s ≤ $0.40)" aria-label="Clip via HeyGen Video 1"><span class="text-ai-logo" data-owner="heygen" aria-hidden="true"></span>HeyGen<small class="gm-ghost">8 s · $0.40</small></button>
                                             <button type="button" class="alabasta-genmage-quick-chip" data-value="or/bytedance/seedance-2.5" onclick="selectDesignEngine(this)" title="OpenRouter — Seedance 2.5 · 9:16 with audio, 720p · about $0.09 per second (8 s ≈ $0.73, measured) · renders in ~4 min" aria-label="Clip via Seedance 2.5"><span class="text-ai-logo" data-owner="bytedance" aria-hidden="true"></span>Seedance<small class="gm-ghost">8 s · $0.73</small></button>
                                         </div>
-                                        <input type="hidden" id="design-engine" value="as/gemini-nano-banana-2.1">
+                                        <input type="hidden" id="design-engine" value="as/gemini-nano-banana-3">
                                         <button class="magic-btn gm-create" id="btn-generate-design" title="Create Masterpiece · สร้างภาพ · 이미지 생성" aria-label="Create Masterpiece" onclick="generateAIDesign()"><i class="fa-solid fa-wand-magic-sparkles"></i> Create</button><button type="button" class="magic-btn gm-create gm-now" id="btn-generate-now" title="⚡ Create now — skip AI Refined Prompt and send the Brief as is" aria-label="Create now, skip AI Refined Prompt" onclick="generateAIDesign({ skipEnhance: true })">⚡</button><!-- V102.384 -->
                                     </div>
                                 </div>
@@ -18159,7 +18159,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                 <span class="pv-mdl-wrap">
                     <button type="button" id="dcaPkVisualModelBtn" class="pv-mdl lang-no-toggle" onclick="dcaPkVisualToggleModels()" aria-haspopup="true">🍌 Nano Banana ▾</button>
                     <div class="pv-menu" id="dcaPkVisualModelRail" hidden>
-                        <button type="button" class="dca-pk-visual-chip active lang-no-toggle" data-value="as/gemini-nano-banana-2.1" onclick="dcaSelectPkVisualModel(this)" title="Google AI Studio · Gemini Nano Banana 2.1">🍌 Nano Banana</button>
+                        <button type="button" class="dca-pk-visual-chip active lang-no-toggle" data-value="as/gemini-nano-banana-3" onclick="dcaSelectPkVisualModel(this)" title="Google AI Studio · Gemini Nano Banana 3">🍌 Nano Banana</button>
                         <button type="button" class="dca-pk-visual-chip lang-no-toggle" data-value="or/openai/gpt-image-2.6-sunburst" onclick="dcaSelectPkVisualModel(this)" title="OpenRouter · OpenAI GPT Image 2.6 Sunburst (≈ $0.04–0.08)">☀️ GPT Image 2.6</button>
                     </div>
                 </span>
@@ -18239,7 +18239,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                      those OpenRouter model IDs do not exist on OpenRouter ("model not found",
                      verified 2026-06-23). AI Studio (gemini-aistudio provider) is the proven
                      image-gen path; re-add an or/ chip only if a real OpenRouter image model ships. -->
-                <button type="button" class="dca-pk-visual-chip active" data-value="as/gemini-nano-banana-2.1" onclick="dxaSelectPathoVisualModel(this)" title="Google AI Studio · Gemini Nano Banana 2.1 — real image gen via callAIProxy gemini-aistudio provider.">🍌 Nano Banana · AI Studio</button>
+                <button type="button" class="dca-pk-visual-chip active" data-value="as/gemini-nano-banana-3" onclick="dxaSelectPathoVisualModel(this)" title="Google AI Studio · Gemini Nano Banana 3 — real image gen via callAIProxy gemini-aistudio provider.">🍌 Nano Banana · AI Studio</button>
             </div>
             <div class="dca-pk-visual-section-label">Style</div>
             <div class="dca-pk-visual-chip-rail" id="dxaPathoVisualStyleRail">
@@ -18692,7 +18692,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                 <button type="button" class="alabasta-genmage-quick-chip" data-value="html-overlay" onclick="selectCaseCardCompositeMode('html-overlay')" title="AI generates illustration only (no text in image). Disease/system/tags are overlaid as real HTML text and composited via html2canvas → never garbles.">🎨 Illustration + HTML</button>
                             </div>                            <div class="alabasta-genmage-quick-rail" id="alabasta-case-card-quick-rail" aria-label="Switch image model">
                                 <span class="alabasta-genmage-quick-label">Model:</span>
-                                <button type="button" class="alabasta-genmage-quick-chip active" data-value="as/gemini-nano-banana-2.1" onclick="switchAndRegenerateAlabastaCaseCard('as/gemini-nano-banana-2.1', false)" title="as/gemini-nano-banana-2.1">Nano Banana 2.1</button>
+                                <button type="button" class="alabasta-genmage-quick-chip active" data-value="as/gemini-nano-banana-3" onclick="switchAndRegenerateAlabastaCaseCard('as/gemini-nano-banana-3', false)" title="as/gemini-nano-banana-3">Nano Banana 3</button>
                                 <button type="button" class="alabasta-genmage-quick-chip" data-value="as/gemini-3.1-flash-lite-image" onclick="switchAndRegenerateAlabastaCaseCard('as/gemini-3.1-flash-lite-image', false)" title="as/gemini-3.1-flash-lite-image">Nano Banana 2 Lite</button>
                                 <button type="button" class="alabasta-genmage-quick-chip" data-value="as/gemini-3-pro-image" onclick="switchAndRegenerateAlabastaCaseCard('as/gemini-3-pro-image', false)" title="as/gemini-3-pro-image">Nano Banana Pro</button>
                                 <button type="button" class="alabasta-genmage-quick-chip" data-value="gpt-image-2.6-flare" onclick="switchAndRegenerateAlabastaCaseCard('gpt-image-2.6-flare', false)" title="gpt-image-2.6-flare">GPT Image 2.6 Flare</button>
@@ -18742,7 +18742,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
             </details>
 
             <!-- V92.57 Phase 3-A: ③ GenMage AI Model section removed (mirrors V92.56 Goldenweek 2-model pattern). The 2 OpenRouter chips now live exclusively on the under-image quick rail; the hidden input below preserves the existing read site `document.getElementById('alabasta-case-card-model').value`. -->
-            <input type="hidden" id="alabasta-case-card-model" value="as/gemini-nano-banana-2.1">
+            <input type="hidden" id="alabasta-case-card-model" value="as/gemini-nano-banana-3">
 
             </div><div class="case-studio-preview"><div class="case-studio-empty"><span>🖼️</span><h4>Your case card preview</h4><p>Review the summary, choose a model, then generate.</p></div>
             <div id="alabasta-case-card-image-wrap" class="alabasta-visual-card" style="margin-bottom:12px; display:none; scroll-margin-top:80px;">
@@ -19336,7 +19336,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                 'gemini-2.5-flash-image': 'gemini-nano-banana-2.1',
                 'gemini-2.5-flash-image-preview': 'gemini-nano-banana-2.1',
                 'gemini-3.1-flash-image-preview': 'gemini-nano-banana-2.1',
-                'gemini-3.1-flash-image': 'gemini-nano-banana-2.1'   // V102.293: Nano Banana 2 deprecated 2026-10-06 → 2.1 (GA, cheaper)
+                'gemini-3.1-flash-image': 'gemini-nano-banana-2.1'   // V102.293: Nano Banana 2 deprecated 2026-10-06 → 2.1 (kept in step with functions/index.js; the V102.741 default chips use gemini-nano-banana-3)
             };
             const googlePrefix = modelName.startsWith('as/') ? 'as/' : '';
             const googleModel = googlePrefix ? modelName.slice(3) : modelName;
@@ -23112,11 +23112,11 @@ RULES:
         // V102.315: image-only models on OpenRouter's Image API (not chat completions) — the proxy takes them with generationOptions.imageApi
         window.DESIGN_IMAGE_API_ENGINES = ['or/bytedance-seed/seedream-5-0-flash', 'or/openai/gpt-image-2.6-sunburst'];
         // V92.70: AI Studio Nano Banana added as new default; OpenRouter chips kept as fallback options.
-        window.DESIGN_ENGINE_VALID = ['as/gemini-nano-banana-2.1', 'or/openai/gpt-5.4-image-2', 'or/bytedance-seed/seedream-5-0-flash', 'or/openai/gpt-image-2.6-sunburst', 'as/gemini-omni-1.1-flash', 'or/google/veo-3.1-lite', 'or/kwaivgi/kling-v3.0-std', 'or/heygen/heygen-video-1', 'or/bytedance/seedance-2.5']; // V102.291: + 🎬 Clip 9:16 · V102.306: + four OpenRouter clip engines
+        window.DESIGN_ENGINE_VALID = ['as/gemini-nano-banana-3', 'or/openai/gpt-5.4-image-2', 'or/bytedance-seed/seedream-5-0-flash', 'or/openai/gpt-image-2.6-sunburst', 'as/gemini-omni-1.1-flash', 'or/google/veo-3.1-lite', 'or/kwaivgi/kling-v3.0-std', 'or/heygen/heygen-video-1', 'or/bytedance/seedance-2.5']; // V102.291: + 🎬 Clip 9:16 · V102.306: + four OpenRouter clip engines
 
         window.selectDesignEngine = function(btn) {
             if (!btn) return;
-            const value = btn.dataset.value || 'as/gemini-nano-banana-2.1';
+            const value = btn.dataset.value || 'as/gemini-nano-banana-3';
             document.querySelectorAll('.alabasta-genmage-quick-rail[aria-label="Engine quick switch"] .alabasta-genmage-quick-chip').forEach(chip => {
                 chip.classList.toggle('active', chip.dataset.value === value);
             });
@@ -35533,8 +35533,8 @@ ${qs}`;
         async function bulkPasteGenIllustration(idx) {
             const r = window._bulkPasteParsed[idx];
             if (!r) return;
-            let engine = (document.getElementById('design-engine') || {}).value || 'as/gemini-nano-banana-2.1';
-            if (window.GLC_ENGINES && window.GLC_ENGINES[engine]) engine = 'as/gemini-nano-banana-2.1';   // V102.291/306: a clip engine is a video engine — illustrations stay on Nano Banana
+            let engine = (document.getElementById('design-engine') || {}).value || 'as/gemini-nano-banana-3';
+            if (window.GLC_ENGINES && window.GLC_ENGINES[engine]) engine = 'as/gemini-nano-banana-3';   // V102.291/306: a clip engine is a video engine — illustrations stay on Nano Banana
             const btn = document.getElementById('bp-illus-' + idx);
             if (btn) { btn.disabled = true; btn.textContent = '⏳'; }
             try {
@@ -43596,7 +43596,7 @@ They can connect again from LINE.
         // fetches the LINE picture itself, a browser can't read it) → 32×32 pixel art here
         // → the admin approves → saved on the user. Event stamps show it instead of the
         // round photo. Interns are told in their Memories strip; there is no opt-in.
-        const AVATAR8_MODEL = 'as/gemini-nano-banana-2.1';
+        const AVATAR8_MODEL = 'as/gemini-nano-banana-3';
         const AVATAR8_PROMPT = 'Redraw the person in this photo as a cute 1990s anime / manga character, head and shoulders, facing forward, centred, filling the frame. '
             + 'Keep: hair style and colour, glasses if any, skin tone, the main clothing colour. '
             + 'Style: big expressive anime eyes with a white highlight, small nose, simple smile, light blush, flat cel shading, thick dark outlines, plain light background. '
@@ -45446,7 +45446,7 @@ They can connect again from LINE.
         // supplied image when visionData carries one (functions/index.js, V96.01). The
         // result goes through the same resize + Save path as an upload, so nothing
         // reaches Firestore or Storage until the admin presses Save.
-        const PRODUCT_PHOTO_AI_MODEL = 'as/gemini-nano-banana-2.1';
+        const PRODUCT_PHOTO_AI_MODEL = 'as/gemini-nano-banana-3';
 
         // A pharmacy listing: the pack must stay truthful, so the rules forbid the
         // model from touching any printed text, the classic image-model failure.
@@ -47026,9 +47026,9 @@ They can connect again from LINE.
                 // V95.91: deprecated `as/gemini-2.5-flash-image-preview` (removed from
                 // v1beta) joins the legacy native chips that get bumped to the stable
                 // `as/gemini-2.5-flash-image` Nano Banana ID.
-                const validImageModels = ['as/gemini-nano-banana-2.1', 'as/gemini-3.1-flash-lite-image', 'as/gemini-3-pro-image', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'or/x-ai/grok-imagine-image-2.0'];
+                const validImageModels = ['as/gemini-nano-banana-3', 'as/gemini-3.1-flash-lite-image', 'as/gemini-3-pro-image', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'or/x-ai/grok-imagine-image-2.0'];
                 if (!validImageModels.includes(savedModel)) {
-                    savedModel = 'as/gemini-nano-banana-2.1';
+                    savedModel = 'as/gemini-nano-banana-3';
                     localStorage.setItem(window.ALABASTA_CASECARD_MODEL_PREF_KEY, savedModel);
                 }
                 if (savedModel) {
@@ -47330,7 +47330,7 @@ They can connect again from LINE.
             const dlEl = document.getElementById('alabasta-case-card-image-download');
             const imageMetaEl = document.getElementById('alabasta-case-card-image-meta');
             const genBtn = document.getElementById('alabasta-case-card-generate-btn');
-            const selectedModel = document.getElementById('alabasta-case-card-model')?.value || 'as/gemini-nano-banana-2.1';
+            const selectedModel = document.getElementById('alabasta-case-card-model')?.value || 'as/gemini-nano-banana-3';
             const caseItem = getAlabastaCaseById(caseDocId);
             if (!caseItem || !caseDocId) return alert('Case not found');
             // V94.32: read composite mode + amend prompt if HTML overlay mode is on.
@@ -47347,7 +47347,7 @@ They can connect again from LINE.
                     genBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating <span class="cc-gen-btn-time" style="font-variant-numeric:tabular-nums">0:00</span>';   // V102.439 / V102.446: the one place for "Generating" + its clock
                 }
                 const modelLabelMap = {
-                    'as/gemini-nano-banana-2.1': 'Nano Banana 2.1',
+                    'as/gemini-nano-banana-3': 'Nano Banana 3',
                     'as/gemini-3.1-flash-lite-image': 'Nano Banana 2 Lite',
                     'as/gemini-3-pro-image': 'Nano Banana Pro',
                     'gpt-image-2.6-flare': 'GPT Image 2.6 Flare',
@@ -49967,7 +49967,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
             // V94.61: model bumped from `gemini-2.5-flash-image-preview`
             // (deprecated from v1beta endpoint) to `gemini-3.1-flash-image-preview`
             // (matching the OpenRouter chip's labeled current Nano Banana 2.1).
-            model: 'as/gemini-nano-banana-2.1',
+            model: 'as/gemini-nano-banana-3',
             style: 'infographic',
             lastImageDataUrl: '',
             lastModelLabel: '',
@@ -49984,10 +49984,10 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
             fromSaved: false
         };
         const DCA_PK_VISUAL_MODEL_LABELS = {
-            'as/gemini-nano-banana-2.1':        'Nano Banana · AI Studio',
+            'as/gemini-nano-banana-3':        'Nano Banana · AI Studio',
             'or/openai/gpt-image-2.6-sunburst': 'GPT Image 2.6'
         };
-        const DCA_PK_VISUAL_MODEL_SHORT = { 'as/gemini-nano-banana-2.1': '🍌 Nano Banana', 'or/openai/gpt-image-2.6-sunburst': '☀️ GPT Image 2.6' };
+        const DCA_PK_VISUAL_MODEL_SHORT = { 'as/gemini-nano-banana-3': '🍌 Nano Banana', 'or/openai/gpt-image-2.6-sunburst': '☀️ GPT Image 2.6' };
         const DCA_PK_KEYS = [['a', 'absorption'], ['d', 'distribution'], ['m', 'metabolism'], ['e', 'excretion'], ['t', 'toxicity']];
         function dcaPkVisualToggleModels(force) {
             const m = document.getElementById('dcaPkVisualModelRail');
@@ -50629,8 +50629,8 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
                 // size hint goes through the proxy's generationOptions field.
                 // V94.57: bumped 1024×1024 → 1792×1024 (max native for GPT-5.4
                 // Image 2 / DALL-E spec). Landscape ratio is better for
-                // infographic + diagram layouts. Nano Banana 2.1 caps at 1024
-                // and may ignore the hint; Grok behavior unverified.
+                // infographic + diagram layouts. Nano Banana renders 1K here
+                // (higher tiers cost more) and may ignore the hint; Grok behavior unverified.
                 const resp = await window.callUniversalAI(
                     dcaPkVisualState.model,
                     prompt,
@@ -56020,7 +56020,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
         // logic touched; reuses adminApp.storage + the .dca-pk-visual-* CSS.
         // ===================================================================
         const dxaPathoVisualState = {
-            model: 'as/gemini-nano-banana-2.1',
+            model: 'as/gemini-nano-banana-3',
             style: 'infographic',
             lastImageDataUrl: '',
             lastModelLabel: '',
@@ -56029,7 +56029,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
             lastErrorModelLabel: ''
         };
         const DXA_PATHO_VISUAL_MODEL_LABELS = {
-            'as/gemini-nano-banana-2.1':        'Nano Banana · AI Studio'
+            'as/gemini-nano-banana-3':        'Nano Banana · AI Studio'
         };
 
         // Open modal. Snapshots the current form via dxaCollectForm so unsaved
