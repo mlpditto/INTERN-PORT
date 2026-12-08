@@ -24,7 +24,7 @@ const SignalRules = require(path.resolve(H.ROOT, 'public/signal-rules.js'));
 const read = (f) => fs.readFileSync(path.resolve(H.ROOT, f), 'utf8');
 
 const html = read('public/index.html');
-for (const [f, v] of [['signal-rules.js', 'V101.475'], ['signal.js', 'V101.475'], ['signal-anim.js', 'V101.475']]) assert.ok(html.includes('<script src="' + f + '?v=' + v + '" defer></script>'), f + ' is loaded with ?v=' + v);   // V101.475 no night/คืน wording + the Peek quota once in the round head
+for (const [f, v] of [['signal-rules.js', 'V101.475'], ['signal.js', 'V101.501'], ['signal-anim.js', 'V101.475']]) assert.ok(html.includes('<script src="' + f + '?v=' + v + '" defer></script>'), f + ' is loaded with ?v=' + v);   // V101.475 no night/คืน wording + the Peek quota once in the round head
 assert.ok(html.indexOf('"game-kit.js') < html.indexOf('"signal.js'), 'the kit before the game');
 assert.ok(/'party', 'signal'(, 'mosaic')?(, 'tide')?(, 'fume')?\]/.test(read('firestore.rules')), "rule 38: game_plays: game signal (add to firestore.rules — deploy rules)");
 for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) {
@@ -322,6 +322,21 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
     await p.setViewportSize({ width: sz[0], height: sz[1] });
     const one = await p.$eval('#sg-strip', (s) => { const tops = [...s.children].map((c) => c.getBoundingClientRect().top); return Math.max(...tops) - Math.min(...tops) < 2 && s.children.length === 6; });
     assert.ok(one, '320 px with 6 seats: the strip fits one line — ' + sz[0]);
+  }
+  // V101.501 (review 2026-12-09: Start → 7 stocks to scroll past before ⏸ Pause, 320 and 390 px): with the board at the top, ⏸ Pause
+  // and 📜 Hints are on screen inside the popup and nothing covers them; a tap pauses and ▶ Resume goes on; the bar still sits at the end
+  for (const sz of [[320, 568], [390, 844]]) {
+    await p.setViewportSize({ width: sz[0], height: sz[1] });
+    const r = await p.evaluate(() => {
+      const c = document.querySelector('#sgModal .modal-content'); c.scrollTop = 0;
+      const cr = c.getBoundingClientRect(), hit = (id) => { const b = document.getElementById(id).getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2; return b.top >= cr.top && b.bottom <= Math.min(cr.bottom, innerHeight) + 1 && document.elementFromPoint(x, y).closest('#' + id) !== null; };
+      return { long: c.scrollHeight > c.clientHeight + 1, pause: hit('sg-pause'), hints: hit('sg-hints') };
+    });
+    assert.deepEqual(r, { long: sz[0] === 320 ? true : r.long, pause: true, hints: true }, sz[0] + ' px: ⏸ Pause · 📜 Hints in reach without scrolling the 7 stocks ' + JSON.stringify(r));
+    await p.click('#sg-pause'); assert.equal(await p.textContent('#sg-pause'), '▶ Resume', sz[0] + ' px: the sticky ⏸ pauses'); await p.click('#sg-pause');
+    assert.equal(await p.textContent('#sg-pause'), '⏸ Pause');
+    const end = await p.evaluate(() => { const c = document.querySelector('#sgModal .modal-content'); c.scrollTop = c.scrollHeight; const a = document.querySelector('#sgModal .sg-acts').getBoundingClientRect(), l = document.getElementById('sg-line').getBoundingClientRect(); return a.top >= l.bottom - 1; });
+    assert.ok(end, sz[0] + ' px: scrolled to the end the row sits under the last line, covering nothing');
   }
   await p.setViewportSize({ width: 390, height: 844 });
   await H.fit(t, { key: 'sg', cut: '.sg-sc .nm, .sg-acts button, .sg-top h3, .sg-st .tr button' });

@@ -107,8 +107,28 @@ assert.ok(/'spot', 'midnight'[,\]]/.test(fs.readFileSync(path.resolve('firestore
   await page.evaluate(() => { const g = MM._g(); g.__keep = g.at.p0; g.at.p0 = { k: 'T', n: -6 }; MM._render(); });
   assert.deepEqual(await page.$$eval('#mmModal .mm-felt .mm-card.back', (c) => c.filter((x) => !x.disabled).map((x) => x.id).sort()), ['mm-s-p1', 'mm-s-p2', 'mm-s-p3', 'mm-s-p4', 'mm-s-p5'], '📡 in hand: players only');
   assert.equal(await page.$eval('#mm-peek', (b) => b.disabled), false);
+  // V101.501 (review 2026-12-09: holding 📡, Buyer → Swap did nothing and nothing said why): the rule stays (a 📡 swaps with a player
+  // only) and now says itself — the ⇄ button reads it, the faded 💼 / 🗑 cards carry it in English with a Thai + Korean hover; a tap on
+  // one still picks nothing and swaps nothing; at 320 px the reason fits the button
+  const why = await page.evaluate(() => ({ go: [document.getElementById('mm-swap').disabled, document.getElementById('mm-swap').textContent], goTip: document.getElementById('mm-swap').title,
+    off: ['f0', 'f1', 'f2', 'b'].map((k) => { const b = document.getElementById('mm-s-' + k); return [b.disabled, b.title.split('\n')[0], /[฀-๿]/.test(b.title) && /[가-힯]/.test(b.title), / · not with a 📡 in hand$/.test(b.getAttribute('aria-label'))]; }),
+    players: [1, 2, 3, 4, 5].every((s) => !document.getElementById('mm-s-p' + s).title) }));
+  assert.deepEqual(why.go, [true, '📡 Tap a player · not 💼 / 🗑'], 'the ⇄ button says why the 💼 / 🗑 are out');
+  assert.ok(/[฀-๿]/.test(why.goTip) && /[가-힯]/.test(why.goTip), 'its hover: Thai + Korean');
+  assert.deepEqual(why.off, Array(4).fill([true, '📡 Tracker in hand: swap with a player only · not 💼 / 🗑', true, true]), 'each faded 💼 / 🗑 card says why');
+  assert.ok(why.players, 'the players carry no warning');
+  const log0 = (await G()).log.length;
+  await page.evaluate(() => { MM.pick('f0'); MM.swap(); });
+  assert.deepEqual(await page.evaluate(() => [MM._g().log.length, document.getElementById('mm-swap').textContent, document.querySelector('#mmModal .mm-card.sel') === null]), [log0, '📡 Tap a player · not 💼 / 🗑', true], 'a 💼 is still refused (rule unchanged) and the reason stays');
+  await page.click('#mm-s-p1'); assert.equal(await page.textContent('#mm-swap'), '⇄ Swap with ' + (await G()).players[1].name, 'a player can be picked');
+  await page.click('#mm-s-p1');
+  await page.setViewportSize({ width: 320, height: 568 });
+  assert.ok(await page.$eval('#mm-swap', (b) => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().right <= document.querySelector('#mmModal .modal-content').getBoundingClientRect().right), '320 px: the reason fits the button');
+  assert.ok(await page.$eval('#mmModal .modal-content', (c) => c.scrollWidth <= c.clientWidth + 1), '320 px: nothing sideways');
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => { const g = MM._g(); g.at.p0 = g.__keep; delete g.__keep; MM._render(); });
   assert.equal(await page.$$eval('#mmModal .mm-felt .mm-card.back', (c) => c.filter((x) => !x.disabled).length), 9);
+  assert.deepEqual(await page.evaluate(() => [document.getElementById('mm-swap').textContent, document.getElementById('mm-s-f0').title]), ['👆 Tap a card', ''], 'no 📡: the plain hint, no warning');
 
   // 👁 once a game: a Fence / Bin card, never a hand
   await page.click('#mm-peek');
