@@ -44,7 +44,7 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   const last = tiles[13];
   assert.equal(tiles.length, 18);   // V101.470 📈 the 15th game assert.equal(last.id, 'sch-party-btn', 'Games grid ▸ 🎪 Party Night (14th tile)'); assert.equal(last.t, '🎪Party'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
-  assert.ok(tip.length === 3 && /^Party Night · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 3–6', 'hover: Thai, Korean, 👥 3–6');
+  assert.ok(tip.length === 3 && /^Party Night · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 3–6 · 🌐 2–6', 'hover: Thai, Korean, 👥 🤖 3–6 · 🌐 2–6 (V101.509 🌐 Friends)');
   assert.deepEqual(await p.$eval('#u-party-chip', (b) => [b.textContent, b.getAttribute('onclick')]), ['🎪Party Nightmini-game night', 'partyOpen()']);
   assert.deepEqual(await p.$eval('#gs-party', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick')]), ['🎪PartyNightmini-gamenight', 'partyOpen()']);
   assert.equal(await p.evaluate(() => GameLock.need('party')), 3, 'rule 22: 🔒 opens at LV.3');
@@ -80,7 +80,7 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   assert.ok(/party-a 'Balloon Pop Groove' — owner's pick 2026-12-04/.test(read('public/party.js')), "rule 23: party-a 'Balloon Pop Groove' — owner's pick");
 
   // the lobby: 👥 3–6, 🥄 1–3, kept; the 🏆 line; the rule in 2 lines; the clock note
-  assert.deepEqual(await p.$$eval('#ptModal .pt-pick button', (b) => b.map((x) => x.id)), ['pt-n3', 'pt-n4', 'pt-n5', 'pt-n6', 'pt-lv1', 'pt-lv2', 'pt-lv3'], 'Lobby: 👥 3 · 4 · 5 · 6 seats, 🥄 chips');
+  assert.deepEqual(await p.$$eval('#ptModal .pt-pick button', (b) => b.map((x) => x.id)), ['pt-mode-0', 'pt-mode-1', 'pt-n3', 'pt-n4', 'pt-n5', 'pt-n6', 'pt-lv1', 'pt-lv2', 'pt-lv3'], 'Lobby: 🤖 Bots │ 🌐 Friends (V101.509), 👥 3 · 4 · 5 · 6 seats, 🥄 chips');
   await p.click('#pt-n5'); await p.click('#pt-lv3');
   assert.deepEqual(await p.evaluate(() => [localStorage.getItem('ptSeats'), localStorage.getItem('ptLevel')]), ['5', '3'], 'rule 19: localStorage ptSeats, ptLevel (both kept)');
   assert.ok(await p.$('#ptModal [data-gtop="party"]'), 'the 🏆 line');

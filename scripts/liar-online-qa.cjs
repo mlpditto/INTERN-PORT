@@ -179,6 +179,7 @@ const shot = (X, n) => (process.env.LL_SHOTS ? X.locator('#llModal .modal-conten
   await until(G, (m) => !!document.getElementById('llo-new') && ((document.getElementById('llo-msg') || {}).textContent || '') === m, KICKED);
   assert.equal(askedK, 'Remove Guest Gal from the room?');
   await until(A, () => document.querySelectorAll('#llo-seats .llo-f').length === 1);
+  await until(G, () => !document.querySelector('.llo-room')).catch(() => {});   // V101.509: the list refreshes a moment after the kick message (flaked 1 in 3 on CI)
   assert.equal(!!(await G.$('.llo-room')), false, 'the room is gone from their list');
   await G.evaluate(() => { LLOnline._st().msg = ''; }); await G.fill('#llo-code', codeK); await G.click('#llo-join');
   await until(G, (m) => ((document.getElementById('llo-msg') || {}).textContent || '') === m, KICKED);
