@@ -1,0 +1,196 @@
+/* V101.507 ♟ Blind Grid with a friend (docs/features/blind-grid-room.md; owner approved 2026-12-09). A room of 2, guests welcome,
+   the host's ✕ only in the waiting room; the host leaving the waiting room closes it (rule 3). Drawn inside the ♟ popup through the
+   kit's net hooks: grid.js's spec.net → window.GridOnline; the 🌐 Friends tab = lobbyHtml() (my rooms, ＋ New room, Join by code);
+   a room open = view() (the waiting room here; a room in play / over is drawn by grid.js through BGR.live).
+   The referee is roomAct with game 'grid' (functions/room-grid.js). This file reads rooms/{id} (the board so far, 🛡 counts, the
+   round, the phase, the deadline, who has sealed — never where — the last flip, the result) and rooms/{id}/hand/{my login} (my own
+   seal and backup square) and sends create / join / start / cancel / kick / draft / seal / claim / resign.
+   The clock is the server's: phones count down to `deadline` with the server time every reply carries; past it either phone asks
+   `claim` and the referee settles the round (rule 6, 8). 📤 invites in LINE (?grid=<code>). English first. window.GridOnline. */
+(function () {
+    'use strict';
+    var st = { uid: null, list: [], err: '', msg: '', busy: false, open: null, room: null, hand: null, unList: null, unRoom: null, unHand: null, tick: null, pending: null, tried: false, skew: 0, sig: '', claimAt: 0, failAt: 0 };
+    var RETRY_MS = 5000, SEATS = 2;
+    function K() { return window.BGR && BGR.K; }
+    function rr() { var k = K(); if (k && k.shown()) k.render(); }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function now() { return Date.now() + st.skew; }
+    function call(data) {
+        var t0 = Date.now();
+        return Promise.resolve(window.ensureAuthLink && ensureAuthLink()).then(function () { return firebase.functions().httpsCallable('roomAct')(Object.assign({ game: 'grid' }, data)); })
+            .then(function (r) { var x = r.data || {}; if (typeof x.now === 'number') st.skew = x.now - Math.round((t0 + Date.now()) / 2); return x; });
+    }
+    function msg(e) {
+        var c = e && e.details && e.details.code;
+        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (2)', started: 'Already started', few: 'Wait for a friend',
+            'not-host': 'Only the host does that', 'not-yours': 'Only the host does that', 'not-playing': 'The game is over', moved: 'The round already moved on',
+            sealed: 'Already sealed', 'bad-pick': 'That square is taken or no 🛡 left', early: 'Not yet', code: 'Try again' }[c]
+            || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
+    }
+    function pface(p, sz) {
+        sz = sz || 26;
+        if (p && p.px && window.PixelAvatar && PixelAvatar.ok(p.px)) return PixelAvatar.face(p.px, sz, 'bgr-av');
+        if (p && p.pic) return '<img class="bgr-av" style="width:' + sz + 'px;height:' + sz + 'px;object-fit:cover" src="' + esc(p.pic) + '" alt="" referrerpolicy="no-referrer">';
+        return '<span class="bgr-av" style="width:' + sz + 'px;height:' + sz + 'px">' + esc(((p && p.name) || '?').slice(0, 1)) + '</span>';
+    }
+    function pname(g, u) { return u === st.uid ? 'You' : esc((g.players[u] || {}).name || '?'); }
+    function seatOf(g) { return g ? g.order.indexOf(st.uid) : -1; }
+    function other(g) { var s = seatOf(g); return s < 0 ? null : g.players[g.order[1 - s]] || null; }
+    function css() {
+        if (document.getElementById('bgo-css')) return;
+        var M = '#bgrModal', s = document.createElement('style'); s.id = 'bgo-css';
+        s.textContent = M + ' .bgo-room{display:flex;align-items:center;gap:8px;border:1px solid #334155;border-radius:14px;padding:8px 10px;background:#1e293b;text-align:left;width:100%;font-weight:800;font-size:.9em;color:#f1f5f9;min-height:48px}'
+            + M + ' .bgo-room>span{min-width:0;flex:1}' + M + ' .bgo-room small{display:block;font-weight:600;color:#94a3b8;font-size:.8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' + M + ' .bgo-room .go{color:#fbbf24;white-space:nowrap}' + M + ' .bgo-room .wait{color:#94a3b8;white-space:nowrap}'
+            + M + ' .bgo-coderow{display:flex;align-items:center;gap:8px;justify-content:space-between;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:8px 10px}' + M + ' .bgo-coderow .lab{font-size:.72em;font-weight:900;color:#94a3b8;letter-spacing:.06em}'
+            + M + ' .bgo-code{display:flex;gap:4px}' + M + ' .bgo-code span{width:34px;height:42px;border-radius:10px;background:#0f172a;border:1px solid #22d3ee;color:#e0f2fe;font-size:22px;font-weight:900;display:flex;align-items:center;justify-content:center}'
+            + M + ' .bgo-pill{border:1px solid #0e7490;background:#164e63;color:#e0f2fe;border-radius:999px;padding:4px 10px;font-size:.8em;font-weight:800;white-space:nowrap;min-height:36px}'
+            + M + ' .bgo-ppl{display:flex;flex-direction:column;gap:5px}' + M + ' .bgo-p{display:flex;align-items:center;gap:8px;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:5px 10px;min-height:40px;font-weight:800;font-size:.9em;color:#f1f5f9}'
+            + M + ' .bgo-p .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' + M + ' .bgo-p small{color:#94a3b8;font-weight:700}' + M + ' .bgo-p.me{box-shadow:inset 4px 0 0 #22d3ee}' + M + ' .bgo-p.free{color:#7c8aa5;border-style:dashed;font-weight:700}'
+            + M + ' .bgo-join{display:flex;gap:6px}' + M + ' .bgo-join input{flex:1;min-width:0;font-size:16px;font-weight:900;text-align:center;letter-spacing:4px;border:1px solid #334155;background:#0f172a;color:#e0f2fe;border-radius:12px;padding:8px}'
+            + M + ' .bgo-join input::placeholder{letter-spacing:normal;color:#7c8aa5}' + M + ' .bgo-join .bgr-go{flex:none;background:#1e293b;color:#e0f2fe;border:1px solid #334155}' + M + ' .bgo-alt{border:1px solid #334155!important;background:#1e293b!important;color:#cbd5e1!important}'
+            + M + ' .bgo-ok{color:#86efac;font-weight:800;text-align:center;font-size:.85em}';
+        document.head.appendChild(s);
+    }
+
+    // ---- the rooms list (no sign-in → it says so and looks again RETRY_MS later while still on screen, as 🔦 escape-online.js) ------
+    function listed() { var el = document.getElementById('bgo-code'); return !!el && el.getClientRects().length > 0; }
+    function failed(m) { st.err = m; st.tried = false; st.failAt = Date.now(); rr(); clearTimeout(st.again); st.again = setTimeout(function () { if (listed()) start(); }, RETRY_MS + 20); }
+    function start() {
+        if (st.unList || st.tried || Date.now() - (st.failAt || 0) < RETRY_MS) return;
+        st.tried = true;
+        Promise.resolve(typeof ensureFirebaseAuthReady === 'function' ? ensureFirebaseAuthReady(10000) : null).then(function () {
+            var u = window.firebase && firebase.auth && firebase.auth().currentUser; st.uid = u && u.uid;
+            if (!st.uid || typeof db === 'undefined') return failed('Open in LINE to play with friends');
+            st.err = ''; st.unList = db.collection('rooms').where('authUids', 'array-contains', st.uid).onSnapshot(function (s) {
+                st.list = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (x) { return x.game === 'grid'; });
+                if (st.pending) { var c = st.pending; st.pending = null; GridOnline.join(c); }
+                rr();
+            }, function () { st.err = 'Could not load rooms'; rr(); });
+            rr();
+        }).catch(function () { failed('Open in LINE to play with friends'); });
+    }
+    function busy(p) { st.busy = true; st.msg = ''; rr(); return p.then(function (x) { st.busy = false; rr(); return x; }, function (e) { st.busy = false; st.msg = msg(e); rr(); return null; }); }
+    function note() { return st.msg ? '<div class="' + (/^📋/.test(st.msg) ? 'bgo-ok' : 'bgr-err') + '" id="bgo-msg">' + esc(st.msg) + '</div>' : ''; }
+    var OUT = '⏱ 20 s a round · out of time = your last tapped square (else a random one), never 🛡';
+
+    /** the 🌐 Friends tab: my rooms (a room in play can be opened again), ＋ New room, Join by code */
+    function lobbyHtml() {
+        css(); start();
+        var h = '<div class="bgr-note" id="bgo-clock" title="หมดเวลา = ช่องที่แตะไว้ล่าสุด (ไม่มีก็สุ่ม) ไม่ใช้โล่&#10;시간 초과 = 마지막으로 누른 칸 (없으면 무작위) · 방패 없음">' + OUT + '</div>';
+        h += st.err ? '<div class="bgr-err">' + esc(st.err) + '</div>' : '';
+        h += note();
+        st.list.filter(function (x) { return x.status === 'playing' || x.status === 'lobby'; }).sort(function (a, b) { return b.updatedAt - a.updatedAt; }).forEach(function (x) {
+            h += '<button type="button" class="bgo-room" data-room="' + x.id + '" onclick="GridOnline.open(\'' + x.id + '\')"><span>♟ ' + (x.status === 'lobby' ? '🔑 ' + x.code : '👥 2')
+                + '<small>' + x.order.map(function (u) { return pname(x, u); }).join(' · ') + '</small></span>'
+                + (x.status === 'lobby' ? '<span class="wait" style="flex:none">Waiting…</span>' : '<b class="go">▶ Round ' + Math.min((x.g && x.g.round) || 1, 12) + '/12</b>') + '</button>';
+        });
+        return h + '<div class="bgr-note" id="bgo-key" title="2 คน · ต่างคนต่างเลือกช่องแบบลับ&#10;2명 · 각자 비밀리에 칸 선택">👥 2 · you and one friend</div>'
+            + '<button type="button" class="bgr-go" id="bgo-new" onclick="GridOnline.create()"' + (st.busy ? ' disabled' : '') + '>＋ New room</button>'
+            + '<div class="bgo-join"><input id="bgo-code" inputmode="numeric" maxlength="4" placeholder="Room code" aria-label="Room code"><button type="button" class="bgr-go" id="bgo-join" onclick="GridOnline.join()">Join</button></div>';
+    }
+    /** the waiting room: the code, 📤 Invite, who is in (guest tag, the host's ✕), ▸ Start for the host */
+    function waitHtml(g) {
+        var host = g.creatorAuth === st.uid, n = g.order.length, k = K(), rows = '';
+        g.order.forEach(function (u) { var p = g.players[u] || {}; rows += '<div class="bgo-p' + (u === st.uid ? ' me' : '') + '">' + pface(p, 26) + '<span class="nm">' + pname(g, u) + (u === g.creatorAuth ? ' <small>(host)</small>' : '') + (p.guest ? ' <small>· guest</small>' : '') + '</span>' + kickBtn(g, u) + '</div>'; });
+        for (var i = n; i < SEATS; i++) rows += '<div class="bgo-p free">·  (one more seat)</div>';
+        return '<div class="bgr bgo">' + k.top('♟ Blind Grid · Friends')
+            + '<div class="bgo-coderow"><span class="lab">ROOM CODE</span><div class="bgo-code" id="bgo-roomcode">' + g.code.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>'
+            + '<button type="button" class="bgo-pill" id="bgo-invite" onclick="GridOnline.invite()">📤 Invite</button></div>'
+            + '<div class="bgr-note" id="bgo-room-key">👥 2 · 12 rounds · 🛡 2 each · ⏱ 20 s</div>'
+            + '<div class="bgo-ppl" id="bgo-seats">' + rows + '</div>' + note()
+            + (host ? '<button type="button" class="bgr-go" id="bgo-start" onclick="GridOnline.startGame()"' + (n < SEATS || st.busy ? ' disabled' : '') + '>▸ Start' + (n < SEATS ? ' · needs 2' : '') + '</button>'
+                + '<button type="button" class="bgr-go bgo-alt" id="bgo-cancel" onclick="GridOnline.cancel()">✕ Close room</button>' : '<div class="bgr-note" id="bgo-wait">⏳ Waiting for the host</div>') + '</div>';
+    }
+    function closedHtml(text) { var k = K(); return '<div class="bgr bgo">' + k.top('♟ Blind Grid') + '<div class="bgr-note" id="bgo-closed">' + text + '</div><button type="button" class="bgr-go" id="bgo-rooms" onclick="GridOnline.leave()">⬅ Rooms</button></div>'; }
+    function ctx() {
+        var g = st.room, o = other(g);
+        return { id: st.open, uid: st.uid, seat: seatOf(g), room: g, hand: st.hand, now: now, guest: isGuest(), opName: (o && o.name) || 'Friend',
+            draft: draft, seal: seal, resign: resign };
+    }
+    /** what the kit draws while a room is open: the waiting room, or the room as this phone may see it (grid.js) */
+    function view() {
+        css();
+        var g = st.room, k = K();
+        if (!g) return '<div class="bgr bgo">' + k.top('♟ Blind Grid') + '<div class="bgr-note">Loading…</div></div>';
+        if (g.status === 'lobby') return waitHtml(g);
+        if (!g.g) return closedHtml('This room is closed');
+        if (seatOf(g) < 0) return closedHtml('This room is closed');
+        BGR.live.sync(ctx());
+        return BGR.live.html();
+    }
+    function act(action, data) {
+        return call(Object.assign({ action: action, roomId: st.open }, data || {})).then(function (r) { return r; }, function (e) { var x = new Error(msg(e)); x.code = e && e.details && e.details.code; throw x; });
+    }
+    /** rule 8: the last tapped square (the newest seq wins on the server); a lost one is fine — the next tap sends again */
+    function draft(round, sq) { return act('draft', { round: round, sq: sq, seq: Date.now() }).then(null, function () { }); }
+    function seal(round, sq, sh) { return act('seal', { round: round, sq: sq, sh: !!sh }); }
+    /** 🏳 Leave game (grid.js asked first): the end screen then says "You left" */
+    function resign() { return busy(call({ action: 'resign', roomId: st.open })); }
+    /** once a second: the clock; past the deadline → claim (the referee settles); the flip's end → the next round's screen */
+    function tick() {
+        clearInterval(st.tick);
+        st.tick = setInterval(function () {
+            var g = st.room; if (!g || !g.g) return;
+            var G = g.g, t = now(), me = Math.max(0, seatOf(g)), k = K();
+            if (g.status === 'playing' && G.phase === 'pick' && t > G.deadline + 500 + 400 * me && Date.now() - st.claimAt > 3000) { st.claimAt = Date.now(); act('claim').then(null, function () { }); }
+            var showing = G.phase === 'show' && t < G.showUntil, sig = g.status + G.round + (showing ? 's' : 'p');
+            if (sig !== st.sig) { st.sig = sig; rr(); return; }
+            var l = BGR.live.left(); if (l != null && k) k.tick(l);
+        }, 250);
+    }
+    function share(alt, title, big, button, uri) {
+        var card = { type: 'flex', altText: alt, contents: { type: 'bubble', size: 'kilo',
+            header: { type: 'box', layout: 'vertical', backgroundColor: '#0f172a', paddingAll: '16px', contents: [{ type: 'text', text: '♟ Blind Grid', color: '#67e8f9', size: 'xs', weight: 'bold' }, { type: 'text', text: title, color: '#ffffff', size: 'lg', weight: 'bold', wrap: true }] },
+            body: { type: 'box', layout: 'vertical', contents: [{ type: 'text', text: big, size: 'xxl', weight: 'bold', align: 'center' }, { type: 'text', text: 'Pick squares in secret · the biggest group wins', size: 'xs', color: '#6b7280', align: 'center', wrap: true }] },
+            footer: { type: 'box', layout: 'vertical', contents: [{ type: 'button', style: 'primary', color: '#0e7490', height: 'sm', action: { type: 'uri', label: button, uri: uri } }] } } };
+        var text = alt + '\n' + uri;
+        var viaLine = window.liff && liff.isApiAvailable && liff.isApiAvailable('shareTargetPicker') && (!liff.isLoggedIn || liff.isLoggedIn()) ? Promise.resolve(liff.shareTargetPicker([card])).then(function (x) { return x ? 'sent' : 'closed'; }, function () { return null; }) : Promise.resolve(null);
+        return viaLine.then(function (x) {
+            if (x === 'sent' || x === 'closed') return x === 'sent';
+            if (navigator.share) return navigator.share({ text: text }).then(function () { return true; }, function () { return false; });
+            try { return navigator.clipboard.writeText(text).then(function () { st.msg = '📋 Link copied'; rr(); return true; }, function () { return false; }); } catch (e) { return false; }
+        });
+    }
+    function link(q) { return 'https://liff.line.me/' + (typeof USER_LIFF_ID !== 'undefined' ? USER_LIFF_ID : '') + '?grid=' + q; }
+
+    // 👥 guests + the host's ✕ in the waiting room (docs/features/room-guest-kick.md): a guest plays but writes no game_plays.
+    var KICKED = 'The host removed you from this room';
+    function isGuest() { var g = st.room; return !!(g && g.players && (g.players[st.uid] || {}).guest); }
+    function kickBtn(g, u) {
+        if (g.status !== 'lobby' || g.creatorAuth !== st.uid || u === st.uid || u === g.creatorAuth) return '';
+        var n = esc((g.players[u] || {}).name || '?');
+        return '<button type="button" class="ip-kick" data-kick="' + esc(u) + '" aria-label="Remove ' + n + '" title="Remove ' + n + '" onclick="GridOnline.kick(&quot;' + esc(u) + '&quot;)" style="flex:none;border:0;background:#fee2e2;color:#b91c1c;border-radius:50%;width:22px;height:22px;padding:0;font-size:11px;font-weight:900;line-height:22px;cursor:pointer">✕</button>';
+    }
+    function kickedOut() { GridOnline.leave(); st.room = null; st.msg = KICKED; rr(); }
+    function gone(s) { var x = s && s.exists ? s.data() : null; if (!x || !st.uid || (x.authUids || []).indexOf(st.uid) >= 0) return false; kickedOut(); return true; }
+    function lost(e) { if (!(st.room && st.room.status === 'lobby' && e && e.code === 'permission-denied')) return false; kickedOut(); return true; }
+
+    window.GridOnline = {
+        lobbyHtml: lobbyHtml, view: view,
+        active: function () { return !!st.open; },
+        /** the kit's faces: 0 = me, 1 = the other person in the room */
+        face: function (s, sz) { var g = st.room; if (!g) return ''; var p = s === 0 ? g.players[st.uid] : other(g); return pface(p, sz); },
+        create: function () { return busy(call({ action: 'create' })).then(function (r) { if (r && r.roomId) GridOnline.open(r.roomId); }); },
+        join: function (code) {
+            var el = document.getElementById('bgo-code'); code = String(code || (el && el.value) || '').replace(/\D/g, '');
+            if (code.length !== 4) { st.msg = 'Enter the 4-digit code'; return rr(); }
+            if (!st.uid) { st.pending = code; start(); return; }
+            return busy(call({ action: 'join', code: code })).then(function (r) { if (r && r.roomId) GridOnline.open(r.roomId); });
+        },
+        open: function (id) {
+            GridOnline.close(); st.open = id; st.room = null; st.hand = null; st.msg = ''; st.sig = '';
+            st.unRoom = db.collection('rooms').doc(id).onSnapshot(function (s) { if (gone(s)) return; st.room = s.exists ? s.data() : null; rr(); }, function (e) { if (lost(e)) return; st.msg = 'Could not load the room'; rr(); });
+            st.unHand = db.collection('rooms').doc(id).collection('hand').doc(st.uid).onSnapshot(function (s) { st.hand = s.exists ? s.data() : null; rr(); }, function () { });
+            tick(); rr();
+        },
+        close: function () { if (st.unRoom) st.unRoom(); if (st.unHand) st.unHand(); st.unRoom = st.unHand = null; clearInterval(st.tick); st.open = null; if (window.BGR && BGR.live) BGR.live.reset(); },
+        leave: function () { GridOnline.close(); var k = K(); if (k) k.lobby(); },
+        invite: function () { var g = st.room; if (!g) return; var nm = (g.players[st.uid] || {}).name || 'A friend'; return share('♟ ' + nm + ' invites you to Blind Grid · code ' + g.code, nm + ' invites you', '🔑 ' + g.code, '▸ Join', link(g.code)); },
+        startGame: function () { return busy(call({ action: 'start', roomId: st.open })); },
+        cancel: function () { return busy(call({ action: 'cancel', roomId: st.open })).then(function (r) { if (r) GridOnline.leave(); }); },
+        kick: function (u) { var g = st.room; if (!g || !st.open) return; var n = (g.players[u] || {}).name || 'this player'; if (!window.confirm('Remove ' + n + ' from the room?')) return; return busy(call({ action: 'kick', roomId: st.open, target: u })); },
+        deepLink: function (v) { v = String(v || ''); if (/^\d{4}$/.test(v)) { if (st.uid) GridOnline.join(v); else { st.pending = v; start(); } } },
+        now: now,
+        _st: function () { return st; }
+    };
+})();

@@ -18,7 +18,7 @@ const TIPS = [
   'Midnight Market · สลับไพ่คว่ำให้ตรงใจนายหน้า\n미드나잇 마켓 · 카드를 바꿔 장물아비와 맞추기\n👥 🤖 4–7 · 🌐 3–7',
   'Sealed Bid · ประมูลลับ ใครให้สูงสุดได้รางวัล\n실드 비드 · 비밀 입찰, 최고가가 상품을 가져가요\n👥 🤖 3–6 · 🌐 2–6',
   "Liar's Ledger · บลัฟยอดรวมไพ่ลับ จับโกหกให้ทัน\n라이어스 레저 · 숨긴 카드 합으로 블러핑, 거짓말을 잡아요\n👥 🤖 2–6 · 🌐 2–6",
-  'Blind Grid · เลือกช่องลับพร้อมกัน ต่อกลุ่มให้ใหญ่ที่สุด\n블라인드 그리드 · 동시에 비밀로 칸을 골라 가장 큰 무리를 만들어요\n👥 🤖 2',   // V101.454 ♟
+  'Blind Grid · เลือกช่องลับพร้อมกัน ต่อกลุ่มให้ใหญ่ที่สุด\n블라인드 그리드 · 동시에 비밀로 칸을 골라 가장 큰 무리를 만들어요\n👥 🤖 2 · 🌐 2',   // V101.454 ♟ · V101.507 🌐 2
   'House Rule · กฎลับของบ้าน วางไพ่ให้เข้ากฎแล้วทายให้ถูก\n하우스 룰 · 숨은 규칙에 맞게 카드를 내고 규칙을 맞혀요\n👥 🤖 2–4',   // V101.453 🎲
   'Half-Lit Room · ห้องครึ่งแสง หนีออกจากห้องด้วยกัน แต่ละเครื่องเห็นคำใบ้แค่ครึ่งเดียว\n반쯤 밝은 방 · 함께 방을 탈출해요, 휴대폰마다 단서의 절반만 보여요\n👥 🤖 1 · 🌐 2–4',   // V101.455 🔦,
   'Party Night · ปาร์ตี้มินิเกม ทุกคนเล่นพร้อมกัน\n파티 나이트 · 모두 동시에 하는 미니게임\n👥 🤖 3–6',
@@ -50,7 +50,7 @@ const TIPS = [
   let r = await read('#u-games-row button');
   assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed', '🃏 Liar', '♟ Grid', '🎲 House', '🔦 Half-Lit', '🎪 Party', '📈 Signal', '◈ Mosaic', '⛵ Tide', '🧪 Fume'], 'phone row: English names');
   assert.deepEqual(r.map((x) => x.tip), TIPS, 'phone row: hover = a Thai line + a Korean line + 👥 players');
-  assert.deepEqual(r.map((x) => x.aria), ['Count Fast game · with friends', 'Secret number game · with friends', 'Shadow tiles game · with friends', 'Carry 13 game · with friends', 'Cereal Killer game · with friends', 'Memory Fracture game · with friends', 'Werewolf game · with friends', 'Midnight Market game · with friends', 'Sealed Bid game · with friends', "Liar's Ledger game · with friends", 'Blind Grid game', 'House Rule game', 'Half-Lit Room game · with friends', 'Party Night game', 'Signal Market game', 'Mosaic Auction game', 'Tide Vault game', 'Fume Hall game'], 'the English name stays for screen readers');
+  assert.deepEqual(r.map((x) => x.aria), ['Count Fast game · with friends', 'Secret number game · with friends', 'Shadow tiles game · with friends', 'Carry 13 game · with friends', 'Cereal Killer game · with friends', 'Memory Fracture game · with friends', 'Werewolf game · with friends', 'Midnight Market game · with friends', 'Sealed Bid game · with friends', "Liar's Ledger game · with friends", 'Blind Grid game · with friends', 'House Rule game', 'Half-Lit Room game · with friends', 'Party Night game', 'Signal Market game', 'Mosaic Auction game', 'Tide Vault game', 'Fume Hall game'], 'the English name stays for screen readers');
   assert.ok(r.every((x) => !x.swap), 'no data-th-title / data-kr-title: the language button cannot rewrite the hover');
   for (const w of [390, 360, 320]) {
     await page.setViewportSize({ width: w, height: 800 });
