@@ -10,6 +10,7 @@
 //   the admin-made translation on the quiz first, else the quiz runner's translator (qtTranslateText), kept in this browser. Same choice as the quiz page (quizUiLang).
 //   The score page has ‹ Review next to Done, and every answered question ‹ back ("แถวเดียวกับ done ควรจะมีย้อนไปดูข้อก่อนหน้าได้").
 //   No "✓ Correct" / "✗ Not quite" line any more ("✓ Correct ไม่ต้องแสดง เนื่องจากสีบอกแล้ว") — the green key / red pick say it; screen readers still hear it.
+// V101.514: the score page / History show each question's stem first (2 lines, tap = all), then You wrote / You chose / Answer on their own lines.
 // V101.513 R13 (owner: "Daily Quiz 3 ข้อ ให้ตอบแบบ Open ก่อน ไม่เห็นตัวเลือก หลังครบ ให้ตอบอีกครั้งแบบมีตัวเลือก"): Round 1 = the 3 questions without choices,
 //   a text box each (Skip / Next, ‹ back, nothing marked); then Round 2 = the choices as before. Only the choices count (score, Beri, History).
 //   Typed answers stay in this browser (localStorage dqOpen_<uid>_<day>), never in Firestore; the score page / History show You wrote · You chose · Answer.
@@ -214,6 +215,8 @@
             '#dq-sheet .dq-cnt{display:block;text-align:right;font-size:11px;color:#94a3b8;margin-top:2px}' +
             '#dq-sheet .dq-sum{display:flex;flex-direction:column;gap:8px;margin-top:10px;text-align:left}#dq-sheet .dq-sum>div,.dq-hx .dq-ow{font-size:13px;line-height:1.5;overflow-wrap:anywhere}#dq-sheet .dq-sum>div{padding:8px 10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0}' +
             '#dq-sheet .dq-sum .w,.dq-hx .dq-ow .w{color:#475569}#dq-sheet .dq-sum .ok{color:#15803d;font-weight:700}#dq-sheet .dq-sum .no{color:#b91c1c;font-weight:700}' +
+            '#dq-sheet .dq-st,.dq-hx .dq-st{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;width:100%;box-sizing:border-box;margin:0 0 4px;padding:0;min-height:0;border:0;border-radius:0;box-shadow:none;background:none;color:#1e293b;font:700 14px/1.5 Kanit,sans-serif;text-align:left;cursor:pointer;overflow-wrap:anywhere}' +
+            '#dq-sheet .dq-st.open,.dq-hx .dq-st.open{display:block;-webkit-line-clamp:unset}#dq-sheet .dq-l,.dq-hx .dq-l{display:block;font-size:13px;line-height:1.5;overflow-wrap:anywhere}.dq-hx .dq-l .w{color:#475569}' +
             '#dq-sheet button:focus{outline:none}#dq-sheet button:focus-visible{outline:2px solid #6366f1;outline-offset:2px}' +
             '@keyframes dqUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}@keyframes dqFade{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion: reduce){#dq-sheet,#dq-back{animation:none}}';
         document.head.appendChild(s);
@@ -280,14 +283,24 @@
     }
     function openLabel(W, i, n, txt) { return i + 1 >= n ? W.toPick : String(txt || '').trim() ? W.next : W.skip; }
     // R13 score page: You wrote · You chose · Answer for each question (only when this browser has the open round)
+    // V101.514 (owner: "ควรแสดงโจทย์ด้วย?"): each question = its stem first (bold, 2 lines, tap = all), then one line each: You wrote / You chose / Answer
+    function plain(html) { var d = document.createElement('template'); d.innerHTML = html; return (d.content.textContent || '').replace(/\s+/g, ' ').trim(); }
+    function stemBtn(i, v, cls) {
+        return '<button type="button" class="dq-st' + (cls ? ' ' + cls : '') + '" aria-expanded="false" onclick="event.stopPropagation(); dailyQuiz.more(this)"><b>' + (i + 1) + '.</b> ' + esc(plain(stem(v))) + '</button>';
+    }
+    function more(el) { if (!el) return; var on = el.classList.toggle('open'); el.setAttribute('aria-expanded', String(on)); }
+    function ansLines(v, key, a, op, i, W) {
+        var t = opLine(op, i);
+        return (op && op.done ? '<div class="dq-l dq-lw"><span class="w">' + esc(W.wrote) + ':</span> ' + (t ? esc(t) : '<i>' + esc(W.skipped) + '</i>') + '</div>' : '') +
+            '<div class="dq-l dq-lc"><span class="w">' + esc(W.chose) + ':</span> <span class="' + (a === key ? 'ok">✓ ' : 'no">✗ ') + (a == null || a < 0 ? esc(W.notyet) : ABC.charAt(a) + '. ' + esc(optText(v.options[a]))) + '</span></div>' +
+            '<div class="dq-l dq-lk"><span class="w">' + esc(W.key) + ':</span> <span class="ok">' + ABC.charAt(key) + '. ' + esc(optText(v.options[key])) + '</span></div>';
+    }
+    // R13 score page: every question (the "You wrote" line only when this browser has the open round)
     function sumHtml(qs, e, op, W) {
-        if (!op || !op.done) return '';
         return '<div class="dq-sum">' + e.q.map(function (k, i) {
             var q = find(qs, k); if (!q) return '<div>' + (i + 1) + '. ' + esc(W.gone) + '</div>';
-            var v = inLang(k, q, qLang()) || q, key = keyOf(q), a = e.a[i], t = opLine(op, i);
-            return '<div><b>' + (i + 1) + '.</b> <span class="w">' + esc(W.wrote) + ':</span> ' + (t ? esc(t) : '<i>' + esc(W.skipped) + '</i>') +
-                ' · <span class="w">' + esc(W.chose) + ':</span> <span class="' + (a === key ? 'ok">✓ ' : 'no">✗ ') + (a == null || a < 0 ? esc(W.notyet) : ABC.charAt(a) + '. ' + esc(optText(v.options[a]))) + '</span>' +
-                ' · <span class="w">' + esc(W.key) + ':</span> <span class="ok">' + ABC.charAt(key) + '. ' + esc(optText(v.options[key])) + '</span></div>';
+            var v = inLang(k, q, qLang()) || q;
+            return '<div>' + stemBtn(i, v) + ansLines(v, keyOf(q), e.a[i], op, i, W) + '</div>';
         }).join('') + '</div>';
     }
     function opState(c) { return opGet(c.day) || { o: c.e.q.map(function () { return null; }), done: false, i: 0 }; }
@@ -409,10 +422,7 @@
             var q = find(qs, k), a = e.a ? e.a[i] : null;
             if (!q) { h += '<div class="dq-hq">' + (i + 1) + '. ' + esc(W.gone) + '</div>'; return; }
             q = inLang(k, q, qLang()) || q;   // R9: the translation once made, else the original (History never starts one)
-            var key = keyOf(q), mine = a == null || a < 0 ? esc(W.notyet) : ABC.charAt(a) + '. ' + esc(optText(q.options[a]));
-            h += '<div><div class="dq-hq">' + (i + 1) + '. ' + stem(q) + '</div><div class="dq-ha">' + esc(W.yours) + ': <span class="' + (a === key ? 'ok">✓ ' : 'no">✗ ') + mine + '</span>' +
-                (a === key ? '' : ' · ' + esc(W.key) + ': <span class="ok">' + ABC.charAt(key) + '. ' + esc(optText(q.options[key])) + '</span>') + '</div>' +
-                (op && op.done ? '<div class="dq-ow"><span class="w">' + esc(W.wrote) + ':</span> ' + (opLine(op, i) ? esc(opLine(op, i)) : '<i>' + esc(W.skipped) + '</i>') + '</div>' : '') +
+            h += '<div>' + stemBtn(i, q, 'dq-hq') + '<div class="dq-ha">' + ansLines(q, keyOf(q), a, op, i, W) + '</div>' +
                 (a == null && m.day === today() ? '' : '<div class="dq-why md-render">' + md(q.explanation) + '</div>') + '</div>';
         });
         return h + '</div>';
@@ -430,7 +440,7 @@
             if (!S.armed) { S.armed = true; if (!blocked()) setTimeout(later, 2500); }
             else refreshHistory();
         },
-        open: open, close: close, answer: answer, next: next, prev: prev, type: typed, openNext: openNext, openPrev: openPrev, owed: owed, later: later, lang: setLang,
+        open: open, close: close, more: more, answer: answer, next: next, prev: prev, type: typed, openNext: openNext, openPrev: openPrev, owed: owed, later: later, lang: setLang,
         historyItems: historyItems, pillHtml: pillHtml, detailHtml: detailHtml,
         // pure part for the test
         _pool: pool, _pickDay: pickDay, _usable: usable, _eligible: eligible, _keyOf: keyOf, _bkkDay: bkkDay, _okCount: okCount, _srcLang: srcLang, _S: S, N: N, TAG: TAG

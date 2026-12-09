@@ -1,4 +1,4 @@
-# Daily Quiz (intern popup, replaces the daily 📰 article popup) (V101.487, UI V101.489, toast V101.491, Thai first + no snow V101.512, open round first V101.513)
+# Daily Quiz (intern popup, replaces the daily 📰 article popup) (V101.487, UI V101.489, toast V101.491, Thai first + no snow V101.512, open round first V101.513, question on the score page V101.514)
 
 Owner request 2026-12-08 (via CC-Seek): "ปรับให้เป็น daily quiz แทน Articles ที่ขึ้นมารายวัน / Articles ไปหาอ่านเองใน History".
 Interns get a short quiz once a day in the place where the article used to pop up. Articles stop popping up and are read from History.
@@ -12,7 +12,7 @@ Interns get a short quiz once a day in the place where the article used to pop u
    The **🇹🇭 / 🇺🇸 / 🇰🇷** capsule on the **1 / 3** row switches the question, its choices and the explanation to that language (the flag of the language it was written in = the original).
    **Round 1 · own answer first (V101.513):** before the choices, the same 3 questions come one at a time **without choices** — type your own answer, **Skip** (box empty) / **Next ▸**, **‹** back. Nothing is marked yet.
    After question 3, **Answer again with choices ▸** starts **Round 2 · choices** (the step above).
-3. After the last question: **n of 3 correct**, **🪙 +1 Beri** (first finish of the day) and a row **‹ Review | Done** — ‹ Review goes back through the questions with their keys and explanations. Each question also shows **You wrote · You chose · Answer** (V101.513).
+3. After the last question: **n of 3 correct**, **🪙 +1 Beri** (first finish of the day) and a row **‹ Review | Done** — ‹ Review goes back through the questions with their keys and explanations. Each question also shows its question (2 lines, tap = all), then **You wrote / You chose / Answer** on their own lines (V101.513, V101.514).
    Closing early (✕ / backdrop / Esc) keeps the answers given so far.
 4. History gets one row per day: **🧠 Daily Quiz · n/3** (chip 🧠 Daily) — tap = the questions with your answers, the key and the explanations.
    Today's row, not finished, says **▶ Continue** and opens the sheet where it stopped (until midnight Bangkok).
@@ -43,7 +43,8 @@ Interns get a short quiz once a day in the place where the article used to pop u
   the 3 questions one at a time, **no choices on screen**, a text box (max 300 letters), **Skip** when empty / **Next ▸** when typed, **‹** back; nothing is marked right or wrong.
   After question 3 → Round 2 = the choices (R1–R11 as before). Score, `ok`, `done`, the +1 Beri, the streak and History count **only the choices** (the open round is not graded).
   Typed answers stay **in this browser only** (`localStorage dqOpen_<uid>_<day>`), never in Firestore; closing mid-round keeps them and reopens where it stopped.
-  The score page and the History row show per question **You wrote · You chose · Answer** ("(skipped)" when skipped; the line is left out on a device without the typed answers).
+  The score page and the History row show per question **the question first** (bold, cut to 2 lines with …, tap = the whole question; V101.514, owner: "ควรแสดงโจทย์ด้วย?"),
+  then one line each: **You wrote:** … / **You chose:** ✓ or ✗ … / **Answer:** … ("(skipped)" when skipped; the You wrote line is left out on a device without the typed answers).
   A day that already has a choice picked (started before V101.513, or on another device) goes straight to the choices. EN / TH / KO labels; fits 320 px.
 
 ## Owner decisions (2026-12-08)
