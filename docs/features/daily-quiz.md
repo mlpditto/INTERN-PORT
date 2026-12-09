@@ -1,4 +1,4 @@
-# Daily Quiz (intern popup, replaces the daily 📰 article popup) (V101.487, UI V101.489, toast V101.491, Thai first + no snow V101.510)
+# Daily Quiz (intern popup, replaces the daily 📰 article popup) (V101.487, UI V101.489, toast V101.491, Thai first + no snow V101.512)
 
 Owner request 2026-12-08 (via CC-Seek): "ปรับให้เป็น daily quiz แทน Articles ที่ขึ้นมารายวัน / Articles ไปหาอ่านเองใน History".
 Interns get a short quiz once a day in the place where the article used to pop up. Articles stop popping up and are read from History.
@@ -30,13 +30,13 @@ Interns get a short quiz once a day in the place where the article used to pop u
 - R8 Fits a 320 px phone; EN / TH / KO labels; Reduce Motion = no animation.
 - R9 (V101.489, owner: "Daily Quiz อยากให้มีปุ่มเปลี่ยนภาษาด้วยครับ") Question language capsule: original + the other two of TH / EN / KO. A translation is the admin's one stored on the quiz
   (`quizzes/{id}.translations.<lang>`) while it still fits the question, else the quiz runner's translator (on-device, else Typhoon via `qtTranslateText`), kept in this browser (`dq_tr_<quizId#i>_<lang>`, dropped when the question changes).
-  While it works the row says **⏳ Translating…** and the original shows; a failure says so and keeps the original. The choice is shared with the quiz page (`quizUiLang`); never chosen = **🇹🇭 Thai** (V101.510, owner: "Daily Quiz ให้ default เป็น ภาษาไทย ก่อน") — the quiz page keeps its own default. The key and the saved answers are choice positions, so a language never changes them. History shows a translation already made, else the original.
+  While it works the row says **⏳ Translating…** and the original shows; a failure says so and keeps the original. The choice is shared with the quiz page (`quizUiLang`); never chosen = **🇹🇭 Thai** (V101.512, owner: "Daily Quiz ให้ default เป็น ภาษาไทย ก่อน") — the quiz page keeps its own default. The key and the saved answers are choice positions, so a language never changes them. History shows a translation already made, else the original.
 - R10 (V101.489, owner: "✓ Correct ไม่ต้องแสดง เนื่องจากสีบอกแล้ว" / "🪙 +1 Beri แสดงแค่จุดเดียว ที่ popup Daily Quiz") No "✓ Correct" / "✗ Not quite" line (screen readers still hear it).
   The Beri shows only as the badge on the score page — no toast, unless the sheet was already closed when the server answered.
   That toast closes itself after **7 s** with a draining line (no seconds shown; V101.491, owner: "toast มีนับถอยหลังแบบเส้น แล้วหายไปเองใน 7 วิ ไม่ต้องบอกตัวเลขเวลา").
 - R11 (V101.489, owner: "แถวเดียวกับ done ควรจะมีย้อนไปดูข้อก่อนหน้าได้") The score page has **‹ Review** next to **Done** (→ question 3); an answered question has **‹** next to Next (→ the one before).
   Going back never unlocks an answer; on a finished day Next walks to the score page again without a second save or award.
-- R12 (V101.510, owner: "หาก Daily Quiz เปิดอยู่ หิมะควรหยุด") While the sheet is open the Christmas snow stops (and the candy-cane tape hides, as over a game); it comes back on close. The theme music is not touched. Assert in `christmas-snow-music-qa`.
+- R12 (V101.512, owner: "หาก Daily Quiz เปิดอยู่ หิมะควรหยุด") While the sheet is open the Christmas snow stops (and the candy-cane tape hides, as over a game); it comes back on close. The theme music is not touched. Assert in `christmas-snow-music-qa`.
 
 ## Owner decisions (2026-12-08)
 

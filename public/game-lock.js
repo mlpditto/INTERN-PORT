@@ -28,7 +28,7 @@
     // ⚫ is a duel, 🥣 2–3). Painted on the phone row and the PC section; a game gets it when its room ships.
     var ROOM = { sn: 6, bw: 2, r13: 7, cereal: 3, spot: 7, mm: 7, sb: 6, liar: 6, count: 6, wolf: 12, esc: 4, grid: 2, party: 6 };   // V101.428 + 🃏 · V101.429 + 🧊 · V101.430 + 🐺 · V101.431 🐺 12 · V101.456 + 🔦 4 · V101.507 + ♟ 2 · V101.509 + 🎪 6
     var FB_SVG = '<svg viewBox="0 0 24 16" aria-hidden="true"><circle cx="6" cy="5" r="2.6" fill="#a78bfa"/><path d="M1.5 14.5c0-2.8 2-4.6 4.5-4.6s4.5 1.8 4.5 4.6" fill="#a78bfa"/><circle cx="18" cy="5" r="2.6" fill="#a78bfa"/><path d="M13.5 14.5c0-2.8 2-4.6 4.5-4.6s4.5 1.8 4.5 4.6" fill="#a78bfa"/><circle cx="12" cy="4.2" r="3" fill="#7c3aed"/><path d="M6.8 15.5c0-3.3 2.3-5.4 5.2-5.4s5.2 2.1 5.2 5.4" fill="#7c3aed"/></svg>';
-    // V101.510 (owner: "ยังมีเกม ที่ไม่ได้บอกจำนวนผู้เล่นอยู่ครับ"): the games without a friends room get a grey 🤖 badge with the most seats at the
+    // V101.512 (owner: "ยังมีเกม ที่ไม่ได้บอกจำนวนผู้เล่นอยู่ครับ"): the games without a friends room get a grey 🤖 badge with the most seats at the
     // bots table (the 👥 🤖 a–b hover line), so every door says how many play — and a grey 🤖 never claims a room
     var BOTS = { house: 4, signal: 10, mosaic: 8, tide: 6, fume: 6 };
     function badges() {
