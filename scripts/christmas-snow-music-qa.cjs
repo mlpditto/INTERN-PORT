@@ -12,7 +12,7 @@ async function open(browser, opts = {}) {
     await page.addInitScript(({ webkit, music }) => { const opts = { music };
         window.__calls = []; window.__opened = 0;
         if (opts.music) localStorage.setItem('xm_music', 'on');   // a device where the user already turned the music on
-        for (const k of ['cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'countAnimSeen', 'bwTourSeen', 'sgTourSeen', 'sgAnimSeen', 'mosTourSeen', 'mosAnimSeen', 'escAnimSeen', 'tvTourSeen', 'fhTourSeen']) localStorage.setItem(k, '1');   // a game's first-open tour is a full-screen layer over the photo
+        for (const k of ['cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'countAnimSeen', 'bwTourSeen', 'sgTourSeen', 'sgAnimSeen', 'mosTourSeen', 'mosAnimSeen', 'escAnimSeen', 'spotAnimSeen', 'tvTourSeen', 'fhTourSeen']) localStorage.setItem(k, '1');   // a game's first-open tour is a full-screen layer over the photo
         // webkit: like iPhone / LINE on it — a finger's touchstart / pointerdown may not start sound, only touchend / click may
         window.Audio = function (src) { this.src = src; this.paused = true; this.play = () => { const t = window.event && window.event.type; if (webkit && /touchstart|pointerdown/.test(t)) { window.__calls.push('refused'); return Promise.reject(new Error('NotAllowedError')); } this.paused = false; window.__calls.push('play'); return Promise.resolve(); }; this.pause = () => { this.paused = true; window.__calls.push('pause'); }; };
         window.liff = { isInClient: () => true, openWindow: () => { window.__opened++; }, init: () => new Promise(() => {}), isLoggedIn: () => false, getProfile: () => new Promise(() => {}) };

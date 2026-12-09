@@ -62,7 +62,7 @@ for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/spot-v
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => { localStorage.setItem('intern_theme', 'off');   /* no season theme: 🎄 / 🎃 turn on by the date (music, photo hold) */ 
-    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'snAnimSeen', 'ptAnimSeen', 'r13TourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
+    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'snAnimSeen', 'ptAnimSeen', 'r13TourSeen', 'spotAnimSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
     window.__played = []; window.Audio = function (src) { this.src = src; this.paused = true; this.volume = 1; this.loop = false; if (/spot-bgm/.test(src)) window.__bgm = this; else window.__aud = this; };   /* the music is kept apart from __played */
     window.Audio.prototype.play = function () { this.paused = false; if (this !== window.__bgm) window.__played.push(this.src); return Promise.resolve(); };
     window.Audio.prototype.pause = function () { if (!this.paused && this !== window.__bgm) window.__played.push('stop'); this.paused = true; };
@@ -105,12 +105,12 @@ for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/spot-v
   await page.click('#sp-tnext');
   assert.ok(await page.isVisible('#sp-start')); assert.equal(await page.evaluate(() => localStorage.getItem('spotTourSeen')), '1');
   assert.equal(await page.textContent('#spModal .sp-note'), '👀 remember → 🔍 spot the changes · 3 rounds', 'the lobby line is English');
-  await page.click('#sp-help'); assert.equal((await one()).now, -1, '❓ opens silent again'); await page.click('#sp-voice'); assert.equal((await one()).now, 0, '🔈 Listen reads from line 1'); assert.equal((await bgm()).vol, 0.08); await page.click('#sp-voice'); assert.equal((await bgm()).vol, 0.25, '⏹ Stop: back to 0.25'); assert.deepEqual(await ear(), ['🔈 Listen', 'false', true]); assert.equal(await page.evaluate(() => localStorage.getItem('spotVoice')), null, 'nothing is remembered'); assert.equal((await one()).now, -1, '⏹ Stop: no line framed');
-  await page.evaluate(() => { window.__played = []; }); await page.click('#sp-tnext'); await page.click('#sp-help'); assert.deepEqual(await page.evaluate(() => window.__played), [], '❓ opens silent');
+  await page.click('#sp-help'); await page.click('#spa-rules');   /* V101.504 ❓ = step tutorial; 📄 Rules = one-page tour */ assert.equal((await one()).now, -1, '❓ → 📄 Rules opens silent again'); await page.click('#sp-voice'); assert.equal((await one()).now, 0, '🔈 Listen reads from line 1'); assert.equal((await bgm()).vol, 0.08); await page.click('#sp-voice'); assert.equal((await bgm()).vol, 0.25, '⏹ Stop: back to 0.25'); assert.deepEqual(await ear(), ['🔈 Listen', 'false', true]); assert.equal(await page.evaluate(() => localStorage.getItem('spotVoice')), null, 'nothing is remembered'); assert.equal((await one()).now, -1, '⏹ Stop: no line framed');
+  await page.evaluate(() => { window.__played = []; }); await page.click('#sp-tnext'); assert.ok(await page.isVisible('#spa-start'), '▸ Start returns to step tutorial'); await page.click('#spa-rules'); assert.deepEqual(await page.evaluate(() => window.__played), [], '📄 Rules opens silent');
   await page.setViewportSize({ width: 320, height: 568 });
   assert.ok(await page.evaluate(() => { const b = document.getElementById('sp-tnext').getBoundingClientRect(), c = document.querySelector('#spModal .modal-content').getBoundingClientRect(); return b.top >= c.top && b.bottom <= c.bottom + 1 && b.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth; }), '320 × 568: the lines scroll, ▸ Start stays in sight');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.evaluate(() => SP.tourEnd());
+  await page.evaluate(() => { SP.tourEnd(); if (window.SPAnim) SPAnim.stop(); });
 
   // the level rail
   await page.click('#sp-lv2'); assert.equal(await page.evaluate(() => localStorage.getItem('spotLevel')), '2');

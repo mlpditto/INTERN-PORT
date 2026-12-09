@@ -19,7 +19,7 @@
 (function () {
     'use strict';
     var NAME = 'Memory Fracture', S = function () { return window.SpotScene; };
-    var g = null, tour = -1, aud = null, tread = -1, tick = null, STEP = 1000, LOADMAX = 4000, level = 1, multi = false, cat = 'shelf';
+    var g = null, tour = -1, aud = null, tread = -1, tick = null, STEP = 1000, LOADMAX = 4000, level = 1, multi = false, cat = 'shelf', demo = null;   // V101.504 demo: spot-anim.js (SPAnim) on game-tutor.js
     function A() { return window.SpotArt; }
     function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
@@ -92,7 +92,7 @@
 
     // ---- pieces ----------------------------------------------------------------------------------------------------------------
     var X = '<button type="button" class="sp-x" onclick="SP.close()" aria-label="Close">✕</button>';
-    var HQ = '<button type="button" class="sp-x" id="sp-help" onclick="SP.tour()" aria-label="How to play" title="How to play">❓</button>';
+    var HQ = '<button type="button" class="sp-x" id="sp-help" onclick="SP.help()" aria-label="How to play" title="How to play">❓</button>';
     function SND() { return '<button type="button" class="sp-x" id="sp-snd" onclick="SP.sound()" aria-label="Sound" aria-pressed="' + sndOn() + '">' + (sndOn() ? '🔊' : '🔇') + '</button>'; }
     function top(title, extra) { return '<div class="sp-top"><h3>' + title + '</h3>' + (extra || '') + SND() + HQ + X + '</div>'; }
     var STEPS = ['👀', '🎲', '🔍', '📊'];
@@ -107,7 +107,7 @@
     function maxTaps() { return cur().sc.diffs.length + 2; }
 
     // ---- screens ---------------------------------------------------------------------------------------------------------------
-    function lobbyHtml() {
+    function lobbyHtml(forDemo) {
         // V101.401 🤖 Practice │ 🌐 Friends (spot-online.js, rooms through roomAct). With friends the 🥄 row is the host's pick for a new room.
         var M = multi && window.SPOnline;
         var mode = window.SPOnline ? '<div class="sp-mode" role="group" aria-label="Mode">' + [[0, '🤖 Practice'], [1, '🌐 Friends']].map(function (k) { var on = !!k[0] === multi; return '<button type="button" id="sp-mode-' + k[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" onclick="SP.online(' + k[0] + ')">' + k[1] + '</button>'; }).join('') + '</div>' : '';
@@ -117,13 +117,13 @@
         return '<div class="sp">' + top('🪞 ' + NAME) + mode + cats
             + (art() ? '<div class="sp-note" id="sp-artnote" title="รอบ 1 ผนังภาพดัง → รอบ 2 โถยาโบราณ → รอบ 3 ภาพเดียวแบ่งช่อง · จำ แล้วหาจุดที่เปลี่ยน&#10;1라운드 명화 벽 → 2라운드 옛 약병 → 3라운드 조각난 그림 · 기억하고 바뀐 곳 찾기">🖼 wall → 🏺 jars → 🧩 one painting · 3 rounds</div>'
                 : '<div class="sp-note" title="👀 จำชั้นยา → 🔍 หาช่องที่เปลี่ยน · 3 รอบ&#10;👀 선반을 기억하고 → 🔍 바뀐 칸 찾기 · 3라운드">👀 remember → 🔍 spot the changes · 3 rounds</div>')
-            + lv + '<button type="button" class="sp-go" id="sp-start" onclick="SP.start()">▸ Start</button></div>';
+            + lv + (forDemo ? '' : '<button type="button" class="sp-go" id="sp-start" onclick="SP.start()">▸ Start</button>') + '</div>';
     }
-    function playHtml() {
+    function playHtml(betOn) {
         var c = cur(), head = top((c.kind ? A().ICON[c.kind] : '🪞') + ' Round ' + g.round + '/' + S().ROUNDS, '<span class="sp-pill" id="sp-gem">💎 ' + g.gem + '</span>'), h = '<div class="sp">' + head;
         if (g.phase === 'load') return h + rail(0) + '<div class="sp-note" id="sp-load">🖼 …</div></div>';   // the pictures first; the 60 s start when they are in
-        if (g.phase === 'look') return h + rail(0, g.left) + '<div class="sp-pic">' + drawSc(c, 'orig') + '</div><button type="button" class="sp-go alt" id="sp-ready" onclick="SP.ready()">▸ Ready</button></div>';
-        if (g.phase === 'bet') return h + rail(1, g.left) + '<div class="sp-pic sp-gone" aria-hidden="true">' + drawSc(c, 'orig') + '<span>🫥</span></div>' + bets(-1, g.gem) + '</div>';
+        if (g.phase === 'look') return h + rail(0, g.left) + '<div class="sp-pic"' + (demo ? ' onclick="SP.hit(event)"' : '') + '>' + drawSc(c, 'orig') + '</div><button type="button" class="sp-go alt" id="sp-ready" onclick="SP.ready()">▸ Ready</button></div>';
+        if (g.phase === 'bet') return h + rail(1, g.left) + '<div class="sp-pic sp-gone" aria-hidden="true">' + drawSc(c, 'orig') + '<span>🫥</span></div>' + bets(betOn != null ? betOn : -1, g.gem) + '</div>';
         if (g.phase === 'find') {
             var dots = ''; for (var i = 0; i < maxTaps(); i++) dots += '<i class="' + (i < c.taps.length ? 'u' : '') + '"></i>';
             return h + rail(2, g.left) + '<div class="sp-pic" id="sp-find" onclick="SP.hit(event)">' + drawSc(c, 'changed', c.taps.map(function (k) { return { k: k, t: 'tap' }; })) + '</div>'
@@ -140,12 +140,12 @@
             + '<div class="sp-sum" id="sp-sum">' + line + '</div><button type="button" class="sp-go" id="sp-next" onclick="SP.next()">' + (g.round < S().ROUNDS ? '▸ Round ' + (g.round + 1) : '▸ Result') + '</button></div>';
     }
     function target() { return g.rounds.reduce(function (a, c) { return a + c.sc.diffs.length; }, 0); }
-    function endHtml() {
+    function endHtml(forDemo) {
         var win = g.pts >= target();
         return '<div class="sp">' + top('🪞 ' + '🥄'.repeat(g.level)) + '<div class="sp-big" id="sp-final">' + (win ? '🏆 ' : '') + '⭐ ' + fmt(g.pts) + '<small>/ 🎯 ' + target() + '</small></div>'
             + '<div class="sp-rounds" id="sp-rounds">' + g.rounds.map(function (c, i) { return '<div><b>' + (i + 1) + '</b><span>✅ ' + c.res.n + '/' + c.sc.diffs.length + (c.res.wrong.length ? ' ❌ ' + c.res.wrong.length : '') + ' · ×' + c.bet + '</span><b>' + fmt(c.res.pts) + '</b></div>'; }).join('') + '</div>'
             + '<div class="sp-note">💎 ' + g.gem + ' left</div>'
-            + '<button type="button" class="sp-go" id="sp-again" onclick="SP.start()">↻ Again</button><button type="button" class="sp-x" style="align-self:center" onclick="SP.lobby()">⬅ Levels</button></div>';
+            + (forDemo ? '' : '<button type="button" class="sp-go" id="sp-again" onclick="SP.start()">↻ Again</button><button type="button" class="sp-x" style="align-self:center" onclick="SP.lobby()">⬅ Levels</button>') + '</div>';
     }
 
     var CSS = '#spModal .modal-content{max-width:440px;padding:12px;border-radius:20px;background:#fffdf8;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}'   /* a timed shelf must fit a short phone without scrolling */
@@ -188,11 +188,14 @@
         }
         return m;
     }
+    function inviteLink() { try { var q = new URLSearchParams(location.search); return q.has('spot') || q.has('sp'); } catch (e) { return false; } }
+    function quitDemo() { if (demo && window.SPAnim && SPAnim.active()) SPAnim.stop(true); demo = null; }
     function render() {
-        var m = root();
-        document.getElementById('sp-body').innerHTML = tour >= 0 ? tourHtml() : window.SPOnline && SPOnline.active() ? SPOnline.html() : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : playHtml();
+        var m = root(), on = tour < 0 && !demo && !!window.SPOnline && SPOnline.active();
+        document.getElementById('sp-body').innerHTML = tour >= 0 ? tourHtml() : demo ? demo.html() : on ? SPOnline.html() : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : playHtml();
         m.style.display = 'flex';
-        if (g && tour < 0 && window.GameLog && !(window.SPOnline && SPOnline.active())) {
+        if (tour < 0 && demo && demo.after) demo.after();
+        if (!demo && g && tour < 0 && window.GameLog && !on) {
             var end = g.phase === 'end', done = g.rounds.filter(function (c) { return c.res; });
             GameLog.see('spot', { id: g.id, n: done.length, done: end, mode: (g.cat === 'art' ? 'art-l' : 'l') + g.level, win: end ? (g.pts >= target() ? 'w' : 'l') : null, score: fmt(g.pts), res: done.map(function (c) { return c.res.n + '/' + c.sc.diffs.length; }) });
         }
@@ -226,33 +229,58 @@
     }
 
     window.SP = {
-        open: function () { stop(); g = null; root().style.display = 'flex'; music(true); if (!get('spotTourSeen')) return SP.tour(); render(); },   // V101.446 the tap that opened it starts the music
+        open: function () {
+            stop(); g = null; root().style.display = 'flex'; music(true);   // V101.446 the tap that opened it starts the music
+            if (!multi && !inviteLink() && !(window.SPOnline && SPOnline.active()) && window.SPAnim && SPAnim.first()) return;   // V101.504 step tutorial on first open
+            if (!get('spotTourSeen')) return SP.tour();
+            render();
+        },
+        help: function () { if (!multi && !(window.SPOnline && SPOnline.active()) && window.SPAnim && SPAnim.start()) return; SP.tour(); },   // V101.504 ❓ replays the step tutorial
         tour: function () { stop(); tour = 0; render(); },
-        tourEnd: function () { hush(); tour = -1; put('spotTourSeen', '1'); g = null; render(); },
+        tourEnd: function () { hush(); tour = -1; put('spotTourSeen', '1'); if (!demo) g = null; render(); },
         voice: function () { if (tour < 0) return; if (tread >= 0) { hush(); render(); } else say(0); },   // V101.411 🔈 Listen / ⏹ Stop
         sound: function () { put('spotSound', sndOn() ? 'off' : 'on'); music(sndOn()); var b = document.getElementById('sp-snd'); if (b) { b.textContent = sndOn() ? '🔊' : '🔇'; b.setAttribute('aria-pressed', sndOn()); } },   // V101.446 the same 🔊 / 🔇 switches the music
         _snd: function () { return SND(); },   // the same button in a 🌐 room's header (spot-online.js)
-        level: function (n) { if (n >= 1 && n <= 3) { level = n; put('spotLevel', String(n)); render(); } },
-        cat: function (v) { cat = v === 'art' ? 'art' : 'shelf'; put('spotCat', cat); stop(); g = null; render(); },   // V101.407 💊 │ 🖼
-        lobby: function () { stop(); g = null; render(); },
-        online: function (v) { stop(); multi = !!v; g = null; if (!multi && window.SPOnline) SPOnline.close(); render(); },   // V101.401 🤖 │ 🌐
-        start: function () { stop(); g = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), level: level, cat: art() ? 'art' : 'shelf', round: 1, gem: 3, pts: 0, rounds: [] }; cue('go'); newRound(); },
-        ready: function () { if (g && g.phase === 'look') toBet(); },
-        bet: function (b) { if (!g || g.phase !== 'bet' || !(b in S().BETS) || S().BETS[b] > g.gem) return; cur().bet = +b; cue('go'); phase('find', S().FIND); },
+        level: function (n) { if (demo) return; if (n >= 1 && n <= 3) { level = n; put('spotLevel', String(n)); render(); } },
+        cat: function (v) { if (demo) return; cat = v === 'art' ? 'art' : 'shelf'; put('spotCat', cat); stop(); g = null; render(); },   // V101.407 💊 │ 🖼
+        lobby: function () { if (demo) return; stop(); g = null; render(); },
+        online: function (v) { quitDemo(); stop(); multi = !!v; g = null; if (!multi && window.SPOnline) SPOnline.close(); render(); },   // V101.401 🤖 │ 🌐
+        start: function () { if (demo) return; stop(); g = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), level: level, cat: art() ? 'art' : 'shelf', round: 1, gem: 3, pts: 0, rounds: [] }; cue('go'); newRound(); },
+        ready: function () { if (demo) return demo.tap && demo.tap('ready'); if (g && g.phase === 'look') toBet(); },
+        bet: function (b) { if (demo) return demo.tap && demo.tap('bet', +b); if (!g || g.phase !== 'bet' || !(b in S().BETS) || S().BETS[b] > g.gem) return; cur().bet = +b; cue('go'); phase('find', S().FIND); },
         hit: function (e) { var c = e && e.target && e.target.closest && e.target.closest('.sp-cell'); if (c) SP.tap(+c.getAttribute('data-k')); },
         tap: function (k) {
+            if (demo) return demo.tap && demo.tap('cell', k);
             if (!g || g.phase !== 'find') return;
             var t = cur().taps, i = t.indexOf(k);
             if (i >= 0) t.splice(i, 1); else if (t.length < maxTaps()) t.push(k); else return;
             render();
         },
         done: function () {
+            if (demo) return demo.tap && demo.tap('done');
             if (!g || g.phase !== 'find') return;
             var c = cur(); c.res = S().score(c.sc, c.taps, c.bet); g.pts += c.res.pts; g.gem = Math.max(0, g.gem + c.res.gem);
             cue(c.res.n ? 'ok' : 'no'); phase('show', 0);
         },
-        next: function () { if (!g || g.phase !== 'show') return; if (g.round < S().ROUNDS) { g.round++; newRound(); } else phase('end', 0); },
-        close: function () { stop(); hush(); tour = -1; if (g && g.phase === 'load') g = null; if (window.SPOnline) SPOnline.close(); music(false); var m = document.getElementById('spModal'); if (m) m.style.display = 'none'; },
+        next: function () { if (demo) return; if (!g || g.phase !== 'show') return; if (g.round < S().ROUNDS) { g.round++; newRound(); } else phase('end', 0); },
+        close: function () { quitDemo(); stop(); hush(); tour = -1; if (g && g.phase === 'load') g = null; if (window.SPOnline) SPOnline.close(); music(false); var m = document.getElementById('spModal'); if (m) m.style.display = 'none'; },
+        _demo: {   // V101.504 for spot-anim.js (the step tutorial on game-tutor.js)
+            set: function (d) { stop(); demo = d; render(); },
+            render: function () { render(); },
+            duck: duck,
+            put: put,
+            cue: cue,
+            resume: function () { demo = null; stop(); g = null; render(); },
+            view: function (s) {
+                var og = g, om = multi, ol = level, oc = cat;
+                g = s.g; multi = false; level = s.level || 1; cat = s.cat || 'shelf';
+                try {
+                    if (s.screen === 'lobby') return lobbyHtml(true);
+                    if (s.screen === 'end') return endHtml(true);
+                    return playHtml(s.betOn);
+                } finally { g = og; multi = om; level = ol; cat = oc; }
+            }
+        },
         // for scripts/spot-qa.cjs
         _music: function () { return { on: !!(bgm && !bgm.paused), vol: bgm ? bgm.volume : 0, loop: !!(bgm && bgm.loop), src: bgm ? bgm.src : '' }; },
         _g: function () { return g; }, _step: function (ms) { STEP = ms; }, _render: function () { render(); },
