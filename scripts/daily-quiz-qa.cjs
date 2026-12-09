@@ -181,7 +181,16 @@ async function boot(browser, width) {
       const k0 = find(e.q[0]).correct;
       out.sum = [...document.querySelectorAll('#dq-sheet .dq-sum > div')].map(d => d.textContent);
       out.sumK = [k0, 'ABCD'.charAt(k0)];
-      out.sumEsc = !!document.querySelector('#dq-sheet .dq-sum b b, #dq-sheet .dq-sum div b + b');
+      out.sumEsc = !!document.querySelector('#dq-sheet .dq-sum .dq-l b, #dq-sheet .dq-sum .dq-st b + b');
+      // V101.514: the question first (2 lines, tap = all), then You wrote / You chose / Answer on their own lines
+      const items = [...document.querySelectorAll('#dq-sheet .dq-sum > div')];
+      out.sumStem = items.map((d, i) => { const st = d.querySelector('.dq-st'); return st && st.textContent.trim() === (i + 1) + '. ' + (find(e.q[i]).q || find(e.q[i]).question) && d.firstElementChild === st; });
+      out.sumLines = items.map(d => [...d.querySelectorAll('.dq-l')].map(l => l.textContent.split(':')[0]));
+      out.sumLineTops = items.map(d => { const t = [...d.querySelectorAll('.dq-l')].map(l => Math.round(l.getBoundingClientRect().top)); return t.every((v, j) => !j || v > t[j - 1]); });
+      const st0 = items[0].querySelector('.dq-st'), cs = getComputedStyle(st0);
+      out.clamp = [cs.webkitLineClamp || cs.getPropertyValue('-webkit-line-clamp'), parseInt(cs.fontWeight, 10) >= 700, st0.getAttribute('aria-expanded')];
+      st0.click(); out.clampOpen = [st0.getAttribute('aria-expanded'), getComputedStyle(st0).display, !!document.getElementById('dq-sheet')];
+      st0.click(); out.clampBack = st0.getAttribute('aria-expanded');
       return Object.assign(out, { e: JSON.parse(JSON.stringify(e)) });
     });
     assert.equal(r.owed, true, 'R7: the "still to do" sheet sees today\'s quiz as owed');
@@ -222,6 +231,11 @@ async function boot(browser, width) {
     assert.ok(r.sum[1].includes('You wrote: (skipped)') && r.sum[1].includes('You chose: ✓ '), 'R13: a skipped question says (skipped); the right pick ✓: ' + r.sum[1]);
     assert.ok(r.sum[2].includes('You wrote: third: ยาตัวที่สาม'), 'R13: question 3 shows what was typed: ' + r.sum[2]);
     assert.equal(r.sumEsc, false, 'R13: typed HTML is escaped, never rendered');
+    assert.deepEqual(r.sumStem, [true, true, true], 'R13 (V101.514): each question on the score page starts with its question ("1. …")');
+    assert.deepEqual(r.sumLines, [['You wrote', 'You chose', 'Answer'], ['You wrote', 'You chose', 'Answer'], ['You wrote', 'You chose', 'Answer']], 'R13 (V101.514): then You wrote / You chose / Answer, one line each');
+    assert.deepEqual(r.sumLineTops, [true, true, true], 'R13 (V101.514): the three lines sit under each other, not on one row');
+    assert.deepEqual(r.clamp, ['2', true, 'false'], 'R13 (V101.514): the question is bold and cut to 2 lines');
+    assert.deepEqual([r.clampOpen, r.clampBack], [['true', 'block', true], 'false'], 'R13 (V101.514): tap the question = the whole question (the sheet stays open); tap again = 2 lines');
 
     // ---- award: finishing asks the server once (R6)
     const w = await page.evaluate(async () => {
@@ -240,8 +254,11 @@ async function boot(browser, width) {
       const it = dailyQuiz.historyItems()[0];
       out.pill2 = dailyQuiz.pillHtml(it);
       const box = document.createElement('div'); box.innerHTML = dailyQuiz.detailHtml(it);
-      out.detail = [!!box.querySelector('.dq-cont'), box.querySelectorAll('.dq-why').length, box.querySelectorAll('.dq-ha .ok').length];
-      out.hWrote = [...box.querySelectorAll('.dq-ow')].map(d => d.textContent);
+      out.detail = [!!box.querySelector('.dq-cont'), box.querySelectorAll('.dq-why').length, box.querySelectorAll('.dq-lk .ok').length];
+      out.hWrote = [...box.querySelectorAll('.dq-lw')].map(d => d.textContent);
+      const fq = k => { const [id, i] = k.split('#'); return quizzesCache.find(z => z.id === id).questions[+i]; };
+      out.hStem = [...box.querySelectorAll('.dq-st')].map((b, i) => b.textContent.trim() === (i + 1) + '. ' + (fq(e.q[i]).q || fq(e.q[i]).question));
+      out.hLines = [...box.querySelectorAll('.dq-ha')].map(d => [...d.querySelectorAll('.dq-l')].map(l => l.textContent.split(':')[0]));
       // a past day: read-only (no Continue), and answer() does nothing
       window.myUserDoc.dailyQuiz['2026-01-01'] = { q: e.q.slice(), a: [null, null, null], ok: 0, done: false, at: Date.UTC(2026, 0, 1, 3) };
       const old = dailyQuiz.historyItems().find(i => i.metadata.day === '2026-01-01');
@@ -261,7 +278,9 @@ async function boot(browser, width) {
     assert.deepEqual(w.toasts, [], 'R10: the Beri shows once — the badge in the sheet, no toast on top');
     assert.ok(/✓ 2\/3/.test(w.pill2), 'a finished row says ✓ n/3: ' + w.pill2);
     assert.deepEqual(w.hWrote, ['You wrote: my own answer one <b>x</b>', 'You wrote: (skipped)', 'You wrote: third: ยาตัวที่สาม'], 'R13: the History row shows what was typed in Round 1 on this browser');
-    assert.deepEqual(w.detail, [false, 3, 3], 'a finished row: no Continue, every explanation, the key in green on each question (your right pick, or the key next to the wrong one)');
+    assert.deepEqual(w.detail, [false, 3, 3], 'a finished row: no Continue, every explanation, the key in green on each question');
+    assert.deepEqual(w.hStem, [true, true, true], 'R13 (V101.514): the History row shows each question first');
+    assert.deepEqual(w.hLines, [['You wrote', 'You chose', 'Answer'], ['You wrote', 'You chose', 'Answer'], ['You wrote', 'You chose', 'Answer']], 'R13 (V101.514): History = You wrote / You chose / Answer, one line each');
     assert.equal(w.past[0], false, 'R1: a past day is read-only (no Continue)');
     assert.ok(!/Continue/.test(w.past[1]), 'R1: a past unfinished day shows its score, not Continue');
     assert.equal(w.owedAfter, false, 'R7: done today = nothing owed');
@@ -406,10 +425,19 @@ async function boot(browser, width) {
       document.querySelector('#dq-sheet .dq-o').click(); await wait(10);
       const over = [...sh.querySelectorAll('*')].filter(el => { const b = el.getBoundingClientRect(); return b.width && (b.right > r.right + 0.5 || b.left < r.left - 0.5); }).map(el => el.className || el.tagName);
       const go = sh.querySelector('.dq-go').getBoundingClientRect();
-      return { open1, w: Math.round(r.width), scroll: sh.scrollWidth <= sh.clientWidth, over, goH: Math.round(go.height), optH: Math.round(sh.querySelector('.dq-o').getBoundingClientRect().height) };
+      const optH0 = Math.round(sh.querySelector('.dq-o').getBoundingClientRect().height), goH0 = Math.round(sh.querySelector('.dq-go').getBoundingClientRect().height);
+      // V101.514: the score page at 320 px — question + 3 lines inside the sheet
+      for (let i = 0; i < 3; i++) { const o = sh.querySelector('.dq-o:not([disabled])'); if (o) { o.click(); await wait(10); } sh.querySelector('.dq-go').click(); await wait(20); }
+      const r2 = sh.getBoundingClientRect();
+      const overSum = [...sh.querySelectorAll('.dq-sum *')].filter(el => { const b = el.getBoundingClientRect(); return b.width && (b.right > r2.right + 0.5 || b.left < r2.left - 0.5); }).map(el => el.className || el.tagName);
+      const sumN = sh.querySelectorAll('.dq-sum .dq-st').length, st = sh.querySelector('.dq-sum .dq-st');
+      const clampH = st ? Math.round(st.getBoundingClientRect().height) : 0, lh = st ? parseFloat(getComputedStyle(st).lineHeight) : 0;
+      const sum320 = { overSum, sumN, twoLines: !!st && clampH <= Math.ceil(lh * 2) + 1, clampH, lh };
+      return { sum320, open1, w: Math.round(r.width), scroll: sh.scrollWidth <= sh.clientWidth, over, goH: goH0, optH: optH0 };
     });
     assert.equal(fit.w, 320, 'R8: the sheet spans a 320 px phone');
     assert.ok(!fit.open1.over1.length && fit.open1.txtW <= 300 && fit.open1.goH1 >= 44, 'R13: Round 1 fits 320 px (text box inside the sheet, button ≥ 44 px): ' + JSON.stringify(fit.open1));
+    assert.ok(fit.sum320.sumN === 3 && !fit.sum320.overSum.length && fit.sum320.twoLines, 'R13 (V101.514): the score page fits 320 px and a long question stays at 2 lines: ' + JSON.stringify(fit.sum320));
     assert.ok(fit.open1.txtFont >= 16 && fit.open1.max === 300, 'R13: the text box is 16 px (no iPhone zoom) and takes up to 300 letters: ' + JSON.stringify(fit.open1));
     assert.ok(fit.scroll && !fit.over.length, 'R8: nothing sticks out sideways at 320 px: ' + JSON.stringify(fit.over));
     assert.ok(fit.goH >= 44 && fit.optH >= 44, 'R8: tap targets ≥ 44 px: ' + JSON.stringify(fit));
