@@ -38,6 +38,7 @@ async function boot(browser, width) {
     };
   });
   await page.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await page.addInitScript(() => { if (!sessionStorage.dqInit) { sessionStorage.dqInit = 1; localStorage.setItem('quizUiLang', 'orig'); } });   // V101.510: the original until R9 (never chosen = Thai, tested there)
   await page.goto(pathToFileURL(path.resolve('public/index.html')).href, { waitUntil: 'load' });
   await page.waitForFunction(() => window.dailyQuiz && window.internArticles && typeof renderUnifiedHistory === 'function');
   await page.evaluate(({ D }) => {
@@ -276,6 +277,7 @@ async function boot(browser, width) {
       dailyQuiz.open(); await wait(10);
       const sh = document.getElementById('dq-sheet'), q0 = find(e.q[0]);
       out.chips = [...sh.querySelectorAll('.dq-lang button')].map(b => b.textContent + (b.classList.contains('on') ? '*' : ''));
+      out.def = [(sh.querySelector('.dq-ts') || {}).textContent, localStorage.getItem('quizUiLang')];
       sh.querySelector('.dq-lang [data-l="th"]').click(); await wait(5);
       out.wait = [(sh.querySelector('.dq-ts') || {}).textContent, sh.querySelector('.dq-q').textContent.trim() === (q0.q || q0.question)];
       await wait(60);
@@ -301,7 +303,8 @@ async function boot(browser, width) {
       return out;
     });
     assert.equal(tr.real, true, 'R9: the page has the quiz runner\'s translator (qtTranslateText)');
-    assert.deepEqual(tr.chips, ['🇺🇸*', '🇹🇭', '🇰🇷'], 'R9: the capsule = the original (its own flag, on) + the other two languages');
+    assert.deepEqual(tr.chips, ['🇺🇸', '🇹🇭*', '🇰🇷'], 'R9: the capsule = the original (its own flag) + the other two languages; never chosen = 🇹🇭 Thai on (V101.510)');
+    assert.deepEqual(tr.def, ['⏳ Translating…', null], 'R9: never chosen = Thai starts translating at once, and nothing is saved until the user picks');
     assert.deepEqual(tr.wait, ['⏳ Translating…', true], 'R9: while it works the row says ⏳ Translating… and the original shows');
     assert.ok(/^\[th\] /.test(tr.th[0]) && tr.th[1] === '[th] Alpha' && tr.th[2] && tr.th[3] === 'th', 'R9: the question and its choices switch to Thai; the choice is kept (quizUiLang): ' + JSON.stringify(tr.th));
     assert.deepEqual(tr.key, [true, true, true], 'R9: the key and the saved answer are positions — Thai changes neither; the explanation is translated too');

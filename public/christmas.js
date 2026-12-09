@@ -40,7 +40,7 @@
     function inQuiz() { return QUIET.some(function (id) { var q = document.getElementById(id); return !!(q && getComputedStyle(q).display !== 'none'); }); }
     var quizQuiet = false;
     // V101.377 (owner "หิมะควรหยุดตก ตอนเปิดเกม"): the flakes hide while one of the 4 game popups is open (a quiz keeps its snow)
-    var GAMES = ['cerealModal', 'cerealTour', 'wolfModal', 'wolfTour', 'countModal', 'bwModal', 'snModal', 'r13Modal', 'spModal', 'mmModal', 'sbModal', 'llModal', 'bgrModal', 'hrModal', 'escModal', 'ptModal', 'sgModal', 'mosModal', 'tvModal', 'fhModal'];   // V101.419 every game + the two tours outside a popup (was the first four) · V101.422 🃏 · V101.453 🎲 · V101.454 ♟ · V101.455 🔦 · V101.466 🎪
+    var GAMES = ['cerealModal', 'cerealTour', 'wolfModal', 'wolfTour', 'countModal', 'bwModal', 'snModal', 'r13Modal', 'spModal', 'mmModal', 'sbModal', 'llModal', 'bgrModal', 'hrModal', 'escModal', 'ptModal', 'sgModal', 'mosModal', 'tvModal', 'fhModal', 'dq-sheet'];   // V101.510 🧠 Daily Quiz (owner: "หาก Daily Quiz เปิดอยู่ หิมะควรหยุด") · V101.419 every game + the two tours outside a popup (was the first four) · V101.422 🃏 · V101.453 🎲 · V101.454 ♟ · V101.455 🔦 · V101.466 🎪
     function inGame() { return GAMES.some(function (id) { var q = document.getElementById(id); return !!(q && getComputedStyle(q).display !== 'none'); }); }
     // V101.474 (owner "เส้น theme แดงขาว ควรซ่อนไว้เมื่อเล่นเกม เนื่องจากดึงสายตาพอสมควร"): the same game-open watch also flags
     // <html> with .xm-game — christmas.css hides the fixed candy-cane tape (html.xm body::after) under it and brings it back on close.

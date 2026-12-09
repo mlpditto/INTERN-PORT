@@ -87,7 +87,7 @@
     // ---- question language (V101.489, R9)
     var FLAG = { th: '🇹🇭', en: '🇺🇸', ko: '🇰🇷' }, TR = {}, PEND = {};
     function srcLang(q) { var t = qText(q) + ' ' + String((q && q.content) || ''); return /[\u0E00-\u0E7F]/.test(t) ? 'th' : /[\uAC00-\uD7AF]/.test(t) ? 'ko' : 'en'; }
-    function qLang() { var l = ''; try { l = localStorage.getItem('quizUiLang') || ''; } catch (e) { /* private mode */ } return FLAG[l] ? l : 'orig'; }
+    function qLang() { var l = ''; try { l = localStorage.getItem('quizUiLang') || ''; } catch (e) { /* private mode */ } return l === 'orig' || FLAG[l] ? l : 'th'; }   // V101.510 (owner: "Daily Quiz ให้ default เป็น ภาษาไทย ก่อน"): never chosen = Thai
     function canTr() { return typeof window.qtTranslateText === 'function'; }
     function sigOf(q) { return String(hash([qText(q), String(q.content || ''), (q.options || []).map(optText).join('\u0001'), String(q.explanation || '')].join('\u0002'))); }
     function trId(k, l) { return 'dq_tr_' + k + '_' + l; }
