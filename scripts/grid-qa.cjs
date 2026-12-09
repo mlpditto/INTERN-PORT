@@ -2,7 +2,7 @@
 // harness (scripts/lib/game-kit-harness.cjs). Proves: the 11th tile (♟ Grid, after 🃏, Thai + Korean hover) and its 🔒 LV.7 sheet;
 // the first open = the one-page ❓ tour, 5 lines, silent until 🔈 Listen, then grid-voice/t1…t5 in order; the header (🔊 kept as
 // bgrSound, ❓, ✕) and the music (grid-bgm.mp3, 0.25, 0.08 under a voice, 🔇, hidden page, ✕ stops it); the lobby (no seat pick,
-// you vs 🟠 Fox, 🥄 1–3 kept as bgrLevel, "⏱ 20 s a round · out of time = a random square", 🏆 Top 5 line); a full game vs 🥄 from a
+// you vs 🟠 Fox, 🥄 1–3 kept as bgrLevel, "⏱ 20 s a round · out of time = your tapped square or a random one", 🏆 Top 5 line); a full game vs 🥄 from a
 // seed: tap = gold ring → 🛡 → 🔒 Seal → both picks flip, the 🛡 spent; out of time with a tapped square (sealed, 🛡 not spent even
 // when it was on) and with none (a random empty square); the last-round line; the result (both largest groups outlined, "You n · 🤖
 // Fox m", 🏆 / 🤖 / 🤝 incl. a forced draw), 🏆 All time Top 5, ⬅ Lobby · ↻ Play again on one row; one game_plays row (game grid,
@@ -55,7 +55,7 @@ assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /g
   for (let i = 2; i <= 5; i++) { await t.endClip(); assert.equal((await t.played()).filter((s) => /grid-voice/.test(s)).slice(-1)[0], 'grid-voice/t' + i + '.mp3', 'line ' + i); }
   assert.equal((await t.music('bgr')).vol, 0.08, 'the voice ducks the music');
   await t.endClip(); assert.equal(await p.textContent('#bgr-voice'), '🔈 Listen', 'after line 5 it stops'); assert.equal((await t.music('bgr')).vol, 0.25);
-  assert.deepEqual(await p.$$eval('#bgr-tour .bgr-rule b', (b) => b.map((x) => x.textContent)), ['Pick one empty square in secret · the bot does the same', 'Different squares: each takes its own · same square: it becomes a 🧱 wall', '🛡 Shield ×2: win a clash if only you used one · a used 🛡 is gone', '12 rounds · score = your biggest joined group (up, down, left, right)', '⏱ 20 s a round · out of time = a random square'], 'the 5 lines of the doc');
+  assert.deepEqual(await p.$$eval('#bgr-tour .bgr-rule b', (b) => b.map((x) => x.textContent)), ['Pick one empty square in secret · the bot does the same', 'Different squares: each takes its own · same square: it becomes a 🧱 wall', '🛡 Shield ×2: win a clash if only you used one · a used 🛡 is gone', '12 rounds · score = your biggest joined group (up, down, left, right)', '⏱ 20 s a round · out of time = your tapped square or a random one'], 'the 5 lines of the doc');
   assert.ok(await p.$$eval('#bgr-tour .bgr-rule', (r) => r.every((x) => /[가-힯]/.test(x.title))), 'Korean on hover (rule 24)');
   await p.click('#bgr-tnext');
   assert.equal(await p.evaluate(() => localStorage.getItem('bgrTourSeen')), '1');
@@ -66,7 +66,7 @@ assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /g
   assert.equal(await p.$$eval('#bgrModal .bgr-pick[aria-label="Players"]', (b) => b.length), 0, 'a duel: no seat pick');
   assert.match(await p.textContent('#bgr-vs'), /🔵 You\s*vs\s*🟠 Fox/);
   assert.ok(await p.$('#bgrModal [data-gtop="grid"]'), 'the 🏆 Top 5 line');
-  assert.equal(await p.textContent('#bgr-clock'), '⏱ 20 s a round · out of time = a random square');
+  assert.equal(await p.textContent('#bgr-clock'), '⏱ 20 s a round · out of time = your tapped square or a random one');
   const rule = await p.$eval('#bgr-rule1', (e) => [e.innerText, e.title]); assert.match(rule[0], /^Both pick a square in secret.*\n12 rounds/); assert.ok(H.TH.test(rule[1]) && H.KO.test(rule[1]));
   assert.deepEqual(await p.$$eval('#bgrModal .bgr-pick[aria-label="Bot level"] button', (b) => b.map((x) => x.textContent)), ['🥄Easy', '🥄🥄Medium', '🥄🥄🥄Hard 🧠']);
   await p.click('#bgr-lv3'); assert.equal(await p.evaluate(() => localStorage.getItem('bgrLevel')), '3');

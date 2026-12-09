@@ -53,10 +53,10 @@
             ['เลือกคนละช่องได้ช่องของตัวเอง เลือกช่องเดียวกันกลายเป็นกำแพง', 'Different squares: each takes its own · same square: it becomes a 🧱 wall', '다른 칸: 각자 자기 칸을 가져요 · 같은 칸: 🧱 벽이 됩니다'],
             ['มีโล่สองอัน ถ้าชนกันและมีโล่ฝ่ายเดียว ฝ่ายนั้นได้ช่อง ใช้แล้วหมดไป', '🛡 Shield ×2: win a clash if only you used one · a used 🛡 is gone', '🛡 방패 ×2: 혼자 썼다면 충돌한 칸을 가져요 · 쓴 방패는 사라져요'],
             ['สิบสองรอบ แต้มคือกลุ่มช่องที่ต่อกันใหญ่ที่สุด ต่อกันแนวตั้งหรือแนวนอน', '12 rounds · score = your biggest joined group (up, down, left, right)', '12라운드 · 점수 = 가장 크게 이어진 무리 (위, 아래, 왼쪽, 오른쪽)'],
-            ['ตาละยี่สิบวินาที หมดเวลาสุ่มช่องให้', '⏱ 20 s a round · out of time = a random square', '⏱ 한 라운드 20초 · 시간 초과 = 무작위 칸']],
+            ['ตาละยี่สิบวินาที หมดเวลาล็อกช่องที่แตะไว้ หรือสุ่มให้', '⏱ 20 s a round · out of time = your tapped square or a random one', '⏱ 한 라운드 20초 · 시간 초과 = 누른 칸 또는 무작위 칸']],
         voice: 'grid-voice/t', music: 'assets/sounds/grid-bgm.mp3',
         seats: [2, 2], seat: 2, turn: R.TURN, unit: 'round', botMs: [1000, 6000], bots: [BOT], back: 'lobby', backName: 'Lobby',
-        timeout: ['out of time = a random square', 'หมดเวลา = สุ่มช่องให้', '시간 초과 = 무작위 칸'],
+        timeout: ['out of time = your tapped square or a random one', 'หมดเวลา = ช่องที่แตะไว้ หรือสุ่ม', '시간 초과 = 누른 칸 또는 무작위 칸'],
         reset: function () { quit(); g = null; ui = null; LIVE = null; clearTimeout(draftT); },
         onClose: function () { quit(); },   // V101.506 ✕ ends the tutorial for good (bgrAnimSeen)
         tutorial: function () { return !!(!g && window.BGRAnim && BGRAnim.start()); },   // V101.506 first open (bgrAnimSeen) & ❓ in lobby; mid-round ❓ keeps 5-line K.tour()
