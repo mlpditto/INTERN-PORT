@@ -6,7 +6,10 @@
 // out of time = the last tapped square without 🛡 (⏱ on both lines); ✕ and back = the same round; 12 rounds → the result on both
 // (my seat's score first, ⬅ Rooms, no bots' Top 5), each registered phone logs one game_plays grid · live; 🏳 Leave game asks, the
 // leaver sees "You left", the other "You win · Opponent left", nobody logs; the host's ✕ Close room closes the waiting room;
-// the play screen fits 320 px with squares ≥ 48 px. GRID_SHOTS=<dir> saves pictures.
+// the play screen fits 320 px with squares ≥ 48 px. Owner 2026-12-09: 🏳 → Cancel keeps the game going on both phones; a 24-letter Thai
+// name fits 320 px (header, sides, the waiting line); ❓ in a round: the server clock keeps going and the round settles on time, ✕ the
+// tour = back to the board; offline → "Reconnecting…" in the header, 🔒 Seal locked and the backup waits, back only with a fresh
+// snapshot. GRID_SHOTS=<dir> saves pictures.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -33,7 +36,7 @@ let seed = 11; const rand = () => ((seed = (seed * 16807) % 2147483647) / 214748
 async function phone(browser, auth, w) {
   const page = await browser.newPage({ viewport: { width: w || 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.errors = errors;
-  page.dialogs = []; page.on('dialog', (d) => { page.dialogs.push(d.message()); d.accept(); });
+  page.dialogs = []; page.dismiss = false; page.on('dialog', (d) => { page.dialogs.push(d.message()); if (page.dismiss) d.dismiss(); else d.accept(); });
   await page.exposeFunction('__roomAct', async (data) => { try { return { ok: await R.handle({ auth: { uid: auth }, data }, { db, HttpsError, now: Date.now(), rand }) }; } catch (e) { return { err: { code: e.code, details: e.details, message: e.message } }; } });
   await page.exposeFunction('__doc', (p) => (store.has(p) ? clone(store.get(p)) : null));
   await page.exposeFunction('__list', (col, uid) => [...store.keys()].filter((k) => k.startsWith(col + '/') && !k.slice(col.length + 1).includes('/') && (store.get(k).authUids || []).includes(uid)).map((k) => Object.assign({ __id: k.split('/').pop() }, clone(store.get(k)))));
@@ -44,7 +47,7 @@ async function phone(browser, auth, w) {
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } }, configurable: true });
     const poll = (get, cb) => { let last = '@'; const f = async () => { const v = await get(); const j = JSON.stringify(v); if (j !== last) { last = j; cb(v); } }; f(); const t = setInterval(f, 100); return () => clearInterval(t); };
-    const docApi = (p) => ({ onSnapshot: (cb) => poll(() => window.__doc(p), (v) => cb({ exists: !!v, data: () => v })), collection: (n) => ({ doc: (id) => docApi(p + '/' + n + '/' + id) }) });
+    const docApi = (p) => ({ onSnapshot: (a, b) => { const cb = typeof a === 'function' ? a : b; return poll(() => window.__doc(p), (v) => cb({ exists: !!v, data: () => v })); }, collection: (n) => ({ doc: (id) => docApi(p + '/' + n + '/' + id) }) });
     const fake = { collection: (c) => ({ doc: (id) => docApi(c + '/' + id), where: (f, op, uid) => ({ onSnapshot: (cb) => poll(() => window.__list(c, uid), (v) => cb({ docs: v.map((x) => ({ id: x.__id, data: () => x })) })) }), add: () => Promise.resolve() }) };
     window.firebase = { auth: () => ({ currentUser: { uid: auth }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }),
       functions: () => ({ httpsCallable: (name) => (d) => (name === 'roomAct' ? window.__roomAct(d).then((r) => { if (r.err) { const e = new Error(r.err.message); e.code = r.err.code; e.details = r.err.details; throw e; } return { data: r.ok }; }) : Promise.reject(new Error('off'))) }),
@@ -62,7 +65,10 @@ const until = (p, fn, arg, ms) => p.waitForFunction(fn, arg, { timeout: ms || 20
 const shot = (X, n) => (process.env.GRID_SHOTS ? X.locator('#bgrModal .modal-content').screenshot({ path: path.join(process.env.GRID_SHOTS, 'grid-friends-' + n + '.png') }) : null);
 const roomKey = () => [...store.keys()].filter((k) => /^rooms\/[^/]+$/.test(k) && store.get(k).game === 'grid').pop();
 const poke = (rk, f) => { const r = clone(store.get(rk)); f(r); store.set(rk, r); };
+// a set deadline in the pick phase (a room still in its flip moves on the way the referee would: phase pick, deadline set)
+const holdIn = (rk, at) => poke(rk, (r) => { if (r.g.phase === 'show') { r.g.phase = 'pick'; r.g.showUntil = 0; } r.g.deadline = at; });
 const roundOn = (X, n) => until(X, (n) => { const s = BGR.live.state(); return !!s && s.phase === 'pick' && s.round === n && !s.sending && !!document.getElementById('bgr-board'); }, n);
+const overflow = (X) => X.evaluate(() => [...document.querySelectorAll('#bgrModal .bgr-top, #bgrModal .bgr-side, #bgrModal #bgr-seal, #bgrModal .bgr-ctl')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.id || e.className));
 const fits = (X) => X.evaluate(() => { const m = document.querySelector('#bgrModal .modal-content'); return m.scrollWidth <= m.clientWidth + 1 && [...m.querySelectorAll('button')].every((b) => b.getBoundingClientRect().right <= m.getBoundingClientRect().right + 1); });
 
 (async () => {
@@ -100,7 +106,7 @@ const fits = (X) => X.evaluate(() => { const m = document.querySelector('#bgrMod
   assert.equal(store.get(roomKey()).order.length, 2, 'rule 2: 2 seats');
   await A.click('#bgo-start');
   for (const X of [A, B]) await roundOn(X, 1);
-  const rk = roomKey();
+  const rk = roomKey(); const hold = (at) => holdIn(rk, at);
 
   // ---- each phone paints itself 🔵 with the other's name 🟠
   assert.match(await text(A, '#bgr-side0 .nm'), /🔵 You/); assert.match(await text(A, '#bgr-side1 .nm'), /🟠 Poom/);
@@ -153,8 +159,73 @@ const fits = (X) => X.evaluate(() => { const m = document.querySelector('#bgrMod
   await B.click('#bgrModal .bgo-room'); await roundOn(B, 3);
   assert.equal(await B.$eval('#bgr-c0', (e) => e.className), 'bgr-sq op', 'back in: the same board');
 
-  // ---- rounds 3–12: each phone seals the first empty square it sees (a clash = 🧱 is fine)
-  for (let n = 3; n <= 12; n++) {
+  // ---- 🏳 Leave game → Cancel: the board stays, the game goes on, no result on either phone (rule 14 asks first)
+  hold(Date.now() + 120000);   // room for the checks below; the clock is the server's
+  A.dismiss = true; await A.click('#bgr-leave'); A.dismiss = false;
+  assert.match(A.dialogs.slice(-1)[0], /^Leave the game\? It counts as a loss and Poom wins\.$/, '🏳 asks first');
+  await new Promise((r) => setTimeout(r, 600));
+  assert.equal(store.get(rk).status, 'playing', 'Cancel: the room is still playing'); assert.equal(store.get(rk).result == null, true, 'Cancel: no result');
+  for (const X of [A, B]) { assert.equal(!!(await X.$('#bgr-final')), false, 'Cancel: no result screen'); assert.ok(await X.$('#bgr-board'), 'Cancel: the board stays'); }
+  await roundOn(A, 3);
+
+  // ---- a long real name (24 Thai letters) on the 320 px phone: header, sides and the waiting line fit, nothing overflows
+  const LONG = 'ณัฐวุฒิ ศรีสุวรรณวงศ์ชัย'; assert.equal(LONG.length, 24);
+  poke(rk, (r) => { r.players.authA.name = LONG; r.updatedAt = Date.now(); });
+  await until(B, (n) => document.querySelector('#bgr-side1 .nm').textContent.includes(n), LONG);
+  assert.ok(await fits(B), 'a 24-letter name fits 320 px'); assert.deepEqual(await overflow(B), [], 'a long name: no box overflows');
+  await B.click('#bgr-c23'); await B.click('#bgr-seal');
+  await until(B, (n) => /waiting for/.test((document.getElementById('bgr-seal') || {}).textContent || '') && document.getElementById('bgr-seal').textContent.includes(n), LONG);
+  assert.ok(await fits(B), 'the waiting line with a long name fits 320 px'); assert.deepEqual(await overflow(B), [], 'the waiting line wraps, never overflows');
+  assert.ok(await B.$eval('#bgr-seal', (e) => e.getBoundingClientRect().height <= 64), 'the waiting button stays two short lines');
+  await shot(B, 'long-name-320');
+  poke(rk, (r) => { r.players.authA.name = 'Mint'; r.updatedAt = Date.now(); });
+  await until(B, () => document.querySelector('#bgr-side1 .nm').textContent.includes('Mint'));
+
+  // ---- ❓ during a round: the tour opens, the server clock keeps going (deadline unchanged), the round settles on time; ✕ = the board
+  const due = Date.now() + 2500; hold(due);
+  await until(A, () => BGR.live.left() <= 3);
+  await A.click('#bgr-help'); await until(A, () => !!document.getElementById('bgr-tour'));
+  await new Promise((r) => setTimeout(r, 800));
+  assert.equal(store.get(rk).g.deadline, due, '❓ does not move the deadline (rule 6)');
+  for (let t = 0; store.get(rk).g.hist.length < 3 && t < 80; t++) await new Promise((r) => setTimeout(r, 100));
+  assert.equal(store.get(rk).g.hist.length, 3, 'the round settled while ❓ was open');
+  assert.ok(Date.now() - due < 4000, 'the round settled on time while ❓ was open (' + (Date.now() - due) + ' ms after the deadline)');
+  await until(B, () => BGR.state().g.hist.length === 3, null, 8000);
+  assert.equal(store.get(rk).g.board[23], 2, 'B\'s sealed D5 counted'); assert.ok(store.get(rk).g.hist[2].auto[0], 'A was out of time');
+  assert.ok(await A.$('#bgr-tour'), 'the tour is still open on A');
+  await A.click('#bgr-tnext'); await roundOn(A, 4);
+  assert.ok(await A.$('#bgr-board'), '✕ the tour → back to the board');
+
+  // ---- offline on the 320 px phone: "Reconnecting…" in the header, 🔒 Seal locked, the backup waits; back only with a fresh snapshot
+  await roundOn(B, 4);
+  hold(Date.now() + 120000);
+  await until(B, () => BGR.live.left() > 60);
+  const bk = () => (store.get(rk + '/hand/authB') || {}).backup;
+  await B.context().setOffline(true);
+  await until(B, () => !!document.getElementById('bgr-recon'));
+  assert.equal(await text(B, '#bgr-recon'), 'Reconnecting…');
+  assert.match(await B.$eval('#bgr-recon', (e) => e.title), /Reconnecting… · the clock keeps going[\s\S]*กำลังเชื่อมต่อใหม่[\s\S]*다시 연결 중/, 'TH + KR on hover');
+  assert.ok(await B.$eval('#bgr-recon', (e) => !!e.closest('.bgr-top')), 'the pill is in the room header');
+  const before = bk();
+  const free = await B.evaluate(() => BGR.state().g.board.indexOf(0)); const freeLab = await B.$eval('#bgr-c' + free, (e) => e.dataset.sq);
+  await B.click('#bgr-c' + free); await new Promise((r) => setTimeout(r, 700));
+  assert.equal(bk(), before, 'Reconnecting…: the backup is not sent');
+  assert.match(await text(B, '#bgr-seal'), new RegExp('^🔒 Seal ' + freeLab)); assert.ok(await B.$eval('#bgr-seal', (e) => e.disabled), 'Reconnecting…: 🔒 Seal is locked');
+  await B.evaluate(() => BGR.seal()); await new Promise((r) => setTimeout(r, 300));
+  assert.equal(store.get(rk).g.sealed[1], false, 'no seal while Reconnecting…');
+  assert.ok(await fits(B), 'the pill fits 320 px'); assert.deepEqual(await overflow(B), [], 'the pill: no box overflows');
+  await shot(B, 'reconnecting-320');
+  await B.context().setOffline(false); await new Promise((r) => setTimeout(r, 2000));
+  assert.ok(await B.$('#bgr-recon'), 'online again but no fresh snapshot yet: still Reconnecting…');
+  poke(rk, (r) => { r.updatedAt = Date.now(); });   // the server sends the room again
+  await until(B, () => !document.getElementById('bgr-recon'));
+  assert.ok(await B.$('#bgr-rd'), 'the round label is back');
+  await until(B, () => !document.getElementById('bgr-seal').disabled);
+  await new Promise((r) => setTimeout(r, 700));
+  assert.equal(bk(), free, 'back: the waiting backup (' + freeLab + ') went to the referee');
+
+  // ---- the rest up to 12: each phone seals the first empty square it sees (a clash = 🧱 is fine)
+  for (let n = 4; n <= 12; n++) {
     for (const [X, back] of [[A, false], [B, true]]) {
       await roundOn(X, n);
       await X.evaluate((back) => { const b = BGR.state().g.board; let i = back ? b.length - 1 : 0; while (b[i] !== 0) i += back ? -1 : 1; BGR.tap(i); BGR.seal(); }, back);
@@ -214,6 +285,7 @@ const fits = (X) => X.evaluate(() => { const m = document.querySelector('#bgrMod
   assert.deepEqual([store.get(rk3).status, store.get(rk3).result.reason], ['done', 'cancelled']);
 
   for (const X of [A, B, C]) assert.deepEqual(X.errors, [], 'no page errors');
+  for (const X of [A, B]) assert.equal(await X.evaluate(() => !!document.getElementById('bgr-recon')), false, 'no Reconnecting… left over');
   await browser.close();
-  console.log('grid-online-qa: OK — 🤖 Bots │ 🌐 Friends (bots kept); room code, 📤 ?grid=; join by code, a 3rd phone "Room full (2)", only the host starts with 2; each phone 🔵 with the other\'s name; tap = backup on the referee, seal = ✅ on the other phone and never where; the flip on both; out of time = the tapped square without 🛡 (⏱ on both lines); 320 px fits, squares ≥ 48 px; ✕ and back = same round; 12 rounds → my score first, ⬅ Rooms, no Top 5, game_plays grid live ×2; guest by ?grid=, 🏳 asks, "You left" / "You win · Opponent left", nobody logs; ✕ Close room closes the waiting room');
+  console.log('grid-online-qa: OK — 🤖 Bots │ 🌐 Friends (bots kept); room code, 📤 ?grid=; join by code, a 3rd phone "Room full (2)", only the host starts with 2; each phone 🔵 with the other\'s name; tap = backup on the referee, seal = ✅ on the other phone and never where; the flip on both; out of time = the tapped square without 🛡 (⏱ on both lines); 320 px fits, squares ≥ 48 px; ✕ and back = same round; 12 rounds → my score first, ⬅ Rooms, no Top 5, game_plays grid live ×2; guest by ?grid=, 🏳 asks, "You left" / "You win · Opponent left", nobody logs; ✕ Close room closes the waiting room; 🏳 → Cancel keeps playing; a 24-letter Thai name fits 320 px; ❓ keeps the server clock, the round settles on time; offline → Reconnecting… (Seal locked, backup waits) until a fresh snapshot');
 })().catch((e) => { console.error(e); process.exit(1); });

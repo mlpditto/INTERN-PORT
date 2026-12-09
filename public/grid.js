@@ -83,14 +83,14 @@
     function tap(i) {
         if (!g || ui.phase !== 'pick' || ui.mine || ui.sending || g.board[i] !== R.EMPTY) return;
         ui.tap = i; ui.err = ''; K.cue('tap'); K.render();
-        if (ui.live) { var rd = ui.round; clearTimeout(draftT); draftT = setTimeout(function () { if (LIVE && ui && ui.live && ui.round === rd && !ui.mine) LIVE.draft(rd, i); }, DRAFT_MS); }   // rule 8: the backup square
+        if (ui.live) sendDraft();   // rule 8: the backup square
     }
     function shield() {
         if (!g || ui.phase !== 'pick' || ui.mine || ui.sending || g.shields[0] <= 0) return;
         ui.sh = !ui.sh; K.cue('tap'); K.render();
     }
     function seal() {
-        if (!g || ui.phase !== 'pick' || ui.mine || ui.sending || ui.tap == null) return;
+        if (!g || ui.phase !== 'pick' || ui.mine || ui.sending || ui.tap == null || (ui.live && ui.recon)) return;
         if (ui.live) return liveSeal();
         ui.mine = { sq: ui.tap, sh: ui.sh && g.shields[0] > 0, auto: false }; K.clockStop(); K.cue('seal'); settle();
     }
@@ -157,11 +157,12 @@
                 + '<div class="bgr-clk">' + (ui.live ? K.clockHtml(liveLeft()) : K.clockHtml()) + '</div></div>'
                 + (ui.mine ? '<button type="button" class="bgr-go wait" id="bgr-seal" disabled>✅ Sealed ' + R.label(ui.mine.sq) + (ui.mine.sh ? ' 🛡' : '') + ' <span class="w">waiting for ' + K.esc(opName()) + '…</span></button>'   // V101.501 wraps at 320 px
                     : ui.sending ? '<button type="button" class="bgr-go" id="bgr-seal" disabled>🔒 Sealing ' + R.label(ui.tap) + '…</button>'
-                    : '<button type="button" class="bgr-go" id="bgr-seal" onclick="BGR.seal()"' + (ui.tap == null ? ' disabled>Tap an empty square' : '>🔒 Seal ' + R.label(ui.tap) + (ui.sh ? ' 🛡' : '')) + '</button>');
+                    : '<button type="button" class="bgr-go" id="bgr-seal" onclick="BGR.seal()"' + (ui.tap == null ? ' disabled>Tap an empty square' : ui.recon ? ' disabled>🔒 Seal ' + R.label(ui.tap) + (ui.sh ? ' 🛡' : '') : '>🔒 Seal ' + R.label(ui.tap) + (ui.sh ? ' 🛡' : '')) + '</button>');
         } else ctl = '<div class="bgr-ctl"><div class="bgr-clk"></div></div><button type="button" class="bgr-go" id="bgr-seal" disabled>' + (g.over ? '▸ Result…' : '▸ Round ' + g.round + '…') + '</button>';
         var rd = pick ? g.round : f ? f.round : g.round;
+        var pill = ui.live && ui.recon ? '<span class="bgr-recon" id="bgr-recon" role="status" title="' + K.tt('Reconnecting… · the clock keeps going on the server', 'กำลังเชื่อมต่อใหม่… · เวลายังเดินต่อบนเซิร์ฟเวอร์', '다시 연결 중… · 서버 시계는 계속 갑니다') + '">Reconnecting…</span>' : '';
         var flag = ui.live ? '<button type="button" class="bgr-x" id="bgr-leave" onclick="BGR.leaveGame()" aria-label="Leave game" title="' + K.tt('Leave game · you lose this game', 'ออกจากเกม · นับเป็นแพ้', '게임 나가기 · 패배로 기록') + '">🏳</button>' : '';
-        return '<div class="bgr bgr-play">' + K.top('♟ Blind Grid', '<span class="bgr-rd" id="bgr-rd" title="' + K.tt('Round', 'รอบ', '라운드') + '">Round ' + rd + '/' + g.rounds + '</span>' + flag) + strip + board
+        return '<div class="bgr bgr-play">' + K.top('♟ Blind Grid', pill + (pill ? '' : '<span class="bgr-rd" id="bgr-rd" title="' + K.tt('Round', 'รอบ', '라운드') + '">Round ' + rd + '/' + g.rounds + '</span>') + flag) + strip + board
             + '<div class="bgr-last" id="bgr-last" aria-live="polite">' + (ui.last ? 'Last: ' + K.esc(ui.last) : '') + '</div>' + (ui.err ? '<div class="bgr-err" id="bgr-err">' + K.esc(ui.err) + '</div>' : '') + ctl + '</div>';
     }
     function endHtml() {
@@ -189,7 +190,7 @@
     function liveSync(ctx) {
         var room = ctx.room, G = room.g, s = ctx.seat, t = ctx.now(), tr = turned(s);
         if (!ui || !ui.live || ui.id !== ctx.id) { K.stop(); ui = { live: true, id: ctx.id, round: 0, tap: null, sh: false, last: '', err: '', seen: '' }; }
-        LIVE = ctx;
+        LIVE = ctx; var was = ui.recon; ui.recon = !!ctx.recon;
         g = { n: G.n, rounds: G.rounds, round: G.round, board: G.board.map(tr.sw), shields: tr.two(G.shields), hist: G.hist.map(tr.rec), over: room.status === 'done' };
         var res = room.result || {}, showing = G.phase === 'show' && t < G.showUntil, prev = ui.phase;
         ui.phase = room.status === 'done' && (res.reason !== 'score' || !showing) ? 'end' : showing ? 'flip' : 'pick';
@@ -207,6 +208,7 @@
             if (ui.phase === 'flip' && prev) { var f = ui.flip; K.cue(f.wall != null ? 'tie' : f.out[0] === 's' ? 'win' : f.out[0] === 'x' ? 'lose' : 'say'); }
             if (ui.phase === 'end' && prev && prev !== 'end') { var w = liveWin(); K.cue(w === 'w' ? 'win' : w === 'l' ? 'lose' : 'tie'); }
         }
+        if (was && !ui.recon && ui.draftWait) sendDraft();   // back online: the last tap goes now
         liveLog(room);
     }
     /** w | l | d for me, or null (a room closed before the start) */
@@ -226,6 +228,13 @@
         var end = done && ui.phase === 'end' && G.hist.length >= G.rounds, r = end ? R.result(g) : null;
         try { GameLog.see('grid', { id: k, n: end ? G.hist.length : Math.min(G.hist.length, G.rounds - 1), done: end, mode: 'live', win: end ? liveWin() : null, score: r ? String(r.score[0]) : '', res: g.hist.map(function (x) { return R.code(x, 0); }) }); } catch (e) { }
         if (end) { logged.push(k); K.put('bgrLogged', JSON.stringify(logged.slice(-30))); }
+    }
+    /** rule 8: the last tap as the backup, debounced; while Reconnecting… it waits and goes when the room is back */
+    function sendDraft() {
+        clearTimeout(draftT); if (!ui || ui.tap == null) return;
+        if (ui.recon) { ui.draftWait = true; return; }
+        ui.draftWait = false; var rd = ui.round, i = ui.tap;
+        draftT = setTimeout(function () { if (LIVE && ui && ui.live && ui.round === rd && !ui.mine && ui.tap === i) LIVE.draft(rd, i); }, DRAFT_MS);
     }
     function liveSeal() {
         var rd = ui.round, p = { sq: ui.tap, sh: ui.sh && g.shields[0] > 0, auto: false };
@@ -262,7 +271,7 @@
         sync: liveSync,
         html: function () { return !g || !ui || !ui.live ? '' : ui.phase === 'end' ? liveEndHtml() : playHtml(); },
         left: function () { return ui && ui.live && ui.phase === 'pick' ? liveLeft() : null; },
-        state: function () { return ui && ui.live ? { phase: ui.phase, round: ui.round, sending: !!ui.sending, mine: ui.mine } : null; },
+        state: function () { return ui && ui.live ? { phase: ui.phase, round: ui.round, sending: !!ui.sending, mine: ui.mine, recon: !!ui.recon, tap: ui.tap } : null; },
         reset: function () { LIVE = null; clearTimeout(draftT); if (ui && ui.live) { g = null; ui = null; } },
         _draftMs: function (ms) { DRAFT_MS = ms; }
     };
