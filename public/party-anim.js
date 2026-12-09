@@ -42,7 +42,7 @@
         { say: ['a5'], scene: 'clock', fx: 'pta-pop', cap: ['⏱ Ten Seconds: the clock hides after 3 s · stop at 10.00 s', '⏱ นาฬิกาซ่อนหลัง 3 วินาที · หยุดให้ตรง 10.00 วินาที', '⏱ Ten Seconds: 3초 뒤 시계가 숨어요 · 10.00초에 멈추기'] },
         { say: ['a6'], scene: 'pad', fx: 'pta-pop', cap: ['🎯 Point Eight: pick 0–100 · the target = 0.8 × the average', '🎯 เลือกเลข 0–100 · เป้าหมาย = 0.8 เท่าของค่าเฉลี่ยทุกคน', '🎯 Point Eight: 0–100 선택 · 목표 = 평균의 0.8배'] },
         { say: ['a7'], scene: 'five', fx: 'pta-pop', cap: ['The last round counts ×2', 'รอบสุดท้ายคะแนนคูณสอง', '마지막 라운드는 점수 2배'] },
-        { say: ['a8'], scene: 'podium', fx: 'pta-pop', cap: ['The podium ends the game · ties share the win · up to 6 friends', 'จบเกมด้วยโพเดียม 🥇🥈🥉 · เสมอ = ชนะร่วมกัน · เล่นได้ถึง 6 คน', '시상대로 마무리 · 동점은 함께 승리 · 최대 6명'] }   // V101.475 owner: เกม not คืน (the a8 voice matches — owner-approved re-record, copied in, never regenerate)
+        { say: ['a8'], scene: 'podium', fx: 'pta-pop', cap: ['The podium ends the game · ties share the win · up to 6 · 🌐 friends room or 🤖', 'จบเกมด้วยโพเดียม 🥇🥈🥉 · เสมอ = ชนะร่วมกัน · เล่นได้ถึง 6 คน · 🌐 ห้องเพื่อนหรือ 🤖', '시상대로 마무리 · 동점은 함께 승리 · 최대 6명 · 🌐 친구 방 또는 🤖'] }   // V101.475 owner: เกม not คืน · V101.509 + 🌐 friends room (the a8 voice matches — owner-approved re-record, copied in, never regenerate)
     ];
     /** the state at the start of step k (made fresh, so ⏭ and ↺ always land on the same picture) */
     function stateAt(k) {

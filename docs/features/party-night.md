@@ -35,7 +35,7 @@ Stage 1 (this doc, one PR):
 - ▸ play **you + 2–5 🤖** (3–6 seats), 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard 🧠 — on the 🧰 game kit, like ♟ 🎲
 - 3 mini-games: 🎈 Pop Last · 🐑 Lonely Gate · ⏱ Ten Seconds *(+ mini-game 4, 🎯 Point Eight, its own PR — owner approved 2026-12-05)*
 - 🎬 step tutorial (A demo + B ▸ Try it, the a6/b3 teacher voice) + ❓ one-page rules · 🎵 music · 🏆 Top 5 · `game_plays` · 🔒 LV
-Stage 2 (own PR, after the owner tries stage 1): 🌐 **Friends room 3–8** (room code / 📤 link, the host starts, empty seats filled by 🤖), with its referee in `functions/room-party.js`.
+Stage 2 (V101.509, see [party-room](party-room.md)): 🌐 **Friends room 2–6 + 🤖** (room code / 📤 link, the host starts, empty seats filled by 🤖), with its referee in `functions/room-party.js`.
 Later (owner picks): more mini-games, one PR each (ideas: 🎨 colour reflex, 🔍 blurred picture guess, ✋ fastest finger on a sign).
 
 ## How to get to it (user POV)

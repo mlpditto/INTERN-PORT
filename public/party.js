@@ -17,12 +17,14 @@
    through PT._demo — the first open (ptAnimSeen) shows it paused on step 1; ❓ replays it outside a night (mid-night ❓ keeps the
    one-page tour, whose clock-pause the night needs); its 📄 Rules = the tour above (t1…t6 untouched). While it is open nothing is
    played or logged (log returns null).
+   V101.509 🌐 Friends (docs/features/party-room.md): spec.net → PTOnline (party-online.js); a room's night is drawn by these same
+   screens through PT._live from the room turned so my seat is seat 0, my taps go to the referee, no tap-to-skip (R11), no 🏆 board.
    game_plays: game 'party', mode '<n>p-l<lv>', 5 rounds, score = my points, win 'w' when I win (a 🤝 shared win counts), res per
    round = the mini-game + my place (b1 🎈 1st · g2 🐑 2nd · t4 ⏱ 4th · p1 🎯 1st). Opens at LV.3 (game-lock.js). window.partyOpen, window.PT (tests). */
 (function () {
     'use strict';
     var R = function () { return window.PartyRules; };
-    var g = null, ui = null, tick = null, demo = null, MS = { card: 3000, result: 3000, reveal: 2200, end: 700, pump: [380, 720] };   // demo: V101.469 the step tutorial (party-anim.js) paints the screens from its own state
+    var g = null, ui = null, tick = null, demo = null, lv = null, LV = null, MS = { card: 3000, result: 3000, reveal: 2200, end: 700, pump: [380, 720] };   // demo: V101.469 the step tutorial (party-anim.js) paints the screens from its own state
     var GATE = [['🟥', 'Red', 'แดง'], ['🟨', 'Yellow', 'เหลือง'], ['🟦', 'Blue', 'น้ำเงิน']];
     var CSS = '#ptModal .pt-dots{display:flex;gap:2px;align-items:center;font-size:.74em;margin-right:2px;white-space:nowrap}#ptModal .pt-dots i{font-style:normal;min-width:14px;text-align:center;color:#a78bfa}#ptModal .pt-dots i.ok{color:#86efac}#ptModal .pt-dots i.now{color:#f472b6}'
         + '#ptModal .pt-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}#ptModal .pt-sc{min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;background:#2b1a4a;border:1px solid #45306e;border-radius:10px;padding:4px 1px;font-size:.7em;font-weight:800;color:#c4b5fd;line-height:1.2}'
@@ -67,16 +69,20 @@
         bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000']],
         cues: { pump: [[520, .04]], pop: [[160, .2]], gate: [[700, .05], [880, .08]] },
         css: CSS,
+        net: function () { return window.PTOnline || null; },   // V101.509 🌐 Friends (party-online.js, docs/features/party-room.md)
         note: function (K) { return '<div class="pt-note" id="pt-clock" title="' + K.tt('', '🎈 🎯 25 วินาที · 🐑 3 ครั้ง ครั้งละ 11 วินาที · ⏱ 20 วินาที · หมดเวลา = 🎈 หยุดที่ขนาดนั้น · 🐑 สุ่มประตู · ⏱ ที่สุดท้าย · 🎯 สุ่มเลข', '🎈 🎯 25초 · 🐑 11초씩 3번 · ⏱ 20초 · 시간 초과 = 🎈 그 크기로 멈춤 · 🐑 무작위 문 · ⏱ 꼴찌 · 🎯 무작위 숫자') + '">⏱ 🎈 🎯 25 s · 🐑 3 × 11 s · ⏱ 20 s · out of time = 🎈 stops · 🐑 a random gate · ⏱ last · 🎯 a random number</div>'; },
         reset: function () { stopTick(); g = null; ui = null; },
         onClose: function () { stopTick(); if (window.PTAnim && PTAnim.active()) PTAnim.stop(true); demo = null; },   // V101.469 ✕ ends the tutorial for good (ptAnimSeen)
-        tutorial: function () { return !!(!g && window.PTAnim && PTAnim.start()); },   // V101.469 the first open (ptAnimSeen) and ❓ outside a night; mid-night ❓ keeps the one-page tour (the clocks pause under it)
+        tutorial: function () { return !!(!g && !room() && window.PTAnim && PTAnim.start()); },   // V101.469 the first open (ptAnimSeen) and ❓ outside a night; mid-night ❓ keeps the one-page tour (the clocks pause under it)
         start: function (K, seed) { stopTick(); g = R().create(K.players(), seed); ui = { id: K.newId(), res: [], phase: 'card', rec: false, me: {}, line: '' }; card(); },
         view: function (K) { return demo ? demo.html() : !g ? '' : g.over && ui.phase === 'end' ? endHtml() : playHtml(); },
         after: function (K) { if (demo && demo.after) demo.after(); },   // V101.469 the tutorial's highlights
         log: function (K) { if (!g || demo) return null; var w = won(); return { id: ui.id, n: g.r, done: !!(g.over && ui.phase === 'end'), mode: K.mode(), win: g.over ? (w ? 'w' : 'l') : null, score: String(g.pts[0]), res: ui.res.slice() }; }
     });
     var esc = K.esc;
+    function room() { var N = window.PTOnline; return !!(N && N.active()); }   // V101.509 a 🌐 room is open (its screens: PT._live)
+    /** the round clock: in a room the server's deadline (party-online.js), else the kit's own */
+    function clk() { return lv ? K.clockHtml(lv.left()) : K.clockHtml(); }
     function won() { return !!(g && g.over && g.over.win.indexOf(0) >= 0); }
     function info(k) { return R().INFO[k]; }
     function rd() { return R().cur(g); }
@@ -138,7 +144,7 @@
         var w = sz >= 10 && sz <= 14 ? 4 : sz >= 6 ? 2.5 : 1.5, sp = sz >= 10 && sz <= 14 ? 0.9 : 1.6;
         var stage = v.popped ? '<div class="pt-pop" id="pt-pop" aria-label="Popped">💥</div>'
             : '<div class="pt-bal" id="pt-bal" style="width:' + d + 'px;height:' + Math.round(d * 1.12) + 'px;--w:' + w + 'deg;--d:' + sp + 's" aria-label="Size ' + sz + '"><span id="pt-size">' + sz + '</span></div>';
-        return '<div class="pt-stage">' + stage + '</div>' + K.clockHtml() + others(v.done)
+        return '<div class="pt-stage">' + stage + '</div>' + clk() + others(v.done)
             + '<div class="pt-line" id="pt-line">' + (v.popped ? '💥 Popped · size 0 this round' : v.stop ? '✋ Kept size ' + sz : 'Pump · stop before it pops') + '</div>'
             + '<div class="pt-acts"><button type="button" class="pt-big" id="pt-pump" onclick="PT.pump()"' + (mine ? '' : ' disabled') + '>🎈 Pump</button><button type="button" class="pt-alt" id="pt-stop" onclick="PT.stop()"' + (mine ? '' : ' disabled') + '>✋ Stop</button></div>';
     }
@@ -175,8 +181,8 @@
         }).join('');
         var chose = v.chose.map(function (c) { return c; });
         return '<div class="pt-head"><small id="pt-pick">Pick ' + Math.min(ui.gpick, 3) + '/3 · 🌿 ' + v.leaf[0] + '</small></div><div class="pt-gates" id="pt-gates">' + gates + '</div>'
-            + (ui.reveal ? '' : K.clockHtml()) + (ui.reveal ? '' : others(chose, '✅'))
-            + '<div class="pt-line" id="pt-line">' + (ui.reveal ? (ui.timedOut ? '⏱ Out of time · a random gate · ' : '') + 'You got 🌿 ' + got[0] : v.mine >= 0 ? 'Picked ' + GATE[v.mine][0] + ' · it can change until the gates open' : 'Tap a gate in secret') + '</div>';
+            + (ui.reveal ? '' : clk()) + (ui.reveal ? '' : others(chose, '✅'))
+            + '<div class="pt-line" id="pt-line">' + (ui.reveal ? (ui.timedOut ? (lv ? '⏳ No gate this pick · ' : '⏱ Out of time · a random gate · ') : '') + 'You got 🌿 ' + got[0] : v.mine >= 0 ? 'Picked ' + GATE[v.mine][0] + ' · it can change until the gates open' : 'Tap a gate in secret') + '</div>';
     }
 
     // ⏱ -----------------------------------------------------------------------------------------------------------------------------
@@ -197,7 +203,7 @@
     }
     function clockHtml2() {
         var v = R().view(g, 0).play, go = v.go[0], st = v.stop[0], txt = clockText();
-        return '<div class="pt-clk' + (txt === '?.??' ? ' hid' : '') + '" id="pt-clk" aria-live="off">' + txt + '</div>' + K.clockHtml() + others(v.stop)
+        return '<div class="pt-clk' + (txt === '?.??' ? ' hid' : '') + '" id="pt-clk" aria-live="off">' + txt + '</div>' + clk() + others(v.stop)
             + '<div class="pt-line" id="pt-line">' + (st ? '✋ Stopped · your time shows at the result' : go ? 'Stop at 10.00 s · the clock hides after 3 s' : 'Tap ▶ Go to start your own clock') + '</div>'
             + '<div class="pt-acts"><button type="button" class="pt-big" id="pt-go" onclick="' + (go ? 'PT.halt()' : 'PT.go()') + '"' + (st ? ' disabled' : '') + '>' + (go ? '✋ Stop' : '▶ Go') + '</button></div>';
     }
@@ -218,13 +224,14 @@
         var pad = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(key).join('')
             + '<button type="button" class="pt-key op" id="pt-minus" onclick="PT.add(-1)" aria-label="minus 1">−</button>' + key(0)
             + '<button type="button" class="pt-key op" id="pt-plus" onclick="PT.add(1)" aria-label="plus 1">+</button>';
-        return '<div class="pt-clk pt-num" id="pt-num" aria-live="off">' + (mine == null ? '—' : mine) + '</div>' + K.clockHtml() + others(v.chose, '✅')
+        return '<div class="pt-clk pt-num" id="pt-num" aria-live="off">' + (mine == null ? '—' : mine) + '</div>' + clk() + others(v.chose, '✅')
             + '<div class="pt-line" id="pt-line">' + (mine == null ? 'Pick 0–100 in secret · nearest to 🎯 0.8 × the average' : 'Picked ' + mine + ' · it can change until the time ends') + '</div>'
             + '<div class="pt-pad" id="pt-pad">' + pad + '</div>';
     }
     /** the round result: everyone's number on a 0–100 line, the average |, the 🎯 target, the nearest highlighted */
     function numLineHtml(Rr) {
         var marks = g.players.map(function (p, s) {
+            if (Rr.num[s] == null) return '';
             return '<span class="pt-nl-p' + (Rr.place[s] === 1 ? ' win' : '') + '" style="left:' + Rr.num[s] + '%;top:' + (s % 2 ? 0 : 24) + 'px">' + K.face(s, 16, g.players) + '<small>' + Rr.num[s] + '</small></span>';
         }).join('');
         return '<div class="pt-nl" id="pt-nl" role="img" aria-label="Everyone\'s number on a 0 to 100 line · average ' + Rr.avg + ' · target ' + Rr.target.toFixed(2) + '">'
@@ -255,10 +262,13 @@
     }
     function cardHtml() {
         var Rr = rd(), k = Rr.game, I = info(k), x2 = Rr.round === R().DOUBLE;
+        if (lv) return '<div class="pt-card pto-card" id="pt-card" role="status"><small>Round ' + Rr.round + ' of 5</small><span class="ic" aria-hidden="true">' + I.icon + '</span><b>' + I.name + '</b>'   // R11 a room: 5 s, no tap to skip
+            + '<span title="' + esc(I.th) + '">' + esc(I.en) + '</span>' + (x2 ? '<span class="x2">🔥 ×2 · the last round counts double</span>' : '') + '<small id="pt-in">starts in ' + lv.left() + ' s</small></div>';
         return '<button type="button" class="pt-card" id="pt-card" onclick="PT.skip()" title="' + K.tt('Tap to start', 'แตะเพื่อเริ่ม', '탭하여 시작') + '"><small>Round ' + Rr.round + ' of 5</small><span class="ic" aria-hidden="true">' + I.icon + '</span><b>' + I.name + '</b>'
             + '<span title="' + esc(I.th) + '">' + esc(I.en) + '</span>' + (x2 ? '<span class="x2">🔥 ×2 · the last round counts double</span>' : '') + '<small>tap to start</small></button>';
     }
     function num(Rr, s) {
+        if (Rr.idle && Rr.idle[s]) return '⏳ no move';   // V101.509 R9 a room: no move = last place, 0 points
         if (Rr.game === 'b') return Rr.popped[s] ? '💥 0' : '🎈 ' + Rr.size[s];
         if (Rr.game === 'g') return '🌿 ' + Rr.leaf[s];
         if (Rr.game === 'p') { var d = Math.round((Rr.num[s] - Rr.target) * 100) / 100; return (Rr.out[s] ? '🎲 ' : '') + '🎯 ' + Rr.num[s] + ' (' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2) + ')'; }
@@ -279,7 +289,7 @@
         if (ui.phase === 'card') body = cardHtml();
         else if (ui.phase === 'result') body = resultHtml();
         else { var k = rd().game; body = head() + (k === 'b' ? balloonHtml() : k === 'g' ? gateHtml() : k === 'p' ? pointHtml() : clockHtml2()); }
-        return '<div class="pt pt-play">' + K.top('🎪 Party Night', dots()) + strip() + body + '</div>';
+        return '<div class="pt pt-play">' + K.top('🎪 Party Night', (lv ? lv.extra() : '') + dots()) + strip() + body + (lv ? lv.foot() : '') + '</div>';
     }
 
     // ---- the end: podium -------------------------------------------------------------------------------------------------------------
@@ -287,22 +297,27 @@
         var pl = R().places(g.pts), w = g.over.win, me = won(), ord = g.players.map(function (p, s) { return s; }).sort(function (a, b) { return pl[a] - pl[b] || a - b; });
         var col = function (pos) { var ss = ord.filter(function (s) { return pl[s] === pos; }); return '<div class="p' + pos + '">' + ss.map(function (s) { return K.face(s, 26, g.players) + '<span class="nm">' + K.name(s, g.players) + '</span><b>' + g.pts[s] + '</b>'; }).join('') + '<div class="blk">' + ['🥇', '🥈', '🥉'][pos - 1] + '</div></div>'; };
         var who = w.length > 1 ? '🤝 ' + w.map(function (s) { return K.name(s, g.players); }).join(' · ') + ' share the win' : me ? '🏆 You win the game' : K.name(w[0], g.players) + ' wins the game';   // V101.475 owner: เกม not คืน
-        return K.endHtml('🎪 ' + (me ? 'You win' : 'Result'), '<div class="pt-pod" id="pt-pod">' + col(2) + col(1) + col(3) + '</div>'
-            + '<div class="pt-res' + (me ? ' win' : '') + '" id="pt-final">' + who + '<small id="pt-mine">You: ' + ordinal(pl[0]) + ' place · ' + g.pts[0] + ' points</small></div>');
+        var inner = '<div class="pt-pod" id="pt-pod">' + col(2) + col(1) + col(3) + '</div>'
+            + '<div class="pt-res' + (me ? ' win' : '') + '" id="pt-final">' + who + '<small id="pt-mine">You: ' + ordinal(pl[0]) + ' place · ' + g.pts[0] + ' points</small></div>';
+        if (lv) return '<div class="pt pt-end">' + K.top('🎪 ' + (me ? 'You win' : 'Result')) + inner + '<div class="pt-note" id="pt-roomnote">🌐 A friends room · not in the 🏆 Top 5</div>' + K.endRow() + '</div>';   // R12
+        return K.endHtml('🎪 ' + (me ? 'You win' : 'Result'), inner);
     }
     function ordinal(n) { return n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'); }
 
     // ---- my taps -----------------------------------------------------------------------------------------------------------------------
+    function net(k, v) { if (!room() || !LV) return false; LV.tap(k, v); return true; }   // V101.509 a 🌐 room: my taps go to the referee
     function live(k) { return g && ui.phase === 'play' && rd() && !rd().done && rd().game === k; }
     var PT = window.PT = {
         _g: function () { return g; }, _ui: function () { return ui; }, K: K, _ms: function (o) { Object.assign(MS, o || {}); return MS; }, _elapsed: elapsed,
-        _next: function () { if (demo) return; if (g && ui.phase === 'result') { K.stop(); nextRound(); } },
-        skip: function () { if (demo) return; if (g && ui.phase === 'card') { K.stop(); play(); } },
-        pump: function () { if (demo) return demo.tap && demo.tap('pump'); if (!live('b')) return; var r = R().pump(g, 0); if (!r.ok) return; K.cue(r.popped ? 'pop' : 'pump'); K.render(); if (r.popped) maybeEnd(); },
-        stop: function () { if (demo) return demo.tap && demo.tap('stop'); if (!live('b')) return; if (R().stop(g, 0).ok) { K.cue('tap'); K.render(); maybeEnd(); } },
-        gate: function (i) { if (demo) return demo.tap && demo.tap('gate', i); if (!live('g') || ui.reveal) return; if (R().pick(g, 0, i).ok) { K.cue('tap'); K.render(); gateReady(); } },
+        _next: function () { if (demo || room()) return; if (g && ui.phase === 'result') { K.stop(); nextRound(); } },
+        skip: function () { if (demo || room()) return;   // R11 no skip in a room
+            if (g && ui.phase === 'card') { K.stop(); play(); } },
+        pump: function () { if (demo) return demo.tap && demo.tap('pump'); if (net('pump')) return; if (!live('b')) return; var r = R().pump(g, 0); if (!r.ok) return; K.cue(r.popped ? 'pop' : 'pump'); K.render(); if (r.popped) maybeEnd(); },
+        stop: function () { if (demo) return demo.tap && demo.tap('stop'); if (net('stop')) return; if (!live('b')) return; if (R().stop(g, 0).ok) { K.cue('tap'); K.render(); maybeEnd(); } },
+        gate: function (i) { if (demo) return demo.tap && demo.tap('gate', i); if (net('gate', i)) return; if (!live('g') || ui.reveal) return; if (R().pick(g, 0, i).ok) { K.cue('tap'); K.render(); gateReady(); } },
         key: function (d) {
             if (demo) return demo.tap && demo.tap('key', d);   // V101.469 ▸ Try it types on the real pad
+            if (net('key', d)) return;
             if (!live('p')) return;
             var np = String((ui.np || '')) + d; if (parseInt(np, 10) > 100) np = String(d);
             var n = parseInt(np, 10); ui.np = String(n);
@@ -310,6 +325,7 @@
         },
         add: function (d) {
             if (demo) return demo.tap && demo.tap('add', d);
+            if (net('add', d)) return;
             if (!live('p')) return;
             var v = R().view(g, 0).play.mine, n = v == null ? 50 : Math.max(0, Math.min(100, v + d));
             ui.np = String(n);
@@ -317,11 +333,20 @@
         },
         go: function () {
             if (demo) return;
+            if (net('go')) return;
             if (!live('t') || ui.me.t0) return; R().go(g, 0); ui.me.t0 = performance.now(); ui.me.paused = 0; K.cue('tap');
             stopTick(); tick = setInterval(function () { var e = document.getElementById('pt-clk'); if (!e || !ui || !ui.me.t0) return; var t = clockText(); if (e.textContent !== t) { e.textContent = t; e.classList.toggle('hid', t === '?.??'); } }, 40);
             K.render();
         },
-        halt: function () { if (demo) return; if (!live('t') || !ui.me.t0 || ui.me.stop != null) return; var e = elapsed(); ui.me.stop = e; stopTick(); R().clock(g, 0, e); K.cue('tap'); K.render(); maybeEnd(); },
+        halt: function () { if (demo) return; if (net('halt')) return; if (!live('t') || !ui.me.t0 || ui.me.stop != null) return; var e = elapsed(); ui.me.stop = e; stopTick(); R().clock(g, 0, e); K.cue('tap'); K.render(); maybeEnd(); },
+        _live: {   // V101.509 🌐 party-online.js: the night drawn from the room, turned so that my seat is seat 0 (as _demo.view)
+            html: function (s, L) {
+                var og = g, ou = ui; LV = L; lv = L; g = s.g; ui = s.ui;
+                try { return g.over && ui.phase === 'end' ? endHtml() : playHtml(); }
+                finally { g = og; ui = ou; lv = null; }
+            },
+            clockText: function (m) { var ou = ui; ui = { me: m }; try { return clockText(); } finally { ui = ou; } }
+        },
         _demo: {   // V101.469 for party-anim.js (the step tutorial on the shared engine game-tutor.js)
             set: function (d) { demo = d; K.render(); }, render: function () { K.render(); }, duck: K.duck, cue: K.cue,
             put: function (k, v) { K.put(k, String(v)); },
