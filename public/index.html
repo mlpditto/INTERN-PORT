@@ -4083,6 +4083,9 @@
                 .fb-n { display: inline-flex; align-items: center; gap: 2px; font: 800 11px/1 inherit; font-style: normal; color: #6d28d9; background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 999px; padding: 2px 6px 2px 4px; }
                 .fb-n svg { width: 19px; height: 13px; flex: none; }
                 .fb-n::after { content: attr(data-room-max); }
+                /* V101.510 the games without a room: a grey 🤖 + the most seats at the bots table (game-lock.js BOTS) */
+                .bot-n { display: inline-flex; align-items: center; gap: 2px; font: 800 11px/1 inherit; font-style: normal; color: #475569; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 999px; padding: 2px 6px 2px 4px; }
+                .bot-n::before { content: '🤖'; font-size: 11px; } .bot-n::after { content: attr(data-seats); }
                 #section-games .gs-tile .n { position: absolute; right: 9px; top: 7px; }
                 #u-games-row .u-game { position: relative; } #u-games-row .u-game .n { position: absolute; top: 3px; right: 3px; font-size: 9.5px; padding: 1px 4px 1px 3px; }
                 #u-games-row .u-game .n svg { width: 15px; height: 10px; } #u-games-row .u-game.gl-lock .n { display: none; }
@@ -28628,7 +28631,7 @@ async function archiveDoneCard(cardId) {
 <script src="tide.js?v=V101.484" defer></script>   <!-- V101.478 ⛵ Tide Vault (stage 1: you + bots) -->
 <script src="fume-rules.js?v=V101.502" defer></script>
 <script src="fume.js?v=V101.502" defer></script>   <!-- V101.496 🧪 Fume Hall (stage 1: you + bots) · V101.497 rule 9b + 🔈 tour voice · V101.498 🚪 forks -->
-<script src="game-lock.js?v=V101.509" defer></script>
+<script src="game-lock.js?v=V101.510" defer></script>
 <script src="game-tablet.js?v=V101.492" defer></script>
 <script src="game-patch.js?v=V101.463" defer></script>
 <script src="tester-join.js?v=V101.384" defer></script>
