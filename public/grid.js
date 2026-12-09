@@ -14,7 +14,7 @@
 (function () {
     'use strict';
     if (!window.GameKit || !window.GridRules) return;
-    var R = window.GridRules, g = null, ui = null, FLIP = 1700;
+    var R = window.GridRules, g = null, ui = null, FLIP = 1700, demo = null;   // V101.506 demo: grid-anim.js (BGRAnim) on game-tutor.js
     var BOT = ['Fox', '1320211'];
     var TH = {   // theme: a dark slate board, teal-blue you, orange bot
         bg: '#0f172a', card: '#1e293b', line: '#334155', accent: '#0e7490', hi: '#fbbf24', title: '#e0f2fe', text: '#e2e8f0', soft: '#94a3b8', mute: '#7c8aa5', ink: '#f1f5f9'
@@ -57,13 +57,16 @@
         voice: 'grid-voice/t', music: 'assets/sounds/grid-bgm.mp3',
         seats: [2, 2], seat: 2, turn: R.TURN, unit: 'round', botMs: [1000, 6000], bots: [BOT], back: 'lobby', backName: 'Lobby',
         timeout: ['out of time = a random square', 'หมดเวลา = สุ่มช่องให้', '시간 초과 = 무작위 칸'],
-        reset: function () { g = null; ui = null; LIVE = null; clearTimeout(draftT); },
-        start: function (K, seed) { g = R.create(seed); ui = { id: K.newId(), lv: K.cfg.lv, last: '', recorded: false }; round(true); },
+        reset: function () { quit(); g = null; ui = null; LIVE = null; clearTimeout(draftT); },
+        onClose: function () { quit(); },   // V101.506 ✕ ends the tutorial for good (bgrAnimSeen)
+        tutorial: function () { return !!(!g && window.BGRAnim && BGRAnim.start()); },   // V101.506 first open (bgrAnimSeen) & ❓ in lobby; mid-round ❓ keeps 5-line K.tour()
+        after: function () { if (demo && demo.after) demo.after(); },
+        start: function (K, seed) { quit(); g = R.create(seed); ui = { id: K.newId(), lv: K.cfg.lv, last: '', recorded: false }; round(true); },
         net: function () { return window.GridOnline || null; },   // V101.507 🌐 2 people (grid-online.js)
         lobby: function (K) { return '<div class="bgr-vs" id="bgr-vs">' + K.face(0, 26) + '<b>🔵 You</b><span>vs</span><b>🟠 ' + BOT[0] + '</b>' + K.face(1, 26) + '</div>'; },
-        view: function () { return !g ? '' : ui.phase === 'end' ? endHtml() : playHtml(); },
+        view: function () { if (demo) return demo.html(); return !g ? '' : ui.phase === 'end' ? endHtml() : playHtml(); },
         log: function (K) {
-            if (!g) return null;
+            if (!g || demo) return null;
             var end = ui.phase === 'end', r = end ? R.result(g) : null;
             return { id: ui.id, n: g.hist.length, done: end, mode: 'l' + ui.lv, win: r ? (r.win === 0 ? 'w' : r.win === 1 ? 'l' : 'd') : null, score: r ? String(r.score[0]) : '', res: g.hist.map(function (h) { return R.code(h, 0); }) };
         }
@@ -80,16 +83,20 @@
         K.clockStart(function () { if (!g || ui.phase !== 'pick' || ui.mine) return; ui.mine = R.autoPick(g, ui.tap); settle(); });
         if (!first) K.render();
     }
+    function quit() { if (demo && window.BGRAnim && BGRAnim.active()) BGRAnim.stop(true); demo = null; }
     function tap(i) {
+        if (demo) return demo.tap && demo.tap('tap', i);
         if (!g || ui.phase !== 'pick' || ui.mine || ui.sending || g.board[i] !== R.EMPTY) return;
         ui.tap = i; ui.err = ''; K.cue('tap'); K.render();
         if (ui.live) sendDraft();   // rule 8: the backup square
     }
     function shield() {
+        if (demo) return demo.tap && demo.tap('shield');
         if (!g || ui.phase !== 'pick' || ui.mine || ui.sending || g.shields[0] <= 0) return;
         ui.sh = !ui.sh; K.cue('tap'); K.render();
     }
     function seal() {
+        if (demo) return demo.tap && demo.tap('seal');
         if (!g || ui.phase !== 'pick' || ui.mine || ui.sending || ui.tap == null || (ui.live && ui.recon)) return;
         if (ui.live) return liveSeal();
         ui.mine = { sq: ui.tap, sh: ui.sh && g.shields[0] > 0, auto: false }; K.clockStop(); K.cue('seal'); settle();
@@ -154,7 +161,7 @@
             var shOn = ui.mine ? ui.mine.sh : ui.sh;
             ctl = '<div class="bgr-ctl"><button type="button" class="bgr-shb' + (shOn ? ' on' : '') + '" id="bgr-shield" onclick="BGR.shield()" aria-pressed="' + !!shOn + '"' + (left <= 0 || ui.mine ? ' disabled' : '')
                 + ' title="' + K.tt('Shield: wins a clash if only you used one · spent either way', 'โล่: ชนะช่องที่ชนกันถ้าใช้ฝ่ายเดียว · ใช้แล้วหมด', '방패: 혼자 쓰면 충돌 칸을 가져감 · 쓰면 사라짐') + '">🛡 Shield ' + (shOn ? 'on' : 'off') + ' · ' + left + '</button>'
-                + '<div class="bgr-clk">' + (ui.live ? K.clockHtml(liveLeft()) : K.clockHtml()) + '</div></div>'
+                + '<div class="bgr-clk">' + (ui.live ? K.clockHtml(liveLeft()) : K.clockHtml(demo ? ui.clk : undefined)) + '</div></div>'
                 + (ui.mine ? '<button type="button" class="bgr-go wait" id="bgr-seal" disabled>✅ Sealed ' + R.label(ui.mine.sq) + (ui.mine.sh ? ' 🛡' : '') + ' <span class="w">waiting for ' + K.esc(opName()) + '…</span></button>'   // V101.501 wraps at 320 px
                     : ui.sending ? '<button type="button" class="bgr-go" id="bgr-seal" disabled>🔒 Sealing ' + R.label(ui.tap) + '…</button>'
                     : '<button type="button" class="bgr-go" id="bgr-seal" onclick="BGR.seal()"' + (ui.tap == null ? ' disabled>Tap an empty square' : ui.recon ? ' disabled>🔒 Seal ' + R.label(ui.tap) + (ui.sh ? ' 🛡' : '') : '>🔒 Seal ' + R.label(ui.tap) + (ui.sh ? ' 🛡' : '')) + '</button>');
@@ -165,7 +172,7 @@
         return '<div class="bgr bgr-play">' + K.top('♟ Blind Grid', pill + (pill ? '' : '<span class="bgr-rd" id="bgr-rd" title="' + K.tt('Round', 'รอบ', '라운드') + '">Round ' + rd + '/' + g.rounds + '</span>') + flag) + strip + board
             + '<div class="bgr-last" id="bgr-last" aria-live="polite">' + (ui.last ? 'Last: ' + K.esc(ui.last) : '') + '</div>' + (ui.err ? '<div class="bgr-err" id="bgr-err">' + K.esc(ui.err) + '</div>' : '') + ctl + '</div>';
     }
-    function endHtml() {
+    function endHtml(bare) {
         if (ui.live) return liveEndHtml();
         var r = R.result(g), you = r.score[0], bot = r.score[1];
         var head = r.win === 0 ? '🏆 You win' : r.win === 1 ? '🤖 ' + BOT[0] + ' wins' : '🤝 Draw';
@@ -173,7 +180,7 @@
         var inner = '<div class="bgr-end">' + boardHtml({ g0: r.groups[0], g1: r.groups[1] }) + '</div>'
             + '<div class="bgr-score" id="bgr-score">You ' + you + ' · 🤖 ' + BOT[0] + ' ' + bot + '</div>'
             + '<div class="bgr-res' + (r.win === 0 ? ' win' : '') + '" id="bgr-final">' + head + '<small>' + K.esc(why) + '</small></div>';
-        return K.endHtml('♟ Result', inner);
+        return bare ? '<div class="bgr bgr-end">' + K.top('♟ Result') + inner + '</div>' : K.endHtml('♟ Result', inner);
     }
 
     // ---- 🌐 a friend's room (V101.507, grid-online.js feeds it; docs/features/blind-grid-room.md) -------------------------------
@@ -276,6 +283,24 @@
         _draftMs: function (ms) { DRAFT_MS = ms; }
     };
 
-    window.BGR = { tap: tap, shield: shield, seal: seal, leaveGame: leaveGame, live: live, K: K, state: function () { return { g: g, ui: ui }; }, _flip: function (ms) { FLIP = ms; } };   // _flip: the test's shorter reveal
+    window.BGR = {
+        tap: tap, shield: shield, seal: seal, leaveGame: leaveGame, live: live, K: K, state: function () { return { g: g, ui: ui }; }, _flip: function (ms) { FLIP = ms; },   // _flip: the test's shorter reveal
+        _demo: {   // V101.506 for grid-anim.js (the step tutorial on game-tutor.js)
+            set: function (d) { K.stop(); demo = d; K.render(); },
+            render: function () { K.render(); },
+            duck: K.duck,
+            cue: K.cue,
+            put: function (k, v) { K.put(k, String(v)); },
+            resume: function () { demo = null; K.render(); },
+            tap: function (k, v) { if (demo && demo.tap) return demo.tap(k, v); },
+            lastLine: lastLine,
+            view: function (s) {
+                var og = g, ou = ui;
+                g = s.g; ui = s.ui;
+                try { return ui.phase === 'end' ? endHtml(true) : playHtml(); }
+                finally { g = og; ui = ou; }
+            }
+        }
+    };
     window.gridOpen = function () { K.open(); };
 })();

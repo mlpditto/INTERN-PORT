@@ -28,7 +28,7 @@ assert.ok(rd('public/christmas.js').split("'bgrModal'").length === 3, 'christmas
 assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /grid: 'round'/.test(rd('public/game-admin.js')), 'admin 🎮: the ♟ chip, unit round');
 
 (async () => {
-  const t = await H.open({ kit: false, local: { bgrSound: 'on' } });
+  const t = await H.open({ kit: false, local: { bgrSound: 'on', bgrAnimSeen: '1' } });   // V101.506: step tutorial has its own test (grid-tutorial-qa)
   const p = t.page, S = () => p.evaluate(() => { const s = BGR.state(); return s.g && { board: s.g.board.slice(), shields: s.g.shields.slice(), round: s.g.round, over: s.g.over, hist: s.g.hist.length, phase: s.ui.phase, last: s.ui.last }; });
   const K = (f, ...a) => p.evaluate(([f, a]) => BGR.K[f](...a), [f, a]);
 
