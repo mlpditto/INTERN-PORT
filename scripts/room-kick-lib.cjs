@@ -7,7 +7,8 @@
 // Not a test by itself (CI runs *-qa.cjs and *-check.cjs only).
 const assert = require('node:assert/strict');
 
-/** opts: { R, db, HttpsError, game, now, rand, start(callAs, roomId) → Promise (the host starts the game; optional), tag } */
+/** opts: { R, db, HttpsError, game, now, rand, start(callAs, roomId) → Promise (the host starts the game; optional), tag,
+    seats: 2 (♟ a 2-seat duel room: the third person is refused 'full', P joins only after the guest is removed) } */
 async function kickChecks(o) {
   const tag = o.tag || o.game, A = (x) => 'kk' + tag + x;   // auth uids of the people made here
   const deps = { db: o.db, HttpsError: o.HttpsError, now: o.now, rand: o.rand };
@@ -49,11 +50,15 @@ async function kickChecks(o) {
     await callAs('P', { action: 'cancel', roomId: c2.roomId });
     return;
   }
-  await callAs('P', { action: 'join', code: c.code }); await callAs('R', { action: 'join', code: c.code });   // R: 🌙 needs 3 people to start
-  assert.equal(pub(c.roomId).order.length, 4);
+  const two = o.seats === 2;
+  if (two) { await refused(callAs('P', { action: 'join', code: c.code }), 'full'); assert.equal(pub(c.roomId).order.length, 2); }
+  else {
+    await callAs('P', { action: 'join', code: c.code }); await callAs('R', { action: 'join', code: c.code });   // R: 🌙 needs 3 people to start
+    assert.equal(pub(c.roomId).order.length, 4);
+  }
 
   // refusals in the waiting room
-  await refused(callAs('P', { action: 'kick', roomId: c.roomId, target: A('G') }), 'not-host');
+  if (!two) await refused(callAs('P', { action: 'kick', roomId: c.roomId, target: A('G') }), 'not-host');
   await refused(callAs('G', { action: 'kick', roomId: c.roomId, target: A('H') }), 'not-host');
   await refused(callAs('H', { action: 'kick', roomId: c.roomId, target: A('H') }), 'host');
   await refused(callAs('H', { action: 'kick', roomId: c.roomId, target: A('N') }), 'not-in-room');
@@ -65,8 +70,11 @@ async function kickChecks(o) {
   await callAs('H', { action: 'kick', roomId: c.roomId, target: A('G') });
   g = pub(c.roomId);
   assert.equal(g.status, 'lobby');
-  assert.deepEqual(g.authUids, [A('H'), A('P'), A('R')]); assert.deepEqual(g.order, [A('H'), A('P'), A('R')]);
-  assert.equal(g.players[A('G')], undefined); assert.ok(g.players[A('P')]); assert.deepEqual(g.kicked, [A('G')]);
+  const rest = two ? [A('H')] : [A('H'), A('P'), A('R')];
+  assert.deepEqual(g.authUids, rest); assert.deepEqual(g.order, rest);
+  assert.equal(g.players[A('G')], undefined); assert.deepEqual(g.kicked, [A('G')]);
+  if (two) await callAs('P', { action: 'join', code: c.code });   // the freed seat
+  assert.ok(pub(c.roomId).players[A('P')]);
   await refused(callAs('G', { action: 'join', code: c.code }), 'kicked');
   await refused(callAs('G', { action: 'cancel', roomId: c.roomId }), 'permission-denied');
   await refused(callAs('H', { action: 'kick', roomId: c.roomId, target: A('G') }), 'not-in-room');
