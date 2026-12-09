@@ -1,4 +1,4 @@
-/* V101.506 ♟ Blind Grid · the step tutorial (plan "ทุกเกมมีสอนเล่นแบบ step by step"; owner-approved script 2026-12-09,
+/* V101.511 ♟ Blind Grid · the step tutorial (plan "ทุกเกมมีสอนเล่นแบบ step by step"; owner-approved script 2026-12-09,
    docs/features/grid-tutorial.md), on the shared engine public/game-tutor.js.
    A) 9 steps on the REAL screens (grid.js paints them from pure GridRules.create(42) + GridRules.play() through BGR._demo):
       1 #bgr-rd + #bgr-board (empty 5×5) · 2 score strip (#bgr-side0/#bgr-side1, Fox #bgr-st1 ⏳→✅ without showing square) ·

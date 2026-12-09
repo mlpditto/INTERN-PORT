@@ -1,4 +1,4 @@
-# ♟ Blind Grid · step tutorial (V101.506)
+# ♟ Blind Grid · step tutorial (V101.511)
 
 **Status: approved by the owner 2026-12-09** (recommended options). Code `public/grid-anim.js`, checked by `scripts/grid-tutorial-qa.cjs`.
 

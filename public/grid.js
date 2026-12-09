@@ -14,7 +14,7 @@
 (function () {
     'use strict';
     if (!window.GameKit || !window.GridRules) return;
-    var R = window.GridRules, g = null, ui = null, FLIP = 1700, demo = null;   // V101.506 demo: grid-anim.js (BGRAnim) on game-tutor.js
+    var R = window.GridRules, g = null, ui = null, FLIP = 1700, demo = null;   // V101.511 demo: grid-anim.js (BGRAnim) on game-tutor.js
     var BOT = ['Fox', '1320211'];
     var TH = {   // theme: a dark slate board, teal-blue you, orange bot
         bg: '#0f172a', card: '#1e293b', line: '#334155', accent: '#0e7490', hi: '#fbbf24', title: '#e0f2fe', text: '#e2e8f0', soft: '#94a3b8', mute: '#7c8aa5', ink: '#f1f5f9'
@@ -58,8 +58,8 @@
         seats: [2, 2], seat: 2, turn: R.TURN, unit: 'round', botMs: [1000, 6000], bots: [BOT], back: 'lobby', backName: 'Lobby',
         timeout: ['out of time = your tapped square or a random one', 'หมดเวลา = ช่องที่แตะไว้ หรือสุ่ม', '시간 초과 = 누른 칸 또는 무작위 칸'],
         reset: function () { quit(); g = null; ui = null; LIVE = null; clearTimeout(draftT); },
-        onClose: function () { quit(); },   // V101.506 ✕ ends the tutorial for good (bgrAnimSeen)
-        tutorial: function () { return !!(!g && window.BGRAnim && BGRAnim.start()); },   // V101.506 first open (bgrAnimSeen) & ❓ in lobby; mid-round ❓ keeps 5-line K.tour()
+        onClose: function () { quit(); },   // V101.511 ✕ ends the tutorial for good (bgrAnimSeen)
+        tutorial: function () { return !!(!g && window.BGRAnim && BGRAnim.start()); },   // V101.511 first open (bgrAnimSeen) & ❓ in lobby; mid-round ❓ keeps 5-line K.tour()
         after: function () { if (demo && demo.after) demo.after(); },
         start: function (K, seed) { quit(); g = R.create(seed); ui = { id: K.newId(), lv: K.cfg.lv, last: '', recorded: false }; round(true); },
         net: function () { return window.GridOnline || null; },   // V101.507 🌐 2 people (grid-online.js)
@@ -285,7 +285,7 @@
 
     window.BGR = {
         tap: tap, shield: shield, seal: seal, leaveGame: leaveGame, live: live, K: K, state: function () { return { g: g, ui: ui }; }, _flip: function (ms) { FLIP = ms; },   // _flip: the test's shorter reveal
-        _demo: {   // V101.506 for grid-anim.js (the step tutorial on game-tutor.js)
+        _demo: {   // V101.511 for grid-anim.js (the step tutorial on game-tutor.js)
             set: function (d) { K.stop(); demo = d; K.render(); },
             render: function () { K.render(); },
             duck: K.duck,

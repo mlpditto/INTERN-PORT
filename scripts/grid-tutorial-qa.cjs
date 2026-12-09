@@ -1,4 +1,4 @@
-// V101.506 ♟ Blind Grid · step tutorial QA (docs/features/grid-tutorial.md, public/grid-anim.js on public/game-tutor.js)
+// V101.511 ♟ Blind Grid · step tutorial QA (docs/features/grid-tutorial.md, public/grid-anim.js on public/game-tutor.js)
 // Checks every rule 1–12 under "Checkable rules" on the REAL public/index.html at 390×844, 320×568, and 820×1180 (iPad).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
