@@ -8,7 +8,7 @@
     'use strict';
     var NAME = 'Carry 13', R = function () { return window.Rock13Rules; };
     var COL = { r: '#dc2626', g: '#16a34a', b: '#2563eb' }, CHIP = { r: '🔴', g: '🟢', b: '🔵', w: '🌈' };
-    var g = null, id = null, multi = false, wasMine = false, cfg = { n: 5, rounds: 14 }, pick = { card: null, chip: null }, news = '', timer = null, rng = Math.random, SPEED = 650;
+    var g = null, id = null, multi = false, wasMine = false, cfg = { n: 5, rounds: 14 }, pick = { card: null, chip: null }, news = '', timer = null, rng = Math.random, SPEED = 650, demo = null;   // V101.503 demo: rock13-anim.js (R13Anim) on game-tutor.js
     function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
     try { var c = JSON.parse(get('r13Cfg') || '{}'); if (c.n >= 3 && c.n <= 7) cfg.n = c.n; if (c.rounds === 7) cfg.rounds = 7; } catch (e) { }
@@ -152,7 +152,7 @@
     // ---- screens --------------------------------------------------------------------------------------------------------------
     var X = '<button type="button" class="r13-x" onclick="R13.close()" aria-label="Close">✕</button>';
     function SND() { var o = !window.R13Sound || R13Sound.on(); return '<button type="button" class="r13-x" id="r13-snd" onclick="R13.sound()" aria-label="Sound" aria-pressed="' + o + '">' + (o ? '🔊' : '🔇') + '</button>'; }
-    var HQ = '<button type="button" class="r13-x" id="r13-help" onclick="R13.tour()" aria-label="How to play" title="วิธีเล่น">❓</button>';
+    var HQ = '<button type="button" class="r13-x" id="r13-help" onclick="R13.help()" aria-label="How to play" title="วิธีเล่น">❓</button>';
     function top(extra, lead) { return '<div class="r13-top">' + (lead || '') + '<h3>🪨 ' + NAME + '</h3>' + (extra || '') + SND() + HQ + X + '</div>'; }
     function lobbyHtml() {
         // V101.397 lean lobby (owner pick A, mockup-rock13-lobby-lean/): your face on the title row (tap = ✏️), one EN rules line,
@@ -199,12 +199,12 @@
         else h += '<div class="r13-note" id="r13-wait">🤖 กำลังวาง…</div>';
         return h + '</div>';
     }
-    function endHtml() {
+    function endHtml(forDemo) {
         var rk = R().ranking(g), my = rk.indexOf(0) + 1, MED = ['🥇', '🥈', '🥉'];
         return '<div class="r13">' + top() + '<div class="r13-big" id="r13-final">' + (my === 1 ? '🏆 คุณชนะ' : 'คุณได้ที่ ' + my) + '</div>'
             + '<div class="r13-rank" id="r13-rank">' + rk.map(function (s, i) { return '<div class="' + (s === 0 ? 'me' : '') + '"><b>' + (MED[i] || i + 1) + '</b><span>' + esc(nm(s)) + '</span><b>🪨 ' + g.players[s].pen + '</b></div>'; }).join('') + '</div>'
-            + (window.GameTop ? GameTop.endBoard('rock13') : '')   // V101.427 🏆 All time Top 5
-            + '<button type="button" class="r13-go" id="r13-again" onclick="R13.start()">↻ อีกรอบ</button><button type="button" class="r13-x" style="align-self:center" onclick="R13.lobby()">⬅ ตั้งค่า</button></div>';
+            + (forDemo ? '' : (window.GameTop ? GameTop.endBoard('rock13') : '')   // V101.427 🏆 All time Top 5 (omitted in step tutorial so Coach bar holds the single ▸ Play)
+                + '<button type="button" class="r13-go" id="r13-again" onclick="R13.start()">↻ อีกรอบ</button><button type="button" class="r13-x" style="align-self:center" onclick="R13.lobby()">⬅ ตั้งค่า</button>') + '</div>';
     }
 
     var CSS = '#r13Modal .modal-content{max-width:440px;padding:14px;border-radius:20px}'
@@ -267,15 +267,18 @@
         }
         return m;
     }
+    function inviteLink() { try { return new URLSearchParams(location.search).has('r13'); } catch (e) { return false; } }
+    function quitDemo() { if (demo && window.R13Anim && R13Anim.active()) R13Anim.stop(true); demo = null; }
     function render() {
-        var m = root(), on = tour < 0 && !!window.R13Online && R13Online.active();
-        document.getElementById('r13-body').innerHTML = tour >= 0 ? tourHtml() : on ? R13Online.html() : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : playHtml(); m.style.display = 'flex';
-        var mine = on ? R13Online.mine() : !!g && tour < 0 && (g.phase === 'submit' || (g.phase === 'place' && R().turn(g) === 0));
+        var m = root(), on = tour < 0 && !demo && !!window.R13Online && R13Online.active();
+        document.getElementById('r13-body').innerHTML = tour >= 0 ? tourHtml() : demo ? demo.html() : on ? R13Online.html() : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : playHtml(); m.style.display = 'flex';
+        if (tour < 0 && demo && demo.after) demo.after();
+        var mine = demo || tour >= 0 ? false : on ? R13Online.mine() : !!g && (g.phase === 'submit' || (g.phase === 'place' && R().turn(g) === 0));
         if (on && mine && !wasMine) S('turn');   // online: a chime when it comes to me
         wasMine = mine;
-        if (window.R13Sound) R13Sound.music(mine);   // the soft loop only on your turn
+        if (window.R13Sound) R13Sound.music(mine);   // the soft loop only on your turn (stays off during tutorial)
         if (bgm) bgm.volume = vol();   // V101.444 the music under it: 0.08 while the box plays, 0.25 when it stops
-        if (!on && g && tour < 0 && window.GameLog) {
+        if (!demo && !on && g && tour < 0 && window.GameLog) {
             var end = g.phase === 'end';
             GameLog.see('rock13', { id: id, n: g.round, done: end, mode: 'bot', win: end ? (R().ranking(g)[0] === 0 ? 'w' : 'l') : null, score: String(g.players[0].pen), res: [] });
         }
@@ -303,37 +306,60 @@
     }
 
     window.R13 = {
-        open: function () { g = null; news = ''; root().style.display = 'flex'; music(true); if (!get('r13TourSeen')) return R13.tour(); render(); },   // V101.444 the tap that opened it starts the music
+        open: function () {
+            g = null; news = ''; seen = null; root().style.display = 'flex'; music(true);   // V101.444 the tap that opened it starts the music
+            if (!multi && !inviteLink() && !(window.R13Online && R13Online.active()) && window.R13Anim && R13Anim.first()) return;   // V101.503 step tutorial on first open
+            if (!get('r13TourSeen')) return R13.tour();
+            render();
+        },
+        help: function () { if (!multi && !(window.R13Online && R13Online.active()) && window.R13Anim && R13Anim.start()) return; R13.tour(); },   // V101.503 ❓ replays the step tutorial
         tour: function () { tour = 0; render(); },
         tourEnd: function () { hush(); tour = -1; put('r13TourSeen', '1'); render(); },
         voice: function () { if (tour < 0) return; if (tread >= 0) { hush(); render(); } else say(0); },   // V101.411 🔈 Listen / ⏹ Stop
-        set: function (k, v) { if (k === 'n' && v >= 3 && v <= 7) cfg.n = v; if (k === 'rounds') cfg.rounds = v === 7 ? 7 : 14; put('r13Cfg', JSON.stringify(cfg)); render(); },
-        lobby: function () { clearTimeout(timer); g = null; news = ''; render(); },
+        set: function (k, v) { if (demo) return; if (k === 'n' && v >= 3 && v <= 7) cfg.n = v; if (k === 'rounds') cfg.rounds = v === 7 ? 7 : 14; put('r13Cfg', JSON.stringify(cfg)); render(); },
+        lobby: function () { if (demo) return; clearTimeout(timer); g = null; news = ''; seen = null; render(); },
         start: function () {
+            if (demo) return;
             clearTimeout(timer);
             var ps = [{ id: 'me', name: 'คุณ' }];
             for (var i = 1; i < cfg.n; i++) ps.push({ id: 'bot' + i, name: '🤖' + i, bot: true });
             g = R().create(ps, cfg.rounds, Math.floor(rng() * cfg.n)); id = Date.now().toString(36) + Math.floor(rng() * 1e6).toString(36);
-            pick = { card: null, chip: null }; news = ''; render();
+            pick = { card: null, chip: null }; news = ''; seen = null; render();
         },
-        card: function (n) { if (g && g.phase === 'submit' && g.players[0].cards.indexOf(n) >= 0) { pick.card = n; S('pick'); render(); } },
-        chip: function (c) { if (g && g.phase === 'submit' && g.players[0].chips[c] > 0) { pick.chip = c; S('pick'); render(); } },
+        card: function (n) { if (demo) return demo.tap && demo.tap('card', n); if (g && g.phase === 'submit' && g.players[0].cards.indexOf(n) >= 0) { pick.card = n; S('pick'); render(); } },
+        chip: function (c) { if (demo) return demo.tap && demo.tap('chip', c); if (g && g.phase === 'submit' && g.players[0].chips[c] > 0) { pick.chip = c; S('pick'); render(); } },
         send: function () {
+            if (demo) return demo.tap && demo.tap('send');
             if (!g || !R().canSubmit(g, 0, pick.card, pick.chip)) return;
             R().submit(g, 0, pick.card, pick.chip);
             for (var s = 1; s < g.players.length; s++) { var b = R().botPick(g, s, rng); R().submit(g, s, b.card, b.chip); }
             news = ''; render(); run(); if (g.phase === 'place' && R().turn(g) === 0) S('turn');
         },
         put: function (st) {
+            if (demo) return demo.tap && demo.tap('put', st);
             if (!g || g.phase !== 'place' || R().turn(g) !== 0) return;
             var chip = g.subs[0].chip; if (chip === 'w' && !st) return; if (chip !== 'w') st = null;
             act(0, st); render(); run();
         },
-        pass: function () { if (g && R().pass(g, 0)) { news = '⏭ คุณ Pass · วางท้าย'; S('pass'); render(); run(); } },
+        pass: function () { if (demo) return demo.tap && demo.tap('pass'); if (g && R().pass(g, 0)) { news = '⏭ คุณ Pass · วางท้าย'; S('pass'); render(); run(); } },
         sound: function () { if (window.R13Sound) R13Sound.toggle(); render(); music(sndOn()); },   // V101.444 one 🔊 / 🔇 for the cues, the music box and the music
         _snd: function () { return SND(); },   // the same button in a 🌐 room's header (rock13-online.js)
-        online: function (v) { multi = !!v; g = null; news = ''; if (!multi && window.R13Online) R13Online.close(); render(); },   // V101.389 🤖 │ 🌐
-        close: function () { if (window.R13Online) R13Online.close(); clearTimeout(timer); timer = null; hush(); if (window.R13Sound) R13Sound.music(false); music(false); tour = -1; var m = document.getElementById('r13Modal'); if (m) m.style.display = 'none'; },
+        online: function (v) { quitDemo(); multi = !!v; g = null; news = ''; seen = null; if (!multi && window.R13Online) R13Online.close(); render(); },   // V101.389 🤖 │ 🌐
+        close: function () { quitDemo(); if (window.R13Online) R13Online.close(); clearTimeout(timer); timer = null; hush(); if (window.R13Sound) R13Sound.music(false); music(false); tour = -1; seen = null; var m = document.getElementById('r13Modal'); if (m) m.style.display = 'none'; },
+        _demo: {   // V101.503 for rock13-anim.js (the step tutorial on game-tutor.js)
+            set: function (d) { clearTimeout(timer); timer = null; demo = d; render(); },
+            render: function () { render(); },
+            duck: duck,
+            put: put,
+            cue: S,
+            resetSeen: function (G) { seen = G ? { r: G.stands.r.slice(), g: G.stands.g.slice(), b: G.stands.b.slice() } : null; },
+            resume: function () { demo = null; seen = null; render(); run(); },
+            view: function (s) {
+                var og = g, op = pick, on = news, om = multi;
+                g = s.g; pick = s.pick || { card: null, chip: null }; news = s.news || ''; multi = false;
+                try { return s.end ? endHtml(true) : playHtml(); } finally { g = og; pick = op; news = on; multi = om; }
+            }
+        },
         // for scripts/rock13-qa.cjs
         _render: function () { render(); }, _cfg: function () { return cfg; },
         _stands: function (G, tap, fn) { var keep = g; g = G; try { return stands(tap, fn); } finally { g = keep; } },   // the carriers for rock13-online.js
