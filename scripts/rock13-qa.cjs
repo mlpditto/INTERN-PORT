@@ -20,7 +20,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => { localStorage.setItem('intern_theme', 'off');   /* no season theme: 🎄 / 🎃 turn on by the date (music, photo hold) */ 
-    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'snAnimSeen', 'ptAnimSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
+    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'snAnimSeen', 'ptAnimSeen', 'r13AnimSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
     window.__played = []; window.Audio = function (src) { this.src = src; this.paused = true; this.volume = 1; this.loop = false; if (/rock13-bgm/.test(src)) window.__bgm = this; else window.__aud = this; };   /* the music is kept apart from __played */
     window.Audio.prototype.play = function () { this.paused = false; if (this !== window.__bgm) window.__played.push(this.src); return Promise.resolve(); };
     window.Audio.prototype.pause = function () { if (!this.paused && this !== window.__bgm) window.__played.push('stop'); this.paused = true; };
@@ -62,13 +62,13 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   assert.deepEqual(await page.evaluate(() => window.__played), ['rock13-voice/t1.mp3', 'rock13-voice/t2.mp3', 'rock13-voice/t3.mp3', 'rock13-voice/t4.mp3', 'rock13-voice/t5.mp3'], 't1…t5 once each, in order');
   await page.click('#r13-tnext');
   assert.ok(await page.isVisible('#r13-start')); assert.equal(await page.evaluate(() => localStorage.getItem('r13TourSeen')), '1');
-  await page.click('#r13-help'); assert.equal((await one()).now, -1, '❓ opens silent again'); await page.click('#r13-voice'); assert.equal((await one()).now, 0, '🔈 Listen reads from line 1'); assert.equal((await bgm()).vol, 0.08); await page.click('#r13-voice'); assert.equal((await bgm()).vol, 0.25, '⏹ Stop: back to 0.25'); assert.deepEqual(await ear(), ['🔈 Listen', 'false', true]); assert.equal(await page.evaluate(() => localStorage.getItem('r13Voice')), null, 'nothing is remembered'); assert.equal((await one()).now, -1, '⏹ Stop: no line framed');
+  await page.click('#r13-help'); await page.click('#r13a-rules');   /* V101.503 ❓ = step tutorial; 📄 Rules = this one-page tour */ assert.equal((await one()).now, -1, '❓ → 📄 Rules opens silent again'); await page.click('#r13-voice'); assert.equal((await one()).now, 0, '🔈 Listen reads from line 1'); assert.equal((await bgm()).vol, 0.08); await page.click('#r13-voice'); assert.equal((await bgm()).vol, 0.25, '⏹ Stop: back to 0.25'); assert.deepEqual(await ear(), ['🔈 Listen', 'false', true]); assert.equal(await page.evaluate(() => localStorage.getItem('r13Voice')), null, 'nothing is remembered'); assert.equal((await one()).now, -1, '⏹ Stop: no line framed');
   assert.deepEqual(await page.evaluate(() => window.__played.slice(5)), ['rock13-voice/t1.mp3', 'stop'], '⏹ Stop stops the clip');
-  await page.evaluate(() => { window.__played = []; }); await page.click('#r13-tnext'); await page.click('#r13-help'); assert.deepEqual(await page.evaluate(() => window.__played), [], '❓ opens silent');
+  await page.evaluate(() => { window.__played = []; }); await page.click('#r13-tnext'); assert.ok(await page.isVisible('#r13a-start'), '▸ Start returns to the step tutorial'); await page.click('#r13a-rules'); assert.deepEqual(await page.evaluate(() => window.__played), [], '📄 Rules opens silent');
   await page.setViewportSize({ width: 320, height: 568 });
   assert.ok(await page.evaluate(() => { const b = document.getElementById('r13-tnext').getBoundingClientRect(), c = document.querySelector('#r13Modal .modal-content').getBoundingClientRect(); return b.top >= c.top && b.bottom <= c.bottom + 1 && b.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth; }), '320 × 568: the lines scroll, ▸ Start stays in sight');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.evaluate(() => R13.tourEnd());
+  await page.evaluate(() => { R13.tourEnd(); if (window.R13Anim) R13Anim.stop(); });
 
   // the lobby rails
   await page.click('#r13-n4'); await page.click('#r13-r7');
