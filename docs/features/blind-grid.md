@@ -28,7 +28,7 @@ Later, not in this release (ทำทีหลัง):
 
 1. Home ▸ the games grid (phone) or 🎮 Games section / 🎮 menu (PC) ▸ the **♟ Blind Grid** tile (11th tile, after 🃏 Liar's Ledger).
 2. Under LV.7 the tile is grey `🔒 LV.7`; a tap opens the lock sheet (points to go, ▸ Do a quiz) exactly as `game-lock.js` does for the other games. Once open, always open.
-3. The first open shows the **lobby**: the rule in 2 lines, 🥄 level chips, "🏆 won X of Y" (this phone), `⏱ 20 s a round · out of time = a random square`, ▸ Start, ❓ How to play, 🔊/🔇.
+3. The first open shows the **lobby**: the rule in 2 lines, 🥄 level chips, "🏆 won X of Y" (this phone), `⏱ 20 s a round · out of time = your tapped square or a random one`, ▸ Start, ❓ How to play, 🔊/🔇.
 4. ▸ Start → the **board**: 12 rounds of pick ▸ 🔒 Seal ▸ both picks flip.
 5. After round 12 → the **result**: both group sizes drawn on the board, 🏆 You win / 🤖 wins / 🤝 Draw, ↻ Play again · ⬅ Lobby.
 6. ❓ in the header opens the one-page tour at any time (the round clock waits).
@@ -98,7 +98,7 @@ Later, not in this release (ทำทีหลัง):
    | 2 | Different squares: each takes its own · same square: it becomes a 🧱 wall | เลือกคนละช่องได้ช่องของตัวเอง เลือกช่องเดียวกันกลายเป็นกำแพง |
    | 3 | 🛡 Shield ×2: win a clash if only you used one · a used 🛡 is gone | มีโล่สองอัน ถ้าชนกันและมีโล่ฝ่ายเดียว ฝ่ายนั้นได้ช่อง ใช้แล้วหมดไป |
    | 4 | 12 rounds · score = your biggest joined group (up, down, left, right) | สิบสองรอบ แต้มคือกลุ่มช่องที่ต่อกันใหญ่ที่สุด ต่อกันแนวตั้งหรือแนวนอน |
-   | 5 | ⏱ 20 s a round · out of time = a random square | ตาละยี่สิบวินาที หมดเวลาสุ่มช่องให้ |
+   | 5 | ⏱ 20 s a round · out of time = your tapped square or a random one | ตาละยี่สิบวินาที หมดเวลาล็อกช่องที่แตะไว้ หรือสุ่มให้ |
 
 ## Screens
 
