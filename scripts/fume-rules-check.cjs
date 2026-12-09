@@ -126,6 +126,12 @@ for (const n of [3, 4, 5, 6]) assert.equal(game(n).n, n, 'rule 1: ' + n + ' seat
   assert.equal(rec.bonus, 3, 'rule 6: the reveal carries the bonus'); assert.equal(F.view(g, 0).last.bonus, 3, 'rule 11: the bonus is public');
   g = game(4, 51); g.scout = 2; rec = room(g, 0, null, []);
   assert.deepEqual(g.samples, [3, 3, 3, 3], 'What usually lies: a timed-out Scout gets the share but no +3');
+  // V101.502: the page's Scout clock (fume.js scoutOut) runs out first, then the others pick — still no +3
+  g = game(4, 54); g.scout = 2; assert.ok(F.scout(g, 'none', true).ok, 'scout out of time');
+  rec = room(g, 0, null, ['none', 'none', null, 'none']);
+  assert.deepEqual(g.samples, [3, 3, 3, 3], 'What usually lies: a Scout whose own 12 s ran out gets the share but no +3');
+  assert.ok(rec.auto.indexOf(2) >= 0 && rec.bonus === 0, 'rule 6: the reveal shows the Scout pick as the clock, no bonus');
+  nextRoom(g); assert.ok(!g.sauto, 'the clock flag does not carry into the next room');
   g = game(4, 52); g.scout = 2; room(g, 0, 'mask', ['none', 'mask', null, 'none']);
   assert.equal(g.samples[2], 0, 'rule 6: a 😷 Scout gets no bonus');
   g = game(4, 53); g.scout = 2; room(g, 1, 'none', ['none', 'mask', null, 'mask']);

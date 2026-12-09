@@ -102,7 +102,7 @@
         K.clockStart(scoutOut, SEC.room, SEC.room);   // rule 5: a Scout out of time is 🙂
         K.render();
     }
-    function scoutOut() { if (!g || g.phase !== 'scout') return; R().scout(g, 'none'); beginChoose(); }
+    function scoutOut() { if (!g || g.phase !== 'scout') return; R().scout(g, 'none', true); beginChoose(); }   // V101.502 the clock's 🙂: no Scout bonus
     function beginChoose() {
         ui.t++; ui.ending = false;
         var t = ui.t;

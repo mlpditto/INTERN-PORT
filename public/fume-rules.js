@@ -77,10 +77,10 @@
 
     // ---- the picks (rules 4, 5) -----------------------------------------------------------------------------------------------------
     function legal(g, s, k) { return PICKS.indexOf(k) >= 0 && !(k === 'mask' && g.filters[s] <= 0); }
-    /** rule 4: the Scout picks first, in public */
-    function scout(g, k) {
+    /** rule 4: the Scout picks first, in public. auto = the Scout's own 12 s ran out (V101.502: the clock's 🙂 earns no rule-6 bonus) */
+    function scout(g, k, auto) {
         if (g.over || g.phase !== 'scout' || !legal(g, g.scout, k)) return { ok: false };
-        g.pick[g.scout] = k; g.phase = 'choose'; return { ok: true };
+        g.pick[g.scout] = k; g.sauto = !!auto; g.phase = 'choose'; return { ok: true };
     }
     /** rule 5: every other seat still in picks in secret; once picked it stands */
     function pick(g, s, k) {
@@ -94,6 +94,8 @@
         var auto = [];
         if (g.phase === 'scout') { g.pick[g.scout] = 'none'; auto.push(g.scout); g.phase = 'choose'; }
         if (g.phase !== 'choose') return null;
+        if (g.sauto && auto.indexOf(g.scout) < 0) auto.push(g.scout);   // the Scout's clock ran out before the others' clock
+        g.sauto = false;
         g.state.forEach(function (x, s) { if (x === 'in' && !g.pick[s]) { g.pick[s] = 'none'; auto.push(s); } });
         return { auto: auto };
     }
