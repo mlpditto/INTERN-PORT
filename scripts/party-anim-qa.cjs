@@ -20,7 +20,9 @@ const SHOTS = process.env.PTA_SHOTS || '';
 const html = fs.readFileSync(path.resolve('public/index.html'), 'utf8');
 const at = (f) => html.indexOf('<script src="' + f + '?v=V');
 assert.ok(at('game-tutor.js') > 0 && at('game-tutor.js') < at('party-anim.js') && at('party.js') < at('party-anim.js'), 'game-tutor.js, then party.js, then party-anim.js');
-assert.ok(/party-anim\.js\?v=V101\.475/.test(html) && /party\.js\?v=V101\.475/.test(html), 'party.js + party-anim.js V101.475 (เกม not คืน, random order said)');
+assert.ok(/party-anim\.js\?v=V101\.508/.test(html) && /party\.js\?v=V101\.475/.test(html), 'party.js V101.475 (เกม not คืน, random order said) + party-anim.js V101.508');
+{ const a8 = fs.readFileSync('public/party-anim.js', 'utf8').split(/\r?\n/).find((l) => /say: \['a8'\]/.test(l));   // V101.508 owner 2026-12-09: step 8 says bots only until the 🌐 room ships
+  assert.ok(a8.includes('you + 🤖, 3–6 seats') && a8.includes('เล่นกับบอต รวม 3–6 ที่นั่ง') && a8.includes('나 + 🤖, 3–6석') && !/friend|เพื่อน/i.test(a8), 'step 8: bots, 3–6 seats — no friends room promised yet'); }
 for (let i = 1; i <= 6; i++) assert.ok(fs.existsSync(path.resolve('public/party-voice/t' + i + '.mp3')), 't' + i + '.mp3 (the tour voices, untouched)');
 const anim = fs.readFileSync(path.resolve('public/party-anim.js'), 'utf8');
 for (const f of ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8']) assert.ok(anim.includes("'" + f + "'"), 'party-anim.js references the voice ' + f + ' (party-voice/' + f + '.mp3, recorded separately)');
