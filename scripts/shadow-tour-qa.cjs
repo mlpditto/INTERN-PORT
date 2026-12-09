@@ -18,7 +18,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => { localStorage.setItem('intern_theme', 'off');   /* no season theme: 🎄 / 🎃 turn on by the date (music, photo hold) */
-    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
+    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwAnimSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
     window.__played = []; window.Audio = function (src) { this.src = src; this.paused = true; this.volume = 1; this.loop = false; if (/shadow-bgm/.test(src)) window.__bgm = this; else window.__aud = this; };   /* the music is kept apart from __played */
     window.Audio.prototype.play = function () { this.paused = false; if (this !== window.__bgm) window.__played.push(this.src); return Promise.resolve(); };
     window.Audio.prototype.pause = function () { if (!this.paused && this !== window.__bgm) window.__played.push('stop'); this.paused = true; };
@@ -62,7 +62,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.evaluate(() => { BW.close(); bwOpen(); });
   assert.ok(await page.isVisible('#bw-start'), 'never opens by itself again');
   // ❓ opens silent again; 🔈 reads, ⏹ stops, nothing is remembered; after ⏹ the next scene is silent, 🔈 reads the scene it is on
-  await page.evaluate(() => { window.__played = []; }); await page.click('#bw-help');
+  await page.evaluate(() => { window.__played = []; }); await page.click('#bw-help'); await page.click('#bwa-rules');   /* V101.505 ❓ = step tutorial; 📄 Rules = 4-scene tour */
   assert.ok(await page.$('#bw-tour')); assert.deepEqual(await played(), [], '❓ opens silent again'); assert.deepEqual(await ear(), ['🔈 Listen', 'false', true]);
   await page.click('#bw-listen'); assert.deepEqual(await played(), ['shadow-voice/t1.mp3']);
   await page.click('#bw-listen');
@@ -70,7 +70,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.evaluate(() => { window.__played = []; }); await page.click('#bw-tnext');
   assert.deepEqual(await played(), [], 'after ⏹ the next scene is silent');
   await page.click('#bw-listen'); assert.deepEqual(await played(), ['shadow-voice/t2.mp3'], '🔈 reads the scene it is on');
-  await page.click('.bw-tskip'); assert.deepEqual((await played()).slice(-1), ['stop'], 'ข้าม stops it'); assert.ok(await page.isVisible('#bw-start'));
+  await page.click('.bw-tskip'); assert.deepEqual((await played()).slice(-1), ['stop'], 'ข้าม stops it'); await page.click('#bwa-skip'); assert.ok(await page.isVisible('#bw-start'));
   await page.evaluate(() => { window.__played = []; BW.tour(); }); assert.deepEqual(await played(), [], 'a new tour is silent after one that was listened to');
   await page.evaluate(() => { BW.listen(); window.__played = []; BW.close(); });
   assert.deepEqual(await played(), ['stop'], 'closing the popup stops it');
