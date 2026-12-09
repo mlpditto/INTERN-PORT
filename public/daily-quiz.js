@@ -10,6 +10,9 @@
 //   the admin-made translation on the quiz first, else the quiz runner's translator (qtTranslateText), kept in this browser. Same choice as the quiz page (quizUiLang).
 //   The score page has ‹ Review next to Done, and every answered question ‹ back ("แถวเดียวกับ done ควรจะมีย้อนไปดูข้อก่อนหน้าได้").
 //   No "✓ Correct" / "✗ Not quite" line any more ("✓ Correct ไม่ต้องแสดง เนื่องจากสีบอกแล้ว") — the green key / red pick say it; screen readers still hear it.
+// V101.513 R13 (owner: "Daily Quiz 3 ข้อ ให้ตอบแบบ Open ก่อน ไม่เห็นตัวเลือก หลังครบ ให้ตอบอีกครั้งแบบมีตัวเลือก"): Round 1 = the 3 questions without choices,
+//   a text box each (Skip / Next, ‹ back, nothing marked); then Round 2 = the choices as before. Only the choices count (score, Beri, History).
+//   Typed answers stay in this browser (localStorage dqOpen_<uid>_<day>), never in Firestore; the score page / History show You wrote · You chose · Answer.
 (function () {
     'use strict';
     var N = 3, TAG = 'daily-quiz', BKK = 7 * 3600e3;
@@ -18,15 +21,15 @@
         en: { title: 'Daily Quiz', of: function (i, n) { return i + ' / ' + n; }, next: 'Next', finish: 'See my score', done: 'Done', right: 'Correct', wrong: 'Not quite',
             score: function (k, n) { return k + ' of ' + n + ' correct'; }, beri: '🪙 +1 Beri', cont: '▶ Continue', yours: 'Your answer', key: 'Answer', gone: 'This question was removed',
             close: 'Close', hint: 'Back tomorrow with 3 new ones', back: '‹', backL: 'Previous question', review: '‹ Review', notyet: 'Not answered', row: function (k, n) { return k + '/' + n; },
-            lang: 'Question language', orig: 'Original', trWait: '⏳ Translating…', trFail: '⚠️ Could not translate — original shown' },
+            lang: 'Question language', orig: 'Original', trWait: '⏳ Translating…', trFail: '⚠️ Could not translate — original shown', r1: 'Round 1 · Your own answer', r2: 'Round 2 · Choices', ph: 'Type your answer — no choices yet', skip: 'Skip', toPick: 'Answer again with choices ▸', wrote: 'You wrote', chose: 'You chose', skipped: '(skipped)', box: 'Your answer' },
         th: { title: 'Daily Quiz', of: function (i, n) { return i + ' / ' + n; }, next: 'ข้อต่อไป', finish: 'ดูคะแนน', done: 'เสร็จแล้ว', right: 'ถูกต้อง', wrong: 'ยังไม่ใช่',
             score: function (k, n) { return 'ถูก ' + k + ' จาก ' + n + ' ข้อ'; }, beri: '🪙 +1 Beri', cont: '▶ ทำต่อ', yours: 'คุณตอบ', key: 'เฉลย', gone: 'ข้อนี้ถูกลบไปแล้ว',
             close: 'ปิด', hint: 'พรุ่งนี้มีชุดใหม่อีก 3 ข้อ', back: '‹', backL: 'ข้อก่อนหน้า', review: '‹ ดูเฉลย', notyet: 'ยังไม่ได้ตอบ', row: function (k, n) { return k + '/' + n; },
-            lang: 'ภาษาของคำถาม', orig: 'ต้นฉบับ', trWait: '⏳ กำลังแปล…', trFail: '⚠️ แปลไม่ได้ — แสดงต้นฉบับ' },
+            lang: 'ภาษาของคำถาม', orig: 'ต้นฉบับ', trWait: '⏳ กำลังแปล…', trFail: '⚠️ แปลไม่ได้ — แสดงต้นฉบับ', r1: 'รอบ 1 · พิมพ์คำตอบเอง', r2: 'รอบ 2 · เลือกคำตอบ', ph: 'พิมพ์คำตอบของคุณ — ยังไม่มีตัวเลือก', skip: 'ข้าม', toPick: 'ตอบอีกครั้งแบบมีตัวเลือก ▸', wrote: 'คุณพิมพ์', chose: 'คุณเลือก', skipped: '(ข้าม)', box: 'คำตอบของคุณ' },
         ko: { title: 'Daily Quiz', of: function (i, n) { return i + ' / ' + n; }, next: '다음', finish: '점수 보기', done: '완료', right: '정답', wrong: '아쉬워요',
             score: function (k, n) { return n + '문제 중 ' + k + '개 정답'; }, beri: '🪙 +1 Beri', cont: '▶ 계속하기', yours: '내 답', key: '정답', gone: '삭제된 문제예요',
             close: '닫기', hint: '내일 새 3문제', back: '‹', backL: '이전 문제', review: '‹ 해설 보기', notyet: '답하지 않음', row: function (k, n) { return k + '/' + n; },
-            lang: '문제 언어', orig: '원문', trWait: '⏳ 번역 중…', trFail: '⚠️ 번역 실패 — 원문 표시' }
+            lang: '문제 언어', orig: '원문', trWait: '⏳ 번역 중…', trFail: '⚠️ 번역 실패 — 원문 표시', r1: '1라운드 · 직접 답하기', r2: '2라운드 · 보기 선택', ph: '직접 답을 써 보세요 — 보기는 아직 없어요', skip: '건너뛰기', toPick: '보기를 보고 다시 답하기 ▸', wrote: '내가 쓴 답', chose: '내 선택', skipped: '(건너뜀)', box: '내 답' }
     };
     var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
     var msOf = function (t) { return t == null ? NaN : typeof t === 'number' ? t : t.toMillis ? t.toMillis() : t instanceof Date ? t.getTime() : typeof t.seconds === 'number' ? t.seconds * 1000 : (Date.parse(t) || NaN); };
@@ -146,6 +149,15 @@
         if (blocked() || !window.db) return Promise.resolve();
         return window.db.collection('users').doc(uid()).set(fields, { merge: true }).catch(function (e) { console.warn('dailyQuiz write:', e && e.message); });
     }
+    // R13: the open round's typed answers — this browser only, never written to Firestore
+    var OPMAX = 300;
+    function opKey(day) { return 'dqOpen_' + uid() + '_' + day; }
+    function opGet(day) {
+        var o = null; try { o = JSON.parse(localStorage.getItem(opKey(day)) || 'null'); } catch (e) { o = null; }
+        return o && Array.isArray(o.o) ? o : null;
+    }
+    function opPut(day, o) { try { localStorage.setItem(opKey(day), JSON.stringify(o)); } catch (e) { /* private mode: kept for this visit only */ } }
+    function opLine(o, i) { if (!o || !o.done) return null; var t = String(o.o[i] == null ? '' : o.o[i]).trim(); return t || null; }
     // local copy first (the sheet and History do not wait for the snapshot)
     function save(day, e) {
         var m = window.myUserDoc = window.myUserDoc || {};
@@ -186,7 +198,7 @@
             '#dq-sheet .dq-o.key{border-color:#22c55e;background:#f0fdf4}#dq-sheet .dq-o.key b{background:#22c55e;color:#fff}' +
             '#dq-sheet .dq-o.bad{border-color:#ef4444;background:#fef2f2}#dq-sheet .dq-o.bad b{background:#ef4444;color:#fff}#dq-sheet .dq-o[disabled]{cursor:default;opacity:1}' +
             '#dq-sheet .dq-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#dq-sheet .dq-o.key+.dq-sr,#dq-sheet .dq-why{margin-top:2px}' +
-            '#dq-sheet .dq-row{display:flex;align-items:center;gap:8px;min-height:30px}#dq-sheet .dq-ts{font-size:12px;color:#64748b}' +
+            '#dq-sheet .dq-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-height:30px}#dq-sheet .dq-ts{font-size:12px;color:#64748b}' +
             '#dq-sheet .dq-lang{display:inline-flex;margin-left:auto;padding:2px;border-radius:999px;background:#e0e7ff}#dq-sheet .dq-lang button{min-width:36px;height:28px;padding:0 6px;border:0;border-radius:999px;background:transparent;font-size:16px;line-height:28px;cursor:pointer;opacity:.55}' +
             '#dq-sheet .dq-lang button.on{background:#fff;opacity:1;box-shadow:0 1px 3px rgba(15,23,42,.15)}' +
             '#dq-sheet .dq-why,.dq-hx .dq-why{padding:9px 12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:14px;line-height:1.6;overflow-wrap:anywhere}' +
@@ -197,6 +209,11 @@
             '#dq-sheet .dq-beri{display:inline-block;margin-top:8px;padding:3px 12px;border-radius:999px;background:#fef3c7;color:#92400e;font-weight:800}' +
             '.dq-hx{display:flex;flex-direction:column;gap:10px}.dq-hx .dq-hq{font-weight:600;line-height:1.5}.dq-hx .dq-ha{font-size:13px;margin:3px 0 5px}.dq-hx .dq-ha .ok{color:#15803d;font-weight:700}.dq-hx .dq-ha .no{color:#b91c1c;font-weight:700}' +
             '.dq-hx .dq-cont{align-self:flex-start;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:#4f46e5;color:#fff;font:800 14px Kanit,sans-serif;cursor:pointer}' +
+            '#dq-sheet .dq-rd{display:inline-block;padding:2px 9px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:12px;font-weight:800;white-space:nowrap}#dq-sheet .dq-rd.r1{background:#fef3c7;color:#92400e}' +
+            '#dq-sheet .dq-txt{display:block;width:100%;box-sizing:border-box;min-height:96px;margin:0;padding:10px 12px;border:1.5px solid #c7d2fe;border-radius:14px;background:#fff;color:inherit;font:16px/1.5 Kanit,sans-serif;resize:vertical}#dq-sheet .dq-txt:focus{outline:2px solid #6366f1;outline-offset:1px}' +
+            '#dq-sheet .dq-cnt{display:block;text-align:right;font-size:11px;color:#94a3b8;margin-top:2px}' +
+            '#dq-sheet .dq-sum{display:flex;flex-direction:column;gap:8px;margin-top:10px;text-align:left}#dq-sheet .dq-sum>div,.dq-hx .dq-ow{font-size:13px;line-height:1.5;overflow-wrap:anywhere}#dq-sheet .dq-sum>div{padding:8px 10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0}' +
+            '#dq-sheet .dq-sum .w,.dq-hx .dq-ow .w{color:#475569}#dq-sheet .dq-sum .ok{color:#15803d;font-weight:700}#dq-sheet .dq-sum .no{color:#b91c1c;font-weight:700}' +
             '#dq-sheet button:focus{outline:none}#dq-sheet button:focus-visible{outline:2px solid #6366f1;outline-offset:2px}' +
             '@keyframes dqUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}@keyframes dqFade{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion: reduce){#dq-sheet,#dq-back{animation:none}}';
         document.head.appendChild(s);
@@ -214,10 +231,12 @@
         var dots = e.q.map(function (k, i) { var q = find(qs, k), a = e.a[i], st = a == null ? '' : q && a === keyOf(q) ? 'ok' : 'no'; return '<i class="' + st + (i === c.i && !c.end ? ' now' : '') + '"></i>'; }).join('');
         var h = '<div class="dq-head"><span class="dq-ic" aria-hidden="true">🧠</span><b id="dq-title">' + esc(W.title) + '</b><span class="dq-dots" aria-hidden="true">' + dots + '</span>' +
             '<button type="button" class="dq-x" aria-label="' + esc(W.close) + '" onclick="dailyQuiz.close()">✕</button></div>';
+        if (c.phase === 'open') { renderOpen(sh, h, W, qs, e, c); return; }
+        var op = opGet(c.day);
         if (c.end) {
             var k = okCount(qs, e);
             h += '<div class="dq-end"><div class="big" aria-hidden="true">' + (k === n ? '🏆' : k ? '👍' : '📚') + '</div><b>' + esc(W.score(k, n)) + '</b>' +
-                (c.paid ? '<span class="dq-beri">' + esc(W.beri) + '</span>' : '') + '<small>' + esc(W.hint) + '</small></div>' +
+                (c.paid ? '<span class="dq-beri">' + esc(W.beri) + '</span>' : '') + '<small>' + esc(W.hint) + '</small></div>' + sumHtml(qs, e, op, W) +
                 '<div class="dq-btns"><button type="button" class="dq-back" onclick="dailyQuiz.prev()">' + esc(W.review) + '</button>' +
                 '<button type="button" class="dq-go" onclick="dailyQuiz.close()">' + esc(W.done) + '</button></div>';
         } else {
@@ -226,7 +245,7 @@
             else {
                 var key = keyOf(q), locked = a != null, l = qLang(), v = inLang(e.q[c.i], q, l) || q, wait = v === q && l !== 'orig' && l !== srcLang(q) && canTr();
                 if (wait && !S.trFail) fetchTr(e.q[c.i], q, l);
-                h += '<div class="dq-row"><span class="dq-n">' + esc(W.of(c.i + 1, n)) + '</span>' + (wait ? '<span class="dq-ts" role="status">' + esc(S.trFail ? W.trFail : W.trWait) + '</span>' : '') + langBar(q) + '</div>' +
+                h += '<div class="dq-row">' + (op && op.done ? '<span class="dq-rd">' + esc(W.r2) + '</span>' : '') + '<span class="dq-n">' + esc(W.of(c.i + 1, n)) + '</span>' + (wait ? '<span class="dq-ts" role="status">' + esc(S.trFail ? W.trFail : W.trWait) + '</span>' : '') + langBar(q) + '</div>' +
                     '<div class="dq-q">' + stem(v) + '</div>' +
                     v.options.map(function (o, j) {
                         var cls = locked ? (j === key ? ' key' : j === a ? ' bad' : '') : '';
@@ -242,12 +261,65 @@
         sh.innerHTML = h;
         var f = sh.querySelector('.dq-go') || sh.querySelector('.dq-o:not([disabled])'); if (f) f.focus();
     }
+    // R13 Round 1: the question without its choices + a text box; nothing is marked
+    function renderOpen(sh, h, W, qs, e, c) {
+        var n = e.q.length, q = find(qs, e.q[c.i]), op = opState(c), txt = String(op.o[c.i] || '');
+        if (!q) h += '<div class="dq-row"><span class="dq-rd r1">' + esc(W.r1) + '</span><span class="dq-n">' + esc(W.of(c.i + 1, n)) + '</span></div><p class="dq-q">' + esc(W.gone) + '</p>';
+        else {
+            var l = qLang(), v = inLang(e.q[c.i], q, l) || q, wait = v === q && l !== 'orig' && l !== srcLang(q) && canTr();
+            if (wait && !S.trFail) fetchTr(e.q[c.i], q, l);
+            h += '<div class="dq-row"><span class="dq-rd r1">' + esc(W.r1) + '</span><span class="dq-n">' + esc(W.of(c.i + 1, n)) + '</span>' + (wait ? '<span class="dq-ts" role="status">' + esc(S.trFail ? W.trFail : W.trWait) + '</span>' : '') + langBar(q) + '</div>' +
+                '<div class="dq-q">' + stem(v) + '</div>' +
+                '<textarea class="dq-txt" id="dq-txt" maxlength="' + OPMAX + '" rows="3" aria-label="' + esc(W.box) + '" placeholder="' + esc(W.ph) + '" oninput="dailyQuiz.type(this.value)">' + esc(txt) + '</textarea>' +
+                '<small class="dq-cnt" aria-hidden="true">' + txt.length + ' / ' + OPMAX + '</small>';
+        }
+        h += '<div class="dq-btns">' + (c.i > 0 ? '<button type="button" class="dq-back" aria-label="' + esc(W.backL) + '" onclick="dailyQuiz.openPrev()">' + esc(W.back) + '</button>' : '') +
+            '<button type="button" class="dq-go dq-onext" onclick="dailyQuiz.openNext()">' + esc(openLabel(W, c.i, n, txt)) + '</button></div>';
+        sh.innerHTML = h;
+        var f = sh.querySelector('.dq-txt') || sh.querySelector('.dq-go'); if (f) { f.focus(); if (f.setSelectionRange) { try { f.setSelectionRange(txt.length, txt.length); } catch (x) { /* not a text box */ } } }
+    }
+    function openLabel(W, i, n, txt) { return i + 1 >= n ? W.toPick : String(txt || '').trim() ? W.next : W.skip; }
+    // R13 score page: You wrote · You chose · Answer for each question (only when this browser has the open round)
+    function sumHtml(qs, e, op, W) {
+        if (!op || !op.done) return '';
+        return '<div class="dq-sum">' + e.q.map(function (k, i) {
+            var q = find(qs, k); if (!q) return '<div>' + (i + 1) + '. ' + esc(W.gone) + '</div>';
+            var v = inLang(k, q, qLang()) || q, key = keyOf(q), a = e.a[i], t = opLine(op, i);
+            return '<div><b>' + (i + 1) + '.</b> <span class="w">' + esc(W.wrote) + ':</span> ' + (t ? esc(t) : '<i>' + esc(W.skipped) + '</i>') +
+                ' · <span class="w">' + esc(W.chose) + ':</span> <span class="' + (a === key ? 'ok">✓ ' : 'no">✗ ') + (a == null || a < 0 ? esc(W.notyet) : ABC.charAt(a) + '. ' + esc(optText(v.options[a]))) + '</span>' +
+                ' · <span class="w">' + esc(W.key) + ':</span> <span class="ok">' + ABC.charAt(key) + '. ' + esc(optText(v.options[key])) + '</span></div>';
+        }).join('') + '</div>';
+    }
+    function opState(c) { return opGet(c.day) || { o: c.e.q.map(function () { return null; }), done: false, i: 0 }; }
+    function typed(v) {
+        var c = S.cur; if (!c || c.phase !== 'open') return;
+        var o = opState(c), t = String(v == null ? '' : v).slice(0, OPMAX);
+        o.o = o.o.slice(); o.o[c.i] = t; o.i = c.i; opPut(c.day, o);
+        var sh = document.getElementById('dq-sheet'), b = sh && sh.querySelector('.dq-onext'), k = sh && sh.querySelector('.dq-cnt');
+        if (b) b.textContent = openLabel(L(), c.i, c.e.q.length, t);
+        if (k) k.textContent = t.length + ' / ' + OPMAX;
+    }
+    function openNext() {
+        var c = S.cur; if (!c || c.phase !== 'open') return;
+        var o = opState(c), box = document.getElementById('dq-txt');
+        if (box) { o.o = o.o.slice(); o.o[c.i] = String(box.value || '').slice(0, OPMAX); }
+        if (c.i + 1 < c.e.q.length) { c.i++; o.i = c.i; opPut(c.day, o); render(); return; }
+        o.done = true; o.i = 0; opPut(c.day, o);
+        c.phase = 'pick'; c.i = 0; render();
+    }
+    function openPrev() {
+        var c = S.cur; if (!c || c.phase !== 'open' || c.i <= 0) return;
+        var o = opState(c); c.i--; o.i = c.i; opPut(c.day, o); render();
+    }
     function onKey(e) { if (e.key === 'Escape') close(); }
     function show(t) {
         if (document.getElementById('dq-sheet')) return;
         css();
         var first = t.e.a.indexOf(null);
-        S.cur = { day: t.day, e: t.e, i: first < 0 ? t.e.q.length - 1 : first, end: !!t.e.done, paid: false };   // all answered but not finished = the last one, with its Finish button
+        S.cur = { day: t.day, e: t.e, i: first < 0 ? t.e.q.length - 1 : first, end: !!t.e.done, paid: false, phase: 'pick' };   // all answered but not finished = the last one, with its Finish button
+        // R13: no choice picked yet on this day and the open round not finished in this browser = Round 1 first, where it stopped
+        var op = opGet(t.day);
+        if (!t.e.done && t.e.a.every(function (v) { return v == null; }) && !(op && op.done)) { S.cur.phase = 'open'; S.cur.i = op && op.i > 0 && op.i < t.e.q.length ? op.i : 0; }
         var back = document.createElement('div'); back.id = 'dq-back'; back.addEventListener('click', close);
         var sh = document.createElement('div'); sh.id = 'dq-sheet'; sh.className = 'lang-no-toggle'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-labelledby', 'dq-title');
         document.body.appendChild(back); document.body.appendChild(sh);
@@ -265,19 +337,19 @@
         setTimeout(function () { if (window.fbRemind && typeof fbRemind.check === 'function') fbRemind.check(); }, 400);
     }
     function answer(j) {
-        var c = S.cur; if (!c || c.end || c.e.a[c.i] != null || c.day !== today()) return;   // R1: a day's quiz is answered on that day only
+        var c = S.cur; if (!c || c.end || c.phase === 'open' || c.e.a[c.i] != null || c.day !== today()) return;   // R13: no choices in Round 1; R1: a day's quiz is answered on that day only
         var q = find(quizzes() || [], c.e.q[c.i]); if (!q || !(j >= 0 && j < q.options.length)) return;
         c.e.a = c.e.a.slice(); c.e.a[c.i] = j; c.e.ok = okCount(quizzes() || [], c.e);
         render(); save(c.day, c.e);
     }
     // R11: ‹ Review on the score page = the last question; ‹ on a question = the one before (answers stay locked)
     function prev() {
-        var c = S.cur; if (!c) return;
+        var c = S.cur; if (!c || c.phase === 'open') return;
         if (c.end) { c.end = false; c.i = c.e.q.length - 1; } else if (c.i > 0) c.i--; else return;
         render();
     }
     function next() {
-        var c = S.cur; if (!c || c.end) return;
+        var c = S.cur; if (!c || c.end || c.phase === 'open') return;
         if (c.e.done) { if (c.i + 1 < c.e.q.length) c.i++; else c.end = true; render(); return; }   // reviewing a finished day: no second save / award
         if (c.e.a[c.i] == null && find(quizzes() || [], c.e.q[c.i])) return;
         if (c.i + 1 < c.e.q.length) { c.i++; render(); return; }
@@ -331,7 +403,7 @@
     function detailHtml(s) {
         var m = s.metadata || {}, e = (me().dailyQuiz || {})[m.day], qs = quizzes() || [], W = L();
         if (!e) return '';
-        var h = '<div class="dq-hx lang-no-toggle">';
+        var h = '<div class="dq-hx lang-no-toggle">', op = opGet(m.day);
         if (!e.done && m.day === today()) h += '<button type="button" class="dq-cont" onclick="event.stopPropagation(); dailyQuiz.open()">' + esc(W.cont) + '</button>';
         e.q.forEach(function (k, i) {
             var q = find(qs, k), a = e.a ? e.a[i] : null;
@@ -340,6 +412,7 @@
             var key = keyOf(q), mine = a == null || a < 0 ? esc(W.notyet) : ABC.charAt(a) + '. ' + esc(optText(q.options[a]));
             h += '<div><div class="dq-hq">' + (i + 1) + '. ' + stem(q) + '</div><div class="dq-ha">' + esc(W.yours) + ': <span class="' + (a === key ? 'ok">✓ ' : 'no">✗ ') + mine + '</span>' +
                 (a === key ? '' : ' · ' + esc(W.key) + ': <span class="ok">' + ABC.charAt(key) + '. ' + esc(optText(q.options[key])) + '</span>') + '</div>' +
+                (op && op.done ? '<div class="dq-ow"><span class="w">' + esc(W.wrote) + ':</span> ' + (opLine(op, i) ? esc(opLine(op, i)) : '<i>' + esc(W.skipped) + '</i>') + '</div>' : '') +
                 (a == null && m.day === today() ? '' : '<div class="dq-why md-render">' + md(q.explanation) + '</div>') + '</div>';
         });
         return h + '</div>';
@@ -357,7 +430,7 @@
             if (!S.armed) { S.armed = true; if (!blocked()) setTimeout(later, 2500); }
             else refreshHistory();
         },
-        open: open, close: close, answer: answer, next: next, prev: prev, owed: owed, later: later, lang: setLang,
+        open: open, close: close, answer: answer, next: next, prev: prev, type: typed, openNext: openNext, openPrev: openPrev, owed: owed, later: later, lang: setLang,
         historyItems: historyItems, pillHtml: pillHtml, detailHtml: detailHtml,
         // pure part for the test
         _pool: pool, _pickDay: pickDay, _usable: usable, _eligible: eligible, _keyOf: keyOf, _bkkDay: bkkDay, _okCount: okCount, _srcLang: srcLang, _S: S, N: N, TAG: TAG

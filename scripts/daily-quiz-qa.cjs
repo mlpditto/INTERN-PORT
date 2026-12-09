@@ -1,4 +1,4 @@
-// 🧠 Daily Quiz (V101.487, docs/features/daily-quiz.md R1–R8): the REAL public/daily-quiz.js inside the REAL index.html on a 390 px / 320 px touch phone,
+// 🧠 Daily Quiz (V101.487, docs/features/daily-quiz.md R1–R11, R13 open round V101.513): the REAL public/daily-quiz.js inside the REAL index.html on a 390 px / 320 px touch phone,
 // with a fake Firestore (nothing leaves the page). Every assert names the rule it checks.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -12,7 +12,7 @@ assert.ok(/if \(window\.internArticles\) internArticles\.onUserDoc\(\);[^\n]*\n\
 assert.ok(/quizzesCache = s\.docs\.map[^\n]*\n\s*window\.quizzesLoaded = true;/.test(html), 'the quizzes snapshot marks the cache as loaded');
 assert.ok(/var POPUP = false;/.test(arts), 'R7: the 📰 article popup is switched off');
 assert.ok(!/increment\(/.test(js), 'R6: the page never writes Beri itself');
-for (const r of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11']) assert.ok(doc.includes('- ' + r + ' '), 'the doc has rule ' + r);
+for (const r of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R13']) assert.ok(doc.includes('- ' + r + ' '), 'the doc has rule ' + r);
 
 const D = 864e5;
 async function boot(browser, width) {
@@ -112,16 +112,41 @@ async function boot(browser, width) {
       dailyQuiz.later(); out.held = !!document.getElementById('dq-sheet');
       if (window.owedRemind) owedRemind.holds = held;
       await wait(2200);   // the retry after the modal closed
-      const sh = document.getElementById('dq-sheet');
+      let sh = document.getElementById('dq-sheet');
       out.shown = !!sh; if (!sh) return out;
       out.popDay = [window.myUserDoc.dailyQuizPopDay === today, __writes.some(w => w[0] === 'users' && w[1] === 'U1' && w[2].dailyQuizPopDay === today && w[3] && w[3].merge)];
       const rect = sh.getBoundingClientRect();
-      out.sheet = { bottom: Math.round(innerHeight - rect.bottom), w: Math.round(rect.width), title: sh.querySelector('#dq-title').textContent, n: sh.querySelector('.dq-n').textContent, opts: sh.querySelectorAll('.dq-o').length,
+      out.sheet = { bottom: Math.round(innerHeight - rect.bottom), w: Math.round(rect.width), title: sh.querySelector('#dq-title').textContent, n: sh.querySelector('.dq-n').textContent, opts: sh.querySelectorAll('.dq-o').length + (sh.querySelector('.dq-txt') ? 'txt' : ''),
         role: sh.getAttribute('role'), anim: getComputedStyle(sh).animationName };
       const e0 = window.myUserDoc.dailyQuiz[today];
-      out.saved = [e0.q.length, e0.a.join(','), e0.done];
-      // answer wrong on purpose: pick an option that is not the key
       const find = k => { const [id, i] = k.split('#'); return quizzesCache.find(z => z.id === id).questions[+i]; };
+      out.saved = [e0.q.length, e0.a.join(','), e0.done];
+      // ---- R13 Round 1: the questions without their choices, a text box, Skip / Next, ‹ back; nothing marked, nothing sent
+      const T1 = 'my own answer one <b>x</b>', T3 = 'third: ยาตัวที่สาม';
+      const typeIn = v => { const t = sh.querySelector('.dq-txt'); t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); };
+      const lab = () => [sh.querySelector('.dq-n').textContent, (sh.querySelector('.dq-rd') || {}).textContent, sh.querySelectorAll('.dq-o').length, !!sh.querySelector('.dq-txt'), sh.querySelector('.dq-go').textContent, !!sh.querySelector('.dq-back'), !!sh.querySelector('.dq-why')];
+      out.o1 = lab().concat([document.activeElement === sh.querySelector('.dq-txt'), !!sh.querySelector('.dq-lang'), (sh.querySelector('.dq-q') || {}).textContent === find(e0.q[0]).q]);
+      dailyQuiz.answer(0); out.o1noPick = window.myUserDoc.dailyQuiz[today].a.join(',');
+      typeIn(T1); out.o1typed = sh.querySelector('.dq-go').textContent;
+      sh.querySelector('.dq-go').click(); await wait(10);
+      out.o2 = lab();
+      // close mid-round, reopen: same question, the typed answer kept
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await wait(10);
+      dailyQuiz.open(); await wait(10); sh = document.getElementById('dq-sheet');
+      out.o2again = sh.querySelector('.dq-n').textContent;
+      sh.querySelector('.dq-back').click(); await wait(10);
+      out.o1kept = [sh.querySelector('.dq-n').textContent, sh.querySelector('.dq-txt').value, sh.querySelector('.dq-go').textContent];
+      sh.querySelector('.dq-go').click(); await wait(10);
+      sh.querySelector('.dq-go').click(); await wait(10);   // question 2 left empty = Skip
+      out.o3 = lab();
+      typeIn(T3); out.o3typed = sh.querySelector('.dq-go').textContent;
+      sh.querySelector('.dq-go').click(); await wait(10);
+      // ---- Round 2: the same 3 with their choices
+      out.r2 = [sh.querySelector('.dq-n').textContent, (sh.querySelector('.dq-rd') || {}).textContent, sh.querySelectorAll('.dq-o').length, !!sh.querySelector('.dq-txt')];
+      out.local = JSON.parse(localStorage.getItem('dqOpen_U1_' + today) || 'null');
+      out.leak = JSON.stringify(window.__writes).indexOf('my own answer') >= 0 || JSON.stringify(window.__writes).indexOf('ยาตัวที่สาม') >= 0 || JSON.stringify(window.myUserDoc).indexOf('my own answer') >= 0;
+      out.stillNull = window.myUserDoc.dailyQuiz[today].a.join(',');
+      // answer wrong on purpose: pick an option that is not the key
       const key0 = find(e0.q[0]).correct, wrongPick = (key0 + 1) % 4;
       sh.querySelectorAll('.dq-o')[wrongPick].click(); await wait(20);
       out.locked = [sh.querySelector('.dq-o.key').dataset.j === String(key0), sh.querySelector('.dq-o.bad').dataset.j === String(wrongPick), sh.querySelectorAll('.dq-o[disabled]').length, sh.querySelector('.dq-v') ? 'a visible verdict line' : sh.querySelector('.dq-sr').textContent,
@@ -152,6 +177,11 @@ async function boot(browser, width) {
       const e = window.myUserDoc.dailyQuiz[today];
       out.done = [e.done, e.ok, e.a.length];
       out.end = document.querySelector('#dq-sheet .dq-end b') && document.querySelector('#dq-sheet .dq-end b').textContent;
+      // R13 score page: You wrote · You chose · Answer per question
+      const k0 = find(e.q[0]).correct;
+      out.sum = [...document.querySelectorAll('#dq-sheet .dq-sum > div')].map(d => d.textContent);
+      out.sumK = [k0, 'ABCD'.charAt(k0)];
+      out.sumEsc = !!document.querySelector('#dq-sheet .dq-sum b b, #dq-sheet .dq-sum div b + b');
       return Object.assign(out, { e: JSON.parse(JSON.stringify(e)) });
     });
     assert.equal(r.owed, true, 'R7: the "still to do" sheet sees today\'s quiz as owed');
@@ -161,7 +191,19 @@ async function boot(browser, width) {
     assert.equal(r.shown, true, 'R1: opens once the other popup has closed');
     assert.deepEqual(r.popDay, [true, true], 'R1: writes dailyQuizPopDay (merge) the day it opens');
     assert.ok(r.sheet.bottom === 0 && r.sheet.w === 390, 'a bottom sheet across the phone: ' + JSON.stringify(r.sheet));
-    assert.deepEqual([r.sheet.title, r.sheet.n, r.sheet.opts, r.sheet.role], ['Daily Quiz', '1 / 3', 4, 'dialog'], 'one question at a time, 1 / 3, its options');
+    assert.deepEqual([r.sheet.title, r.sheet.n, r.sheet.opts, r.sheet.role], ['Daily Quiz', '1 / 3', '0txt', 'dialog'], 'R13: one question at a time, 1 / 3 — Round 1 has a text box and no choices');
+    assert.deepEqual(r.o1, ['1 / 3', 'Round 1 · Your own answer', 0, true, 'Skip', false, false, true, true, true], 'R13: Round 1 = the stem, no choices, a focused text box, Skip while empty, no ‹ on question 1, nothing marked; the language capsule stays');
+    assert.equal(r.o1noPick, ',,', 'R13: no choice can be picked in Round 1');
+    assert.equal(r.o1typed, 'Next', 'R13: Skip turns into Next once something is typed');
+    assert.deepEqual(r.o2, ['2 / 3', 'Round 1 · Your own answer', 0, true, 'Skip', true, false], 'R13: Next → question 2 of Round 1, with ‹ back');
+    assert.equal(r.o2again, '2 / 3', 'R13: closing mid-round and reopening goes back where it stopped');
+    assert.deepEqual(r.o1kept, ['1 / 3', 'my own answer one <b>x</b>', 'Next'], 'R13: ‹ goes back; the typed answer is kept');
+    assert.deepEqual(r.o3, ['3 / 3', 'Round 1 · Your own answer', 0, true, 'Answer again with choices ▸', true, false], 'R13: question 3 ends Round 1 with "Answer again with choices ▸"');
+    assert.equal(r.o3typed, 'Answer again with choices ▸', 'R13: the last button stays "Answer again with choices ▸" once typed');
+    assert.deepEqual(r.r2, ['1 / 3', 'Round 2 · Choices', 4, false], 'R13: Round 2 = the same questions from 1 / 3 with their choices, no text box');
+    assert.deepEqual(r.local && [r.local.o, r.local.done], [['my own answer one <b>x</b>', '', 'third: ยาตัวที่สาม'], true], 'R13: the typed answers are kept in this browser (localStorage dqOpen_<uid>_<day>), skip = empty');
+    assert.equal(r.leak, false, 'R13: typed answers never reach Firestore (no write, not on the user doc)');
+    assert.equal(r.stillNull, ',,', 'R13: Round 1 saves no choice and no score');
     assert.equal(r.sheet.anim, 'none', 'R8: Reduce Motion = no animation');
     assert.deepEqual(r.saved, [3, ',,', false], 'R5: today\'s 3 are saved when the sheet opens, no answers yet');
     assert.deepEqual(r.locked, [true, true, 4, '✗ Not quite', true], 'tap = locked; the key green, the wrong pick red; the explanation shows (markdown); R10: no visible ✓ Correct / ✗ Not quite line, screen readers still hear it');
@@ -175,6 +217,11 @@ async function boot(browser, width) {
     assert.equal(r.resume, '2 / 3', 'Continue opens where it stopped');
     assert.deepEqual(r.done, [true, 2, 3], 'R5: finished, 2 of 3 right (the first on purpose wrong)');
     assert.equal(r.end, '2 of 3 correct', 'the end view shows the score');
+    assert.equal(r.sum.length, 3, 'R13: the score page lists the 3 questions');
+    assert.ok(r.sum[0].includes('You wrote: my own answer one <b>x</b>') && /You chose: ✗ [A-D]\. /.test(r.sum[0]) && r.sum[0].includes('Answer: ' + r.sumK[1] + '. '), 'R13: question 1 = You wrote · You chose (✗, picked wrong on purpose) · Answer, typed text shown as text: ' + r.sum[0]);
+    assert.ok(r.sum[1].includes('You wrote: (skipped)') && r.sum[1].includes('You chose: ✓ '), 'R13: a skipped question says (skipped); the right pick ✓: ' + r.sum[1]);
+    assert.ok(r.sum[2].includes('You wrote: third: ยาตัวที่สาม'), 'R13: question 3 shows what was typed: ' + r.sum[2]);
+    assert.equal(r.sumEsc, false, 'R13: typed HTML is escaped, never rendered');
 
     // ---- award: finishing asks the server once (R6)
     const w = await page.evaluate(async () => {
@@ -194,6 +241,7 @@ async function boot(browser, width) {
       out.pill2 = dailyQuiz.pillHtml(it);
       const box = document.createElement('div'); box.innerHTML = dailyQuiz.detailHtml(it);
       out.detail = [!!box.querySelector('.dq-cont'), box.querySelectorAll('.dq-why').length, box.querySelectorAll('.dq-ha .ok').length];
+      out.hWrote = [...box.querySelectorAll('.dq-ow')].map(d => d.textContent);
       // a past day: read-only (no Continue), and answer() does nothing
       window.myUserDoc.dailyQuiz['2026-01-01'] = { q: e.q.slice(), a: [null, null, null], ok: 0, done: false, at: Date.UTC(2026, 0, 1, 3) };
       const old = dailyQuiz.historyItems().find(i => i.metadata.day === '2026-01-01');
@@ -212,6 +260,7 @@ async function boot(browser, width) {
     assert.ok(w.pill, 'R6: +1 Beri shows when the server paid');
     assert.deepEqual(w.toasts, [], 'R10: the Beri shows once — the badge in the sheet, no toast on top');
     assert.ok(/✓ 2\/3/.test(w.pill2), 'a finished row says ✓ n/3: ' + w.pill2);
+    assert.deepEqual(w.hWrote, ['You wrote: my own answer one <b>x</b>', 'You wrote: (skipped)', 'You wrote: third: ยาตัวที่สาม'], 'R13: the History row shows what was typed in Round 1 on this browser');
     assert.deepEqual(w.detail, [false, 3, 3], 'a finished row: no Continue, every explanation, the key in green on each question (your right pick, or the key next to the wrong one)');
     assert.equal(w.past[0], false, 'R1: a past day is read-only (no Continue)');
     assert.ok(!/Continue/.test(w.past[1]), 'R1: a past unfinished day shows its score, not Continue');
@@ -318,15 +367,26 @@ async function boot(browser, width) {
       const wait = ms => new Promise(res => setTimeout(res, ms)), today = dailyQuiz._bkkDay(Date.now());
       const e = window.myUserDoc.dailyQuiz[today]; e.done = false; e.a = [null, null, null];
       const out = {};
+      const ok = 'dqOpen_U1_' + today, keep = localStorage.getItem(ok);
       for (const [cls, l] of [['lang-th-on', 'th'], ['lang-kr-on', 'ko']]) {
-        document.body.classList.add(cls); dailyQuiz.open(); await wait(10);
+        localStorage.removeItem(ok); document.body.classList.add(cls); dailyQuiz.open(); await wait(10);
+        const s1 = document.getElementById('dq-sheet');
+        out[l + '1'] = [s1.querySelector('.dq-rd').textContent, s1.querySelector('.dq-go').textContent, s1.querySelector('.dq-txt').getAttribute('placeholder')];
+        s1.querySelector('.dq-go').click(); await wait(5); s1.querySelector('.dq-go').click(); await wait(5);
+        out[l + '3'] = s1.querySelector('.dq-go').textContent;
+        s1.querySelector('.dq-go').click(); await wait(5);
+        out[l + '2'] = s1.querySelector('.dq-rd').textContent;
+        dailyQuiz.close(); localStorage.setItem(ok, keep);
+        dailyQuiz.open(); await wait(10);
         document.querySelector('#dq-sheet .dq-o').click(); await wait(10);
         out[l] = [document.querySelector('#dq-sheet .dq-go').textContent, document.querySelector('#dq-sheet .dq-x').getAttribute('aria-label')];
         dailyQuiz.close(); document.body.classList.remove(cls); e.a = [null, null, null];
       }
       return out;
     });
-    assert.deepEqual(lang, { th: ['ข้อต่อไป', 'ปิด'], ko: ['다음', '닫기'] }, 'R8: TH / KO labels');
+    assert.deepEqual({ th: lang.th, ko: lang.ko }, { th: ['ข้อต่อไป', 'ปิด'], ko: ['다음', '닫기'] }, 'R8: TH / KO labels');
+    assert.deepEqual([lang.th1, lang.th3, lang.th2], [['รอบ 1 · พิมพ์คำตอบเอง', 'ข้าม', 'พิมพ์คำตอบของคุณ — ยังไม่มีตัวเลือก'], 'ตอบอีกครั้งแบบมีตัวเลือก ▸', 'รอบ 2 · เลือกคำตอบ'], 'R13: Thai labels of both rounds');
+    assert.deepEqual([lang.ko1, lang.ko3, lang.ko2], [['1라운드 · 직접 답하기', '건너뛰기', '직접 답을 써 보세요 — 보기는 아직 없어요'], '보기를 보고 다시 답하기 ▸', '2라운드 · 보기 선택'], 'R13: Korean labels of both rounds');
     assert.deepEqual(errors, [], 'no page errors: ' + errors.join(' | '));
     await ctx.close();
 
@@ -337,17 +397,24 @@ async function boot(browser, width) {
       quizzesCache[0].questions[0].q = 'Which of the following is the best first-line choice for a long question that wraps onto several lines on a small phone?';
       quizzesCache.forEach(z => (z.questions || []).forEach(q => { q.options = ['A long option text that must wrap inside the card on a 320 px phone', 'Short', 'Another fairly long option text here', 'D']; }));
       window.myUserDoc = { id: 'U1' }; dailyQuiz.open(); await wait(20);
-      document.querySelector('#dq-sheet .dq-o').click(); await wait(10);
       const sh = document.getElementById('dq-sheet'), r = sh.getBoundingClientRect();
+      // R13 Round 1 at 320 px: the text box and the button fit
+      const t = sh.querySelector('.dq-txt'); t.value = 'x'.repeat(400); t.dispatchEvent(new Event('input', { bubbles: true }));
+      const over1 = [...sh.querySelectorAll('*')].filter(el => { const b = el.getBoundingClientRect(); return b.width && (b.right > r.right + 0.5 || b.left < r.left - 0.5); }).map(el => el.className || el.tagName);
+      const open1 = { over1, txtW: Math.round(t.getBoundingClientRect().width), txtFont: parseFloat(getComputedStyle(t).fontSize), max: t.maxLength, goH1: Math.round(sh.querySelector('.dq-go').getBoundingClientRect().height) };
+      for (let i = 0; i < 3; i++) { sh.querySelector('.dq-go').click(); await wait(10); }
+      document.querySelector('#dq-sheet .dq-o').click(); await wait(10);
       const over = [...sh.querySelectorAll('*')].filter(el => { const b = el.getBoundingClientRect(); return b.width && (b.right > r.right + 0.5 || b.left < r.left - 0.5); }).map(el => el.className || el.tagName);
       const go = sh.querySelector('.dq-go').getBoundingClientRect();
-      return { w: Math.round(r.width), scroll: sh.scrollWidth <= sh.clientWidth, over, goH: Math.round(go.height), optH: Math.round(sh.querySelector('.dq-o').getBoundingClientRect().height) };
+      return { open1, w: Math.round(r.width), scroll: sh.scrollWidth <= sh.clientWidth, over, goH: Math.round(go.height), optH: Math.round(sh.querySelector('.dq-o').getBoundingClientRect().height) };
     });
     assert.equal(fit.w, 320, 'R8: the sheet spans a 320 px phone');
+    assert.ok(!fit.open1.over1.length && fit.open1.txtW <= 300 && fit.open1.goH1 >= 44, 'R13: Round 1 fits 320 px (text box inside the sheet, button ≥ 44 px): ' + JSON.stringify(fit.open1));
+    assert.ok(fit.open1.txtFont >= 16 && fit.open1.max === 300, 'R13: the text box is 16 px (no iPhone zoom) and takes up to 300 letters: ' + JSON.stringify(fit.open1));
     assert.ok(fit.scroll && !fit.over.length, 'R8: nothing sticks out sideways at 320 px: ' + JSON.stringify(fit.over));
     assert.ok(fit.goH >= 44 && fit.optH >= 44, 'R8: tap targets ≥ 44 px: ' + JSON.stringify(fit));
     assert.deepEqual(small.errors, [], 'no page errors at 320 px: ' + small.errors.join(' | '));
     await small.ctx.close();
-    console.log('PASS: 🧠 Daily Quiz — pool (ended + tagged, explained single-answer), same 3 for everyone a day, full round before repeats, once a day, waits for other popups and the 🔔 sheet, locks + key/red + explanation, saved per day, Continue, +1 Beri via awardAct, History rows + chip, past days read-only, TH/KO, Reduce Motion, 320 px; 📰 popup off');
+    console.log('PASS: 🧠 Daily Quiz — R13 open round (no choices, Skip/Next/‹, kept locally only) → choices → You wrote · You chose · Answer; pool (ended + tagged, explained single-answer), same 3 for everyone a day, full round before repeats, once a day, waits for other popups and the 🔔 sheet, locks + key/red + explanation, saved per day, Continue, +1 Beri via awardAct, History rows + chip, past days read-only, TH/KO, Reduce Motion, 320 px; 📰 popup off');
   } finally { await browser.close(); }
 })().catch(e => { console.error('FAIL:', e.message); process.exit(1); });

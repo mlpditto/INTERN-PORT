@@ -1,4 +1,4 @@
-# Daily Quiz (intern popup, replaces the daily 📰 article popup) (V101.487, UI V101.489, toast V101.491, Thai first + no snow V101.512)
+# Daily Quiz (intern popup, replaces the daily 📰 article popup) (V101.487, UI V101.489, toast V101.491, Thai first + no snow V101.512, open round first V101.513)
 
 Owner request 2026-12-08 (via CC-Seek): "ปรับให้เป็น daily quiz แทน Articles ที่ขึ้นมารายวัน / Articles ไปหาอ่านเองใน History".
 Interns get a short quiz once a day in the place where the article used to pop up. Articles stop popping up and are read from History.
@@ -10,7 +10,9 @@ Interns get a short quiz once a day in the place where the article used to pop u
 2. The sheet shows **3 questions, one at a time** (single-answer multiple choice). Tap a choice → it locks, the key turns green, a wrong pick red,
    and the question's **explanation** shows under it (no "✓ Correct" line — the colours say it). ▸ Next, and **‹** back to the question before.
    The **🇹🇭 / 🇺🇸 / 🇰🇷** capsule on the **1 / 3** row switches the question, its choices and the explanation to that language (the flag of the language it was written in = the original).
-3. After the last question: **n of 3 correct**, **🪙 +1 Beri** (first finish of the day) and a row **‹ Review | Done** — ‹ Review goes back through the questions with their keys and explanations.
+   **Round 1 · own answer first (V101.513):** before the choices, the same 3 questions come one at a time **without choices** — type your own answer, **Skip** (box empty) / **Next ▸**, **‹** back. Nothing is marked yet.
+   After question 3, **Answer again with choices ▸** starts **Round 2 · choices** (the step above).
+3. After the last question: **n of 3 correct**, **🪙 +1 Beri** (first finish of the day) and a row **‹ Review | Done** — ‹ Review goes back through the questions with their keys and explanations. Each question also shows **You wrote · You chose · Answer** (V101.513).
    Closing early (✕ / backdrop / Esc) keeps the answers given so far.
 4. History gets one row per day: **🧠 Daily Quiz · n/3** (chip 🧠 Daily) — tap = the questions with your answers, the key and the explanations.
    Today's row, not finished, says **▶ Continue** and opens the sheet where it stopped (until midnight Bangkok).
@@ -37,6 +39,12 @@ Interns get a short quiz once a day in the place where the article used to pop u
 - R11 (V101.489, owner: "แถวเดียวกับ done ควรจะมีย้อนไปดูข้อก่อนหน้าได้") The score page has **‹ Review** next to **Done** (→ question 3); an answered question has **‹** next to Next (→ the one before).
   Going back never unlocks an answer; on a finished day Next walks to the score page again without a second save or award.
 - R12 (V101.512, owner: "หาก Daily Quiz เปิดอยู่ หิมะควรหยุด") While the sheet is open the Christmas snow stops (and the candy-cane tape hides, as over a game); it comes back on close. The theme music is not touched. Assert in `christmas-snow-music-qa`.
+- R13 (V101.513, owner: "Daily Quiz 3 ข้อ ให้ตอบแบบ Open ก่อน ไม่เห็นตัวเลือก หลังครบ ให้ตอบอีกครั้งแบบมีตัวเลือก") **Open round first.** A day with no choice picked yet starts with Round 1:
+  the 3 questions one at a time, **no choices on screen**, a text box (max 300 letters), **Skip** when empty / **Next ▸** when typed, **‹** back; nothing is marked right or wrong.
+  After question 3 → Round 2 = the choices (R1–R11 as before). Score, `ok`, `done`, the +1 Beri, the streak and History count **only the choices** (the open round is not graded).
+  Typed answers stay **in this browser only** (`localStorage dqOpen_<uid>_<day>`), never in Firestore; closing mid-round keeps them and reopens where it stopped.
+  The score page and the History row show per question **You wrote · You chose · Answer** ("(skipped)" when skipped; the line is left out on a device without the typed answers).
+  A day that already has a choice picked (started before V101.513, or on another device) goes straight to the choices. EN / TH / KO labels; fits 320 px.
 
 ## Owner decisions (2026-12-08)
 
@@ -46,7 +54,7 @@ Interns get a short quiz once a day in the place where the article used to pop u
 
 ## Scripts that drive it
 
-- `daily-quiz-qa` (new) — R1–R8 on a 390 px and 320 px phone with a fake Firestore
+- `daily-quiz-qa` (new) — R1–R11, R13 (open round → choices → summary) on a 390 px and 320 px phone with a fake Firestore
 - `award-act-check` — block 17: the `dailyQuiz` kind pays once a day, only for a finished day
 - `articles-intern-qa`, `articles-nika-qa`, `articles-history-link-qa`, `owed-remind-qa`, `knowthyself-nudge-qa` — updated: no 📰 popup, no 🔕, History rows unchanged, the "still to do" row is the Daily Quiz
 
@@ -60,3 +68,4 @@ Interns get a short quiz once a day in the place where the article used to pop u
 - Test harness: set `myUserDoc.dailyQuizPopDay` to today or the popup opens over everything on load (the same trap the article popup had).
 - awardAct needs a functions deploy after merge, or finishing shows no Beri.
 - Translated choices must keep their order — the key is a position (R9). A cached translation made from an older wording is ignored (`sig`).
+- R13: the open round lives in one browser — typed answers never reach the server, so another phone shows no "You wrote" line.
