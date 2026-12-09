@@ -109,6 +109,11 @@ async function open(browser, opts = {}) {
             await page.waitForTimeout(500); assert.equal(await snowShown(), true, open + ': game closed = snow back');
             assert.equal(await tapeShown(), true, open + ': V101.474 game closed = the tape back');
         }
+        // V101.512 (owner: "หาก Daily Quiz เปิดอยู่ หิมะควรหยุด"): the 🧠 Daily Quiz sheet (#dq-sheet, made on open, removed on close) = no snow
+        await page.evaluate(() => { const d = document.createElement('div'); d.id = 'dq-sheet'; document.body.appendChild(d); }); await page.waitForTimeout(500);
+        assert.equal(await snowShown(), false, 'Daily Quiz open = no snow');
+        await page.evaluate(() => document.getElementById('dq-sheet').remove()); await page.waitForTimeout(500);
+        assert.equal(await snowShown(), true, 'Daily Quiz closed = snow back');
         // music turned off by the user → a quiz open / close never turns it on
         await page.mouse.move(cx, cy); await page.mouse.down(); await page.waitForTimeout(750); await page.mouse.up();
         assert.equal(await page.evaluate(() => window.xmMusic.isOn()), false);

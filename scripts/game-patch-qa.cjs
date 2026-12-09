@@ -59,7 +59,7 @@ const LINE = (k) => STUB[k].v + ' · Update ' + yymmdd(STUB[k].date);
   const overlaps = (p) => p.evaluate(() => {
     const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, out = [];
     document.querySelectorAll('#section-games .gs-tile').forEach((t) => { const u = t.querySelector('.gs-up'); if (!u) return; const a = u.getBoundingClientRect();
-      t.querySelectorAll('.fb-n, .gl-new, .gl-b').forEach((b) => { if (b.offsetParent && hit(a, b.getBoundingClientRect())) out.push(t.id + ' × ' + b.className); }); });
+      t.querySelectorAll('.fb-n, .bot-n, .gl-new, .gl-b').forEach((b) => { if (b.offsetParent && hit(a, b.getBoundingClientRect())) out.push(t.id + ' × ' + b.className); }); });
     return out;
   });
   const forceBadges = (p, lock) => p.evaluate((lock) => document.querySelectorAll('#section-games .gs-tile').forEach((t) => {
