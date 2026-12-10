@@ -88,7 +88,7 @@ The same verified `SpotScene.make(1, 143)` shelf; no clock runs.
 - **Clock leaking during tutorial:** `spot.js:203` starts `setInterval(second, STEP)` inside `phase()`. Demo states must bypass `phase()` (paint via `SP._demo`) so `sp-left` stays frozen and never auto-triggers `toBet()` / `SP.bet(1)` / `SP.done()`.
 - **Blurred shelf leaking in DOM/screenshot:** during step 3 and Try it stage 2 (🎲 Bet), keep `.sp-pic.sp-gone` with `sc.orig` (never `sc.changed`), matching `spot.js:126`.
 - **Swap tap check in Try it stage 3:** `SpotScene.judge(sc, taps)` already counts tapping either slot `0` or slot `7` as finding the swap; stage 3 must call `SpotScene.judge` rather than hardcoding a single cell list.
-- **Opening an invite link (`?sp=<code>`):** must call `SPAnim.stop(true)` before entering the 🌐 room.
+- **Opening an invite link (`?spot=<code>`):** must call `SPAnim.stop(true)` before entering the 🌐 room. (`?sp=` is only a legacy alias accepted by `public/spot.js`; the shared link always uses `?spot=`.)
 - **Thai drug pronunciation in TTS (`b1`, `b7`):** test whether Gemini TTS reads `เพรดนิโซน` and `อะม็อกซีซิลลิน` naturally, or adjust spelling/phonetics during voice recording.
 
 ## Open for the owner
