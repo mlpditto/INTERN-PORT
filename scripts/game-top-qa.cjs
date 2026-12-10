@@ -68,7 +68,7 @@ const DATA = {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript((DATA) => {
-    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'countAnimSeen', 'bwTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
+    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'countAnimSeen', 'bwTourSeen', 'bwAnimSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
     window.__calls = []; window.__fail = false;
     const call = (name) => (d) => { window.__calls.push(name + ':' + (d && d.userId)); if (name !== 'gameTop') return Promise.resolve({ data: {} }); return window.__fail ? Promise.reject(new Error('x')) : Promise.resolve({ data: { week: 1, games: DATA } }); };
     window.firebase = { auth: () => ({ currentUser: { uid: 'u1' }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }), functions: () => ({ httpsCallable: call }), firestore: Object.assign(() => ({}), { FieldValue: { serverTimestamp: () => 0 } }) };
