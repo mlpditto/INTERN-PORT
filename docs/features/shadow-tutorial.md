@@ -1,4 +1,4 @@
-# ⚫⚪ Shadow tiles · step tutorial (V101.505)
+# ⚫⚪ Shadow tiles · step tutorial (V101.516)
 
 **Status: approved by the owner 2026-12-08** (recommended options). Code `public/shadow-anim.js`, checked by `scripts/shadow-tutorial-qa.cjs`.
 
