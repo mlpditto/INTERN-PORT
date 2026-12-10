@@ -13,7 +13,7 @@
    with the game's 🔊 on). Plays on the first open (bwTourSeen) and from ❓ in the lobby; ข้าม / ▸ เริ่ม / ✕ end it and stop the voice. */
 (function () {
     'use strict';
-    var ALL = [0, 1, 2, 3, 4, 5, 6, 7, 8], WIN_AT = 5, rng = Math.random, g = null, lvl = 2, toast = null, nb = false, shown = 9, revT = null, sent = '';
+    var ALL = [0, 1, 2, 3, 4, 5, 6, 7, 8], WIN_AT = 5, rng = Math.random, g = null, lvl = 2, toast = null, nb = false, shown = 9, revT = null, sent = '', demo = null;   // V101.505 demo: shadow-anim.js (BWAnim) on game-tutor.js
     // VV101.376 (owner "ทำให้ user เล่น 2 คน", pick A of A+B+C, mockup-shadow-2p/): 📱 2 คน เครื่องเดียว — 1️⃣ and 2️⃣ pass the phone; a cover
     // screen hides the last hand between turns, the round shows colours only, the end opens every number. Not in the 🏆 board (2️⃣ has no login).
     var two = false, P = { me: '1️⃣', bot: '2️⃣' };
@@ -256,10 +256,10 @@
        🌐 Friends; with 🌐 a second, small rail ⏱ A turn each │ ⚡ Live · 30 s (the room that was 🔢 ห้องสด); the rules in two lines;
        the levels carry their names and the line under them says what you won at the picked level. English first, Thai + Korean
        on hover. */
-    function lobbyHtml() {
+    function lobbyHtml(forDemo) {
         var s = get(), F = !!(net && window.BWOnline), r = s['l' + lvl], n = r ? r.w + r.l + r.d : 0;
         var b = function (id, arg, on, label, tip) { return '<button type="button" id="' + id + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + !!on + '" title="' + tip + '" onclick="BW.who(\'' + arg + '\')">' + label + '</button>'; };
-        return '<div class="bw"><div class="bw-top"><h3 title="ไพ่เงา · 그림자 패">⚫⚪ Shadow tiles</h3><button type="button" class="bw-snd" id="bw-help" onclick="BW.tour()" aria-label="How to play" title="How to play" data-th-title="วิธีเล่น">❓</button>' + snd() + X + '</div>'
+        return '<div class="bw"><div class="bw-top"><h3 title="ไพ่เงา · 그림자 패">⚫⚪ Shadow tiles</h3><button type="button" class="bw-snd" id="bw-help" onclick="BW.help()" aria-label="How to play" title="How to play" data-th-title="วิธีเล่น">❓</button>' + snd() + X + '</div>'
             + (window.GameTop ? GameTop.line('bw', true) : '') + (window.PixelAvatar ? PixelAvatar.lobbyRow() : '')   // V101.375 🏆 Top 3 (game-top.js) · V101.392 🧑‍🎨 my pixel + ✏️
             + '<div class="bw-rule" id="bw-rule" title="ไพ่ 0–8 คนละชุด · คู่ ⚫ คี่ ⚪ · เห็นแค่สีของอีกฝั่ง · เลขสูงกว่าชนะตานั้น · 9 ตา ถึง 5 ก่อนชนะ&#10;각자 0–8 타일 · 짝수 ⚫ 홀수 ⚪ · 상대 타일은 색만 보임 · 높은 숫자가 그 턴 승리 · 9턴, 먼저 5승">⚫ even · ⚪ odd — you only see their colour<br>Higher number wins the turn · first to 5 of 9</div>'
             + '<div class="bw-rail bw-who" role="group" aria-label="Who">' + b('bw-who-bot', 'bot', !two && !net, '🤖 Bot', 'เล่นกับบอท · 봇과 대결') + b('bw-who-two', 'two', two, '📱 2 players', '2 คน เครื่องเดียว · 한 기기로 2인')
@@ -270,7 +270,7 @@
                 : '<div class="bw-lvs bw-lv3" role="group" aria-label="Level">' + [1, 2, 3].map(function (k) { return '<button type="button" class="' + (lvl === k ? 'on' : '') + '" id="bw-lv' + k + '" aria-pressed="' + (lvl === k) + '" onclick="BW.level(' + k + ')" title="' + ['', 'ง่าย · 쉬움', 'กลาง · 보통', 'ยาก · 🧠 จำเอง · 어려움 · 🧠 직접 기억'][k] + '">' + '🥄'.repeat(k) + '<small>' + ['', 'Easy', 'Medium', 'Hard 🧠'][k] + '</small></button>'; }).join('') + '</div>'
                     + (n ? '<div class="bw-won" id="bw-won" title="ชนะ ' + r.w + ' จาก ' + n + ' เกมในระดับนี้ · 이 단계 ' + n + '판 중 ' + r.w + '승">🏆 won ' + r.w + ' of ' + n + ' at this level</div>' : ''))
             + (F ? '' : (lvl === 3 && !two ? '<div class="bw-note" id="bw-l3-note" title="ไพ่ที่ลงแล้วไม่จาง · สมุดไม่บอกเลขคุณ&#10;낸 타일이 흐려지지 않음 · 노트에 내 숫자가 안 나옴">🧠 Played tiles don\'t fade · the notebook hides your numbers</div>' : '')
-            + '<button type="button" class="bw-go" id="bw-start" onclick="BW.start()" title="เริ่ม · 시작">▸ Start</button></div>');
+            + (forDemo ? '' : '<button type="button" class="bw-go" id="bw-start" onclick="BW.start()" title="เริ่ม · 시작">▸ Start</button>') + '</div>');
     }
     function dots() {
         var h = '<div class="bw-dots" aria-label="Rounds">';
@@ -330,35 +330,47 @@
     }
     // V101.369 (owner: "lean + inline", pick B · การ์ด 3×3, mockup-bw-end-lean/): the result sits in the header line, no dots row, a card a
     // round (my tile vs the 🤖 tile, the left bar = its result, still opening one by one), one action row ↺ อีกตา · 📤 (✓ once sent) · 🥄
-    function endHtml() {
+    function endHtml(forDemo) {
         var r = g.sc.me > g.sc.bot ? 'win' : g.sc.me < g.sc.bot ? 'lose' : 'draw';
         return '<div class="bw"><div class="bw-top"><h3>⚫⚪ จบเกม</h3><span class="bw-res bw-fin ' + (g.two ? (r === 'draw' ? 'draw' : 'win') : r) + '" id="bw-final">' + (g.two ? (r === 'draw' ? '🤝 ' : '🏆 ' + nm(r === 'win' ? 'me' : 'bot') + ' ') + nm('me') + ' ' + g.sc.me + ' : ' + g.sc.bot + ' ' + nm('bot') : { win: '🏆', lose: '😞', draw: '🤝' }[r] + ' ' + g.sc.me + ' : ' + g.sc.bot) + '</span>' + snd() + X + '</div>'
             + '<div class="bw-cards" id="bw-reveal" onclick="BW.showAll()" aria-label="Rounds">' + g.hist.map(function (x, i) {
                 var open = i < shown;   // V101.366: one by one; a tap opens the rest
                 return '<div class="bw-card' + (open ? ' ' + x.res + (x.dump ? ' dump' : '') : '') + (i === shown - 1 && shown < g.hist.length ? ' now' : '') + '"><span class="d">' + (i + 1) + '</span>' + t(x.m, 'mid') + '<small>vs</small>' + (open ? t(x.b, 'mid') : back(x.bc, 'mid')) + '</div>';
             }).join('') + '</div>'
-            + (window.GameTop ? GameTop.endBoard('bw', true) : '')   // V101.427 🏆 All time Top 5
+            + (forDemo ? '' : (window.GameTop ? GameTop.endBoard('bw', true) : ''))   // V101.427 🏆 All time Top 5
             + '<div class="bw-act"><button type="button" class="bw-go" id="bw-again" onclick="BW.start()">↺ อีกตา</button>'
             + (g.two ? '' : '<button type="button" class="bw-go alt ic' + (sent ? ' done' : '') + '" id="bw-share" onclick="BW.share()" title="Share in LINE" data-th-title="แชร์ผลใน LINE" aria-label="' + (sent || 'Share in LINE') + '">' + (sent ? '✓' : '📤') + '</button>')
             + '<button type="button" class="bw-go alt ic" id="bw-lvl" onclick="BW.lobby()" title="Change level" data-th-title="เปลี่ยนระดับ" aria-label="เปลี่ยนระดับ">' + (g.two ? '📱' : '🥄'.repeat(lvl)) + '</button></div></div>';
     }
-    function render() { var m = root(); document.getElementById('bw-body').innerHTML = tour >= 0 ? tourHtml() : window.BWOnline && BWOnline.active() ? BWOnline.html() : !g ? lobbyHtml() : g.end ? endHtml() : playHtml(); m.style.display = 'flex';
-        if (g && tour < 0 && !(window.BWOnline && BWOnline.active()) && window.GameLog) GameLog.see('bw', { id: g.gid || (g.gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), n: g.hist.length, done: g.end, mode: g.two ? 'two' : 'l' + lvl, win: g.two ? null : g.sc.me > g.sc.bot ? 'w' : g.sc.me < g.sc.bot ? 'l' : 'd', score: g.sc.me + ':' + g.sc.bot, res: g.hist.map(function (h) { return h.res; }) });   // V101.370 🎮 game time for the admin (game-log.js)
+    function inviteLink() { try { return /^\d{4}$/.test(new URLSearchParams(location.search).get('bw') || ''); } catch (e) { return false; } }
+    function quitDemo() { if (demo && window.BWAnim && BWAnim.active()) BWAnim.stop(true); demo = null; }
+    function render() {
+        var m = root(), on = tour < 0 && !demo && !!window.BWOnline && BWOnline.active();
+        document.getElementById('bw-body').innerHTML = tour >= 0 ? tourHtml() : demo ? demo.html() : on ? BWOnline.html() : !g ? lobbyHtml() : g.end ? endHtml() : playHtml();
+        m.style.display = 'flex';
+        if (tour < 0 && demo && demo.after) demo.after();
+        if (!demo && g && tour < 0 && !on && window.GameLog) GameLog.see('bw', { id: g.gid || (g.gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), n: g.hist.length, done: g.end, mode: g.two ? 'two' : 'l' + lvl, win: g.two ? null : g.sc.me > g.sc.bot ? 'w' : g.sc.me < g.sc.bot ? 'l' : 'd', score: g.sc.me + ':' + g.sc.bot, res: g.hist.map(function (h) { return h.res; }) });   // V101.370 🎮 game time for the admin (game-log.js)
     }
 
     window.BW = {
-        open: function () { g = null; toast = null; root().style.display = 'flex'; music(true); if (!seen()) return BW.tour(); render(); },   // V101.444 the tap that opened it starts the music
+        open: function () {
+            g = null; toast = null; root().style.display = 'flex'; music(true);   // V101.444 the tap that opened it starts the music
+            if (!net && !inviteLink() && !(window.BWOnline && BWOnline.active()) && window.BWAnim && BWAnim.first()) return;   // V101.505 step tutorial on first open
+            if (!seen()) return BW.tour();
+            render();
+        },
+        help: function () { if (!net && !(window.BWOnline && BWOnline.active()) && window.BWAnim && BWAnim.start()) return; BW.tour(); },   // V101.505 ❓ replays step tutorial
         tour: function () { tour = 0; listen = false; render(); },   // V101.374 ❓ · V101.411 silent until 🔈 Listen
         tourNext: function () { if (tour < 0) return; if (tour < 3) { tour++; render(); if (listen) say(tour); } else BW.tourEnd(); },
         listen: function () { if (tour < 0) return; listen = !listen; if (listen) say(tour); else hush(); render(); },   // V101.411 🔈 Listen / ⏹ Stop: this scene and the next ones
         tourEnd: function () { hush(); listen = false; tour = -1; try { localStorage.setItem('bwTourSeen', '1'); } catch (e) { } render(); },
-        lobby: function () { clearInterval(revT); g = null; nb = false; render(); },
-        nb: function () { nb = !nb; render(); },
-        showAll: function () { if (g && g.end && shown < g.hist.length) { clearInterval(revT); shown = g.hist.length; S(endKey()); render(); } },
+        lobby: function () { if (demo) return; clearInterval(revT); g = null; nb = false; render(); },
+        nb: function () { if (demo) return demo.tap && demo.tap('nb'); nb = !nb; render(); },
+        showAll: function () { if (demo) return window.BWAnim && BWAnim._showAll && BWAnim._showAll(); if (g && g.end && shown < g.hist.length) { clearInterval(revT); shown = g.hist.length; S(endKey()); render(); } },
         sound: function () { if (window.BWSound && BWSound.toggle()) S('pick'); music(sndOn()); render(); },   // V101.444 the same 🔊 / 🔇 switches the music
         _snd: function () { return snd(); },   // the same button in a 🌐 room's header (shadow-online.js)
         share: function () {   // V101.366: a Flex card via shareTargetPicker → the OS share sheet → the clipboard (as Cereal)
-            if (!g || !g.end) return;
+            if (demo || !g || !g.end) return;
             var r = g.sc.me > g.sc.bot ? 'win' : g.sc.me < g.sc.bot ? 'lose' : 'draw', head = (r === 'win' ? '🏆 ชนะ ' : r === 'lose' ? '😞 แพ้ ' : '🤝 เสมอ ') + g.sc.me + ' : ' + g.sc.bot;
             var uri = 'https://liff.line.me/' + (typeof USER_LIFF_ID !== 'undefined' ? USER_LIFF_ID : '') + '?bw=1', alt = '⚫⚪ Shadow tiles · ' + head + ' vs 🤖 ' + '🥄'.repeat(lvl);
             var dots = g.hist.map(function (h) { return h.res === 'win' ? '🟢' : h.res === 'lose' ? '🔴' : '⚪'; }).join('');
@@ -375,17 +387,19 @@
                 try { navigator.clipboard.writeText(text).then(function () { sent = '📋 คัดลอกแล้ว'; render(); }, function () { }); } catch (e) { }
             });
         },
-        level: function (n) { lvl = n; render(); },
-        who: function (k) { two = k === 'two'; net = k === 'online' || k === 'live' ? k : null; g = null; render(); },
-        online: function () { two = false; net = 'online'; g = null; render(); },   // V101.379 ?bw=<code> from an invite card
+        level: function (n) { if (demo) return; lvl = n; render(); },
+        who: function (k) { if (k === 'online' || k === 'live') quitDemo(); else if (demo) return; two = k === 'two'; net = k === 'online' || k === 'live' ? k : null; g = null; render(); },
+        online: function () { quitDemo(); two = false; net = 'online'; g = null; render(); },   // V101.379 ?bw=<code> from an invite card
         _render: function () { if (document.getElementById('bwModal') && document.getElementById('bwModal').style.display === 'flex') render(); },   // VV101.376 🤖 │ 📱 2 คน
-        ready: function () { if (g && g.two && g.cover) { g.cover = false; S('pick'); render(); } },
+        ready: function () { if (demo) return; if (g && g.two && g.cover) { g.cover = false; S('pick'); render(); } },
         start: function () {
+            if (demo) return;
             if (two && val('bw-n1') !== null) { N.me = clean(val('bw-n1')); N.bot = clean(val('bw-n2')); try { localStorage.setItem('bwNames', JSON.stringify(N)); } catch (e) { } }   // V101.377
             clearInterval(revT); toast = null; nb = false; newGame(lvl); if (!two) botSays(); render();
         },
-        pick: function (n) { if (!g || g.end || g.last || g.cover) return; toast = null; if (g.two) { if (g[side()].indexOf(n) >= 0) { g.sel = n; S('pick'); render(); } return; } if (g.me.indexOf(n) < 0) { toast = '🧠 ' + n + ' ลงไปแล้ว'; g.sel = null; S('oops'); } else { g.sel = n; S('pick'); } render(); },
+        pick: function (n) { if (demo) return demo.tap && demo.tap('pick', n); if (!g || g.end || g.last || g.cover) return; toast = null; if (g.two) { if (g[side()].indexOf(n) >= 0) { g.sel = n; S('pick'); render(); } return; } if (g.me.indexOf(n) < 0) { toast = '🧠 ' + n + ' ลงไปแล้ว'; g.sel = null; S('oops'); } else { g.sel = n; S('pick'); } render(); },
         play: function () {
+            if (demo) return demo.tap && demo.tap('play');
             if (!g || g.sel == null || g.cover) return;
             if (g.two) {   // 📱 the leader's tile waits face down; the follower's resolves the round
                 if (g.lt == null) { g.lt = g.sel; g.sel = null; g.cover = true; S('place'); return render(); }
@@ -398,8 +412,25 @@
             if (g.end && shown >= g.hist.length) S(endKey(), 0.6);   // reduced motion: every tile opens at once → the tune now
             render();
         },
-        next: function () { var was = g && g.last; next(); if (was && !(g && g.two)) botSays(); },
-        close: function () { if (window.BWOnline) BWOnline.close(); clearInterval(revT); hush(); tour = -1; g = null; nb = false; music(false); var m = document.getElementById('bwModal'); if (m) m.style.display = 'none'; },
+        next: function () { if (demo) return demo.tap && demo.tap('next'); var was = g && g.last; next(); if (was && !(g && g.two)) botSays(); },
+        close: function () { quitDemo(); if (window.BWOnline) BWOnline.close(); clearInterval(revT); hush(); tour = -1; g = null; nb = false; music(false); var m = document.getElementById('bwModal'); if (m) m.style.display = 'none'; },
+        _demo: {   // V101.505 for shadow-anim.js (the step tutorial on game-tutor.js)
+            set: function (d) { clearInterval(revT); demo = d; render(); },
+            render: function () { render(); },
+            duck: duck,
+            put: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { } },
+            cue: S,
+            resume: function () { demo = null; clearInterval(revT); g = null; nb = false; render(); },
+            view: function (s) {
+                var og = g, ol = lvl, ot = two, on = net, onb = nb, osh = shown, osent = sent, oto = toast;
+                g = s.g; lvl = s.lvl != null ? s.lvl : 1; two = false; net = null; nb = !!s.nb; shown = s.shown != null ? s.shown : 0; sent = ''; toast = null;
+                try {
+                    if (s.screen === 'lobby') return lobbyHtml(true);
+                    if (s.screen === 'end') return endHtml(true);
+                    return playHtml();
+                } finally { g = og; lvl = ol; two = ot; net = on; nb = onb; shown = osh; sent = osent; toast = oto; }
+            }
+        },
         // for scripts/shadow-qa.cjs
         _music: function () { return { on: !!(bgm && !bgm.paused), vol: bgm ? bgm.volume : 0, loop: !!(bgm && bgm.loop), src: bgm ? bgm.src : '' }; },
         _g: function () { return g; }, _rng: function (f) { rng = f; }, _odds: function () { return myOdds(); }, _botPick: function (c) { return botPick(c); }

@@ -15,7 +15,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
-    for (const k of ['internGuideSeen', 'journalTourSeen', 'bwTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('shadowSound', 'off');
+    for (const k of ['internGuideSeen', 'journalTourSeen', 'bwTourSeen', 'bwAnimSeen']) localStorage.setItem(k, '1'); localStorage.setItem('shadowSound', 'off');
     if (!localStorage.getItem('shadowStats')) localStorage.setItem('shadowStats', JSON.stringify({ l2: { w: 1, l: 2, d: 0 } }));
     window.Audio = function () {}; window.Audio.prototype.play = function () { return Promise.resolve(); }; window.Audio.prototype.pause = function () {};
     const rooms = { where: () => ({ onSnapshot: (ok) => { setTimeout(() => ok({ docs: [] }), 0); return () => {}; } }) };
