@@ -1,4 +1,4 @@
-# 🪞 Memory Fracture · step tutorial (V101.504)
+# 🪞 Memory Fracture · step tutorial (V101.515)
 
 **Status: approved by the owner 2026-12-08** (recommended options). Code `public/spot-anim.js`, checked by `scripts/spot-tutorial-qa.cjs`.
 
