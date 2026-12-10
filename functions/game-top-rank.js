@@ -13,12 +13,14 @@
    V101.466 🎪 Party Night: nights won against 🧠 Hard bots (mode '<n>p-l3'), as 🎲 🃏 💰; a 🤝 shared win counts.
    V101.477 ◈ Mosaic Auction: games won against 🧠 Hard bots (mode '<n>p-l3'), as 🎪; a shared 1st place counts.
    V101.478 ⛵ Tide Vault: games won against 🧠 Hard bots (mode '<n>p-l3'), as ◈; a shared 1st place counts.
-   V101.496 🧪 Fume Hall: games won against 🧠 Hard bots (mode '<n>p-l3'), as ⛵; a shared 1st place counts. */
+   V101.496 🧪 Fume Hall: games won against 🧠 Hard bots (mode '<n>p-l3'), as ⛵; a shared 1st place counts.
+   V101.517 🎤 Rx Karaoke: a board per song + level ('karaoke-<song>-<lv>', mode '<song>-l<lv>'), each person's best score of a
+   finished song (higher is better, a tie goes to the earlier play); a new song needs its 3 boards in GAMES. */
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.GameTopRank = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var GAMES = ['cereal', 'wolf', 'count', 'bw', 'secret', 'secretOn', 'rock13', 'sealed', 'liar', 'grid', 'house', 'escape1', 'escape2', 'escape3', 'party', 'signal', 'mosaic', 'tide', 'fume'], BKK = 7 * 3600e3, TOP = 5;   // V101.427 Top 5 (owner)
+    var GAMES = ['cereal', 'wolf', 'count', 'bw', 'secret', 'secretOn', 'rock13', 'sealed', 'liar', 'grid', 'house', 'escape1', 'escape2', 'escape3', 'party', 'signal', 'mosaic', 'tide', 'fume', 'karaoke-label-1', 'karaoke-label-2', 'karaoke-label-3', 'karaoke-course-1', 'karaoke-course-2', 'karaoke-course-3', 'karaoke-ask-1', 'karaoke-ask-2', 'karaoke-ask-3'], BKK = 7 * 3600e3, TOP = 5;   // V101.427 Top 5 (owner)
 
     /** Monday 00:00 Bangkok of the week holding `now`, as epoch ms */
     function weekStart(now) {
@@ -28,6 +30,8 @@
     function multi(p) { var m = String(p.mode || ''); return m === 'online' || m === 'live'; }
     /** does play p belong to board g ('secretOn' = เลขลับ หลายคน, 'secret' = practice only) */
     function is(p, g) {
+        var kr = /^karaoke-([a-z]+)-([1-3])$/.exec(g);   // V101.517 🎤 a board per song + level
+        if (kr) return p.game === 'karaoke' && String(p.mode || '') === kr[1] + '-l' + kr[2];
         var e = /^escape([1-3])$/.exec(g);
         if (e) return p.game === 'escape' && new RegExp('-l' + e[1] + '$').test(String(p.mode || ''));   // 🔦 a board per level
         return g === 'secretOn' ? p.game === 'secret' && multi(p) : p.game === g && !(g === 'secret' && multi(p));
@@ -41,6 +45,7 @@
         }
         if (p.game === 'signal') { return p.win === 'w' && /p-l3-r\d+$/.test(String(p.mode || '')) ? 1 : null; }   // V101.470 📈 nights won vs 🧠 Hard (<n>p-l3-r<rounds>)
         if (p.game === 'sealed' || p.game === 'liar' || p.game === 'house' || p.game === 'party' || p.game === 'mosaic' || p.game === 'tide' || p.game === 'fume') { var md = String(p.mode || ''); return p.win === 'w' && (/p-l3$/.test(md) || md === 'live') ? 1 : null; }   // 💰 🃏 (V101.422) 🧠 Hard or a room
+        if (p.game === 'karaoke') { var ks = +p.score; return p.win != null && ks > 0 ? ks : null; }   // V101.517 🎤 a finished song's score (best of each person)
         if (p.game === 'escape') { var sc = +p.score; return p.win === 'w' && sc > 0 ? sc : null; }   // 🔦 (V101.455) seconds used, fewest first
         if (p.game === 'grid') return p.win === 'w' && String(p.mode || '') === 'l3' ? 1 : null;   // ♟ (V101.454) 🧠 Hard
         if (p.game === 'secret') { var t = +p.score; return p.win === 'w' && t > 0 && String(p.mode || '') === 'h4' ? t : null; }   // 🧠 only
@@ -49,13 +54,14 @@
     /** [{ userId, v, at, n }] best first for one game (n = games played in the period); keepZero (the admin) also lists who played
         and never counted (v null, last) */
     function board(plays, game, skip, keepZero) {
-        var by = {}, asc = game === 'count' || game === 'secret' || /^escape/.test(game);   // 🔦 lower is better
+        var by = {}, asc = game === 'count' || game === 'secret' || /^escape/.test(game), best = /^karaoke-/.test(game);   // 🔦 lower is better · 🎤 the best score
         plays.forEach(function (p) {
             if (!is(p, game) || !p.userId || (skip && skip(p.userId))) return;
             var r = by[p.userId] || (by[p.userId] = { userId: p.userId, v: null, at: 0, n: 0 }), v = value(p, game), at = +p.endedAt || 0;
             r.n++;
             if (v == null) return;
             if (asc) { if (r.v == null || v < r.v || (v === r.v && at < r.at)) { r.v = v; r.at = at; } }
+            else if (best) { if (r.v == null || v > r.v || (v === r.v && at < r.at)) { r.v = v; r.at = at; } }   // 🎤 the tie goes to the earlier play
             else { r.v = (r.v || 0) + v; r.at = Math.max(r.at, at); }   // wins: the tie goes to the earlier last win
         });
         function key(r) { return r.v == null ? (asc ? Infinity : -1) : r.v; }
