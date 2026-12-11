@@ -9,11 +9,13 @@
    a third chip on the card — the games in the same order, each with its version; a list "v1.12 · 261203 · title" (+ the Thai line, + the PR
    link), newest first, the latest 20, scrolling inside the card. From game-patch-notes.json (scripts/game-patch-gen.cjs at deploy), read once
    (?v= the admin version) when the card is first refreshed; no file = no chip. With notes the card shows even in a week nobody played.
-   V102.736 🎪 Party Night: its chip (unit night), best = the most points in a night. */
+   V102.736 🎪 Party Night: its chip (unit night), best = the most points in a night.
+   V102.742 (owner 2026-12-12): ◈ ⛵ 🧪 🎤 join the card; 🏆 อันดับ lists every game, an unplayed one shows "ยังไม่มีใครเล่น";
+   🎤 KARA-O ranks by best score with a sub-chip per song · level board (game-top-rank.js 'karaoke-<song>-<lv>', 9 boards). */
 (function () {
     'use strict';
     var WEEK = 7 * 864e5, last = 0, plays = [], pick = null, view = 'time', per = 'week', all = null, allAt = 0;
-    var GAMES = [['count', '🧊', 'Count Fast', 'นับไว · 빨리 세기'], ['secret', '🔢', 'Secret number', 'เลขลับ · 비밀 숫자'], ['secretOn', '🔢🌐', 'Secret number online', 'เลขลับ หลายคน · 비밀 숫자 온라인'], ['bw', '⚫', 'Shadow tiles', 'ไพ่เงา · 그림자 패'], ['rock13', '🪨', 'Carry 13'], ['cereal', '🥣', 'Cereal'], ['spot', '🪞', 'Memory Fracture'], ['wolf', '🐺', 'Werewolf', 'มนุษย์หมาป่า · 늑대인간'], ['midnight', '🌙', 'Midnight Market', 'ตลาดเที่ยงคืน · 미드나잇 마켓'], ['sealed', '💰', 'Sealed Bid', 'ประมูลลับ · 실드 비드'], ['liar', '🃏', "Liar's Ledger", 'ไลเออร์ เลดเจอร์ · 라이어스 레저'], ['grid', '♟', 'Blind Grid', 'ตารางลับ · 블라인드 그리드'], ['house', '🎲', 'House Rule', 'กฎบ้าน · 하우스 룰'], ['escape', '🔦', 'Half-Lit Room', 'ห้องครึ่งแสง · 반쯤 밝은 방'], ['party', '🎪', 'Party Night', 'ปาร์ตี้ไนท์ · 파티 나이트'], ['signal', '📈', 'Signal Market', 'ตลาดหุ้นกฎลับ · 시그널 마켓']];   // V101.470 📈   // V102.731 🔦   // V102.714: English names; g[3] = the Thai · Korean name on hover
+    var GAMES = [['count', '🧊', 'Count Fast', 'นับไว · 빨리 세기'], ['secret', '🔢', 'Secret number', 'เลขลับ · 비밀 숫자'], ['secretOn', '🔢🌐', 'Secret number online', 'เลขลับ หลายคน · 비밀 숫자 온라인'], ['bw', '⚫', 'Shadow tiles', 'ไพ่เงา · 그림자 패'], ['rock13', '🪨', 'Carry 13'], ['cereal', '🥣', 'Cereal'], ['spot', '🪞', 'Memory Fracture'], ['wolf', '🐺', 'Werewolf', 'มนุษย์หมาป่า · 늑대인간'], ['midnight', '🌙', 'Midnight Market', 'ตลาดเที่ยงคืน · 미드나잇 마켓'], ['sealed', '💰', 'Sealed Bid', 'ประมูลลับ · 실드 비드'], ['liar', '🃏', "Liar's Ledger", 'ไลเออร์ เลดเจอร์ · 라이어스 레저'], ['grid', '♟', 'Blind Grid', 'ตารางลับ · 블라인드 그리드'], ['house', '🎲', 'House Rule', 'กฎบ้าน · 하우스 룰'], ['escape', '🔦', 'Half-Lit Room', 'ห้องครึ่งแสง · 반쯤 밝은 방'], ['party', '🎪', 'Party Night', 'ปาร์ตี้ไนท์ · 파티 나이트'], ['signal', '📈', 'Signal Market', 'ตลาดหุ้นกฎลับ · 시그널 마켓'], ['mosaic', '◈', 'Mosaic Auction', 'โมเสกประมูล · 모자이크 옥션'], ['tide', '⛵', 'Tide Vault', 'ห้องนิรภัยน้ำขึ้น · 타이드 볼트'], ['fume', '🧪', 'Fume Hall', 'ห้องแล็บแก๊สรั่ว · 퓸 홀'], ['karaoke', '🎤', 'KARA-O', 'คาราโอเกะยา · 노래방']];   // V101.470 📈   // V102.731 🔦   // V102.742 ◈ ⛵ 🧪 🎤   // V102.714: English names; g[3] = the Thai · Korean name on hover
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function is(p, g) { return window.GameTopRank ? GameTopRank.is(p, g) : p.game === g; }   // V102.708 🔢🌐 its own chip
     function avg(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 0; }
@@ -45,7 +47,7 @@
     }
     // ---- V102.735 📝 Patch notes ----
     var notesData = null, notesAsked = false, notePick = null;
-    var NOTE_KEY = { count: 'count', secret: 'sn', bw: 'bw', rock13: 'r13', cereal: 'cereal', spot: 'spot', wolf: 'wolf', midnight: 'mm', sealed: 'sb', liar: 'liar', grid: 'grid', house: 'house', escape: 'esc', party: 'party', signal: 'signal' };   // the card's games → the tile keys of the notes
+    var NOTE_KEY = { count: 'count', secret: 'sn', bw: 'bw', rock13: 'r13', cereal: 'cereal', spot: 'spot', wolf: 'wolf', midnight: 'mm', sealed: 'sb', liar: 'liar', grid: 'grid', house: 'house', escape: 'esc', party: 'party', signal: 'signal', mosaic: 'mosaic', tide: 'tide', fume: 'fume', karaoke: 'karaoke' };   // the card's games → the tile keys of the notes   // V102.742 ◈ ⛵ 🧪 🎤
     function loadNotes() {
         if (notesAsked || typeof fetch !== 'function') return; notesAsked = true;
         var v = (/V\d+\.\d+/.exec(document.title || '') || [''])[0];
@@ -73,14 +75,24 @@
         return chips + '<ol class="gt-pn" id="gt-pn" aria-label="Patch notes">' + rows + '</ol><div class="gt-k">ล่าสุดก่อน · ' + list.length + ' รายการล่าสุด · v&lt;major&gt;.&lt;patch&gt; นับจาก commit ที่แก้ไฟล์ของเกมนั้น</div>';
     }
     function chip(on, js, label) { return '<button type="button" class="gt-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="' + js + '">' + label + '</button>'; }
+    // V102.742 🎤 the 9 karaoke boards (karaoke-songs.js ids): a sub-chip row, kb = '<song>-<lv>' (null = the first board with a play)
+    var kb = null, KSONG = [['label', 'Label', 'อ่านก่อนทุกครั้ง'], ['course', 'Course', 'กินให้จบ หายให้ชัวร์'], ['ask', 'Ask', 'ถามก่อนคู่กัน']];
     function rankHtml(src) {   // V102.705 🏆 everyone, best first
         var R = window.GameTopRank; if (!R) return '';
         if (per === 'week') { var ws = R.weekStart(Date.now()); src = src.filter(function (p) { return (+p.endedAt || 0) >= ws; }); }
         var skip = function (id) { var u = (typeof usersData !== 'undefined' ? usersData : []).find(function (x) { return x.id === id; }); return !!(u && u.isIgnored); };
-        var rs = R.board(src, pick, skip, true), cnt = pick === 'count' || pick === 'escape';   // V102.731 🔦 a time, fastest first
-        if (!rs.length) return '<div class="gt-k">ยังไม่มีใครเล่น' + (per === 'week' ? 'สัปดาห์นี้' : '') + '</div>';
-        return '<table class="gt-t" id="gt-rank"><thead><tr><th class="n">#</th><th>คน</th><th class="n">' + (pick === 'secret' ? '🎫 น้อยสุด 🧠' : pick === 'escape' ? '⏱ หนีเร็วสุด' : cnt ? '⏱ ดีสุด 5/5' : '🏆 ชนะ') + '</th><th class="n">🎮</th></tr></thead><tbody>'
-            + rs.map(function (r, i) { return '<tr><td class="n">' + (r.v == null ? '' : i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</td><td>' + who(r.userId) + '</td><td class="n">' + (r.v == null ? (cnt || pick === 'secret' ? '—' : '0') : cnt ? fmt(r.v) : r.v) + '</td><td class="n">' + r.n + '</td></tr>'; }).join('')
+        var kara = pick === 'karaoke', kchips = '';   // V102.742 🎤 best score, a board per song · level
+        if (kara) {
+            var keys = []; KSONG.forEach(function (s) { [1, 2, 3].forEach(function (l) { keys.push(s[0] + '-' + l); }); });
+            if (!kb) kb = keys.filter(function (k) { return src.some(function (p) { return R.is(p, 'karaoke-' + k); }); })[0] || keys[0];
+            kchips = '<div class="gt-chips" role="group" aria-label="Song">' + KSONG.map(function (s) {
+                return [1, 2, 3].map(function (l) { var k = s[0] + '-' + l; return '<button type="button" class="gt-chip' + (k === kb ? ' on' : '') + '" aria-pressed="' + (k === kb) + '" onclick="gameAdmin.song(\'' + k + '\')" title="' + s[2] + ' · LV.' + l + '">' + s[1] + ' ' + l + '</button>'; }).join('');
+            }).join('') + '</div>';
+        }
+        var rs = R.board(src, kara ? 'karaoke-' + kb : pick, skip, true), cnt = pick === 'count' || pick === 'escape';   // V102.731 🔦 a time, fastest first
+        if (!rs.length) return kchips + '<div class="gt-k">ยังไม่มีใครเล่น' + (per === 'week' ? 'สัปดาห์นี้' : '') + '</div>';
+        return kchips + '<table class="gt-t" id="gt-rank"><thead><tr><th class="n">#</th><th>คน</th><th class="n">' + (pick === 'secret' ? '🎫 น้อยสุด 🧠' : pick === 'escape' ? '⏱ หนีเร็วสุด' : cnt ? '⏱ ดีสุด 5/5' : kara ? '🎤 คะแนนสูงสุด' : '🏆 ชนะ') + '</th><th class="n">🎮</th></tr></thead><tbody>'
+            + rs.map(function (r, i) { return '<tr><td class="n">' + (r.v == null ? '' : i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</td><td>' + who(r.userId) + '</td><td class="n">' + (r.v == null ? (cnt || kara || pick === 'secret' ? '—' : '0') : cnt ? fmt(r.v) : r.v) + '</td><td class="n">' + r.n + '</td></tr>'; }).join('')
             + '</tbody></table>';
     }
     // V102.733 (owner 2026-12-04 "ควรแสดงเฉพาะ user ที่ผ่าน register"): plays of someone with no users doc (never registered) are left
@@ -94,12 +106,13 @@
     }
     function html() {
         var src = registered(view === 'rank' && per === 'all' ? (all || []) : plays);
-        var have = GAMES.filter(function (g) { return src.some(function (p) { return is(p, g[0]); }); });
-        if (!have.length && !notesData) return '';
-        var nb = notesData ? chip(view === 'notes' || !have.length, "gameAdmin.view('notes')", '📝 Patch notes') : '';
-        if (view === 'notes' || !have.length) return '<div class="gt-chips" role="group" aria-label="View">' + (have.length ? chip(false, "gameAdmin.view('time')", '⏱ เวลา') + chip(false, "gameAdmin.view('rank')", '🏆 อันดับ') : '') + nb + '</div>' + notesHtml();
+        var played = GAMES.filter(function (g) { return src.some(function (p) { return is(p, g[0]); }); });
+        if (!played.length && !notesData) return '';
+        var nb = notesData ? chip(view === 'notes' || !played.length, "gameAdmin.view('notes')", '📝 Patch notes') : '';
+        if (view === 'notes' || !played.length) return '<div class="gt-chips" role="group" aria-label="View">' + (played.length ? chip(false, "gameAdmin.view('time')", '⏱ เวลา') + chip(false, "gameAdmin.view('rank')", '🏆 อันดับ') : '') + nb + '</div>' + notesHtml();
+        var have = view === 'rank' ? GAMES : played;   // V102.742 (owner 2026-12-12): 🏆 lists every game, even one with no play
         if (!pick || !have.some(function (g) { return g[0] === pick; })) pick = have[0][0];
-        var rs = rows(registered(plays), pick), unit = pick === 'count' ? 'ข้อ' : pick === 'bw' || pick === 'house' ? 'ตา' : pick === 'secret' ? '🎫' : pick === 'escape' ? 'กุญแจ' : pick === 'party' || pick === 'signal' ? 'คืน' : pick === 'rock13' || pick === 'spot' || pick === 'midnight' || pick === 'sealed' || pick === 'liar' || pick === 'grid' ? 'รอบ' : 'วัน';
+        var rs = rows(registered(plays), pick), unit = pick === 'count' ? 'ข้อ' : pick === 'bw' || pick === 'house' ? 'ตา' : pick === 'secret' ? '🎫' : pick === 'escape' ? 'กุญแจ' : pick === 'party' || pick === 'signal' ? 'คืน' : pick === 'karaoke' ? 'ท่อน' : pick === 'rock13' || pick === 'spot' || pick === 'midnight' || pick === 'sealed' || pick === 'liar' || pick === 'grid' || pick === 'mosaic' || pick === 'tide' || pick === 'fume' ? 'รอบ' : 'วัน';
         var top = '<div class="gt-chips" role="group" aria-label="View">' + chip(view === 'time', "gameAdmin.view('time')", '⏱ เวลา') + chip(view === 'rank', "gameAdmin.view('rank')", '🏆 อันดับ') + nb
             + (view === 'rank' ? '<span style="width:8px"></span>' + chip(per === 'week', "gameAdmin.per('week')", 'สัปดาห์นี้') + chip(per === 'all', "gameAdmin.per('all')", 'ตลอดกาล') : '') + '</div>';
         var games = '<div class="gt-chips" role="group" aria-label="Game">' + have.map(function (g) {
@@ -139,7 +152,7 @@
     // 🏆 wins + a bar (🧊: ✓ right), ⌛ seconds per round with 🐢 / ⚡ against the others of the last 7 days (the Dashboard's read,
     // 3+ people), the best result, the last time; then the days played over the last 14 days, a row per game.
     var uCache = {}, uId = null, uWin = 30;
-    var UNIT = { count: 'question', bw: 'turn', secret: '🎫', secretOn: 'game', rock13: 'round', spot: 'round', midnight: 'heist', sealed: 'round', liar: 'round', grid: 'round', house: 'turn', escape: 'lock', party: 'night', signal: 'night', cereal: 'day', wolf: 'day' };
+    var UNIT = { count: 'question', bw: 'turn', secret: '🎫', secretOn: 'game', rock13: 'round', spot: 'round', midnight: 'heist', sealed: 'round', liar: 'round', grid: 'round', house: 'turn', escape: 'lock', party: 'night', signal: 'night', cereal: 'day', wolf: 'day', mosaic: 'round', tide: 'dive', fume: 'room', karaoke: 'line' };   // V102.742 ◈ ⛵ 🧪 🎤
     function dur(s) { s = Math.round(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + ' h ' + ('0' + m).slice(-2) + ' m' : m ? m + ' m ' + ('0' + s % 60).slice(-2) + ' s' : s + ' s'; }
     function day0(ms) { var d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
     function ago(ms, now) { var d = Math.round((day0(now) - day0(ms)) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 14 ? d + ' d ago' : Math.floor(d / 7) + ' wk ago'; }
@@ -160,7 +173,7 @@
         if (game === 'party') { b = pick(function (x, y) { return num(y) - num(x); }); return b ? '🎪 ' + num(b) + ' pts' : '—'; }   // V102.736 most points in a night
         if (game === 'signal') { b = pick(function (x, y) { return num(y) - num(x); }); return b ? '📈 ' + num(b) + ' 🪙' : '—'; }   // V101.470 the richest night
         if (game === 'house') { b = ps.filter(function (p) { return p.win === 'w' && p.rounds && p.rounds.length; }).sort(function (x, y) { return x.rounds.length - y.rounds.length; })[0]; return b ? '🎲 ' + b.rounds.length + ' turns' : '—'; }   // V102.729 fewest turns to a win
-        if (game === 'spot' || game === 'midnight' || game === 'sealed' || game === 'secretOn') { b = pick(function (x, y) { return num(y) - num(x); }); return b ? '⭐ ' + String(num(b)).replace('-', '−') : '—'; }
+        if (game === 'spot' || game === 'midnight' || game === 'sealed' || game === 'secretOn' || game === 'mosaic' || game === 'tide' || game === 'fume' || game === 'karaoke') { b = pick(function (x, y) { return num(y) - num(x); }); return b ? '⭐ ' + String(num(b)).replace('-', '−') : '—'; }   // V102.742 ◈ ⛵ 🧪 🎤 the highest score
         return '—';
     }
     /** one person's numbers: list = their game_plays, days = 7 | 30 | 0 (all), others = everyone's plays of the last 7 days (for 🐢 / ⚡) */
@@ -230,7 +243,7 @@
                 function () { uCache[id] = { at: 0, fail: true, list: [] }; if (uId === id) userRender(); });
     }
     window.gameAdmin = { user: user, userStats: userStats, userWin: function (d) { uWin = d === 7 ? 7 : d === 30 ? 30 : 0; userRender(); }, _userSet: function (id, l) { uCache[id] = { at: Date.now(), list: l || [] }; uId = id; userRender(); },
-        refresh: refresh, rows: rows, pick: function (g) { pick = g; render(); }, _set: function (l) { plays = l || []; render(); },
+        refresh: refresh, rows: rows, pick: function (g) { pick = g; render(); }, song: function (k) { kb = k; render(); }, _set: function (l) { plays = l || []; render(); },
         notes: function (g) { notePick = g; view = 'notes'; render(); }, _setNotes: function (j) { notesData = j; notesAsked = true; render(); },
         view: function (v) { view = v === 'rank' ? 'rank' : v === 'notes' ? 'notes' : 'time'; if (view === 'rank' && per === 'all') loadAll(); else render(); },
         per: function (k) { per = k === 'all' ? 'all' : 'week'; if (per === 'all') loadAll(); else render(); },
