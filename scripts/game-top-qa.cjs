@@ -144,6 +144,24 @@ const DATA = {
   await ad.click('text=ตลอดกาล'); await ad.waitForFunction(() => window.__allReads === 1);
   assert.deepEqual(await rows(), ['🥇C22', '🥈A11'], 'all time = every game_plays doc');
   await ad.click('text=⏱ เวลา'); assert.equal(!!(await ad.$('#gt-rank')), false, 'back to time');
+  // V102.742: 🏆 lists every game; an unplayed one shows ยังไม่มีใครเล่น; 🎤 = best score on 9 song·level boards
+  await ad.click('text=🏆 อันดับ'); await ad.click('text=สัปดาห์นี้');
+  const gchips = await ad.$$eval('#gt-admin [aria-label="Game"] .gt-chip', (bs) => bs.map((b) => b.textContent));
+  assert.equal(gchips.length, 20, '🏆 shows every game, played or not');
+  assert.ok(gchips.includes('◈ Mosaic Auction') && gchips.includes('⛵ Tide Vault') && gchips.includes('🧪 Fume Hall') && gchips.includes('🎤 KARA-O'), 'the V102.742 chips');
+  await ad.click('text=◈ Mosaic Auction');
+  assert.ok((await ad.$eval('#gt-admin', (e) => e.textContent)).includes('ยังไม่มีใครเล่นสัปดาห์นี้'), 'an unplayed game: the empty note');
+  await ad.evaluate(([ws]) => gameAdmin._set([
+    { userId: 'a', game: 'karaoke', mode: 'label-l2', win: 'd', score: 80, endedAt: ws + 5, rounds: [2] },
+    { userId: 'a', game: 'karaoke', mode: 'label-l2', win: 'd', score: 95, endedAt: ws + 6, rounds: [2, 3] },
+    { userId: 'b', game: 'karaoke', mode: 'label-l2', win: 'd', score: 95, endedAt: ws + 7, rounds: [2] },
+    { userId: 'b', game: 'karaoke', mode: 'ask-l1', win: 'd', score: 50, endedAt: ws + 8, rounds: [2] }]), [ws]);
+  await ad.click('text=🎤 KARA-O');
+  assert.equal(await ad.$$eval('#gt-admin [aria-label="Song"] .gt-chip', (bs) => bs.length), 9, '🎤: 9 song·level sub-chips');
+  assert.ok((await ad.$eval('#gt-rank thead', (e) => e.textContent)).includes('คะแนนสูงสุด'), '🎤 header = best score');
+  assert.deepEqual(await rows(), ['🥇A952', '🥈B951'], '🎤 Label 2 (the first board with a play): best score, the tie to the earlier play');
+  await ad.click('text=Ask 1');
+  assert.deepEqual(await rows(), ['🥇B501'], '🎤 the sub-chip switches the board');
   await browser.close();
   console.log('game-top-qa: OK — one ranking file in functions/ + public/, week from Monday Bangkok, wins / 🧊 best 5/5 time, ties to the first, ignored never rank; 🏆 line under each of the 4 game titles, tap = board สัปดาห์นี้ │ ตลอดกาล, empty week, failing call hidden, asks again after a game, 320 px; admin 🏆 อันดับ lists everyone, ตลอดกาล reads all');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -9,7 +9,7 @@ The clock only moves between taps and renders; a gap of more than 3 minutes (pop
 
 **Rooms (🌐 Friends)**: `GameLog` writes a game only when it saw it being played, so a room must call `GameLog.see(…, done: false)` while the game runs, not only at the end. ⚫ and 🌙 did; 🔢 Secret number, 🪨 Carry 13 and 🪞 Memory Fracture told it only the end, so their room games were never written and the admin saw none (fixed V101.409 in `secret-online.js`, `rock13-online.js`, `spot-online.js`; room games played before that are not in `game_plays`). A round in a room = 🪨 🪞 a round of the game · 🔢 a turn I took (waiting for the others included). mode `live` (🔢 with 1 h turns: `online`). Only a phone that has the room open when it ends writes its doc. QA: the `*-online-qa.cjs` of the three games assert the written doc.
 
-**Admin side** (`public/game-admin.js`, V102.704): a card `#gt-admin` under the 🥣 Cereal line on the Dashboard. There is one chip per game that has plays. The table shows one row per person, slowest first:
+**Admin side** (`public/game-admin.js`, V102.704): a card `#gt-admin` under the 🥣 Cereal line on the Dashboard. In ⏱ เวลา there is one chip per game that has plays (🏆 อันดับ lists every game since V102.742). The table shows one row per person, slowest first:
 - 🎮 games played
 - ⌛ average seconds per round. 🐢 means much slower than the median of the others, ⚡ much faster (only with 3+ people).
 - the last game as small bars, with 🟧 on its longest round
@@ -24,7 +24,7 @@ The card covers the last 7 days in one query, at most every 5 minutes, and is hi
 Owner 2026-11-26: "แต่ละเกม ให้เก็บคะแนนผู้ชนะไว้ด้วย ประกาศ Top 3 แต่ละเกม ให้แต่ละ user ทราบ ส่วน ADMIN จะทราบทั้งหมด". Picks: count wins · this week + all time · line B (mockup-game-top3/).
 - **Ranking** (`game-top-rank.js`, the same file in `functions/` and `public/`): 🥣 🐺 ⚫⚪ = games won; 🧊 นับไว = best total seconds of a 5/5 game at 🥄🥄🥄 ยาก only (owner pick; the board says so). 🔢 เลขลับ (V101.378) = the fewest 🎫 of a 🧠 (no help) game. A tie goes to who got there first. The week starts Monday 00:00 Bangkok. Users with `isIgnored` never rank.
 - **Intern** (`public/game-top.js`): one 🏆 line under each game's title — three faces with 🥇🥈🥉 and the value, plus "คุณ #n". A tap opens the board (สัปดาห์นี้ │ ตลอดกาล); a second tap folds it. Data comes from the `gameTop` callable (nickname + LINE photo of the top 3, and your own place). It asks at most every 2 min, and again after a finished game. Nothing shows when the call fails.
-- **Admin** (`game-admin.js`): ⏱ เวลา │ 🏆 อันดับ on the 🎮 card. It lists every player of the chosen game, best first, including players with 0 wins. ตลอดกาล reads all of `game_plays` once (5 min).
+- **Admin** (`game-admin.js`): ⏱ เวลา │ 🏆 อันดับ on the 🎮 card. It lists every player of the chosen game, best first, including players with 0 wins. ตลอดกาล reads all of `game_plays` once (5 min). V102.742 (owner 2026-12-12): 🏆 shows a chip for **every** game, an unplayed one says ยังไม่มีใครเล่น; 🎤 KARA-O ranks by best score with a sub-chip per song · level board (the 9 `karaoke-<song>-<lv>` boards).
 - **Deploy**: `firebase deploy --only functions:gameTop` (no rules change).
 
 ## 🎮 Games tab for one person (V102.717)
