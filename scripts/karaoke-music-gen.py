@@ -1,4 +1,4 @@
-# 🎤 Rx Karaoke · placeholder backing tracks (no voice), our own simple chords on the song's own beat grid
+# 🎤 KARA-O · placeholder backing tracks (no voice), our own simple chords on the song's own beat grid
 # (public/karaoke-songs.js: bpm, intro bars, bars a line, outro bars). Drums + bass + pad + a soft pluck, mono 44.1 kHz,
 # loudness -16 LUFS like the BGM files. The owner listens before ship; a real arrangement can replace a file 1:1 later
 # as long as it keeps the same BPM and length.
