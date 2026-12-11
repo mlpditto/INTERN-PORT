@@ -59,3 +59,19 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+      # V101.524 (owner 2026-12-12): the same build also goes to the backup copy https://intern-port.pages.dev (Cloudflare Pages
+      # project intern-port), so the backup never falls behind. Runs after GitHub Pages and can never fail the real deploy.
+      # Same secret + variable as preview.yml. Files over 24 MB (the on-device AI model) are left out. docs/features/cf-backup.md
+      - name: Sync backup to Cloudflare Pages
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "no CLOUDFLARE_API_TOKEN, skipped"; exit 0; fi
+          rm -rf _cf && cp -r public _cf
+          find _cf -type f -size +24M -print -delete
+          printf '/*\n  X-Robots-Tag: noindex, nofollow\n' >> _cf/_headers
+          touch _cf/.nojekyll
+          npx --yes wrangler@4 pages deploy _cf --project-name=intern-port --branch=production --commit-hash="${{ github.sha }}" --commit-dirty=true

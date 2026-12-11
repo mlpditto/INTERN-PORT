@@ -15,6 +15,8 @@ Behaviour-level inventory of the two pages (`public/index.html` intern, `public/
 Walk the areas top to bottom for a broad regression: intern surfaces first, then shared content, then admin boards, then the quiz pipeline, then the AI layer.
 
 - [app-shell](app-shell.md): What both pages do before any feature: script syntax, version banner, toasts, modal stacking.
+- [app-check](app-check.md): 🛡️ invisible Cloudflare Turnstile → Firebase App Check token on the real hosts, monitor mode only (nothing enforced), fail-open (V101.524).
+- [cf-backup](cf-backup.md): 🪂 backup copy at intern-port.pages.dev, synced by deploy.yml after every GitHub Pages deploy (V101.524).
 - [auth-registration](auth-registration.md): LIFF sign-in, enrollment code, Request Access, pre-register, and the admin end of those requests.
 - [intern-profile](intern-profile.md): The profile header, Info modal with ⚙ Settings, Personal Info persona cards, Know thyself, avatar.
 - [telegram-notify](telegram-notify.md): 🔔 interns link @MLPint_bot (Info ▸ ⚙) and get their 4 personal notifications on Telegram instead of LINE (LINE when it fails); admin ✈️ + count (intern V101.458 / admin V102.734).
