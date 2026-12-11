@@ -19,6 +19,13 @@ The card covers the last 7 days in one query, at most every 5 minutes, and is hi
 
 **Rules** (`firestore.rules`, `game_plays`): an intern creates only their own (authUid = login, userId linked), for the 4 games, ≤ 40 rounds, known fields only. Nobody edits it; only admins read or delete. Needs `firebase deploy --only firestore:rules` (owner).
 
+**Anti-cheat** (owner 2026-12-12, pick ก): a play must also look like one `game-log.js` writes, so a hand-made doc cannot top a 🏆 board:
+- shape: `win` is w / l / d / none, `score` and `mode` are short text, `sec` a whole number, at least 1 round, ≤ 40 `res`
+- clock: `at` is the server time; `endedAt` from 7 days before it (a play sent late, offline) to 1 h after it (a phone clock ahead); one game ≤ 12 h; `sec` ≤ the time from `startedAt` to `endedAt` (+1 s rounding)
+- ranked values: 🧊 ยาก has 5 questions and ≥ 1 s a question · 🔢 🧠 a win uses 1–999 🎫 · 🔦 an escape takes 1–86400 s · 🎤 a score is a whole number ≤ the top score of a song (Easy 460, Medium / Hard 1080; `scripts/game-plays-rules-check.cjs` fails when a longer song needs more)
+- What it cannot stop: a doc that claims a win it never had, with believable numbers. The phone is still the referee outside 🌐 rooms; an admin can delete such a play.
+- A play the rule refuses is lost quietly (the game goes on), as before.
+
 ## 🏆 Top 3 per game (V101.375 / V102.705)
 
 Owner 2026-11-26: "แต่ละเกม ให้เก็บคะแนนผู้ชนะไว้ด้วย ประกาศ Top 3 แต่ละเกม ให้แต่ละ user ทราบ ส่วน ADMIN จะทราบทั้งหมด". Picks: count wins · this week + all time · line B (mockup-game-top3/).
@@ -46,4 +53,5 @@ Owner 2026-11-30: "แต่ละเกมควรแสดง Stat ของ 
 - `scripts/game-log-qa.cjs`: real index.html with a fake clock and a fake Firestore. Covers seconds per round for all 4 games, the 3-min cap, one doc per game, closed half-way = none, not signed in = none.
 - `scripts/game-admin-qa.cjs`: the admin.html wiring and the rules, checked as text, plus the real game-admin.js on a fake db. Covers the query, chips, rows, 🐢/⚡, bars, wins / ✓, the chip switch, the throttle, and the empty / failed states.
 - `scripts/game-top-qa.cjs`: the ranking in node (both copies the same), the 🏆 line in the 4 real lobbies with a fake `gameTop`, the board, an empty week, a failing call, asking again after a game, 320 px; admin 🏆 อันดับ on a fake db.
-- `scripts/rules-game-plays.emu.cjs`: emulator only, not in CI.
+- `scripts/rules-game-plays.emu.cjs`: emulator only, not in CI (own create, shape, clock, ranked values).
+- `scripts/game-plays-rules-check.cjs`: CI; the rule's 3 parts, the 🎤 ceilings against the songs, and that `game-log.js` writes what the rule asks.
