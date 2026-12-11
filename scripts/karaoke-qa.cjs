@@ -36,7 +36,7 @@ assert.ok(!/getUserMedia|mediaDevices|MediaRecorder/.test(src), 'Nothing is reco
 for (const s of ['label', 'course', 'ask']) assert.ok(fs.statSync(path.resolve(H.ROOT, 'public/karaoke/' + s + '.mp3')).size > 100000, 'K2: the backing track karaoke/' + s + '.mp3 is there');
 
 (async () => {
-  const t = await H.open({ kit: false, local: { karSound: 'on' } });
+  const t = await H.open({ kit: false, local: { karSound: 'on', karAnimSeen: '1' } });
   const p = t.page;
   const shot = (n) => (SHOTS ? p.screenshot({ path: path.join(SHOTS, n + '.png') }) : null);
   await p.evaluate(() => { KAR._manual(true); window.__cues = []; const c = KAR.K.cue; KAR.K.cue = function (k) { window.__cues.push(k); return c.apply(this, arguments); }; });

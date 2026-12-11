@@ -13,11 +13,18 @@
    ⬅ Games · ↻ Play again · 📜 Missed words → only the missed lines (+ a safety note) · ⬅ · ↻ Missed only (practice: no score,
    no ⭐, no 🏆, no log). K12 game_plays: game 'karaoke', mode '<song>-l<lv>', score, res = 'o' right / 'x' wrong / 't' late a
    blank + 'c<best combo>'; 🏆 board 'karaoke-<song>-<lv>' (game-top-rank.js: the best score).
+   V101.522 the 🎬 step tutorial (karaoke-anim.js, KarAnim on game-tutor.js; owner-approved script 2026-12-11,
+   docs/features/karaoke-tutorial.md) paints this same song screen through KAR._demo from its own fixed demo state (frozen music: no
+   backing track, never aud.currentTime) — the first open (karAnimSeen) shows it paused on step 1; ❓ outside a song replays it; 📄 Rules
+   = the one-page tour. While it shows, every tap only knocks on it (demo.tap); nothing is logged, no ⭐ karBest, no karSong / karLevel.
    window.karaokeOpen, window.KAR (tests). */
 (function () {
     'use strict';
     var S = function () { return window.KarSongs; };
     var run = null, res = null, layer = 1, aud = null, raf = 0, manual = false;
+    // V101.522 the step tutorial: demo = the engine's { html, after, tap } while it shows · dst = the demo state last painted ·
+    // dpaint = painting a demo state (no cues, no ⭐ read) · dsong = its song · dtick = Try it stage 3 ticks on its real clock · live = that clock
+    var demo = null, dst = null, dpaint = false, dsong = null, dtick = false, live = null;
     var TOUR = [
         ['เพลงเล่นแบบไม่มีเสียงร้อง เนื้อเพลงขึ้นทีละสองบรรทัด คำที่กำลังร้องจะสว่างตามจังหวะค่ะ', 'The song plays with no singer. The lyrics show 2 lines at a time; the word being sung lights up on the beat.', '노래가 반주만 나와요 · 가사는 2줄씩 · 부르는 단어가 박자에 맞춰 밝아져요'],
         ['บางคำเป็นช่องว่าง พอถึงบรรทัดที่มีช่องว่าง ปุ่มคำตอบจะขึ้นใต้เนื้อเพลงค่ะ', 'Some words are blanks ____. When their line starts, word buttons show under the lyrics.', '몇 단어는 빈칸 ____ · 그 줄이 시작되면 단어 버튼이 나와요'],
@@ -58,12 +65,18 @@
         lobby: function (K) { return songsHtml(); },
         won: function (K) { var b = best(song().id, K.cfg.lv); return b ? '<div class="kar-won" id="kar-won" style="font-size:.8em;color:#d8b4fe;text-align:center;font-weight:700;margin-top:-4px" title="' + K.tt('', 'คะแนนดีสุดของเพลงนี้ ระดับนี้ (เครื่องนี้)', '이 노래 · 이 난이도 내 최고 점수 (이 기기)') + '">⭐ My best ' + num(b.s) + ' · ✓ ' + b.r + ' / ' + b.n + '</div>' : ''; },
         note: function (K) { var b = S().build(song()); return '<div class="kar-note" id="kar-clock" style="font-size:.78em;color:#d8b4fe;text-align:center;font-weight:700" title="' + K.tt('', 'เพลงเป็นนาฬิกา · ต้องตอบก่อนเพลงร้องถึงช่องว่าง · ' + S().blanks(b, K.cfg.lv).length + ' ช่อง', '음악이 시계예요 · 빈칸 전에 답해요 · 빈칸 ' + S().blanks(b, K.cfg.lv).length + '개') + '">🎵 ' + mmss(b.dur) + ' · ' + S().blanks(b, K.cfg.lv).length + ' blanks · tap before the music sings it</div>'; },
-        reset: function () { stopAudio(); run = null; res = null; layer = 1; },
-        onClose: function () { stopAudio(); if (run && !run.done) run = null; },   // K10: ✕ / ⬅ ends the song with no score, no log
-        start: function (K, seed) { begin(K.cfg.lv, seed, null); },
-        view: function (K) { return run && !run.done ? playHtml() : res ? endView() : ''; },
-        after: function () { drawn = { li: -2, tok: -2, beat: -1, cnt: -1, ch: '' }; if (run && !run.done) frame(); },
+        reset: function () { quit(); stopAudio(); run = null; res = null; layer = 1; },
+        onClose: function () { quit(); stopAudio(); if (run && !run.done) run = null; },   // K10: ✕ / ⬅ ends the song with no score, no log (V101.522 and the tutorial, for good)
+        start: function (K, seed) { if (demo) return; begin(K.cfg.lv, seed, null); },
+        view: function (K) { if (demo) return demo.html(); return run && !run.done ? playHtml() : res ? endView() : ''; },
+        tutorial: function () { return !!(!run && window.KarAnim && KarAnim.start()); },   // V101.522 the first open (karAnimSeen) and ❓ outside a song
+        after: function () {
+            drawn = { li: -2, tok: -2, beat: -1, cnt: -1, ch: '' };
+            if (demo) { if (dst && dst.scr === 'song') paintAs(dst, function () { draw(dst.t); }); if (demo.after) demo.after(); return; }   // V101.522 the frozen frame
+            if (run && !run.done) frame();
+        },
         log: function (K) {
+            if (demo) return null;   // V101.522 the tutorial logs nothing
             var r = run && !run.practice ? run : res;   // K11: practice never logs
             if (!r || r.practice) return null;
             return { id: r.id, n: r.items.filter(function (x) { return x.res; }).length, done: !!r.done, mode: r.s.id + '-l' + r.lv,
@@ -72,10 +85,12 @@
         }
     });
     var esc = K.esc, drawn = { li: -2, tok: -2, beat: -1, cnt: -1, ch: '' };
+    function quit() { liveStop(); if (demo && window.KarAnim && KarAnim.active()) KarAnim.stop(true); demo = null; dst = null; }   // V101.522 the tutorial ends, quietly
+    var set0 = K.set; K.set = function (k, v) { if (demo) return; set0(k, v); };   // V101.522 the demo lobby's 🥄 buttons change nothing
 
     // ---- the song picked in the lobby (kept as karSong) and ⭐ my best (karBest, this phone) ------------------------------------
-    function song() { return S().get(K.get('karSong')) || S().list[0]; }
-    function bests() { try { return JSON.parse(K.get('karBest') || '{}') || {}; } catch (e) { return {}; } }
+    function song() { if (dpaint && dsong) return S().get(dsong); return S().get(K.get('karSong')) || S().list[0]; }
+    function bests() { if (dpaint) return {}; try { return JSON.parse(K.get('karBest') || '{}') || {}; } catch (e) { return {}; } }
     function best(id, lv) { return bests()[id + '-l' + lv] || null; }
     function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
     function mmss(ms) { var s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
@@ -88,7 +103,7 @@
                     + '<i aria-hidden="true">' + (ICON[s.id] || '🎵') + '</i><span><b>' + esc(s.title) + '</b><small>' + esc(s.en) + ' · ' + esc(s.topic[0]) + '</small></span><em>' + mmss(S().build(s).dur) + (b ? '<br>⭐ ' + num(b.s) : '') + '</em></button>';
             }).join('') + '</div>';
     }
-    function pick(id) { if (!S().get(id)) return; K.put('karSong', id); K.render(); }
+    function pick(id) { if (demo || !S().get(id)) return; K.put('karSong', id); K.render(); }
 
     // ---- a run: the real song, or ↻ Missed only (practice: just the missed lines) -----------------------------------------------
     function rng(seed) { var a = seed >>> 0 || 1; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -162,11 +177,12 @@
         else { x.res = w == null ? 't' : 'x'; run.combo = 0; }
         run.msg = right ? '✓ +' + x.pts + (run.combo > 1 ? ' · combo ' + run.combo : '') : w == null ? '⏱ Too late · ' + x.bl.ans : '✗ ' + x.bl.ans;
         run.mcls = right ? 'ok' : 'bad';
-        K.cue(right ? 'ok' : 'bad');
+        if (!dpaint) K.cue(right ? 'ok' : 'bad');
         drawn.ch = ''; drawn.tok = -2;
     }
     /** a tap on a word button (K7: only the first tap, only before the music reaches the blank) */
     function tap(i) {
+        if (demo) return demo.tap && demo.tap('word', i);   // V101.522 the tutorial's own taps
         if (!run || run.done || run.paused) return;
         frame();   // the late check first, on the audio's own time
         var x = item(curLine(now()));
@@ -226,7 +242,7 @@
             if (x.res) { bk.textContent = x.bl.ans; bk.className = 'kar-bk ' + (x.res === 'o' ? 'ok' : 'bad'); }
             else {
                 var c = Math.ceil((x.bl.t - t) / b.beat);
-                if (c >= 1 && c <= 3) { if (drawn.cnt !== c) { bk.textContent = String(c); bk.className = 'kar-bk cnt'; K.cue('tick'); drawn.cnt = c; } }
+                if (c >= 1 && c <= 3) { if (drawn.cnt !== c) { bk.textContent = String(c); bk.className = 'kar-bk cnt'; if (!dpaint || dtick) K.cue('tick'); drawn.cnt = c; } }
                 else if (drawn.cnt !== 0) { bk.textContent = '____'; bk.className = 'kar-bk'; drawn.cnt = 0; }
             }
         }
@@ -293,8 +309,8 @@
             + '<div class="kar-endrow" style="display:flex;gap:8px"><button type="button" class="kar-btn" id="kar-back1" onclick="KAR.layer(1)" title="' + K.tt('Back to the score', 'กลับไปหน้าคะแนน', '점수로') + '">⬅ Back</button>'
             + '<button type="button" class="kar-go" id="kar-practice" style="flex:1;min-width:0" onclick="KAR.practice()">↻ Missed only</button></div></div>';
     }
-    function setLayer(n) { if (!res) return; layer = n; K.render(); }
-    function practice() { if (!res) return; var ls = missed(res).map(function (x) { return x.line; }); if (!ls.length) return; begin(res.lv, Math.floor(Math.random() * 2147483647) + 1, ls); K.render(); }
+    function setLayer(n) { if (demo || !res) return; layer = n; K.render(); }
+    function practice() { if (demo || !res) return; var ls = missed(res).map(function (x) { return x.line; }); if (!ls.length) return; begin(res.lv, Math.floor(Math.random() * 2147483647) + 1, ls); K.render(); }
 
     // ---- the kit's ❓ and 🔊 follow the song (K9 K10) -------------------------------------------------------------------------
     var tour0 = K.tour, tourEnd0 = K.tourEnd, sound0 = K.sound, away = false;
@@ -307,12 +323,68 @@
     });
     K.sound = function () { sound0(); if (aud) aud.muted = !K.soundOn(); };
 
+    // ---- V101.522 the step tutorial's host (karaoke-anim.js on game-tutor.js) ------------------------------------------------------
+    /** paint a demo state s = { scr: 'lobby' | 'song' | 'end1' | 'end2', song, lv, t, run } with the game's own html; the game's
+        run / res / layer / 🥄 level are put back at once, nothing is cued, no ⭐ is read */
+    function paintAs(s, fn) {
+        var r0 = run, s0 = res, l0 = layer, p0 = dpaint, g0 = dsong, v0 = K.cfg.lv;
+        run = s.scr === 'song' ? s.run : null; res = s.scr === 'end1' || s.scr === 'end2' ? s.run : null; layer = s.scr === 'end2' ? 2 : 1;
+        dpaint = true; dsong = s.song || 'label'; K.cfg.lv = s.lv || 1;
+        try { return fn(); } finally { run = r0; res = s0; layer = l0; dpaint = p0; dsong = g0; K.cfg.lv = v0; }
+    }
+    /** a demo run: the song's blanks on level lv (+ extra lines with lv's first wrong words), choices shuffled by a fixed seed; no id, no audio */
+    function demoRun(id, lv, extra, seed) {
+        var s = S().get(id), b = S().build(s), r = rng(seed || 7), ls = S().blanks(b, lv).map(function (L) { return L.i; }).concat(extra || []);
+        var items = ls.map(function (i) {
+            var L = b.lines[i], wr = (S().wrong(L.blank, lv) || S().wrong(L.blank, 2).slice(0, lv === 1 ? 2 : 3));
+            return { line: i, bl: L.blank, choices: shuffle([L.blank.ans].concat(wr), r), res: null, pick: null, pts: 0 };
+        });
+        return { id: 'demo', s: s, b: b, lv: lv, items: items, score: 0, combo: 0, best: 0, right: 0, done: false, practice: false, segs: null, seg: 0, msg: '', mcls: '', fb: null, paused: false, demo: true };
+    }
+    /** Try it stage 3: the real music from ms, one line; fn(t) every frame on the song's own time (a refused file = a quiet clock, as 🔇) */
+    function liveStart(s, ms, fn) {
+        liveStop();
+        var L = live = { a: null, base: ms, at: performance.now(), fb: false, fn: fn, raf: 0 };
+        var fall = function () { if (live === L && !L.fb) { L.fb = true; L.base = ms; L.at = performance.now(); } };
+        try {
+            var a = L.a = new Audio(S().get(s.song || 'label').src); a.preload = 'auto';
+            try { a.currentTime = ms / 1000; } catch (e) { }
+            a.muted = !K.soundOn();
+            a.onerror = fall;
+            var p = a.play(); if (p && p.catch) p.catch(fall);
+        } catch (e) { L.a = null; fall(); }
+        L.raf = requestAnimationFrame(function step() { if (live !== L) return; L.fn(liveNow()); if (live === L) L.raf = requestAnimationFrame(step); });
+    }
+    function liveNow() { var L = live; if (!L) return 0; if (L.fb || !L.a) return L.base + performance.now() - L.at; return typeof L.a.currentTime === 'number' ? L.a.currentTime * 1000 : L.base; }
+    function liveStop() { var L = live; live = null; if (!L) return; if (L.raf) cancelAnimationFrame(L.raf); if (L.a) { L.a.onerror = null; try { L.a.pause(); } catch (e) { } } }
+
     window.karaokeOpen = function () { K.open(); };
     window.KAR = {
         K: K, pick: pick, tap: tap, layer: setLayer, practice: practice,
         // test hooks (scripts/karaoke-qa.cjs): a manual clock drives frames, never requestAnimationFrame
         _manual: function (on) { manual = !!on; if (manual && raf) { cancelAnimationFrame(raf); raf = 0; } },
         _frame: function () { frame(); },
-        _now: now, _run: function () { return run; }, _res: function () { return res; }, _aud: function () { return aud; }
+        _now: now, _run: function () { return run; }, _res: function () { return res; }, _aud: function () { return aud; },
+        _demo: {   // V101.522 for karaoke-anim.js (the step tutorial on the shared engine game-tutor.js)
+            set: function (d) { liveStop(); stopAudio(); demo = d; dst = null; K.render(); },
+            render: function () { K.render(); }, duck: function (on) { K.duck(on); }, cue: function (k) { K.cue(k); },
+            put: function (k, v) { K.put(k, String(v)); },
+            resume: function () { demo = null; dst = null; liveStop(); K.lobby(); },   // ▸ Play / ✕: back to the lobby
+            tap: function (k, v) { if (demo && demo.tap) return demo.tap(k, v); },
+            rules: function () { K.tour(); },   // 📄 Rules = the one-page tour; its ▸ / ✕ paints the tutorial again
+            run: demoRun, song: function (id) { return S().build(S().get(id || 'label')); },
+            /** the REAL screen drawn from a demo state (lobby · the song at a fixed time · the end, layer 1 or 2) */
+            view: function (s) {
+                dst = s;
+                return paintAs(s, function () { return s.scr === 'lobby' ? K.lobbyHtml() : s.scr === 'end1' ? endHtml1() : s.scr === 'end2' ? missHtml() : playHtml(); });
+            },
+            /** the game's own mark (K7 K8: points, combo, colours) on a demo run: w = the word, null = ⏱ late */
+            mark: function (s, li, w) { return paintAs({ scr: 'song', run: s.run, song: s.song, lv: s.lv }, function () { var x = item(li); if (x && !x.res) mark(x, w); return x; }); },
+            /** the line on the screen at song time t (the game's curLine) */
+            line: function (s, t) { return paintAs({ scr: 'song', run: s.run, song: s.song, lv: s.lv }, function () { return curLine(t); }); },
+            /** Try it stage 3 only: the real clock + music for one line; draw() follows it (ticks on) */
+            live: liveStart, liveStop: liveStop, liveNow: liveNow, liveOn: function () { return !!live; }, liveAud: function () { return live && live.a; },
+            liveDraw: function (s) { if (!demo || dst !== s) return; dtick = true; try { paintAs(s, function () { draw(s.t); }); } finally { dtick = false; } }
+        }
     };
 })();

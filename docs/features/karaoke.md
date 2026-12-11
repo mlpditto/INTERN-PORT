@@ -65,4 +65,5 @@ K14. **Words:** English on screen like the other games; every hover title is Eng
 
 ## Later (not in this PR)
 
-- 🎬 step tutorial (game-tutor) · 🌐 friends room (everyone answers the same blank at once) · 🎙 sing-into-the-mic mode, only after a mic test in LINE on real phones · more songs.
+- 🎬 step tutorial: shipped in V101.522 ([karaoke-tutorial](karaoke-tutorial.md), `public/karaoke-anim.js` on game-tutor.js).
+- 🌐 friends room (everyone answers the same blank at once) · 🎙 sing-into-the-mic mode, only after a mic test in LINE on real phones · more songs.
