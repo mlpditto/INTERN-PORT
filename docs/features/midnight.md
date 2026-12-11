@@ -123,3 +123,25 @@ Owner 2026-11-30: "ห้องเล่นกับเพื่อนของ 
 ## Next
 
 - 💎 bets or a 🏆 board for the rooms, if wanted.
+
+
+## 🏆 Top 5 (draft for the owner, 2026-12-12)
+
+Owner 2026-12-12 (via HP-Personal Organizer): "เพิ่มกระดาน 🪞 Memory Fracture และ 🌙 Midnight Market แบบนับจำนวนเกมที่ชนะ". Draft rules, waiting for approval:
+
+## How to get to it (user POV)
+- Open 🌙 Midnight from the games row. Under the title, one 🏆 line like 💰 🃏 🎲: three faces with 🥇🥈🥉 and their wins, plus "คุณ #n" once you count.
+- Tap the line: the board opens (สัปดาห์นี้ │ ตลอดกาล, Top 5). Tap again: it folds. In 🤖 and 🌐 Friends.
+
+## What counts
+- M1 A **win** = you rank first at the end (as now) against **🧠 Hard bots** (mode `<n>p-l3`) or in a **🌐 room** (mode `live`) — the same rule as 💰 🃏 🎲 🎪.
+- M2 Easy / Medium wins do not count. A shared first place counts (as 💰).
+- M3 More wins = higher; a tie goes to who reached it first; the week starts Monday 00:00 Bangkok.
+- M4 Older plays in `game_plays` count from day one. The admin 🏆 อันดับ for 🌙 follows the same rule.
+
+## Scripts that drive it
+- `scripts/game-top-qa.cjs`: M1–M3 in node (board `midnight`); the 🏆 line in the 🌙 lobby with a fake `gameTop`.
+- `scripts/midnight-qa.cjs`: the line fits a 320 × 568 lobby.
+
+## What usually lies
+- Needs `firebase deploy --only functions:gameTop` after merge, or the line stays empty.

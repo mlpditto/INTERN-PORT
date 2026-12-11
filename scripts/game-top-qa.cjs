@@ -55,6 +55,23 @@ assert.equal(R.board(SO, 'secret', null, true).find((x) => x.userId === 'a').n, 
 const mine = R.forIntern(r, 'c', (id) => ({ name: 'N' + id, pic: '' }));
 assert.deepEqual(mine.bw.week, { top: [{ v: 1, name: 'Nb', pic: '', px: '' }, { v: 1, name: 'Na', pic: '', px: '' }], me: null });   // V101.392 🧑‍🎨 px rides along
 assert.deepEqual(R.forIntern(r, 'a', (id) => ({ name: id })).count.all.me, { r: 1, v: 50 });
+// V101.523 🪞 Memory Fracture (docs/features/spot.md S1–S3, S5) and 🌙 Midnight Market (midnight.md M1–M4)
+{
+  assert.ok(R.GAMES.includes('spot') && R.GAMES.includes('midnight'), '🪞 🌙 have boards');
+  const SPT = [{ userId: 'a', game: 'spot', mode: 'l3', win: 'w', endedAt: MON + 5 }, { userId: 'a', game: 'spot', mode: 'art-l3', win: 'w', endedAt: MON + 9 },
+    { userId: 'b', game: 'spot', mode: 'live', win: 'w', endedAt: MON + 3 }, { userId: 'b', game: 'spot', mode: 'l2', win: 'w', endedAt: MON + 4 },
+    { userId: 'c', game: 'spot', mode: 'l1', win: 'w', endedAt: MON + 1 }, { userId: 'c', game: 'spot', mode: 'art-l2', win: 'w', endedAt: MON + 2 },
+    { userId: 'd', game: 'spot', mode: 'l3', win: 'l', endedAt: MON + 6 }, { userId: 'e', game: 'spot', mode: 'l3', win: 'w', endedAt: MON + 2 }];
+  assert.deepEqual(R.rank(SPT, MON + 1000).boards.spot.week.map((x) => x.userId + x.v), ['a2', 'e1', 'b1'], 'S1 S2 S3: 🪞 wins at 🥄🥄🥄 Hard (💊 Shelf + 🖼 Art on one board) or in a 🌐 room; Easy / Medium and losses never count; a tie to who got there first');
+  const MMP = [{ userId: 'a', game: 'midnight', mode: '4p-l3', win: 'w', endedAt: MON + 5 }, { userId: 'b', game: 'midnight', mode: 'live', win: 'w', endedAt: MON + 3 },
+    { userId: 'b', game: 'midnight', mode: '7p-l2', win: 'w', endedAt: MON + 4 }, { userId: 'c', game: 'midnight', mode: '5p-l1', win: 'w', endedAt: MON + 1 },
+    { userId: 'a', game: 'midnight', mode: '6p-l3', win: 'l', endedAt: MON + 6 }, { userId: 'b', game: 'midnight', mode: '5p-l3', win: 'w', endedAt: MON - 50 }];
+  const rm = R.rank(MMP, MON + 1000).boards.midnight;
+  assert.deepEqual(rm.week.map((x) => x.userId + x.v), ['b1', 'a1'], 'M1 M2 M3: 🌙 wins vs 🧠 Hard bots or in a room; Easy / Medium never; the tie to who got there first');
+  assert.deepEqual(rm.all.map((x) => x.userId + x.v), ['b2', 'a1'], 'M4: all time counts older wins');
+  const ad = R.board(SPT, 'spot', null, true);
+  assert.deepEqual(['c', 'd'].map((u) => ad.find((x) => x.userId === u).v), [null, null], 'S5: the admin list follows the same rule (Easy wins and losses = 0)');
+}
 
 // ---- the intern page ----
 const pic = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#fbbf24"/></svg>');
@@ -62,13 +79,14 @@ const B = (vals, me) => ({ top: vals.map((v, i) => ({ v, name: ['มายด์
 const DATA = {
   cereal: { week: B([6, 5, 3], { r: 2, v: 5 }), all: B([9, 8, 7], { r: 5, v: 4 }) }, wolf: { week: B([], null), all: B([4, 3], null) },
   count: { week: B([41, 55, 62], { r: 4, v: 70 }), all: B([38, 41, 55], null) }, bw: { week: B([12, 9, 7], { r: 5, v: 4 }), all: B([30, 22, 19], { r: 9, v: 6 }) },
+  spot: { week: B([4, 2], { r: 3, v: 1 }), all: B([7, 4, 2], null) }, midnight: { week: B([3], null), all: B([5, 3], { r: 4, v: 1 }) },   // V101.523
 };
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript((DATA) => {
-    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'countAnimSeen', 'bwTourSeen', 'bwAnimSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
+    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'countAnimSeen', 'bwTourSeen', 'bwAnimSeen', 'spotTourSeen', 'spotAnimSeen', 'mmTourSeen', 'mmAnimSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
     window.__calls = []; window.__fail = false;
     const call = (name) => (d) => { window.__calls.push(name + ':' + (d && d.userId)); if (name !== 'gameTop') return Promise.resolve({ data: {} }); return window.__fail ? Promise.reject(new Error('x')) : Promise.resolve({ data: { week: 1, games: DATA } }); };
     window.firebase = { auth: () => ({ currentUser: { uid: 'u1' }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }), functions: () => ({ httpsCallable: call }), firestore: Object.assign(() => ({}), { FieldValue: { serverTimestamp: () => 0 } }) };
@@ -85,7 +103,8 @@ const DATA = {
   await page.evaluate(() => { BW.close(); window.__fail = false; GameTop._set(null); GameTop.played(); });
 
   const games = [['bw', 'bwOpen', 'BW.close()', '🏆 🥇 12🥈 9🥉 7คุณ #5'], ['count', 'countOpen', 'CG.close()', '🏆 🥇 0:41🥈 0:55🥉 1:02คุณ #4'],
-    ['cereal', 'cerealOpen', "document.getElementById('cerealModal').style.display='none'", '🏆 🥇 6🥈 5🥉 3คุณ #2'], ['wolf', 'wolfOpen', "document.getElementById('wolfModal').style.display='none'", '']];   // V101.397: an empty week hides the line
+    ['cereal', 'cerealOpen', "document.getElementById('cerealModal').style.display='none'", '🏆 🥇 6🥈 5🥉 3คุณ #2'], ['wolf', 'wolfOpen', "document.getElementById('wolfModal').style.display='none'", ''],
+    ['spot', 'spotOpen', 'SP.close()', '🏆 🥇 4🥈 2คุณ #3'], ['midnight', 'midnightOpen', 'MM.close()', '🏆 🥇 3']];   // V101.523 🪞 🌙   // V101.397: an empty week hides the line
   for (const [g, open, close, want] of games) {
     await page.evaluate((f) => window[f](), open);
     await page.waitForFunction((g) => !!document.querySelector('[data-gtop="' + g + '"]'), g, { timeout: 3000 });
@@ -113,7 +132,11 @@ const DATA = {
   await page.click('[data-gtop="bw"]'); await page.click('[data-gtop="bw"] .gtop-rail button:nth-child(1)'); await page.click('[data-gtop="bw"]');
   await page.evaluate(() => { BW.close(); countOpen(); }); await page.click('[data-gtop="count"]');
   assert.match(await line('count'), /🥄🥄🥄 ยาก · ✓ 5\/5 เวลาดีสุด/, '🧊 board says it counts ยาก only');
-  await page.click('[data-gtop="count"]'); await page.evaluate(() => { CG.close(); bwOpen(); });
+  await page.click('[data-gtop="count"]'); await page.evaluate(() => { CG.close(); spotOpen(); }); await page.click('[data-gtop="spot"]');
+  assert.match(await line('spot'), /🥄🥄🥄 Hard · 🌐 ห้องเพื่อน · นับเกมที่ชนะ.*🥇มายด์4 ชนะ/, 'S1 S2: the 🪞 board says Hard + rooms, wins');
+  await page.click('[data-gtop="spot"]'); await page.evaluate(() => { SP.close(); midnightOpen(); }); await page.click('[data-gtop="midnight"]');
+  assert.match(await line('midnight'), /🧠 Hard · 🌐 ห้องเพื่อน · นับเกมที่ชนะ.*🥇มายด์3 ชนะ/, 'M1 M2: the 🌙 board says Hard + rooms, wins');
+  await page.click('[data-gtop="midnight"]'); await page.evaluate(() => { MM.close(); bwOpen(); });
   // a finished game → the next lobby asks again
   await page.evaluate(() => { BW._rng(() => 0.3); BW.start(); const g = BW._g(); while (!g.end) { if (g.last) BW.next(); else { BW.pick(g.me[0]); BW.play(); } } });
   await page.evaluate(() => { BW.lobby ? BW.lobby() : BW.open(); });
@@ -123,6 +146,10 @@ const DATA = {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.click('[data-gtop="bw"]');
   assert.ok(await page.$eval('#bwModal .modal-content', (e) => e.scrollWidth <= e.clientWidth + 1), '320 px fits');
+  for (const [g, open, close, m] of [['spot', 'spotOpen', 'SP.close()', '#spModal'], ['midnight', 'midnightOpen', 'MM.close()', '#mmModal']]) {   // V101.523 🪞 🌙 at 320 px
+    await page.evaluate(() => { try { BW.close(); } catch (e) {} }); await page.evaluate((f) => window[f](), open); await page.click('[data-gtop="' + g + '"]');
+    assert.ok(await page.$eval(m + ' .modal-content', (e) => e.scrollWidth <= e.clientWidth + 1), g + ': 320 px fits with the board open'); await page.evaluate(close);
+  }
   assert.deepEqual(errors, []);
 
   // ---- admin: game-admin.js on a bare page ----
@@ -145,5 +172,5 @@ const DATA = {
   assert.deepEqual(await rows(), ['🥇C22', '🥈A11'], 'all time = every game_plays doc');
   await ad.click('text=⏱ เวลา'); assert.equal(!!(await ad.$('#gt-rank')), false, 'back to time');
   await browser.close();
-  console.log('game-top-qa: OK — one ranking file in functions/ + public/, week from Monday Bangkok, wins / 🧊 best 5/5 time, ties to the first, ignored never rank; 🏆 line under each of the 4 game titles, tap = board สัปดาห์นี้ │ ตลอดกาล, empty week, failing call hidden, asks again after a game, 320 px; admin 🏆 อันดับ lists everyone, ตลอดกาล reads all');
+  console.log('game-top-qa: OK — one ranking file in functions/ + public/, week from Monday Bangkok, wins / 🧊 best 5/5 time, ties to the first, ignored never rank; 🏆 line under each of the 4 game titles + 🪞 🌙 (V101.523: wins at Hard or in rooms), tap = board สัปดาห์นี้ │ ตลอดกาล, empty week, failing call hidden, asks again after a game, 320 px; admin 🏆 อันดับ lists everyone, ตลอดกาล reads all');
 })().catch((e) => { console.error(e); process.exit(1); });

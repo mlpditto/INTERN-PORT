@@ -112,9 +112,10 @@
         var M = multi && window.SPOnline;
         var mode = window.SPOnline ? '<div class="sp-mode" role="group" aria-label="Mode">' + [[0, '🤖 Practice'], [1, '🌐 Friends']].map(function (k) { var on = !!k[0] === multi; return '<button type="button" id="sp-mode-' + k[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" onclick="SP.online(' + k[0] + ')">' + k[1] + '</button>'; }).join('') + '</div>' : '';
         var lv = '<div class="sp-lv' + (M ? ' row' : '') + '" role="group" aria-label="Level">' + [1, 2, 3].map(function (n) { var L = S().LEVELS[n], what = art() ? A().LEVELS.wall[n].diffs + ' changes a round' : L.items + ' items · ' + L.diffs + ' changes'; return '<button type="button" id="sp-lv' + n + '" class="' + (level === n ? 'on' : '') + '" aria-pressed="' + (level === n) + '" title="' + what + '" aria-label="Level ' + n + ' · ' + what + '" onclick="SP.level(' + n + ')">' + '🥄'.repeat(n) + (M ? '' : '<small>' + what + '</small>') + '</button>'; }).join('') + '</div>';
-        if (M) return '<div class="sp">' + top('🪞 ' + NAME) + mode + lv + SPOnline.lobbyHtml() + '</div>';
+        var T3 = window.GameTop ? GameTop.line('spot') : '';   // V101.523 🏆 Top 5: wins at 🥄🥄🥄 Hard or in a room
+        if (M) return '<div class="sp">' + top('🪞 ' + NAME) + T3 + mode + lv + SPOnline.lobbyHtml() + '</div>';
         var cats = A() ? '<div class="sp-mode" id="sp-cat" role="group" aria-label="Scenes">' + [['shelf', '💊 Shelf', 'ชั้นยา · 약장'], ['art', '🖼 Art', 'ภาพดัง · 명화']].map(function (k) { var on = (cat === 'art') === (k[0] === 'art'); return '<button type="button" id="sp-cat-' + k[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" title="' + k[2] + '" onclick="SP.cat(\'' + k[0] + '\')">' + k[1] + '</button>'; }).join('') + '</div>' : '';
-        return '<div class="sp">' + top('🪞 ' + NAME) + mode + cats
+        return '<div class="sp">' + top('🪞 ' + NAME) + (forDemo ? '' : T3) + mode + cats
             + (art() ? '<div class="sp-note" id="sp-artnote" title="รอบ 1 ผนังภาพดัง → รอบ 2 โถยาโบราณ → รอบ 3 ภาพเดียวแบ่งช่อง · จำ แล้วหาจุดที่เปลี่ยน&#10;1라운드 명화 벽 → 2라운드 옛 약병 → 3라운드 조각난 그림 · 기억하고 바뀐 곳 찾기">🖼 wall → 🏺 jars → 🧩 one painting · 3 rounds</div>'
                 : '<div class="sp-note" title="👀 จำชั้นยา → 🔍 หาช่องที่เปลี่ยน · 3 รอบ&#10;👀 선반을 기억하고 → 🔍 바뀐 칸 찾기 · 3라운드">👀 remember → 🔍 spot the changes · 3 rounds</div>')
             + lv + (forDemo ? '' : '<button type="button" class="sp-go" id="sp-start" onclick="SP.start()">▸ Start</button>') + '</div>';
