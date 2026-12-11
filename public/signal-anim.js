@@ -200,13 +200,15 @@
         // guide's pulse / glow / auto-scroll still point at the right button.
         + '#sgModal .sga-bar{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px}'
         + '#sgModal .sga-bar .sga-cap{flex:1 1 100%;min-height:0}'
+        + '#sgModal .sga-bar .sga-sub{flex:1 1 100%;margin-top:-4px}'   // V101.521 the Thai subtitle (game-tutor.js): its own line under the caption on a phone
         + '#sgModal .sga-bar .sga-ctl{display:contents}'
         + '#sgModal .sga-bar .sga-dots{order:1;flex:none;gap:2px}#sgModal .sga-bar .sga-dots i{width:5px;height:5px}'   // the small ● set the owner asked for
         + '#sgModal #sga-pause{order:2}#sgModal #sga-next{order:3}#sgModal #sga-again{order:4}#sgModal #sga-rules{order:5;padding:0 6px}#sgModal #sga-skip{order:7}'
         + '#sgModal .sga-bar>.sg-go,#sgModal .sga-bar .sga-endrow{order:6;flex:1 1 110px;width:auto;min-width:0;min-height:44px;font-size:.85em;padding:0 10px}'
         + '#sgModal .sga-bar .sga-endrow{display:flex;gap:8px}#sgModal .sga-bar .sga-endrow .sg-go{flex:1;min-height:44px}'
         + '@media (min-width:900px) and (pointer:fine){'   // PC: ONE row — Coach pill · caption · ● · 📄 · ▶ · ✕ (same break as the wide board)
-        + '#sgModal .sga-bar .sga-cap{flex:1 1 auto;min-height:0;text-align:left;justify-content:flex-start}'
+        + '#sgModal .sga-bar .sga-cap{flex:1.2 1 0;min-width:0;min-height:0;text-align:left;justify-content:flex-start}'
+        + '#sgModal .sga-bar .sga-sub{flex:1 1 0;min-width:0;margin-top:0;text-align:left}'   // V101.521 PC: the Thai line follows the caption in the same row
         + '#sgModal .sga-bar>.sg-go,#sgModal .sga-bar .sga-endrow{flex:0 1 auto;min-height:44px}'
         + '#sgModal .sga-bar>.sg-go{padding:0 18px;font-size:1em}#sgModal .sga-bar .sga-endrow .sg-go{flex:none;padding:0 14px}'
         + '#sgModal .sga-bar .sga-dots{gap:4px}#sgModal .sga-bar .sga-dots i{width:7px;height:7px}'

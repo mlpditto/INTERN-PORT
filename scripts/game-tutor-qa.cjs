@@ -54,6 +54,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   assert.ok(await page.isVisible('#tt-start') && await page.isVisible('#tt-rules') && await page.isVisible('#tt-skip') && !(await page.$('#tt-pause')), '▶ Start tutorial · 📄 Rules · ✕, no ⏸');
   assert.equal(await page.textContent('#tt-start'), '▶ Start tutorial');
   assert.equal(await page.$eval('#tt-cap', (e) => e.title), 'หนึ่งสองสาม\nKR1', 'Thai + Korean on hover');
+  // V101.521 the Thai subtitle: on screen under the English caption, brighter (class say) only while a voice plays
+  assert.deepEqual(await page.$eval('#tt-sub', (e) => [e.textContent, e.lang, e.className, e.previousElementSibling.id]), ['หนึ่งสองสาม', 'th', 'tt-sub', 'tt-cap'], 'V101.521 Thai subtitle under the caption, dim while waiting');
   assert.equal(await page.textContent('#tt-who'), '🎓 Coach');
   assert.equal(await page.evaluate(() => document.querySelectorAll('style#tt-css').length), 1, 'the CSS is in');
   await page.waitForTimeout(3000); assert.deepEqual(await s(), v, '3 s later: still step 1, nothing played');
@@ -62,8 +64,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   assert.equal(tap, 'v/a1.mp3', 'the tap plays a1 inside it');
   v = await s(); assert.deepEqual([v.wait, v.paused, v.ducks], [false, false, 1], 'playing, the music ducked');
   assert.ok(await page.$eval('#scr', (e) => e.classList.contains('tt-hl')), 'the highlight');
+  assert.equal(await page.$eval('#tt-sub', (e) => e.className), 'tt-sub say', 'V101.521 the subtitle is bright while a1 plays');
   // ---- the voice queue: a1 ends → (0.7 s) step 2: a2 → beat → p2 → beat → step 3
   await page.evaluate(() => window.__end()); v = await s(); assert.deepEqual([v.i, v.voice, v.ducks], [0, null, 0], 'a1 ended: un-ducked, the pause before the next step');
+  assert.equal(await page.$eval('#tt-sub', (e) => e.className), 'tt-sub', 'V101.521 a1 ended: the subtitle is dim again');
   await page.waitForTimeout(400); assert.equal((await s()).i, 0, 'still step 1 at 0.4 s');
   await page.waitForTimeout(500); v = await s(); assert.deepEqual([v.i, v.voice, v.cap], [1, 'v/a2.mp3', 'Two'], '0.7 s: step 2, a2');
   assert.ok(await page.$eval('#tt', (e) => e.classList.contains('tt-pop') && e.classList.contains('tt-s2')), 'the step fx + scene class');
