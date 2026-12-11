@@ -45,7 +45,7 @@ const GAMES = {
     mosaic: ['public/mosaic*'],   // V101.477 ◈ (its BGM joins the list when the owner picks one)
     tide: ['public/tide*'],   // V101.478 ⛵ (its BGM joins the list when the owner picks one)
     fume: ['public/fume*'],
-    karaoke: ['public/karaoke*'],   // V101.517 🎤 (the songs' backing tracks live in public/karaoke/)   // V101.496 🧪 (its BGM joins the list when the owner picks one)
+    karaoke: ['public/karaoke*'],   // V101.519 🎤 (the songs' backing tracks live in public/karaoke/)   // V101.496 🧪 (its BGM joins the list when the owner picks one)
 };
 
 /** the only manual part: a new major for a game from a Bangkok day on (its patch counts again from 1), e.g.

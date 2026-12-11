@@ -1,5 +1,5 @@
 // V101.406 🔒 Games by LV (owner 2026-11-30: scheme X by LV · "ปลดแล้วปลดเลย" · a friend's invite still gets you in) on the REAL
-// index.html. Proves: before the LV is known nothing is locked; LV.1 has 🧊 🔢 ⚫, LV.2 adds 🪨 🎤 (V101.517) 🥣, LV.3 adds 🪞 🐺 🎪 (V101.466), LV.4 adds 🌙 📈 (V101.470), LV.5 adds 💰 (V101.412) ◈ (V101.477), LV.6 🃏 ⛵ (V101.478) 🧪 (V101.496) —
+// index.html. Proves: before the LV is known nothing is locked; LV.1 has 🧊 🔢 ⚫, LV.2 adds 🪨 🎤 (V101.519) 🥣, LV.3 adds 🪞 🐺 🎪 (V101.466), LV.4 adds 🌙 📈 (V101.470), LV.5 adds 💰 (V101.412) ◈ (V101.477), LV.6 🃏 ⛵ (V101.478) 🧪 (V101.496) —
 // the same on the phone row, the PC 🎮 Games section and the PC 🎮 menu; a locked door is grey with "🔒 LV.n" (Thai + Korean on
 // hover) and says so in its label, and a tap opens the sheet (the LV it needs, mine, the points to go) instead of the game; ▸ Do a quiz
 // opens Mission, Not now / Esc close it; an open door still opens its game; the line "LV.2 ▬ 6 pts → 🔓 🪞 🐺" shows the next

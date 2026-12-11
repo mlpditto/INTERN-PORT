@@ -1,4 +1,4 @@
-// V101.517 🎤 Rx Karaoke · game 19 (docs/features/karaoke.md K1–K14) on the REAL index.html through the 🧰 kit harness, phone
+// V101.519 🎤 Rx Karaoke · game 19 (docs/features/karaoke.md K1–K14) on the REAL index.html through the 🧰 kit harness, phone
 // 390 × 844 + 320 / 360 px. A manual clock drives it: the test sets the song's own audio time (audio.currentTime, the fake Audio)
 // and calls KAR._frame() — the same frame requestAnimationFrame runs — so every check reads the music's time, never a timer.
 // Proves: the wiring (rules, 🏆 boards per song + level = the best score, season quiet), the 19th tile (hover EN · TH · KR + 👥 1,
@@ -69,11 +69,11 @@ for (const s of ['label', 'course', 'ask']) assert.ok(fs.statSync(path.resolve(H
   await p.evaluate(() => { myScore = 24; updateGrandLineDashboard(); const m = document.getElementById('achievementUnlockModal'); if (m) m.style.display = 'none'; });
   assert.equal(await p.$eval('#sch-karaoke-btn', (e) => e.classList.contains('gl-lock')), false, 'LV.3: the door is open');
 
-  // ---- user POV 2: the first open = the one-page tour (6 lines, EN then TH), no voice yet -----------------------------------------
+  // ---- user POV 2: the first open = the one-page tour (6 lines, EN then TH), 🔈 Listen reads t1–t6 -----------------------------------------
   await p.click('#sch-karaoke-btn');
   assert.equal(await txt('#kar-tour h3'), '🎤 Rx Karaoke');
-  await H.tour(t, { key: 'kar', lines: 6 });
-  assert.equal(await p.$('#kar-voice'), null, 'no 🔈 voice in V101.517 (the tour ships text only)');
+  await H.tour(t, { key: 'kar', lines: 6, voice: 'karaoke-voice/t' });
+  for (let i = 1; i <= 6; i++) assert.ok(fs.statSync(path.resolve(H.ROOT, 'public/karaoke-voice/t' + i + '.mp3')).size > 10000, 'the 🔈 tour voice karaoke-voice/t' + i + '.mp3 is there');
   assert.ok(await p.$$eval('#kar-tour .kar-rule', (r) => r.every((x) => /[가-힯]/.test(x.title))), 'K14: Korean on hover of every tour line');
   await p.click('#kar-tnext');
 

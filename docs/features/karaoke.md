@@ -1,4 +1,4 @@
-# 🎤 Rx Karaoke · fill the missing word of a drug song on the beat (V101.517)
+# 🎤 Rx Karaoke · fill the missing word of a drug song on the beat (V101.519)
 
 Status: **approved by the owner 2026-12-11** ("อนุมัติ เริ่มเขียนโค้ด"), with the lyrics v2 (GM-Reviewer) and the owner's fact-check picks (F1-5 ยาน้ำแขวนตะกอน, F2-6 เป็นซ้ำ, F2-7 keep the line + the 1669 note). 2026-12-11: owner accepted 5 design changes (Hard by knowledge K4–K6, 3-2-1 cue K6, beat bar K9, two-layer end + Missed only K11, resume drift in "What usually lies"). Owner request 2026-12-10: "อยากได้เกมแนว Karaoke".
 Owner picks 2026-12-10: **fill in the lyrics** (no microphone) · **solo first** (a 🌐 friends room = later).
@@ -42,7 +42,9 @@ K14. **Words:** English on screen like the other games; every hover title is Eng
 - `game-lock.js` (LV.2), the 3 tiles in `index.html`, `firestore.rules` (`game_plays` list, deploy), `functions/game-top-rank.js` (deploy: the `gameTop` callable), `game-top.js` (the board's header line), season quiet (`christmas.js`), patch notes.
 - `scripts/karaoke-music-gen.py` — makes the 3 backing tracks on the songs' own beat grid (BPM, intro, 4 / 3 bars a line, outro), so the music and the word times come from the same numbers. **Placeholder tracks**: the owner listens before ship; a better arrangement can replace a file as long as it keeps the grid.
 
-**Not in V101.517 (later, owner told):** the ❓ tour voice (`public/karaoke-voice/t1…t6.mp3`, teacher Kore) — the tour ships text only, the Thai lines already end in ค่ะ for the recording; the admin 🎮 chip / plays view (`game-admin.js`, V102.x is CC-INT-ADMIN's) — the plays are logged from day one, the admin view follows in an admin PR.
+**The ❓ tour voice:** `public/karaoke-voice/t1…t6.mp3` — 🔈 Listen reads the 6 Thai tour lines (Botnoi Voice V4, voice Ava, 24 kHz mono, about −16 LUFS; owner listened and approved 2026-12-11). It is not the teacher voice Kore of the other games: the owner asked for Botnoi here.
+
+**Not in V101.519 (later, owner told):** the admin 🎮 chip / plays view (`game-admin.js`, V102.x is CC-INT-ADMIN's) — the plays are logged from day one, the admin view follows in an admin PR.
 
 ## Scripts that drive it
 

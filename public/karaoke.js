@@ -1,7 +1,7 @@
-/* V101.517 🎤 Rx Karaoke · fill the missing word of a drug song on the beat, game 19 (owner approved 2026-12-11,
+/* V101.519 🎤 Rx Karaoke · fill the missing word of a drug song on the beat, game 19 (owner approved 2026-12-11,
    docs/features/karaoke.md K1–K14; our own songs: our own words and our own music, no real song, melody, artist, lyric or karaoke
    brand; nothing is recorded, the game never asks for the microphone). On the 🧰 game kit (game-kit.js): popup, 🔊 / ❓ / ✕, the
-   one-page tour (English first + Thai under; no 🔈 voice yet), the lobby (🥄 levels kept as karLevel, the song kept as karSong),
+   one-page tour (English first + Thai under; 🔈 Listen reads the 6 Thai lines, karaoke-voice/t1…t6.mp3, Botnoi voice Ava), the lobby (🥄 levels kept as karLevel, the song kept as karSong),
    the end row and 🏆 Top 5 per song + level come from GameKit. The songs are data in karaoke-songs.js (KarSongs).
    K9 the music is the clock: every frame reads the song's own audio time (audio.currentTime), never a separate timer, so a slow
    phone cannot drift; 🔇 mutes the song (audio.muted) but it still runs and the beat bar pulses. If the phone will not play the
@@ -51,7 +51,7 @@
         theme: { bg: '#170f2b', card: '#221a3d', line: '#3b2a5e', accent: '#be185d', hi: '#f472b6', title: '#fbcfe8', text: '#e9d5ff', soft: '#d8b4fe', mute: '#a78bfa', ink: '#f5f3ff' },
         rule: ['Fill the missing word before the music sings it<br>Right = 100 + 10 × combo · wrong or late = 0',
             'เติมคำที่หายไปให้ทันก่อนเพลงร้องถึง · ถูกได้ 100 + 10 × คอมโบ · ผิดหรือช้าได้ 0', '음악이 부르기 전에 빈칸을 채워요 · 정답 100 + 10 × 콤보 · 틀리거나 늦으면 0'],
-        tour: TOUR, seats: [1, 1], seat: 1, level: 2, levelLab: 'Level',
+        tour: TOUR, voice: 'karaoke-voice/t', seats: [1, 1], seat: 1, level: 2, levelLab: 'Level',
         cues: { ok: [[659, .06], [880, .1]], bad: [[220, .14]] },
         css: CSS,
         board: function (K) { return 'karaoke-' + (run && !run.practice ? run.s.id : song().id) + '-' + (run && !run.practice ? run.lv : K.cfg.lv); },

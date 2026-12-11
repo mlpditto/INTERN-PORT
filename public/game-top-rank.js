@@ -14,7 +14,7 @@
    V101.477 ◈ Mosaic Auction: games won against 🧠 Hard bots (mode '<n>p-l3'), as 🎪; a shared 1st place counts.
    V101.478 ⛵ Tide Vault: games won against 🧠 Hard bots (mode '<n>p-l3'), as ◈; a shared 1st place counts.
    V101.496 🧪 Fume Hall: games won against 🧠 Hard bots (mode '<n>p-l3'), as ⛵; a shared 1st place counts.
-   V101.517 🎤 Rx Karaoke: a board per song + level ('karaoke-<song>-<lv>', mode '<song>-l<lv>'), each person's best score of a
+   V101.519 🎤 Rx Karaoke: a board per song + level ('karaoke-<song>-<lv>', mode '<song>-l<lv>'), each person's best score of a
    finished song (higher is better, a tie goes to the earlier play); a new song needs its 3 boards in GAMES. */
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.GameTopRank = factory();
@@ -30,7 +30,7 @@
     function multi(p) { var m = String(p.mode || ''); return m === 'online' || m === 'live'; }
     /** does play p belong to board g ('secretOn' = เลขลับ หลายคน, 'secret' = practice only) */
     function is(p, g) {
-        var kr = /^karaoke-([a-z]+)-([1-3])$/.exec(g);   // V101.517 🎤 a board per song + level
+        var kr = /^karaoke-([a-z]+)-([1-3])$/.exec(g);   // V101.519 🎤 a board per song + level
         if (kr) return p.game === 'karaoke' && String(p.mode || '') === kr[1] + '-l' + kr[2];
         var e = /^escape([1-3])$/.exec(g);
         if (e) return p.game === 'escape' && new RegExp('-l' + e[1] + '$').test(String(p.mode || ''));   // 🔦 a board per level
@@ -45,7 +45,7 @@
         }
         if (p.game === 'signal') { return p.win === 'w' && /p-l3-r\d+$/.test(String(p.mode || '')) ? 1 : null; }   // V101.470 📈 nights won vs 🧠 Hard (<n>p-l3-r<rounds>)
         if (p.game === 'sealed' || p.game === 'liar' || p.game === 'house' || p.game === 'party' || p.game === 'mosaic' || p.game === 'tide' || p.game === 'fume') { var md = String(p.mode || ''); return p.win === 'w' && (/p-l3$/.test(md) || md === 'live') ? 1 : null; }   // 💰 🃏 (V101.422) 🧠 Hard or a room
-        if (p.game === 'karaoke') { var ks = +p.score; return p.win != null && ks > 0 ? ks : null; }   // V101.517 🎤 a finished song's score (best of each person)
+        if (p.game === 'karaoke') { var ks = +p.score; return p.win != null && ks > 0 ? ks : null; }   // V101.519 🎤 a finished song's score (best of each person)
         if (p.game === 'escape') { var sc = +p.score; return p.win === 'w' && sc > 0 ? sc : null; }   // 🔦 (V101.455) seconds used, fewest first
         if (p.game === 'grid') return p.win === 'w' && String(p.mode || '') === 'l3' ? 1 : null;   // ♟ (V101.454) 🧠 Hard
         if (p.game === 'secret') { var t = +p.score; return p.win === 'w' && t > 0 && String(p.mode || '') === 'h4' ? t : null; }   // 🧠 only

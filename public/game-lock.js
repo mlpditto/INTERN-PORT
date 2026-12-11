@@ -8,7 +8,7 @@
      LV.3 also 🎪 Party Night (V101.466, a light game for the start; ORDER puts it after 🪞)
      LV.4 also 📈 Signal Market (V101.470) · LV.5 also ◈ Mosaic Auction (V101.477, owner 2026-12-06; ORDER after 💰)
      LV.6 also ⛵ Tide Vault (V101.478, owner 2026-12-07; ORDER after 🃏) · 🧪 Fume Hall (V101.496, owner 2026-12-08; ORDER after ⛵)
-     LV.2 also 🎤 Rx Karaoke (V101.517, owner 2026-12-11; ORDER after 🪨, solo: a grey 👤 1 badge, no 🌐 / 🤖)
+     LV.2 also 🎤 Rx Karaoke (V101.519, owner 2026-12-11; ORDER after 🪨, solo: a grey 👤 1 badge, no 🌐 / 🤖)
    The lock sits on the doors only — the phone row (#u-games-row), the PC 🎮 Games section (#section-games) and the PC 🎮 menu:
    a locked tile is grey with "🔒 LV.n" (its label says "locked, opens at level n"), a tap opens a small sheet (the LV it needs, the points to go, ▸ Do a quiz = the Mission
    section) instead of the game. The game's own open function is untouched, so an invite link (?spot=, ?mm=, …) still joins a
@@ -23,7 +23,7 @@
     'use strict';
     var NEED = { count: 1, sn: 1, bw: 1, r13: 2, cereal: 2, spot: 3, wolf: 3, mm: 4, sb: 5, liar: 6, grid: 7, house: 8, esc: 9, party: 3, signal: 4, mosaic: 5, tide: 6, fume: 6, karaoke: 2 };
     var GAMES = { cereal: ['🥣', 'Cereal'], wolf: ['🐺', 'Werewolf'], count: ['🧊', 'Count Fast'], bw: ['⚫', 'Shadow tiles'], sn: ['🔢', 'Secret number'], r13: ['🪨', 'Carry 13'], spot: ['🪞', 'Memory Fracture'], mm: ['🌙', 'Midnight Market'], sb: ['💰', 'Sealed Bid'], liar: ['🃏', "Liar's Ledger"], grid: ['♟', 'Blind Grid'], house: ['🎲', 'House Rule'], esc: ['🔦', 'Half-Lit Room'], party: ['🎪', 'Party Night'], signal: ['📈', 'Signal Market'], mosaic: ['◈', 'Mosaic Auction'], tide: ['⛵', 'Tide Vault'], fume: ['🧪', 'Fume Hall'], karaoke: ['🎤', 'Rx Karaoke'] };
-    var ORDER = ['count', 'sn', 'bw', 'r13', 'karaoke', 'cereal', 'spot', 'party', 'wolf', 'mm', 'signal', 'sb', 'mosaic', 'liar', 'tide', 'fume', 'grid', 'house', 'esc'], KEY = 'gameLvMax', PER = 10, KNOWN = 'gameKnown';   // V101.421: the doors' order (by LV) · V101.470 📈 LV.4 after 🌙 · V101.477 ◈ LV.5 after 💰 · V101.478 ⛵ LV.6 after 🃏 · V101.496 🧪 LV.6 after ⛵ · V101.517 🎤 LV.2 after 🪨
+    var ORDER = ['count', 'sn', 'bw', 'r13', 'karaoke', 'cereal', 'spot', 'party', 'wolf', 'mm', 'signal', 'sb', 'mosaic', 'liar', 'tide', 'fume', 'grid', 'house', 'esc'], KEY = 'gameLvMax', PER = 10, KNOWN = 'gameKnown';   // V101.421: the doors' order (by LV) · V101.470 📈 LV.4 after 🌙 · V101.477 ◈ LV.5 after 💰 · V101.478 ⛵ LV.6 after 🃏 · V101.496 🧪 LV.6 after ⛵ · V101.519 🎤 LV.2 after 🪨
     var TILES = '#u-games-row .u-game, #section-games .gs-tile, #u-games-menu .btn-sm';
     // V101.425 friends badge E (owner 2026-12-02): the games with a friends room and the most players it takes (functions/room-*.js SEATS;
     // ⚫ is a duel, 🥣 2–3). Painted on the phone row and the PC section; a game gets it when its room ships.
@@ -32,7 +32,7 @@
     // V101.512 (owner: "ยังมีเกม ที่ไม่ได้บอกจำนวนผู้เล่นอยู่ครับ"): the games without a friends room get a grey 🤖 badge with the most seats at the
     // bots table (the 👥 🤖 a–b hover line), so every door says how many play — and a grey 🤖 never claims a room
     var BOTS = { house: 4, signal: 10, mosaic: 8, tide: 6, fume: 6 };
-    var SOLO = { karaoke: 1 };   // V101.517 🎤 a solo game: a grey 👤 1 badge (the 👥 1 hover line), no room, no bots
+    var SOLO = { karaoke: 1 };   // V101.519 🎤 a solo game: a grey 👤 1 badge (the 👥 1 hover line), no room, no bots
     function badges() {
         document.querySelectorAll('#u-games-row .u-game, #section-games .gs-tile').forEach(function (el) {
             var k = keyOf(el), n = k && ROOM[k];

@@ -11,7 +11,7 @@
     var data = null, at = 0, busy = false, open = {}, per = 'week', dirty = 0;
     var MED = ['🥇', '🥈', '🥉', '4', '5'];
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-    function kr(game) { return /^karaoke-/.test(game); }   // V101.517 🎤 a score board
+    function kr(game) { return /^karaoke-/.test(game); }   // V101.519 🎤 a score board
     function tm(game) { return game === 'count' || /^escape[1-3]$/.test(game); }   // V101.455 🔦 a time board
     function fmt(game, v) { if (game === 'secret') return v + '🎫'; if (!tm(game)) return String(v); v = Math.round(v); return Math.floor(v / 60) + ':' + ('0' + (v % 60)).slice(-2); }
     function av(p) { if (p.px && window.PixelAvatar && PixelAvatar.ok(p.px)) return PixelAvatar.face(p.px, 20, 'gtop-av'); return p.pic ? '<img class="gtop-av" src="' + esc(p.pic) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="gtop-av">' + esc((p.name || '?').slice(0, 1)) + '</span>'; }
