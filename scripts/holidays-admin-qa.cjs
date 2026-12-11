@@ -138,7 +138,7 @@ const NAGER_JP = [{ date: '2026-02-11', name: 'Foundation Day', localName: '建�
     assert.deepEqual(r.kr, [0, 'idle'], '204 = an empty list, not an error');
     assert.equal(r.err[0], 'error'); assert.match(r.err[1], /permission-denied/, 'a failed save shows the error on the ring (tooltip)');
     assert.deepEqual(r.jpSaved, [1, 1, 'saved'], 'a saved calendar comes back as ticked rows'); assert.deepEqual(r.jpReload, [4, 1], 're-loading the source list keeps the saved ticks');
-    const pills = r.strip;
+    const pills = r.strip.filter(p => p.title !== 'Christmas Day');   // V101.518: the SG ✓ fixture (25 Dec this year) is not part of the window test — from 11 Dec it falls inside "14 ahead" and broke every run
     assert.deepEqual(pills.map(p => p.title), ['Yesterday Holiday', 'Health Day', 'Cat Day', 'Soon Holiday', 'Edge Day'], 'window: 3 days back … 14 ahead (4 days old, 15 and 20 ahead are out): ' + JSON.stringify(pills.map(p => p.text)));
     assert.equal(pills[0].op, '0.5', 'a day that is past is faded'); assert.ok(pills[0].fixed && pills[0].ok && pills[3].fixed, 'public holidays are ✓ (ticked in the panel), not switchable here');
     assert.deepEqual(pills.filter(p => !p.fixed).map(p => p.ok), [false, true, false], 'health / cat days need an approval: only the Cat Day is approved'); assert.equal(r.stripHost, 'tab-sidequest', 'the strip sits at the top of the Dashboard');

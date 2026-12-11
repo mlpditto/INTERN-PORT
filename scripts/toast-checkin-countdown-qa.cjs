@@ -8,6 +8,8 @@ const slice = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); ass
 const css = slice('        #toast {', '        /* V101.245');
 const fn = slice('        function showToast(m) {', '        // Markdown renderer');
 assert.match(html, /showToast\(`🔥 \$\{result\.streak\}[^\n]*toastCountdown\(10000\)/, 'check-in toast asks for a 10 s countdown');
+assert.match(html, /showToast\(`🔥 \$\{result\.streak\} · Checked in`\); toastCountdown\(10000\);/, 'V101.518: the check-in toast is English only ("🔥 N · Checked in"), no KR / TH tail');
+assert.ok(!/'출석 완료'|'เช็คอินแล้ว'/.test(html), 'V101.518: no KR / TH check-in wording left in the toast');
 (async () => {
     const browser = await chromium.launch();
     try {
@@ -28,6 +30,9 @@ assert.match(html, /showToast\(`🔥 \$\{result\.streak\}[^\n]*toastCountdown\(1
         await page.evaluate(() => { showToast('🔥 5 · Checked in'); toastCountdown(1200); });
         await page.waitForTimeout(150);
         const a = pct((await st()).size);
+        const r1 = await page.evaluate(() => { const r = document.getElementById('toast').getBoundingClientRect(); return { top: Math.round(r.top), h: Math.round(r.height), fs: getComputedStyle(document.getElementById('toast')).fontSize }; });
+        assert.ok(r1.top >= 4 && r1.top <= 24, 'V101.518: the timed check-in toast sits at the TOP (off the Daily Quiz submit button): top=' + r1.top);
+        assert.ok(r1.h <= 34 && parseFloat(r1.fs) < 14, 'V101.518: and is a smaller pill: ' + JSON.stringify(r1));
         await page.waitForTimeout(450);
         const b = pct((await st()).size);
         assert.ok(a > b && b > 0 && a <= 100, `fill drains (${a}% → ${b}%)`);
@@ -60,6 +65,8 @@ assert.match(html, /showToast\(`🔥 \$\{result\.streak\}[^\n]*toastCountdown\(1
         await page.waitForTimeout(1600);
         s = await st();
         assert.ok(s.show && !s.timed, 'a plain toast replacing a timed one stays: ' + JSON.stringify(s));
+        const pb = await page.evaluate(() => Math.round(innerHeight - document.getElementById('toast').getBoundingClientRect().bottom));
+        assert.ok(pb >= 20 && pb <= 40, 'V101.518: a plain toast stays at the bottom (30 px): ' + pb);
 
         // 5. timed toast replacing a timed one restarts the full clock
         await page.evaluate(() => { showToast('🔥 5 · Checked in'); toastCountdown(1200); });
@@ -69,6 +76,6 @@ assert.match(html, /showToast\(`🔥 \$\{result\.streak\}[^\n]*toastCountdown\(1
         assert.ok((await st()).show, 'second timed toast gets its own full clock');
         await page.waitForTimeout(800);
         assert.ok(!(await st()).show, 'and then closes');
-        console.log('PASS: check-in toast drains and closes itself (pick C); hover/touch pauses; ✕ closes at once; plain toasts still stay until ✕');
+        console.log('PASS: check-in toast is English only, sits at the top in a small pill, drains and closes itself (pick C); hover/touch pauses; ✕ closes at once; plain toasts still stay until ✕');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
