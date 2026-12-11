@@ -155,3 +155,28 @@ Owner 2026-11-30: "อยากเพิ่มหมวดภาพที่ม�
 | `jar16.jpg` | Pharmacy Jar | Italian | 1400s | [468158](https://www.metmuseum.org/art/collection/search/468158) |
 
 QA: `scripts/spot-art-check.cjs` (pure: 9 level tables × 1000 seeds, the fairness rules, no ➖ / ➕, every kind shows up, each look change drawn, 🔄 same painter + not on the wall, drawn slot ⇔ listed, the files) · `scripts/spot-art-qa.cjs` (the real page).
+
+
+## 🏆 Top 5 (draft for the owner, 2026-12-12)
+
+Owner 2026-12-12 (via HP-Personal Organizer): "เพิ่มกระดาน 🪞 Memory Fracture และ 🌙 Midnight Market แบบนับจำนวนเกมที่ชนะ". Draft rules, waiting for approval:
+
+## How to get to it (user POV)
+- Open 🪞 Memory from the games row. Under the title, one 🏆 line like every other game: three faces with 🥇🥈🥉 and their wins, plus "คุณ #n" once you count.
+- Tap the line: the board opens (สัปดาห์นี้ │ ตลอดกาล, Top 5). Tap again: it folds.
+- The line shows in 🤖 Practice and in 🌐 Friends.
+
+## What counts
+- S1 A **win** = the points reach the number of changes (as the end screen says now), at level **🥄🥄🥄 Hard** (mode `l3`, 💊 Shelf or 🖼 Art `art-l3`), or **first place in a 🌐 room** (mode `live`).
+- S2 Easy / Medium wins do not count. 💊 Shelf and 🖼 Art share one board.
+- S3 More wins = higher. A tie goes to who reached it first. The week starts Monday 00:00 Bangkok (as every board).
+- S4 Only plays from the day it ships count up — older plays are in `game_plays` too, so they count from day one (no reset).
+- S5 The admin 🏆 อันดับ for 🪞 follows the same rule (it uses the same `game-top-rank.js`), so Easy / Medium wins leave the admin count too.
+
+## Scripts that drive it
+- `scripts/game-top-qa.cjs`: S1–S3 in node (board `spot`, both copies the same); the 🏆 line in the 🪞 lobby with a fake `gameTop`.
+- `scripts/spot-qa.cjs`: the line is under the title and does not push ▸ Start off a 320 × 568 screen.
+
+## What usually lies
+- `gameTop` is a Cloud Function: until `firebase deploy --only functions:gameTop` runs, the 🏆 line stays empty (no error).
+- A room game is written only by a phone that has the room open at the end (game-time.md).
