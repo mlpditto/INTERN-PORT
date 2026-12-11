@@ -170,7 +170,7 @@ Owner 2026-12-12 (via HP-Personal Organizer): "เพิ่มกระดาน
 - S1 A **win** = the points reach the number of changes (as the end screen says now), at level **🥄🥄🥄 Hard** (mode `l3`, 💊 Shelf or 🖼 Art `art-l3`), or **first place in a 🌐 room** (mode `live`).
 - S2 Easy / Medium wins do not count. 💊 Shelf and 🖼 Art share one board.
 - S3 More wins = higher. A tie goes to who reached it first. The week starts Monday 00:00 Bangkok (as every board).
-- S4 Only plays from the day it ships count up — older plays are in `game_plays` too, so they count from day one (no reset).
+- S4 Older wins already in `game_plays` (since V101.370) count from day one; nothing is reset.
 - S5 The admin 🏆 อันดับ for 🪞 follows the same rule (it uses the same `game-top-rank.js`), so Easy / Medium wins leave the admin count too.
 
 ## Scripts that drive it
