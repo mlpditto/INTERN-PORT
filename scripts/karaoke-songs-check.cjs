@@ -1,4 +1,4 @@
-// 🎤 Rx Karaoke song data check (docs/features/karaoke.md K2 K4 K5 K6). No browser: loads public/karaoke-songs.js in a vm.
+// 🎤 KARA-O song data check (docs/features/karaoke.md K2 K4 K5 K6). No browser: loads public/karaoke-songs.js in a vm.
 // node scripts/karaoke-songs-check.cjs
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');

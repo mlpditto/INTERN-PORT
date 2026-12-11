@@ -1,4 +1,4 @@
-/* V101.519 🎤 Rx Karaoke · fill the missing word of a drug song on the beat, game 19 (owner approved 2026-12-11,
+/* V101.519 🎤 KARA-O · fill the missing word of a drug song on the beat, game 19 (owner approved 2026-12-11,
    docs/features/karaoke.md K1–K14; our own songs: our own words and our own music, no real song, melody, artist, lyric or karaoke
    brand; nothing is recorded, the game never asks for the microphone). On the 🧰 game kit (game-kit.js): popup, 🔊 / ❓ / ✕, the
    one-page tour (English first + Thai under; 🔈 Listen reads the 6 Thai lines, karaoke-voice/t1…t6.mp3, Botnoi voice Ava), the lobby (🥄 levels kept as karLevel, the song kept as karSong),
@@ -47,7 +47,7 @@
     var ICON = { label: '🏷️', course: '💊', ask: '🗣️' };
 
     var K = GameKit.create({
-        key: 'kar', game: 'karaoke', name: 'Rx Karaoke', icon: '🎤', th: 'คาราโอเกะยา · เติมคำในเพลงให้ทันจังหวะ', ko: 'Rx 노래방 · 박자에 맞춰 빈칸 채우기',
+        key: 'kar', game: 'karaoke', name: 'KARA-O', icon: '🎤', th: 'คาราโอเกะยา · เติมคำในเพลงให้ทันจังหวะ', ko: 'KARA-O 노래방 · 박자에 맞춰 빈칸 채우기',
         theme: { bg: '#170f2b', card: '#221a3d', line: '#3b2a5e', accent: '#be185d', hi: '#f472b6', title: '#fbcfe8', text: '#e9d5ff', soft: '#d8b4fe', mute: '#a78bfa', ink: '#f5f3ff' },
         rule: ['Fill the missing word before the music sings it<br>Right = 100 + 10 × combo · wrong or late = 0',
             'เติมคำที่หายไปให้ทันก่อนเพลงร้องถึง · ถูกได้ 100 + 10 × คอมโบ · ผิดหรือช้าได้ 0', '음악이 부르기 전에 빈칸을 채워요 · 정답 100 + 10 × 콤보 · 틀리거나 늦으면 0'],

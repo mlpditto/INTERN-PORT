@@ -1,4 +1,6 @@
-# 🎤 Rx Karaoke · fill the missing word of a drug song on the beat (V101.519)
+# 🎤 KARA-O · fill the missing word of a drug song on the beat (V101.519)
+
+Name: **KARA-O** since V101.520 (owner 2026-12-11: "Rx Karaoke เปลี่ยนชื่อ เป็น KARA-O"); shipped as Rx Karaoke in V101.519. Thai name คาราโอเกะยา stays.
 
 Status: **approved by the owner 2026-12-11** ("อนุมัติ เริ่มเขียนโค้ด"), with the lyrics v2 (GM-Reviewer) and the owner's fact-check picks (F1-5 ยาน้ำแขวนตะกอน, F2-6 เป็นซ้ำ, F2-7 keep the line + the 1669 note). 2026-12-11: owner accepted 5 design changes (Hard by knowledge K4–K6, 3-2-1 cue K6, beat bar K9, two-layer end + Missed only K11, resume drift in "What usually lies"). Owner request 2026-12-10: "อยากได้เกมแนว Karaoke".
 Owner picks 2026-12-10: **fill in the lyrics** (no microphone) · **solo first** (a 🌐 friends room = later).
@@ -9,7 +11,7 @@ Nothing is recorded: the game never asks for the microphone.
 
 ## How to get to it (user POV)
 
-1. Games row (phone) / 🎮 Games (PC) → **🎤 Rx Karaoke** (opens at **LV.2**, after 🪨; locked doors show what they need, as every game). The tile carries a grey **👤 1** badge (solo), so like every other door it says how many play; hover: EN · TH · KR + `👥 1`.
+1. Games row (phone) / 🎮 Games (PC) → **🎤 KARA-O** (opens at **LV.2**, after 🪨; locked doors show what they need, as every game). The tile carries a grey **👤 1** badge (solo), so like every other door it says how many play; hover: EN · TH · KR + `👥 1`.
 2. The first open shows the one-page ❓ tour (silent until 🔈 Listen), then the lobby.
 3. Lobby: 🏆 Top 5 of the picked song · the song list (title, topic, length, ⭐ my best) · 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard · ▸ Start.
 4. The song plays (music only, no singer: it is karaoke). The lyrics show 2 lines at a time; the word being sung lights up in time with the music.

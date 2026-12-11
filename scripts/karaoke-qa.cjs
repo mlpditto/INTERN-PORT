@@ -1,4 +1,4 @@
-// V101.519 🎤 Rx Karaoke · game 19 (docs/features/karaoke.md K1–K14) on the REAL index.html through the 🧰 kit harness, phone
+// V101.519 🎤 KARA-O · game 19 (docs/features/karaoke.md K1–K14) on the REAL index.html through the 🧰 kit harness, phone
 // 390 × 844 + 320 / 360 px. A manual clock drives it: the test sets the song's own audio time (audio.currentTime, the fake Audio)
 // and calls KAR._frame() — the same frame requestAnimationFrame runs — so every check reads the music's time, never a timer.
 // Proves: the wiring (rules, 🏆 boards per song + level = the best score, season quiet), the 19th tile (hover EN · TH · KR + 👥 1,
@@ -51,34 +51,34 @@ for (const s of ['label', 'course', 'ask']) assert.ok(fs.statSync(path.resolve(H
   // ---- the doorway: the 19th tile, hover, 👤 1, menu + PC tile, 🔒 LV.2 -------------------------------------------------------------
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
   assert.equal(tiles.length, 19); const last = tiles[18];
-  assert.equal(last.id, 'sch-karaoke-btn', 'user POV 1: Games row ▸ 🎤 Rx Karaoke (the 19th tile, after 🧪)'); assert.equal(tiles[17].id, 'sch-fume-btn'); assert.equal(last.t, '🎤Karaoke'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
+  assert.equal(last.id, 'sch-karaoke-btn', 'user POV 1: Games row ▸ 🎤 KARA-O (the 19th tile, after 🧪)'); assert.equal(tiles[17].id, 'sch-fume-btn'); assert.equal(last.t, '🎤KARA-O'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
-  assert.ok(tip.length === 3 && /^Rx Karaoke · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 1', 'K14 + user POV 1: hover = English · Thai, Korean, 👥 1');
+  assert.ok(tip.length === 3 && /^KARA-O · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 1', 'K14 + user POV 1: hover = English · Thai, Korean, 👥 1');
   assert.deepEqual(await p.$eval('#sch-karaoke-btn .solo-n', (e) => [e.dataset.seats, e.getAttribute('aria-label')]), ['1', 'solo'], 'user POV 1 + K1: a grey 👤 1 badge (solo), like every door says how many play');
   assert.equal(await p.$$eval('#sch-karaoke-btn .fb-n, #sch-karaoke-btn .bot-n, #gs-karaoke .fb-n, #gs-karaoke .bot-n', (e) => e.length), 0, 'K1: no 🌐 room badge, no 🤖 bots badge');
-  assert.deepEqual(await p.$eval('#u-karaoke-chip', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick')]), ['🎤RxKaraokefillthedrugsong', 'karaokeOpen()'], 'user POV 1: 🎮 menu ▸ 🎤 Rx Karaoke');
-  assert.deepEqual(await p.$eval('#gs-karaoke', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick')]), ['🎤RxKaraokefillthedrugsong', 'karaokeOpen()'], 'user POV 1: 🎮 Games ▸ 🎤 Rx Karaoke');
+  assert.deepEqual(await p.$eval('#u-karaoke-chip', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick')]), ['🎤KARA-Ofillthedrugsong', 'karaokeOpen()'], 'user POV 1: 🎮 menu ▸ 🎤 KARA-O');
+  assert.deepEqual(await p.$eval('#gs-karaoke', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick')]), ['🎤KARA-Ofillthedrugsong', 'karaokeOpen()'], 'user POV 1: 🎮 Games ▸ 🎤 KARA-O');
   assert.equal(await p.evaluate(() => GameLock.need('karaoke')), 2, 'user POV 1: opens at LV.2');
-  assert.equal(await p.evaluate(() => GameLock.opens(2)), '🪨 Carry 13 · 🎤 Rx Karaoke · 🥣 Cereal', 'user POV 1: LV.2, after 🪨');
+  assert.equal(await p.evaluate(() => GameLock.opens(2)), '🪨 Carry 13 · 🎤 KARA-O · 🥣 Cereal', 'user POV 1: LV.2, after 🪨');
   assert.equal(await p.evaluate(() => { window.myUserDoc = {}; myScore = 0; updateGrandLineDashboard(); return lvNow; }), 1);
   assert.equal(await p.$eval('#sch-karaoke-btn', (e) => e.classList.contains('gl-lock') && e.querySelector('.gl-b').textContent), '🔒 LV.2', 'user POV 1: below LV.2 the door is locked');
   await p.evaluate(() => { const m = document.getElementById('achievementUnlockModal'); if (m) m.style.display = 'none'; });
   await p.click('#sch-karaoke-btn');
-  assert.equal(await p.evaluate(() => [getComputedStyle(document.getElementById('gameLockModal')).display, document.getElementById('gl-name').textContent].join()), 'flex,🔒 Rx Karaoke', 'user POV 1: locked doors show what they need, as every game');
+  assert.equal(await p.evaluate(() => [getComputedStyle(document.getElementById('gameLockModal')).display, document.getElementById('gl-name').textContent].join()), 'flex,🔒 KARA-O', 'user POV 1: locked doors show what they need, as every game');
   await p.click('#gl-close');
   await p.evaluate(() => { myScore = 24; updateGrandLineDashboard(); const m = document.getElementById('achievementUnlockModal'); if (m) m.style.display = 'none'; });
   assert.equal(await p.$eval('#sch-karaoke-btn', (e) => e.classList.contains('gl-lock')), false, 'LV.3: the door is open');
 
   // ---- user POV 2: the first open = the one-page tour (6 lines, EN then TH), 🔈 Listen reads t1–t6 -----------------------------------------
   await p.click('#sch-karaoke-btn');
-  assert.equal(await txt('#kar-tour h3'), '🎤 Rx Karaoke');
+  assert.equal(await txt('#kar-tour h3'), '🎤 KARA-O');
   await H.tour(t, { key: 'kar', lines: 6, voice: 'karaoke-voice/t' });
   for (let i = 1; i <= 6; i++) assert.ok(fs.statSync(path.resolve(H.ROOT, 'public/karaoke-voice/t' + i + '.mp3')).size > 10000, 'the 🔈 tour voice karaoke-voice/t' + i + '.mp3 is there');
   assert.ok(await p.$$eval('#kar-tour .kar-rule', (r) => r.every((x) => /[가-힯]/.test(x.title))), 'K14: Korean on hover of every tour line');
   await p.click('#kar-tnext');
 
   // ---- user POV 3: the lobby ------------------------------------------------------------------------------------------------------
-  await H.shell(t, { key: 'kar', name: 'Rx Karaoke' });
+  await H.shell(t, { key: 'kar', name: 'KARA-O' });
   const lob = await p.evaluate(() => ({ songs: [...document.querySelectorAll('#kar-songs button')].map((b) => [b.id, b.querySelector('em').textContent, Math.round(b.getBoundingClientRect().height) >= 44, /[฀-๿]/.test(b.title) && /[가-힯]/.test(b.title)]),
     lv: [...document.querySelectorAll('#karModal [id^="kar-lv"]')].map((b) => b.textContent.replace(/\s+/g, '')), seats: document.querySelector('#karModal').textContent.includes('Players at the table'),
     rule: document.getElementById('kar-rule1').textContent, top: !!document.querySelector('#karModal [data-gtop="karaoke-label-2"]'), start: !!document.getElementById('kar-start') }));
@@ -264,5 +264,5 @@ for (const s of ['label', 'course', 'ask']) assert.ok(fs.statSync(path.resolve(H
   await shot('note-1669');
   await H.fit(t, { key: 'kar' });
 
-  await t.done('karaoke-qa: OK — 🎤 Rx Karaoke (K1–K14): wiring (rules, 🏆 best per song + level, season quiet, no microphone); the 19th tile (EN + TH + KR + 👥 1, 👤 1 badge, 🔒 LV.2); the 6-line tour; header; lobby (3 songs, 🥄 levels, no seats, 4 / 8 blanks); a Medium song on the audio clock: buttons from the line start, 3·2·1 + ticks, late at the blank, first tap only, 100 + 10 × combo (cap 200), ❓ pause / resume from the audio time, 🔇 runs with the beat bar, app switch; layer 1 + 2, one game_plays, ⭐ karBest; ↻ Missed only (no score / ⭐ / log); ✕ = no log; the 1669 note; 320 / 360 px fit');
+  await t.done('karaoke-qa: OK — 🎤 KARA-O (K1–K14): wiring (rules, 🏆 best per song + level, season quiet, no microphone); the 19th tile (EN + TH + KR + 👥 1, 👤 1 badge, 🔒 LV.2); the 6-line tour; header; lobby (3 songs, 🥄 levels, no seats, 4 / 8 blanks); a Medium song on the audio clock: buttons from the line start, 3·2·1 + ticks, late at the blank, first tap only, 100 + 10 × combo (cap 200), ❓ pause / resume from the audio time, 🔇 runs with the beat bar, app switch; layer 1 + 2, one game_plays, ⭐ karBest; ↻ Missed only (no score / ⭐ / log); ✕ = no log; the 1669 note; 320 / 360 px fit');
 })().catch((e) => { console.error(e); process.exit(1); });

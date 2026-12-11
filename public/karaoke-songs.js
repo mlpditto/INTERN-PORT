@@ -1,4 +1,4 @@
-/* 🎤 Rx Karaoke · the songs as data (docs/features/karaoke.md K2–K5). Our own songs: our own words and our own music, no real
+/* 🎤 KARA-O · the songs as data (docs/features/karaoke.md K2–K5). Our own songs: our own words and our own music, no real
    song, melody, artist, lyric or karaoke brand. Lyrics: GM-Reviewer v2 (2026-12-11) + the owner's fact-check picks (F1-5 ยาน้ำแขวนตะกอน,
    F2-6 เป็นซ้ำ, F2-7 the 1669 note). Every line is a drug fact (K3, multi-model check with sources); f = its fact id.
    A line: t = the words, '/' splits syllable chunks with no space, ' ' = a space, [x] = the blank (one button, even for two words).
