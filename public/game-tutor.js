@@ -3,6 +3,9 @@
    silently — the Coach bar grows a bright "🔈 Listen" button that replays that line (the tap is a fresh gesture, which unlocks
    autoplay) and the step walks on normally once it ends. The old silent timer (1.2 s + 45 ms a letter) stays as the fallback when
    the player never taps; ✕ / ⏭ / ↺ / a new line clear the button. Every tutorial on this engine gets it for free.
+   V101.521 (owner 2026-12-11 "ในบางเกม มี sub ขึ้นตอนสอนด้วยดีไหมครับ", picked mockup A): the Thai line of every caption (cap[1]) is now
+   ON SCREEN under the English one (<prefix>-sub) — the teacher speaks Thai, and a phone has no hover. It is brighter while a voice
+   line plays (class say). The hover title (Thai + Korean) stays. Every tutorial on this engine gets it for free.
    What 🃏 liar-anim.js, 💰 sealed-anim.js and 🌙 midnight-anim.js each wrote out by hand, in one place:
    - A · the demo: a list of steps, each with its voice lines, a caption (English; Thai + Korean on hover) and a scene name. One voice
      ends → the next line → the next step after a 0.7 s pause; a voice the phone refuses to play waits 1.2 s + 45 ms a Thai letter
@@ -30,6 +33,7 @@
             + p + '-bar{position:sticky;bottom:0;display:flex;flex-direction:column;gap:6px;background:' + c.bg + ';border:1px solid ' + c.line + ';border-radius:16px;padding:10px;box-shadow:0 -6px 18px rgba(0,0,0,.45)}'
             + p + '-who{position:absolute;top:-14px;left:12px;font-size:.8em;font-weight:800;line-height:1.6;color:' + c.ink + ';white-space:nowrap;background:' + c.bg + ';border:1px solid ' + c.line + ';border-radius:999px;padding:0 9px}'
             + p + '-cap{font-weight:800;font-size:.95em;line-height:1.35;color:' + c.cap + ';text-align:center;min-height:2.7em;display:flex;align-items:center;justify-content:center}'
+            + p + '-sub{font-weight:700;font-size:.85em;line-height:1.35;color:' + c.ink + ';text-align:center;opacity:.7;margin-top:-4px;transition:opacity .2s}' + p + '-sub.say{opacity:1}' + p + '-sub:empty{display:none}'   // V101.521 the Thai subtitle
             + p + '-ctl{display:flex;align-items:center;gap:4px}' + p + '-ctl button{background:' + c.btn + ';border:1px solid ' + c.btnLine + ';color:' + c.ink + ';border-radius:10px;min-width:36px;min-height:36px;font-weight:800;font-size:.9em;padding:0 8px}'
             + p + '-dots{flex:1;display:flex;gap:4px}' + p + '-dots i{width:8px;height:8px;border-radius:50%;background:' + c.dot + '}' + p + '-dots i.dn{background:' + c.done + '}' + p + '-dots i.on{background:' + c.now + '}'
             + p + ' .' + P + '-hl{outline:3px solid ' + c.hl + ';outline-offset:3px;border-radius:14px;animation:' + P + '-glow 1.2s ease-in-out infinite}'
@@ -77,6 +81,7 @@
         function cue(k) { var h = H(); if (h && h.cue) h.cue(k); }
         function duck(v) { H().duck(v); }
         function paint() { H().render(); }
+        function lit(v) { var e = document.getElementById(P + '-sub'); if (e) e.classList.toggle('say', !!v); }   // V101.521 the Thai subtitle is brighter while a voice plays
         function hl(sel) { var e = document.querySelector('#' + P + ' ' + sel); if (e) e.classList.add(P + '-hl'); }
         var T = {
             st: function () { return st; }, i: function () { return i; }, tri: function () { return tri; }, line: function () { return line; }, speaking: function () { return speaking; },
@@ -84,16 +89,16 @@
             scene: function () { return tri >= 0 ? 'try' : STEPS[i].scene; }, fx: function (v) { fx = v; }, paint: paint, cue: cue, hl: hl, reduced: reduced,
             later: function (ms, fn) { timers.push(setTimeout(function () { if (on) fn(); }, ms)); }
         };
-        function clear() { timers.forEach(clearTimeout); timers = []; if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; duck(false); } speaking = ''; line = ''; deaf = null; }
+        function clear() { timers.forEach(clearTimeout); timers = []; if (aud) { aud.onended = null; try { aud.pause(); } catch (e) { } aud = null; duck(false); } speaking = ''; line = ''; deaf = null; lit(false); }
         /** one line (Try it), then `then`; a refused voice just stays quiet */
         function voice1(f, then) {
             clear(); if (!f) return;
             played.push(spec.dir + f + '.mp3'); speaking = 'a';
-            var done = function () { if (aud) { aud.onended = null; aud = null; duck(false); } speaking = ''; if (then) then(); };
+            var done = function () { if (aud) { aud.onended = null; aud = null; duck(false); } speaking = ''; lit(false); if (then) then(); };
             try {
-                var x = aud = new Audio(spec.dir + f + '.mp3'); duck(true); x.onended = function () { if (aud === x) done(); };
-                var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud.onended = null; aud = null; duck(false); speaking = ''; } });
-            } catch (e) { aud = null; duck(false); speaking = ''; }
+                var x = aud = new Audio(spec.dir + f + '.mp3'); duck(true); lit(true); x.onended = function () { if (aud === x) done(); };
+                var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud.onended = null; aud = null; duck(false); speaking = ''; lit(false); } });
+            } catch (e) { aud = null; duck(false); speaking = ''; lit(false); }
         }
         /** the voice lines of this step one after another, then the next step */
         function say(list, k) {
@@ -101,13 +106,13 @@
             if (k >= list.length) { timers.push(setTimeout(function () { if (on && !paused) go(i + 1); }, 700)); return; }
             var f = list[k], len = (STEPS[i].cap[1] || '').length;
             speaking = f.charAt(0); line = f; var w = document.getElementById(P + '-who'); if (w) w.textContent = who();
-            var next = function () { if (deaf) deaf = null; if (aud) { aud.onended = null; aud = null; duck(false); } if (spec.beat) spec.beat(f, T); say(list, k + 1); };
+            var next = function () { if (deaf) deaf = null; if (aud) { aud.onended = null; aud = null; duck(false); } lit(false); if (spec.beat) spec.beat(f, T); say(list, k + 1); };
             played.push(spec.dir + f + '.mp3');
             // V101.474: a refused line paints 🔈 Listen (a new tap = a new gesture = autoplay unlocked) AND arms the old silent
             // timer as the fallback — whichever comes first moves the step on; `deaf` dies with it either way.
             var refuse = function () { deaf = { f: f, next: next, tm: setTimeout(function () { if (on && !paused) next(); }, 1200 + len * 45) }; timers.push(deaf.tm); paint(); };
             try {
-                var x = aud = new Audio(spec.dir + f + '.mp3'); duck(true);
+                var x = aud = new Audio(spec.dir + f + '.mp3'); duck(true); lit(true);
                 x.onended = function () { if (aud === x) next(); };
                 var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud.onended = null; aud = null; duck(false); refuse(); } });
             } catch (e) { aud = null; duck(false); refuse(); }
@@ -142,7 +147,8 @@
         }
         // ---- the caption box ----
         function who() { return spec.who ? spec.who(T) : COACH; }
-        function cap() { var c = tri >= 0 ? tcap : STEPS[i].cap; return '<div class="' + P + '-cap" id="' + P + '-cap" title="' + c[1] + '&#10;' + c[2] + '">' + c[0] + '</div>'; }
+        function cap() { var c = tri >= 0 ? tcap : STEPS[i].cap; return '<div class="' + P + '-cap" id="' + P + '-cap" title="' + c[1] + '&#10;' + c[2] + '">' + c[0] + '</div>'
+            + '<div class="' + P + '-sub' + (aud ? ' say' : '') + '" id="' + P + '-sub" lang="th">' + (c[1] || '') + '</div>'; }   // V101.521 Thai on screen (a phone has no hover)
         function dots(n, at, label) { var h = ''; for (var k = 0; k < n; k++) h += '<i class="' + (k === at ? 'on' : k < at ? 'dn' : '') + '"></i>'; return '<span class="' + P + '-dots"' + (label ? ' aria-label="Step ' + (at + 1) + ' of ' + n + '"' : '') + '>' + h + '</span>'; }
         function btn(id, fn, label, aria, title) { return '<button type="button" id="' + P + '-' + id + '" onclick="' + N + '.' + fn + '()"' + (aria ? ' aria-label="' + aria + '"' : '') + (title ? ' title="' + title + '"' : '') + '>' + label + '</button>'; }
         var RULES_T = 'The rules on one page · กติกาหน้าเดียว · 규칙 한 페이지';

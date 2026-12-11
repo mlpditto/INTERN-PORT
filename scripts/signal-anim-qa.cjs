@@ -28,7 +28,7 @@ const html = fs.readFileSync(path.resolve('public/index.html'), 'utf8');
 assert.ok(/\(V101\.\d+\)<\/title>/.test(html), 'the title carries an intern V101.x version');   // V101.476: no pin — every intern release bumps the title
 const at = (f) => html.indexOf('<script src="' + f + '?v=V');
 assert.ok(at('game-tutor.js') > 0 && at('game-tutor.js') < at('signal-anim.js') && at('signal.js') < at('signal-anim.js'), 'game-tutor.js, then signal.js, then signal-anim.js');
-assert.ok(html.includes('<script src="signal-anim.js?v=V101.475" defer></script>'), 'signal-anim.js?v=V101.475');
+assert.ok(html.includes('<script src="signal-anim.js?v=V101.521" defer></script>'), 'signal-anim.js?v=V101.521');
 
 (async () => {
   const browser = await chromium.launch();
