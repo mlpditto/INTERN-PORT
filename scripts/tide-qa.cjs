@@ -36,7 +36,7 @@ assert.ok(!/tv show|game show/i.test(src), 'our own mechanics and theme — no c
 assert.match(read('public/tide.js'), /tide-voice\/t/, 'the tour voice tide-voice/t1…t6 referenced (recorded later)');
 
 (async () => {
-  const t = await H.open({ local: { tvSound: 'on' } });
+  const t = await H.open({ local: { tvSound: 'on', tvAnimSeen: '1' } });   // V101.495: the step tutorial has its own test (tide-tutorial-qa)
   const p = t.page, G = () => p.evaluate(() => JSON.parse(JSON.stringify(TV._g()))), ph = () => p.evaluate(() => TV._ui().phase);
   const shot = (n) => (SHOTS ? p.screenshot({ path: path.join(SHOTS, n + '.png') }) : null);
   const words = [];   // rule 23: every text + title seen in the popup
