@@ -15,7 +15,7 @@ Admin: Quiz Engine ▸ Edit / ＋ New quiz.
 - `quiz-editor-toolbar-handlers-qa` — 🐑 clone and answer-type handlers do not throw
 - `bulk-paste-head-qa` — one-row Bulk Paste header + progress ring (V102.635: the tools wait for the first question)
 - `bulk-paste-hybrid-qa` — Bulk Paste on one screen (V102.635, owner pick: hybrid C + B + D): paste left, the list right as you type (no ✂️ Parse / ← back); one line per question, tap = stem + A B C D chips (tap = key, tap the stem = edit); keys / ticks / edits survive a re-parse (rows are keyed by stem without its number + options); the same stem again starts unticked (♊); lines no question took = ⚠️ L n (tap selects them in the text); filter chips ❔ → 🎯 n (E.V.I.E. on the no-key ones only) · 🤖 <80 → ☐ n · ♊ side by side ✓ keep; ⓘ = rules + one example ("Paste this" follows the text's numbering); 📂 JSON / 🧩 image rows sit after the text's rows; 🏷 one tag for the batch; ➕ Add n then ↶ Undo for 8 s (takes them out, reopens as it was); phone = one column
-- `bulk-paste-parser-qa` — parseBulkQuestions on pastes with options in own paragraphs
+- `bulk-paste-parser-qa` — parseBulkQuestions on pastes with options in own paragraphs; V102.744 quiz-page copies ("ข้อ Nยังไม่ตอบ" as the only separator, options glued to their Thai letter) parse whole, with no invented answer key and no false ⚠️ lines
 - `bulk-paste-insert-qa` — ➕ Add selected replaces the empty starter question
 - `quiz-resource-cards-qa` — one lean row per resource (domain chip, ✎, 💬, 🗑)
 - `materials-link-edit-qa` — 📎 materials modal edits the link too
@@ -34,6 +34,7 @@ Admin: Quiz Engine ▸ Edit / ＋ New quiz.
 
 - The toolbar swaps icons on `<i>` children that emoji buttons do not have — a stubbed button fixture must use the real markup or the clone handler cannot regress.
 - The "correct answer is never sent" check reads the prompt string; add new prompt fields to the same assertion.
+- A line starting with a Thai letter is NOT automatically an option: "ข้อใด…" starts with ข. Glued-letter options are only accepted as a full ก→ข→ค→ง run to the end of the block (V102.744) — a "simpler" prefix strip here cuts stems to "อใด…".
 
 ## Rank card — answer mode (V102.484)
 
