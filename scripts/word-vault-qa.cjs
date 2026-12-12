@@ -32,7 +32,7 @@ const answers = {
     const credits = () => txt('credits');
 
     await open('word-vault.html');
-    assert.equal(await page.locator('#back').isVisible(), false, 'standalone opens directly without a project return link');
+    assert.equal(await page.locator('h1').textContent(), 'คลังคำลับ', 'standalone opens directly');
     for (const width of [320, 390, 820, 1280]) {
       await page.setViewportSize({ width, height: 850 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no horizontal overflow at ' + width);
@@ -103,30 +103,65 @@ const answers = {
     assert.deepEqual(errors, []);
     assert.deepEqual(network, [], 'the downloadable game runs offline');
 
-    const index = await browser.newPage();
+    const index = await browser.newPage({ viewport: { width: 320, height: 568 }, hasTouch: true });
+    const indexErrors = [];
+    index.on('pageerror', (error) => indexErrors.push(error.message));
     await index.route('**/*', (route) => route.request().url().startsWith('file:') ? route.continue() : route.abort());
     await index.addInitScript(() => {
       // Same signed-out shell setup as the other game QAs. External services stay offline.
       window.firebase = {
-        auth: () => ({ currentUser: { uid: 'u1' }, onAuthStateChanged: () => () => {} }),
+        auth: () => ({ currentUser: { uid: 'u1' }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }),
         functions: () => ({ httpsCallable: () => () => Promise.resolve({ data: {} }) }),
         firestore: Object.assign(() => ({}), { FieldValue: { serverTimestamp: () => 0 } }),
       };
     });
     await index.goto(new URL('index.html', publicUrl).href);
-    const link = index.locator('#word-vault-preview a');
-    assert.equal(await index.locator('#word-vault-preview').getAttribute('hidden'), '');
-    await index.goto(new URL('index.html?wordvault=1', publicUrl).href);
     await index.evaluate(() => {
       document.getElementById('main-app').style.setProperty('display', 'block', 'important');
       document.getElementById('loading-overlay').style.setProperty('display', 'none', 'important');
+      document.getElementById('main-app').dataset.testLoaded = '1';
+      localStorage.removeItem('gameLvMax');
+      myScore = 0;
+      updateGrandLineDashboard();
     });
-    await link.click();
-    assert.equal(await index.locator('h1').textContent(), 'คลังคำลับ');
-    assert.equal(await index.locator('#back').isVisible(), true);
-    await index.locator('#back').click();
-    assert.equal(new URL(index.url()).searchParams.get('wordvault'), '1');
-    console.log('word-vault-qa: OK — 9 distinct puzzles, keyboard, hint and miss, win/loss/replay, 320–1280 px, offline, project preview link');
+    const dialog = index.getByRole('dialog', { name: 'Word Vault' });
+    const frame = index.frameLocator('#wordVaultDialog iframe');
+    const close = dialog.getByRole('button', { name: 'Close Word Vault' });
+    const verifyGame = async (id) => {
+      await index.locator('#' + id).click();
+      assert.equal(await frame.locator('h1').textContent(), 'คลังคำลับ');
+      assert.equal(await frame.locator('#credits').textContent(), '4 / 4');
+      assert.equal(await dialog.isVisible(), true);
+    };
+    await verifyGame('sch-wordvault-btn');
+    assert.equal(await index.locator('#sch-wordvault-btn .solo-n').getAttribute('data-seats'), '1', 'LV.1 has the solo badge');
+    const frameBounds = await index.locator('#wordVaultDialog iframe').boundingBox();
+    assert.equal(frameBounds.width, 320);
+    assert.ok(frameBounds.y + frameBounds.height <= 568, 'game fits within the phone dialog');
+    const label = await frame.locator('#clue').textContent();
+    const wrongFile = (await frame.locator('#board .word').allTextContents()).find((word) => !answers[label].includes(word));
+    await frame.getByRole('button', { name: wrongFile, exact: true }).click();
+    assert.equal(await frame.locator('#credits').textContent(), '3 / 4', 'the game is playable in the project');
+    const embeddedFeedback = await frame.locator('#feedback').boundingBox();
+    assert.ok(embeddedFeedback.y >= frameBounds.y && embeddedFeedback.y + embeddedFeedback.height <= 568, 'feedback fits in the 320×568 game dialog');
+    await close.click();
+    await index.waitForFunction(() => document.activeElement.id === 'sch-wordvault-btn');
+    assert.equal(index.url(), new URL('index.html', publicUrl).href);
+
+    await index.setViewportSize({ width: 1280, height: 800 });
+    await verifyGame('gs-wordvault');
+    await frame.locator('#hint').focus();
+    await index.keyboard.press('Escape');
+    await index.waitForFunction(() => document.activeElement.id === 'gs-wordvault');
+    await index.locator('#u-games-chip').click();
+    await verifyGame('u-wordvault-chip');
+    assert.equal(await index.locator('#u-games-menu').isVisible(), false);
+    await close.click();
+    await index.waitForFunction(() => document.activeElement.id === 'u-games-chip');
+    assert.equal(await dialog.isVisible(), false);
+    assert.equal(await index.locator('#main-app').getAttribute('data-test-loaded'), '1', 'closing or reopening never reloads the portfolio');
+    assert.deepEqual(indexErrors, []);
+    console.log('word-vault-qa: OK — 9 distinct puzzles, keyboard, hint and miss, win/loss/replay, 320–1280 px, offline, all 3 game launch controls');
   } finally {
     await browser.close();
   }

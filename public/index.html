@@ -2740,6 +2740,7 @@
                         <button type="button" class="btn-sm u-tide-chip" onclick="tideOpen()" id="u-tide-chip" title="Tide Vault · ห้องนิรภัยน้ำขึ้น ดำน้ำเก็บไข่มุกก่อนน้ำท่วมถ้ำ&#10;타이드 볼트 · 물이 차기 전에 진주를 모아 나오기&#10;👥 🤖 3–6" aria-label="Tide Vault game" role="menuitem"><span aria-hidden="true">⛵</span>Tide Vault<small>dive &amp; bank pearls</small></button>
                         <button type="button" class="btn-sm u-fume-chip" onclick="fumeOpen()" id="u-fume-chip" title="Fume Hall · ห้องแล็บแก๊สรั่ว อ่านแถบตรวจ เลือกใส่หน้ากาก เก็บตัวอย่าง&#10;퓸 홀 · 검사지를 읽고 마스크를 고르고 샘플 모으기&#10;👥 🤖 3–6" aria-label="Fume Hall game" role="menuitem"><span aria-hidden="true">🧪</span>Fume Hall<small>masks &amp; test strips</small></button>
                         <button type="button" class="btn-sm u-karaoke-chip" onclick="karaokeOpen()" id="u-karaoke-chip" title="KARA-O · คาราโอเกะยา เติมคำในเพลงให้ทันจังหวะ&#10;KARA-O 노래방 · 박자에 맞춰 빈칸 채우기&#10;👥 1" aria-label="KARA-O game" role="menuitem"><span aria-hidden="true">🎤</span>KARA-O<small>fill the drug song</small></button>
+                        <button type="button" class="btn-sm" id="u-wordvault-chip" onclick="wordVaultOpen(this)" title="Word Vault · คลังคำลับ เปิดแฟ้มให้ตรงคำใบ้&#10;워드 볼트 · 단서에 맞는 단어 고르기&#10;👥 1" aria-label="Word Vault game" aria-haspopup="dialog" aria-controls="wordVaultDialog" role="menuitem"><span aria-hidden="true">🗃️</span>Word Vault<small>match the clue</small></button>
                     </div></span>
                     <button type="button" class="btn-sm" onclick="schOpenFromHeader()" id="u-schedule-chip" title="Open Schedule" data-th-title="เปิดตารางฝึกงาน" data-kr-title="실습 일정표 열기" aria-label="Schedule"
                         style="position: relative; width: 28px; height: 28px; border-radius: 50%; padding: 0; background: #f5f3ff; color: #7c3aed; border: 1px solid #ddd6fe; display: flex; align-items: center; justify-content: center; min-height: auto; font-size: 0.8em;">
@@ -4079,6 +4080,7 @@
                 #u-games-chip { display: flex; position: relative; width: 28px; height: 28px; border-radius: 50%; padding: 0; background: #f5f3ff; border: 1px solid #c4b5fd; align-items: center; justify-content: center; min-height: auto; font-size: 14px; line-height: 1; cursor: pointer; }
                 #u-games-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 322px; padding: 6px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 12px 30px rgba(15, 23, 42, .18); }
                 #u-games-menu[hidden] { display: none; }
+                #u-games-menu { max-height: 70vh; overflow-y: auto; }
                 #u-games-menu .btn-sm { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; margin: 0; padding: 8px 10px; border: 0; border-radius: 10px; background: none; box-shadow: none; font-size: 14px; font-weight: 800; color: #0f172a; cursor: pointer; text-align: left; }
                 #u-games-menu .btn-sm span { font-size: 20px; line-height: 1; width: 24px; text-align: center; } #u-games-menu .btn-sm small { margin-left: auto; color: #94a3b8; font-weight: 600; font-size: 12px; }
                 #u-games-menu .btn-sm:hover, #u-games-menu .btn-sm:focus-visible { background: #f5f3ff; outline: none; }
@@ -4109,6 +4111,14 @@
                 #section-games .gs-tile:hover { border-color: #a78bfa; box-shadow: 0 6px 14px rgba(124, 58, 237, .18); transform: translateY(-1px); }
                 #section-games .gs-tile:active { transform: scale(.98); }
                 #section-games .gs-tile:focus-visible, #games-section-header:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
+                #sch-wordvault-btn:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
+                #wordVaultDialog { position: fixed; inset: 0; margin: auto; width: min(880px, 100%); height: min(880px, 100%); height: min(880px, 100dvh); max-width: none; max-height: none; padding: 0; border: 0; background: #ece9df; }
+                #wordVaultDialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+                #wordVaultDialog::backdrop { background: rgba(15, 23, 42, .55); }
+                #wordVaultDialog form { display: flex; justify-content: flex-end; background: #142b27; }
+                #wordVaultDialog button { margin: 0; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; color: #fff; font-size: 22px; cursor: pointer; }
+                #wordVaultDialog button:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+                #wordVaultDialog iframe { display: block; width: 100%; height: 100%; border: 0; }
                 @media (prefers-reduced-motion: reduce) { #section-games .gs-tile { transition: none; } #section-games .gs-tile:hover { transform: none; } }
                 @media (min-width: 768px) { #section-games { display: block; } }
                 @media (min-width: 768px) and (max-width: 1023px) { #section-games .gs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -5750,6 +5760,7 @@
                         <button type="button" class="gs-tile" id="gs-tide" onclick="tideOpen()" title="Tide Vault · ห้องนิรภัยน้ำขึ้น ดำน้ำเก็บไข่มุกก่อนน้ำท่วมถ้ำ&#10;타이드 볼트 · 물이 차기 전에 진주를 모아 나오기&#10;👥 🤖 3–6" aria-label="Tide Vault game"><span class="e" aria-hidden="true">⛵</span><span class="t"><b>Tide Vault</b><small>dive &amp; bank pearls</small></span></button>
                         <button type="button" class="gs-tile" id="gs-fume" onclick="fumeOpen()" title="Fume Hall · ห้องแล็บแก๊สรั่ว อ่านแถบตรวจ เลือกใส่หน้ากาก เก็บตัวอย่าง&#10;퓸 홀 · 검사지를 읽고 마스크를 고르고 샘플 모으기&#10;👥 🤖 3–6" aria-label="Fume Hall game"><span class="e" aria-hidden="true">🧪</span><span class="t"><b>Fume Hall</b><small>masks &amp; test strips</small></span></button>
                         <button type="button" class="gs-tile" id="gs-karaoke" onclick="karaokeOpen()" title="KARA-O · คาราโอเกะยา เติมคำในเพลงให้ทันจังหวะ&#10;KARA-O 노래방 · 박자에 맞춰 빈칸 채우기&#10;👥 1" aria-label="KARA-O game"><span class="e" aria-hidden="true">🎤</span><span class="t"><b>KARA-O</b><small>fill the drug song</small></span></button>
+                        <button type="button" class="gs-tile" id="gs-wordvault" onclick="wordVaultOpen(this)" title="Word Vault · คลังคำลับ เปิดแฟ้มให้ตรงคำใบ้&#10;워드 볼트 · 단서에 맞는 단어 고르기&#10;👥 1" aria-label="Word Vault game" aria-haspopup="dialog" aria-controls="wordVaultDialog"><span class="e" aria-hidden="true">🗃️</span><span class="t"><b>Word Vault</b><small>match the clue</small></span></button>
                         </div>
                     </div>
                 </div>
@@ -5789,11 +5800,8 @@
                 <button type="button" id="sch-tide-btn" class="u-game" onclick="tideOpen()" title="Tide Vault · ห้องนิรภัยน้ำขึ้น ดำน้ำเก็บไข่มุกก่อนน้ำท่วมถ้ำ&#10;타이드 볼트 · 물이 차기 전에 진주를 모아 나오기&#10;👥 🤖 3–6" aria-label="Tide Vault game"><span aria-hidden="true">⛵</span><small>Tide</small></button>   <!-- V101.478 ⛵ the 17th game (on game-kit.js, after ◈) -->
                 <button type="button" id="sch-fume-btn" class="u-game" onclick="fumeOpen()" title="Fume Hall · ห้องแล็บแก๊สรั่ว อ่านแถบตรวจ เลือกใส่หน้ากาก เก็บตัวอย่าง&#10;퓸 홀 · 검사지를 읽고 마스크를 고르고 샘플 모으기&#10;👥 🤖 3–6" aria-label="Fume Hall game"><span aria-hidden="true">🧪</span><small>Fume</small></button>   <!-- V101.496 🧪 the 18th game (on game-kit.js, after ⛵) -->
                 <button type="button" id="sch-karaoke-btn" class="u-game" onclick="karaokeOpen()" title="KARA-O · คาราโอเกะยา เติมคำในเพลงให้ทันจังหวะ&#10;KARA-O 노래방 · 박자에 맞춰 빈칸 채우기&#10;👥 1" aria-label="KARA-O game"><span aria-hidden="true">🎤</span><small>KARA-O</small></button>   <!-- V101.519 🎤 the 19th game (on game-kit.js, after 🧪; LV.2) -->
+                <button type="button" class="u-game" id="sch-wordvault-btn" onclick="wordVaultOpen(this)" title="Word Vault · คลังคำลับ เปิดแฟ้มให้ตรงคำใบ้&#10;워드 볼트 · 단서에 맞는 단어 고르기&#10;👥 1" aria-label="Word Vault game" aria-haspopup="dialog" aria-controls="wordVaultDialog"><span aria-hidden="true">🗃️</span><small>Word Vault</small></button>
             </div>
-            <p id="word-vault-preview" class="lang-no-toggle" hidden>
-                <a href="word-vault.html?from=games" title="คลังคำลับ · ทดลองเล่น&#10;비밀 단어 창고 · 체험판">Word Vault · Playtest</a>
-            </p>
-            <script>if (new URLSearchParams(location.search).get('wordvault') === '1') document.getElementById('word-vault-preview').hidden = false;</script>
             <div id="intern-footer-line" style="display:flex; align-items:center; min-height:52px; margin-top:12px; padding-left:4px; font-size:11px; color:#475569;">
                 <span id="intern-app-name" style="display:none;">LINE LIFF Internship Management System</span><span id="intern-version-current"></span>   <!-- V101.121: cafe-content.js gives the Content (CAFE) UI its own name here -->
             </div>
@@ -28688,6 +28696,32 @@ async function archiveDoneCard(cardId) {
 <script src="articles.js?v=V101.487" defer></script><script src="daily-quiz.js?v=V101.514" defer></script>   <!-- V101.487 🧠 Daily Quiz replaces the 📰 daily popup (docs/features/daily-quiz.md) -->
 <script src="cafe-content.js?v=V101.525" defer></script>
 <script src="intern-messages.js?v=V101.247"></script><script src="ln-plan.js?v=V101.298"></script><script src="history-lean.js?v=V101.487"></script><script src="history-compact.js?v=V101.189"></script><script src="delete-requests.js?v=V101.114"></script>
+<dialog id="wordVaultDialog" class="lang-no-toggle" aria-label="Word Vault">
+    <form method="dialog"><button type="submit" autofocus title="Close · ปิด · 닫기" aria-label="Close Word Vault">×</button></form>
+</dialog>
+<script>
+function wordVaultOpen(trigger) {
+    const dialog = document.getElementById('wordVaultDialog');
+    if (dialog.open) return;
+    const frame = document.createElement('iframe');
+    const returnFocus = trigger.id === 'u-wordvault-chip' ? document.getElementById('u-games-chip') : trigger;
+    toggleGamesMenu(null, false);
+    frame.title = 'Word Vault';
+    frame.setAttribute('sandbox', 'allow-scripts');
+    frame.src = 'word-vault.html';
+    dialog.appendChild(frame);
+    const closeFromGame = (event) => {
+        if (dialog.open && event.source === frame.contentWindow && event.data === 'word-vault:close') dialog.close();
+    };
+    window.addEventListener('message', closeFromGame);
+    dialog.addEventListener('close', () => {
+        window.removeEventListener('message', closeFromGame);
+        frame.remove();
+        returnFocus.focus({ preventScroll: true });
+    }, { once: true });
+    dialog.showModal();
+}
+</script>
 <script>   /* V101.378 🎮 PC games menu (owner pick A) */
 function toggleGamesMenu(e, force) {
     var m = document.getElementById('u-games-menu'), c = document.getElementById('u-games-chip'); if (!m || !c) return;

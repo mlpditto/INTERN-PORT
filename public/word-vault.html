@@ -33,7 +33,6 @@
     .masthead p { margin: 0; color: #d5dfd5; }
     .brand, .label { font-weight: 750; }
     .brand { color: var(--lime); letter-spacing: .15em; }
-    .back { display: inline-block; margin-bottom: 12px; }
     main { position: relative; margin-top: -23px !important; padding-bottom: 26px; }
     .stats { display: flex; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; padding: 12px 16px; }
     .stats, .panel { border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
@@ -83,7 +82,6 @@
 <body>
   <header class="masthead">
     <div class="shell">
-      <a class="back" id="back" href="index.html?wordvault=1#word-vault-preview" hidden>← Games</a>
       <div class="brand" lang="en">WORD VAULT</div>
       <h1>คลังคำลับ</h1>
       <p>ตามคำใบ้จากบอท เปิดแฟ้มให้ครบ 6 คำใน 3 รอบ</p>
@@ -389,7 +387,13 @@
     });
 
     $('replay').addEventListener('click', () => start(true));
-    $('back').hidden = new URLSearchParams(location.search).get('from') !== 'games';
+    if (window.parent !== window) {
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        window.parent.postMessage('word-vault:close', '*');
+      });
+    }
     start(false);
   </script>
 </body>

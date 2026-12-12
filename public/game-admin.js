@@ -47,7 +47,8 @@
     }
     // ---- V102.735 📝 Patch notes ----
     var notesData = null, notesAsked = false, notePick = null;
-    var NOTE_KEY = { count: 'count', secret: 'sn', bw: 'bw', rock13: 'r13', cereal: 'cereal', spot: 'spot', wolf: 'wolf', midnight: 'mm', sealed: 'sb', liar: 'liar', grid: 'grid', house: 'house', escape: 'esc', party: 'party', signal: 'signal', mosaic: 'mosaic', tide: 'tide', fume: 'fume', karaoke: 'karaoke' };   // the card's games → the tile keys of the notes   // V102.742 ◈ ⛵ 🧪 🎤
+    var NOTE_KEY = { count: 'count', secret: 'sn', bw: 'bw', rock13: 'r13', cereal: 'cereal', spot: 'spot', wolf: 'wolf', midnight: 'mm', sealed: 'sb', liar: 'liar', grid: 'grid', house: 'house', escape: 'esc', party: 'party', signal: 'signal', mosaic: 'mosaic', tide: 'tide', fume: 'fume', karaoke: 'karaoke', wordvault: 'wordvault' };   // game IDs → the tile keys of the notes
+    var NOTE_GAMES = GAMES.concat([['wordvault', '🗃️', 'Word Vault', 'คลังคำลับ · 워드 볼트']]);
     function loadNotes() {
         if (notesAsked || typeof fetch !== 'function') return; notesAsked = true;
         var v = (/V\d+\.\d+/.exec(document.title || '') || [''])[0];
@@ -58,7 +59,7 @@
     }
     function yymmdd(d) { var m = /^\d{2}(\d{2})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? m[1] + m[2] + m[3] : ''; }
     function notesHtml() {
-        var gs = GAMES.filter(function (g) { var k = NOTE_KEY[g[0]]; return k && notesData[k] && Array.isArray(notesData[k].notes); });
+        var gs = NOTE_GAMES.filter(function (g) { var k = NOTE_KEY[g[0]]; return k && notesData[k] && Array.isArray(notesData[k].notes); });
         if (!gs.length) return '<div class="gt-k">ยังไม่มี patch notes</div>';
         if (!notePick || !gs.some(function (g) { return g[0] === notePick; })) notePick = gs[0][0];
         var cur = notesData[NOTE_KEY[notePick]], list = cur.notes.slice(0, 20);

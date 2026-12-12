@@ -100,8 +100,12 @@ const STUB = {
   // the generated file reads the same way
   p = await open({ width: 1280, height: 900 }, JSON.parse(fs.readFileSync('public/game-patch-notes.json', 'utf8')), PLAYS);
   await p.evaluate(() => gameAdmin.view('notes')); v = await read(p);
-  assert.equal(v.games.length, 19);   // V102.742 + ◈ ⛵ 🧪 🎤
+  assert.equal(v.games.length, 20);
   assert.ok(v.rows.length >= 1 && v.rows.every((r) => /^v\d+\.\d+ · \d{6} · \S/.test(r)), 'the generated notes render');
+  await p.locator('#gt-pn-games [data-game="wordvault"]').click();
+  assert.match((await read(p)).rows[0], /Add Word Vault to the games menu/);
+  await p.evaluate(() => gameAdmin.view('rank'));
+  assert.equal(await p.locator('#gt-admin [aria-label="Game"] .gt-chip').filter({ hasText: 'Word Vault' }).count(), 0);
   await p.close();
 
   assert.deepEqual(errors, []);

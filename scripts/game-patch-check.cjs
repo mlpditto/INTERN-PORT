@@ -16,14 +16,14 @@ const files = (specs) => execFileSync('git', ['ls-files', '--', ...specs], { cwd
 
 // 1. every tile in the Games section has a path list, and every list has a tile
 const tiles = [...html.matchAll(/class="gs-tile" id="gs-([a-z0-9]+)"/g)].map((m) => m[1]);
-assert.equal(tiles.length, 19, '19 tiles in #section-games (V101.519 🎤 · V101.496 🧪 · V101.478 ⛵ · V101.477 ◈ · V101.470 📈)');
+assert.equal(tiles.length, 20, '20 tiles in #section-games');
 assert.deepEqual([...tiles].sort(), Object.keys(GAMES).sort(), 'scripts/game-patch-gen.cjs GAMES = the #section-games tiles (a new game needs its paths there)');
 
 // 2. every path in a list matches a tracked file (a typo would silently date the game by nothing)
 for (const [k, specs] of Object.entries(GAMES)) {
     for (const s of specs.filter((x) => !x.startsWith(':('))) assert.ok(files([s]).length > 0, k + ': ' + s + ' matches no file');
     const own = files(specs);
-    assert.ok(own.some((f) => /^public\/[^/]+\.js$/.test(f)), k + ': at least one public/*.js of its own');
+    assert.ok(own.some((f) => /^public\/[^/]+\.(js|html)$/.test(f)), k + ': at least one public JavaScript file or standalone game page of its own');
     // 3. no shared file — a version bump or a shared change must not redate every game
     for (const shared of ['public/index.html', 'public/game-kit.js', 'public/game-lock.js', 'public/game-patch.js', 'public/game-tablet.js', 'public/game-tablet.css', 'public/christmas.js', 'public/game-patch.json', 'firestore.rules', 'functions/room-act.js', 'functions/index.js', 'public/cereal-admin.js']) {
         assert.ok(!own.includes(shared), k + ' must not count the shared file ' + shared);

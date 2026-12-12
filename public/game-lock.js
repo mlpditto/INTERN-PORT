@@ -1,6 +1,6 @@
 /* V101.406 🔒 Games by LV (owner 2026-11-30: "เตรียมปรับให้ user เล่นได้ตาม LV ด้วย เพิ่มแรงจูงใจในการทำ Quiz"; picks: scheme X = by LV ·
    "ปลดแล้วปลดเลย" · a friend's invite still gets you in; mock-lv-lock/). A game opens at a LV (10 pts a LV, getCrewRankByScore):
-     LV.1 🧊 Count Fast · 🔢 Secret number · ⚫ Shadow tiles   LV.2 🪨 Carry 13 · 🥣 Cereal
+     LV.1 🧊 Count Fast · 🔢 Secret number · ⚫ Shadow tiles · 🗃️ Word Vault   LV.2 🪨 Carry 13 · 🥣 Cereal
      LV.3 🪞 Memory Fracture · 🐺 Werewolf                      LV.4 🌙 Midnight Market
      LV.5 💰 Sealed Bid (V101.412)                               LV.6 🃏 Liar's Ledger (V101.422)
      LV.7 ♟ Blind Grid (V101.454)                               LV.8 🎲 House Rule (V101.453)
@@ -21,9 +21,9 @@
    window.GameLock. */
 (function () {
     'use strict';
-    var NEED = { count: 1, sn: 1, bw: 1, r13: 2, cereal: 2, spot: 3, wolf: 3, mm: 4, sb: 5, liar: 6, grid: 7, house: 8, esc: 9, party: 3, signal: 4, mosaic: 5, tide: 6, fume: 6, karaoke: 2 };
-    var GAMES = { cereal: ['🥣', 'Cereal'], wolf: ['🐺', 'Werewolf'], count: ['🧊', 'Count Fast'], bw: ['⚫', 'Shadow tiles'], sn: ['🔢', 'Secret number'], r13: ['🪨', 'Carry 13'], spot: ['🪞', 'Memory Fracture'], mm: ['🌙', 'Midnight Market'], sb: ['💰', 'Sealed Bid'], liar: ['🃏', "Liar's Ledger"], grid: ['♟', 'Blind Grid'], house: ['🎲', 'House Rule'], esc: ['🔦', 'Half-Lit Room'], party: ['🎪', 'Party Night'], signal: ['📈', 'Signal Market'], mosaic: ['◈', 'Mosaic Auction'], tide: ['⛵', 'Tide Vault'], fume: ['🧪', 'Fume Hall'], karaoke: ['🎤', 'KARA-O'] };
-    var ORDER = ['count', 'sn', 'bw', 'r13', 'karaoke', 'cereal', 'spot', 'party', 'wolf', 'mm', 'signal', 'sb', 'mosaic', 'liar', 'tide', 'fume', 'grid', 'house', 'esc'], KEY = 'gameLvMax', PER = 10, KNOWN = 'gameKnown';   // V101.421: the doors' order (by LV) · V101.470 📈 LV.4 after 🌙 · V101.477 ◈ LV.5 after 💰 · V101.478 ⛵ LV.6 after 🃏 · V101.496 🧪 LV.6 after ⛵ · V101.519 🎤 LV.2 after 🪨
+    var NEED = { count: 1, sn: 1, bw: 1, r13: 2, cereal: 2, spot: 3, wolf: 3, mm: 4, sb: 5, liar: 6, grid: 7, house: 8, esc: 9, party: 3, signal: 4, mosaic: 5, tide: 6, fume: 6, karaoke: 2, wordvault: 1 };
+    var GAMES = { cereal: ['🥣', 'Cereal'], wolf: ['🐺', 'Werewolf'], count: ['🧊', 'Count Fast'], bw: ['⚫', 'Shadow tiles'], sn: ['🔢', 'Secret number'], r13: ['🪨', 'Carry 13'], spot: ['🪞', 'Memory Fracture'], mm: ['🌙', 'Midnight Market'], sb: ['💰', 'Sealed Bid'], liar: ['🃏', "Liar's Ledger"], grid: ['♟', 'Blind Grid'], house: ['🎲', 'House Rule'], esc: ['🔦', 'Half-Lit Room'], party: ['🎪', 'Party Night'], signal: ['📈', 'Signal Market'], mosaic: ['◈', 'Mosaic Auction'], tide: ['⛵', 'Tide Vault'], fume: ['🧪', 'Fume Hall'], karaoke: ['🎤', 'KARA-O'], wordvault: ['🗃️', 'Word Vault'] };
+    var ORDER = ['count', 'sn', 'bw', 'wordvault', 'r13', 'karaoke', 'cereal', 'spot', 'party', 'wolf', 'mm', 'signal', 'sb', 'mosaic', 'liar', 'tide', 'fume', 'grid', 'house', 'esc'], KEY = 'gameLvMax', PER = 10, KNOWN = 'gameKnown';   // V101.421: the doors' order (by LV) · V101.470 📈 LV.4 after 🌙 · V101.477 ◈ LV.5 after 💰 · V101.478 ⛵ LV.6 after 🃏 · V101.496 🧪 LV.6 after ⛵ · V101.519 🎤 LV.2 after 🪨
     var TILES = '#u-games-row .u-game, #section-games .gs-tile, #u-games-menu .btn-sm';
     // V101.425 friends badge E (owner 2026-12-02): the games with a friends room and the most players it takes (functions/room-*.js SEATS;
     // ⚫ is a duel, 🥣 2–3). Painted on the phone row and the PC section; a game gets it when its room ships.
@@ -32,7 +32,7 @@
     // V101.512 (owner: "ยังมีเกม ที่ไม่ได้บอกจำนวนผู้เล่นอยู่ครับ"): the games without a friends room get a grey 🤖 badge with the most seats at the
     // bots table (the 👥 🤖 a–b hover line), so every door says how many play — and a grey 🤖 never claims a room
     var BOTS = { house: 4, signal: 10, mosaic: 8, tide: 6, fume: 6 };
-    var SOLO = { karaoke: 1 };   // V101.519 🎤 a solo game: a grey 👤 1 badge (the 👥 1 hover line), no room, no bots
+    var SOLO = { karaoke: 1, wordvault: 1 };   // V101.519 🎤 a solo game: a grey 👤 1 badge (the 👥 1 hover line), no room, no bots
     function badges() {
         document.querySelectorAll('#u-games-row .u-game, #section-games .gs-tile').forEach(function (el) {
             var k = keyOf(el), n = k && ROOM[k];
