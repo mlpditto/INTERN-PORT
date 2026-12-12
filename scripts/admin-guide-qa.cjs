@@ -16,7 +16,7 @@ const js = fs.readFileSync('public/admin-guide.js', 'utf8');
 assert.ok(/<button id="btn-admin-guide"[^>]*onclick="openAdminGuide\(\)"/.test(admin), '📖 button in the header');
 assert.ok(/<script src="admin-guide\.js\?v=V\d+\.\d+" defer><\/script>/.test(admin), 'admin-guide.js is loaded');
 const tabs = [...admin.matchAll(/class="tab-btn[^"]*" onclick="switchTab\('tab-[a-z-]+'\)"[^>]*>([^<]+)</g)].map(m => m[1].trim());
-assert.equal(tabs.length, 7, 'seven main tabs in admin.html: ' + tabs);
+assert.equal(tabs.length, 8, 'eight main tabs in admin.html (V102.745 added 📰 Zine): ' + tabs);
 const plain = md.split('**').join('');
 const plainEn = mdEn.split('**').join('');
 for (const t of tabs) { assert.ok(plain.includes(t), 'TH guide names the tab "' + t + '"'); assert.ok(plainEn.includes(t), 'EN guide names the tab "' + t + '"'); assert.ok(mdKo.split('**').join('').includes(t), 'KO guide names the tab "' + t + '"'); }
