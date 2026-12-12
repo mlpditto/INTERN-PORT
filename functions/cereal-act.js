@@ -87,7 +87,7 @@ async function handle(request, deps) {
     // who is calling: the LINE identity behind the anonymous Firebase user (same lookup as askNika)
     async function me() {
         const link = await db.collection('user_auth_links').doc(authUid).get();
-        const uid = link.exists && (link.data() || {}).effectiveUserId;
+        const uid = link.exists && require('./trusted-link').trustedUserId(link.data(), request);   // 🔐 stage A: verified or Google links only
         if (!uid) throw new HttpsError('permission-denied', 'Open the app from LINE first');
         const u = await db.collection('users').doc(uid).get();
         if (!u.exists) throw new HttpsError('permission-denied', 'Open the app from LINE first');

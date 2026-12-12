@@ -1,12 +1,13 @@
 // 🔐 Stage A (V101.526) — functions/link-line.js (the linkLine callable) on an in-memory DB, no network.
 // Checks docs/features/line-link-verify.md: proven = self / linkedLineUserIds; anything else unproven; a bad token is refused;
 // the record lands in auth_link_verifications + user_auth_links.verified*; the lineUid claim keeps existing claims; and the
-// intern page calls linkLine after its own link write (dual-write).
+// intern page no longer writes its LINE link and waits for linkLine (V101.539 switch); callables trust only verified / Google links.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const L = require(path.join(root, 'functions', 'link-line.js'));
+const T = require(path.join(root, 'functions', 'trusted-link.js'));
 
 class HttpsError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 const FieldValue = { serverTimestamp: () => '__ts__' };
@@ -32,12 +33,13 @@ const rejects = async (p, code, msg) => { try { await p; } catch (e) { assert.eq
     // proven: the asked userId IS the LINE account
     {
         const db = mkDb(), auth = mkAuth({ admin: true });
-        const out = await run(db, auth, req({ idToken: 'good', effectiveUserId: 'Uline1' }));
+        const out = await run(db, auth, req({ idToken: 'good', effectiveUserId: 'Uline1', displayName: 'Ann', pictureUrl: 'javascript:x' }));
         assert.deepEqual(out, { verified: true, reason: 'self' }, 'self link is proven');
         const v = db.store['auth_link_verifications/A1'];
         assert.equal(v.lineUid, 'Uline1'); assert.equal(v.userId, 'Uline1'); assert.equal(v.verified, true); assert.equal(v.provider, 'anonymous');
         const l = db.store['user_auth_links/A1'];
         assert.equal(l.verified, true); assert.equal(l.verifiedUserId, 'Uline1'); assert.equal(l.effectiveUserId, 'Uline1', 'a proven link is complete without the page write'); assert.equal(l.rawLiffUserId, 'Uline1'); assert.equal(l.verifiedLineUid, 'Uline1');
+        assert.equal(l.displayName, 'Ann', 'the server keeps the name the page used to write'); assert.equal(l.pictureUrl, '', 'a non-https picture is dropped'); assert.equal(l.providerId, 'anonymous');
         assert.deepEqual(auth.sets, [['A1', { admin: true, lineUid: 'Uline1' }]], 'claim lineUid added, admin claim kept');
         await run(db, auth, req({ idToken: 'good', effectiveUserId: 'Uline1' }));
         assert.equal(auth.sets.length, 1, 'claim not re-set when unchanged');
@@ -58,7 +60,7 @@ const rejects = async (p, code, msg) => { try { await p; } catch (e) { assert.eq
         assert.equal(v.userId, null); assert.equal(v.askedUserId, 'Uvictim'); assert.equal(v.lineUid, 'Uline2');
         const l = db.store['user_auth_links/A1'];
         assert.equal(l.verified, false, 'a forged verified:true is overwritten'); assert.equal(l.verifiedUserId, null);
-        assert.equal(l.effectiveUserId, 'Uvictim', "the page's own fields are left alone (dual-write)");
+        assert.equal(l.effectiveUserId, 'Uvictim', "an old link's userId is left as is — the rules and callables ignore it (not verified)");
         assert.equal(auth.sets.length, 0, 'no claim for an unproven link');
         assert.deepEqual(db.store['users/Uvictim'], { displayName: 'V', linkedLineUserIds: ['Uline9'] }, 'users doc untouched');
     }
@@ -71,15 +73,28 @@ const rejects = async (p, code, msg) => { try { await p; } catch (e) { assert.eq
         await rejects(run(db, auth, req({ idToken: 'good', effectiveUserId: 'Uline1' }, null)), 'unauthenticated', 'no Firebase sign-in → Login required');
         assert.deepEqual(db.store, {}, 'nothing written when refused');
     }
+    // the callables trust only a proven link or a Google sign-in (functions/trusted-link.js = linkTrusted() in the rules)
+    {
+        const g = { auth: { token: { firebase: { sign_in_provider: 'google.com' } } } }, a = req({});
+        assert.equal(T.trustedUserId({ effectiveUserId: 'U1', verified: true, verifiedUserId: 'U1' }, a), 'U1', 'a proven link counts');
+        assert.equal(T.trustedUserId({ effectiveUserId: 'U1' }, a), '', 'a link the page wrote before the switch does not');
+        assert.equal(T.trustedUserId({ effectiveUserId: 'U1', verified: false, verifiedUserId: null }, a), '', 'an unproven link does not');
+        assert.equal(T.trustedUserId({ effectiveUserId: 'Uvictim', verified: true, verifiedUserId: 'U1' }, a), '', 'verified for another userId does not');
+        assert.equal(T.trustedUserId({ effectiveUserId: 'U1' }, g), 'U1', 'a Google link counts (Connect Google code)');
+        assert.deepEqual(T.trustedLink({ effectiveUserId: 'U1', displayName: 'x' }, a), {}, 'an untrusted link gives nothing');
+        for (const f of ['award-act', 'cereal-act', 'room-act', 'nika-ask', 'tester-claim', 'tg-notify'])
+            assert.ok(/require\('\.\/trusted-link'\)\.trusted(UserId|Link)\((link|snap)\.data\(\), request\)/.test(fs.readFileSync(path.join(root, 'functions', f + '.js'), 'utf8')), f + ' reads the caller through trusted-link');
+    }
     // wiring
     const norm = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r/g, '');
     assert.ok(/exports\.linkLine = onCall\(/.test(norm('functions/index.js')), 'linkLine is exported');
     assert.ok(/require\('\.\/link-line'\)\.handle\(request, \{[^}]*verify: \(t\) => cd\.verifyLineIdToken\(axios, t\)/.test(norm('functions/index.js')), 'linkLine verifies with LINE');
     const html = norm('public/index.html');
     const up = html.match(/async function upsertUserAuthLink[\s\S]*?\n        \}\n/);
-    assert.ok(up && /verifyLineLink\(authUser, effectiveUserId\);\n        \}\n$/.test(up[0]), 'the page calls linkLine after its own link write');
-    assert.ok(/httpsCallable\('linkLine'\)\(\{ idToken: idToken, effectiveUserId: effectiveUserId \}\)/.test(html), 'the page sends the LIFF ID token');
+    assert.ok(up && /if \(authUser\.isAnonymous\) return verifyLineLink\(authUser, effectiveUserId, profile\);\n            try \{\n                await db\.collection\("user_auth_links"\)/.test(up[0]), 'a LINE sign-in asks linkLine instead of writing its own link');
+    assert.ok(/httpsCallable\('linkLine'\)\(\{ idToken: idToken, effectiveUserId: effectiveUserId,/.test(html), 'the page sends the LIFF ID token');
     assert.ok(/if \(!authUser \|\| !authUser\.isAnonymous/.test(html), 'only anonymous (LINE) sign-ins ask');
-    assert.ok(!/await verifyLineLink|await firebase\.functions\(\)\.httpsCallable\('linkLine'\)/.test(html), 'boot never waits for linkLine');
-    console.log('link-line-check: OK — self / merge-list proven, impersonation unproven, bad token refused, claims kept, page dual-writes');
+    assert.ok(/const r = await firebase\.functions\(\)\.httpsCallable\('linkLine'\)/.test(html), 'boot waits for linkLine (the rules need the link right after)');
+    assert.ok(/async function verifyLineLink[\s\S]{0,1400}\} catch \(e\) \{ console\.warn\('linkLine failed:'/.test(html), 'a failed linkLine never breaks boot');
+    console.log('link-line-check: OK — self / merge-list proven, impersonation unproven, bad token refused, claims kept, page waits for linkLine, callables trust only proven / Google links');
 })().catch((e) => { console.error(e); process.exit(1); });

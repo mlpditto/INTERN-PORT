@@ -32,7 +32,7 @@ class HttpsError extends Error { constructor(code, msg, details) { super(msg); t
 
 (async () => {
   const db = fakeDb();
-  for (const [a, u, n] of [['authA', 'UA', 'Mind'], ['authB', 'UB', 'Ton'], ['authX', 'UX', 'Out']]) { db.store.set('user_auth_links/' + a, { effectiveUserId: u }); db.store.set('users/' + u, { nickName: n, pictureUrl: 'https://x/' + n }); }
+  for (const [a, u, n] of [['authA', 'UA', 'Mind'], ['authB', 'UB', 'Ton'], ['authX', 'UX', 'Out']]) { db.store.set('user_auth_links/' + a, { effectiveUserId: u, verified: true, verifiedUserId: u }); db.store.set('users/' + u, { nickName: n, pictureUrl: 'https://x/' + n }); }
   let T = 1e12, seed = 7; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const call = (auth, data) => R.handle({ auth: auth ? { uid: auth } : null, data: Object.assign({ game: 'bw' }, data) }, { db, HttpsError, now: T, rand });
   const refused = async (p, code) => { try { await p; } catch (e) { assert.equal((e.details && e.details.code) || e.code, code); return; } assert.fail('expected ' + code); };
