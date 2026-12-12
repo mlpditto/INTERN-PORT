@@ -50,7 +50,7 @@ jobs:
           echo "url=https://pr-${{ github.event.pull_request.number }}.intern-port-preview.pages.dev" >> "$GITHUB_OUTPUT"
 
       - name: Post the link on the PR
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         env:
           URL: ${{ steps.cf.outputs.url }}
           SHA: ${{ github.event.pull_request.head.sha }}
