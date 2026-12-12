@@ -5790,6 +5790,10 @@
                 <button type="button" id="sch-fume-btn" class="u-game" onclick="fumeOpen()" title="Fume Hall · ห้องแล็บแก๊สรั่ว อ่านแถบตรวจ เลือกใส่หน้ากาก เก็บตัวอย่าง&#10;퓸 홀 · 검사지를 읽고 마스크를 고르고 샘플 모으기&#10;👥 🤖 3–6" aria-label="Fume Hall game"><span aria-hidden="true">🧪</span><small>Fume</small></button>   <!-- V101.496 🧪 the 18th game (on game-kit.js, after ⛵) -->
                 <button type="button" id="sch-karaoke-btn" class="u-game" onclick="karaokeOpen()" title="KARA-O · คาราโอเกะยา เติมคำในเพลงให้ทันจังหวะ&#10;KARA-O 노래방 · 박자에 맞춰 빈칸 채우기&#10;👥 1" aria-label="KARA-O game"><span aria-hidden="true">🎤</span><small>KARA-O</small></button>   <!-- V101.519 🎤 the 19th game (on game-kit.js, after 🧪; LV.2) -->
             </div>
+            <p id="word-vault-preview" class="lang-no-toggle" hidden>
+                <a href="word-vault.html?from=games" title="คลังคำลับ · ทดลองเล่น&#10;비밀 단어 창고 · 체험판">Word Vault · Playtest</a>
+            </p>
+            <script>if (new URLSearchParams(location.search).get('wordvault') === '1') document.getElementById('word-vault-preview').hidden = false;</script>
             <div id="intern-footer-line" style="display:flex; align-items:center; min-height:52px; margin-top:12px; padding-left:4px; font-size:11px; color:#475569;">
                 <span id="intern-app-name" style="display:none;">LINE LIFF Internship Management System</span><span id="intern-version-current"></span>   <!-- V101.121: cafe-content.js gives the Content (CAFE) UI its own name here -->
             </div>

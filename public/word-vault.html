@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142b27">
+  <title>Word Vault · คลังคำลับ</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Leelawadee UI", Thonburi, Tahoma, system-ui, sans-serif;
+      color: #142b27;
+      background: #ece9df;
+      --paper: #faf8f1;
+      --line: #d0d3c5;
+      --muted: #455950;
+      --ink: #142b27;
+      --lime: #e0ed9e;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    a { color: inherit; }
+    button, summary { font: inherit; cursor: pointer; }
+    button, a, summary { -webkit-tap-highlight-color: transparent; }
+    :focus-visible { outline: 3px solid #735600; outline-offset: 4px; }
+    button[aria-disabled="true"], button:disabled { cursor: default; }
+    button:disabled { opacity: .65; }
+    .shell { width: min(960px, calc(100% - 36px)); margin: auto; }
+    .masthead { padding: 28px 0 47px; background: var(--ink); color: var(--paper); }
+    .masthead :focus-visible { outline-color: var(--lime); }
+    .masthead h1 { margin: 5px 0 8px; font-size: clamp(2rem, 8vw, 4rem); line-height: 1.2; }
+    .masthead p { margin: 0; color: #d5dfd5; }
+    .brand, .label { font-weight: 750; }
+    .brand { color: var(--lime); letter-spacing: .15em; }
+    .back { display: inline-block; margin-bottom: 12px; }
+    main { position: relative; margin-top: -23px !important; padding-bottom: 26px; }
+    .stats { display: flex; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; padding: 12px 16px; }
+    .stats, .panel { border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+    .stats p { margin: 0; font-size: .9rem; }
+    .stats strong { font-variant-numeric: tabular-nums; }
+    .signal { color: #9d332b; }
+    .layout { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); gap: 14px; margin: 14px 0; align-items: start; }
+    .panel { padding: clamp(14px, 3vw, 24px); min-width: 0; }
+    .clue { background: #e0ebd8; border-color: #c2cfb8; }
+    .label { margin: 0; color: var(--muted); font-size: .88rem; }
+    h2 { margin: 0; font-size: 1.2rem; }
+    .clue h2 { margin: 5px 0 8px; font-size: clamp(1.75rem, 5vw, 3rem); overflow-wrap: anywhere; line-height: 1.2; }
+    .clue p { margin: 0 0 10px; }
+    .hint { padding: 9px 12px; border-inline-start: 3px solid #718753; background: #edf3e5; }
+    .action { min-height: 44px; padding: 8px 14px; border: 1px solid #74836f; border-radius: 8px; background: var(--paper); color: var(--ink); font-weight: 700; }
+    .action:hover:not(:disabled) { background: #f2f5df; }
+    .primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .primary:hover:not(:disabled) { background: #28433a; }
+    .board-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .board-head p { margin: 0; color: var(--muted); font-size: .88rem; }
+    .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .word { display: grid; align-content: center; gap: 3px; min-height: 78px; padding: 6px 3px; background: #fffdf7; color: var(--ink); border: 1px solid #a7b2a1; border-radius: 8px; font-size: clamp(.94rem, 2.3vw, 1.18rem); font-weight: 750; overflow-wrap: anywhere; }
+    .word:not([aria-disabled="true"]):hover { border-color: var(--ink); background: #f1f4df; }
+    .word[data-result="hit"] { background: #dbe9ba; border-color: #819357; }
+    .word[data-result="miss"] { background: #f3ded5; border-color: #b78271; }
+    .word[data-result="unused"] { background: #f0eee7; }
+    .word small { font-size: .72em; font-weight: 650; }
+    #feedback { margin: 12px 0 0; min-height: 3em; line-height: 1.45; }
+    #advance { margin-top: 8px; width: 100%; }
+    #review { list-style: none; padding: 0; margin: 0 0 14px; }
+    #review li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+    #review p { margin: 3px 0 0; }
+    details { margin-top: 12px; }
+    summary { width: fit-content; padding: 8px 0; font-weight: 750; }
+    details ol { margin: 0; padding-inline-start: 1.6em; line-height: 1.65; }
+    @media (max-width: 620px) {
+      .shell { width: calc(100% - 24px); }
+      .masthead { padding: 17px 0 36px; }
+      .layout { grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 10px 0; }
+      .word { min-height: 59px; }
+      .stats { padding: 9px 11px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell">
+      <a class="back" id="back" href="index.html?wordvault=1#word-vault-preview" hidden>← Games</a>
+      <div class="brand" lang="en">WORD VAULT</div>
+      <h1>คลังคำลับ</h1>
+      <p>ตามคำใบ้จากบอท เปิดแฟ้มให้ครบ 6 คำใน 3 รอบ</p>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="stats" aria-label="สถานะเกม" role="status">
+      <p>รอบ <strong id="turn">1 / 3</strong></p>
+      <p>พบแล้ว <strong id="total">0 / 6</strong></p>
+      <p id="reserve">เครดิต <strong id="credits">4 / 4</strong></p>
+    </div>
+
+    <div class="layout" id="play">
+      <section class="panel clue" aria-labelledby="clue">
+        <p class="label">คำใบ้จากบอท</p>
+        <h2 id="clue" tabindex="-1"></h2>
+        <p>เลือก 2 คำที่ตรงกับคำใบ้</p>
+        <p class="hint" id="hint-text" role="status" hidden></p>
+        <button class="action" id="hint" type="button">ขอคำใบ้เพิ่ม · 1 เครดิต</button>
+      </section>
+      <section class="panel" aria-labelledby="board-title">
+        <div class="board-head">
+          <h2 id="board-title">แฟ้มคำ</h2>
+          <p id="round-count">0 / 2</p>
+        </div>
+        <div class="board" id="board"></div>
+        <p id="feedback" role="status"></p>
+        <button class="action primary" id="advance" type="button" hidden>รอบถัดไป</button>
+      </section>
+    </div>
+
+    <section class="panel" id="result" aria-labelledby="result-title" hidden style="margin-top: 14px">
+      <h2 id="result-title" tabindex="-1"></h2>
+      <p id="result-copy"></p>
+      <p id="result-miss" class="signal" hidden></p>
+      <h3>เฉลยคำใบ้</h3>
+      <ol id="review"></ol>
+      <button class="action primary" id="replay" type="button">เล่นชุดใหม่</button>
+    </section>
+
+    <details class="panel">
+      <summary>วิธีเล่น</summary>
+      <ol>
+        <li>แต่ละรอบ บอทให้คำใบ้หนึ่งคำหรือวลี เลือกแฟ้มที่ตรงให้ครบ 2 คำ จะเลือกลำดับไหนก็ได้</li>
+        <li>เริ่มด้วย 4 เครดิต เลือกผิดเสีย 1 เครดิต ขอคำใบ้เพิ่มได้รอบละหนึ่งครั้งและเสีย 1 เครดิตเช่นกัน</li>
+        <li>ถ้าเหลือ 1 เครดิต จะขอคำใบ้เพิ่มไม่ได้ เครดิตหมดเมื่อไร เกมจบทันที</li>
+        <li>เปิดครบ 6 คำจาก 3 รอบก่อนเครดิตหมดก็ชนะ เล่นได้โดยไม่จับเวลา</li>
+      </ol>
+    </details>
+  </main>
+
+  <script>
+    'use strict';
+
+    // Within each clue, the first two files match. Distractors have their own explanations.
+    const puzzles = [
+      {
+        clue: 'อาศัยใต้ผิวน้ำ', hint: 'มองหาสิ่งมีชีวิตที่ว่ายน้ำหรือเกาะอยู่ตามพื้นทะเล',
+        files: [
+          ['ปลาการ์ตูน', 'ปลาที่อาศัยอยู่ในแนวปะการัง'],
+          ['หมึกสาย', 'สัตว์ทะเลที่อาศัยตามพื้นทะเล'],
+          ['เรือใบ', 'ลอยอยู่บนผิวน้ำ'],
+          ['นกนางนวล', 'พบใกล้ทะเล แต่ไม่ได้อาศัยอยู่ใต้น้ำ'],
+          ['เสื้อชูชีพ', 'มีไว้ช่วยให้คนลอยบนผิวน้ำ'],
+          ['เกลือ', 'ละลายอยู่ในน้ำทะเล แต่ไม่ใช่สิ่งมีชีวิต'],
+        ],
+      },
+      {
+        clue: 'ตีให้ดัง', hint: 'เลือกเครื่องดนตรีที่เล่นโดยตี',
+        files: [
+          ['กลอง', 'ใช้มือตีหรือใช้ไม้ตีหน้ากลอง'],
+          ['ระนาด', 'ใช้ไม้ตีลูกระนาด'],
+          ['ขลุ่ย', 'ทำให้เกิดเสียงด้วยการเป่า'],
+          ['ไวโอลิน', 'มักใช้คันชักสีกับสาย'],
+          ['ฉลาก', 'ใช้แสดงข้อมูลบนของหรือบรรจุภัณฑ์'],
+          ['ลำโพง', 'ทำให้ได้ยินเสียงจากสัญญาณที่รับมา'],
+        ],
+      },
+      {
+        clue: 'หาทิศ', hint: 'เลือกสิ่งที่ใช้บอกทิศเหนือ ใต้ ออก หรือตกได้',
+        files: [
+          ['เข็มทิศ', 'เข็มช่วยชี้แนวเหนือ–ใต้'],
+          ['แผนที่', 'ใช้เทียบทิศและตำแหน่งบนเส้นทาง'],
+          ['ปฏิทิน', 'ใช้ดูวันและเดือน'],
+          ['กล้องถ่ายรูป', 'ใช้บันทึกภาพ'],
+          ['ระฆัง', 'ใช้ส่งสัญญาณเสียง'],
+          ['ตลับเมตร', 'ใช้วัดระยะหรือความยาว'],
+        ],
+      },
+      {
+        clue: 'รังของฝูง', hint: 'มองหาแมลงที่อยู่รวมกันเป็นอาณานิคมและช่วยกันเลี้ยงตัวอ่อน',
+        files: [
+          ['ผึ้ง', 'ผึ้งในรังร่วมกันสร้างรวงและเลี้ยงตัวอ่อน'],
+          ['มด', 'มดในรังร่วมกันดูแลไข่และตัวอ่อน'],
+          ['แมว', 'อาจหาที่ซ่อนให้ลูก แต่ไม่ได้สร้างรังเป็นอาณานิคม'],
+          ['เหยี่ยว', 'ทำรังเลี้ยงลูกเป็นคู่'],
+          ['เต่าทะเล', 'ขุดหลุมวางไข่ แล้วกลับลงทะเล'],
+          ['กระต่ายเลี้ยง', 'อาจจัดที่ให้ลูก แต่ไม่ได้สร้างรังเป็นฝูงแบบผึ้งและมด'],
+        ],
+      },
+      {
+        clue: 'ร้อยหรือม้วนด้าย', hint: 'ชิ้นหนึ่งมีรูให้สอดด้าย อีกชิ้นใช้พันด้ายไว้รอบแกน',
+        files: [
+          ['เข็มเย็บผ้า', 'สอดเส้นด้ายผ่านรูเข็ม'],
+          ['หลอดด้าย', 'ใช้ม้วนเก็บเส้นด้ายไว้รอบหลอด'],
+          ['กรรไกร', 'ใช้ตัดด้าย'],
+          ['สายวัด', 'ใช้วัดตัวหรือวัดผ้าก่อนตัดเย็บ'],
+          ['กระดาษทราย', 'ใช้ขัดผิววัสดุ'],
+          ['เตารีด', 'ใช้รีดผ้าให้เรียบ'],
+        ],
+      },
+      {
+        clue: 'อ่านเพื่อหาทาง', hint: 'ฉบับหนึ่งพาเที่ยว อีกฉบับพาเดินไปยังห้องต่าง ๆ',
+        files: [
+          ['คู่มือท่องเที่ยว', 'บอกแหล่งเที่ยวและวิธีเดินทาง'],
+          ['ผังอาคาร', 'บอกตำแหน่งห้องและทางเดินในตึก'],
+          ['เมนูอาหาร', 'บอกชื่ออาหารและเครื่องดื่ม'],
+          ['ใบเสร็จ', 'บอกรายการและยอดเงินที่จ่าย'],
+          ['นามบัตร', 'บอกชื่อและวิธีติดต่อ'],
+          ['สมุดบัญชี', 'บันทึกรายการของบัญชี'],
+        ],
+      },
+      {
+        clue: 'กันฝนขณะเดิน', hint: 'ชิ้นหนึ่งต้องกาง อีกชิ้นต้องสวม',
+        files: [
+          ['ร่ม', 'กางเหนือศีรษะเพื่อกันฝน'],
+          ['เสื้อกันฝน', 'สวมคลุมตัวไว้ไม่ให้เสื้อผ้าเปียกง่าย'],
+          ['ผ้าเช็ดตัว', 'ใช้เช็ดน้ำเมื่อเปียกแล้ว'],
+          ['ครีมกันแดด', 'ใช้ป้องกันผิวจากแสงแดด'],
+          ['สายยาง', 'ใช้ส่งน้ำ'],
+          ['ถุงกันน้ำ', 'ใช้กันน้ำให้ของที่ใส่อยู่ข้างใน'],
+        ],
+      },
+      {
+        clue: 'ถ่ายเก็บเป็นไฟล์', hint: 'เลือกอุปกรณ์ที่มีกล้องในตัวและเรียกดูภาพที่ถ่ายไว้ได้',
+        files: [
+          ['กล้องดิจิทัล', 'ใช้ถ่ายภาพแล้วบันทึกเป็นไฟล์'],
+          ['สมาร์ตโฟน', 'ใช้กล้องในเครื่องถ่ายและบันทึกภาพ'],
+          ['กล้องส่องทางไกล', 'ใช้ดูของไกล รุ่นทั่วไปไม่ได้บันทึกภาพ'],
+          ['กรอบรูป', 'ใช้ใส่ภาพที่มีอยู่แล้ว'],
+          ['กระจกเงา', 'สะท้อนภาพให้เห็น แต่ไม่เก็บภาพไว้'],
+          ['เครื่องฉาย', 'ใช้แสดงภาพที่รับมาจากแหล่งอื่น'],
+        ],
+      },
+      {
+        clue: 'แช่เย็นเก็บอาหาร', hint: 'ชิ้นหนึ่งทำให้อาหารเย็น อีกชิ้นทำให้เย็นจนแข็ง',
+        files: [
+          ['ช่องแช่แข็ง', 'รักษาอาหารไว้ที่อุณหภูมิต่ำจนแข็ง'],
+          ['ตู้เย็น', 'เก็บอาหารไว้ที่อุณหภูมิต่ำกว่าห้อง'],
+          ['ขวดแก้ว', 'ใช้บรรจุอาหาร แต่ไม่ได้ทำให้อาหารเย็น'],
+          ['เครื่องอบแห้ง', 'ถนอมอาหารด้วยการลดความชื้น'],
+          ['ตะกร้า', 'ใช้ใส่หรือขนอาหาร'],
+          ['เขียง', 'ใช้รองอาหารตอนหั่น'],
+        ],
+      },
+    ];
+
+    const ROUND_COUNT = 3;
+    const TARGET_COUNT = 2;
+    const START_CREDITS = 4;
+    const $ = (id) => document.getElementById(id);
+    const board = $('board');
+    const clue = $('clue');
+    const feedback = $('feedback');
+    const hint = $('hint');
+    const advance = $('advance');
+    let deck = [];
+    let rounds, round, credits, total, hits, hinted, phase;
+
+    function shuffle(items) {
+      const list = [...items];
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      return list;
+    }
+
+    function updateStatus() {
+      $('turn').textContent = (round + 1) + ' / ' + ROUND_COUNT;
+      $('total').textContent = total + ' / ' + ROUND_COUNT * TARGET_COUNT;
+      $('credits').textContent = credits + ' / ' + START_CREDITS;
+      $('reserve').classList.toggle('signal', credits <= 1);
+      $('round-count').textContent = hits + ' / ' + TARGET_COUNT;
+      hint.disabled = credits <= 1;
+      hint.hidden = hinted || phase !== 'guess';
+      hint.textContent = credits <= 1 ? 'เครดิตไม่พอขอคำใบ้เพิ่ม' : 'ขอคำใบ้เพิ่ม · 1 เครดิต';
+    }
+
+    function showRound(focus) {
+      hits = 0;
+      hinted = false;
+      phase = 'guess';
+      const puzzle = rounds[round];
+      clue.textContent = puzzle.clue;
+      $('hint-text').hidden = true;
+      $('hint-text').textContent = '';
+      advance.hidden = true;
+      feedback.textContent = 'เลือกผิดเสีย 1 เครดิต';
+      board.replaceChildren();
+
+      const files = puzzle.files.map(([word, reason], index) => ({
+        word, reason, match: index < TARGET_COUNT,
+      }));
+      for (const file of shuffle(files)) {
+        const card = document.createElement('button');
+        card.className = 'word';
+        card.type = 'button';
+        card.textContent = file.word;
+        card.addEventListener('click', () => pick(card, file));
+        board.append(card);
+      }
+      updateStatus();
+      if (focus) clue.focus();
+    }
+
+    function start(focus) {
+      if (deck.length < ROUND_COUNT) {
+        // When refilling, keep the cards from the last session out of the next one.
+        const previous = rounds || [];
+        deck = shuffle(puzzles.filter((puzzle) => !previous.includes(puzzle))).concat(shuffle(previous));
+      }
+      rounds = deck.splice(0, ROUND_COUNT);
+      round = total = 0;
+      credits = START_CREDITS;
+      $('result').hidden = true;
+      $('play').hidden = false;
+      showRound(focus);
+    }
+
+    function pick(card, file) {
+      if (phase !== 'guess' || card.getAttribute('aria-disabled') === 'true') return;
+      const label = document.createElement('small');
+      label.textContent = file.match ? '✓ ตรงคำใบ้' : '× คำลวง';
+      card.append(label);
+      card.dataset.result = file.match ? 'hit' : 'miss';
+      card.setAttribute('aria-disabled', 'true');
+      if (file.match) {
+        hits++;
+        total++;
+      } else {
+        credits--;
+      }
+      feedback.textContent = file.word + ' · ' + file.reason + (file.match ? '' : ' (−1 เครดิต)');
+      updateStatus();
+      if (!credits) return finish(false, feedback.textContent);
+      if (hits < TARGET_COUNT) return;
+      phase = 'complete';
+      hint.hidden = true;
+      for (const word of board.children) {
+        word.setAttribute('aria-disabled', 'true');
+        if (!word.dataset.result) word.dataset.result = 'unused';
+      }
+      feedback.textContent += ' · พบครบทั้ง 2 คำ';
+      advance.textContent = round === ROUND_COUNT - 1 ? 'ดูผลและเฉลย' : 'รอบถัดไป';
+      advance.hidden = false;
+      advance.focus();
+    }
+
+    function finish(won, lastMiss = '') {
+      phase = 'result';
+      $('play').hidden = true;
+      $('result').hidden = false;
+      $('result-title').textContent = won ? 'เปิดคลังสำเร็จ' : 'เครดิตหมด';
+      $('result-copy').textContent = 'พบ ' + total + ' จาก ' + ROUND_COUNT * TARGET_COUNT + ' คำ · เหลือ ' + credits + ' เครดิต';
+      $('result-miss').textContent = lastMiss;
+      $('result-miss').hidden = !lastMiss;
+      const review = $('review');
+      review.replaceChildren();
+      for (const puzzle of rounds.slice(0, round + 1)) {
+        const item = document.createElement('li');
+        const heading = document.createElement('strong');
+        heading.textContent = puzzle.clue;
+        item.append(heading);
+        for (const [word, reason] of puzzle.files.slice(0, TARGET_COUNT)) {
+          const line = document.createElement('p');
+          line.textContent = word + ' · ' + reason;
+          item.append(line);
+        }
+        review.append(item);
+      }
+      $('result-title').focus();
+    }
+
+    hint.addEventListener('click', () => {
+      if (phase !== 'guess' || hinted || credits <= 1) return;
+      hinted = true;
+      credits--;
+      const text = $('hint-text');
+      text.hidden = false;
+      text.textContent = rounds[round].hint;
+      updateStatus();
+      board.querySelector('button:not([aria-disabled="true"])').focus();
+    });
+
+    advance.addEventListener('click', () => {
+      if (phase !== 'complete') return;
+      if (round === ROUND_COUNT - 1) return finish(true);
+      round++;
+      showRound(true);
+    });
+
+    $('replay').addEventListener('click', () => start(true));
+    $('back').hidden = new URLSearchParams(location.search).get('from') !== 'games';
+    start(false);
+  </script>
+</body>
+</html>
