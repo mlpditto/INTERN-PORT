@@ -1,4 +1,4 @@
-# Server-proven LINE link (stage A: dual-write V101.526, switch V101.539)
+# Server-proven LINE link (stage A: dual-write V101.526, switch V101.541)
 
 Owner 2026-12-12, "ทำขั้น A ก่อน". Every LINE intern signs in to Firebase **anonymously**; the page then writes `user_auth_links/{authUid}.effectiveUserId` to say which user it is. The rules (`hasAuthLinkToUserId`, `isSelfOrLinked`) and the server callables (`awardAct`, `roomAct`, `cerealAct`, `nikaAsk`, `tgNotify`) trust that doc. Today any signed-in client can write any userId there, so it can act as another intern (read their doc, edit their non-point fields, play / earn as them).
 
@@ -9,7 +9,7 @@ Stage A makes the **server** prove the link with the LINE ID token:
    - `user_auth_links/{authUid}` (merged): `verified`, `verifiedUserId`, `verifiedLineUid`, `verifiedAt`.
    - custom claim `lineUid` on the Firebase user (any existing claim such as `admin` is kept).
 2. **Count (2-3 days later).** Report the number of active links that are proven or unproven to the owner before any rule changes.
-3. **Rules switch (V101.539, owner OK on the numbers first).**
+3. **Rules switch (V101.541, owner OK on the numbers first).**
    - Only Google sign-ins (Connect Google code path) and admins can write `user_auth_links`. A LINE (anonymous) sign-in cannot, not even its own doc; `linkLine` writes it (also `displayName`, `pictureUrl`, `providerId`, `lastSeenAt`, which the page used to write).
    - A link counts in the rules (`linkTrusted()`) only for a Google sign-in, or when `verified == true` and `verifiedUserId == effectiveUserId`. The callables `awardAct`, `roomAct`, `cerealAct`, `nikaAsk`, `testerClaim`, `tgNotify` use the same test (`functions/trusted-link.js`); an untrusted link gets "Open the app from LINE first".
    - The page waits for `linkLine` at boot and in `ensureAuthLink` (the rules need the link right after).
@@ -20,7 +20,7 @@ Stage A makes the **server** prove the link with the LINE ID token:
 
 Dual-write (V101.526): nothing changes on screen. A failed or slow `linkLine` call only logs a console warning.
 
-After the switch (V101.539): boot waits for `linkLine` (about one server call). An intern whose link cannot be proven (`pre_users` / display-name fallback, expired LINE token) cannot open their own data or play online until an admin adds their LINE account to `linkedLineUserIds`, or they re-open the app from LINE.
+After the switch (V101.541): boot waits for `linkLine` (about one server call). An intern whose link cannot be proven (`pre_users` / display-name fallback, expired LINE token) cannot open their own data or play online until an admin adds their LINE account to `linkedLineUserIds`, or they re-open the app from LINE.
 
 ## Rules
 

@@ -12,7 +12,7 @@ assert.ok(!/increment|batch\(|runTransaction/.test(src), 'the page writes nothin
 class HttpsError extends Error { constructor(c, m, d) { super(m); this.code = c; this.details = d; } }
 const run = async (ids, logs, dbLogs) => {
     const store = new Map(), ops = [], alerts = []; let txs = 0;
-    store.set('user_auth_links/a1', { effectiveUserId: 'U1' }); store.set('users/U1', { createdAt: 1, score: 0 });
+    store.set('user_auth_links/a1', { effectiveUserId: 'U1', verified: true, verifiedUserId: 'U1' }); store.set('users/U1', { createdAt: 1, score: 0 });
     (dbLogs || logs).forEach(l => store.set('reflective_logs/' + l.id, Object.assign({ userId: 'U1' }, l)));
     const ref = p => ({ id: p.split('/').pop(), p, get: async () => ({ id: p.split('/').pop(), ref: ref(p), exists: store.has(p), data: () => JSON.parse(JSON.stringify(store.get(p))) }) });
     const db = { collection: c => ({ doc: id => ref(c + '/' + id) }), runTransaction: async fn => { txs++; return fn({ get: r => r.get(), update: (r, d) => ops.push(['update', r.p, d]), set: (r, d) => ops.push(['set', r.p, d]) }); } };
