@@ -2988,6 +2988,45 @@ exports.roomAct = onCall({ timeoutSeconds: 30 }, async (request) => {
     return require('./room-act').handle(request, { db: admin.firestore(), HttpsError, now: Date.now(), rand: Math.random });
 });
 
+// 📝 Profile change log (owner 2026-12-12): every users/{userId} update that changes a profile field → profile_change_logs, with the
+// editor (auth context) and `suspicious` when the editor is not a proven owner. Admin-read-only. See functions/profile-log.js.
+// The database is in asia-southeast3 (no Cloud Functions there): the Eventarc trigger sits in the database region, the function in asia-southeast1.
+exports.logProfileChange = require("firebase-functions/v2/firestore").onDocumentUpdatedWithAuthContext(
+    { document: "users/{userId}", region: "asia-southeast1", timeoutSeconds: 30, memory: "256MiB", maxInstances: 10 },
+    async (event) => {
+        const db = admin.firestore();
+        const one = async (col, id) => { const s = await db.collection(col).doc(id).get(); return s.exists ? s.data() : null; };
+        try {
+            await require("./profile-log").handle(event, {
+                getUser: async (uid) => { try { return await admin.auth().getUser(uid); } catch (_) { return null; } },
+                getVerification: (uid) => one("auth_link_verifications", uid),
+                getLink: (uid) => one("user_auth_links", uid),
+                ownerEmail: "medlifeplus@gmail.com",
+                now: () => require("firebase-admin/firestore").FieldValue.serverTimestamp(),
+                write: (doc) => db.collection("profile_change_logs").add(doc),
+            });
+        } catch (e) { console.error("logProfileChange", event.params && event.params.userId, e && e.message); }
+    });
+
+// 🔔 owner 2026-12-12 ("ส่งเข้า Telegram"): suspicious profile edits → the ADMIN Telegram chat, one digest message per edited user
+// every 10 minutes (functions/profile-log.js digest). Minimal content: time, nickname, field names, reasons + admin link. No LINE.
+exports.profileAlertDigest = onSchedule({ schedule: "every 10 minutes", timeZone: "Asia/Bangkok", region: "asia-southeast1", timeoutSeconds: 60, memory: "256MiB", secrets: [...TG_SECRETS] }, async () => {
+    const db = admin.firestore(), stateRef = db.collection("system_state").doc("profileAlertDigest");
+    try {
+        const r = await require("./profile-log").digest({
+            nowMs: Date.now(),
+            getState: async () => { const s = await stateRef.get(); return s.exists ? s.data() : null; },
+            setState: (v) => stateRef.set(v, { merge: true }),
+            listSuspicious: async (sinceMs) => (await db.collection("profile_change_logs").where("suspicious", "==", true)
+                .where("at", ">", admin.firestore.Timestamp.fromMillis(sinceMs)).orderBy("at", "desc").limit(200).get()).docs
+                .map((d) => { const x = d.data(); return { userId: x.userId, atMs: x.at && x.at.toMillis ? x.at.toMillis() : 0, changes: x.changes || [], reasons: x.reasons || [] }; }),
+            getUser: async (id) => { const s = await db.collection("users").doc(id).get(); return s.exists ? s.data() : null; },
+            send: (text) => sendTelegram("profileAlertDigest", text),
+        });
+        if (r.sent) console.log("profileAlertDigest sent", r.sent, "of", r.of);
+    } catch (e) { console.error("profileAlertDigest", e && e.message); }
+});
+
 // 🪙 Point awards on the server (owner 2026-11-30, round 1): the intern page asks, this decides the amount / caps / Bangkok date and writes
 // users.score / .beri with its ledger doc. One callable, `awardAct({ kind, ...ids })` — see functions/award-act.js, docs/features/award-server.md.
 // 🔐 Stage A (owner 2026-12-12): prove the LINE account behind an anonymous sign-in with the LIFF ID token and record it

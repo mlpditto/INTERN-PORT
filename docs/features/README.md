@@ -80,7 +80,7 @@ Walk the areas top to bottom for a broad regression: intern surfaces first, then
 - [elite-board-users](elite-board-users.md): The admin Users / Elite Board list: toolbar, division rail, lean rows with Q·J·C chips, last seen, hidden (Camp) users.
 - [divisions-groups](divisions-groups.md): The Divisions & Groups window, division colours / links / Look, memberships on both sides, the division field rule.
 - [admin-dashboard](admin-dashboard.md): The Dashboard home: Review Kanban, Archive modal, LINE quota chip, the Delete requests queue.
-- [profile-change-log](profile-change-log.md): 🪪 every profile edit logged server-side to `profile_change_logs` with a suspicious flag; the admin Dashboard card with filters and today pills (V102.743).
+- [profile-change-log](profile-change-log.md): 🪪 every profile edit logged server-side to `profile_change_logs` with a suspicious flag; the admin Dashboard card with filters and today pills (trigger V101.527, admin V102.743).
 - [quiz-engine](quiz-engine.md): The Assignments ▸ Quiz Engine page: rows, pills, pager, filters, coverage, the blank-quiz sweep.
 - [quiz-editor](quiz-editor.md): The admin quiz editor: header pill, toolbar, Bulk Paste, resource rows, materials modal, covers and the Read first AI draft.
 - [quiz-generation](quiz-generation.md): Everything that makes questions with AI: Curate (evidence check, history, copy), Expand quiz styles / regions, the Suggested popup, custom links, batch quota.
