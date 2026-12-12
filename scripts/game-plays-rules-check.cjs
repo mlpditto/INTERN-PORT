@@ -28,10 +28,17 @@ assert.ok(cap, '🎤 ceiling in the rule');
 assert.strictEqual(+cap[1], top[1], '🎤 Easy ceiling = the top score of the longest Easy song (' + top[1] + ')');
 assert.strictEqual(+cap[2], Math.max(top[2], top[3]), '🎤 Medium / Hard ceiling = the top score of the longest song (' + Math.max(top[2], top[3]) + ')');
 
+// 💊 Label Snap: one point a card, so the ceiling = the most cards a level deals (snap-cards.js deck(lv), Hard 32); a wrong tap may leave the score below 0
+const SNAP_C = require('../public/snap-cards.js'), SNAP_N = Math.max(...[1, 2, 3].map(l => SNAP_C.deck(l).length));
+const sc = r.match(/d\.game != 'snap' \|\| \(d\.score\.matches\('\[0-9\]\{1,2\}'\) && int\(d\.score\) <= (\d+)\) \|\| d\.score\.matches\('-\[0-9\]\{1,3\}'\)/);
+assert.ok(sc, '💊 ceiling in the rule');
+assert.strictEqual(+sc[1], SNAP_N, '💊 ceiling = the most cards a level deals (' + SNAP_N + ')');
+assert.ok(/'snap'\]/.test(r), '💊 snap is a known game');
+
 // game-log.js writes what the rule asks for
 const g = fs.readFileSync('public/game-log.js', 'utf8');
 assert.ok(/sec: Math\.round\(/.test(g), 'game-log.js: sec is a whole number');
 assert.ok(/doc\.at = firebase\.firestore\.FieldValue\.serverTimestamp\(\)/.test(g), 'game-log.js: at = the server time');
 assert.ok(/score: String\(/.test(g) && /mode: String\(/.test(g), 'game-log.js: score and mode are strings');
 assert.ok(/if \(r\.length\) return write\(doc\)/.test(g), 'game-log.js: never writes a play with no rounds');
-console.log('game-plays-rules-check: OK — shape + clock + rank in the rule; 🎤 ceilings ' + top[1] + ' / ' + Math.max(top[2], top[3]) + ' = the songs; game-log.js writes what the rule asks');
+console.log('game-plays-rules-check: OK — shape + clock + rank in the rule; 💊 ≤ ' + SNAP_N + '; 🎤 ceilings ' + top[1] + ' / ' + Math.max(top[2], top[3]) + ' = the songs; game-log.js writes what the rule asks');

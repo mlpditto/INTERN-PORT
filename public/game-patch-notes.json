@@ -1148,5 +1148,17 @@
     "th": "เพิ่มเกมที่ 19 🎤 Rx Karaoke เติมคำที่หายไปในเพลงความรู้เรื่องยาให้ทันจังหวะ 3 เพลง 3 ระดับ ดูคำที่พลาดและฝึกเฉพาะบรรทัดที่พลาดได้"
    }
   ]
+ },
+ "snap": {
+  "v": "v1.1",
+  "notes": [
+   {
+    "date": "2026-12-12",
+    "v": "v1.1",
+    "title": "💊 Label Snap: read a piece of a drug label, tap the right medicine card before the bots, 24 cards × 3 levels, the 20th game",
+    "pr": null,
+    "th": "เพิ่มเกมที่ 20 💊 Label Snap แยกฉลากไว อ่านชิ้นส่วนฉลากแล้วแตะการ์ดยาให้ไวกว่าบอท 24 ใบ 3 ระดับ"
+   }
+  ]
  }
 }

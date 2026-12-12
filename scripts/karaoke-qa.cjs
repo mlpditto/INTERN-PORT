@@ -19,7 +19,7 @@ const read = (f) => fs.readFileSync(path.resolve(H.ROOT, f), 'utf8');
 const html = read('public/index.html');
 for (const f of ['karaoke-songs.js', 'karaoke.js']) assert.ok(new RegExp('<script src="' + f.replace('.', '\\.') + '\\?v=V101\\.\\d+" defer></script>').test(html), f + ' is loaded (defer, ?v=)');
 assert.ok(html.indexOf('"game-kit.js') < html.indexOf('"karaoke-songs.js') && html.indexOf('"karaoke-songs.js') < html.indexOf('"karaoke.js') && html.indexOf('"karaoke.js') < html.indexOf('"game-lock.js'), 'the kit → the songs → the game → game-lock');
-assert.ok(/'fume', 'karaoke'\]/.test(read('firestore.rules')), "K12: game_plays: game 'karaoke' (firestore.rules — deploy rules)");
+assert.ok(/'fume', 'karaoke'(, 'snap')?\]/.test(read('firestore.rules')), "K12: game_plays: game 'karaoke' (firestore.rules — deploy rules)");
 assert.equal(read('public/game-top-rank.js'), read('functions/game-top-rank.js'), 'the two GameTopRank copies stay identical');
 for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) {
   const T = require(path.resolve(H.ROOT, f));
@@ -30,7 +30,7 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) {
     { userId: 'f', game: 'karaoke', mode: 'label-l2', win: 'l', score: '0', endedAt: 7 }];
   assert.deepEqual(T.board(ps, 'karaoke-label-2').map((r) => [r.userId, r.v]), [['a', 1200], ['b', 1000]], 'K12: 🏆 Top 5 = the best score per song + level (a song left early, another level or song, a 0 do not count)');
 }
-assert.match(read('public/christmas.js'), /'fhModal', 'karModal'\]/, 'the season music / snow go quiet while 🎤 is open');
+assert.match(read('public/christmas.js'), /'fhModal', 'karModal'(, 'snapModal')?\]/, 'the season music / snow go quiet while 🎤 is open');
 const src = read('public/karaoke.js') + read('public/karaoke-songs.js');
 assert.ok(!/getUserMedia|mediaDevices|MediaRecorder/.test(src), 'Nothing is recorded: the game never asks for the microphone');
 for (const s of ['label', 'course', 'ask']) assert.ok(fs.statSync(path.resolve(H.ROOT, 'public/karaoke/' + s + '.mp3')).size > 100000, 'K2: the backing track karaoke/' + s + '.mp3 is there');
@@ -50,7 +50,7 @@ for (const s of ['label', 'course', 'ask']) assert.ok(fs.statSync(path.resolve(H
 
   // ---- the doorway: the 19th tile, hover, 👤 1, menu + PC tile, 🔒 LV.2 -------------------------------------------------------------
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
-  assert.equal(tiles.length, 19); const last = tiles[18];
+  assert.equal(tiles.length, 20); const last = tiles[18];
   assert.equal(last.id, 'sch-karaoke-btn', 'user POV 1: Games row ▸ 🎤 KARA-O (the 19th tile, after 🧪)'); assert.equal(tiles[17].id, 'sch-fume-btn'); assert.equal(last.t, '🎤KARA-O'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
   assert.ok(tip.length === 3 && /^KARA-O · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 1', 'K14 + user POV 1: hover = English · Thai, Korean, 👥 1');
