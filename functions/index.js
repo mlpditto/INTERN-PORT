@@ -390,6 +390,23 @@ exports.gameTop = onCall({ timeoutSeconds: 30 }, async (request) => {
     return { week: ranked.week, games: gt.forIntern(ranked, String((request.data && request.data.userId) || ''), who) };
 });
 
+// V101.524 🛡️ (owner 2026-12-12): Cloudflare Turnstile → Firebase App Check token, monitor mode only (nothing is enforced).
+// A plain HTTPS endpoint, not onCall: the Functions SDK asks App Check for a token before every callable, so a callable here
+// would wait on itself. The Turnstile secret lives only in Secret Manager (TURNSTILE_SECRET). docs/features/app-check.md.
+exports.appCheckTurnstile = onRequest({ secrets: ['TURNSTILE_SECRET'], cors: require('./app-check-turnstile').ORIGINS, timeoutSeconds: 20, memory: '256MiB', maxInstances: 5 }, async (req, res) => {
+    if (req.method !== 'POST') { res.status(405).json({ error: 'POST only' }); return; }
+    const act = require('./app-check-turnstile');
+    const out = await act.exchange({
+        token: req.body && req.body.token,
+        ip: req.ip,
+        secret: process.env.TURNSTILE_SECRET,
+        fetchFn: (u, o) => fetch(u, o),
+        mintFn: (appId, o) => admin.appCheck().createToken(appId, o),
+    });
+    if (out.status !== 200) console.warn('appCheckTurnstile', out.status, out.body.error, (out.body.codes || []).join(','));
+    res.status(out.status).json(out.body);
+});
+
 // V101.297 (owner pick C + 1, 2026-11-09): the intern's 🎓✓ → ⬇️ PDF. The PDF stays admin-only in Storage; this hands back a
 // download URL for the caller's OWN issued certificate only. Identity = the LINE ID token (verified with LINE), because the
 // anonymous Firebase uid can be linked to any userId by the client. See functions/cert-download.js.

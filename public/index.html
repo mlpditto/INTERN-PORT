@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.523)</title>
+    <title>Internship Portfolio (V101.524)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -66,6 +66,9 @@
          seen firing. Loading it turns those on for real, against the OA's
          300-messages/month quota tracked in line_usage/{YYYY-MM}. -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-functions.js"></script>
+    <!-- V101.524 🛡️ Turnstile → App Check, monitor mode only (docs/features/app-check.md) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app-check.js"></script>
+    <script src="app-check.js?v=V101.524"></script>
 
     <!-- Markdown rendering for Quiz content (Phase 3, V94.04) -->
     <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
@@ -7299,6 +7302,8 @@
         if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length === 0) {
             firebase.initializeApp(firebaseConfig);
         }
+        // V101.524 🛡️ App Check (monitor only, fail-open): before the first Firestore / Functions request
+        try { if (window.ipAppCheck) window.ipAppCheck.start(); } catch (e) { /* never block the boot */ }
         const db = firebase.firestore();
         // V101.265: the theme an admin set for every intern (read once; the head script already used the last known value)
         try { db.collection('app_settings').doc('theme').get().then(function (d) { var p = (d && d.exists && d.data().intern) || 'auto'; try { localStorage.setItem('intern_theme', p); } catch (e) { /* none */ } applySeasonTheme(p); }).catch(function () { /* keep the cached / dated theme */ }); } catch (e) { /* none */ }
