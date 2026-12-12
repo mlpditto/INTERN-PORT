@@ -37,12 +37,13 @@ const answers = {
       await page.setViewportSize({ width, height: 850 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no horizontal overflow at ' + width);
     }
-    await page.setViewportSize({ width: 320, height: 740 });
+    await page.setViewportSize({ width: 320, height: 568 });
+    assert.equal(await page.getByText('แตะแฟ้มทีละใบให้ตรงคำใบ้ครบ 2 ใบ').isVisible(), true);
+    assert.equal(await txt('credit-rule'), 'เปิดผิดเสีย 1 เครดิต · เครดิตหมดจบเกม');
     const seen = new Set();
     for (let game = 0; game < 3; game++) {
       assert.equal(await credits(), '4 / 4', 'replay restores all credits');
       assert.equal(await txt('total'), '0 / 6', 'replay clears the score');
-      assert.ok((await txt('feedback')).includes('เสีย 1 เครดิต'), 'the cost of a miss is visible before choosing');
       for (let round = 0; round < 3; round++) {
         assert.equal(await txt('turn'), (round + 1) + ' / 3');
         const label = await clue();
@@ -63,6 +64,10 @@ const answers = {
           await card(wrong).click();
           assert.equal(await credits(), '2 / 4');
           assert.ok((await txt('feedback')).includes(wrong) && (await txt('feedback')).includes('−1 เครดิต'));
+          const feedbackBounds = await page.locator('#feedback').boundingBox();
+          const boardBounds = await page.locator('#board').boundingBox();
+          assert.ok(feedbackBounds.y >= 0 && feedbackBounds.y + feedbackBounds.height <= 568, 'feedback stays in the 320×568 viewport after a miss');
+          assert.ok(feedbackBounds.y < boardBounds.y, 'feedback appears above the word cards');
           await page.locator('#board [data-result=miss]').press('Enter');
           assert.equal(await credits(), '2 / 4', 'selecting a revealed file again never spends a credit');
         }
@@ -88,6 +93,7 @@ const answers = {
     for (const word of wrong.slice(0, 3)) await card(word).click();
     assert.equal(await credits(), '1 / 4');
     assert.equal(await page.locator('#hint').isDisabled(), true);
+    assert.equal(await txt('hint'), 'เก็บเครดิตสุดท้ายไว้เปิดแฟ้ม');
     await card(wrong[3]).click();
     assert.equal(await txt('result-title'), 'เครดิตหมด');
     assert.equal(await credits(), '0 / 4');
