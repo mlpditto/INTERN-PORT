@@ -42,7 +42,7 @@ async function phone(browser, auth, w) {
   await page.exposeFunction('__list', (col, uid) => [...store.keys()].filter((k) => k.startsWith(col + '/') && !k.slice(col.length + 1).includes('/') && (store.get(k).authUids || []).includes(uid)).map((k) => Object.assign({ __id: k.split('/').pop() }, clone(store.get(k)))));
   await page.addInitScript((auth) => {
     for (const k of ['internGuideSeen', 'journalTourSeen', 'bgrTourSeen', 'bgrAnimSeen']) localStorage.setItem(k, '1');
-    localStorage.setItem('bgrSound', 'off'); localStorage.setItem('bgrMusic', 'off'); localStorage.setItem('intern_theme', 'off'); localStorage.setItem('gameLvMax', '99');
+    localStorage.setItem('bgrSound', 'off'); localStorage.setItem('bgrLang', 'en'); localStorage.setItem('bgrMusic', 'off'); localStorage.setItem('intern_theme', 'off'); localStorage.setItem('gameLvMax', '99');
     window.__clip = null; window.__logs = [];
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__clip = t; return Promise.resolve(); } }, configurable: true });
@@ -207,7 +207,7 @@ const fits = (X) => X.evaluate(() => { const m = document.querySelector('#bgrMod
   await B.context().setOffline(true);
   await until(B, () => !!document.getElementById('bgr-recon'));
   assert.equal(await text(B, '#bgr-recon'), 'Reconnecting…');
-  assert.match(await B.$eval('#bgr-recon', (e) => e.title), /Reconnecting… · the clock keeps going[\s\S]*กำลังเชื่อมต่อใหม่[\s\S]*다시 연결 중/, 'TH + KR on hover');
+  assert.equal(await B.$eval('#bgr-recon', (e) => e.title), 'Reconnecting… · the clock keeps going on the server', 'V101.540 one language: the hover in English only');
   assert.ok(await B.$eval('#bgr-recon', (e) => !!e.closest('.bgr-top')), 'the pill is in the room header');
   const before = bk();
   const free = await B.evaluate(() => BGR.state().g.board.indexOf(0)); const freeLab = await B.$eval('#bgr-c' + free, (e) => e.dataset.sq);

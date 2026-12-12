@@ -4,7 +4,7 @@
    squares: each takes its own. The same square: a 🧱 wall, unless only one side turned on 🛡 (2 each, spent clash or not). Then
    the largest group joined up / down / left / right wins; equal → more squares; still equal → 🤝. 20 s a round; out of time =
    the tapped square, or a random empty one, never with 🛡. No pts, no beri. Rules + bots: grid-rules.js (window.GridRules).
-   Kept on the phone: bgrLevel, bgrSound, bgrStats, bgrTourSeen (the kit, key 'bgr' — 'bw' is ⚫ Shadow tiles).
+   Kept on the phone: bgrLevel, bgrSound, bgrStats, bgrTourSeen, bgrLang (V101.540) (the kit, key 'bgr' — 'bw' is ⚫ Shadow tiles).
    game_plays: game 'grid', mode 'l<level>', score = my largest group, win 'w' | 'l' | 'd', res a round: t took · c clash 🧱 ·
    s won with 🛡 · x lost to their 🛡 · o out of time. Opens at LV.7 (game-lock.js). window.gridOpen, window.BGR.
    V101.507 🌐 a friend's room (docs/features/blind-grid-room.md): spec.net → window.GridOnline (grid-online.js); a room in play is
@@ -16,7 +16,10 @@
    Total · 🛡 n left (the 🛡 count only there); 🛡 Use shield: Off / On (filled cyan); one word Lock everywhere, "Tap a square
    first"; gold only on the tapped square (+ ✓), the clock bar grey / orange-red ≤ 5 s; square borders 4.2 : 1; header buttons
    44 × 44 px, 8 px apart; ✕ in a bot game in progress asks first (the kit's spec.leaveAsk): the game is not saved, no win or loss,
-   no Top 5 (there are no pts here). */
+   no Top 5 (there are no pts here).
+   V101.540 one language (owner on PR #2674 "ก่อนเริ่มเกมควรให้เลือกภาษา UI ตามภาษาที่เลือก"): the kit's spec.langs — ไทย │ English
+   before the first game (bgrLang, the app's language marked), every line of this game in that language only (W(en, th)); the
+   Thai voice plays in Thai only (voiceLang 'th'). Keep playing is the filled button of the leave question. */
 (function () {
     'use strict';
     if (!window.GameKit || !window.GridRules) return;
@@ -26,6 +29,7 @@
         bg: '#0f172a', card: '#1e293b', line: '#334155', accent: '#0e7490', hi: '#7dd3fc', title: '#e0f2fe', text: '#e2e8f0', soft: '#94a3b8', mute: '#7c8aa5', ink: '#f1f5f9'
     };
     var M = '#bgrModal';
+    function W(en, th) { return K.lang() === 'th' ? th : en; }   // V101.540 one language
     var CSS = M + ' .bgr-rd{font-size:.75em;font-weight:800;color:#94a3b8;white-space:nowrap;margin-right:2px}'
         + M + ' .bgr-top{gap:8px;flex-wrap:wrap}' + M + ' .bgr-top h3{flex:1 1 110px}' + M + ' .bgr-top .bgr-x{min-width:44px;min-height:44px}'   // V101.540 44 × 44 px, 8 px apart
         + M + ' .bgr-goal{display:flex;align-items:baseline;gap:8px;font-size:.8em;font-weight:700;color:#cbd5e1;line-height:1.35;margin-top:-4px}' + M + ' .bgr-goal .bgr-rd{font-size:1em;color:#e0f2fe;flex:none}'
@@ -55,7 +59,7 @@
     var K = GameKit.create({
         key: 'bgr', game: 'grid', name: 'Blind Grid', icon: '♟', th: 'ตารางลับ', ko: '블라인드 그리드', theme: TH, css: CSS,
         rule: ['Both pick a square in secret · the same square = 🧱<br>12 rounds · the biggest joined group wins',
-            'ทั้งสองฝ่ายเลือกช่องแบบลับพร้อมกัน ช่องเดียวกันกลายเป็นกำแพง · 12 รอบ กลุ่มที่ต่อกันใหญ่สุดชนะ',
+            'ทั้งสองฝ่ายแอบเลือกช่องพร้อมกัน · ช่องเดียวกัน = 🧱<br>12 รอบ · กลุ่มที่ต่อกันใหญ่สุดชนะ',
             '둘 다 비밀리에 칸을 고릅니다 · 같은 칸 = 벽 · 12라운드, 가장 크게 이어진 무리가 승리'],
         tour: [
             ['ทั้งสองฝ่ายเลือกช่องว่างหนึ่งช่องแบบลับพร้อมกัน', 'Pick one empty square in secret · the bot does the same', '비밀리에 빈 칸 하나를 고르세요 · 봇도 똑같이 합니다'],
@@ -63,21 +67,21 @@
             ['มีโล่สองอัน ถ้าชนกันและมีโล่ฝ่ายเดียว ฝ่ายนั้นได้ช่อง ใช้แล้วหมดไป', '🛡 Shield ×2: win a clash if only you used one · a used 🛡 is gone', '🛡 방패 ×2: 혼자 썼다면 충돌한 칸을 가져요 · 쓴 방패는 사라져요'],
             ['สิบสองรอบ แต้มคือกลุ่มช่องที่ต่อกันใหญ่ที่สุด ต่อกันแนวตั้งหรือแนวนอน', '12 rounds · score = your biggest joined group (up, down, left, right)', '12라운드 · 점수 = 가장 크게 이어진 무리 (위, 아래, 왼쪽, 오른쪽)'],
             ['ตาละยี่สิบวินาที หมดเวลาล็อกช่องที่แตะไว้ หรือสุ่มให้', '⏱ 20 s a round · out of time = your tapped square or a random one', '⏱ 한 라운드 20초 · 시간 초과 = 누른 칸 또는 무작위 칸']],
-        voice: 'grid-voice/t', music: 'assets/sounds/grid-bgm.mp3',
+        voice: 'grid-voice/t', music: 'assets/sounds/grid-bgm.mp3', langs: true, voiceLang: 'th', backNameTh: 'ล็อบบี้',   // V101.540 one language
         seats: [2, 2], seat: 2, turn: R.TURN, unit: 'round', botMs: [1000, 6000], bots: [BOT], back: 'lobby', backName: 'Lobby',
         timeout: ['out of time = your tapped square or a random one', 'หมดเวลา = ช่องที่แตะไว้ หรือสุ่ม', '시간 초과 = 누른 칸 또는 무작위 칸'],
         reset: function () { quit(); g = null; ui = null; LIVE = null; clearTimeout(draftT); },
         onClose: function () { quit(); },   // V101.511 ✕ ends the tutorial for good (bgrAnimSeen)
         leaveAsk: function () {   // V101.540 ✕ mid-game asks first; the words say what really happens (game-log: an unfinished game writes nothing)
             if (!g || !ui || ui.live || demo || ui.phase === 'end') return null;
-            return { title: ['Leave the game?', 'ออกจากเกม?'], body: ['This game ends here and is not saved: no win or loss, no Top 5.', 'เกมนี้จบตรงนี้และไม่ถูกบันทึก ไม่นับชนะหรือแพ้ ไม่ขึ้น Top 5'],
+            return { title: ['Leave the game?', 'ออกจากเกมไหม?'], body: ['This game ends here and is not saved: no win or loss, no Top 5.', 'เกมนี้จบตรงนี้และไม่ถูกบันทึก ไม่นับชนะหรือแพ้ ไม่ขึ้น Top 5'],
                 no: ['Keep playing', 'เล่นต่อ'], yes: ['Leave', 'ออก'] };
         },
         tutorial: function () { return !!(!g && window.BGRAnim && BGRAnim.start()); },   // V101.511 first open (bgrAnimSeen) & ❓ in lobby; mid-round ❓ keeps 5-line K.tour()
         after: function () { if (demo && demo.after) demo.after(); },
         start: function (K, seed) { quit(); g = R.create(seed); ui = { id: K.newId(), lv: K.cfg.lv, last: '', recorded: false }; round(true); },
         net: function () { return window.GridOnline || null; },   // V101.507 🌐 2 people (grid-online.js)
-        lobby: function (K) { return '<div class="bgr-vs" id="bgr-vs">' + K.face(0, 26) + '<b>🔵 You</b><span>vs</span><b>🟠 ' + BOT[0] + '</b>' + K.face(1, 26) + '</div>'; },
+        lobby: function (K) { return '<div class="bgr-vs" id="bgr-vs">' + K.face(0, 26) + '<b>' + W('🔵 You', '🔵 คุณ') + '</b><span>' + W('vs', 'ปะทะ') + '</span><b>🟠 ' + BOT[0] + '</b>' + K.face(1, 26) + '</div>'; },
         view: function () { if (demo) return demo.html(); return !g ? '' : ui.phase === 'end' ? endHtml() : playHtml(); },
         log: function (K) {
             if (!g || demo) return null;
@@ -131,7 +135,16 @@
         }, FLIP);
     }
     function lastLine(rec) {
-        var a = R.label(rec.sq[0]), b = R.label(rec.sq[1]), t = rec.auto[0] ? '⏱ Out of time · ' : '', O = opName();
+        var a = R.label(rec.sq[0]), b = R.label(rec.sq[1]), O = opName();
+        if (K.lang() === 'th') {   // V101.540 the same line in Thai
+            var u = rec.auto[0] ? '⏱ หมดเวลา · ' : '', u2 = rec.auto[1] ? ' · ⏱ ' + O + ' หมดเวลา' : '';
+            if (rec.wall != null) return u + 'ชนกันที่ ' + a + ' → 🧱' + (rec.sh[0] ? ' · ใช้โล่ทั้งคู่' : '') + u2;
+            if (rec.out[0] === 's') return u + 'โล่ของเรายึด ' + a + u2;
+            if (rec.out[0] === 'x') return u + 'โล่ของ ' + O + ' ยึด ' + a + u2;
+            var z = []; if (rec.sh[0]) z.push('โล่ของเราหมดไป'); if (rec.sh[1]) z.push('โล่ของ ' + O + ' หมดไป');
+            return u + 'เราได้ ' + a + ' · ' + O + ' ได้ ' + b + (z.length ? ' · ' + z.join(' · ') : '') + u2;
+        }
+        var t = rec.auto[0] ? '⏱ Out of time · ' : '';
         var t2 = rec.auto[1] ? ' · ⏱ ' + O + ' out of time' : '';   // 🌐 the referee picked for the other side (never for a bot)
         if (rec.wall != null) return t + 'Clash at ' + a + ' → 🧱' + (rec.sh[0] ? ' · both 🛡 spent' : '') + t2;
         if (rec.out[0] === 's') return t + 'Your 🛡 took ' + a + t2;
@@ -143,31 +156,31 @@
 
     // ---- screens ---------------------------------------------------------------------------------------------------------
     function cellHtml(i, o) {
-        var v = g.board[i], cls = 'bgr-sq', txt = '', what = 'empty';
-        if (v === 1) { cls += ' me'; txt = '●'; what = 'yours'; } else if (v === 2) { cls += ' op'; txt = '◆'; what = K.esc(opName()) + '’s'; } else if (v === R.WALL) { cls += ' wall'; txt = '🧱'; what = 'wall'; }
+        var v = g.board[i], cls = 'bgr-sq', txt = '', what = W('empty', 'ว่าง');
+        if (v === 1) { cls += ' me'; txt = '●'; what = W('yours', 'ของเรา'); } else if (v === 2) { cls += ' op'; txt = '◆'; what = W(K.esc(opName()) + '’s', 'ของ ' + K.esc(opName())); } else if (v === R.WALL) { cls += ' wall'; txt = '🧱'; what = W('wall', 'กำแพง'); }
         if (o.tap === i) { cls += ' tap'; if (v === R.EMPTY) txt = '✓'; }   // V101.540 a mark that is not only colour
         if (o.nw && o.nw.indexOf(i) >= 0) cls += ' nw';
         if (o.g0 && o.g0.indexOf(i) >= 0) cls += ' g0'; if (o.g1 && o.g1.indexOf(i) >= 0) cls += ' g1';
         var badge = o.shAt && o.shAt[i] ? '<i aria-hidden="true">🛡</i>' : '';
         var live = o.live && v === R.EMPTY;
-        return '<button type="button" class="' + cls + '" id="bgr-c' + i + '" data-sq="' + R.label(i) + '"' + (live ? ' onclick="BGR.tap(' + i + ')"' : ' disabled') + ' aria-label="' + R.label(i) + ' · ' + what + (o.tap === i ? ' · picked' : '') + '">' + txt + badge + '</button>';
+        return '<button type="button" class="' + cls + '" id="bgr-c' + i + '" data-sq="' + R.label(i) + '"' + (live ? ' onclick="BGR.tap(' + i + ')"' : ' disabled') + ' aria-label="' + R.label(i) + ' · ' + what + (o.tap === i ? W(' · picked', ' · เลือกไว้') : '') + '">' + txt + badge + '</button>';
     }
     function boardHtml(o) {
-        var h = '<div class="bgr-board" id="bgr-board" role="grid" aria-label="Board 5 by 5"><span></span>';
+        var h = '<div class="bgr-board" id="bgr-board" role="grid" aria-label="' + W('Board 5 by 5', 'กระดาน 5 × 5') + '"><span></span>';
         for (var c = 0; c < g.n; c++) h += '<span class="bgr-lab">' + 'ABCDE'.charAt(c) + '</span>';
         for (var r = 0; r < g.n; r++) { h += '<span class="bgr-lab">' + (r + 1) + '</span>'; for (var c2 = 0; c2 < g.n; c2++) h += cellHtml(r * g.n + c2, o); }
         return h + '</div>';
     }
     function side(s, status) {
         var v = s + 1, L = R.largest(g.board, v).n, T = R.total(g.board, v), n = g.shields[s];
-        return '<div class="bgr-side ' + (s ? 'op' : 'me') + '" id="bgr-side' + s + '">' + K.face(s, 22) + '<span class="nm">' + (s ? '🟠 ' + K.esc(opName()) : '🔵 You') + '</span>'
+        return '<div class="bgr-side ' + (s ? 'op' : 'me') + '" id="bgr-side' + s + '">' + K.face(s, 22) + '<span class="nm">' + (s ? '🟠 ' + K.esc(opName()) : W('🔵 You', '🔵 คุณ')) + '</span>'
             + (status ? '<span class="st' + (status.ok ? ' ok' : '') + '" id="bgr-st' + s + '" role="status" title="' + status.tt + '">' + status.t + '</span>' : '')
-            + '<span class="sc" aria-label="Biggest group ' + L + ' squares, total ' + T + ' squares, ' + n + ' shield' + (n === 1 ? '' : 's') + ' left" title="' + K.tt('Biggest joined group · squares in total · shields left', 'กลุ่มใหญ่สุด · ช่องทั้งหมด · โล่ที่เหลือ', '가장 큰 무리 · 전체 칸 · 남은 방패') + '">▣ Biggest ' + L + ' · Total ' + T + ' · 🛡 ' + n + ' left</span></div>';
+            + '<span class="sc" aria-label="' + W('Biggest group ' + L + ' squares, total ' + T + ' squares, ' + n + ' shield' + (n === 1 ? '' : 's') + ' left', 'กลุ่มใหญ่สุด ' + L + ' ช่อง รวม ' + T + ' ช่อง โล่เหลือ ' + n) + '" title="' + K.tt('Biggest joined group · squares in total · shields left', 'กลุ่มใหญ่สุด · ช่องทั้งหมด · โล่ที่เหลือ', '가장 큰 무리 · 전체 칸 · 남은 방패') + '">' + W('▣ Biggest ' + L + ' · Total ' + T + ' · 🛡 ' + n + ' left', '▣ ใหญ่สุด ' + L + ' · รวม ' + T + ' · 🛡 เหลือ ' + n) + '</span></div>';
     }
     /** V101.540 the seat status in words (rule 17's ⏳ → ✅), never where */
     function lockSt(done) {
-        return done ? { ok: true, t: '✅ Locked (hidden)', tt: K.tt('Locked (hidden)', 'ล็อกแล้ว (ซ่อนอยู่)', '잠금 (숨김)') }
-            : { ok: false, t: '⏳ Not locked yet', tt: K.tt('Not locked yet', 'ยังไม่ล็อก', '아직 잠그지 않음') };
+        return done ? { ok: true, t: W('✅ Locked (hidden)', '✅ ล็อกแล้ว (ซ่อนอยู่)'), tt: K.tt('Locked (hidden)', 'ล็อกแล้ว (ซ่อนอยู่)', '잠금 (숨김)') }
+            : { ok: false, t: W('⏳ Not locked yet', '⏳ ยังไม่ล็อก'), tt: K.tt('Not locked yet', 'ยังไม่ล็อก', '아직 잠그지 않음') };
     }
     function playHtml() {
         var pick = ui.phase === 'pick', f = ui.flip, shAt = {};
@@ -178,29 +191,35 @@
         if (pick) {
             var shOn = ui.mine ? ui.mine.sh : ui.sh;
             ctl = '<div class="bgr-ctl"><button type="button" class="bgr-shb' + (shOn ? ' on' : '') + '" id="bgr-shield" onclick="BGR.shield()" aria-pressed="' + !!shOn + '"' + (left <= 0 || ui.mine ? ' disabled' : '')
-                + ' aria-label="Use shield this round" title="' + K.tt('Use shield this round: wins a clash if only you used one · spent either way', 'ใช้โล่รอบนี้: ชนะช่องที่ชนกันถ้าใช้ฝ่ายเดียว · ใช้แล้วหมด', '이번 라운드 방패 사용: 혼자 쓰면 충돌 칸을 가져감 · 쓰면 사라짐') + '">🛡 Use shield: ' + (shOn ? 'On' : 'Off') + '</button>'
+                + ' aria-label="' + W('Use shield this round', 'ใช้โล่รอบนี้') + '" title="' + K.tt('Use shield this round: wins a clash if only you used one · spent either way', 'ใช้โล่รอบนี้: ชนะช่องที่ชนกันถ้าใช้ฝ่ายเดียว · ใช้แล้วหมด', '이번 라운드 방패 사용: 혼자 쓰면 충돌 칸을 가져감 · 쓰면 사라짐') + '">' + W('🛡 Use shield: ', '🛡 ใช้โล่: ') + (shOn ? W('On', 'เปิด') : W('Off', 'ปิด')) + '</button>'
                 + '<div class="bgr-clk">' + (ui.live ? K.clockHtml(liveLeft()) : K.clockHtml(demo ? ui.clk : undefined)) + '</div></div>'
-                + (ui.mine ? '<button type="button" class="bgr-go wait" id="bgr-seal" disabled>✅ Locked ' + R.label(ui.mine.sq) + (ui.mine.sh ? ' 🛡' : '') + ' <span class="w">waiting for ' + K.esc(opName()) + '…</span></button>'   // V101.501 wraps at 320 px
-                    : ui.sending ? '<button type="button" class="bgr-go" id="bgr-seal" disabled>🔒 Locking ' + R.label(ui.tap) + '…</button>'
-                    : '<button type="button" class="bgr-go" id="bgr-seal" onclick="BGR.seal()"' + (ui.tap == null ? ' disabled>Tap a square first' : ui.recon ? ' disabled>🔒 Lock ' + R.label(ui.tap) + (ui.sh ? ' 🛡' : '') : '>🔒 Lock ' + R.label(ui.tap) + (ui.sh ? ' 🛡' : '')) + '</button>');
-        } else ctl = '<div class="bgr-ctl"><div class="bgr-clk"></div></div><button type="button" class="bgr-go" id="bgr-seal" disabled>' + (g.over ? '▸ Result…' : '▸ Round ' + g.round + '…') + '</button>';
+                + (ui.mine ? '<button type="button" class="bgr-go wait" id="bgr-seal" disabled>' + W('✅ Locked ' + R.label(ui.mine.sq), '✅ ล็อก ' + R.label(ui.mine.sq) + ' แล้ว') + (ui.mine.sh ? ' 🛡' : '') + ' <span class="w">' + W('waiting for ' + K.esc(opName()) + '…', 'รอ ' + K.esc(opName()) + '…') + '</span></button>'   // V101.501 wraps at 320 px
+                    : ui.sending ? '<button type="button" class="bgr-go" id="bgr-seal" disabled>' + W('🔒 Locking ' + R.label(ui.tap) + '…', '🔒 กำลังล็อก ' + R.label(ui.tap) + '…') + '</button>'
+                    : '<button type="button" class="bgr-go" id="bgr-seal" onclick="BGR.seal()"' + (ui.tap == null ? ' disabled>' + W('Tap a square first', 'แตะช่องก่อน') : (ui.recon ? ' disabled>' : '>') + W('🔒 Lock ', '🔒 ล็อก ') + R.label(ui.tap) + (ui.sh ? ' 🛡' : '')) + '</button>');
+        } else ctl = '<div class="bgr-ctl"><div class="bgr-clk"></div></div><button type="button" class="bgr-go" id="bgr-seal" disabled>' + (g.over ? W('▸ Result…', '▸ ผลการแข่ง…') : W('▸ Round ', '▸ รอบ ') + g.round + '…') + '</button>';
         var rd = pick ? g.round : f ? f.round : g.round;
-        var pill = ui.live && ui.recon ? '<span class="bgr-recon" id="bgr-recon" role="status" title="' + K.tt('Reconnecting… · the clock keeps going on the server', 'กำลังเชื่อมต่อใหม่… · เวลายังเดินต่อบนเซิร์ฟเวอร์', '다시 연결 중… · 서버 시계는 계속 갑니다') + '">Reconnecting…</span>' : '';
-        var flag = ui.live ? '<button type="button" class="bgr-x" id="bgr-leave" onclick="BGR.leaveGame()" aria-label="Leave game" title="' + K.tt('Leave game · you lose this game', 'ออกจากเกม · นับเป็นแพ้', '게임 나가기 · 패배로 기록') + '">🏳</button>' : '';
+        var pill = ui.live && ui.recon ? '<span class="bgr-recon" id="bgr-recon" role="status" title="' + K.tt('Reconnecting… · the clock keeps going on the server', 'กำลังเชื่อมต่อใหม่… · เวลายังเดินต่อบนเซิร์ฟเวอร์', '다시 연결 중… · 서버 시계는 계속 갑니다') + '">' + W('Reconnecting…', 'กำลังเชื่อมต่อใหม่…') + '</span>' : '';
+        var flag = ui.live ? '<button type="button" class="bgr-x" id="bgr-leave" onclick="BGR.leaveGame()" aria-label="' + W('Leave game', 'ออกจากเกม') + '" title="' + K.tt('Leave game · you lose this game', 'ออกจากเกม · นับเป็นแพ้', '게임 나가기 · 패배로 기록') + '">🏳</button>' : '';
         var goal = '<div class="bgr-goal" id="bgr-goal" title="' + K.tt('Win: the biggest group joined up/down/left/right after 12 rounds', 'ชนะ: ครบ 12 รอบ กลุ่มช่องที่ติดกัน (บน ล่าง ซ้าย ขวา) ใหญ่สุด', '승리: 12라운드 후 위·아래·왼쪽·오른쪽으로 이어진 가장 큰 무리') + '">'
-            + (pill ? '' : '<span class="bgr-rd" id="bgr-rd" title="' + K.tt('Round', 'รอบ', '라운드') + '">Round ' + rd + '/' + g.rounds + '</span>') + '<span>🎯 Win: the biggest group joined up/down/left/right after ' + g.rounds + ' rounds</span></div>';   // V101.540 the goal under the header
+            + (pill ? '' : '<span class="bgr-rd" id="bgr-rd" title="' + K.tt('Round', 'รอบ', '라운드') + '">' + W('Round ', 'รอบ ') + rd + '/' + g.rounds + '</span>') + '<span>' + W('🎯 Win: the biggest group joined up/down/left/right after ' + g.rounds + ' rounds', '🎯 ชนะ: ครบ ' + g.rounds + ' รอบ กลุ่มช่องที่ติดกัน (บน ล่าง ซ้าย ขวา) ใหญ่สุด') + '</span></div>';   // V101.540 the goal under the header
         return '<div class="bgr bgr-play">' + K.top('♟ Blind Grid', pill + flag) + goal + strip + board
-            + '<div class="bgr-last" id="bgr-last" aria-live="polite">' + (ui.last ? 'Last: ' + K.esc(ui.last) : '') + '</div>' + (ui.err ? '<div class="bgr-err" id="bgr-err">' + K.esc(ui.err) + '</div>' : '') + ctl + '</div>';
+            + '<div class="bgr-last" id="bgr-last" aria-live="polite">' + (ui.last ? W('Last: ', 'ล่าสุด: ') + K.esc(ui.last) : '') + '</div>' + (ui.err ? '<div class="bgr-err" id="bgr-err">' + K.esc(ui.err) + '</div>' : '') + ctl + '</div>';
     }
     function endHtml(bare) {
         if (ui.live) return liveEndHtml();
         var r = R.result(g), you = r.score[0], bot = r.score[1];
-        var head = r.win === 0 ? '🏆 You win' : r.win === 1 ? '🤖 ' + BOT[0] + ' wins' : '🤝 Draw';
-        var why = you !== bot ? 'biggest group' : r.win === -1 ? 'equal groups and squares (' + r.total[0] + ' each)' : 'equal groups · more squares: You ' + r.total[0] + ' · ' + BOT[0] + ' ' + r.total[1];
+        var head = r.win === 0 ? W('🏆 You win', '🏆 คุณชนะ') : r.win === 1 ? '🤖 ' + BOT[0] + W(' wins', ' ชนะ') : W('🤝 Draw', '🤝 เสมอ');
+        var why = whyLine(you, bot, r, BOT[0]);
         var inner = '<div class="bgr-end">' + boardHtml({ g0: r.groups[0], g1: r.groups[1] }) + '</div>'
-            + '<div class="bgr-score" id="bgr-score">You ' + you + ' · 🤖 ' + BOT[0] + ' ' + bot + '</div>'
+            + '<div class="bgr-score" id="bgr-score">' + W('You ', 'คุณ ') + you + ' · 🤖 ' + BOT[0] + ' ' + bot + '</div>'
             + '<div class="bgr-res' + (r.win === 0 ? ' win' : '') + '" id="bgr-final">' + head + '<small>' + K.esc(why) + '</small></div>';
-        return bare ? '<div class="bgr bgr-end">' + K.top('♟ Result') + inner + '</div>' : K.endHtml('♟ Result', inner);
+        return bare ? '<div class="bgr bgr-end">' + K.top(W('♟ Result', '♟ ผลการแข่ง')) + inner + '</div>' : K.endHtml(W('♟ Result', '♟ ผลการแข่ง'), inner);
+    }
+    /** why the result is what it is (V101.540 in the chosen language) */
+    function whyLine(you, op, r, O) {
+        if (you !== op) return W('biggest group', 'กลุ่มใหญ่กว่า');
+        if (r.win === -1) return W('equal groups and squares (' + r.total[0] + ' each)', 'กลุ่มและจำนวนช่องเท่ากัน (คนละ ' + r.total[0] + ')');
+        return W('equal groups · more squares: You ' + r.total[0] + ' · ' + O + ' ' + r.total[1], 'กลุ่มเท่ากัน · ช่องมากกว่า: คุณ ' + r.total[0] + ' · ' + O + ' ' + r.total[1]);
     }
 
     // ---- 🌐 a friend's room (V101.507, grid-online.js feeds it; docs/features/blind-grid-room.md) -------------------------------
@@ -270,29 +289,29 @@
             if (!ui || ui.round !== rd) return;
             ui.sending = false;
             if (x && x.ok !== false) { ui.sealed = { round: rd, p: p }; if (ui.phase === 'pick') ui.mine = p; K.cue('seal'); }
-            else ui.err = 'The round already moved on';
+            else ui.err = W('The round already moved on', 'รอบนี้ผ่านไปแล้ว');
             K.render();
-        }, function (e) { if (!ui || ui.round !== rd) return; ui.sending = false; ui.err = (e && e.message) || 'Failed · try again'; K.render(); });
+        }, function (e) { if (!ui || ui.round !== rd) return; ui.sending = false; ui.err = (e && e.message) || W('Failed · try again', 'ไม่สำเร็จ · ลองอีกครั้ง'); K.render(); });
     }
     function leaveGame() {
         if (!ui || !ui.live || !LIVE || ui.phase === 'end') return;
-        if (!window.confirm('Leave the game? It counts as a loss and ' + opName() + ' wins.')) return;   // Cancel: back to the board
+        if (!window.confirm(W('Leave the game? It counts as a loss and ' + opName() + ' wins.', 'ออกจากเกมไหม? นับเป็นแพ้ และ ' + opName() + ' ชนะ'))) return;   // Cancel: back to the board
         LIVE.resign();
     }
     function liveEndHtml() {
         var res = LIVE.room.result || {}, w = liveWin(), O = K.esc(opName());
         if (res.reason === 'left') {
             var inner = '<div class="bgr-end">' + boardHtml({}) + '</div>'
-                + '<div class="bgr-res' + (w === 'w' ? ' win' : '') + '" id="bgr-final">' + (w === 'w' ? '🏆 You win<small>Opponent left</small>' : '🏳 You left<small>' + O + ' wins</small>') + '</div>';
-            return '<div class="bgr bgr-end">' + K.top('♟ Result') + inner + K.endRow() + '</div>';
+                + '<div class="bgr-res' + (w === 'w' ? ' win' : '') + '" id="bgr-final">' + (w === 'w' ? W('🏆 You win<small>Opponent left</small>', '🏆 คุณชนะ<small>คู่แข่งออกจากเกม</small>') : W('🏳 You left<small>' + O + ' wins</small>', '🏳 คุณออกจากเกม<small>' + O + ' ชนะ</small>')) + '</div>';
+            return '<div class="bgr bgr-end">' + K.top(W('♟ Result', '♟ ผลการแข่ง')) + inner + K.endRow() + '</div>';
         }
         var r = R.result(g), you = r.score[0], op = r.score[1];
-        var head = w === 'w' ? '🏆 You win' : w === 'l' ? '🟠 ' + O + ' wins' : '🤝 Draw';
-        var why = you !== op ? 'biggest group' : r.win === -1 ? 'equal groups and squares (' + r.total[0] + ' each)' : 'equal groups · more squares: You ' + r.total[0] + ' · ' + opName() + ' ' + r.total[1];
+        var head = w === 'w' ? W('🏆 You win', '🏆 คุณชนะ') : w === 'l' ? '🟠 ' + O + W(' wins', ' ชนะ') : W('🤝 Draw', '🤝 เสมอ');
+        var why = whyLine(you, op, r, opName());
         var inner2 = '<div class="bgr-end">' + boardHtml({ g0: r.groups[0], g1: r.groups[1] }) + '</div>'
-            + '<div class="bgr-score" id="bgr-score">You ' + you + ' · 🟠 ' + O + ' ' + op + '</div>'
+            + '<div class="bgr-score" id="bgr-score">' + W('You ', 'คุณ ') + you + ' · 🟠 ' + O + ' ' + op + '</div>'
             + '<div class="bgr-res' + (w === 'w' ? ' win' : '') + '" id="bgr-final">' + head + '<small>' + K.esc(why) + '</small></div>';
-        return '<div class="bgr bgr-end">' + K.top('♟ Result') + inner2 + K.endRow() + '</div>';   // no bots' 🏆 Top 5 here (rule 15)
+        return '<div class="bgr bgr-end">' + K.top(W('♟ Result', '♟ ผลการแข่ง')) + inner2 + K.endRow() + '</div>';   // no bots' 🏆 Top 5 here (rule 15)
     }
     var live = {
         sync: liveSync,

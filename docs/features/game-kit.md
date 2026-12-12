@@ -41,12 +41,14 @@ window.blindOpen = function () { K.open(); };
 - **End** `K.endHtml(title, resultHtml)`: header · the game's result · 🏆 **All time Top 5** (`GameTop.endBoard(game, true)`, empty until the board answers) · **⬅ Games · ↻ Play again on one row**. ⬅ Games closes the popup; `back: 'lobby'` makes it ⬅ Players (back to the lobby, as 💰 🃏 🌙). In a 🌐 room the row is ⬅ Rooms. `K.record(won)` once a bot game ends feeds "won X of Y".
 - **Logging**: after every draw of a game in progress (not the tour, not a 🌐 room) the kit calls `GameLog.see(game, log(K))`; `game_plays` gets one doc when `done` turns true (GameLog keeps the seconds per round). `K.mode()` = `<seats>p-l<level>`, the mode every board reads.
 - **Words**: English on screen; every hover title is English · Thai · Korean on separate lines (`K.tt(en, th, ko)`); the popup is `lang-no-toggle` like the other games.
+- **One language, ไทย or English (opt-in `langs: true`, V101.540, ♟ first; owner on PR #2674).** A game that sets `langs` gets: a picker screen `#<key>-langpick` (**ไทย** `#<key>-lang-th` · **English** `#<key>-lang-en`) before its tutorial / tour / lobby while `<key>Lang` is not kept yet, the app's language marked (`body.lang-th-on` / `uiLangTH = '1'` → `th`, else `en`); a lobby row `#<key>-langrow` to change it; `K.lang()` → `'th' | 'en'`, `K.setLang(v)`, `K.L(en, th)` picks one, and `K.tt(en, th, ko)` gives **only** the chosen language. Every kit word follows it (header ARIA and titles, 🔊 / 🎵 / ❓ / ✕, the tour with one line a rule, Bots / Easy / Medium / Hard, 🤖 Bots │ 🌐 Friends, won X of Y, the clock note, ▸ Start, ⬅ Lobby / ↻ Play again / ⬅ Rooms, "You", the leave question) and the shared 🏆 Top 5 line / end board and 🧑‍🎨 pixel row are asked in that language (`GameTop.line(game, dark, lang)`, `GameTop.endBoard(game, dark, lang)`, `PixelAvatar.lobbyRow(lang)`; without the argument they are exactly as before). With `langs` the `rule` / `timeout` / `leaveAsk` words are `[en, th, …]` and only one shows; the tour's `[th, en, ko]` shows `th` or `en`. `voiceLang: 'th'` = the tour's 🔈 Listen only in Thai mode (the voice is Thai). Games without `langs` do not change at all.
+- **The leave question's buttons (V101.540):** `no` (keep playing) is the filled main button and gets the focus; `yes` (leave) is the outline one.
 
 ## Kit API
 
 | Part | You give (`GameKit.create`) | You call / get (`K.`) |
 |---|---|---|
-| Shell | `key game name icon th ko theme css leaveAsk` | `open() close() closeAsk() render() top(title, extra) shown() esc() tt()` |
+| Shell | `key game name icon th ko theme css leaveAsk langs voiceLang` | `open() close() closeAsk() render() top(title, extra) shown() esc() tt() lang() setLang(v) L(en, th)` |
 | Sound | `music cues` | `cue(k) duck(on) voiceClip(src, then) soundOn() _music()` |
 | Tour | `tour voice tutorial` | `help() tour() tourEnd() touring()` |
 | Lobby | `rule seats seat levels level lobby net modes` | `lobbyHtml() seatPick() levelPick() topLine() faceRow() online(v) cfg` |

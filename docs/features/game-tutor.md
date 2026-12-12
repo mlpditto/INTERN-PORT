@@ -30,7 +30,13 @@ window.XXAnim = GameTutor.create({
   mark: (T) => {}, who: (T) => '🎓 Coach',         // highlights after painting · the speaker badge
   rules: () => XX.tour(),                          // 📄 Rules: the one-page rules (its ✕ returns through host.render)
   cls: { go, back, endrow }, theme: {…}, css: '…', // the game's button classes, caption-box colours, extra CSS
-  skip: 'ข้าม / Skip',                             // optional (V101.540, ♟ first): words on the leave button instead of ✕ (aria-label stays)
+  skip: 'Skip' | (lang) => 'ข้าม' | 'Skip',        // optional (V101.540, ♟ first): words on the leave button instead of ✕ (aria-label stays)
+  lang: () => 'th' | 'en',                         // optional (V101.540, ♟ first): ONE language. th = the Thai caption only (cap[1]),
+                                                   // en = the English caption only (cap[0]); no stacked sub line; every engine button
+                                                   // (▶ Start tutorial, 📄 Rules, ▸ Play, ▸ Try it, Next ▸, 🎓 Coach, ARIA) in that language.
+                                                   // voiceLang: 'th' (default with lang) = the voice is Thai: in en mode NO voice plays,
+                                                   // each line waits the reading pause (1.2 s + 45 ms a letter of the shown caption)
+                                                   // and no 🔈 Listen. Without lang: exactly as before (English + Thai sub, voice always).
   tryIt: { state: (T) => state, stages: [{ cap, say, fx, enter(T), tap(kind, v, T), hint: { cap, say }, reveal: { cap, say, show(T) }, end }] }
 });
 // → start() · first() · begin() · tryIt() · tryNext() · stop(quiet) · pause() · next() · restart() · rules() · active()

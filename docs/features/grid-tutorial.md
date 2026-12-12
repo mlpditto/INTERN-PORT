@@ -1,4 +1,4 @@
-# ♟ Blind Grid · step tutorial (V101.511 · Lock wording, Skip button V101.540)
+# ♟ Blind Grid · step tutorial (V101.511 · Lock wording, Skip button, one language V101.540)
 
 **Status: approved by the owner 2026-12-09** (recommended options). Code `public/grid-anim.js`, checked by `scripts/grid-tutorial-qa.cjs`.
 
@@ -46,7 +46,7 @@ You: ▣ 3 · total 4 (A5 diagonal!)    You 8 (*) · 🤖 Fox 5 (*) → 🏆 You
 
 *(Hover on every caption shows the matching Thai + Korean lines, as in `mosaic-anim.js`.)*
 
-The last step: `▸ Play` and `▸ Try it`. `⏸ / ▶ · ⏭ · ↺ · 📄 Rules · ข้าม / Skip` (V101.540: in ♟ the leave button is the words **ข้าม / Skip**, not a bare ✕, so it cannot be mistaken for closing the game; every Coach button is **at least 44 × 44 px with 8 px between**, and the Coach highlight is sky blue so gold stays only on the tapped square).
+The last step: `▸ Play` and `▸ Try it`. `⏸ / ▶ · ⏭ · ↺ · 📄 Rules · Skip` (V101.540: in ♟ the leave button is the word **Skip** / **ข้าม** in the chosen language, not a bare ✕, so it cannot be mistaken for closing the game; every Coach button is **at least 44 × 44 px with 8 px between**, and the Coach highlight is sky blue so gold stays only on the tapped square).
 
 ## B · ▸ Try it (you play; no score, nothing saved, no game_plays row)
 
@@ -78,9 +78,16 @@ Fox's moves in Stages 2–3 come from `GridRules.botPick(GridRules.view(g, 1), 2
 
 `public/grid-voice/a1…a9.mp3` (steps) and `b1…b7.mp3` (Try it): Google Cloud TTS, Gemini `gemini-2.5-flash-tts`, Thai, voice **Kore**, normalised to about `−16 LUFS`, 24 kHz mono 64 kbps, made with the `🎙️ teacher-voice` skill (several takes per line; the owner listens before any merge). Today's one-page tour files `public/grid-voice/t1…t5.mp3` are not touched.
 
+## One language (V101.540, owner on PR #2674)
+
+The Coach follows ♟'s language (`bgrLang`, picked before the first game, see [blind-grid.md](blind-grid.md)) through the engine's `lang` option:
+- **ไทย:** the Thai caption only, Thai buttons (▶ เริ่มสอน · 📄 กติกา · ข้าม · ▸ เล่นเลย · ▸ ลองเล่น · ต่อไป ▸ · 🎓 โค้ช), the Thai voice as before. Thai captions name the Thai buttons (กด ต่อไป ▸, กด ▸ เล่นเลย), and the Last: line inside them is Thai (โล่ของเรายึด D3).
+- **English:** the English caption only, English buttons (▶ Start tutorial · 📄 Rules · Skip · ▸ Play · ▸ Try it · Next ▸ · 🎓 Coach) and **no voice** (the recordings are Thai): each step waits a reading pause instead (1.2 s + 45 ms a letter), no 🔈 Listen.
+- Nothing is stacked: no Thai line under the English one in either mode.
+
 ## Checkable rules (กติกาที่ตรวจได้)
 
-1. **Paused start (V101.460):** First open of ♟ without `bgrAnimSeen` opens on step 1 with class `still`, `▶ Start tutorial` (`#bgra-start`), `📄 Rules` (`#bgra-rules`) and `ข้าม / Skip` (`#bgra-skip`, V101.540; it was `✕`) — 0 audio plays and step stays `0` for ≥ 3 s until `▶ Start tutorial` is tapped; that tap plays `grid-voice/a1.mp3` inside the user gesture.
+1. **Paused start (V101.460):** First open of ♟ without `bgrAnimSeen` opens on step 1 with class `still`, `▶ Start tutorial` (`#bgra-start`), `📄 Rules` (`#bgra-rules`) and `Skip` / `ข้าม` by language (`#bgra-skip`, V101.540; it was `✕`) — 0 audio plays and step stays `0` for ≥ 3 s until `▶ Start tutorial` is tapped; that tap plays `grid-voice/a1.mp3` inside the user gesture.
 2. **Refused-audio fallback (V101.474):** If `Audio.play()` rejects, `GameTutor` shows `🔈 Listen` (`#bgra-listen`) and arms the `1.2 s + 45 ms × Thai chars` fallback without double-advancing.
 3. **Real screen + exact highlights:** Steps 1–9 paint through `grid.js`'s real `playHtml()` / `endHtml(true)` and place `.bgra-hl` on the exact target element(s): `#bgr-rd` + `#bgr-board` (1), `#bgr-side0` + `#bgr-side1` (2), `#bgr-c12` + `#bgr-tm` + `#bgr-seal` (3), `#bgr-c12` + `#bgr-c8` + `#bgr-last` (4), `#bgr-c7` + `#bgr-last` (5), `#bgr-shield` + `#bgr-seal` + `#bgr-c11` (6), `#bgr-shield` + `#bgr-side0` + `#bgr-last` (7), `#bgr-board` + `#bgr-side0` (8), `.bgr-end #bgr-board` + `#bgr-score` + `#bgr-final` (9).
 4. **No hidden information leaked (rules 4, 7, 14–16):** While a round is in `pick` phase (demo steps 1–3 and Try-it stages 1–3 before `🔒 Lock`), Fox's `#bgr-st1` may show `✅`, **never** which square Fox chose or whether Fox used `🛡`; Fox's `botPick` receives only `GridRules.view(g, 1)` (no `you.pick` field).

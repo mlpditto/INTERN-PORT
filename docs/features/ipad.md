@@ -32,6 +32,8 @@ Only a **tablet-size touch screen**: `(min-width: 700px) and (min-height: 600px)
 | 🎲 House Rule | ×1.48 · 88% | ×1.03 · 40% | ×1.64 · 88% | ×1.14 · 43% | ×1.80 · 77% | ×1.44 · 46% |
 | 🔦 Half-Lit Room | ×1.44 · 85% | ×1.00 · 39% | ×1.50 · 80% | ×1.03 · 38% | ×1.76 · 75% | ×1.31 · 42% |
 
+V101.540 ♟ Blind Grid's tallest screen grew to 771 px in Chromium (the goal line under the header, the bigger Lock row; the same in ไทย and English), so table G says 760 (with the 3 % slack): the factor is a little smaller where the height decides (upright iPad Air ×1.51 → ×1.47).
+
 Upright: 78–88 % of the width (🥣 87 %). On its side the height decides: the games with a short tallest screen (⚫ 🔢 🪨 💰 🃏 🐺) get ×1.2–1.8, the tall ones (🧊 🪞 🌙 ♟ 🔦, and 🎲 since V101.492: its play screen shows the 💡 Rules panel open, 675 px) stay near ×1.0–1.1 on iPad mini / Air — that is round B (a real landscape layout).
 
 ## Checked

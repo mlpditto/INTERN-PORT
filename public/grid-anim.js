@@ -1,5 +1,7 @@
 /* V101.540: one word Lock in the captions (was Seal), the Coach highlight sky blue (gold = the tapped square only), Coach
    buttons 44 × 44 px 8 px apart, the leave button ข้าม / Skip (game-tutor spec.skip).
+   V101.540 one language (owner on PR #2674): game-tutor spec.lang = the game's bgrLang (BGR.K.lang()). ไทย = the Thai caption,
+   Thai buttons, the Thai voice; English = the English caption and buttons, no voice (a reading pause moves the steps).
    V101.511 ♟ Blind Grid · the step tutorial (plan "ทุกเกมมีสอนเล่นแบบ step by step"; owner-approved script 2026-12-09,
    docs/features/grid-tutorial.md), on the shared engine public/game-tutor.js.
    A) 9 steps on the REAL screens (grid.js paints them from pure GridRules.create(42) + GridRules.play() through BGR._demo):
@@ -156,7 +158,7 @@
         { say: 'b1', fx: 'bgra-pop',
             cap: ['Tap an empty square next to your blue A3, then 🔒 Lock', 'แตะช่องว่างที่ติดกับช่องสีฟ้า A3 แล้วกดล็อก', '파란 칸 A3 옆(상하좌우) 빈 칸을 눌러 🔒 Lock 하세요'],
             hint: { say: 'b3', cap: ['Must be up, down, left or right — diagonals do not join', 'ต้องอยู่ขึ้น ลง ซ้าย หรือขวา แนวทแยงไม่นับ', '상하좌우로 붙어야 해요 — 대각선은 연결되지 않아요'] },
-            reveal: { cap: ['Locked B3 (joins A3 → ▣ 2) · Next ▸', 'ล็อกช่อง B3 ให้แล้วค่ะ (ติดกับ A3 → ▣ 2) · กด Next ▸', 'B3를 잠갔어요 (A3와 연결 → ▣ 2) · Next ▸'],
+            reveal: { cap: ['Locked B3 (joins A3 → ▣ 2) · Next ▸', 'ล็อกช่อง B3 ให้แล้วค่ะ (ติดกับ A3 → ▣ 2) · กด ต่อไป ▸', 'B3를 잠갔어요 (A3와 연결 → ▣ 2) · Next ▸'],
                 show: function (T) {
                     var st = T.st(), r = R(), rec = r.play(st.g, { sq: 11, sh: false }, { sq: 18, sh: false });
                     st.ui = mkUi({ phase: 'flip', flip: rec, last: D().lastLine(rec), clk: r.TURN });
@@ -180,7 +182,7 @@
         { say: 'b2', fx: 'bgra-pop',
             cap: ['Turn on 🛡 Use shield, then lock D3 to win the clash', 'กดเปิดโล่ แล้วล็อกช่อง D3 เพื่อชิงตัดหน้า', '🛡 방패를 켠 뒤 D3를 잠가 충돌에서 이기세요'],
             hint: { say: 'b5', cap: ['Turn on 🛡 Use shield first, then tap D3 and 🔒 Lock', 'เปิดปุ่มโล่ก่อน แล้วเลือก D3 กดล็อก', '먼저 🛡 방패를 켜고 D3를 눌러 잠그세요'] },
-            reveal: { cap: ['🛡 Shield + D3 wins the clash (Your 🛡 took D3) · Next ▸', 'เปิดโล่ + ล็อก D3 ชนะการชน (Your 🛡 took D3) · กด Next ▸', '🛡 + D3로 충돌 승리 (Your 🛡 took D3) · Next ▸'],
+            reveal: { cap: ['🛡 Shield + D3 wins the clash (Your 🛡 took D3) · Next ▸', 'เปิดโล่ + ล็อก D3 ชนะการชน (โล่ของเรายึด D3) · กด ต่อไป ▸', '🛡 + D3로 충돌 승리 (Your 🛡 took D3) · Next ▸'],
                 show: function (T) {
                     var st = T.st(), r = R(), bp = r.botPick(r.view(st.g, 1), 2);
                     var rec = r.play(st.g, { sq: 13, sh: true }, bp);
@@ -210,7 +212,7 @@
         { say: 'b4', fx: 'bgra-pop',
             cap: ['Lock one more square to grow your biggest group to 3+', 'ล็อกอีกหนึ่งช่อง เพื่อขยายกลุ่มใหญ่สุดให้เป็นสามช่องขึ้นไป', '한 칸 더 잠가 가장 큰 무리를 3칸 이상으로 키우세요'],
             hint: { say: 'b7', cap: ['Join onto your 2-square group on the left to reach 3+', 'ต่อจากกลุ่มสองช่องทางซ้ายให้เป็นสามช่องติดกัน', '왼쪽의 2칸 무리에 이어서 3칸 이상으로 만드세요'] },
-            reveal: { cap: ['Expanded your biggest group to 3+ · Next ▸', 'ขยายกลุ่มใหญ่สุดเป็น 3+ แล้วค่ะ · กด Next ▸', '가장 큰 무리를 3칸 이상으로 키웠어요 · Next ▸'],
+            reveal: { cap: ['Expanded your biggest group to 3+ · Next ▸', 'ขยายกลุ่มใหญ่สุดเป็น 3+ แล้วค่ะ · กด ต่อไป ▸', '가장 큰 무리를 3칸 이상으로 키웠어요 · Next ▸'],
                 show: function (T) {
                     var st = T.st(), r = R(), sq = st.g.board[11] === 1 ? 12 : 11;   // C3 (12) if B3 is yours (makes ▣ 4), else B3 (11, makes ▣ 3)
                     var bp = r.botPick(r.view(st.g, 1), 2);
@@ -240,7 +242,7 @@
                 }
             } },
         { say: 'b6', fx: 'bgra-pop', end: true,
-            cap: ['Ready! ▸ Play = back to the lobby', 'พร้อมเล่นจริงแล้วค่ะ · กด ▸ Play กลับหน้าล็อบบี้', '준비 완료! ▸ Play = 로비로 이동'] }
+            cap: ['Ready! ▸ Play = back to the lobby', 'พร้อมเล่นจริงแล้วค่ะ · กด ▸ เล่นเลย กลับหน้าล็อบบี้', '준비 완료! ▸ Play = 로비로 이동'] }
     ];
 
     var M = '#bgrModal .bgra';
@@ -261,7 +263,8 @@
         name: 'BGRAnim', pre: 'bgra', scope: '#bgrModal', dir: 'grid-voice/', seen: 'bgrAnimSeen',
         host: D, ready: function () { return !!(D() && R()); },
         steps: STEPS, stateAt: stateAt, view: view, enter: enter, mark: mark, rules: function () { BGR.K.tour(); },
-        cls: { go: 'bgr-go', back: 'bgra-back', endrow: 'bgra-endrow' }, skip: 'ข้าม / Skip',
+        cls: { go: 'bgr-go', back: 'bgra-back', endrow: 'bgra-endrow' }, skip: function (l) { return l === 'th' ? 'ข้าม' : 'Skip'; },
+        lang: function () { return window.BGR && BGR.K ? BGR.K.lang() : 'en'; }, voiceLang: 'th',   // V101.540 one language; the clips are Thai
         theme: { bg: '#0f172a', line: '#0e7490', ink: '#e0f2fe', cap: '#fff', btn: '#1e293b', btnLine: '#334155', dot: '#334155', done: '#0e7490', now: '#38bdf8', hl: '#38bdf8', glow: 'rgba(56,189,248,.35)' },
         css: CSS, tryIt: { state: tryState, stages: STAGES }
     });
