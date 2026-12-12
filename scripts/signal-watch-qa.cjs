@@ -1,4 +1,4 @@
-// V101.529 📈 Signal Market · 👀 Watch bots + 🎙️ commentary (docs/features/signal-watch.md) on the REAL index.html through the 🧰 kit
+// V101.529 (+ V101.531 🔊 the voiced booth V1/V3/V6/V7/V8) 📈 Signal Market · 👀 Watch bots + 🎙️ commentary (docs/features/signal-watch.md) on the REAL index.html through the 🧰 kit
 // harness. Proves: the lobby's 👀 Watch bots button + 🥄 As picked / 🎲 Mixed (W1, W2); a 10-bot Mixed match at 4x runs by itself to the
 // end (W4); ⏸ freezes clock, bots, prices and the booth (W5); 1x / 2x / 4x chips, kept, changeable while paused (W6); every bot's
 // cash + holdings on screen (W7); no Buy / Sell / Peek (W8); the booth: 🎙️ Max + 📊 Mai, English first with Thai under and Korean
@@ -105,6 +105,7 @@ async function noOverlap(p, label) {
   // N1 + N2
   assert.deepEqual(await t.logs(), [], 'N1: watch mode writes nothing — no GameLog / game_plays row');
   assert.deepEqual(await p.evaluate(() => [window.__award, window.__db, localStorage.getItem('sgStats')]), [0, 0, null], 'N1 + N2: no awardAct call, no db call, no sgStats');
+  assert.deepEqual(await p.evaluate(() => SG._voice().log), [], 'V7: 🔇 = silent — a whole watch match with the sound off starts no clip');
   // 👀 Watch again, then ⬅ Lobby → ▸ Start is a normal game
   await p.click('#sg-wagain');
   assert.ok((await U()).watch && (await U()).phase === 'trade', '👀 Watch again starts a new watch match');
@@ -131,9 +132,41 @@ async function noOverlap(p, label) {
   assert.deepEqual([await t2.logs(), await q.evaluate(() => [window.__award, window.__db, localStorage.getItem('sgStats')])], [[], [0, 0, null]], 'N1 + N2 on PC too');
   await t2.done();
 
+  // ---- V101.531 🔊 the voiced booth with the sound ON (1x) ------------------------------------------------------------------------
+  const t3 = await H.open({ local: { sgSound: 'on', sgMusic: 'off', sgAnimSeen: '1', sgTourSeen: '1', sgSeats: '5', sgLevel: '2', sgRounds: '12', sgWatchSpeed: '1' }, script: SPY });
+  const v = t3.page;
+  await v.evaluate(() => signalOpen());
+  await v.waitForSelector('#sg-start');
+  await v.click('#sg-start');
+  await v.waitForTimeout(1500);
+  assert.deepEqual(await v.evaluate(() => SG._voice().log), [], 'V1: watch mode only — a play game starts no booth clip');
+  await v.evaluate(() => SG.K.lobby());
+  await v.click('#sg-watch');
+  await v.waitForFunction(() => SG._voice().log.length >= 1, null, { timeout: 10000 });
+  let vs = await v.evaluate(() => SG._voice());
+  assert.ok(/^M0[12]$/.test(vs.log[0]) && vs.src === vs.log[0] + '.mp3', 'V3 / V8: the 👀 tap starts Max\'s opening clip (' + vs.log[0] + ')');
+  // the page runs from file:// (the harness): the clip paths the page plays resolve to real files next to index.html
+  const ids = await v.evaluate(() => SignalCommentary.voiceIds().map((id) => SignalCommentary.VOICE_DIR + id + '.mp3'));
+  assert.equal(ids.length, 34, 'V3: 34 clips');
+  for (const f of ids) assert.ok(fs.existsSync(path.resolve('public', f)) && fs.statSync(path.resolve('public', f)).size > 2000, 'V3: the clip is there — public/' + f);
+  assert.ok((await v.evaluate(() => window.__played.slice())).some((x) => /^signal-booth-voice\/M0[12]\.mp3$/.test(x)), 'V3: the page plays the clip by its public path');
+  await v.click('#sg-wpause');
+  await v.waitForTimeout(600);
+  vs = await v.evaluate(() => SG._voice());
+  const nPaused = vs.log.length;
+  assert.ok(!vs.on || vs.paused, 'V6: ⏸ Pause holds the clip');
+  await v.waitForTimeout(1500);
+  assert.equal((await v.evaluate(() => SG._voice())).log.length, nPaused, 'V6: no new clip starts while paused');
+  await v.click('#sg-wpause');
+  await v.evaluate(() => SG.K.lobby());
+  vs = await v.evaluate(() => SG._voice());
+  assert.ok(!vs.on && vs.q.length === 0 && vs.paused, 'V6: ⬅ Lobby stops the voice and clears the queue');
+  await v.evaluate(() => SG.K.close());
+  await t3.done();
+
   // ---- a short clip for the owner (phone, 4x) -------------------------------------------------------------------------------------
   if (shotsDir) await clip(shotsDir);
-  console.log('signal-watch-qa: OK — 👀 Watch bots + 🎲 Mixed in the lobby (W1, W2); 10 bots at 4x run by themselves (W4); ⏸ freezes clock/bots/prices/booth (W5); 1x/2x/4x kept, live while paused (W6); every portfolio (W7); no trade/peek controls (W8); 🎙️ Max + 📊 Mai EN/TH/KO (C1); booth never covers the board on 390 phone + 1280 PC (C7); end page; no GameLog, awardAct, db, sgStats (N1, N2)');
+  console.log('signal-watch-qa: OK — 👀 Watch bots + 🎲 Mixed in the lobby (W1, W2); 10 bots at 4x run by themselves (W4); ⏸ freezes clock/bots/prices/booth (W5); 1x/2x/4x kept, live while paused (W6); every portfolio (W7); no trade/peek controls (W8); 🎙️ Max + 📊 Mai EN/TH/KO (C1); booth never covers the board on 390 phone + 1280 PC (C7); end page; no GameLog, awardAct, db, sgStats (N1, N2); 🔊 voiced booth: watch only, opening clip on the tap, 34 clips load, ⏸ holds, ⬅ Lobby stops, 🔇 silent (V1, V3, V6, V7, V8)');
 })().catch((e) => { console.error(e); process.exit(1); });
 
 async function noOverlapEnd(q) {

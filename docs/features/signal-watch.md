@@ -1,4 +1,4 @@
-# 📈 Signal Market · 👀 Watch bots + 🎙️ commentary (V101.529)
+# 📈 Signal Market · 👀 Watch bots + 🎙️ commentary (V101.529 · 🔊 voiced V101.531)
 
 Status: **ordered by the owner 2026-12-12** — "เพิ่ม Version ดูบอต แข่งแล้วมีทีมบรรยายให้ฟัง" (add a version where you watch the bots compete, with a commentary team). Text only in this PR; a voiced commentary (TTS / recorded voices) is a later phase that needs the owner's OK.
 Builds on [signal-market.md](signal-market.md) — the market, the 22-rule pool, the price engine and the bots are unchanged; this is a spectator seat on the same game.
@@ -33,6 +33,35 @@ C5. At most **one big-trade line per round**, and at most **4 lines per close** 
 C6. The **hidden rule is never named** during the game; a "read" line only says the bot played the stock right. The rules are named on the end page only (as in play).
 C7. The booth is **docked, never over the board**: on a phone it sits in its own block between the control row and the cards; on a PC browser (≥ 900 px + mouse) it sits in a column beside the cards. No commentary box overlaps a stock card or a portfolio row.
 
+### The voiced booth (เสียงพากย์) (V101.531)
+Owner 2026-12-12: "เสียงจาก Microsoft พอใช้ได้ ค่อยเพิ่มการเลือกเสียงพากย์ในเกมภายหลัง". Voices: Microsoft Thai neural — 🎙️ Max = Niwat (male, +10 % speed), 📊 Mai = Premwadee (female); 34 short Thai clips `public/signal-booth-voice/M01–M18.mp3 · F01–F16.mp3` (trimmed, −16 LUFS, the owner heard all 34).
+
+V1. **Watch mode only.** The play mode, the tutorial and the ❓ tour keep their own voices; nothing new is heard there.
+V2. **A clip is a short reaction, not the text read aloud.** The booth text stays as it is (names, stocks, numbers); the clip is a fixed Thai line for the same event, e.g. text "NOVA rockets up 12 %!" + voice "กระดานเขียวเลยครับ หุ้นพุ่งแรง!". No number or bot name is spoken.
+V3. **Event → clips** (one picked at random from the voice's list, never the same clip twice in a row for that voice; an event with one clip stays silent rather than repeat, except the end):
+
+| Event (C2) | 🎙️ Max | 📊 Mai |
+|---|---|---|
+| the opening | M01 · M02 | F01 · F02 |
+| a big rise at the close | M03 · M04 | F03 · F04 |
+| a big fall at the close | M05 · M06 | F05 · F06 |
+| a calm close | M07 | F07 · F08 |
+| a hint opens | M08 | F09 |
+| a big buy | M09 · M10 | F10 · F11 |
+| a big sell | M11 | F12 |
+| a lead change | M12 · M13 | F13 |
+| the first leader | M13 | F13 |
+| a bot read the rule right | M14 (bought before a rise) · M15 (sold before a fall) | F14 (looks like a cracked rule) · F15 (a good read or luck?) |
+| the end | M16 · M17 | F16 |
+| a tie at the top | M18 | F16 |
+
+V4. **One voice at a time.** A clip waits for the one playing to finish; at most 2 clips wait and the oldest waiting drops (the end clips never drop). The text lines still appear on time.
+V5. **Speed:** at 1x every event above is voiced; at 2x the big buy / sell clips are skipped; at 4x only the opening, lead changes and the end are voiced.
+V6. **⏸ Pause** pauses the clip and the queue; **▶ Resume** continues it. Leaving the screen (⬅ Lobby, ✕, a hidden page) stops the voice and clears the queue.
+V7. **🔊 off = silent** (the game's usual switch; 🎵 is music only). While a clip plays the 🎵 music ducks, as with the tutorial voices.
+V8. **Phone / LINE:** the 👀 Watch bots tap unlocks audio, so the first clip plays on iPhone. A clip that fails to load is skipped silently; the text booth is never held up.
+V9. **Later (not in this PR):** a voice picker in the lobby (owner: "ค่อยเพิ่มการเลือกเสียงพากย์ในเกมภายหลัง").
+
 ### Nothing is saved
 N1. **Watch mode gives no points and writes nothing to Firestore**: no `game_plays` row (no score, no beri, no user data), so no 🏆 Top 5 / Top 3 entry; it never calls `awardAct`.
 N2. Watching does not touch the "🏆 won X of Y at this table" stats (`sgStats`).
@@ -43,7 +72,11 @@ N2. Watching does not touch the "🏆 won X of Y at this table" stats (`sgStats`
 - `scripts/signal-watch-qa.cjs` (the kit harness on the real `index.html`, 390 × 844 + a 1280 × 800 PC): 👀 Watch bots in the lobby, a 10-bot 🎲 Mixed match at 4x: W5 pause (clock + bots frozen), W6 speed chips, W7 every portfolio, C1 the booth lines with Thai + Korean, C7 the booth's box does not intersect any card or portfolio row (phone and PC), the end page, N1 no `game_plays`, no `db` write and no `awardAct` call. `SIGNAL_WATCH_SHOTS=<dir>` saves the screens.
 - The play-mode scripts stay green: `scripts/signal-rules-check.cjs`, `scripts/signal-qa.cjs`, `scripts/signal-anim-qa.cjs`, `scripts/quiz-feedback-lean-signal-qa.cjs`.
 
+- Voiced booth (V101.531): `scripts/signal-commentary-check.cjs` — V3 (every event → real clips, all 34 used and on disk, no back-to-back repeat), V4 (≤ 2 wait, the end never drops, one voice at a time), V5 (the 1x / 2x / 4x filter, a whole 4x match), V6 (⏸ holds, ▶ goes on, ⬅ Lobby / ✕ stop) and V7 (🔇 silent, the music ducks and comes back) on a stand-in `<audio>`; `scripts/signal-watch-qa.cjs` on the real page — V1 (a play game starts no clip), V3 / V8 (the 👀 tap starts Max's opening clip, the 34 public paths), V6 (⏸ holds, ⬅ Lobby stops), V7 (a whole match with 🔇 starts no clip).
+
 ## What usually lies
+- **Voice that falls behind the board.** At 4x the events come faster than the clips; without the queue cap and the speed filter the booth talks about round 3 in round 9.
+- **A voice that keeps talking after ⬅ Lobby.** The clip must stop with the screen, not with the page.
 
 - **"You" sneaking back in.** The kit names seat 1 "You" and draws my face there; in watch mode seat 1 must be a bot's name and face, and nothing is highlighted as "me".
 - **A game_plays row from a re-render.** The kit logs every render through `spec.log`; watch mode must return null there on every render, including the end page.
