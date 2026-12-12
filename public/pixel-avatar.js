@@ -64,7 +64,7 @@
     /** my pixel, also when it is set aside for the LINE photo */
     function kept() { var d = doc(); if (d && ok(d.pixel)) return d.pixel; if (d && ok(d.pixelKeep)) return d.pixelKeep; try { var l = localStorage.getItem('pxMine'); if (ok(l)) return l; } catch (e) { } return ''; }
     /** V101.399 (owner pick A, mockup-wolf-me-seat/) your name in the games: users.nickName → firstName → displayName → the sheet's own (pxName) → You */
-    function nameOf() { var d = doc(), n = d && (d.nickName || d.firstName || d.displayName); if (!n) { try { n = localStorage.getItem('pxName'); } catch (e) { } } return n || 'You'; }
+    function nameOf(none) { var d = doc(), n = d && (d.nickName || d.firstName || d.displayName); if (!n) { try { n = localStorage.getItem('pxName'); } catch (e) { } } return n || none || 'You'; }
     function saveName(n) {
         var d = doc(); if (d) d.nickName = n;
         try { localStorage.setItem('pxName', n); } catch (e) { }
@@ -89,8 +89,11 @@
     function img(sz, cls) { return '<img class="' + (cls ? cls + ' ' : '') + 'pxa pxa-ph" style="width:' + sz + 'px;height:' + sz + 'px" src="' + esc(photo()) + '" alt="" referrerpolicy="no-referrer">'; }
     function myFace(sz, cls) { var m = ensure(); return line() ? img(sz, cls) : face(m, sz, cls); }
     /** D: the row in a game lobby — your face, your name, ✏️; the first time: "🎲 Your pixel is ready" */
-    function lobbyRow() {
-        var m = ensure(), nm = nameOf(), was = fresh; fresh = false;
+    var rowLang = '';   // V101.540 the language the row was last drawn in (the redraw after 💾 keeps it)
+    function lobbyRow(lang) {
+        var th = lang === 'th', m = ensure(), nm = nameOf(th ? 'คุณ' : ''), was = fresh; fresh = false; rowLang = lang === 'th' || lang === 'en' ? lang : '';
+        if (th) return '<div class="pxa-row' + (was ? ' new' : '') + '" id="pxa-row">' + myFace(52, '') + '<div class="pxa-who"><b>' + (was ? '🎲 ตัวพิกเซลของคุณพร้อมแล้ว' : esc(nm)) + '</b><small>' + (was ? 'ใช้ตัวนี้ หรือ ✏️ สร้างเอง' : 'หน้าของคุณในเกม') + '</small></div>'   // V101.540 ♟ one language (opt-in)
+            + '<button type="button" class="pxa-edit" id="pxa-edit" onclick="PixelAvatar.edit()" aria-label="แก้ตัวพิกเซล">✏️</button></div>';
         return '<div class="pxa-row' + (was ? ' new' : '') + '" id="pxa-row">' + myFace(52, '') + '<div class="pxa-who"><b>' + (was ? '🎲 Your pixel is ready' : esc(nm)) + '</b><small>' + (was ? 'keep it or ✏️ make your own' : 'your face in the games') + '</small></div>'
             + '<button type="button" class="pxa-edit" id="pxa-edit" onclick="PixelAvatar.edit()" aria-label="Edit my pixel">✏️</button></div>';
     }
@@ -163,7 +166,7 @@
             if (!ok(draft)) return; save(draft, useDraft === 'line');
             var inp = document.getElementById('pxa-name'), nv = inp ? inp.value.replace(/\s+/g, ' ').trim().slice(0, 12) : ''; if (nv && nv !== nameOf()) saveName(nv);   // V101.399 only when changed
             PixelAvatar.close();
-            var row = document.getElementById('pxa-row'); if (row) row.outerHTML = lobbyRow();
+            var row = document.getElementById('pxa-row'); if (row) row.outerHTML = rowLang ? lobbyRow(rowLang) : lobbyRow();
             var fb = document.getElementById('pxa-face'); if (fb) { fb.innerHTML = myFace(32, ''); fb.title = '✏️ ' + esc(nameOf()); }
             if (after) after(draft);
         },

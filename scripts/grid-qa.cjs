@@ -3,7 +3,7 @@
 // the first open = the one-page ❓ tour, 5 lines, silent until 🔈 Listen, then grid-voice/t1…t5 in order; the header (🔊 kept as
 // bgrSound, ❓, ✕) and the music (grid-bgm.mp3, 0.25, 0.08 under a voice, 🔇, hidden page, ✕ stops it); the lobby (no seat pick,
 // you vs 🟠 Fox, 🥄 1–3 kept as bgrLevel, "⏱ 20 s a round · out of time = your tapped square or a random one", 🏆 Top 5 line); a full game vs 🥄 from a
-// seed: tap = gold ring → 🛡 → 🔒 Seal → both picks flip, the 🛡 spent; out of time with a tapped square (sealed, 🛡 not spent even
+// seed: tap = gold ring → 🛡 → 🔒 Lock → both picks flip, the 🛡 spent; out of time with a tapped square (sealed, 🛡 not spent even
 // when it was on) and with none (a random empty square); the last-round line; the result (both largest groups outlined, "You n · 🤖
 // Fox m", 🏆 / 🤖 / 🤝 incl. a forced draw), 🏆 All time Top 5, ⬅ Lobby · ↻ Play again on one row; one game_plays row (game grid,
 // mode l1, 12 rounds, res t c s x o, score = my largest group); "won X of Y"; squares ≥ 56 px at 390 and ≥ 48 px at 320; no page errors.
@@ -28,9 +28,25 @@ assert.ok(rd('public/christmas.js').split("'bgrModal'").length === 3, 'christmas
 assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /grid: 'round'/.test(rd('public/game-admin.js')), 'admin 🎮: the ♟ chip, unit round');
 
 (async () => {
-  const t = await H.open({ kit: false, local: { bgrSound: 'on', bgrAnimSeen: '1' } });   // V101.511: step tutorial has its own test (grid-tutorial-qa)
+  const t = await H.open({ kit: false, local: { bgrSound: 'on', bgrAnimSeen: '1', bgrLang: 'en' } });   // V101.511: step tutorial has its own test (grid-tutorial-qa)
   const p = t.page, S = () => p.evaluate(() => { const s = BGR.state(); return s.g && { board: s.g.board.slice(), shields: s.g.shields.slice(), round: s.g.round, over: s.g.over, hist: s.g.hist.length, phase: s.ui.phase, last: s.ui.last }; });
   const K = (f, ...a) => p.evaluate(([f, a]) => BGR.K[f](...a), [f, a]);
+  // V101.540 one language: everything a player can read or hear in #bgrModal (text, aria-label, title, placeholder) is in that
+  // language only. Kept in both: names (Blind Grid, Fox, Top 5, the test's Top 5 players P1…P5), the square names A1…E5, digits, emoji and the language
+  // buttons themselves (ไทย / English and the row label "ภาษา · Language", so either reader finds the switch).
+  const only = async (l, where) => {
+    const all = await p.evaluate(() => { const m = document.querySelector('#bgrModal .modal-content'); const out = [m.innerText];
+      m.querySelectorAll('[aria-label],[title],[placeholder]').forEach((e) => ['aria-label', 'title', 'placeholder'].forEach((a) => e.getAttribute(a) && out.push(e.getAttribute(a)))); return out.join('\n'); });
+    const left = all.replace(/ภาษา · Language|ไทย|English|Blind Grid|Fox|Top 5|\bP[1-5]\b|\b[A-E][1-5]?\b/g, ' ');
+    const bad = l === 'th' ? left.match(/[A-Za-z][A-Za-z ]*/g) : left.match(/[฀-๿][฀-๿ ]*/g);
+    assert.equal(bad, null, where + ' (' + l + '): leftovers in the other language ' + JSON.stringify(bad && bad.map((w) => left.slice(Math.max(0, left.indexOf(w) - 30), left.indexOf(w) + w.length + 30))));
+  };
+  // doc: '▸ Keep playing is the main, filled button (focused); ▸ Leave is the outline one'
+  const leaveButtons = async () => {
+    const b = await p.evaluate(() => { const n = document.getElementById('bgr-askno'), y = document.getElementById('bgr-askyes'); return [n.classList.contains('bgr-go'), y.classList.contains('bgr-back'), y.classList.contains('bgr-go'), document.activeElement === n, getComputedStyle(n).backgroundColor, getComputedStyle(y).backgroundColor]; });
+    assert.deepEqual(b.slice(0, 4), [true, true, false, true], 'Keep playing = filled + focused, Leave = outline');
+    assert.notEqual(b[4], b[5], 'the two answers do not look the same');
+  };
 
   // the door: the 11th tile after 🃏, English first, Thai + Korean on hover; 🔒 LV.7 before that level
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
@@ -46,32 +62,32 @@ assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /g
   await p.evaluate(() => { myScore = 61; updateGrandLineDashboard(); const m = document.getElementById('achievementUnlockModal'); if (m) m.style.display = 'none'; });   // LV.7
   assert.equal(!!(await p.$('#sch-grid-btn.gl-lock')), false, 'LV.7: open');
 
-  // the first open = the tour, silent until 🔈 Listen, then the 5 voice files in order; the open (a tap) starts the music
+  // the first open (bgrLang = en already chosen) = the tour, English only: one line a rule, no 🔈 Listen (the voice is Thai: Thai mode only, below)
   await p.click('#sch-grid-btn');
   assert.ok(await p.isVisible('#bgr-tour'), 'first open = the tour');
   assert.equal((await t.music('bgr')).on, true, 'the open starts the music');
-  await H.tour(t, { key: 'bgr', lines: 5, voice: 'grid-voice/t' });
-  await p.click('#bgr-voice');
-  for (let i = 2; i <= 5; i++) { await t.endClip(); assert.equal((await t.played()).filter((s) => /grid-voice/.test(s)).slice(-1)[0], 'grid-voice/t' + i + '.mp3', 'line ' + i); }
-  assert.equal((await t.music('bgr')).vol, 0.08, 'the voice ducks the music');
-  await t.endClip(); assert.equal(await p.textContent('#bgr-voice'), '🔈 Listen', 'after line 5 it stops'); assert.equal((await t.music('bgr')).vol, 0.25);
+  await H.tour(t, { key: 'bgr', lines: 5, one: 'en' });
+  assert.equal(await p.$('#bgr-voice'), null, 'English: no 🔈 Listen (the voice is Thai)');
+  assert.equal((await t.played()).filter((x) => /grid-voice/.test(x)).length, 0, 'English: no Thai voice');
+  await only('en', 'the tour');
   assert.deepEqual(await p.$$eval('#bgr-tour .bgr-rule b', (b) => b.map((x) => x.textContent)), ['Pick one empty square in secret · the bot does the same', 'Different squares: each takes its own · same square: it becomes a 🧱 wall', '🛡 Shield ×2: win a clash if only you used one · a used 🛡 is gone', '12 rounds · score = your biggest joined group (up, down, left, right)', '⏱ 20 s a round · out of time = your tapped square or a random one'], 'the 5 lines of the doc');
-  assert.ok(await p.$$eval('#bgr-tour .bgr-rule', (r) => r.every((x) => /[가-힯]/.test(x.title))), 'Korean on hover (rule 24)');
   await p.click('#bgr-tnext');
   assert.equal(await p.evaluate(() => localStorage.getItem('bgrTourSeen')), '1');
 
   // header, music, lobby
-  await H.shell(t, { key: 'bgr', name: 'Blind Grid' });
+  await H.shell(t, { key: 'bgr', name: 'Blind Grid', one: 'en' });
   await H.music(t, { key: 'bgr', src: 'assets/sounds/grid-bgm.mp3' });
   assert.equal(await p.$$eval('#bgrModal .bgr-pick[aria-label="Players"]', (b) => b.length), 0, 'a duel: no seat pick');
   assert.match(await p.textContent('#bgr-vs'), /🔵 You\s*vs\s*🟠 Fox/);
   assert.ok(await p.$('#bgrModal [data-gtop="grid"]'), 'the 🏆 Top 5 line');
   assert.equal(await p.textContent('#bgr-clock'), '⏱ 20 s a round · out of time = your tapped square or a random one');
-  const rule = await p.$eval('#bgr-rule1', (e) => [e.innerText, e.title]); assert.match(rule[0], /^Both pick a square in secret.*\n12 rounds/); assert.ok(H.TH.test(rule[1]) && H.KO.test(rule[1]));
+  const rule = await p.$eval('#bgr-rule1', (e) => [e.innerText, e.title]); assert.match(rule[0], /^Both pick a square in secret.*\n12 rounds/); assert.equal(rule[1], '', 'one language: no Thai · Korean hover');
   assert.deepEqual(await p.$$eval('#bgrModal .bgr-pick[aria-label="Bot level"] button', (b) => b.map((x) => x.textContent)), ['🥄Easy', '🥄🥄Medium', '🥄🥄🥄Hard 🧠']);
   await p.click('#bgr-lv3'); assert.equal(await p.evaluate(() => localStorage.getItem('bgrLevel')), '3');
   await p.click('#bgr-lv1'); assert.equal(await p.evaluate(() => localStorage.getItem('bgrLevel')), '1', '🥄 kept as bgrLevel');
   await H.fit(t, { key: 'bgr', cut: '.bgr-pick button small, .bgr-go' });
+  await only('en', 'the lobby');
+  assert.ok(await p.$eval('#bgr-lang-en', (b) => b.classList.contains('on') && b.getAttribute('aria-pressed') === 'true'), 'the lobby row shows English chosen');
 
   // a game vs 🥄 from a seed; the bot seals at a random moment (made quick here), the reveal is shorter
   await K('_bots', 2500, 2500); await p.evaluate(() => BGR._flip(150));   // round 1: Fox takes 2.5 s, so my seal shows the waiting line (V101.501)
@@ -82,16 +98,52 @@ assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /g
   assert.equal(await p.$$eval('#bgr-board .bgr-sq', (b) => b.length), 25);
   const sz = await p.$eval('#bgr-c0', (e) => e.getBoundingClientRect().width); assert.ok(sz >= 56, '390 px: squares ≥ 56 px (' + sz + ')');
   assert.equal(await p.$eval('#bgr-seal', (b) => b.disabled), true, 'nothing tapped: no seal');
+  // V101.540 clearer screen (docs/features/blind-grid.md)
+  // doc: 'One goal line sits under the header, next to `Round n/12`: "🎯 Win: the biggest group joined up/down/left/right after 12 rounds" (Thai + Korean on hover)'
+  const goal = await p.$eval('#bgr-goal', (e) => [e.textContent, e.title, !!e.querySelector('#bgr-rd'), !e.closest('.bgr-top')]);
+  assert.equal(goal[0].replace(/^Round 1\/12/, ''), '🎯 Win: the biggest group joined up/down/left/right after 12 rounds', 'the goal line');
+  assert.ok(/^Win: /.test(goal[1]) && !H.TH.test(goal[1]) && goal[2] && goal[3], 'the goal line: English hover only (V101.540), Round n/12 beside it, under the header');
+  // doc: 'With no square tapped the button is disabled and reads "Tap a square first"'
+  assert.equal(await p.textContent('#bgr-seal'), 'Tap a square first');
+  // doc: 'a status "⏳ Not locked yet" / "✅ Locked (hidden)" (role="status", Thai on hover)'
+  const st0 = await p.$eval('#bgr-st0', (e) => [e.textContent, e.getAttribute('role'), e.title]);
+  assert.deepEqual(st0.slice(0, 2), ['⏳ Not locked yet', 'status']); assert.ok(!H.TH.test(st0[2]), 'the status: no Thai hover in English');
+  // doc: 'then "▣ Biggest n · Total n · 🛡 n left" with an aria-label in words (the 🛡 count is shown here only, not on the toggle)'
+  const sc0 = await p.$eval('#bgr-side0 .sc', (e) => [e.textContent, e.getAttribute('aria-label')]);
+  assert.deepEqual(sc0, ['▣ Biggest 0 · Total 0 · 🛡 2 left', 'Biggest group 0 squares, total 0 squares, 2 shields left']);
+  // doc: 'The toggle reads "🛡 Use shield: Off" / "🛡 Use shield: On" (aria-pressed; On is filled cyan, never gold)'
+  assert.deepEqual(await p.$eval('#bgr-shield', (b) => [b.textContent, b.getAttribute('aria-pressed')]), ['🛡 Use shield: Off', 'false'], 'the toggle has no count');
+  // doc: 'each button at least 44 × 44 px with 8 px between'
+  const hb = await p.$$eval('#bgrModal .bgr-top button', (bs) => bs.map((b) => b.getBoundingClientRect()).map((r) => [r.left, r.right, r.width, r.height]));
+  assert.ok(hb.length >= 3 && hb.every((r) => r[2] >= 44 && r[3] >= 44), 'header buttons ≥ 44 × 44 ' + JSON.stringify(hb));
+  assert.ok(hb.slice(1).every((r, i) => r[0] - hb[i][1] >= 8 - 0.5), 'header buttons 8 px apart ' + JSON.stringify(hb));
+  // doc: 'square borders ≥ 3 : 1 against the square and the page'
+  const lum = (c) => { const v = c.match(/\d+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const cc = await p.$eval('#bgr-c0', (e) => { const s = getComputedStyle(e); return [s.borderTopColor, s.backgroundColor, getComputedStyle(document.querySelector('#bgrModal .modal-content')).backgroundColor]; });
+  assert.ok(ratio(cc[0], cc[1]) >= 3 && ratio(cc[0], cc[2]) >= 3, 'square borders ≥ 3 : 1 ' + cc.join(' / '));
+  // doc: 'the bar is grey, orange-red in the last 5 s, never gold'
+  const GOLD = 'rgb(251, 191, 36)';
+  assert.notEqual(await p.$eval('#bgr-bar', (e) => getComputedStyle(e).backgroundColor), GOLD, 'the clock bar is not gold');
   await p.click('#bgr-c12');
+  await only('en', 'the board with a tapped square');
   assert.ok(await p.$eval('#bgr-c12', (e) => e.classList.contains('tap')), 'the tapped square has the gold ring');
+  // doc: 'You tap a square (gold ring and a ✓; gold is used for nothing else)'
+  assert.equal(await p.$eval('#bgr-c12', (e) => e.textContent), '✓', 'the tapped square shows a ✓');
+  assert.match(await p.$eval('#bgr-c12', (e) => getComputedStyle(e).boxShadow), /251, 191, 36/, 'the gold ring');
   await p.click('#bgr-c13'); assert.ok(await p.$eval('#bgr-c13', (e) => e.classList.contains('tap')) && !(await p.$eval('#bgr-c12', (e) => e.classList.contains('tap'))), 'change the square freely');
   await p.click('#bgr-c12');
   await p.click('#bgr-shield'); assert.equal(await p.getAttribute('#bgr-shield', 'aria-pressed'), 'true');
-  assert.equal(await p.textContent('#bgr-seal'), '🔒 Seal C3 🛡');
+  assert.equal(await p.textContent('#bgr-shield'), '🛡 Use shield: On');
+  const shOn = await p.$eval('#bgr-shield', (b) => getComputedStyle(b).backgroundColor); assert.ok(shOn !== GOLD && shOn !== 'rgb(161, 98, 7)' && shOn !== 'rgba(0, 0, 0, 0)', 'On is filled, never gold: ' + shOn);
+  // doc: 'The one word is Lock / ล็อก everywhere (button, captions, voices); "Seal" is no longer shown.'
+  assert.equal(await p.textContent('#bgr-seal'), '🔒 Lock C3 🛡');
   await p.click('#bgr-seal');
   // V101.501 (review 2026-12-09: at 320 px "Sealed C3 🛡 · waiting for Fox…" widened the box 270 → 292 px): the waiting line wraps
   // under the seal inside the button; nothing sideways or cut at 320 / 360 px, the board keeps its size
-  assert.deepEqual(await p.$eval('#bgr-seal', (b) => [b.disabled, b.textContent]), [true, '✅ Sealed C3 🛡 waiting for Fox…']);
+  assert.deepEqual(await p.$eval('#bgr-seal', (b) => [b.disabled, b.textContent]), [true, '✅ Locked C3 🛡 waiting for Fox…']);
+  assert.equal(await p.textContent('#bgr-st0'), '✅ Locked (hidden)', 'doc: "✅ Locked (hidden)"');
+  assert.ok(!/Seal/.test(await p.textContent('#bgrModal .bgr-play')), '"Seal" is no longer shown');
   const sq = await p.$eval('#bgr-c0', (e) => e.getBoundingClientRect().width);
   await H.fit(t, { key: 'bgr', cut: '.bgr-go, .bgr-shb, .bgr-side .sc' });
   assert.equal(await p.$eval('#bgr-c0', (e) => e.getBoundingClientRect().width), sq, 'the board is not pushed');
@@ -106,6 +158,9 @@ assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /g
   // out of time with a tapped square and 🛡 on: that square is sealed, the 🛡 is not spent, the code is o
   await K('_clock', 2, 400);
   await p.waitForFunction(() => BGR.state().ui.phase === 'pick', null, { timeout: 3000 });
+  // doc: 'orange-red in the last 5 s'
+  await p.evaluate(() => BGR.K.tick(4));
+  const low = await p.$eval('#bgr-bar', (e) => getComputedStyle(e).backgroundColor); assert.ok(low !== GOLD && /^rgb\(2[0-9]{2}, (1[0-2][0-9]|[0-9]{1,2}), /.test(low), 'last 5 s: orange-red ' + low);
   // round 2 started with the old clock length: seal it now, the next round gets the short clock
   await p.evaluate(() => { const g = BGR.state().g; BGR.tap(g.board.indexOf(0)); BGR.seal(); });
   await p.waitForFunction(() => BGR.state().g.round === 3 && BGR.state().ui.phase === 'pick', null, { timeout: 5000 });
@@ -134,6 +189,7 @@ assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /g
   assert.ok(end.fin.startsWith(end.r.win === 0 ? '🏆 You win' : end.r.win === 1 ? '🤖 Fox wins' : '🤝 Draw'));
   assert.deepEqual([end.g0, end.g1], end.r.score, 'only the largest groups are outlined');
   await H.endRow(t, { key: 'bgr' });
+  await only('en', 'the result');
   assert.equal(await p.textContent('#bgr-games'), '⬅ Lobby');
   // 🏆 All time Top 5 on the end screen
   const P5 = [1, 2, 3, 4, 5].map((i) => ({ name: 'P' + i, v: 10 - i, px: '1320211' }));
@@ -166,8 +222,108 @@ assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /g
   const s320 = await p.$eval('#bgr-c0', (e) => e.getBoundingClientRect().width); assert.ok(s320 >= 48, '320 px: squares ≥ 48 px (' + s320 + ')');
   await H.fit(t, { key: 'bgr', cut: '.bgr-side .sc, .bgr-shb, .bgr-go' });
 
-  // ✕ closes, the music stops
+  // doc: '✕ in the header (or a tap outside the popup) during a bot game asks first: "Leave the game?" with
+  //   "This game ends here and is not saved: no win or loss, no Top 5." ▸ Keep playing goes back to the same round, ▸ Leave closes.
+  //   The round clock waits while the question is open.'
+  await p.setViewportSize({ width: 390, height: 844 });
+  const rd0 = (await S()).round, plays0 = (await t.logs()).filter((x) => x.done).length;
   await p.click('#bgr-close');
-  assert.equal(await p.isVisible('#bgrModal'), false); assert.equal((await t.music('bgr')).on, false, '✕ stops the music');
-  await t.done('grid-qa: OK — 11th tile ♟ Grid after 🃏 (TH + KR hover), 🔒 LV.7 sheet then open; first open = 5-line tour, silent until 🔈 Listen, t1…t5 in order, ducks the music; header 🔊 ❓ ✕, music 0.25 / 0.08 / 🔇 / hidden / ✕; lobby: no seat pick, you vs Fox, 🥄 kept (bgrLevel), 20 s a round; a seeded game vs 🥄: gold ring, 🛡, 🔒 Seal, flip, 🛡 spent; out of time = the tapped square without 🛡 / a random one (o); result: outlines = largest groups, score line, 🏆/🤖/🤝 and the squares tie-break; All time Top 5; ⬅ Lobby · ↻ Play again; game_plays grid l1 × 12; won X of 1; ≥ 56 px / ≥ 48 px squares, fits 320 px');
+  assert.ok(await p.isVisible('#bgrModal') && await p.isVisible('#bgr-ask'), '✕ mid-game asks first');
+  const ask = await p.$eval('#bgr-ask', (e) => [e.getAttribute('role'), e.querySelector('h4').textContent, e.querySelector('p').textContent, document.getElementById('bgr-askno').textContent, document.getElementById('bgr-askyes').textContent]);
+  assert.equal(ask[0], 'alertdialog');
+  assert.match(ask[1], /^Leave the game\?/); assert.match(ask[2], /^This game ends here and is not saved: no win or loss, no Top 5\./);
+  assert.ok(!/pts|beri|point/i.test(ask.join(' ')), 'it never says points are lost (there are none)');
+  assert.equal(ask[3], 'Keep playing'); assert.equal(ask[4], 'Leave', 'English only: no Thai under the answers');
+  await only('en', 'the leave question');
+  await leaveButtons();
+  const ab = await p.$$eval('#bgr-ask button', (bs) => bs.map((b) => b.getBoundingClientRect().height)); assert.ok(ab.every((h) => h >= 44), 'the two answers ≥ 44 px');
+  const sec0 = await p.textContent('#bgr-sec'); await new Promise((r) => setTimeout(r, 2300));
+  assert.equal(await p.textContent('#bgr-sec'), sec0, 'the round clock waits while the question is open');
+  await p.click('#bgr-askno');
+  assert.ok(!(await p.$('#bgr-ask')) && await p.isVisible('#bgr-board'), 'Keep playing: back to the board');
+  assert.equal((await S()).round, rd0, 'the same round');
+  await p.mouse.click(3, 400);   // a tap outside the popup asks too
+  assert.ok(await p.isVisible('#bgr-ask'), 'a tap outside the popup asks too');
+  await p.click('#bgr-askyes');
+  assert.equal(await p.isVisible('#bgrModal'), false, 'Leave closes'); assert.equal((await t.music('bgr')).on, false, '✕ stops the music');
+  assert.equal((await t.logs()).filter((x) => x.done).length, plays0, 'a game left midway writes no finished row');
+  // doc: 'Before ▸ Start, on the result screen, and in a 🌐 room ✕ closes at once.'
+  await p.evaluate(() => gridOpen()); await p.waitForSelector('#bgr-vs');
+  await p.click('#bgr-close'); assert.equal(await p.isVisible('#bgrModal'), false, 'the lobby: ✕ closes at once');
+
+  // V101.540 one language (owner on PR #2674; docs/features/blind-grid.md "One language: ไทย or English")
+  // doc: the first open with no bgrLang shows the picker before anything else; the default (lit) is the app language
+  const app = (th) => p.evaluate((on) => { localStorage.setItem('uiLangTH', on ? '1' : '0'); document.body.classList.toggle('lang-th-on', on); document.dispatchEvent(new Event('lang-changed')); }, th);
+  await p.evaluate(() => localStorage.removeItem('bgrLang')); await app(false);
+  await p.evaluate(() => gridOpen()); await p.waitForSelector('#bgr-langpick');
+  assert.ok(!(await p.$('#bgr-vs')) && !(await p.$('#bgr-board')) && !(await p.$('#bgr-tour')), 'the picker comes before the lobby, tour and board');
+  const lit = () => p.evaluate(() => ['th', 'en'].filter((l) => { const b = document.getElementById('bgr-lang-' + l); return b.classList.contains('on') && b.getAttribute('aria-pressed') === 'true'; }));
+  assert.deepEqual(await lit(), ['en'], 'app in English: English is the default');
+  assert.equal(await p.textContent('#bgr-langq'), 'Choose the game language');
+  await only('en', 'the picker (English app)');
+  await app(true);   // the app language changes while nothing is chosen: the default follows
+  assert.deepEqual(await lit(), ['th'], 'app in Thai: ไทย is the default');
+  assert.equal(await p.textContent('#bgr-langq'), 'เลือกภาษาของเกม');
+  await only('th', 'the picker (Thai app)');
+  const pb = await p.$$eval('#bgr-langpick .bgr-lang button', (bs) => bs.map((b) => [b.textContent, b.getBoundingClientRect().height]));
+  assert.deepEqual(pb.map((x) => x[0]), ['ไทย', 'English']); assert.ok(pb.every((x) => x[1] >= 44), 'big answers');
+  assert.equal(await p.evaluate(() => localStorage.getItem('bgrLang')), null, 'nothing kept until a tap');
+  await p.click('#bgr-close'); assert.equal(await p.isVisible('#bgrModal'), false, '✕ on the picker closes');
+  await p.evaluate(() => gridOpen()); await p.waitForSelector('#bgr-langpick');
+  await p.click('#bgr-lang-th');
+  assert.equal(await p.evaluate(() => localStorage.getItem('bgrLang')), 'th', 'the choice is kept as bgrLang');
+  await p.waitForSelector('#bgr-vs'); assert.equal(await p.$('#bgr-langpick'), null, 'then the lobby (tour already seen)');
+  await p.click('#bgr-close');
+  await app(false);   // kept: the app language no longer moves it
+  await p.evaluate(() => gridOpen()); await p.waitForSelector('#bgr-vs');
+  assert.equal(await p.$('#bgr-langpick'), null, 'remembered: no picker on the next open');
+  assert.match(await p.textContent('#bgr-vs'), /🔵 คุณ\s*ปะทะ\s*🟠 Fox/);
+  assert.equal(await p.textContent('#bgr-start'), '▸ เริ่ม');
+  assert.deepEqual(await p.$$eval('#bgrModal .bgr-pick[aria-label="ระดับบอท"] button small', (b) => b.map((x) => x.textContent)), ['ง่าย', 'กลาง', 'ยาก 🧠']);
+  await only('th', 'the lobby');
+  // the ❓ tour in Thai: one Thai line a rule, the Thai voice t1…t5, ducking the music
+  await K('tour'); await p.waitForSelector('#bgr-tour');   // ❓ opens the Coach (grid-tutorial-qa); the one-page tour itself
+  await H.tour(t, { key: 'bgr', lines: 5, voice: 'grid-voice/t', one: 'th' });
+  assert.equal(await p.textContent('#bgr-voice'), '🔈 ฟัง');
+  await p.click('#bgr-voice');
+  for (let i = 2; i <= 5; i++) { await t.endClip(); assert.equal((await t.played()).filter((x) => /grid-voice/.test(x)).slice(-1)[0], 'grid-voice/t' + i + '.mp3', 'line ' + i); }
+  assert.equal((await t.music('bgr')).vol, 0.08, 'the voice ducks the music');
+  await t.endClip(); assert.equal(await p.textContent('#bgr-voice'), '🔈 ฟัง', 'after line 5 it stops'); assert.equal((await t.music('bgr')).vol, 0.25);
+  await only('th', 'the tour');
+  await p.click('#bgr-tnext'); await p.waitForSelector('#bgr-vs');
+  // the board in Thai, a square tapped
+  await K('_bots', 2500, 2500); await K('start', 99);
+  assert.equal(await p.textContent('#bgr-seal'), 'แตะช่องก่อน');
+  assert.equal(await p.textContent('#bgr-st0'), '⏳ ยังไม่ล็อก');
+  assert.equal(await p.textContent('#bgr-shield'), '🛡 ใช้โล่: ปิด');
+  assert.match(await p.textContent('#bgr-goal'), /^รอบ 1\/12🎯 ชนะ: ครบ 12 รอบ /);
+  await p.click('#bgr-c12');
+  assert.equal(await p.textContent('#bgr-seal'), '🔒 ล็อก C3');
+  assert.match(await p.textContent('#bgr-sec'), /^⏱ 0:\d\d$/);
+  await only('th', 'the board with a tapped square');
+  // the leave question in Thai: ▸ เล่นต่อ filled + focused, ▸ ออก outline
+  await p.click('#bgr-close'); await p.waitForSelector('#bgr-ask');
+  assert.deepEqual(await p.$eval('#bgr-ask', (e) => [e.querySelector('h4').textContent, document.getElementById('bgr-askno').textContent, document.getElementById('bgr-askyes').textContent]), ['ออกจากเกมไหม?', 'เล่นต่อ', 'ออก']);
+  await only('th', 'the leave question');
+  await leaveButtons();
+  await p.click('#bgr-askno');
+  // the result in Thai
+  await K('_bots', 30, 60); await K('_clock', 20, 1000); await p.evaluate(() => BGR._flip(0));
+  await p.evaluate(async () => {
+    for (let k = 0; k < 400 && !document.getElementById('bgr-final'); k++) {
+      const st = BGR.state(); if (st.ui && st.ui.phase === 'pick' && !st.ui.mine) { BGR.tap(st.g.board.indexOf(0)); BGR.seal(); }
+      await new Promise((r) => setTimeout(r, 40));
+    }
+  });
+  assert.ok(await p.isVisible('#bgr-final'), 'the Thai game ends');
+  assert.match(await p.textContent('#bgr-score'), /^คุณ \d+ · 🤖 Fox \d+$/);
+  assert.match(await p.textContent('#bgr-final'), /^(🏆 คุณชนะ|🤖 Fox ชนะ|🤝 เสมอ)/);
+  assert.deepEqual([await p.textContent('#bgr-games'), await p.textContent('#bgr-again')], ['⬅ ล็อบบี้', '↻ เล่นอีกครั้ง']);
+  await only('th', 'the result');
+  // the lobby row switches back to English at once and keeps it
+  await K('lobby'); await p.click('#bgr-lang-en');
+  assert.equal(await p.evaluate(() => localStorage.getItem('bgrLang')), 'en'); assert.match(await p.textContent('#bgr-vs'), /🔵 You\s*vs\s*🟠 Fox/);
+  await only('en', 'the lobby after switching back');
+  await p.click('#bgr-close');
+  await t.done('grid-qa: OK — 11th tile ♟ Grid after 🃏 (TH + KR hover), 🔒 LV.7 sheet then open; first open = 5-line tour, silent until 🔈 Listen, t1…t5 in order, ducks the music; header 🔊 ❓ ✕, music 0.25 / 0.08 / 🔇 / hidden / ✕; lobby: no seat pick, you vs Fox, 🥄 kept (bgrLevel), 20 s a round; a seeded game vs 🥄: goal line, Not locked yet / Locked (hidden), ▣ Biggest · Total · 🛡 left, Use shield Off/On, gold ring + ✓ (gold only there), 🔒 Lock, flip, 🛡 spent; out of time = the tapped square without 🛡 / a random one (o); result: outlines = largest groups, score line, 🏆/🤖/🤝 and the squares tie-break; All time Top 5; ⬅ Lobby · ↻ Play again; game_plays grid l1 × 12; won X of 1; ≥ 56 px / ≥ 48 px squares, fits 320 px; 44 px header buttons 8 px apart, borders ≥ 3:1, bar not gold / orange-red ≤ 5 s; ✕ mid-game asks (Keep playing / Leave, clock waits), lobby ✕ closes at once; V101.540 one language: picker first (default = app language, follows it until a tap, ✕ closes), kept as bgrLang (no picker next time), TH-only / EN-only tour, lobby, board, leave question, result; Thai voice in Thai only; Keep playing filled + focused, Leave outline');
 })().catch((e) => { console.error(e); process.exit(1); });

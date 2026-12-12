@@ -44,6 +44,8 @@ The style is our own: 16 × 16 pixels, head and shoulders only, made for small r
 
 **V101.410 🧑‍🎨 Pixel │ 🖼 LINE photo** (owner 2026-11-29: "ให้ user เลือกภาพจาก LINE PROFILE แทน Pixel ได้ หากต้องการ"): when the intern has a LINE photo (`users.pictureUrl`, https, not the placeholder) the ✏️ sheet has the switch on top, Pixel first. 🖼 shows the photo instead of the rails; 💾 writes `face: 'line'`, `pixel: ''` and the pixel set aside in `pixelKeep`. With no pixel the rooms (`roomAct` `me()`) and the Top 3 (`gameTop`) already hand on the LINE photo, so **the server is not changed and nothing is deployed**; a room copies the face when it is made or joined, so rooms already open keep the old face. Back to 🧑‍🎨 writes `face: 'pixel'` and puts the same pixel back. `PixelAvatar.line()` / `photo()` / `myFace(sz, cls)`; the lobby row, the title-row face and my 🐺 seat draw `myFace`. A photo that is gone brings the pixel back by itself; before the user doc loads the phone remembers the pick (`pxFace`). QA: `scripts/face-line-qa.cjs`.
 
+**V101.540 the lobby row in Thai (opt-in)** (♟ Blind Grid's one-language mode, owner on PR #2674): `PixelAvatar.lobbyRow('th')` writes the row's words in Thai (🎲 ตัวพิกเซลของคุณพร้อมแล้ว · ใช้ตัวนี้ หรือ ✏️ สร้างเอง · หน้าของคุณในเกม, ✏️ label แก้ตัวพิกเซล, and คุณ instead of You when the player has no name yet); the redraw after 💾 keeps the language of the last call. `lobbyRow()` / `lobbyRow('en')` is the English row as before. The ✏️ builder sheet itself is unchanged (English).
+
 ## QA
 
 `scripts/pixel-avatar-qa.cjs` checks:

@@ -39,7 +39,7 @@ async function load(browser, opts) {
   const ctx = await browser.newContext(opts);
   await ctx.addInitScript((seen) => {
     localStorage.setItem('intern_theme', 'off');
-    for (const k of seen) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all'); localStorage.setItem('cerealCoachSeen', 'all');
+    for (const k of seen) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all'); localStorage.setItem('cerealCoachSeen', 'all'); localStorage.setItem('bgrLang', 'en');   // V101.540 ♟ language already chosen (no picker)
     window.Audio = function (src) { this.src = String(src || ''); this.paused = true; this.loop = false; this.volume = 1; this.onended = null; };
     window.Audio.prototype.play = function () { this.paused = false; return Promise.resolve(); };
     window.Audio.prototype.pause = function () { this.paused = true; };
