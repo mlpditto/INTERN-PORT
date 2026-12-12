@@ -7,7 +7,7 @@ strip for every seat, 🧪 samples in clean rooms, 🫁 3).
 **Clue B1 — wing signs: APPROVED 2026-12-08** ("B1 ป้ายปีก 3×3", then "อนุมัติตามร่าง"). The sim then showed the signs alone made the run too safe and too even
 (clinic 3.6 %, a shared 1st in 83 % of games), so the owner approved **"ป้าย + 🧯2 + โบนัส Scout"**: start with `🧯 2`, a Scout who chose `🙂` in a clean room gets **+3 `🧪`**, and the Hard gate floor is 33 %.
 Owner request 2026-12-08: "นำเกมหน้ากากแก๊ส ใน Alice in Borderland มาพัฒนา".
-**V101.538 (owner 2026-12-12):** Thai text through the site EN/TH switch, clear 🎵 Music / 🔊 All sound captions, a plainer Thai fork screen (heading, the clue as if → then, what each door costs / gives) and **👀 Watch bots** — see [fume-watch.md](fume-watch.md) (W1–W9, T1–T2, FK1–FK3).
+**V101.538 (owner 2026-12-12):** Thai text through the site EN/TH switch, clear 🎵 Music / 🔊 All sound captions, a plainer Thai fork screen (heading, the clue as if → then, what each door costs / gives) and **👀 Watch bots** — see [fume-watch.md](fume-watch.md) (W1–W9, T1–T2, FK1–FK3). Thai voice (Kore, Thai mode only): rules line 7 `fume-voice/t7.mp3` and the watch narrator `fume-voice/w/w01–w17`.
 
 **Originality line:** the show's gas game (a train, 8 cars, 4 with gas, 5 canisters, a canary in each car) is the inspiration for a
 mechanic family only — hidden hazard rooms + a known hazard count + a limited supply of protection. We keep none of its setting,

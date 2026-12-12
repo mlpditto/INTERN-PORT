@@ -6,7 +6,7 @@ Status: **ordered by the owner 2026-12-12**:
 - "Fume Hall ควรมี version ภาษาไทย และควรมีดูบอทเล่นพร้อมเสียงพากย์" (a Thai version, plus a mode where you watch the bots play, with a narrator).
 - The owner was confused by the Left / Right choice at the 🚪 Fork.
 
-This PR has **text only, no new audio**. Thai narration comes in a later PR, recorded with the Gemini TTS voice **Kore** only, the same voice as the English set. The plan is in `Shared/Transfers/fume-thai/voice-plan.md`.
+**Voice (owner approved 2026-12-13, Thai only):** 18 new Thai clips recorded with Gemini TTS voice **Kore**, the same voice and generator as the existing tour clips `fume-voice/t1–t6` (which are Thai too). Never Botnoi. No English audio: English stays subtitles only. The script and the take measurements are in `Shared/Transfers/fume-thai/voice-plan.md`.
 
 The engine is unchanged: the rules, the bots and the forks stay exactly as in [fume-hall.md](fume-hall.md). Watch mode reuses the structure of [signal-watch.md](signal-watch.md).
 
@@ -58,7 +58,17 @@ W8. **Nothing is saved.**
    - `log()` is null on every draw, so no `game_plays` row is written.
    - `K.record` is never called, so the 🏆 "won X of Y" count and Top 5 stay as they were.
    - No points are given.
-W9. **Sound.** The kit's effects follow 🔊 as in play. No narration clip plays in this PR. The narrator line is text, and the voice comes later (see the plan).
+W9. **Sound.** The kit's effects follow 🔊 as in play.
+   - **Thai mode with 🔊 on:** each beat plays one short fixed Thai clip for its event, from `public/fume-voice/w/w01.mp3` to `w17.mp3`. The subtitle still carries the names and numbers.
+   - **Events:** w01 room opens · w02 Scout 😷 · w03 Scout 🙂 · w04 the others pick · w05 ☣ 🫁 lost · w06 ☣ all masked · w07 🟢 🧪 shared · w08 🟢 nobody bare · w09 🏥 clinic · w10 fork opens · w11 clue if → then · w12 two signs · w13 doors picked · w14 someone right · w15 all wrong · w16 the end · w17 shared 1st.
+   - **One clip at a time.** The music ducks under it.
+     - A beat that comes while a clip plays waits in one slot, and the newest wins.
+     - The end clip cuts in.
+     - ⏩ is silent except for the end clip.
+     - ⏸, ⬅ Lobby, ✕, a new run and switching to English all stop the clip.
+   - **English mode:** no clip at all.
+   - **❓ 🔈 Listen:** reads line 7 (`fume-voice/t7.mp3`, Thai) in Thai mode only. English still reads t1–t6, as before.
+   - Every clip line ends politely (ค่ะ / นะคะ). The on-screen text is unchanged.
 
 ### Thai text (T) and the Fork (FK)
 T1. With the site switch on TH (`body.lang-th-on`, kept as `uiLangTH`), every Fume Hall line is in Thai: the lobby, the room, the reveal, the room log, 📄 Rules and the end. English stays exactly as it was, and Korean stays on hover.

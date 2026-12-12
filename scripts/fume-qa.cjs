@@ -71,9 +71,14 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
     await p.click('#fh-voice'); for (let i = 0; i < 6; i++) await t.endClip();
     const pl = (await t.played()).filter((x) => x.startsWith('fume-voice/t'));
     assert.deepEqual([pl.slice(-6), pl.includes('fume-voice/t7.mp3'), await p.textContent('#fh-voice')], [[1, 2, 3, 4, 5, 6].map((i) => 'fume-voice/t' + i + '.mp3'), false, '🔈 Listen'], 'F9: "(voice line t7 recorded later, the other six stay as they are)" — t1–t6 read, no t7');
-    assert.ok(!fs.existsSync(path.resolve(H.ROOT, 'public/fume-voice/t7.mp3')), 'F9: no t7 voice yet');
+    // V101.538: t7 is recorded now (Kore, Thai) but read in Thai mode only — English 🔈 Listen still stops after t6 (above)
   }
   for (let i = 1; i <= 6; i++) assert.ok(fs.statSync(path.resolve(H.ROOT, 'public/fume-voice/t' + i + '.mp3')).size > 10000, 'the 🔈 tour voice fume-voice/t' + i + '.mp3 is there');
+  { // V101.538 🎙️ the Thai clips (Kore, 24 kHz mono 64 kbps CBR → seconds = bytes × 8 / 64000): t7 + the watch narrator w01–w17
+    const sec = (f) => fs.statSync(path.resolve(H.ROOT, 'public/fume-voice/' + f)).size * 8 / 64000;
+    const t7 = sec('t7.mp3'); assert.ok(t7 > 6 && t7 < 16, 'V101.538: fume-voice/t7.mp3 is there, 6–16 s (' + t7.toFixed(1) + ' s)');
+    for (let i = 1; i <= 17; i++) { const f = 'w/w' + String(i).padStart(2, '0') + '.mp3', d = sec(f); assert.ok(d > 1.5 && d < 10, 'V101.538: fume-voice/' + f + ' is there, 1.5–10 s (' + d.toFixed(1) + ' s)'); }
+    assert.equal(fs.readdirSync(path.resolve(H.ROOT, 'public/fume-voice/w')).length, 17, 'V101.538: exactly the 17 watch clips'); }
   const SIX = [
     "Walk through 9 lab rooms in 3 wings. 4 rooms leak — each wing's sign says how many inside it.",
     'You have 🫁 3 lungs and 🧯 2 filters. Fumes without a mask cost 1 🫁. At 0 you go to the clinic.',
@@ -412,6 +417,12 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
   assert.equal(await p.$eval('#fh-n4 small', (e) => e.textContent), 'คุณ + 3 🤖');
   await grab(); await shot('fume-th-lobby');
   await H.fit(t, { key: 'fh', cut: '.fh-pick button, .fh-top h3, #fh-start, #fh-clock' });
+  { // V101.538 🎙️: in Thai mode 🔈 Listen reads all 7 lines (t7 = Kore, Thai)
+    await p.click('#fh-help'); const n0 = (await t.played()).length;
+    await p.click('#fh-voice'); for (let i = 0; i < 7; i++) await t.endClip();
+    const pl = (await t.played()).slice(n0).filter((x) => x.startsWith('fume-voice/t'));
+    assert.deepEqual(pl, [1, 2, 3, 4, 5, 6, 7].map((i) => 'fume-voice/t' + i + '.mp3'), 'V101.538: Thai mode reads t1–t7');
+    assert.equal(await p.textContent('#fh-voice'), '🔈 Listen'); await p.click('#fh-tnext'); await p.evaluate(() => FH.K.lobby()); }
   await p.click('#fh-rules');
   assert.ok(await p.$$eval('#fh-rulelist li', (l) => l.length === 7 && l.every((x) => /[฀-๿]/.test(x.querySelector('b').textContent) && !/[฀-๿]/.test(x.querySelector('small').textContent))), 'V101.538: 📄 กติกา shows Thai first, English under');
   assert.equal(await p.textContent('#fhModal .fh-top h3'), '📄 กติกา');
@@ -474,6 +485,8 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
   assert.ok(await big('#fh-wctl button'), 'W5: the watch controls are ≥ 44 px');
   assert.equal(await p.$('#fh-next'), null, 'W5: no ▸ Next tap needed'); assert.equal(await p.$('#fh-dleft'), null);
   const say = () => p.textContent('#fh-wsay'), wn = () => p.click('#fh-wnext');
+  const wclips = async (from) => (await t.played()).slice(from).filter((x) => x.startsWith('fume-voice/w/'));
+  await p.evaluate(() => localStorage.setItem('fhSound', 'on')); const pl0 = (await t.played()).length;
   assert.match(await say(), /^Room 1 of 9 · .* is the 🧭 Scout/, 'W3: beat 1 — the room and the Scout');
   await wn(); assert.match(await say(), /’s strip says (🟣 fumes|🟢 clean) → /, 'W3/W4: beat 2 — the Scout’s strip and pick');
   { const g2 = await G(); assert.equal(g2.phase, 'choose'); assert.ok((await say()).startsWith(g2.players[g2.scout].name), 'W2: the line tells the engine’s Scout'); }
@@ -481,6 +494,7 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
   await wn(); { const g2 = await G(), r = g2.last; assert.match(await say(), r.leak ? /^Room 1: ☣ Fumes!/ : /^Room 1: 🟢 Clean!/, 'W3/W7: beat 4 — the reveal from the engine'); }
   await wn(); assert.match(await say(), /^Room 2 of 9/, 'W3: the next room');
   assert.equal((await p.$$eval('#fh-wlog > div', (x) => x.length)), 2, 'W6: the 2 lines before stay under it');
+  assert.deepEqual(await wclips(pl0), [], 'V101.538 🎙️: no narrator clip in English mode (subtitles only)');
   await setTh(true);   // W6: the switch redraws every line
   assert.match(await say(), /^ห้อง 2 จาก 9 · .* เป็น 🧭 หัวหน้าสำรวจ/, 'W6: the line in Thai');
   assert.match(await p.textContent('#fh-wlog'), /ห้อง 1: /, 'W6: older lines in Thai too');
@@ -488,6 +502,13 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
   assert.ok(!/คุณ/.test(await p.textContent('#fhModal')), 'W1: no คุณ on a watch table');
   await grab(); await shot('fume-watch-th');
   await H.fit(t, { key: 'fh', cut: '.fh-top h3, #fh-title, .fh-seat .rs, .fh-seat .sm, .fh-wcap, #fh-wsay, .fh-wlog > div, #fh-wctl' });
+  { // V101.538 🎙️: Thai mode plays the event's clip; one at a time, the newest waits; 🔊 off = silent
+    const n1 = (await t.played()).length; await wn();
+    const c1 = await wclips(n1); assert.equal(c1.length, 1, 'V101.538 🎙️: one Thai clip for the beat'); assert.match(c1[0], /^fume-voice\/w\/w0[2-3]\.mp3$/, 'the Scout clip (😷 w02 / 🙂 w03)');
+    await wn(); assert.equal((await wclips(n1)).length, 1, 'the next clip waits while one plays');
+    await t.endClip(); assert.deepEqual((await wclips(n1)).slice(1), ['fume-voice/w/w04.mp3'], '… and plays when it ends (the others pick: w04)');
+    await t.endClip(); await p.click('#fh-snd'); const n2 = (await t.played()).length; await wn();
+    assert.deepEqual(await wclips(n2), [], 'V101.538 🎙️: 🔇 = no clip'); await p.click('#fh-snd'); }
   // ⏸ holds the beats
   await p.evaluate(() => FH._ms({ beat: 80 })); await p.click('#fh-wpause');
   { const a = await say(); await p.waitForTimeout(400); assert.equal(await say(), a, 'W5: ⏸ holds the run'); assert.match(await p.textContent('#fh-wpause'), /เล่นต่อ/); }
@@ -504,6 +525,7 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
   await wn(); assert.match(await say(), /^☣ แก๊สอยู่หลังประตู(ซ้าย|ขวา)! /, 'W3: the fork reveal beat');
   await setTh(false);
   assert.match(await say(), /^☣ Fumes behind (Left|Right)! /, 'W6: back to English');
+  { const n3 = (await t.played()).length; await wn(); await wn(); assert.deepEqual(await wclips(n3), [], 'V101.538 🎙️: English mode stays silent mid-run'); }
   await wn(); await grab(); await shot('fume-watch-en');
   // speed
   await p.click('#fh-wsp4'); assert.equal(await p.evaluate(() => [FH._w().speed, localStorage.getItem('fhWatchSpeed')].join()), '4,4', 'W5: 4x is kept (fhWatchSpeed)');
@@ -530,5 +552,5 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
 
   await p.click('#fh-close');
   assert.equal(await p.isVisible('#fhModal'), false); assert.equal((await t.music('fh')).on, false, '✕ stops the music');
-  await t.done('fume-qa: OK — 🚪 forks (Fork · Wing A screen, clue card EN + TH/KR, Left / Right ≥ 44 px, ⏱ 15 s, 320 fit, right +3 🧪, wrong −3 🧪, out of time ⏱💥, no fumes door in view or on screen, rules line 7 with the voice kept to t1–t6); 18th tile (EN + TH + KR + 👥 🤖 3–6, menu + PC tile), 🔒 LV.6 after ⛵; one-page rules 6 lines + the 🚪 7th EN→TH; 🎵 🔊 ❓ ✕ + music hook; lobby 3·4·5·6 · 🥄 1–3 · 📄 Rules; a full 9-room run vs bots (me as 🧭 Scout and a 🤖 Scout, my own strip only, the screen unchanged when hidden strips / picks / rooms change, timeout → 🙂 without a 🧯, 😷 spends a 🧯, ☣ −1 🫁, 🧪 split, 🏥 clinic, leaks left on opened ☣ only, wing signs A at room 1 and B + C at room 4, 🧭 +3 for a bare Scout' + (sawBonus ? ' (seen)' : '') + ', ▸ Next reveals); places, the per-room line, Top 5, game_plays fume 4p-l2; 320/360 fit for 3–6 seats, 9 doors one row, ≥ 44 px; never "night"; 👀 Watch bots (6 bots, 4 beats a room + 4 a fork, EN/TH lines, ⏸ ⏭ 1x/2x/4x ⏩, nothing saved); V101.538 Thai text + 🎵/🔊 captions + Thai fork heading / if→then clue / cost-gain');
+  await t.done('fume-qa: OK — 🚪 forks (Fork · Wing A screen, clue card EN + TH/KR, Left / Right ≥ 44 px, ⏱ 15 s, 320 fit, right +3 🧪, wrong −3 🧪, out of time ⏱💥, no fumes door in view or on screen, rules line 7 with the voice kept to t1–t6); 18th tile (EN + TH + KR + 👥 🤖 3–6, menu + PC tile), 🔒 LV.6 after ⛵; one-page rules 6 lines + the 🚪 7th EN→TH; 🎵 🔊 ❓ ✕ + music hook; lobby 3·4·5·6 · 🥄 1–3 · 📄 Rules; a full 9-room run vs bots (me as 🧭 Scout and a 🤖 Scout, my own strip only, the screen unchanged when hidden strips / picks / rooms change, timeout → 🙂 without a 🧯, 😷 spends a 🧯, ☣ −1 🫁, 🧪 split, 🏥 clinic, leaks left on opened ☣ only, wing signs A at room 1 and B + C at room 4, 🧭 +3 for a bare Scout' + (sawBonus ? ' (seen)' : '') + ', ▸ Next reveals); places, the per-room line, Top 5, game_plays fume 4p-l2; 320/360 fit for 3–6 seats, 9 doors one row, ≥ 44 px; never "night"; 👀 Watch bots (6 bots, 4 beats a room + 4 a fork, EN/TH lines, ⏸ ⏭ 1x/2x/4x ⏩, nothing saved); V101.538 Thai text + 🎙️ Thai voice (t7, w01–w17; Thai mode only) + 🎵/🔊 captions + Thai fork heading / if→then clue / cost-gain');
 })().catch((e) => { console.error(e); process.exit(1); });
