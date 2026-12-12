@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.744)</title>
+    <title>Nika Admin (V102.745)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
@@ -9157,9 +9157,9 @@
 <script src="case-import.js?v=V102.560"></script>
 <script src="up-next.js?v=V102.650"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.744"></script>
-<script src="game-admin.js?v=V102.744"></script>
-<script src="profile-log-admin.js?v=V102.744"></script>
+<script src="game-top-rank.js?v=V102.745"></script>
+<script src="game-admin.js?v=V102.745"></script>
+<script src="profile-log-admin.js?v=V102.745"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9383,6 +9383,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
             <button class="tab-btn active" onclick="switchTab('tab-sidequest')" style="padding:10px 20px; border-radius:14px; font-weight:800; border:none; cursor:pointer; display:flex; align-items:center; gap:8px; transition:0.3s; background:rgba(67,97,238,0.05); color:var(--primary);">📊 Dashboard</button>
             <button class="tab-btn" onclick="switchTab('tab-assignments')" style="padding:10px 20px; border-radius:14px; font-weight:800; border:none; cursor:pointer; display:flex; align-items:center; gap:8px; transition:0.3s; color:#64748b;">📦 Assignments<span id="pending-review-badge" title="Quiz attempts awaiting review" style="display:none; background:#ef4444; color:white; font-size:0.7em; font-weight:900; padding:1px 7px; border-radius:10px;">0</span></button>
             <button class="tab-btn" onclick="switchTab('tab-users')" style="padding:10px 20px; border-radius:14px; font-weight:800; border:none; cursor:pointer; display:flex; align-items:center; gap:8px; transition:0.3s; color:#64748b;">👥 User Hub</button>
+            <button class="tab-btn" onclick="switchTab('tab-zine')" style="padding:10px 20px; border-radius:14px; font-weight:800; border:none; cursor:pointer; display:flex; align-items:center; gap:8px; transition:0.3s; color:#64748b;">📰 Zine<span id="zine-pending-badge" title="เรื่องรอตรวจ" style="display:none; background:#ef4444; color:white; font-size:0.7em; font-weight:900; padding:1px 7px; border-radius:10px;">0</span></button>
             <button class="tab-btn" onclick="switchTab('tab-ai-hub')" style="padding:10px 20px; border-radius:14px; font-weight:800; border:none; cursor:pointer; display:flex; align-items:center; gap:8px; transition:0.3s; color:#64748b;">🏴‍☠️ Grand Line Deck</button>
             <!-- V102.337: the deck's three modes + 📖, icon-only (names in the tooltip), only while this tab is open — they used to be a 113 px card above the panes -->
             <span class="deck-modes" role="group" aria-label="Grand Line Deck mode" hidden>
@@ -14482,6 +14483,8 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                 </div>
             </div>
         </div>
+
+        <div id="tab-zine" class="tab-content" style="background:var(--bg-body); padding:22px 14px; border-radius:26px;"></div>
 
         <div id="tab-poneglyph" class="tab-content" style="background:var(--bg-body); padding:22px 14px; border-radius:26px;">
             <div id="lp-shell" style="max-width:1200px; margin:0 auto; width:100%; padding:0 8px;">
@@ -39430,6 +39433,8 @@ RULES:
                 renderAlabastaCases();
             } else if (id === 'tab-poneglyph') {
                 initLearningPath();
+            } else if (id === 'tab-zine') {
+                if (typeof renderZineAdmin === 'function') renderZineAdmin();   // V102.745: defined in its own script block below
             } else if (id === 'tab-podcast') {
                 loadPodcastEpisodes();
             }
@@ -79573,6 +79578,262 @@ Summarize in English in 3–5 concise lines:
             document.body.appendChild(overlay);
             document.getElementById('aiEvalBody').innerHTML = renderResults([]);
         };
+    })();
+    </script>
+    <script>
+    // ===================================================================
+    // 📰 INTERN ZINE — admin side [V102.745]
+    // docs/features/intern-zine.md (feat/intern-zine-doc @ 2d6fde51, "## Data" agreed 2026-12-12).
+    // Admin ▸ 📰 Zine: the story queue (approve / edit / send back + note) and the issue
+    // builder (headline, why, deadline, decided, story picker, numbers) with Publish /
+    // Unpublish. Publish copies stories[] and numbers{} into the issue doc in full, so a
+    // published issue is frozen; storyIds[] stays as reference only. firestore.rules are
+    // the game side's PR — until they are deployed these reads fail and the tab says so.
+    // ===================================================================
+    (function () {
+        'use strict';
+        const CAT = { case: '📖 เคสที่จำได้', counter: '😄 หน้าเคาน์เตอร์', tip: '💡 เทคนิค', photo: '📷 รูป' };
+        const ST = { pending: '⏳ รอตรวจ', approved: '✅ อนุมัติแล้ว', returned: '↩ ส่งกลับแล้ว' };
+        const zs = { group: '', month: '', stories: [], issue: null, issueId: null, numbers: null, editing: null, loaded: false };
+
+        function zineGroupKey(g) { return String(g || 'Public').trim().toUpperCase(); }
+        function zineBkkMonth(ts) { const d = new Date((ts || Date.now()) + 7 * 3600 * 1000); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); }
+        // Month edges in Bangkok time (UTC+7), as ms epochs matching game_plays.endedAt.
+        function zineMonthEdges(month) {
+            const p = String(month).split('-'), y = +p[0], m = +p[1], off = 7 * 3600 * 1000;
+            return { start: Date.UTC(y, m - 1, 1) - off, end: Date.UTC(y, m, 1) - off, prevStart: Date.UTC(y, m - 2, 1) - off, prevEnd: Date.UTC(y, m - 1, 1) - off };
+        }
+        // plays: [{userId, game, mode, win, endedAt}] covering [prevStart, end). No per-person score — doc rule.
+        function zineComputeNumbers(plays, memberIds, month) {
+            const e = zineMonthEdges(month), ids = new Set(memberIds || []);
+            const pick = (a, b) => (plays || []).filter(p => typeof p.endedAt === 'number' && p.endedAt >= a && p.endedAt < b && ids.has(p.userId));
+            const cur = pick(e.start, e.end), prev = pick(e.prevStart, e.prevEnd);
+            const hard = l => l.filter(p => p.win === 'w' && /hard/i.test(String(p.mode || ''))).length;
+            const by = {}; cur.forEach(p => { const g = String(p.game || '?'); by[g] = (by[g] || 0) + 1; });
+            return {
+                month: month, plays: cur.length, prevPlays: prev.length,
+                members: new Set(cur.map(p => p.userId)).size, membersTotal: (memberIds || []).length,
+                winsHard: hard(cur), prevWinsHard: hard(prev),
+                top: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => ({ g: x[0], n: x[1] }))
+            };
+        }
+        window.zineGroupKey = zineGroupKey; window.zineMonthEdges = zineMonthEdges; window.zineComputeNumbers = zineComputeNumbers; window.zineBkkMonth = zineBkkMonth;
+
+        const esc = s => (typeof escapeHtml === 'function' ? escapeHtml(s) : String(s == null ? '' : s));
+        const el = id => document.getElementById(id);
+        const toast = m => (typeof showToast === 'function' ? showToast(m) : alert(m));
+        const admin = () => { try { return (firebase.auth().currentUser || {}).email || ''; } catch (_) { return ''; } };
+        const now = () => firebase.firestore.FieldValue.serverTimestamp();
+        const groupsList = () => [...new Set((typeof usersData !== 'undefined' ? usersData : []).map(u => zineGroupKey(u.group)))].filter(g => g && g !== 'PUBLIC').sort();
+        const memberIdsOf = key => (typeof usersData !== 'undefined' ? usersData : []).filter(u => !u.isIgnored && zineGroupKey(u.group) === key).map(u => u.id);
+
+        async function load() {
+            const [ss, is] = await Promise.all([
+                db.collection('zine_stories').where('group', '==', zs.group).where('month', '==', zs.month).get(),
+                db.collection('zine_issues').where('group', '==', zs.group).where('month', '==', zs.month).get()
+            ]);
+            zs.stories = ss.docs.map(d => Object.assign({ id: d.id }, d.data()))
+                .sort((a, b) => ((a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0) - (b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0)));
+            const d = is.docs[0]; zs.issueId = d ? d.id : null; zs.issue = d ? d.data() : null; zs.numbers = null; zs.editing = null; zs.loaded = true;
+        }
+
+        window.renderZineAdmin = async function () {
+            const box = el('tab-zine'); if (!box) return;
+            if (!zs.month) zs.month = zineBkkMonth();
+            const gs = groupsList();
+            if (!zs.group && gs.length) zs.group = gs[0];
+            box.innerHTML = '<div style="text-align:center; color:#64748b; padding:40px;">📰 …</div>';
+            try { await load(); } catch (e) {
+                box.innerHTML = '<div style="max-width:720px; margin:0 auto; background:#fff7ed; border:1px solid #fed7aa; border-radius:16px; padding:18px; color:#9a3412; font-weight:700;">📰 ยังอ่านข้อมูล Zine ไม่ได้ — ต้องรอ firestore.rules ของฟีเจอร์นี้ deploy ก่อน (ฝั่งเกมเป็นคนทำ)<div style="font-weight:400; font-size:0.85em; margin-top:6px; user-select:text;">' + esc(e && e.message) + '</div></div>';
+                return;
+            }
+            paint();
+        };
+
+        function chip(t, bg, c) { return '<span style="background:' + bg + '; color:' + c + '; font-size:0.72em; font-weight:800; padding:2px 8px; border-radius:10px; white-space:nowrap;">' + t + '</span>'; }
+        function stChip(s) { return s === 'approved' ? chip(ST.approved, '#dcfce7', '#166534') : s === 'returned' ? chip(ST.returned, '#fee2e2', '#b91c1c') : chip(ST.pending, '#fef9c3', '#a16207'); }
+
+        function paint() {
+            const box = el('tab-zine'), iss = zs.issue, pub = !!(iss && iss.published);
+            const gs = groupsList();
+            const approved = zs.stories.filter(s => s.status === 'approved');
+            const picked = new Set((iss && iss.storyIds) || []);
+            const dec = (iss && iss.decided) || {};
+            const pairs = Array.isArray(dec.pairs) ? dec.pairs : [];
+            box.innerHTML =
+                '<div style="max-width:980px; margin:0 auto; display:flex; flex-direction:column; gap:16px;">' +
+                // ── header: group chips + month ──
+                '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+                    '<b style="font-size:1.1em;">📰 Intern Zine</b>' +
+                    gs.map(g => '<button onclick="zineSetGroup(this.dataset.g)" data-g="' + esc(g) + '" style="padding:6px 14px; border-radius:12px; border:none; cursor:pointer; font-weight:800; ' + (g === zs.group ? 'background:#4361ee; color:white;' : 'background:rgba(67,97,238,0.08); color:#4361ee;') + '">' + esc(g) + '</button>').join('') +
+                    '<input type="month" id="zine-month" value="' + esc(zs.month) + '" onchange="zineSetMonth(this.value)" style="margin-left:auto; padding:6px 10px; border:1px solid #e2e8f0; border-radius:10px; font-weight:700; color:#334155;">' +
+                '</div>' +
+                // ── queue ──
+                '<div style="background:white; border-radius:20px; padding:18px; box-shadow:0 2px 10px rgba(0,0,0,0.04);">' +
+                    '<div style="font-weight:800; margin-bottom:10px;">📥 คิวเรื่องเล่า · ' + zs.stories.length + ' เรื่อง (⏳ ' + zs.stories.filter(s => s.status === 'pending').length + ')</div>' +
+                    (zs.stories.length ? zs.stories.map(storyCard).join('') : '<div style="color:#94a3b8;">ยังไม่มีเรื่องส่งเข้ามาในเดือนนี้</div>') +
+                '</div>' +
+                // ── issue builder ──
+                '<div style="background:white; border-radius:20px; padding:18px; box-shadow:0 2px 10px rgba(0,0,0,0.04);">' +
+                    '<div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;"><b>🧱 ฉบับ ' + esc(zs.month) + '</b>' + (pub ? chip('▶ PUBLISHED · แช่แข็ง', '#dcfce7', '#166534') : chip('ร่าง', '#f1f5f9', '#475569')) + '</div>' +
+                    '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px;">' +
+                        fld('zi-no', 'ฉบับที่ (เลข)', iss && iss.no != null ? iss.no : '', pub, 'number') +
+                        fld('zi-deadline', 'ปิดรับเรื่องฉบับหน้า', (iss && iss.deadline) || '', pub, 'date') +
+                    '</div>' +
+                    fld('zi-headline', 'พาดหัวปก (สั้น ๆ)', (iss && iss.headline) || '', pub) +
+                    fld('zi-why', 'ทำไมเพิ่ม/ลด (บรรทัดเดียว ไม่บังคับ)', (iss && iss.why) || '', pub) +
+                    // decided
+                    '<div style="margin-top:12px; border:1px dashed #e2e8f0; border-radius:14px; padding:12px;">' +
+                        '<div style="font-weight:800; margin-bottom:6px;">✅ We decided (ไม่บังคับ — เว้นว่าง = ไม่มีหน้านี้)</div>' +
+                        fld('zi-dec-title', 'สิ่งที่รุ่นลองเปลี่ยน', dec.title || '', pub) +
+                        [0, 1].map(i => { const pr = pairs[i] || {}; return '<div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px; margin-top:6px;">' +
+                            inp('zi-dec-l' + i, 'ตัวชี้วัด ' + (i + 1), pr.label || '', pub) + inp('zi-dec-b' + i, 'ก่อน', pr.before != null ? pr.before : '', pub) + inp('zi-dec-a' + i, 'หลัง', pr.after != null ? pr.after : '', pub) + '</div>'; }).join('') +
+                        fld('zi-dec-note', 'โน้ตใต้ตัวเลข (ไม่บังคับ)', dec.note || '', pub) +
+                    '</div>' +
+                    // story picker
+                    '<div style="margin-top:12px;"><div style="font-weight:800; margin-bottom:6px;">📖 เรื่องในฉบับ (เฉพาะที่ ✅ อนุมัติแล้ว · 0–8 เรื่อง)</div>' +
+                        (approved.length ? approved.map(s => '<label style="display:flex; gap:8px; align-items:center; padding:4px 0; cursor:pointer;"><input type="checkbox" class="zi-pick" value="' + esc(s.id) + '"' + (picked.has(s.id) ? ' checked' : '') + (pub ? ' disabled' : '') + '> <b>' + esc(s.title || '(ไม่มีหัวข้อ)') + '</b> <span style="color:#64748b; font-size:0.85em;">' + esc(s.displayName || '') + '</span></label>').join('') : '<div style="color:#94a3b8;">ยังไม่มีเรื่องที่อนุมัติแล้ว</div>') +
+                    '</div>' +
+                    // numbers preview
+                    '<div style="margin-top:12px;"><button onclick="zineNumbers()" style="padding:8px 16px; border:none; border-radius:12px; background:rgba(67,97,238,0.08); color:#4361ee; font-weight:800; cursor:pointer;">🔢 คำนวณตัวเลขของรุ่น</button>' +
+                        '<div id="zine-numbers">' + (pub && iss.numbers ? numbersHtml(iss.numbers) : zs.numbers ? numbersHtml(zs.numbers) : '') + '</div>' +
+                    '</div>' +
+                    // actions
+                    '<div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">' +
+                        (pub
+                            ? '<button onclick="zineUnpublish()" style="padding:10px 20px; border:none; border-radius:12px; background:#fee2e2; color:#b91c1c; font-weight:800; cursor:pointer;">⏸ Unpublish</button>' +
+                              '<button onclick="zineRefreshReaders()" title="สมาชิกที่เข้ากลุ่มหลัง Publish จะอ่านได้หลังกดนี้" style="padding:10px 20px; border:none; border-radius:12px; background:rgba(67,97,238,0.08); color:#4361ee; font-weight:800; cursor:pointer;">🔄 อัปเดตผู้อ่าน (' + (((iss && iss.readers) || []).length) + ')</button>' +
+                              '<span style="color:#64748b; align-self:center; font-size:0.85em;">ฉบับนี้แช่แข็งอยู่ — Unpublish เพื่อแก้</span>'
+                            : '<button onclick="zineSaveIssue(false)" style="padding:10px 20px; border:none; border-radius:12px; background:rgba(67,97,238,0.08); color:#4361ee; font-weight:800; cursor:pointer;">💾 บันทึกร่าง</button>' +
+                              '<button onclick="zineSaveIssue(true)" style="padding:10px 20px; border:none; border-radius:12px; background:#4361ee; color:white; font-weight:800; cursor:pointer;">▶ Publish</button>') +
+                    '</div>' +
+                '</div></div>';
+        }
+
+        function fld(id, label, v, dis, type) {
+            return '<div style="margin-top:8px;"><div style="font-size:0.78em; font-weight:700; color:#64748b;">' + label + '</div>' +
+                '<input id="' + id + '" type="' + (type || 'text') + '" value="' + esc(v) + '"' + (dis ? ' disabled' : '') + ' style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #e2e8f0; border-radius:10px; font-weight:600; color:#334155; background:' + (dis ? '#f8fafc' : 'white') + ';"></div>';
+        }
+        function inp(id, ph, v, dis) {
+            return '<input id="' + id + '" placeholder="' + ph + '" value="' + esc(v) + '"' + (dis ? ' disabled' : '') + ' style="width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #e2e8f0; border-radius:10px; font-weight:600; color:#334155; background:' + (dis ? '#f8fafc' : 'white') + ';">';
+        }
+
+        function storyCard(s) {
+            if (zs.editing === s.id) return storyEdit(s);
+            const meta = [s.displayName, s.site, s.week ? 'สัปดาห์ที่ ' + s.week : ''].filter(Boolean).map(esc).join(' · ');
+            return '<div style="border:1px solid #e2e8f0; border-radius:14px; padding:12px; margin-bottom:10px;">' +
+                '<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">' + stChip(s.status) + chip(CAT[s.category] || esc(s.category || '—'), '#eef2ff', '#3730a3') + '<span style="color:#64748b; font-size:0.85em;">' + meta + '</span></div>' +
+                '<div style="font-weight:800; margin-top:6px;">' + esc(s.title || '(ไม่มีหัวข้อ)') + '</div>' +
+                '<div style="white-space:pre-wrap; color:#334155; margin-top:4px;">' + esc(s.body || '') + '</div>' +
+                (s.quote ? '<div style="border-left:3px solid #ec4899; padding-left:10px; margin-top:6px; font-style:italic; color:#9d174d;">' + esc(s.quote) + '</div>' : '') +
+                (Array.isArray(s.learned) && s.learned.length ? '<div style="margin-top:6px; font-size:0.9em; color:#475569;">🧠 ' + s.learned.map(esc).join(' · ') + '</div>' : '') +
+                (s.status === 'returned' && s.note ? '<div style="margin-top:6px; font-size:0.85em; color:#b91c1c;">↩ โน้ต: ' + esc(s.note) + '</div>' : '') +
+                '<div style="display:flex; gap:8px; margin-top:10px;">' +
+                    (s.status !== 'approved' ? btn('✅ อนุมัติ', "zineApprove('" + s.id + "')", '#dcfce7', '#166534') : '') +
+                    btn('✏️ แก้', "zineEditToggle('" + s.id + "')", '#eef2ff', '#3730a3') +
+                    (s.status !== 'returned' ? btn('↩ ส่งกลับ', "zineReturn('" + s.id + "')", '#fee2e2', '#b91c1c') : '') +
+                '</div></div>';
+        }
+        function btn(t, fn, bg, c) { return '<button onclick="' + fn + '" style="padding:6px 14px; border:none; border-radius:10px; background:' + bg + '; color:' + c + '; font-weight:800; cursor:pointer;">' + t + '</button>'; }
+
+        function storyEdit(s) {
+            const L = Array.isArray(s.learned) ? s.learned : [];
+            return '<div style="border:2px solid #4361ee; border-radius:14px; padding:12px; margin-bottom:10px;">' +
+                '<select id="ze-cat" style="padding:6px 10px; border:1px solid #e2e8f0; border-radius:10px; font-weight:700;">' +
+                    Object.keys(CAT).map(k => '<option value="' + k + '"' + (s.category === k ? ' selected' : '') + '>' + CAT[k] + '</option>').join('') + '</select>' +
+                inp('ze-title', 'หัวข้อ (≤60)', s.title || '', false) +
+                '<textarea id="ze-body" maxlength="600" style="width:100%; box-sizing:border-box; min-height:110px; margin-top:6px; padding:8px 10px; border:1px solid #e2e8f0; border-radius:10px; font-weight:600; color:#334155;">' + esc(s.body || '') + '</textarea>' +
+                inp('ze-quote', 'ประโยคเด่น (≤120 ไม่บังคับ)', s.quote || '', false) +
+                [0, 1, 2].map(i => inp('ze-l' + i, 'สิ่งที่ได้เรียนรู้ ' + (i + 1) + ' (≤80)', L[i] || '', false)).join('') +
+                '<div style="display:flex; gap:8px; margin-top:10px;">' + btn('💾 บันทึก', "zineEditSave('" + s.id + "')", '#4361ee', 'white') + btn('ยกเลิก', 'zineEditToggle(null)', '#f1f5f9', '#475569') + '</div></div>';
+        }
+
+        function numbersHtml(n) {
+            const pct = n.prevPlays ? Math.round((n.plays - n.prevPlays) * 100 / n.prevPlays) : null;
+            const dHard = n.winsHard - n.prevWinsHard;
+            const gname = g => { try { const row = (GAMES || []).find(x => x[0] === g); return row ? row[1] + ' ' + row[2] : g; } catch (_) { return g; } };
+            return '<div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">' +
+                stat(n.plays, 'เกมที่รุ่นเล่น', pct == null ? 'เดือนก่อนไม่มีข้อมูล' : (pct >= 0 ? '▲ ' : '▼ ') + Math.abs(pct) + '% จากเดือนก่อน') +
+                stat(n.members + '/' + n.membersTotal, 'คนที่เล่นอย่างน้อย 1 เกม', '') +
+                stat(n.winsHard, 'ชนะบอท Hard', (dHard >= 0 ? '▲ ' : '▼ ') + Math.abs(dHard)) +
+                '</div>' + (n.top && n.top.length ? '<div style="margin-top:8px; font-size:0.9em; color:#475569;">🏆 ' + n.top.map(t => esc(gname(t.g)) + ' ' + t.n).join(' · ') + '</div>' : '');
+        }
+        function stat(v, l, sub) { return '<div style="background:#f8fafc; border-radius:14px; padding:10px 16px; min-width:130px;"><div style="font-size:1.4em; font-weight:900;">' + v + '</div><div style="font-size:0.78em; color:#64748b; font-weight:700;">' + l + '</div>' + (sub ? '<div style="font-size:0.72em; color:#94a3b8;">' + sub + '</div>' : '') + '</div>'; }
+
+        // ── actions ──
+        window.zineSetGroup = g => { zs.group = g; renderZineAdmin(); };
+        window.zineSetMonth = m => { if (m) { zs.month = m; renderZineAdmin(); } };
+        window.zineEditToggle = id => { zs.editing = id; paint(); };
+        window.zineApprove = async id => {
+            try { await db.collection('zine_stories').doc(id).update({ status: 'approved', note: '', reviewedBy: admin(), reviewedAt: now(), updatedAt: now() }); toast('✅ อนุมัติแล้ว'); await load(); paint(); } catch (e) { toast('อนุมัติไม่สำเร็จ: ' + (e && e.message)); }
+        };
+        window.zineReturn = async id => {
+            const note = prompt('↩ โน้ตถึงผู้เขียน (จะแสดงให้นักศึกษาเห็น)'); if (note == null) return;
+            try { await db.collection('zine_stories').doc(id).update({ status: 'returned', note: String(note).trim(), reviewedBy: admin(), reviewedAt: now(), updatedAt: now() }); toast('↩ ส่งกลับแล้ว'); await load(); paint(); } catch (e) { toast('ส่งกลับไม่สำเร็จ: ' + (e && e.message)); }
+        };
+        window.zineEditSave = async id => {
+            const v = x => { const n = el(x); return n ? n.value.trim() : ''; };
+            const upd = { category: v('ze-cat'), title: v('ze-title').slice(0, 60), body: v('ze-body').slice(0, 600), quote: v('ze-quote').slice(0, 120), learned: [0, 1, 2].map(i => v('ze-l' + i).slice(0, 80)).filter(Boolean), reviewedBy: admin(), reviewedAt: now(), updatedAt: now() };
+            if (!upd.body) { toast('เนื้อเรื่องว่างไม่ได้'); return; }
+            try { await db.collection('zine_stories').doc(id).update(upd); zs.editing = null; toast('💾 บันทึกแล้ว'); await load(); paint(); } catch (e) { toast('บันทึกไม่สำเร็จ: ' + (e && e.message)); }
+        };
+
+        async function fetchNumbers() {
+            const e = zineMonthEdges(zs.month);
+            const snap = await db.collection('game_plays').where('endedAt', '>=', e.prevStart).where('endedAt', '<', e.end).get();
+            return zineComputeNumbers(snap.docs.map(d => d.data()), memberIdsOf(zs.group), zs.month);
+        }
+        window.zineNumbers = async () => {
+            try { zs.numbers = await fetchNumbers(); const n = el('zine-numbers'); if (n) n.innerHTML = numbersHtml(zs.numbers); } catch (e) { toast('คำนวณไม่สำเร็จ: ' + (e && e.message)); }
+        };
+
+        function collectIssue() {
+            const v = x => { const n = el(x); return n ? n.value.trim() : ''; };
+            const pairs = [0, 1].map(i => ({ label: v('zi-dec-l' + i), before: v('zi-dec-b' + i), after: v('zi-dec-a' + i) })).filter(p => p.label || p.before || p.after);
+            const decided = v('zi-dec-title') || pairs.length ? { title: v('zi-dec-title'), pairs: pairs.slice(0, 2), note: v('zi-dec-note') } : null;
+            const storyIds = [...document.querySelectorAll('.zi-pick:checked')].map(c => c.value).slice(0, 8);
+            return { group: zs.group, month: zs.month, no: v('zi-no') === '' ? null : +v('zi-no'), headline: v('zi-headline'), why: v('zi-why'), deadline: v('zi-deadline'), decided: decided, storyIds: storyIds };
+        }
+        window.zineSaveIssue = async publish => {
+            const data = collectIssue();
+            if (publish && !confirm('▶ Publish ฉบับ ' + zs.month + ' ของ ' + zs.group + '?\nเนื้อเรื่องและตัวเลขจะถูกคัดลอกเข้าฉบับและแช่แข็ง')) return;
+            try {
+                if (publish) {
+                    const byId = {}; zs.stories.forEach(s => { byId[s.id] = s; });
+                    data.stories = data.storyIds.map(id => byId[id]).filter(s => s && s.status === 'approved')
+                        .map(s => ({ id: s.id, userId: s.userId || '', category: s.category || '', title: s.title || '', body: s.body || '', quote: s.quote || '', learned: s.learned || [], displayName: s.displayName || '', site: s.site || '', week: s.week || '' }));
+                    data.numbers = await fetchNumbers();
+                    // readers[]: the rules trust this list, not users.group (an intern can edit their own
+                    // group). A member who joins later shows up after 🔄 or a re-publish.
+                    data.readers = memberIdsOf(zs.group);
+                    data.published = true; data.publishedAt = now();
+                } else { data.published = false; }
+                data.updatedAt = now(); data.updatedBy = admin();
+                if (zs.issueId) await db.collection('zine_issues').doc(zs.issueId).update(data);
+                else { data.createdAt = now(); await db.collection('zine_issues').add(data); }
+                toast(publish ? '▶ Publish แล้ว — ฉบับแช่แข็ง' : '💾 บันทึกร่างแล้ว');
+                await load(); paint();
+            } catch (e) { toast('บันทึกไม่สำเร็จ: ' + (e && e.message)); }
+        };
+        window.zineRefreshReaders = async () => {
+            if (!zs.issueId) return;
+            try { const r = memberIdsOf(zs.group); await db.collection('zine_issues').doc(zs.issueId).update({ readers: r, updatedAt: now(), updatedBy: admin() }); toast('🔄 ผู้อ่าน ' + r.length + ' คน'); await load(); paint(); } catch (e) { toast('ไม่สำเร็จ: ' + (e && e.message)); }
+        };
+        window.zineUnpublish = async () => {
+            if (!zs.issueId || !confirm('⏸ Unpublish ฉบับนี้? สมาชิกกลุ่มจะมองไม่เห็นจนกว่าจะ Publish ใหม่')) return;
+            try { await db.collection('zine_issues').doc(zs.issueId).update({ published: false, updatedAt: now(), updatedBy: admin() }); toast('⏸ Unpublish แล้ว'); await load(); paint(); } catch (e) { toast('ไม่สำเร็จ: ' + (e && e.message)); }
+        };
+
+        // ── ⏳ badge on the tab button: pending stories across all groups ──
+        try {
+            firebase.auth().onAuthStateChanged(u => {
+                if (!u) return;
+                db.collection('zine_stories').where('status', '==', 'pending').get().then(s => {
+                    const b = el('zine-pending-badge'); if (!b) return;
+                    b.textContent = s.size; b.style.display = s.size ? 'inline-block' : 'none';
+                }).catch(() => { /* rules not deployed yet: no badge */ });
+            });
+        } catch (_) { /* firebase not ready: no badge */ }
     })();
     </script>
 <script src="history-review.js?v=V99.88"></script>

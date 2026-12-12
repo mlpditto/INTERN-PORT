@@ -46,6 +46,7 @@ The **Admin Portal** page has 3 ways in — use any one:
 | 📊 **Dashboard** | Home: work queue + Kanban + stats | Look at the numbers on the chip bar at the top — any chip that is not 0 means work is waiting |
 | 📦 **Assignments** | Manage Quizzes, exams, restaurant-review links, the reward shop | A **red badge** on the tab = Quizzes waiting to be reviewed |
 | 👥 **User Hub** | Intern list, scores, ranking, groups | Search an intern → see their history and scores |
+| 📰 **Zine** | The monthly intern-group magazine: story review queue + issue builder + Publish | A **red badge** on the tab = stories waiting for review |
 | 🏴‍☠️ **Grand Line Deck** | AI tools for the team (chat, image generation, Podcast Studio) | Use when needed — nothing waiting here |
 | 🏝️ **Laugh Tale** | Review interns' **Reflections** and **Quiz feedback** | Open the feedback the AI marked "Needs a fix" |
 | 🏜️ **Alabasta** | Review queue for **Case** (patient cases) and **Product** (product listings) | Filter Pending → review one by one |
@@ -79,6 +80,11 @@ The **Admin Portal** page has 3 ways in — use any one:
   - **Memberships ("also")**: a person has ONE main group in ONE division (points, rank, quizzes, streak), and can **also** belong to other division · group pairs — in the User Hub group row, **＋** after "also" opens the same ① Division → ② Group picker; the pair shows as a faded **EXTERN | RSU** chip (tap = remove). A member counts in that division (Users rail, Divisions & Groups as a dashed name, Elite Board) and sees its work, but is never moved from there — change it in the User Hub.
   - ⚠️ In the same bar, the icons (✏️ Rename · ⇄ Merge · 👁 Visibility · 🗑 Delete, marked ⚡) acts on the **group itself** and **takes effect at once**, not on Save — Delete removes the group everywhere
   - Chip counts are active people only (hidden / not-yet-registered are left out) · division names the code treats specially: **Content Creator** (or the old name CAFE)
+
+### 📰 Zine
+- Pick a **group** and a **month** → the queue of intern stories: ✅ approve · ✏️ edit · ↩ send back with a note (the writer sees the note and can resend)
+- **Issue**: cover headline, closing date, ✅ We decided (optional), pick approved stories ≤ 8, 🔢 group numbers computed from real game data (no per-person score)
+- ▶ **Publish** copies stories + numbers + the reader list into the issue and **freezes** it · 🔄 refresh readers for late joiners · ⏸ Unpublish to edit
 
 ### 🏝️ Laugh Tale
 - 📓 **Reflections** (reflective notes) and 🧠 **Quiz** (feedback on Quizzes) each have the tabs **Needs a fix · Analysis · Patterns · Comments**

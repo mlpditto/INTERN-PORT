@@ -46,6 +46,7 @@
 | 📊 **Dashboard** | 홈: 작업 대기열 + 칸반 + 통계 | 맨 위 칩 바의 숫자를 확인하세요 — 0이 아닌 칩은 처리할 일이 있다는 뜻입니다 |
 | 📦 **Assignments** | Quiz, 시험, 맛집 리뷰 링크, 보상 상점 관리 | 탭의 **빨간 배지** = 검토 대기 중인 Quiz |
 | 👥 **User Hub** | 인턴 목록, 점수, 순위, 그룹 | 인턴을 검색하면 기록과 점수를 볼 수 있습니다 |
+| 📰 **Zine** | 월간 인턴 기수 매거진: 이야기 검토 대기열 + 호 편집 + Publish | 탭의 **빨간 배지** = 검토 대기 중인 이야기 |
 | 🏴‍☠️ **Grand Line Deck** | 팀용 AI 도구 (채팅, 이미지 생성, Podcast Studio) | 필요할 때 사용 — 대기 중인 작업 없음 |
 | 🏝️ **Laugh Tale** | 인턴의 **Reflections** 와 **Quiz feedback** 검토 | AI가 "Needs a fix" 로 표시한 피드백을 여세요 |
 | 🏜️ **Alabasta** | **Case** (환자 사례)와 **Product** (제품 등록) 검토 대기열 | Pending 필터 → 하나씩 검토 |
@@ -79,6 +80,11 @@
   - **Memberships ("also")**: 한 사람은 하나의 division 에 **주 group 하나**(포인트, 순위, Quiz, 스트릭)를 가지며, 다른 division · group 쌍에 **추가로** 속할 수 있습니다 — User Hub group 행의 "also" 뒤 **＋** 를 누르면 같은 ① Division → ② Group 선택기가 열리고, 쌍은 흐린 **EXTERN | RSU** 칩으로 표시됩니다 (누르면 제거). 구성원은 그 division 에서 집계되고 (Users 레일, Divisions & Groups 의 점선 이름, Elite Board) 해당 업무를 볼 수 있지만, 그곳에서 옮겨지지는 않습니다 — 변경은 User Hub 에서 하세요.
   - ⚠️ 같은 바에서 아이콘(✏️ Rename · ⇄ Merge · 👁 Visibility · 🗑 Delete, ⚡ 표시)은 **group 자체**에 작용하며 Save 가 아니라 **즉시 적용**됩니다 — Delete 는 모든 곳에서 group 을 제거합니다
   - 칩의 숫자는 활성 인원만 센 것입니다 (숨김 / 미등록 제외) · 코드가 특별 취급하는 division 이름: **Content Creator** (또는 예전 이름 CAFE)
+
+### 📰 Zine
+- **그룹**과 **월**을 선택 → 인턴 이야기 대기열: ✅ 승인 · ✏️ 수정 · ↩ 메모와 함께 반려 (작성자가 메모를 보고 다시 보낼 수 있음)
+- **호(issue)**: 표지 헤드라인, 마감일, ✅ We decided (선택), 승인된 이야기 ≤ 8편 선택, 🔢 기수 숫자는 실제 게임 데이터로 계산 (개인 점수 없음)
+- ▶ **Publish** 는 이야기 + 숫자 + 독자 목록을 호에 복사하고 **동결**합니다 · 🔄 늦게 합류한 멤버는 독자 새로고침 · ⏸ 수정하려면 Unpublish
 
 ### 🏝️ Laugh Tale
 - 📓 **Reflections** (성찰 노트)와 🧠 **Quiz** (Quiz 피드백)에는 각각 **Needs a fix · Analysis · Patterns · Comments** 탭이 있습니다
