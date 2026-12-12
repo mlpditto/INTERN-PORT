@@ -35,7 +35,7 @@ function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { ass
 
 (async () => {
   const db = fakeDb(); const U = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
-  U.forEach((x) => { db.store.set('user_auth_links/auth' + x, { effectiveUserId: 'U' + x }); db.store.set('users/U' + x, { nickName: 'N' + x }); });
+  U.forEach((x) => { db.store.set('user_auth_links/auth' + x, { effectiveUserId: 'U' + x, verified: true, verifiedUserId: 'U' + x }); db.store.set('users/U' + x, { nickName: 'N' + x }); });
   let T = 1e12, seed = 17; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const call = (x, data) => R.handle({ auth: { uid: 'auth' + x }, data: Object.assign({ game: 'count' }, data) }, { db, HttpsError, now: T, rand });
   const refused = async (p, c) => { try { await p; } catch (e) { assert.equal((e.details && e.details.code) || e.code, c); return; } assert.fail('expected ' + c); };
@@ -116,7 +116,7 @@ function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { ass
   // cancel a waiting room · the 7th refused · the last one leaving ends it
   const c2 = await call('D', { action: 'create' }); await refused(call('E', { action: 'cancel', roomId: c2.roomId }), 'permission-denied');
   for (const x of ['E', 'F', 'G', 'H', 'A']) await call(x, { action: 'join', code: c2.code });
-  db.store.set('user_auth_links/authZ', { effectiveUserId: 'UZ' }); db.store.set('users/UZ', { nickName: 'Z' });
+  db.store.set('user_auth_links/authZ', { effectiveUserId: 'UZ', verified: true, verifiedUserId: 'UZ' }); db.store.set('users/UZ', { nickName: 'Z' });
   await refused(R.handle({ auth: { uid: 'authZ' }, data: { game: 'count', action: 'join', code: c2.code } }, { db, HttpsError, now: T, rand }), 'full');
   await call('D', { action: 'cancel', roomId: c2.roomId }); assert.equal(pub(c2.roomId).status, 'done');
   const c3 = await call('E', { action: 'create' }); await call('F', { action: 'join', code: c3.code }); await call('E', { action: 'start', roomId: c3.roomId });

@@ -78,7 +78,7 @@ async function handle(request, deps) {
     if (!request.auth) throw new HttpsError('unauthenticated', 'Login required');
     const uid = request.auth.uid, admin = deps.isAdmin(request.auth.token);
     const link = admin ? null : await db.collection('user_auth_links').doc(uid).get();
-    const userId = admin ? 'admin_' + uid : link.exists && (link.data() || {}).effectiveUserId;
+    const userId = admin ? 'admin_' + uid : link.exists && require('./trusted-link').trustedUserId(link.data(), request);   // 🔐 stage A
     if (!userId || (!admin && !(await db.collection('users').doc(userId).get()).exists)) throw new HttpsError('permission-denied', 'Open the app from LINE first');
 
     const usage = db.collection('nika_usage').doc(`${userId}_${deps.dayKey}`);

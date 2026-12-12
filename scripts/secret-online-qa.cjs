@@ -25,7 +25,7 @@ function colRef(p, filters, lim) {
 }
 const db = { collection: (n) => colRef(n), runTransaction: async (fn) => { const w = []; const tx = { get: (r) => r.get(), set: (r, v) => w.push(() => r.set(v)), update: (r, v) => w.push(() => r.update(v)) }; const out = await fn(tx); for (const f of w) await f(); return out; } };
 class HttpsError extends Error { constructor(code, msg, details) { super(msg); this.code = code; this.details = details; } }
-for (const [a, u, n] of [['authA', 'UA', 'มายด์'], ['authB', 'UB', 'ต้นข้าว'], ['authC', 'UC', 'ภูมิ']]) { store.set('user_auth_links/' + a, { effectiveUserId: u }); store.set('users/' + u, { nickName: n }); }
+for (const [a, u, n] of [['authA', 'UA', 'มายด์'], ['authB', 'UB', 'ต้นข้าว'], ['authC', 'UC', 'ภูมิ']]) { store.set('user_auth_links/' + a, { effectiveUserId: u, verified: true, verifiedUserId: u }); store.set('users/' + u, { nickName: n }); }
 let seed = 3; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 async function phone(browser, auth) {
@@ -181,7 +181,7 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 5000 });
   await C.setViewportSize({ width: 390, height: 844 });
 
   // 👥 a guest (LINE link, no users doc) joins; the host's ✕ in the waiting room; the removed phone goes back to the rooms
-  store.set('user_auth_links/authD', { effectiveUserId: 'UD', displayName: 'Guest Gal' });
+  store.set('user_auth_links/authD', { effectiveUserId: 'UD', verified: true, verifiedUserId: 'UD', displayName: 'Guest Gal' });
   const D = await phone(browser, 'authD');
   const rooms = async (X) => { await X.evaluate(() => { if (window.SNOnline && SNOnline.active()) SNOnline.leave(); secretOpen(); SN.multi(1); }); await until(X, () => !!document.getElementById('sno-code')); };
   const KICKED = 'The host removed you from this room';

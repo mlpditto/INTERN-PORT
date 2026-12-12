@@ -81,7 +81,7 @@ async function handle(request, deps) {
 
     // the LINE identity behind the anonymous Firebase user (as room-act.js me())
     const link = await db.collection('user_auth_links').doc(authUid).get();
-    const uid = link.exists && (link.data() || {}).effectiveUserId;
+    const uid = link.exists && require('./trusted-link').trustedUserId(link.data(), request);   // 🔐 stage A: verified or Google links only
     if (!uid) throw new HttpsError('permission-denied', 'Open the app from LINE first');
     const userRef = db.collection('users').doc(uid);
     const us = await userRef.get();

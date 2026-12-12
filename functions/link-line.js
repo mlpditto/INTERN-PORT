@@ -36,13 +36,18 @@ async function handle(request, { db, auth, verify, HttpsError, FieldValue }) {
         reason = proves(want, sub, us.exists ? us.data() : null);
     }
     const verified = !!reason, at = FieldValue.serverTimestamp();
+    // 🔐 stage A switch: the page no longer writes its LINE link, so the server keeps the profile bits it used to write
+    // (room guests and tester claims read displayName / pictureUrl from the link)
+    const prof = { providerId: 'anonymous', lastSeenAt: at };
+    if (typeof d.displayName === 'string') prof.displayName = d.displayName.slice(0, 60);
+    if (typeof d.pictureUrl === 'string') prof.pictureUrl = /^https:\/\//.test(d.pictureUrl) ? d.pictureUrl.slice(0, 500) : '';
     const provider = (request.auth.token && request.auth.token.firebase && request.auth.token.firebase.sign_in_provider) || '';
     await db.collection('auth_link_verifications').doc(authUid).set({
         authUid, lineUid: sub, askedUserId: want, userId: verified ? want : null, verified, reason: reason || 'unproven', provider, at,
     });
     await db.collection('user_auth_links').doc(authUid).set(verified
-        ? { authUid, effectiveUserId: want, rawLiffUserId: sub, verified: true, verifiedUserId: want, verifiedLineUid: sub, verifiedAt: at }
-        : { authUid, verified: false, verifiedUserId: null, verifiedLineUid: sub, verifiedAt: at }, { merge: true });
+        ? Object.assign({ authUid, effectiveUserId: want, rawLiffUserId: sub, verified: true, verifiedUserId: want, verifiedLineUid: sub, verifiedAt: at }, prof)
+        : Object.assign({ authUid, verified: false, verifiedUserId: null, verifiedLineUid: sub, verifiedAt: at }, prof), { merge: true });
     if (verified && auth) {
         const u = await auth.getUser(authUid);
         const claims = u.customClaims || {};
