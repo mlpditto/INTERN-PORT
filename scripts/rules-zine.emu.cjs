@@ -89,5 +89,19 @@ const ok = (r) => r.status === 200, denied = (r) => r.status === 403;
     t('an admin unpublishes it', ok, await patch(adm, I, iss, { published: false }));
     t('unpublished: the reader cannot read it', denied, await get(a, I, iss));
     t('an admin still reads it', ok, await get(adm, I, iss));
-    console.log('PASS: zine rules — own pending ticked stories within the limits, no self-approve, edit only when returned, writer + admin read; issues admin-written, read by readers once published');
+    // 👥 owner 2026-12-12 "แก้กลุ่ม ต้องให้ ADMIN จัดการให้": an intern cannot change their own group; the enrollment write and admins can
+    const U = 'users', me = { token: 'owner' };
+    t('seed an enrolled intern', ok, await create(me, U, a.uid, { displayName: 'Mint', group: 'RX2569', enrollmentCode: 'C1' }));
+    t('the intern edits a profile field', ok, await patch(a, U, a.uid, { nickname: 'มิ้นท์' }));
+    for (const [k, v] of [['group', 'OTHER'], ['division', 'X'], ['memberships', [{ division: 'X', group: 'OTHER' }]], ['extraGroups', ['OTHER']]])
+        t('the intern cannot change their own ' + k, denied, await patch(a, U, a.uid, { [k]: v }));
+    t('the intern cannot change the group with a profile edit', denied, await patch(a, U, a.uid, { nickname: 'x', group: 'OTHER' }));
+    t('a hand-written linkedByEnrollmentAt does not open it', denied, await patch(a, U, a.uid, { group: 'OTHER', linkedByEnrollmentAt: '2026-12-12' }));
+    // the enrollment write (index.html claimEnrollmentCode): set(merge) with linkedByEnrollmentAt = serverTimestamp()
+    const enroll = (u, id, data) => post(`${FS}:commit`, { writes: [{ update: { name: `${P}/${U}/${id}`, fields: fields(data) }, updateMask: { fieldPaths: Object.keys(data) },
+        updateTransforms: [{ fieldPath: 'linkedByEnrollmentAt', setToServerValue: 'REQUEST_TIME' }] }] }, u.token);
+    t('the enrollment write sets the group from the code', ok, await enroll(a, a.uid, { group: 'RX2570', division: 'RX', enrollmentCode: 'C2' }));
+    t('the group is the code\'s', (r) => r.status === 200 && r.body.fields.group.stringValue === 'RX2570', await get(a, U, a.uid));
+    t('an admin changes the group', ok, await patch(adm, U, a.uid, { group: 'RX2571', extraGroups: ['RX2569'] }));
+    console.log('PASS: zine rules — own pending ticked stories within the limits, no self-approve, edit only when returned, writer + admin read; issues admin-written, read by readers once published; users.group: admin + the enrollment write only');
 })().catch((e) => { console.error('FAIL:', e.message); process.exit(1); });
