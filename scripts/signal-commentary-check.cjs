@@ -83,7 +83,8 @@ function night(levels, rounds, seed, withBooth) {
     if (seed <= 60) assert.deepEqual([a.g.hist, a.g.cash, a.g.hold, a.g.fired], [b.g.hist, b.g.cash, b.g.hold, b.g.fired], 'W3: same game — the booth changes nothing in the market (prices, cash, holdings, fired rounds)');
     a.perRound.forEach((x) => assert.ok(x <= 1, 'C5: at most one big-trade line per round'));
     a.closes.forEach((c) => {
-      assert.ok(c.l.length <= 4, 'C5: at most 4 lines per close — the booth never floods');
+      assert.ok(c.l.length <= 5 && c.l[0].key === 'moves' && c.l.slice(1).every((l) => l.key !== 'moves'), 'C5 + M1: the moves line first, then at most 4 event lines per close — the booth never floods');
+      assert.ok(c.l[0].who === 'pbp' && TH.test(c.l[0].th) && KO.test(c.l[0].ko) && !TH.test(c.l[0].en), 'M1: the moves line is Max\'s, EN + TH + KO');
       if (c.hint) assert.ok(c.l.some((l) => l.key === 'hint'), 'C2: the 25 / 50 / 75 % hints are called at the close that opens them');
       const mv = c.l.find((l) => ['up', 'down'].includes(l.key));
       if (mv) {
@@ -122,6 +123,24 @@ function night(levels, rounds, seed, withBooth) {
   assert.ok(rd && rd.s === 0 && rd.j === 2 && rd.knows, 'C2 read: bought ≥ 2 shares just before a rise ≥ 8 % = a read (1 share is not)');
   assert.ok(!C.closeEvents(C.create(g, 1), g, { round: 1, pct: [0, 0, 7, 0, 0, 0, 0], from: o.from, to: [100, 100, 107, 100, 100, 100, 100] }, 0).some((e) => e.type === 'read'), 'C2 read: a 7 % rise is not a read');
   const ls = C.closeLines(booth, g, o, 0, R);
+  // V101.535 M1 the moves line: every bot's net trades of the round, before the close events
+  const I = (j) => R.STOCKS[j].icon, mv = ls[0];
+  assert.ok(mv.key === 'moves' && mv.who === 'pbp' && mv.k === 2, 'M1: ONE Max line at the close, first, counting the bots that traded');
+  assert.ok(mv.en.startsWith('This round: ') && mv.en.includes('Fox +2' + I(2)) && mv.en.includes('Owl +1' + I(4)) && mv.en.includes('Cat holds') && mv.en.includes('Bear holds'), 'M1: the line names every bot with its net shares per stock, "holds" for no change — ' + mv.en);
+  assert.ok(mv.th.startsWith('รอบนี้: ') && mv.th.includes('Cat ถือรอ') && mv.ko.startsWith('이번 라운드: ') && mv.ko.includes('Cat 관망'), 'M1: Thai รอบนี้ … ถือรอ · Korean 이번 라운드 … 관망');
+  assert.ok(ls.slice(1).length <= 4, 'C5: the moves line is extra to the ≤ 4 event lines');
+  assert.ok(booth.moves[0][2] === 2 && booth.moves[1][4] === 1 && booth.round.every((a) => a.every((q) => q === 0)), 'M3: the round book is kept for the chips (booth.moves) and the live book resets for the next round');
+  assert.equal(C.clipFor({}, mv, 1), null, 'M2: no moves clip when fewer than 3 bots traded');
+  { const b5 = C.create(g, 8); C.botAct(b5, g, 2, () => R.trade(g, 2, 1, 2), R); C.botAct(b5, g, 2, () => R.trade(g, 2, 1, -1), R); C.botAct(b5, g, 3, () => R.trade(g, 3, 0, 1), R); C.botAct(b5, g, 3, () => R.trade(g, 3, 0, -1), R);
+    const m5 = C.closeLines(b5, g, o, 0, R)[0];
+    assert.ok(m5.en.includes('Cat +1' + I(1)) && m5.en.includes('Bear holds') && m5.k === 1, 'M1: net = bought − sold (buy 2, sell 1 → +1; buy 1, sell 1 → holds)');
+    const m6 = C.closeLines(b5, g, o, 0, R)[0];
+    assert.ok(m6.k === 0 && m6.en === 'All bots held this round.' && TH.test(m6.th) && KO.test(m6.ko), 'M1: nobody traded → "All bots held this round"');
+    assert.ok(b5.moves.every((a) => a.every((q) => q === 0)), 'M3: a quiet round leaves no chip'); }
+  { const c3 = C.clipFor({}, { key: 'moves', who: 'pbp', k: 3 }, 1, () => 0.1);
+    assert.ok(c3 && /^M(19|20)$/.test(c3.id), 'M2: ≥ 3 bots traded → a Max moves clip (M19 / M20) at 1x');
+    assert.equal(C.clipFor({}, { key: 'moves', who: 'pbp', k: 5 }, 2), null, 'M2 + V5: no moves clip at 2x');
+    assert.equal(C.clipFor({}, { key: 'moves', who: 'pbp', k: 5 }, 4), null, 'M2 + V5: no moves clip at 4x'); }
   assert.ok(ls.some((l) => l.key === 'readUp' && l.en.includes('Fox')) && ls.some((l) => l.key === 'readKnow'), 'C2 read: Max names the bot, Mai says it looks like a cracked rule');
   assert.ok(ls.every((l) => !l.en.includes(R.sentence(g, 2)) && !RULE_NAME[g.deal[2]].test(l.en)), 'C6: a "read" line only says the bot played the stock right — no rule text');
   // a big trade: one trade worth ≥ 400 🪙 — and only one line per round
@@ -204,6 +223,13 @@ function boot(store) {
   for (let s = 0; s < 6; s++) assert.ok(h0.includes('id="sg-pf' + s + '"'), 'W7: every bot\'s portfolio is visible (seat ' + s + ')');
   assert.ok(/🪙 500 cash/.test(h0) && h0.includes('id="sg-booth"') && h0.includes('🎙️') && h0.includes('📊'), 'W7 cash + C1 the booth with both voices');
   assert.ok(!/id="sg-(buy|sell|peek)\d"/.test(h0), 'W8: no Buy / Sell / 🔍 Peek on a watch table');
+  // V101.535 U1 one control row · U2 the round strip
+  assert.ok(/<button[^>]*id="sg-wpause"[^>]*>\s*<svg[^>]*id="sg-ring"/.test(h0) && !/⏸ Pause<\/button>/.test(h0) && h0.includes('id="sg-sp1"') && h0.includes('id="sg-whints"'), 'U1: the ring clock IS the ⏸ / ▶ button, then the speed pill and 📜 — no full-width Pause bar');
+  assert.ok(/id="sg-title"><span class="rw">Round <\/span>1\/12</.test(h0) && /id="sg-wsec">· \d+ s</.test(h0) && !h0.includes('id="sg-marks"'), 'U1: "Round n/R · s" in the row; U2 replaces the "🔔 hints 3 · 6 · 9" text');
+  { const st = h0.match(/id="sg-wstrip"[^>]*>(.*?)<\/div>/)[1], dots = st.match(/<i [^>]*>/g);
+    assert.equal(dots.length, 12, 'U2: R dots — 12 rounds, 12 dots');
+    assert.deepEqual(dots.map((d, i) => /\bh\b/.test(d) ? i + 1 : 0).filter(Boolean), [3, 6, 9], 'U2: 🔔 on the hint rounds (25 / 50 / 75 %)');
+    assert.ok(/class="c"/.test(dots[0]) && dots.slice(1).every((d) => !/\b[dc]\b/.test(d.replace(/class="[^"]*\bh\b/, ''))), 'U2: round 1 is the current (yellow) dot, none done yet'); }
   assert.equal(B.tickT().ms, 250, 'W6: 4x = 250 ms a game-second (kept as sgWatchSpeed)');
   // W8: the watcher cannot spend a bot's peek or trade
   const pk = g.peeksLeft.slice(), hd = JSON.stringify(g.hold);
@@ -219,11 +245,18 @@ function boot(store) {
   assert.equal(ui.phase, 'close', 'the round closes on the clock');
   B.tick(2); assert.equal(ui.phase, 'close'); B.tick(1);
   assert.equal(ui.phase, 'read', 'W4: the close lasts 3 game-seconds');
+  { const hc = B.spies.views.at(-1), traded = ui.booth.moves.map((a) => a.some((q) => q)).filter(Boolean).length;
+    assert.ok(ui.log.concat(ui.q).some((l) => l.key === 'moves') || ui.q.some((l) => l.key === 'moves'), 'M1: the close queues the moves line');
+    assert.equal((hc.match(/id="sg-mv\d"/g) || []).length, traded, 'M3: through the close every bot that traded shows its chip (' + traded + ')');
+    assert.ok(/class="d"/.test(hc.match(/id="sg-wstrip"[^>]*>(.*?)<\/div>/)[1]), 'U2: the closed round turns green'); }
   B.tick(2); assert.equal(ui.phase, 'read'); B.tick(1);
   assert.ok(ui.phase === 'trade' && g.r === 1, 'W4: the break lasts 3 game-seconds, then the next round starts by itself (no ▶ Next round)');
+  assert.ok(!/id="sg-mv\d"/.test(B.spies.views.at(-1)), 'M3: the chips clear when the next round starts');
   // W5 pause: clock, bots, prices, commentary frozen — in the trade phase and in the close
   B.tick(3);
   SG.pause();
+  { const hp = B.spies.views.at(-1);
+    assert.ok(/class="sg-wbar pz"/.test(hp) && hp.includes('id="sg-wpz">⏸ Paused') && /class="sg-ring hold pz"/.test(hp) && />▶<\/text>/.test(hp) && /aria-label="Resume"/.test(hp), 'U1: paused = ▶ in a blinking yellow ring, a yellow edge on the row and a small "⏸ Paused" tag'); }
   const snap = JSON.stringify([ui.left, g.hist, g.cash, g.hold, ui.log.length, ui.q.length, ui.phase]);
   B.tick(40);
   assert.equal(JSON.stringify([ui.left, g.hist, g.cash, g.hold, ui.log.length, ui.q.length, ui.phase]), snap, 'W5: ⏸ freezes the clock, the bots, the prices and the commentary');
@@ -262,22 +295,22 @@ function boot(store) {
 {
   // ---- V101.531 🔊 the voiced booth (docs/features/signal-watch.md V1–V8) -------------------------------------------------------
   const ids = C.voiceIds();
-  assert.equal(ids.length, 34, 'V3: 34 clips — 🎙️ Max M01–M18 · 📊 Mai F01–F16');
+  assert.equal(ids.length, 36, 'V3: 36 clips — 🎙️ Max M01–M20 (M19 · M20 the moves line) · 📊 Mai F01–F16');
   for (const id of ids) {
     const f = path.resolve('public/signal-booth-voice/' + id + '.mp3');
     assert.ok(fs.existsSync(f) && fs.statSync(f).size > 2000, 'V3: the clip file is there — public/signal-booth-voice/' + id + '.mp3');
   }
   const used = new Set();
-  for (const k of Object.keys(C.T)) for (const who of Object.keys(C.T[k])) {
+  for (const k of Object.keys(C.T).concat('moves')) for (const who of Object.keys(C.T[k] || { pbp: 1 })) {
     const pool = C.VOICE[k] && C.VOICE[k][who];
     assert.ok(pool && pool.length, 'V3: every booth event has a clip for its voice — ' + k + '.' + who);
     pool.forEach((id) => { assert.ok(ids.includes(id), 'V3: the table names real clips — ' + id); assert.equal(id[0], who === 'pbp' ? 'M' : 'F', 'V3: Max speaks M clips, Mai speaks F clips — ' + k + '.' + who); used.add(id); });
   }
-  assert.equal(used.size, 34, 'V3: every one of the 34 clips is used by the table');
+  assert.equal(used.size, 36, 'V3: every one of the 36 clips is used by the table');
   for (const k of Object.keys(C.VOICE)) for (const who of Object.keys(C.VOICE[k])) {
     const last = {}, rnd = C.mulberry(k.length * 7 + who.length); let prev = null;
     for (let i = 0; i < 200; i++) {
-      const c = C.clipFor(last, { key: k, who }, 1, rnd);
+      const c = C.clipFor(last, { key: k, who, k: 9 }, 1, rnd);
       if (C.VOICE[k][who].length > 1) { assert.ok(c && c.id !== prev, 'V3: never the same clip twice in a row for a voice — ' + k + '.' + who); prev = c.id; }
       else if (i > 0 && !/^end/.test(k)) assert.equal(c, null, 'V3: a one-clip event stays silent rather than repeat the voice\'s last clip — ' + k + '.' + who);
       else if (/^end/.test(k)) assert.ok(c && c.end, 'V4: the end is always voiced — ' + k + '.' + who);
@@ -286,7 +319,7 @@ function boot(store) {
   // V5 the speed filter
   for (const k of Object.keys(C.VOICE)) {
     assert.ok(C.voiced(k, 1), 'V5: at 1x every event is voiced — ' + k);
-    assert.equal(C.voiced(k, 2), k !== 'buy' && k !== 'sell', 'V5: at 2x the big buy / sell clips are skipped — ' + k);
+    assert.equal(C.voiced(k, 2), k !== 'buy' && k !== 'sell' && k !== 'moves', 'V5: at 2x the big buy / sell and the moves clips are skipped — ' + k);
     assert.equal(C.voiced(k, 4), ['start', 'lead', 'leadNew', 'end', 'endTie'].includes(k), 'V5: at 4x only the opening, lead changes and the end — ' + k);
   }
   assert.equal(C.clipFor({}, { key: 'buy', who: 'pbp' }, 2), null, 'V5: no big-buy clip at 2x');

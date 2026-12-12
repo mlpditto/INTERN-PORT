@@ -140,7 +140,7 @@
     /** a new booth for game g; seed = any whole number (default: Math.random) */
     function create(g, seed) {
         return { rnd: mulberry(seed != null ? seed : Math.floor(Math.random() * 2147483647) + 1), last: {},
-            round: g.players.map(function () { return zeros(g.hist[0].length); }), bigAt: -1, lead: -1, reads: 0 };
+            round: g.players.map(function () { return zeros(g.hist[0].length); }), moves: g.players.map(function () { return zeros(g.hist[0].length); }), bigAt: -1, lead: -1, reads: 0 };
     }
 
     // ---- C3 / C4: fill a template, pick one without repeating the last of that pool -----------------------------------------------
@@ -207,10 +207,26 @@
         return ev;
     }
     function R0(g) { var p = g.hist[g.hist.length - 1]; return g.players.map(function (x, s) { return g.cash[s] + g.hold[s].reduce(function (a, h, j) { return a + h * p[j]; }, 0); }); }
-    /** C2 + C5 the lines of one close: the first two events, each with both voices (≤ 4 lines); the round's trade book resets */
+    /** V101.535 M1 / M3 one bot's net trades of the round per stock → ['+2✈️', '−1⚡'] (bought − sold; [] = it holds) */
+    function moveBits(row, R) { var a = []; (row || []).forEach(function (q, j) { if (q) a.push((q > 0 ? '+' : '\u2212') + Math.abs(q) + R.STOCKS[j].icon); }); return a; }
+    /** V101.535 M1 the moves line: ONE Max line with every bot's net trades this round ("Owl holds"; nobody traded → all held).
+     *  k = how many bots traded (M2: the clip plays only when k ≥ 3) */
+    function movesLine(booth, g, R) {
+        R = R || (typeof window !== 'undefined' && window.SignalRules);
+        var en = [], th = [], ko = [], k = 0;
+        g.players.forEach(function (p, s) {
+            var b = moveBits(booth.round[s], R), nm = botName(g, s);
+            if (b.length) { k++; var t = nm + ' ' + b.join(' '); en.push(t); th.push(t); ko.push(t); }
+            else { en.push(nm + ' holds'); th.push(nm + ' ถือรอ'); ko.push(nm + ' 관망'); }
+        });
+        if (!k) return { who: 'pbp', key: 'moves', k: 0, en: 'All bots held this round.', th: 'รอบนี้ทุกบอทถือรอครับ', ko: '이번 라운드는 모든 봇이 관망.' };
+        return { who: 'pbp', key: 'moves', k: k, en: 'This round: ' + en.join(' · '), th: 'รอบนี้: ' + th.join(' · '), ko: '이번 라운드: ' + ko.join(' · ') };
+    }
+    /** C2 + C5 the lines of one close: M1 the moves line first, then the first two events, each with both voices (≤ 4 event
+     *  lines); the round's trade book is kept as booth.moves (M3 the row chips through the close + break) and resets */
     function closeLines(booth, g, out, hintPct, R) {
         R = R || (typeof window !== 'undefined' && window.SignalRules);
-        var all = closeEvents(booth, g, out, hintPct), ev = all.slice(0, MAX_CLOSE / 2), lines = [];
+        var all = closeEvents(booth, g, out, hintPct), ev = all.slice(0, MAX_CLOSE / 2), lines = [movesLine(booth, g, R)];
         // a read the line budget drops still counts for the end summary
         if (all.some(function (e) { return e.type === 'read'; }) && !ev.some(function (e) { return e.type === 'read'; })) booth.reads++;
         ev.forEach(function (e) {
@@ -231,6 +247,7 @@
             var d3 = { r: r, p: e.p, s: e.j != null ? stockLabel(R, e.j) : '', f: e.f };
             lines.push(pick(booth, e.type, 'pbp', d3), pick(booth, e.type, 'ana', d3));
         });
+        booth.moves = booth.round.map(function (a) { return a.slice(); });
         booth.round = booth.round.map(function (a) { return a.map(function () { return 0; }); });
         booth.bigAt = -1;
         return lines;
@@ -258,17 +275,19 @@
         hint: { pbp: ['M08'], ana: ['F09'] }, buy: { pbp: ['M09', 'M10'], ana: ['F10', 'F11'] }, sell: { pbp: ['M11'], ana: ['F12'] },
         lead: { pbp: ['M12', 'M13'], ana: ['F13'] }, leadNew: { pbp: ['M13'], ana: ['F13'] },
         readUp: { pbp: ['M14'] }, readDn: { pbp: ['M15'] }, readKnow: { ana: ['F14'] }, readLuck: { ana: ['F15'] },
-        end: { pbp: ['M16', 'M17'], ana: ['F16'] }, endTie: { pbp: ['M18'], ana: ['F16'] }
+        end: { pbp: ['M16', 'M17'], ana: ['F16'] }, endTie: { pbp: ['M18'], ana: ['F16'] },
+        moves: { pbp: ['M19', 'M20'] }   // V101.535 M2 the moves line, only with ≥ 3 bots trading, 1x only
     };
     var VOICE_END = { end: 1, endTie: 1 }, VOICE_4X = { start: 1, lead: 1, leadNew: 1, end: 1, endTie: 1 }, VOICE_Q = 2;
-    /** every clip id of the table (the 34 files) */
-    function voiceIds() { var a = []; for (var i = 1; i <= 18; i++) a.push('M' + (i < 10 ? '0' : '') + i); for (var k = 1; k <= 16; k++) a.push('F' + (k < 10 ? '0' : '') + k); return a; }
-    /** V5 is this event voiced at this speed? 1x all · 2x no big buy / sell · 4x only the opening, lead changes and the end */
-    function voiced(key, speed) { return speed >= 4 ? !!VOICE_4X[key] : speed >= 2 ? key !== 'buy' && key !== 'sell' : true; }
+    /** every clip id of the table (the 36 files) */
+    function voiceIds() { var a = []; for (var i = 1; i <= 20; i++) a.push('M' + (i < 10 ? '0' : '') + i); for (var k = 1; k <= 16; k++) a.push('F' + (k < 10 ? '0' : '') + k); return a; }
+    /** V5 is this event voiced at this speed? 1x all · 2x no big buy / sell / moves · 4x only the opening, lead changes and the end */
+    function voiced(key, speed) { return speed >= 4 ? !!VOICE_4X[key] : speed >= 2 ? key !== 'buy' && key !== 'sell' && key !== 'moves' : true; }
     /** V3 the clip for a booth line → { id, who, key, end } or null (not voiced at this speed / no clip / the only clip = the
      *  voice's last one). last = { pbp, ana } the last clip of each voice (updated); rnd = any () → [0, 1) */
     function clipFor(last, line, speed, rnd) {
         if (!line || !voiced(line.key, speed || 1)) return null;
+        if (line.key === 'moves' && !(line.k >= 3)) return null;   // M2 the moves clip needs ≥ 3 bots trading
         var pool = VOICE[line.key] && VOICE[line.key][line.who];
         if (!pool || !pool.length) return null;
         var ok = pool.filter(function (c) { return c !== last[line.who]; });
@@ -295,7 +314,7 @@
         return a;
     }
 
-    return { create: create, pick: pick, fill: fill, startLines: startLines, botAct: botAct, closeEvents: closeEvents, closeLines: closeLines,
+    return { create: create, pick: pick, fill: fill, startLines: startLines, botAct: botAct, closeEvents: closeEvents, closeLines: closeLines, movesLine: movesLine, moveBits: moveBits,
         endLines: endLines, mixLevels: mixLevels, soleLeader: soleLeader, mulberry: mulberry, stockLabel: stockLabel,
         VOICE: VOICE, VOICE_DIR: VOICE_DIR, VOICE_Q: VOICE_Q, voiceIds: voiceIds, voiced: voiced, clipFor: clipFor, voiceQueue: voiceQueue,
         T: T, CAST: CAST, KO: KO, BIG: BIG, MOVE: MOVE, READ_Q: READ_Q, READ_P: READ_P, MAX_CLOSE: MAX_CLOSE };
