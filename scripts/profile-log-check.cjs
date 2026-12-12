@@ -66,11 +66,36 @@ function deps(o) {
     { const d = deps(); await P.handle(ev({ score: 1 }, { score: 2 }, 'service_account', 's'), d); await P.handle(ev(null, A, 'unknown', 'ANON_ATTACK'), d); await P.handle(ev(B, null, 'unknown', 'ANON_ATTACK'), d);
       assert.equal(d.out.length, 0, 'no log for a points-only update, a create or a delete'); }
 
+    // 🔔 Telegram digest: suspicious only (the query), one message per edited user, minimal content, no values / LINE ID
+    {
+        const T0 = Date.UTC(2026, 11, 12, 3, 0);   // 10:00 Bangkok
+        const logs = [
+            { userId: "Uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", atMs: T0 + 60000, changes: [{ field: "nickName", before: "Vic", after: "Hacked" }], reasons: ["link-to-other-user"] },
+            { userId: "Uaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", atMs: T0 + 420000, changes: [{ field: "phone", before: "0812345678", after: "0899999999" }], reasons: ["link-to-other-user"] },
+            { userId: "Ubbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", atMs: T0 + 120000, changes: [{ field: "group", before: "A", after: "B" }], reasons: ["unverified-link"] },
+        ];
+        let state = { lastAtMs: T0 }, sent = [];
+        const dd = { nowMs: T0 + 600000, getState: async () => state, setState: async (v) => { state = v; }, listSuspicious: async (since) => logs.filter((l) => l.atMs > since),
+            getUser: async (id) => id.startsWith("Ua") ? { nickName: "Vic", phone: "0812345678", email: "v@x.com" } : { displayName: "Real Name" }, send: async (t) => { sent.push(t); return { ok: true }; } };
+        const r = await P.digest(dd);
+        assert.deepEqual([r.sent, sent.length], [2, 2], "one Telegram message per edited user (edits of one person within the window are merged)");
+        assert.ok(/Suspicious profile edit · 10:01–10:07 \(BKK\)/.test(sent[0]) && /Vic · 2 edits/.test(sent[0]) && /nickName, phone/.test(sent[0]) && /link-to-other-user/.test(sent[0]), "time range, nickname, field names, reasons");
+        for (const t of sent) {
+            assert.ok(!/U[ab]{32}/.test(t), "never the userId (LINE ID)");
+            assert.ok(!/0812345678|0899999999|Hacked|v@x\.com|Real Name/.test(t), "never a value, phone, e-mail or real name");
+        }
+        assert.ok(/\(no nickname\)/.test(sent[1]), "no nickname → a placeholder, not the id or display name");
+        assert.equal(state.lastAtMs, T0 + 420000, "the next run starts after the newest log");
+        sent = []; await P.digest(dd); assert.equal(sent.length, 0, "nothing new → no message (no repeats)");
+    }
+
     // wiring
     const norm = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r/g, '');
     const idx = norm('functions/index.js');
     assert.ok(/exports\.logProfileChange = require\("firebase-functions\/v2\/firestore"\)\.onDocumentUpdatedWithAuthContext\(\s*\{ document: "users\/\{userId\}"/.test(idx), 'trigger on users/{userId} with auth context');
     assert.ok(/write: \(doc\) => db\.collection\("profile_change_logs"\)\.add\(doc\)/.test(idx), 'writes profile_change_logs');
+    assert.ok(/exports\.profileAlertDigest = onSchedule\(\{ schedule: "every 10 minutes"[^\n]*secrets: \[\.\.\.TG_SECRETS\] \}/.test(idx), "digest every 10 minutes with the Telegram secrets");
+    assert.ok(/where\("suspicious", "==", true\)/.test(idx) && /send: \(text\) => sendTelegram\("profileAlertDigest", text\)/.test(idx) && !/profileAlertDigest[\s\S]{0,1500}pushLine/.test(idx), "suspicious only, Telegram only (no LINE)");
     const rules = norm('firestore.rules');
     assert.ok(/match \/profile_change_logs\/\{logId\} \{\n      allow read: if isAdmin\(\);\n      allow write: if false;\n    \}/.test(rules), 'rule: admins read, nobody writes');
     const ix = JSON.parse(norm('firestore.indexes.json')).indexes.filter((i) => i.collectionGroup === 'profile_change_logs').map((i) => i.fields.map((f) => f.fieldPath + ':' + f.order).join(','));

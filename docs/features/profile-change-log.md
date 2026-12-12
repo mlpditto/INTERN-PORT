@@ -33,7 +33,12 @@ Owner 2026-12-12: "User แก้ Profile ควรมี log ให้ ADMIN �
   - a LINE sign-in that `linkLine` proved for this user (stage A, `auth_link_verifications`).
 - `firestore.rules`: admins read `profile_change_logs`; no client writes it, admins included.
 - Indexes: (`userId` ASC, `at` DESC) and (`suspicious` ASC, `at` DESC).
-- No mail or LINE alert is sent. An instant alert needs the owner's OK first.
+- 🔔 Telegram alert (owner 2026-12-12, "ส่งเข้า Telegram"): `profileAlertDigest` runs every 10 minutes and sends the **suspicious** logs since its last run to the ADMIN Telegram chat (`functions/telegram.js`, secrets `TELEGRAM_BOT_TOKEN` / `TELEGRAM_ADMIN_CHAT_ID`).
+  - One message per edited user, so several edits of one person within 10 minutes become one message ("· N edits").
+  - Content: Bangkok time (range), the in-game nickname (`(no nickname)` if none), the changed field **names**, the reasons, and the admin link.
+  - Never: a value (before/after), the userId (for LINE users it is the LINE ID), phone, e-mail or display name. No LINE, no mail.
+  - Its last position is `system_state/profileAlertDigest.lastAtMs` (no client rule). Nothing new → no message.
+  - Before stage A's switch, a LINE intern who has not reopened the app since V101.526 still shows as `unverified-link`, so their own edits also alert.
 
 ## Scripts that drive it
 
@@ -43,7 +48,8 @@ Owner 2026-12-12: "User แก้ Profile ควรมี log ให้ ADMIN �
   - every editor type;
   - that impersonation is flagged suspicious both before stage A (`unverified-link`) and after it (`unproven-link`);
   - that a proven owner, an admin and the server are not flagged;
-  - the trigger, rule and index wiring.
+  - the trigger, rule and index wiring;
+  - the Telegram digest: one message per user, time / nickname / field names / reasons only, never a value or the userId, no repeat, suspicious only, Telegram only.
 - `scripts/rules-profile-log.emu.cjs` (emulator: firestore, auth and functions) checks the real path: an anonymous sign-in links itself to a victim and edits the victim's name, the trigger logs it as suspicious, an admin can read the log, and the attacker can neither read nor write it.
 - `scripts/profile-log-qa.cjs` (admin card, HP-CC-INT-ADMIN): admin.html wiring (card under 🎮, script `?v=`, refresh hook) + the real `profile-log-admin.js` on a fake db: list query shape (at ≥ window, `orderBy at desc`, limit 200) and the midnight count query; pills; ⚠️ chip re-reads on the `(suspicious, at)` index, a 👤 tap on the `(userId, at)` index, ⚠️ under a user filter is client-side with no re-read; reasons in the ⚠️ title; truncation; empty line; failed read hides
 

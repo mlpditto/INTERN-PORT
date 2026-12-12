@@ -95,4 +95,43 @@ async function handle(event, deps) {
     return doc;
 }
 
-module.exports = { handle, diffProfile, classify, SKIP };
+// 🔔 Telegram digest (owner 2026-12-12, pick "ส่งเข้า Telegram"): every 10 minutes, the suspicious logs since the last run,
+// one message per edited user (so a burst of edits on one person is one message). Minimal content only: Bangkok time range,
+// the in-game nickname (never the userId — for LINE users it is the LINE ID), the field NAMES, the reasons, the count.
+// Never a value, phone, e-mail or LINE ID. The admin link is appended by telegram.js. No LINE, no mail.
+const WINDOW_MS = 10 * 60 * 1000, MAX_LOGS = 200;
+const hhmm = (ms) => new Date(ms + 7 * 3600000).toISOString().slice(11, 16);
+const nickOf = (u) => String((u && (u.nickName || u.firstName)) || "").replace(/[\r\n]+/g, " ").trim().slice(0, 30);
+
+// logs: [{ userId, atMs, changes:[{field}], reasons:[] }] ; nicks: { userId: nickname } → [{ userId, text }]
+function buildDigest(logs, nicks) {
+    const by = new Map();
+    for (const l of logs) { if (!by.has(l.userId)) by.set(l.userId, []); by.get(l.userId).push(l); }
+    const out = [];
+    for (const [userId, ls] of by) {
+        const ms = ls.map((l) => l.atMs).sort((a, b) => a - b);
+        const fields = [...new Set(ls.flatMap((l) => (l.changes || []).map((c) => String(c.field))))].slice(0, 12);
+        const reasons = [...new Set(ls.flatMap((l) => l.reasons || []))];
+        const who = (nicks && nicks[userId]) || "(no nickname)";
+        const when = hhmm(ms[0]) + (ms.length > 1 && hhmm(ms[ms.length - 1]) !== hhmm(ms[0]) ? "–" + hhmm(ms[ms.length - 1]) : "");
+        out.push({ userId, text: "⚠️ Suspicious profile edit · " + when + " (BKK)\n" + "👤 " + who + (ls.length > 1 ? " · " + ls.length + " edits" : "") + "\n" + "✏️ " + fields.join(", ") + "\n" + "❓ " + reasons.join(", ") });
+    }
+    return out;
+}
+
+// deps: { nowMs, getState(), setState({ lastAtMs }), listSuspicious(sinceMs) → [{ userId, atMs, changes, reasons }], getUser(userId), send(text) }
+async function digest(deps) {
+    const st = (await deps.getState()) || {};
+    const since = typeof st.lastAtMs === "number" ? st.lastAtMs : deps.nowMs - WINDOW_MS;
+    const logs = (await deps.listSuspicious(since)).filter((l) => l.atMs > since).slice(0, MAX_LOGS);
+    if (!logs.length) return { sent: 0 };
+    const nicks = {};
+    for (const id of new Set(logs.map((l) => l.userId))) nicks[id] = nickOf(await deps.getUser(id));
+    const msgs = buildDigest(logs, nicks);
+    let sent = 0;
+    for (const m of msgs) { const r = await deps.send(m.text); if (r && r.ok) sent++; }
+    await deps.setState({ lastAtMs: Math.max(...logs.map((l) => l.atMs)) });
+    return { sent, of: msgs.length };
+}
+
+module.exports = { handle, diffProfile, classify, SKIP, buildDigest, digest, WINDOW_MS };
