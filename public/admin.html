@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.742)</title>
+    <title>Nika Admin (V102.743)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
@@ -3914,6 +3914,27 @@
         #gt-admin .sp i { width: 5px; background: #a78bfa; border-radius: 2px; }
         #gt-admin .sp i.hi { background: #f59e0b; }
         #gt-admin .gt-k { font-size: .78em; color: #64748b; margin-top: 6px; }
+        /* V102.743: 🪪 Profile edits card under the 🎮 card (profile-log-admin.js) */
+        #pcl-admin[hidden] { display: none; }
+        #pcl-admin { margin: 10px 0 0; padding: 10px; border: 1px solid #e2e8f0; background: #fff; border-radius: 12px; font-size: .85em; color: #0f172a; }
+        #pcl-admin .pl-h { font-weight: 900; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        #pcl-admin .pill { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #f1f5f9; color: #334155; cursor: help; }
+        #pcl-admin .pill.red { background: #fee2e2; color: #b91c1c; }
+        #pcl-admin .pl-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+        #pcl-admin .pl-chip { width: auto; margin: 0; min-height: 34px; border-radius: 999px; padding: 4px 12px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; font-weight: 800; box-shadow: none; cursor: pointer; transition: background-color .15s, color .15s; }
+        #pcl-admin .pl-chip.on { background: #0f172a; border-color: #0f172a; color: #fff; }
+        #pcl-admin .pl-chip:focus-visible, #pcl-admin .pu:focus-visible, #pcl-admin .pw:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) { #pcl-admin .pl-chip { transition: none; } }
+        #pcl-admin .pl-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+        #pcl-admin .pl-t th { font-size: .8em; color: #64748b; text-align: left; padding: 6px; background: #f8fafc; }
+        #pcl-admin .pl-t td { padding: 6px; border-top: 1px solid #f1f5f9; vertical-align: top; }
+        #pcl-admin tr.sus td:first-child { box-shadow: inset 3px 0 #dc2626; }
+        #pcl-admin .tm { white-space: nowrap; color: #475569; }
+        #pcl-admin .pw { cursor: help; margin-left: 4px; }
+        #pcl-admin .pu { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: #0f172a; cursor: pointer; white-space: nowrap; }
+        #pcl-admin .pt { font-size: .78em; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #f1f5f9; color: #64748b; }
+        #pcl-admin .cg .pc { overflow-wrap: anywhere; } #pcl-admin .cg s { color: #94a3b8; }
+        #pcl-admin .pl-z { font-size: .78em; color: #64748b; margin-top: 6px; }
         /* V102.700: 🥣 Cereal line above #quiz-dash (cereal-admin.js) */
         #ck-admin-strip[hidden] { display: none; }
         #ck-admin-strip { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 10px 0 0; padding: 7px 10px; border: 1px solid #fde68a; background: #fffbeb; border-radius: 12px; font-size: .8em; font-weight: 700; color: #334155; }
@@ -9136,8 +9157,9 @@
 <script src="case-import.js?v=V102.560"></script>
 <script src="up-next.js?v=V102.650"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.742"></script>
-<script src="game-admin.js?v=V102.742"></script>
+<script src="game-top-rank.js?v=V102.743"></script>
+<script src="game-admin.js?v=V102.743"></script>
+<script src="profile-log-admin.js?v=V102.743"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9501,6 +9523,8 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
             <div id="ck-admin-strip" class="lang-no-toggle" hidden></div>
             <!-- V102.704: 🎮 game time per person (game-admin.js, owner pick B, mockup-game-time-admin/) -->
             <div id="gt-admin" class="lang-no-toggle" hidden></div>
+            <!-- V102.743: 🪪 profile edits log (profile-log-admin.js, owner 2026-12-12 "User แก้ Profile ควรมี log ให้ ADMIN ทราบ") -->
+            <div id="pcl-admin" class="lang-no-toggle" hidden></div>
             <div id="quiz-dash"><div id="upnext-card" class="lang-no-toggle" hidden></div><div id="qmx-card" class="lang-no-toggle" hidden></div></div>
 
             <!-- General Works Section (Hidden, Integrated into Kanban) -->
@@ -40796,6 +40820,7 @@ RULES:
                 if (window.upNext) window.upNext.refresh();   // V102.388: Dashboard 🚀 Up next follows the quiz list
                 if (window.cerealAdmin) window.cerealAdmin.refresh();   // V102.700: 🥣 line, at most every 5 min
                 if (window.gameAdmin) window.gameAdmin.refresh();   // V102.704: 🎮 game time, at most every 5 min
+                if (window.profileLog) window.profileLog.refresh();   // V102.743: 🪪 profile edits, at most every 5 min
             }, e => console.error("🔥 [Firestore Error] quizzes:", e));
             // 🔥 Refined [Version: V77.6] Listen only for actionable items (Pending Review or New Request)
             db.collection("quiz_attempts").where("status", "in", ["pending", "requesting"]).onSnapshot(s => {
