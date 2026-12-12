@@ -2,7 +2,7 @@
    via PO, docs/features/label-snap.md S1–S17; our own game: our own cards, pictures, label lines and screens — only the genre idea
    "see a fragment → race to grab the matching card → a wrong grab costs" is borrowed). On the 🧰 game kit (game-kit.js): popup,
    🔊 / ❓ / ✕, the one-page tour, the lobby (🥄 kept as snapLevel), the end row and 🏆 Top 5 per level (board 'snap1'…'snap3').
-   The rules are pure in snap-rules.js (SnapRules), the cards are data in snap-cards.js (SnapCards; deck(lv) = the cards a level deals, 19 / 19 / 28).
+   The rules are pure in snap-rules.js (SnapRules), the cards are data in snap-cards.js (SnapCards; deck(lv) = the cards a level deals, 24 / 24 / 32).
    The game clock: its own 100 ms tick that only runs while the popup shows, the ❓ tour is closed and the page is not hidden
    (a phone call or an app switch stops the round clock, the bots wait too). S1 you + 🦊 Fox · 🦉 Owl · 🐱 Cat, always 4.
    S13 game_plays: game 'snap', mode 'l<lv>', score = my points, res = the seat that took each card ('0' = me) + 'r<rights>',
@@ -56,7 +56,7 @@
         css: CSS,
         board: function (K) { return 'snap' + (g ? g.lv : K.cfg.lv); },
         lobby: function (K) { return banner('snap-banner') + preview(); },
-        note: function (K) { return '<div class="snap-note" id="snap-clock" title="' + K.tt('', 'การ์ดละ 10 วินาที · แตะผิด −1 และล็อก 2 วินาที · 19 ใบ (ยาก 28 ใบ)', '카드마다 10초 · 틀리면 −1 + 2초 잠김 · 19장 (어려움 28장)') + '">⏱ 10 s a card · wrong = −1 + 🔒 2 s · 19 cards (Hard 28)</div>'; },
+        note: function (K) { return '<div class="snap-note" id="snap-clock" title="' + K.tt('', 'การ์ดละ 10 วินาที · แตะผิด −1 และล็อก 2 วินาที · 24 ใบ (ยาก 32 ใบ)', '카드마다 10초 · 틀리면 −1 + 2초 잠김 · 24장 (어려움 32장)') + '">⏱ 10 s a card · wrong = −1 + 🔒 2 s · 24 cards (Hard 32)</div>'; },
         reset: function () { halt(); g = null; ui = null; },
         onClose: function () { halt(); if (g && g.phase !== 'over') { g = null; ui = null; } },   // S13: left early = no log
         start: function (K, seed) {
@@ -172,11 +172,13 @@
     }
     /** S14 the checked-by badge on a card back: ✓ + the checkers' own icons in check order (no names), then the pharmacist line */
     var MARK = { grok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c3.5 2.5 5 6.5 4.5 11.5l-2 2.5h-5l-2-2.5C7 8.5 8.5 4.5 12 2z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10.5 18.5L12 22l1.5-3.5z" fill="currentColor"/></svg>',
-        gpt: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L4.5 17h15z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="4" r="2.3" fill="currentColor"/><circle cx="4.5" cy="17" r="2.3" fill="currentColor"/><circle cx="19.5" cy="17" r="2.3" fill="currentColor"/></svg>' };
+        gpt: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L4.5 17h15z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="4" r="2.3" fill="currentColor"/><circle cx="4.5" cy="17" r="2.3" fill="currentColor"/><circle cx="19.5" cy="17" r="2.3" fill="currentColor"/></svg>',
+        claude: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.4 9.1 4.7 4.7 0 0 0 7 18.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.2 13.6l2 2 3.8-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',   // C1 cloud ✓ = Claude ruled (owner 2026-12-12)
+    };
     function chk(c, id) {
         if (C().SNAP_CHECKED) return '';
         var by = (c.checked || []).filter(function (k) { return MARK[k]; });
-        return '<small class="snap-chk" id="' + id + '">' + (by.length ? '<span class="ic" id="' + id + '-ic" data-by="' + by.join(' ') + '" title="' + K.tt('Checked by 2 AI models · not yet by a pharmacist', 'ตรวจด้วย AI 2 ตัว · ยังไม่ผ่านเภสัชกร', 'AI 2개 확인 · 약사 검토 전') + '">✓ ' + by.map(function (k) { return MARK[k]; }).join('') + '</span>' : '')
+        return '<small class="snap-chk" id="' + id + '">' + (by.length ? '<span class="ic" id="' + id + '-ic" data-by="' + by.join(' ') + '" title="' + K.tt('Checked by ' + by.length + ' AI models · not yet by a pharmacist', 'ตรวจด้วย AI ' + by.length + ' ตัว · ยังไม่ผ่านเภสัชกร', 'AI ' + by.length + '개 확인 · 약사 검토 전') + '">✓ ' + by.map(function (k) { return MARK[k]; }).join('') + '</span>' : '')
             + '<span class="snap-warn">' + esc(C().PHARM) + '</span></small>';
     }
     function frameHtml() {

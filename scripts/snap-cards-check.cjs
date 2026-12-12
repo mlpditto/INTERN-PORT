@@ -11,16 +11,20 @@ const seg = s => [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segme
 
 ok(L.length === 33, 'S2 data: 33 cards = 24 basic + 9 special (got ' + L.length + ')');
 ok(Object.keys(by).length === 33, 'S2 every card id is unique');
-const PEND = ['para-tab', 'nasal-dec', 'inh-rel', 'abx-dry', 'insulin'];
-ok(JSON.stringify(L.filter(c => c.pending).map(c => c.id)) === JSON.stringify(PEND), 'S2 the 5 cards Grok and GPT did not agree on (1 9 12 16 23) are pending, kept in the data');
+const RULED = ['para-tab', 'nasal-dec', 'inh-rel', 'abx-dry', 'insulin'];
+ok(JSON.stringify(L.filter(c => c.ruled).map(c => c.id)) === JSON.stringify(RULED) && L.every(c => !c.pending), 'S2 the 5 cards Grok and GPT did not agree on (1 9 12 16 23) are ruled by Claude and dealt; no card is pending');
+ok(by['nasal-dec'].th === 'ยาพ่นจมูกลดอาการคัดจมูก (oxymetazoline)', 'S2 card 9 names the drug: (oxymetazoline)');
+ok(by['abx-dry'].clue === 'ผงยาในขวด: ผสมน้ำตามฉลากก่อนใช้', 'S2 card 16 clue: ผสมน้ำตามฉลากก่อนใช้ (some brands have no line)');
+ok(by['insulin'].clue === 'ปากกาที่ยังไม่เปิด: เก็บตู้เย็น ห้ามแช่แข็ง', 'S2 card 23 clue: an unopened pen goes in the fridge, never frozen');
 ok(L.filter(c => c.special).length === 9 && L.slice(24).every(c => c.special) && L.slice(0, 24).every(c => !c.special), 'S2 cards 25–33 are the 9 special cards');
 const DK = [1, 2, 3].map(l => D.deck(l));
-ok(DK[0].length === 19 && DK[1].length === 19 && DK[2].length === 28, 'S2 dealt: Easy 19 · Medium 19 · Hard 28 (got ' + DK.map(d => d.length).join(' / ') + ')');
+ok(DK[0].length === 24 && DK[1].length === 24 && DK[2].length === 32, 'S2 dealt: Easy 24 · Medium 24 · Hard 32 (got ' + DK.map(d => d.length).join(' / ') + ')');
 DK.forEach((d, i) => ok(d.every(c => !c.pending), 'S2 level ' + (i + 1) + ' never deals a pending card'));
 ok(DK[0].every(c => !c.special) && DK[1].every(c => !c.special) && DK[2].filter(c => c.special).length === 9, 'S2 the special cards are dealt on Hard only');
+ok(JSON.stringify(L.filter(c => !DK[2].includes(c)).map(c => c.id)) === '["abx-dry"]', 'S2 Hard sits out one card only: abx-dry (33 is odd; its look-alike abx-cap pairs with ★ predni)');
 // Hard deals whole look-alike pairs: every Hard card's partner is dealt on Hard too and points back
 DK[2].forEach(c => ok(DK[2].includes(by[c.partner]) && by[c.partner].partner === c.id, 'S4 Hard: ' + c.id + ' has its look-alike (' + c.partner + ') in the Hard deck, mutual'));
-L.forEach(c => ok(c.pending ? !c.checked : JSON.stringify(c.checked) === '["grok","gpt"]', 'S14 ' + c.id + (c.pending ? ' (pending) has no checked-by badge' : ' checked by Grok then GPT (the badge order)')));
+L.forEach(c => ok(JSON.stringify(c.checked) === (c.ruled ? '["grok","gpt","claude"]' : '["grok","gpt"]'), 'S14 ' + c.id + (c.ruled ? ' badge Grok · GPT · Claude (Claude ruled)' : ' checked by Grok then GPT (the badge order)')));
 const CAPS = { 'nic-gum': '15 ชิ้น/วัน (ฉลากสหราชอาณาจักร)', lopera: '4 เม็ด (8 มก.)/วัน (เอกสารกำกับยา อย. ไทย)', triptan: '200 มก./24 ชม. (ฉลากสหรัฐฯ)' };
 Object.keys(CAPS).forEach(id => ok(by[id] && by[id].back.includes(CAPS[id]) && by[id].capCheck, 'S2 ' + id + ' uses the LOWER daily cap with its country (' + CAPS[id] + ') and is marked to check on the Thai label'));
 ok(L.filter(c => c.capCheck).length === 3, 'S2 exactly 3 cards wait for the Thai-label cap check');
@@ -35,7 +39,7 @@ L.forEach(c => {
     ok(/[฀-๿]/.test(c.clue) && /[฀-๿]/.test(c.back), 'S16 ' + c.id + ' clue and back line are Thai');
     ok(/^https:\/\//.test(c.src), 'S2 ' + c.id + ' has a source link');
     ok(by[c.partner] && c.partner !== c.id, 'S2 ' + c.id + ' look-alike partner exists');
-    ok(c.pending || (by[c.partner] && by[c.partner].partner === c.id), 'S2 ' + c.id + ' partner points back (mutual pairs, for Hard; a pending card keeps its old partner)');
+    ok(c.id === 'abx-dry' || (by[c.partner] && by[c.partner].partner === c.id), 'S2 ' + c.id + ' partner points back (mutual pairs, for Hard; abx-dry keeps abx-cap as its look-alike but sits Hard out)');
     ok(c.short.length <= 20, 'S15 ' + c.id + ' card face name is short (≤ 20 chars)');
 });
 // S5: a clue points to exactly one card (over all 33, pending too)
@@ -58,7 +62,8 @@ L.forEach((c, i) => {
     ok(row, 'doc table row ' + (i + 1) + ' is ' + c.id);
     if (!row) return;
     ok(row.includes(c.pic + ' ' + c.clue), 'doc row ' + c.id + ' has the same clue');
-    ok(row.includes(' | ⏸ ') === !!c.pending && row.includes(' | ★ ') === !!c.special, 'doc row ' + c.id + ' marks pending ⏸ / special ★ like the data');
+    ok(row.includes(' | ⚖ ') === !!c.ruled && row.includes(' | ★ ') === !!c.special && !row.includes(' | ⏸ '), 'doc row ' + c.id + ' marks Claude-ruled ⚖ / special ★ like the data');
+    ok(row.includes(c.th), 'doc row ' + c.id + ' has the same Thai name');
     ok(row.includes(c.back), 'doc row ' + c.id + ' has the same back line');
     ok(row.includes('| ' + (L.indexOf(by[c.partner]) + 1) + ' |'), 'doc row ' + c.id + ' has the same look-alike');
 });

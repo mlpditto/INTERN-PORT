@@ -28,7 +28,7 @@ assert.ok(cap, '🎤 ceiling in the rule');
 assert.strictEqual(+cap[1], top[1], '🎤 Easy ceiling = the top score of the longest Easy song (' + top[1] + ')');
 assert.strictEqual(+cap[2], Math.max(top[2], top[3]), '🎤 Medium / Hard ceiling = the top score of the longest song (' + Math.max(top[2], top[3]) + ')');
 
-// 💊 Label Snap: one point a card, so the ceiling = the most cards a level deals (snap-cards.js deck(lv), Hard 28); a wrong tap may leave the score below 0
+// 💊 Label Snap: one point a card, so the ceiling = the most cards a level deals (snap-cards.js deck(lv), Hard 32); a wrong tap may leave the score below 0
 const SNAP_C = require('../public/snap-cards.js'), SNAP_N = Math.max(...[1, 2, 3].map(l => SNAP_C.deck(l).length));
 const sc = r.match(/d\.game != 'snap' \|\| \(d\.score\.matches\('\[0-9\]\{1,2\}'\) && int\(d\.score\) <= (\d+)\) \|\| d\.score\.matches\('-\[0-9\]\{1,3\}'\)/);
 assert.ok(sc, '💊 ceiling in the rule');

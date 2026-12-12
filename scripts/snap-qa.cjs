@@ -23,7 +23,7 @@ const at0 = (f) => html.indexOf('"' + f);
 assert.ok(at0('game-kit.js') < at0('snap-cards.js') && at0('snap-cards.js') < at0('snap-rules.js') && at0('snap-rules.js') < at0('snap.js') && at0('snap.js') < at0('game-lock.js'), 'the kit → the cards → the rules → the game → game-lock');
 const rules = read('firestore.rules');
 assert.ok(/'karaoke', 'snap'\]/.test(rules), "S13: game_plays: game 'snap' (firestore.rules — deploy rules)");
-assert.ok(rules.includes("d.game != 'snap'") && rules.includes('int(d.score) <= 28'), 'S13: a snap score is at most 28 (one point a card, Hard deals 28)');
+assert.ok(rules.includes("d.game != 'snap'") && rules.includes('int(d.score) <= 32'), 'S13: a snap score is at most 32 (one point a card, Hard deals 32)');
 { // S18e: the report rule in `reports` (the emulator test of it: scripts/rules-snap-report.emu.cjs)
   const m = rules.replace(/\r/g, '').match(/match \/reports\/\{reportId\} \{([\s\S]*?)\n    \}/);
   assert.ok(m && /snapReportOk\(reportId\) : true/.test(m[1]) && /allow read, update, delete: if isAdmin\(\);/.test(m[1]), 'S18e: reports — snap reports go through snapReportOk, other types keep the open create, only admins read / edit');
@@ -42,7 +42,7 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) {
 assert.match(read('public/christmas.js'), /'karModal', 'snapModal'\]/, 'the season music / snow go quiet while 💊 is open');
 const cards = require(path.resolve(H.ROOT, 'public/snap-cards.js'));
 assert.equal(cards.list.length, 33, 'S2: 33 cards in the data');
-assert.deepEqual([1, 2, 3].map((l) => cards.deck(l).length), [19, 19, 28], 'S2: dealt 19 / 19 / 28 (5 pending never dealt, the 9 special on Hard)');
+assert.deepEqual([1, 2, 3].map((l) => cards.deck(l).length), [24, 24, 32], 'S2: dealt 24 / 24 / 32 (the 5 Claude-ruled cards too, the 9 special on Hard, abx-dry sits Hard out)');
 assert.equal(cards.SNAP_CHECKED, false, 'S14: the drug data is not signed off yet → the sample label stays');
 assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our own SVG pictures, no image files');
 
@@ -91,7 +91,7 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   assert.ok(/Fox/.test(lob.prevTxt) && /Owl/.test(lob.prevTxt) && /Cat/.test(lob.prevTxt), 'user POV 3: You + 🦊 Fox · 🦉 Owl · 🐱 Cat');
   assert.equal(lob.lv.length, 3); assert.ok(/Easy/.test(lob.lv[0]) && /Medium/.test(lob.lv[1]) && /Hard/.test(lob.lv[2]), 'user POV 3: 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard');
   assert.ok(lob.top && lob.start, 'user POV 3: 🏆 Top 5 of the picked level, ▸ Start');
-  assert.match(lob.clock, /10 s a card · wrong = −1 \+ 🔒 2 s · 19 cards \(Hard 28\)/, 'S2 + S5 + S8 in the lobby note');
+  assert.match(lob.clock, /10 s a card · wrong = −1 \+ 🔒 2 s · 24 cards \(Hard 32\)/, 'S2 + S5 + S8 in the lobby note');
   await p.click('#snap-lv2'); assert.ok(await p.$('#snapModal [data-gtop="snap2"]'), 'S13: the 🏆 board follows the level');
   await p.click('#snap-lv1');
   await H.fit(t, { key: 'snap', sizes: [[320, 568], [390, 844], [768, 1024]] });
@@ -103,7 +103,7 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   assert.equal(g.lv, 1); assert.equal(g.board.filter(Boolean).length, 8, 'S3: Easy = 8 cards on the board');
   assert.equal(await p.$$eval('#snap-board button.snap-card', (b) => b.length), 8);
   assert.equal(await p.$$eval('#snap-seats .snap-seat', (s) => s.length), 4, 'S1: You + 3 bots at the table');
-  assert.equal(await txt('#snap-k'), '🃏 Card 1 / 19', 'S11: round x / 19 on Easy');
+  assert.equal(await txt('#snap-k'), '🃏 Card 1 / 24', 'S11: round x / 24 on Easy');
   assert.ok(await p.$('#snap-pic'), 'S16: Easy shows the pictogram in the frame');
   assert.ok(H.TH.test(await txt('#snap-line')), 'S16: the clue line is Thai');
   assert.ok(await p.$eval('#snap-clue', (e) => e.classList.contains('blur')), 'S6: the clue is blurred for the first 0.5 s');
@@ -134,8 +134,9 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   assert.match(await txt('#snap-tp'), /^บอกคนไข้: /, 'S7 + S18h + user POV 5: the back says "บอกคนไข้:"');
   assert.ok(H.TH.test(await txt('#snap-tp')), 'S16: the card back is Thai');
   assert.ok((await txt('#snap-bnote')).includes('ยังไม่ผ่านการตรวจโดยเภสัชกร'), 'S14: every card back ends with the badge row and "ยังไม่ผ่านการตรวจโดยเภสัชกร"');
+  const want1 = await p.evaluate(() => SnapCards.get(SNAP._g().round.card).checked.join(' '));
   const bdg = await p.$eval('#snap-bnote-ic', (e) => ({ by: e.dataset.by, svg: e.querySelectorAll('svg').length, txt: e.textContent.trim(), col: getComputedStyle(e).color, w: e.querySelector('svg').getBoundingClientRect().width }));
-  assert.ok(bdg.by === 'grok gpt' && bdg.svg === 2 && bdg.txt === '✓', 'S14: the badge = ✓ + rocket + three dots, in check order, no text but ✓');
+  assert.ok(bdg.by === want1 && bdg.svg === want1.split(' ').length && bdg.txt === '✓', 'S14: the badge = ✓ + rocket + three dots (+ cloud on a Claude-ruled card), in check order, no text but ✓ ' + bdg.by);
   assert.ok(bdg.col === 'rgb(154, 163, 184)' && Math.round(bdg.w) === 15, 'S14: badge icons 15 px, colour #9aa3b8');
   assert.ok(!/grok|gpt|openai|xai|claude/i.test(await txt('#snap-back')), 'S14: never a model or company name as text on the card back');
   assert.equal(g.board[s0] !== g.round.card && !!g.board[s0], true, 'S3: the taken card is replaced from the deck');
@@ -153,7 +154,7 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   await at(2500 + 2999); assert.equal((await G()).phase, 'back', 'S7: the back stays 3 s');
   await at(2500 + 3000); g = await G();
   assert.equal(g.phase, 'clue', 'S7: then the next card');
-  assert.equal(await txt('#snap-k'), '🃏 Card 2 / 19');
+  assert.equal(await txt('#snap-k'), '🃏 Card 2 / 24');
 
   // ---- S10: nobody right in 10 s → glow, nobody scores, ▸ goes on sooner -----------------------------------------------------------
   await p.evaluate(() => SNAP._g().seats.forEach((s) => { if (s.bot) s.plan = null; }));
@@ -192,7 +193,7 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   });
   g = await G();
   assert.equal(g.phase, 'over', 'S11: the game ends');
-  assert.equal(g.taken, 19, 'S11: when all 19 Easy cards are taken');
+  assert.equal(g.taken, 24, 'S11: when all 24 Easy cards are taken');
   assert.ok(fin.botTook > 0, 'the bots take cards too (S12)');
   const end = await p.evaluate(() => ({ res: document.getElementById('snap-res').textContent, rows: document.querySelectorAll('#snap-rev > div').length,
     pile: document.querySelectorAll('#snap-pile button').length, banner2: !!document.getElementById('snap-banner2') }));
@@ -201,7 +202,7 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   assert.ok(end.banner2, 'S14: the sample-data banner on the end too');
   await p.click('#snap-p0');
   assert.ok(await p.$('#snap-pback'), 'user POV 6: tap a pile card to re-read its back');
-  assert.ok((await txt('#snap-pback')).includes('ยังไม่ผ่านการตรวจโดยเภสัชกร') && (await p.$eval('#snap-pchk-ic', (e) => e.dataset.by)) === 'grok gpt', 'S14: the re-read back carries the badge and the pharmacist line too');
+  assert.ok((await txt('#snap-pback')).includes('ยังไม่ผ่านการตรวจโดยเภสัชกร') && (await p.$eval('#snap-pchk-ic', (e) => e.dataset.by)) === cards.get(g.pile[0]).checked.join(' '), 'S14: the re-read back carries the badge and the pharmacist line too');
 
   // ---- S18 report a wrong card: the end-screen form -------------------------------------------------------------------------------
   assert.ok((await txt('#snap-pback')).includes('บอกคนไข้: '), 'S18h: the re-read back says "บอกคนไข้:"');
@@ -264,10 +265,10 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   await shot('end');
   const lp = await t.lastPlay();
   assert.equal(lp.g, 'snap'); assert.equal(lp.mode, 'l1', "S13: mode 'l1'");
-  assert.equal(lp.n, 19); assert.equal(lp.score, String(g.scores[0]), 'S13: the score');
+  assert.equal(lp.n, 24); assert.equal(lp.score, String(g.scores[0]), 'S13: the score');
   assert.ok(lp.res.includes('r' + g.pile.length) && lp.res.some((x) => /^w\d+$/.test(x)) && lp.res.some((x) => /^p[1-4]$/.test(x)), 'S13: rights, wrongs, place');
   assert.ok(lp.win === 'w' || lp.win === 'l');
-  assert.ok(Number(lp.score) <= 28, 'S13: at most 28 (the rules cap)');
+  assert.ok(Number(lp.score) <= 32, 'S13: at most 32 (the rules cap)');
   assert.equal(await doneLogs(), 1, 'S13: one game_plays doc per finished game');
   await H.fit(t, { key: 'snap', sizes: [[320, 568], [390, 844], [768, 1024]] });
 
@@ -290,10 +291,10 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
     if (lv === 1) await shot('play-320');
   }
 
-  // ---- 🥄🥄🥄 Hard deals 28 (the 9 special cards too, never a pending card); a special card's back with the badge at 390 px ------
+  // ---- 🥄🥄🥄 Hard deals 32 (the 9 special cards too, never abx-dry); a special card's back with the badge at 390 px ------
   await p.evaluate(() => { SNAP.K.set('lv', 3); SNAP.K.start(5); });
   g = await G();
-  assert.equal(g.total, 28, 'S2: Hard deals 28'); assert.equal(await txt('#snap-k'), '🃏 Card 1 / 28', 'S11: round x / 28 on Hard');
+  assert.equal(g.total, 32, 'S2: Hard deals 32'); assert.equal(await txt('#snap-k'), '🃏 Card 1 / 32', 'S11: round x / 32 on Hard');
   const hard = await p.evaluate(() => {
     const seen = [];
     for (let i = 0; i < 60; i++) {
@@ -306,12 +307,30 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
     return { id: null, seen };
   });
   assert.ok(hard.id, 'S2: a special card is dealt on Hard');
-  assert.ok(hard.seen.every((id) => !cards.get(id).pending), 'S2: no pending card on the Hard board');
+  assert.ok(hard.seen.every((id) => id !== 'abx-dry'), 'S2: abx-dry (no free look-alike) never on the Hard board');
   assert.equal((await G()).phase, 'back');
   assert.equal(await p.$eval('#snap-bnote-ic', (e) => e.dataset.by), 'grok gpt', 'S14: a special card back has the badge too');
   await p.setViewportSize({ width: 390, height: 844 });
   await p.$eval('#snap-frame', (e) => e.scrollIntoView({ block: 'center' }));
   await shot('badge-back-390');
+  // card 23 insulin: Grok and GPT did not agree, Claude ruled → the badge adds the cloud ✓ (C1), the new clue, at 390 px
+  const ins = await p.evaluate(() => {
+    for (let i = 0; i < 80; i++) {
+      const g = SNAP._g(); if (g.phase !== 'clue') { SNAP.next(); continue; }
+      SNAP._at(Math.max(g.round.sharp, g.seats[0].lock) + 10);
+      const id = g.round.card; SNAP.tap(g.board.indexOf(id));
+      if (id === 'insulin') return id;
+      SNAP.next();
+    }
+    return null;
+  });
+  assert.equal(ins, 'insulin', 'S2: card 23 insulin (Claude ruled) is dealt');
+  const ib = await p.$eval('#snap-bnote-ic', (e) => ({ by: e.dataset.by, svg: e.querySelectorAll('svg').length, title: e.title }));
+  assert.ok(ib.by === 'grok gpt claude' && ib.svg === 3, 'S14: a Claude-ruled card = ✓ + rocket + three dots + cloud ✓ ' + JSON.stringify(ib));
+  assert.ok(ib.title.includes('3'), 'S14: the hover counts 3 AI models');
+  assert.ok(!/grok|gpt|openai|xai|claude|anthropic/i.test(await txt('#snap-back')), 'S14: still no model name as text');
+  await p.$eval('#snap-frame', (e) => e.scrollIntoView({ block: 'center' }));
+  await shot('insulin-badge-390');
 
   // ---- ✕ mid-game = no log -------------------------------------------------------------------------------------------------------
   await at(600); await p.click('#snap-close');

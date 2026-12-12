@@ -1,5 +1,6 @@
-/* V101.534 💊 Label Snap — the cards as data (33: 24 basic + 9 special doses ★ 25–33, Hard only; 5 basic `pending: true` = Grok and
-   GPT did not agree → kept, never dealt; deck(lv) = what a level deals: 19 Easy / Medium, 28 Hard; `checked` = the models that agree,
+/* V101.534 💊 Label Snap — the cards as data (33: 24 basic + 9 special doses ★ 25–33, Hard only; 5 basic `ruled: true` = Grok and
+   GPT did not agree, Claude ruled (owner 2026-12-12) → dealt, badge + Claude; `pending: true` = never dealt (none now); deck(lv) = what
+   a level deals: 24 Easy / Medium, 32 Hard (whole pairs; abx-dry has no free partner); `checked` = the models that agree,
    shown as the icon badge on the back; `capCheck` = a daily cap that differs by country, the lower one used, to check on the Thai label.
    docs/features/label-snap.md S2 S5 S14, the card table; sources and the check in
    docs/features/label-snap-facts.md). Wording: GPT drafted 16 rows, HP-Claude-Seek checked them against the sources 2026-12-12
@@ -13,10 +14,10 @@
     'use strict';
     var NHS = 'https://www.nhs.uk/medicines/', MP = 'https://medlineplus.gov/druginfo/meds/', EMC = 'https://www.medicines.org.uk/emc/product/';
     var list = [
-        { id: 'para-tab', pending: true, th: 'ยาเม็ดพาราเซตามอล 500 มก.', en: 'Paracetamol tablet', short: 'พาราฯ เม็ด', art: ['tab', '#f8fafc', '#60a5fa'], pic: '💊🚫', clue: 'เม็ด 500 มก. ไม่เกิน 8 เม็ด/วัน',
+        { id: 'para-tab', ruled: true, th: 'ยาเม็ดพาราเซตามอล 500 มก.', en: 'Paracetamol tablet', short: 'พาราฯ เม็ด', art: ['tab', '#f8fafc', '#60a5fa'], pic: '💊🚫', clue: 'เม็ด 500 มก. ไม่เกิน 8 เม็ด/วัน',
             back: 'กินเมื่อปวดหรือมีไข้ ห่างกันอย่างน้อย 4 ชม. ไม่กินซ้ำกับยาอื่นที่มีพาราฯ ไม่ควรใช้ติดต่อกันเกิน 5 วันโดยไม่ปรึกษาเภสัชกร', src: NHS + 'paracetamol-for-adults/', partner: 'para-syr' },
         { id: 'para-syr', th: 'ยาน้ำพาราเซตามอลเด็ก', en: 'Paracetamol syrup (child)', short: 'พาราฯ น้ำเด็ก', art: ['bottle', '#fb923c', '#fff7ed'], pic: '🥄⚖️', clue: 'ยาน้ำลดไข้เด็ก: ขนาดตามน้ำหนัก',
-            back: 'ให้ยาตามขนาดที่เภสัชกรแนะนำ ใช้ช้อนตวงหรือหลอดตวงยา ไม่ใช้ช้อนกินข้าว', src: NHS + 'paracetamol-for-children/', partner: 'supp' },
+            back: 'ให้ยาตามขนาดที่เภสัชกรแนะนำ ใช้ช้อนตวงหรือหลอดตวงยา ไม่ใช้ช้อนกินข้าว', src: NHS + 'paracetamol-for-children/', partner: 'para-tab' },
         { id: 'ors', th: 'ผงเกลือแร่ ORS', en: 'Oral rehydration salts', short: 'ผงเกลือแร่', art: ['sachet', '#38bdf8', '#e0f2fe'], pic: '🥛🥄', clue: 'ผสมน้ำสะอาดตามปริมาณที่ระบุบนซอง',
             back: 'จิบบ่อย ๆ ทีละน้อย ผสมแล้วใช้ให้หมดภายใน 24 ชั่วโมง', src: 'https://pharmacy.mahidol.ac.th/knowledge/files/0529.pdf', partner: 'effer' },
         { id: 'cala', th: 'คาลาไมน์โลชั่น', en: 'Calamine lotion', short: 'คาลาไมน์', art: ['bottle', '#f9a8d4', '#fdf2f8'], pic: '🖐️🔄', clue: 'โลชั่นแก้คัน: เขย่าก่อนทา',
@@ -29,21 +30,21 @@
             back: 'ป้ายตามเวลาที่กำหนด ตาอาจมัวชั่วคราว รอให้มองเห็นชัดก่อนขับรถ', src: MP + 'a613018.html', partner: 'ster-cream' },
         { id: 'ear-drop', th: 'ยาหยอดหู', en: 'Ear drops', short: 'ยาหยอดหู', art: ['dropper', '#f59e0b', '#fef3c7'], pic: '👂💧', clue: 'หยอดหู',
             back: 'อุ่นขวดในมือก่อนหยอด เอียงศีรษะค้างไว้สักครู่', src: MP + 'a601169.html', partner: 'eye-drop' },
-        { id: 'nasal-dec', pending: true, th: 'ยาพ่นจมูกลดอาการคัดจมูก', en: 'Decongestant nasal spray', short: 'พ่นจมูก ลดคัด', art: ['spray', '#22d3ee', '#ecfeff'], pic: '👃💨', clue: 'ไม่ควรใช้ติดต่อกันเกิน 3 วัน',
+        { id: 'nasal-dec', ruled: true, th: 'ยาพ่นจมูกลดอาการคัดจมูก (oxymetazoline)', en: 'Decongestant nasal spray', short: 'พ่นจมูก ลดคัด', art: ['spray', '#22d3ee', '#ecfeff'], pic: '👃💨', clue: 'ไม่ควรใช้ติดต่อกันเกิน 3 วัน',
             back: 'ใช้นานเกินไปอาจทำให้คัดจมูกกลับมาหนักกว่าเดิม', src: MP + 'a608026.html', partner: 'nasal-ster' },
         { id: 'nasal-ster', th: 'ยาพ่นจมูกสเตียรอยด์', en: 'Steroid nasal spray', short: 'พ่นจมูก สเตียรอยด์', art: ['spray', '#a78bfa', '#f5f3ff'], pic: '👃📅', clue: 'พ่นจมูกลดอักเสบทุกวันตามสั่ง',
-            back: 'ใช้สม่ำเสมอตามที่แนะนำ ยาอาจใช้เวลาหลายวันจึงออกฤทธิ์เต็มที่', src: NHS + 'fluticasone-nasal-spray-and-drops/', partner: 'inh-ster' },
+            back: 'ใช้สม่ำเสมอตามที่แนะนำ ยาอาจใช้เวลาหลายวันจึงออกฤทธิ์เต็มที่', src: NHS + 'fluticasone-nasal-spray-and-drops/', partner: 'nasal-dec' },
         { id: 'inh-ster', th: 'ยาสูดพ่นสเตียรอยด์', en: 'Steroid inhaler (preventer)', short: 'สูดพ่น ป้องกัน', art: ['inhaler', '#b45309', '#fde68a'], pic: '😮‍💨🚰', clue: 'บ้วนปากหลังใช้ยา',
-            back: 'ใช้ทุกวันแม้ไม่มีอาการ บ้วนปากช่วยลดเชื้อราในปาก', src: NHS + 'beclometasone-inhalers/how-and-when-to-use-beclometasone-inhalers', partner: 'nasal-ster' },
-        { id: 'inh-rel', pending: true, th: 'ยาสูดพ่นขยายหลอดลม', en: 'Reliever inhaler', short: 'สูดพ่น บรรเทา', art: ['inhaler', '#2563eb', '#bfdbfe'], pic: '😮‍💨⚡', clue: 'สูดพ่นบรรเทาหอบเมื่อมีอาการ',
+            back: 'ใช้ทุกวันแม้ไม่มีอาการ บ้วนปากช่วยลดเชื้อราในปาก', src: NHS + 'beclometasone-inhalers/how-and-when-to-use-beclometasone-inhalers', partner: 'inh-rel' },
+        { id: 'inh-rel', ruled: true, th: 'ยาสูดพ่นขยายหลอดลม', en: 'Reliever inhaler', short: 'สูดพ่น บรรเทา', art: ['inhaler', '#2563eb', '#bfdbfe'], pic: '😮‍💨⚡', clue: 'สูดพ่นบรรเทาหอบเมื่อมีอาการ',
             back: 'เขย่าก่อนพ่น พกติดตัว ถ้าใช้บ่อยขึ้นพบแพทย์ หอบรุนแรงหรือพ่นแล้วไม่ดีขึ้น โทร 1669', src: NHS + 'salbutamol-inhaler/how-and-when-to-use-salbutamol-inhalers/', partner: 'inh-ster' },
         { id: 'supp', th: 'ยาเหน็บทวาร', en: 'Rectal suppository', short: 'ยาเหน็บ', art: ['bullet', '#fef9c3', '#eab308'], pic: '🚫👄', clue: 'ยาเหน็บ ห้ามรับประทาน',
-            back: 'ถ้ายานิ่ม แช่เย็นสักครู่ก่อนแกะ', src: MP + 'a601174.html', partner: 'para-syr' },
+            back: 'ถ้ายานิ่ม แช่เย็นสักครู่ก่อนแกะ', src: MP + 'a601174.html', partner: 'insulin' },
         { id: 'vag-tab', th: 'ยาสอดช่องคลอด', en: 'Vaginal tablet', short: 'ยาสอด', art: ['oval', '#fbcfe8', '#db2777'], pic: '🌙↗️', clue: 'สอดช่องคลอดก่อนนอน',
             back: 'ใช้ให้ครบตามจำนวนวันที่สั่ง แม้อาการดีขึ้น', src: NHS + 'clotrimazole/', partner: 'fung-cream' },
         { id: 'abx-cap', th: 'ยาปฏิชีวนะชนิดแคปซูล', en: 'Antibiotic capsule', short: 'แคปซูล ฆ่าเชื้อ', art: ['cap', '#dc2626', '#fde047'], pic: '💊📆', clue: 'แคปซูล: กินให้ครบตามแพทย์สั่ง',
             back: 'แม้อาการดีขึ้น อย่าหยุดยาเอง ให้กินตามระยะที่แพทย์กำหนด ไม่แบ่งยาให้ผู้อื่น', src: NHS + 'amoxicillin/how-and-when-to-take-amoxicillin/', partner: 'predni' },
-        { id: 'abx-dry', pending: true, th: 'ยาปฏิชีวนะผงแห้งผสมน้ำ', en: 'Antibiotic dry syrup', short: 'ผงยา ฆ่าเชื้อ', art: ['dry', '#f8fafc', '#dc2626'], pic: '💧📏', clue: 'ผงยาในขวด: เติมน้ำถึงขีด',
+        { id: 'abx-dry', ruled: true, th: 'ยาปฏิชีวนะผงแห้งผสมน้ำ', en: 'Antibiotic dry syrup', short: 'ผงยา ฆ่าเชื้อ', art: ['dry', '#f8fafc', '#dc2626'], pic: '💧📏', clue: 'ผงยาในขวด: ผสมน้ำตามฉลากก่อนใช้',
             back: 'ผสมน้ำตามฉลาก เขย่าก่อนตวงทุกครั้ง กินตามจำนวนวันที่สั่ง ทิ้งยาที่เหลือเมื่อหมดอายุหลังผสม', src: MP + 'a685001.html', partner: 'abx-cap' },
         { id: 'cpm', th: 'ยาแก้แพ้ชนิดง่วง', en: 'Sedating antihistamine', short: 'แก้แพ้ ง่วง', art: ['tab', '#fde047', '#a16207'], pic: '😴🚗', clue: 'อาจทำให้ง่วงซึม',
             back: 'หลีกเลี่ยงการขับรถ ทำงานกับเครื่องจักร และเครื่องดื่มแอลกอฮอล์', src: NHS + 'chlorphenamine-including-piriton/about-chlorphenamine/', partner: 'nsaid' },
@@ -57,7 +58,7 @@
             back: 'อมให้ละลายในปาก หากปากหรือคอชา ให้รอจนหายชาก่อนเคี้ยวอาหาร', src: EMC + '5638/smpc', partner: 'ntg' },
         { id: 'ntg', th: 'ยาอมใต้ลิ้นแก้เจ็บหน้าอก', en: 'Sublingual nitroglycerin', short: 'อมใต้ลิ้น', art: ['jar', '#b45309', '#fef3c7'], pic: '👅🫙', clue: 'อมใต้ลิ้น เก็บในขวดเดิมปิดแน่น',
             back: 'นั่งพักก่อนอม หากผ่าน 5 นาทีหลังเม็ดแรกแล้วยังไม่ดีขึ้น หรืออาการแย่ลง ให้โทร 1669 ทันที', src: MP + 'a601086.html', partner: 'lozenge' },
-        { id: 'insulin', pending: true, th: 'ปากกาอินซูลิน', en: 'Insulin pen', short: 'อินซูลิน', art: ['pen', '#0ea5e9', '#e0f2fe'], pic: '❄️🌡️', clue: 'ปากกาฉีด: ก่อนใช้แช่เย็น ไม่แช่แข็ง',
+        { id: 'insulin', ruled: true, th: 'ปากกาอินซูลิน', en: 'Insulin pen', short: 'อินซูลิน', art: ['pen', '#0ea5e9', '#e0f2fe'], pic: '❄️🌡️', clue: 'ปากกาที่ยังไม่เปิด: เก็บตู้เย็น ห้ามแช่แข็ง',
             back: 'หลังเริ่มใช้ให้เก็บตามอุณหภูมิและอายุที่ฉลากระบุ เลี่ยงแดดและความร้อน เปลี่ยนเข็มทุกครั้ง', src: MP + 'a682611.html', partner: 'supp' },
         { id: 'effer', th: 'ยาเม็ดฟู่', en: 'Effervescent tablet', short: 'ยาเม็ดฟู่', art: ['fizz', '#38bdf8', '#f0f9ff'], pic: '🥤🫧', clue: 'ละลายน้ำก่อนดื่ม ห้ามกลืนทั้งเม็ด',
             back: 'รอให้เม็ดยาละลายหมดก่อนดื่ม', src: EMC + '10240/smpc', partner: 'ors' },
@@ -80,9 +81,11 @@
         { id: 'colch', th: 'ยาโคลชิซีน (เกาต์กำเริบ)', en: 'Colchicine (gout flare)', short: 'โคลชิซีน', art: ['tab', '#e9d5ff', '#7c3aed'], pic: '🦶⏱️', clue: 'เกาต์กำเริบ: 1.2 มก. + 0.6 มก. อีก 1 ชม.',
             back: 'เม็ด 0.6 มก. (ฉลาก COLCRYS สหรัฐฯ): เริ่มมีอาการกิน 1.2 มก. อีก 1 ชม. กิน 0.6 มก. รวมไม่เกิน 1.8 มก. ต่อชุด มีโรคไต โรคตับ หรือใช้ยาอื่น ให้ถามแพทย์หรือเภสัชกรก่อน', src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a80036fe-3016-4541-aa42-6c06cf37ae55', partner: 'ec-pill', special: true }
     ];
-    var by = {}; list.forEach(function (c) { by[c.id] = c; if (!c.pending) c.checked = ['grok', 'gpt']; });
-    /** the cards dealt at level lv: never a pending card; the special cards on 🥄🥄🥄 Hard only (S2) */
-    function deck(lv) { return list.filter(function (c) { return !c.pending && (lv === 3 || !c.special); }); }
-    return { SNAP_CHECKED: false, DATA_VER: 'v5-2026-12-12', NOTE: 'ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ', NOTE_EN: 'Sample data, not yet checked',
+    var by = {}; list.forEach(function (c) { by[c.id] = c; if (!c.pending) c.checked = c.ruled ? ['grok', 'gpt', 'claude'] : ['grok', 'gpt']; });
+    /** the cards dealt at level lv: never a pending card; the special cards on 🥄🥄🥄 Hard only; Hard deals whole look-alike pairs, so a
+        card whose partner points elsewhere (abx-dry: 33 is odd) sits Hard out (S2) */
+    function mutual(c) { var p = by[c.partner]; return !!p && !p.pending && p.partner === c.id; }
+    function deck(lv) { return list.filter(function (c) { return !c.pending && (lv === 3 ? mutual(c) : !c.special); }); }
+    return { SNAP_CHECKED: false, DATA_VER: 'v6-2026-12-12', NOTE: 'ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ', NOTE_EN: 'Sample data, not yet checked',
         PHARM: 'ยังไม่ผ่านการตรวจโดยเภสัชกร', list: list, deck: deck, get: function (id) { return by[id] || null; } };
 });

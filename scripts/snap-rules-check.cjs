@@ -3,14 +3,14 @@
 'use strict';
 const path = require('path');
 const R = require(path.join(__dirname, '..', 'public', 'snap-rules.js'));
-const SC = require(path.join(__dirname, '..', 'public', 'snap-cards.js')), DECK = lv => SC.deck(lv), CARDS = DECK(2);   // S2: 19 / 19 / 28
+const SC = require(path.join(__dirname, '..', 'public', 'snap-cards.js')), DECK = lv => SC.deck(lv), CARDS = DECK(2);   // S2: 24 / 24 / 32
 let fails = 0, n = 0;
 function ok(c, m) { n++; if (!c) { fails++; console.error('FAIL ' + m); } }
 const once = {}; function ok1(c, m) { if (c) { n++; return; } if (once[m]) return; once[m] = 1; ok(false, m); }
 
 // ---- S3 the board ---------------------------------------------------------------------------------------------------------------
 [[1, 8], [2, 12], [3, 12]].forEach(([lv, size]) => {
-    const g = R.create(DECK(lv), lv, 7, 4), N = lv === 3 ? 28 : 19;
+    const g = R.create(DECK(lv), lv, 7, 4), N = lv === 3 ? 32 : 24;
     ok(g.board.length === size && g.board.every(Boolean), 'S3 level ' + lv + ' board has ' + size + ' cards face up');
     ok(g.total === N && g.deck.length === N - size, 'S3 level ' + lv + ' the rest (' + (N - size) + ' of ' + N + ') wait in the deck');
 });
@@ -33,7 +33,7 @@ ok(R.BLUR === 500 && R.ROUND === 10000 && R.LOCK === 2000 && R.GUARD === 300 && 
     ok(g.seats[0].score === 0 && g.seats[0].rights === 1 && g.seats[0].pile[0] === card, 'S7 +1 and the card goes to that seat\'s pile');
     ok(g.phase === 'back' && g.until === 3900, 'S7 the round ends; its back shows for 3 s');
     ok(R.tap(g, 1, card, 950) === 'none', 'S7 a later tap on the same card counts for nobody');
-    ok(g.board[i] && g.board[i] !== card && g.deck.length === 19 - 12 - 1, 'S3 the taken card is replaced from the deck');
+    ok(g.board[i] && g.board[i] !== card && g.deck.length === 24 - 12 - 1, 'S3 the taken card is replaced from the deck');
     ok(g.queue[g.queue.length - 1] === g.board[i], 'S4 the new card joins the round list at the bottom');
     ok(R.next(g, 1200) && g.phase === 'clue' && g.round.t0 === 1200, 'S7 ▸ goes on to the next card sooner');
     const g2 = R.start(R.create(CARDS, 2, 11, 4), 0); R.tap(g2, 0, g2.round.card, 600);
@@ -114,7 +114,7 @@ for (let lv = 1; lv <= 3; lv++) {
 // a player who always taps the right card at the sharp moment takes them all (bots are never faster than 1.6 s)
 for (let lv = 1; lv <= 3; lv++) {
     const g = play(lv, 99, () => true).g;
-    const N = lv === 3 ? 28 : 19;
+    const N = lv === 3 ? 32 : 24;
     ok(g.seats[0].score === N && R.places(g)[0] === 1, 'S7 ' + LV[lv - 1] + ': the fastest right taps win all ' + N + ' cards');
 }
 // seeded: the same seed plays the same game
