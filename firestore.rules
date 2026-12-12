@@ -1169,5 +1169,50 @@ service cloud.firestore {
     match /fin/{finUserId} {
       allow read, write: if isSignedIn() && (request.auth.uid == finUserId || hasAuthLinkToUserId(finUserId));
     }
+
+    // 📰 Intern Zine (docs/features/intern-zine.md, owner 2026-12-12). zine_stories: an intern sends their own story as
+    // `pending` with the no-patient-data box ticked (tick == true), may edit it again only after an admin `returned` it
+    // (it goes back to `pending`), never approves it, and may delete it until it is approved. Stories are read by the
+    // writer and admins only — readers see a story through the issue's frozen copy.
+    function zineStoryOk(d) {
+      return d.tick == true && d.status == 'pending'
+        && d.category in ['case', 'counter', 'tip', 'photo']
+        && d.title is string && d.title.size() >= 1 && d.title.size() <= 60
+        && d.body is string && d.body.size() >= 1 && d.body.size() <= 600
+        && d.quote is string && d.quote.size() <= 120
+        && d.learned is list && d.learned.size() <= 3
+        && (d.learned.size() < 1 || (d.learned[0] is string && d.learned[0].size() <= 80))
+        && (d.learned.size() < 2 || (d.learned[1] is string && d.learned[1].size() <= 80))
+        && (d.learned.size() < 3 || (d.learned[2] is string && d.learned[2].size() <= 80))
+        && d.group is string && d.group.size() >= 1 && d.group.size() <= 60
+        && d.month is string && d.month.matches('^20[0-9]{2}-(0[1-9]|1[0-2])$')
+        && d.displayName is string && d.displayName.size() <= 60
+        && d.site is string && d.site.size() <= 60
+        && d.week is int && d.week >= 0 && d.week <= 60;
+    }
+    match /zine_stories/{storyId} {
+      allow read: if isAdmin() || (isSignedIn() && (resource.data.authUid == request.auth.uid || isSelfOrLinked(resource.data.userId)));
+      allow create: if isAdmin() || (isSignedIn()
+        && request.resource.data.authUid == request.auth.uid
+        && isSelfOrLinked(request.resource.data.userId)
+        && request.resource.data.keys().hasOnly(['userId', 'authUid', 'group', 'month', 'category', 'title', 'body', 'quote', 'learned', 'tick', 'displayName', 'site', 'week', 'status', 'createdAt', 'updatedAt'])
+        && zineStoryOk(request.resource.data));
+      allow update: if isAdmin() || (isSignedIn()
+        && resource.data.authUid == request.auth.uid
+        && resource.data.status == 'returned'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['category', 'title', 'body', 'quote', 'learned', 'tick', 'site', 'week', 'status', 'updatedAt'])
+        && zineStoryOk(request.resource.data));
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.authUid == request.auth.uid && resource.data.status != 'approved');
+    }
+    // zine_issues: written by admins only. An intern reads an issue once it is published and their user id is in `readers`
+    // (the group's members, copied by the admin at Publish). `readers` is used, not users.group, because an intern can edit
+    // their own users.group and would otherwise open another group's issue.
+    match /zine_issues/{issueId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.published == true && (
+        request.auth.uid in resource.data.readers
+        || (exists(/databases/$(database)/documents/user_auth_links/$(request.auth.uid))
+            && get(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)).data.effectiveUserId in resource.data.readers)));
+      allow write: if isAdmin();
+    }
   }
 }
