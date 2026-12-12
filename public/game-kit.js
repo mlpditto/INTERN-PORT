@@ -9,6 +9,10 @@
    spec.turn), spec.levelLab ('Level', default 'Bots'), spec.won(K) / spec.note(K) (the lobby's "won X of Y" / clock lines).
    V101.456 🔦 friends rooms (the first kit game with a room client, escape-online.js): spec.modes = the 🤖 │ 🌐 labels
    ([[0, '🤖 Solo', hover], [1, '🌐 Friends', hover]], default 🤖 Bots │ 🌐 Friends).
+   V101.540 ♟ Blind Grid (outside UX review): spec.leaveAsk(K) → { title, body, no, yes } (each [English, Thai]) or null. When it
+   gives an object, ✕ and a tap on the backdrop ask first in an in-page panel (#<key>-ask, role alertdialog; ▸ no = keep playing,
+   ▸ yes = close). While it is open the clock stands still and K.bot / K.later wait, as under ❓. A native confirm() is not used:
+   tests cannot answer it. No leaveAsk = ✕ closes at once, as before.
    What it gives (the same behaviour as the games it was taken from):
    - the popup #<key>Modal: a header (title with a Thai + Korean hover, 🔊/🔇 kept as <key>Sound, ❓, ✕), open / close, CSS scoped to
      #<key>Modal and .<key>-… that fits 320 px; a tap on the dark backdrop closes it;
@@ -71,6 +75,9 @@
             + M + ' ' + p + 'seats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}'
             + M + ' ' + p + 'seat{min-width:0;background:' + T.card + ';border:1px solid ' + T.line + ';border-radius:12px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.72em;color:' + T.soft + ';font-weight:700;line-height:1.2}'
             + M + ' ' + p + 'seat .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:' + T.ink + '}' + M + ' ' + p + 'seat .nm.lg{font-size:.8em;letter-spacing:-.3px}' + M + ' ' + p + 'seat.me{border-color:' + T.hi + ';box-shadow:inset 0 0 0 1px ' + T.hi + '}' + M + ' ' + p + 'seat.now{box-shadow:0 0 0 2px ' + T.hi + '}'
+            + M + ' ' + p + 'ask{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.72)}' + M + ' ' + p + 'askbox{max-width:340px;width:100%;box-sizing:border-box;background:' + T.bg + ';color:' + T.text + ';border:1px solid ' + T.line + ';border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;text-align:center}'
+            + M + ' ' + p + 'askbox h4{margin:0;font-size:1.1em;color:' + T.title + '}' + M + ' ' + p + 'askbox p{margin:0;font-size:.88em;line-height:1.45}' + M + ' ' + p + 'askbox small{display:block;font-size:.85em;color:' + T.soft + ';font-weight:700}'
+            + M + ' ' + p + 'askrow{display:flex;gap:8px}' + M + ' ' + p + 'askrow button{flex:1;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:14px;font-weight:900;padding:6px 8px;line-height:1.2}' + M + ' ' + p + 'askrow ' + p + 'back{border:1px solid ' + T.line + ';background:' + T.card + ';color:' + T.ink + '}' + M + ' ' + p + 'askrow small{color:inherit;opacity:.8}'
             + M + ' ' + p + 'tm{display:flex;align-items:center;gap:8px}' + M + ' ' + p + 'tm i{flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}' + M + ' ' + p + 'tm u{display:block;height:100%;background:#fbbf24;border-radius:999px;transition:width .9s linear}'
             + M + ' ' + p + 'tm .t{font-size:.82em;font-weight:800;color:' + T.title + ';white-space:nowrap}' + M + ' ' + p + 'tm.low u{background:#ef4444}' + M + ' ' + p + 'tm.low .t{color:#f87171}'
             + M + ' ' + p + 'rev{display:flex;flex-direction:column;gap:5px}' + M + ' ' + p + 'rev>div{display:flex;align-items:center;gap:8px;background:' + T.card + ';border:1px solid ' + T.line + ';border-radius:12px;padding:6px 10px;font-weight:800;color:' + T.ink + ';min-width:0}'
@@ -114,7 +121,7 @@
         if (all[spec.key]) return all[spec.key];
         var P = spec.key, ME = 'GameKit.all.' + P, T = Object.assign({}, THEME, spec.theme || {});
         var TOUR = spec.tour || [], BOTS = spec.bots || [], SEATS = spec.seats || [3, 6], LEVELS = spec.levels !== false;
-        var tour = -1, tread = -1, aud = null, bgm = null, ducks = 0, timers = [], held = [], clock = null, onOut = null, left = 0;
+        var asking = false, tour = -1, tread = -1, aud = null, bgm = null, ducks = 0, timers = [], held = [], clock = null, onOut = null, left = 0;
         var TURN = spec.turn || 20, TICK = 1000, BOTMS = (spec.botMs || [600, 2600]).slice(), multi = false, FULL = 0, LOW = spec.low || 5, TICKS = spec.ticks || 5;
         var cfg = { n: Math.max(SEATS[0], Math.min(SEATS[1], spec.seat || 4)), lv: spec.level || 2 };
         var a = +get(P + 'Seats'), b = +get(P + 'Level'); if (a >= SEATS[0] && a <= SEATS[1]) cfg.n = a; if (b >= 1 && b <= 3) cfg.lv = b;
@@ -176,7 +183,7 @@
             return '<div class="' + P + '-top"><h3 title="' + tt(spec.name, spec.th, spec.ko) + '">' + title + '</h3>' + (extra || '') + musBtn() + sndBtn()
                 + '<button type="button" class="' + P + '-x" id="' + id('help') + '" onclick="' + ME + '.help()" aria-label="How to play" title="' + tt('How to play', 'วิธีเล่น', '게임 방법') + '">❓</button>'
                 + (N ? '<button type="button" class="' + P + '-x" id="' + id('back') + '" onclick="' + ME + '.leave()" aria-label="Back to the rooms">✕</button>'
-                    : '<button type="button" class="' + P + '-x" id="' + id('close') + '" onclick="' + ME + '.close()" aria-label="Close">✕</button>') + '</div>';
+                    : '<button type="button" class="' + P + '-x" id="' + id('close') + '" onclick="' + ME + '.closeAsk()" aria-label="Close">✕</button>') + '</div>';
         }
 
         // ---- seats: names and faces -------------------------------------------------------------------------------------------
@@ -238,10 +245,18 @@
 
         // ---- timers: bot moves and my turn clock ------------------------------------------------------------------------------
         /** run fn after ms; while the ❓ tour is open it waits, and runs when the tour closes */
-        function later(fn, ms) { var h = setTimeout(function () { timers.splice(timers.indexOf(h), 1); if (tour >= 0) held.push(fn); else fn(); }, ms); timers.push(h); return h; }
+        function later(fn, ms) { var h = setTimeout(function () { timers.splice(timers.indexOf(h), 1); if (tour >= 0 || asking) held.push(fn); else fn(); }, ms); timers.push(h); return h; }
         function bot(fn) { return later(fn, BOTMS[0] + Math.random() * (BOTMS[1] - BOTMS[0])); }
         function clockStop() { clearInterval(clock); clock = null; onOut = null; }
-        function stopAll() { timers.forEach(clearTimeout); timers = []; held = []; clockStop(); }
+        function stopAll() { timers.forEach(clearTimeout); timers = []; held = []; clockStop(); askClear(); }
+        // ---- V101.540 the leave question (spec.leaveAsk): an in-page panel, the clock and the bots wait while it is open -------
+        function askClear() { asking = false; var a = el('ask'); if (a && a.parentNode) a.parentNode.removeChild(a); }
+        function askHtml(q) {
+            var two = function (x) { x = [].concat(x); return esc(x[0]) + (x[1] ? '<small lang="th">' + esc(x[1]) + '</small>' : ''); };
+            return '<div class="' + P + '-askbox"><h4 id="' + id('askt') + '">' + two(q.title) + '</h4><p id="' + id('askb') + '">' + two(q.body) + '</p>'
+                + '<div class="' + P + '-askrow"><button type="button" class="' + P + '-back" id="' + id('askno') + '" onclick="' + ME + '.askNo()">' + two(q.no) + '</button>'
+                + '<button type="button" class="' + P + '-go" id="' + id('askyes') + '" onclick="' + ME + '.askYes()">' + two(q.yes) + '</button></div></div>';
+        }
         function bar(l) { return Math.max(0, Math.min(100, l / (FULL || TURN) * 100)) + '%'; }
         /** the turn clock; l = the seconds to show (V101.485: a tutorial shows a full, still clock), else the running clock's */
         function clockHtml(l) { var x = typeof l === 'number' ? l : left; return '<div class="' + P + '-tm' + (x <= LOW ? ' low' : '') + '" id="' + id('tm') + '"><i><u id="' + id('bar') + '" style="width:' + bar(x) + '"></u></i><span class="t" id="' + id('sec') + '">' + secText(x) + '</span></div>'; }
@@ -252,7 +267,7 @@
         function clockStart(out, sec, full) {
             clearInterval(clock); onOut = out; left = sec || TURN; FULL = full || 0;
             clock = setInterval(function () {
-                if (tour >= 0 || !shown()) return;   // the tour is open (or the popup hidden): the clock stands still
+                if (tour >= 0 || asking || !shown()) return;   // the tour or the leave question is open (or the popup hidden): the clock stands still
                 left--; tick(left);
                 if (left > 0) { if (left <= TICKS) cue('tick'); return; }
                 var f = onOut; clockStop(); cue('no'); if (f) f();
@@ -279,7 +294,7 @@
                 if (!document.getElementById(P + '-css')) { var st = document.createElement('style'); st.id = P + '-css'; st.textContent = css(P, T) + (spec.css || ''); document.head.appendChild(st); }
                 m = document.createElement('div'); m.id = P + 'Modal'; m.className = 'modal lang-no-toggle'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', spec.name);
                 m.innerHTML = '<div class="modal-content"><div id="' + id('body') + '"></div></div>';
-                m.addEventListener('click', function (e) { if (e.target === m) K.close(); });
+                m.addEventListener('click', function (e) { if (e.target === m) K.closeAsk(); });
                 document.body.appendChild(m);
             }
             return m;
@@ -302,6 +317,18 @@
                 if (TOUR.length && !get(P + 'TourSeen')) return K.tour();
                 render();
             },
+            /** ✕ / the backdrop: ask first when the game gives spec.leaveAsk (V101.540), else close */
+            closeAsk: function () {
+                if (asking) return;
+                var q = tour < 0 && !net() && spec.leaveAsk ? spec.leaveAsk(K) : null;
+                if (!q) return K.close();
+                asking = true; var d = document.createElement('div'); d.className = P + '-ask'; d.id = id('ask');
+                d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', id('askt')); d.setAttribute('aria-describedby', id('askb'));
+                d.innerHTML = askHtml(q); root().appendChild(d); var b = el('askno'); if (b) b.focus();
+            },
+            askNo: function () { askClear(); var h = held; held = []; h.forEach(function (f) { f(); }); var c = el('close'); if (c) c.focus(); },
+            askYes: function () { K.close(); },
+            asking: function () { return asking; },
             close: function () { stopAll(); hush(); tour = -1; music(false); var N = spec.net && spec.net(); if (N && N.close) N.close(); if (spec.onClose) spec.onClose(K); var m = document.getElementById(P + 'Modal'); if (m) m.style.display = 'none'; },
             render: render, shown: shown, top: top, net: net,
             // sound

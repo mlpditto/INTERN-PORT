@@ -8,7 +8,7 @@
 // leaver sees "You left", the other "You win · Opponent left", nobody logs; the host's ✕ Close room closes the waiting room;
 // the play screen fits 320 px with squares ≥ 48 px. Owner 2026-12-09: 🏳 → Cancel keeps the game going on both phones; a 24-letter Thai
 // name fits 320 px (header, sides, the waiting line); ❓ in a round: the server clock keeps going and the round settles on time, ✕ the
-// tour = back to the board; offline → "Reconnecting…" in the header, 🔒 Seal locked and the backup waits, back only with a fresh
+// tour = back to the board; offline → "Reconnecting…" in the header, 🔒 Lock locked and the backup waits, back only with a fresh
 // snapshot. GRID_SHOTS=<dir> saves pictures.
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -113,15 +113,18 @@ const fits = (X) => X.evaluate(() => { const m = document.querySelector('#bgrMod
   assert.match(await text(B, '#bgr-side0 .nm'), /🔵 You/); assert.match(await text(B, '#bgr-side1 .nm'), /🟠 Mint/);
   assert.ok(await A.$('#bgr-leave') && await B.$('#bgr-leave'), '🏳 Leave game on both');
 
-  // ---- round 1: A taps A1 (the backup goes to the referee), 🛡, 🔒 Seal → ✅ on B, never where; B seals B2 → the flip on both
+  // ---- round 1: A taps A1 (the backup goes to the referee), 🛡, 🔒 Lock → ✅ on B, never where; B seals B2 → the flip on both
   await A.click('#bgr-c0');
   await until(A, () => true); await new Promise((r) => setTimeout(r, 700));
   assert.deepEqual(store.get(rk + '/secret/grid').backup[0] && store.get(rk + '/secret/grid').backup[0].sq, 0, 'rule 8: the tapped square is kept as the backup');
   assert.equal(store.get(rk + '/hand/authA').backup, 0, 'my hand shows my own backup');
   await A.click('#bgr-shield'); await A.click('#bgr-seal');
-  await until(A, () => /✅ Sealed A1 🛡/.test((document.getElementById('bgr-seal') || {}).textContent || ''));
+  await until(A, () => /✅ Locked A1 🛡/.test((document.getElementById('bgr-seal') || {}).textContent || ''));
   assert.match(await text(A, '#bgr-seal'), /waiting for Poom…/);
-  await until(B, () => (document.getElementById('bgr-st1') || {}).textContent === '✅');
+  // blind-grid.md (V101.540): 'The one word is Lock / ล็อก everywhere (button, captions, voices); "Seal" is no longer shown.' and
+  // '... in a 🌐 room (✕ = back to the rooms; 🏳 has its own question) ✕ closes at once' — no kit leave question in a room
+  assert.ok(!(await A.$('#bgr-close')) && await A.$('#bgr-back'), 'a room: ✕ is back to the rooms');
+  await until(B, () => (document.getElementById('bgr-st1') || {}).textContent === '✅ Locked (hidden)');
   const bPage = await B.evaluate(() => JSON.stringify({ r: GridOnline._st().room, h: GridOnline._st().hand }));
   assert.ok(!/"picks"|"backup":0|"rs"/.test(bPage), 'rule 4: B\'s phone holds nothing of A\'s pick');
   assert.equal(await B.$eval('#bgr-c0', (e) => e.className), 'bgr-sq', 'A1 is still empty on B');
@@ -133,13 +136,13 @@ const fits = (X) => X.evaluate(() => { const m = document.querySelector('#bgrMod
   assert.deepEqual(await B.evaluate(() => [document.getElementById('bgr-c0').className, document.getElementById('bgr-c6').className]), ['bgr-sq op', 'bgr-sq me'], 'rule 5: each phone is 🔵');
   assert.equal(await text(B, '#bgr-last'), 'Last: You took B2 · Mint took A1 · Mint’s 🛡 spent');
   assert.equal(await text(A, '#bgr-last'), 'Last: You took A1 · Poom took B2 · your 🛡 spent');
-  assert.match(await A.$eval('#bgr-side0 .sh', (e) => e.getAttribute('aria-label')), /^1 shields left/);
+  assert.match(await A.$eval('#bgr-side0 .sc', (e) => e.getAttribute('aria-label')), /, 1 shield left$/);   // V101.540: the shield count lives once, in the score line
 
   // ---- round 2: A taps C3 (🛡 on) and never seals; B seals E5; the deadline passes → C3 for A, 🛡 not spent
   await A.click('#bgr-c12'); await A.click('#bgr-shield');
   await new Promise((r) => setTimeout(r, 700));
   await B.click('#bgr-c24'); await B.click('#bgr-seal');
-  await until(A, () => (document.getElementById('bgr-st1') || {}).textContent === '✅');
+  await until(A, () => (document.getElementById('bgr-st1') || {}).textContent === '✅ Locked (hidden)');
   poke(rk, (r) => { r.g.deadline = Date.now() - 50; });
   for (const X of [A, B]) await until(X, () => BGR.state().g.hist.length === 2);
   assert.deepEqual([store.get(rk).g.board[12], store.get(rk).g.shields[0]], [1, 1], 'rule 8: out of time = the tapped square, never 🛡');
@@ -196,7 +199,7 @@ const fits = (X) => X.evaluate(() => { const m = document.querySelector('#bgrMod
   await A.click('#bgr-tnext'); await roundOn(A, 4);
   assert.ok(await A.$('#bgr-board'), '✕ the tour → back to the board');
 
-  // ---- offline on the 320 px phone: "Reconnecting…" in the header, 🔒 Seal locked, the backup waits; back only with a fresh snapshot
+  // ---- offline on the 320 px phone: "Reconnecting…" in the header, 🔒 Lock locked, the backup waits; back only with a fresh snapshot
   await roundOn(B, 4);
   hold(Date.now() + 120000);
   await until(B, () => BGR.live.left() > 60);
@@ -210,7 +213,7 @@ const fits = (X) => X.evaluate(() => { const m = document.querySelector('#bgrMod
   const free = await B.evaluate(() => BGR.state().g.board.indexOf(0)); const freeLab = await B.$eval('#bgr-c' + free, (e) => e.dataset.sq);
   await B.click('#bgr-c' + free); await new Promise((r) => setTimeout(r, 700));
   assert.equal(bk(), before, 'Reconnecting…: the backup is not sent');
-  assert.match(await text(B, '#bgr-seal'), new RegExp('^🔒 Seal ' + freeLab)); assert.ok(await B.$eval('#bgr-seal', (e) => e.disabled), 'Reconnecting…: 🔒 Seal is locked');
+  assert.match(await text(B, '#bgr-seal'), new RegExp('^🔒 Lock ' + freeLab)); assert.ok(await B.$eval('#bgr-seal', (e) => e.disabled), 'Reconnecting…: 🔒 Lock is locked');
   await B.evaluate(() => BGR.seal()); await new Promise((r) => setTimeout(r, 300));
   assert.equal(store.get(rk).g.sealed[1], false, 'no seal while Reconnecting…');
   assert.ok(await fits(B), 'the pill fits 320 px'); assert.deepEqual(await overflow(B), [], 'the pill: no box overflows');

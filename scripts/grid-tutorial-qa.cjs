@@ -101,7 +101,12 @@ const GridRules = require(path.resolve('public/grid-rules.js'));
   // Rule 1: Paused start (V101.460)
   assert.ok(await page.isVisible('#bgra'), 'Rule 1 (Paused start): first open starts the step tutorial');
   assert.ok(await page.evaluate(() => document.getElementById('bgra').classList.contains('still') && BGRAnim._wait() && BGRAnim._paused() && BGRAnim._i() === 0), 'Rule 1 (Paused start): step 1 paused with class still');
-  assert.ok(await page.isVisible('#bgra-start') && await page.isVisible('#bgra-rules') && await page.isVisible('#bgra-skip'), 'Rule 1 (Paused start): ▶ Start tutorial, 📄 Rules, and ✕ visible');
+  assert.ok(await page.isVisible('#bgra-start') && await page.isVisible('#bgra-rules') && await page.isVisible('#bgra-skip'), 'Rule 1 (Paused start): ▶ Start tutorial, 📄 Rules, and ข้าม / Skip visible');
+  // doc (grid-tutorial.md, V101.540): 'in ♟ the leave button is the words ข้าม / Skip, not a bare ✕ ... every Coach button is at least 44 × 44 px with 8 px between'
+  assert.equal(await page.textContent('#bgra-skip'), 'ข้าม / Skip', 'the Coach leave button says ข้าม / Skip');
+  const cb = await page.$$eval('#bgra .bgra-ctl button', (bs) => bs.filter((b) => b.offsetParent).map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.top), r.width, r.height]; }));
+  assert.ok(cb.length >= 2 && cb.every((r) => r[3] >= 44 && r[4] >= 44), 'Coach buttons ≥ 44 × 44 ' + JSON.stringify(cb));
+  assert.ok(cb.slice(1).every((r, i) => r[2] !== cb[i][2] || r[0] - cb[i][1] >= 8 - 1), 'Coach buttons 8 px apart ' + JSON.stringify(cb));
   await page.waitForTimeout(3100);
   assert.deepEqual(await page.evaluate(() => [BGRAnim._played(), BGRAnim._i(), BGRAnim._wait()]), [[], 0, true], 'Rule 1 (Paused start): 0 audio plays and step stays 0 for 3 s');
 
@@ -133,12 +138,12 @@ const GridRules = require(path.resolve('public/grid-rules.js'));
     assert.ok(info.en.length > 10 && TH.test(info.title) && KO.test(info.title), 'Step ' + (step + 1) + ' caption EN + TH/KO hover');
     if (step === 1) {
       await page.waitForTimeout(1350);
-      assert.equal(await page.textContent('#bgr-st1'), '✅', 'Rule 4 (No hidden information leaked): Fox #bgr-st1 turns ✅');
+      assert.equal(await page.textContent('#bgr-st1'), '✅ Locked (hidden)', 'Rule 4 (No hidden information leaked): Fox #bgr-st1 turns ✅ Locked (hidden)');
       assert.equal(await page.$$eval('#bgr-board .bgr-sq.op', (e) => e.length), 0, 'Rule 4 (No hidden information leaked): board stays blank while Fox sealed');
     }
     if (step === 2) {
       assert.equal(await page.textContent('#bgr-sec'), '⏱ 0:20', 'Step 3 shows real clock ⏱ 0:20');
-      assert.match(await page.textContent('#bgr-seal'), /🔒 Seal C3/, 'Step 3 shows 🔒 Seal C3');
+      assert.match(await page.textContent('#bgr-seal'), /🔒 Lock C3/, 'Step 3 shows 🔒 Lock C3 (doc: "`#bgr-seal` turns `🔒 Lock C3`")');
       await page.waitForTimeout(2550);
       assert.equal(await page.textContent('#bgr-sec'), '⏱ 0:17', 'Step 3 clock ticks 0:20 → 0:17');
     }
@@ -153,7 +158,7 @@ const GridRules = require(path.resolve('public/grid-rules.js'));
       assert.match(await page.textContent('#bgr-last'), /your 🛡 spent/, 'Step 7 shield spent without clash');
       assert.match(await page.textContent('#bgr-side0'), /🛡 0/, 'Step 7 shows 🛡 0');
     }
-    if (step === 7) assert.match(await page.textContent('#bgr-side0'), /▣ 3 · total 4/, 'Step 8 shows ▣ 3 · total 4');
+    if (step === 7) assert.match(await page.textContent('#bgr-side0'), /▣ Biggest 3 · Total 4/, 'Step 8 shows ▣ Biggest 3 · Total 4');
     if (step === 8) {
       assert.equal(await page.textContent('#bgr-score'), 'You 8 · 🤖 Fox 5', 'Step 9 end score You 8 · 🤖 Fox 5');
       assert.equal(await page.$('#bgra #bgr-again'), null, 'Step 9 bare end screen omits #bgr-again (single ▸ Play in Coach bar)');
@@ -181,7 +186,7 @@ const GridRules = require(path.resolve('public/grid-rules.js'));
   await page.evaluate(() => { for (let k = BGRAnim._i(); k < 8; k++) BGRAnim.next(); });
   await page.click('#bgra-try');
   assert.equal(await page.evaluate(() => BGRAnim._try()), 0, 'Try it starts at stage 1');
-  assert.equal(await page.textContent('#bgr-st1'), '✅', 'Rule 4 (No hidden information leaked): Fox ✅ shown without revealing square');
+  assert.equal(await page.textContent('#bgr-st1'), '✅ Locked (hidden)', 'Rule 4 (No hidden information leaked): Fox ✅ shown without revealing square');
   // Stage 1: diagonal B2 (#bgr-c6) rejected → b3; orthogonal A2 (#bgr-c5) accepted → b2
   await page.click('#bgr-c6'); await page.click('#bgr-seal');
   assert.equal(await page.evaluate(() => [BGRAnim._try(), BGRAnim._miss(), BGRAnim._played().slice(-1)[0]]).then(JSON.stringify), JSON.stringify([0, 1, 'grid-voice/b3.mp3']), 'Rule 6 (Try-it Stage 1 multi-answer check): diagonal B2 rejected with b3');

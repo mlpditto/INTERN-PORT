@@ -3,7 +3,7 @@
 // the first open = the one-page ❓ tour, 5 lines, silent until 🔈 Listen, then grid-voice/t1…t5 in order; the header (🔊 kept as
 // bgrSound, ❓, ✕) and the music (grid-bgm.mp3, 0.25, 0.08 under a voice, 🔇, hidden page, ✕ stops it); the lobby (no seat pick,
 // you vs 🟠 Fox, 🥄 1–3 kept as bgrLevel, "⏱ 20 s a round · out of time = your tapped square or a random one", 🏆 Top 5 line); a full game vs 🥄 from a
-// seed: tap = gold ring → 🛡 → 🔒 Seal → both picks flip, the 🛡 spent; out of time with a tapped square (sealed, 🛡 not spent even
+// seed: tap = gold ring → 🛡 → 🔒 Lock → both picks flip, the 🛡 spent; out of time with a tapped square (sealed, 🛡 not spent even
 // when it was on) and with none (a random empty square); the last-round line; the result (both largest groups outlined, "You n · 🤖
 // Fox m", 🏆 / 🤖 / 🤝 incl. a forced draw), 🏆 All time Top 5, ⬅ Lobby · ↻ Play again on one row; one game_plays row (game grid,
 // mode l1, 12 rounds, res t c s x o, score = my largest group); "won X of Y"; squares ≥ 56 px at 390 and ≥ 48 px at 320; no page errors.
@@ -82,16 +82,51 @@ assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /g
   assert.equal(await p.$$eval('#bgr-board .bgr-sq', (b) => b.length), 25);
   const sz = await p.$eval('#bgr-c0', (e) => e.getBoundingClientRect().width); assert.ok(sz >= 56, '390 px: squares ≥ 56 px (' + sz + ')');
   assert.equal(await p.$eval('#bgr-seal', (b) => b.disabled), true, 'nothing tapped: no seal');
+  // V101.540 clearer screen (docs/features/blind-grid.md)
+  // doc: 'One goal line sits under the header, next to `Round n/12`: "🎯 Win: the biggest group joined up/down/left/right after 12 rounds" (Thai + Korean on hover)'
+  const goal = await p.$eval('#bgr-goal', (e) => [e.textContent, e.title, !!e.querySelector('#bgr-rd'), !e.closest('.bgr-top')]);
+  assert.equal(goal[0].replace(/^Round 1\/12/, ''), '🎯 Win: the biggest group joined up/down/left/right after 12 rounds', 'the goal line');
+  assert.ok(H.TH.test(goal[1]) && H.KO.test(goal[1]) && goal[2] && goal[3], 'the goal line: Thai + Korean hover, Round n/12 beside it, under the header');
+  // doc: 'With no square tapped the button is disabled and reads "Tap a square first"'
+  assert.equal(await p.textContent('#bgr-seal'), 'Tap a square first');
+  // doc: 'a status "⏳ Not locked yet" / "✅ Locked (hidden)" (role="status", Thai on hover)'
+  const st0 = await p.$eval('#bgr-st0', (e) => [e.textContent, e.getAttribute('role'), e.title]);
+  assert.deepEqual(st0.slice(0, 2), ['⏳ Not locked yet', 'status']); assert.ok(H.TH.test(st0[2]), 'the status: Thai on hover');
+  // doc: 'then "▣ Biggest n · Total n · 🛡 n left" with an aria-label in words (the 🛡 count is shown here only, not on the toggle)'
+  const sc0 = await p.$eval('#bgr-side0 .sc', (e) => [e.textContent, e.getAttribute('aria-label')]);
+  assert.deepEqual(sc0, ['▣ Biggest 0 · Total 0 · 🛡 2 left', 'Biggest group 0 squares, total 0 squares, 2 shields left']);
+  // doc: 'The toggle reads "🛡 Use shield: Off" / "🛡 Use shield: On" (aria-pressed; On is filled cyan, never gold)'
+  assert.deepEqual(await p.$eval('#bgr-shield', (b) => [b.textContent, b.getAttribute('aria-pressed')]), ['🛡 Use shield: Off', 'false'], 'the toggle has no count');
+  // doc: 'each button at least 44 × 44 px with 8 px between'
+  const hb = await p.$$eval('#bgrModal .bgr-top button', (bs) => bs.map((b) => b.getBoundingClientRect()).map((r) => [r.left, r.right, r.width, r.height]));
+  assert.ok(hb.length >= 3 && hb.every((r) => r[2] >= 44 && r[3] >= 44), 'header buttons ≥ 44 × 44 ' + JSON.stringify(hb));
+  assert.ok(hb.slice(1).every((r, i) => r[0] - hb[i][1] >= 8 - 0.5), 'header buttons 8 px apart ' + JSON.stringify(hb));
+  // doc: 'square borders ≥ 3 : 1 against the square and the page'
+  const lum = (c) => { const v = c.match(/\d+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const cc = await p.$eval('#bgr-c0', (e) => { const s = getComputedStyle(e); return [s.borderTopColor, s.backgroundColor, getComputedStyle(document.querySelector('#bgrModal .modal-content')).backgroundColor]; });
+  assert.ok(ratio(cc[0], cc[1]) >= 3 && ratio(cc[0], cc[2]) >= 3, 'square borders ≥ 3 : 1 ' + cc.join(' / '));
+  // doc: 'the bar is grey, orange-red in the last 5 s, never gold'
+  const GOLD = 'rgb(251, 191, 36)';
+  assert.notEqual(await p.$eval('#bgr-bar', (e) => getComputedStyle(e).backgroundColor), GOLD, 'the clock bar is not gold');
   await p.click('#bgr-c12');
   assert.ok(await p.$eval('#bgr-c12', (e) => e.classList.contains('tap')), 'the tapped square has the gold ring');
+  // doc: 'You tap a square (gold ring and a ✓; gold is used for nothing else)'
+  assert.equal(await p.$eval('#bgr-c12', (e) => e.textContent), '✓', 'the tapped square shows a ✓');
+  assert.match(await p.$eval('#bgr-c12', (e) => getComputedStyle(e).boxShadow), /251, 191, 36/, 'the gold ring');
   await p.click('#bgr-c13'); assert.ok(await p.$eval('#bgr-c13', (e) => e.classList.contains('tap')) && !(await p.$eval('#bgr-c12', (e) => e.classList.contains('tap'))), 'change the square freely');
   await p.click('#bgr-c12');
   await p.click('#bgr-shield'); assert.equal(await p.getAttribute('#bgr-shield', 'aria-pressed'), 'true');
-  assert.equal(await p.textContent('#bgr-seal'), '🔒 Seal C3 🛡');
+  assert.equal(await p.textContent('#bgr-shield'), '🛡 Use shield: On');
+  const shOn = await p.$eval('#bgr-shield', (b) => getComputedStyle(b).backgroundColor); assert.ok(shOn !== GOLD && shOn !== 'rgb(161, 98, 7)' && shOn !== 'rgba(0, 0, 0, 0)', 'On is filled, never gold: ' + shOn);
+  // doc: 'The one word is Lock / ล็อก everywhere (button, captions, voices); "Seal" is no longer shown.'
+  assert.equal(await p.textContent('#bgr-seal'), '🔒 Lock C3 🛡');
   await p.click('#bgr-seal');
   // V101.501 (review 2026-12-09: at 320 px "Sealed C3 🛡 · waiting for Fox…" widened the box 270 → 292 px): the waiting line wraps
   // under the seal inside the button; nothing sideways or cut at 320 / 360 px, the board keeps its size
-  assert.deepEqual(await p.$eval('#bgr-seal', (b) => [b.disabled, b.textContent]), [true, '✅ Sealed C3 🛡 waiting for Fox…']);
+  assert.deepEqual(await p.$eval('#bgr-seal', (b) => [b.disabled, b.textContent]), [true, '✅ Locked C3 🛡 waiting for Fox…']);
+  assert.equal(await p.textContent('#bgr-st0'), '✅ Locked (hidden)', 'doc: "✅ Locked (hidden)"');
+  assert.ok(!/Seal/.test(await p.textContent('#bgrModal .bgr-play')), '"Seal" is no longer shown');
   const sq = await p.$eval('#bgr-c0', (e) => e.getBoundingClientRect().width);
   await H.fit(t, { key: 'bgr', cut: '.bgr-go, .bgr-shb, .bgr-side .sc' });
   assert.equal(await p.$eval('#bgr-c0', (e) => e.getBoundingClientRect().width), sq, 'the board is not pushed');
@@ -106,6 +141,9 @@ assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /g
   // out of time with a tapped square and 🛡 on: that square is sealed, the 🛡 is not spent, the code is o
   await K('_clock', 2, 400);
   await p.waitForFunction(() => BGR.state().ui.phase === 'pick', null, { timeout: 3000 });
+  // doc: 'orange-red in the last 5 s'
+  await p.evaluate(() => BGR.K.tick(4));
+  const low = await p.$eval('#bgr-bar', (e) => getComputedStyle(e).backgroundColor); assert.ok(low !== GOLD && /^rgb\(2[0-9]{2}, (1[0-2][0-9]|[0-9]{1,2}), /.test(low), 'last 5 s: orange-red ' + low);
   // round 2 started with the old clock length: seal it now, the next round gets the short clock
   await p.evaluate(() => { const g = BGR.state().g; BGR.tap(g.board.indexOf(0)); BGR.seal(); });
   await p.waitForFunction(() => BGR.state().g.round === 3 && BGR.state().ui.phase === 'pick', null, { timeout: 5000 });
@@ -166,8 +204,31 @@ assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /g
   const s320 = await p.$eval('#bgr-c0', (e) => e.getBoundingClientRect().width); assert.ok(s320 >= 48, '320 px: squares ≥ 48 px (' + s320 + ')');
   await H.fit(t, { key: 'bgr', cut: '.bgr-side .sc, .bgr-shb, .bgr-go' });
 
-  // ✕ closes, the music stops
+  // doc: '✕ in the header (or a tap outside the popup) during a bot game asks first: "Leave the game?" with
+  //   "This game ends here and is not saved: no win or loss, no Top 5." ▸ Keep playing goes back to the same round, ▸ Leave closes.
+  //   The round clock waits while the question is open.'
+  await p.setViewportSize({ width: 390, height: 844 });
+  const rd0 = (await S()).round, plays0 = (await t.logs()).filter((x) => x.done).length;
   await p.click('#bgr-close');
-  assert.equal(await p.isVisible('#bgrModal'), false); assert.equal((await t.music('bgr')).on, false, '✕ stops the music');
-  await t.done('grid-qa: OK — 11th tile ♟ Grid after 🃏 (TH + KR hover), 🔒 LV.7 sheet then open; first open = 5-line tour, silent until 🔈 Listen, t1…t5 in order, ducks the music; header 🔊 ❓ ✕, music 0.25 / 0.08 / 🔇 / hidden / ✕; lobby: no seat pick, you vs Fox, 🥄 kept (bgrLevel), 20 s a round; a seeded game vs 🥄: gold ring, 🛡, 🔒 Seal, flip, 🛡 spent; out of time = the tapped square without 🛡 / a random one (o); result: outlines = largest groups, score line, 🏆/🤖/🤝 and the squares tie-break; All time Top 5; ⬅ Lobby · ↻ Play again; game_plays grid l1 × 12; won X of 1; ≥ 56 px / ≥ 48 px squares, fits 320 px');
+  assert.ok(await p.isVisible('#bgrModal') && await p.isVisible('#bgr-ask'), '✕ mid-game asks first');
+  const ask = await p.$eval('#bgr-ask', (e) => [e.getAttribute('role'), e.querySelector('h4').textContent, e.querySelector('p').textContent, document.getElementById('bgr-askno').textContent, document.getElementById('bgr-askyes').textContent]);
+  assert.equal(ask[0], 'alertdialog');
+  assert.match(ask[1], /^Leave the game\?/); assert.match(ask[2], /^This game ends here and is not saved: no win or loss, no Top 5\./);
+  assert.ok(!/pts|beri|point/i.test(ask.join(' ')), 'it never says points are lost (there are none)');
+  assert.match(ask[3], /^Keep playing/); assert.match(ask[4], /^Leave/);
+  const ab = await p.$$eval('#bgr-ask button', (bs) => bs.map((b) => b.getBoundingClientRect().height)); assert.ok(ab.every((h) => h >= 44), 'the two answers ≥ 44 px');
+  const sec0 = await p.textContent('#bgr-sec'); await new Promise((r) => setTimeout(r, 2300));
+  assert.equal(await p.textContent('#bgr-sec'), sec0, 'the round clock waits while the question is open');
+  await p.click('#bgr-askno');
+  assert.ok(!(await p.$('#bgr-ask')) && await p.isVisible('#bgr-board'), 'Keep playing: back to the board');
+  assert.equal((await S()).round, rd0, 'the same round');
+  await p.mouse.click(3, 400);   // a tap outside the popup asks too
+  assert.ok(await p.isVisible('#bgr-ask'), 'a tap outside the popup asks too');
+  await p.click('#bgr-askyes');
+  assert.equal(await p.isVisible('#bgrModal'), false, 'Leave closes'); assert.equal((await t.music('bgr')).on, false, '✕ stops the music');
+  assert.equal((await t.logs()).filter((x) => x.done).length, plays0, 'a game left midway writes no finished row');
+  // doc: 'Before ▸ Start, on the result screen, and in a 🌐 room ✕ closes at once.'
+  await p.evaluate(() => gridOpen()); await p.waitForSelector('#bgr-vs');
+  await p.click('#bgr-close'); assert.equal(await p.isVisible('#bgrModal'), false, 'the lobby: ✕ closes at once');
+  await t.done('grid-qa: OK — 11th tile ♟ Grid after 🃏 (TH + KR hover), 🔒 LV.7 sheet then open; first open = 5-line tour, silent until 🔈 Listen, t1…t5 in order, ducks the music; header 🔊 ❓ ✕, music 0.25 / 0.08 / 🔇 / hidden / ✕; lobby: no seat pick, you vs Fox, 🥄 kept (bgrLevel), 20 s a round; a seeded game vs 🥄: goal line, Not locked yet / Locked (hidden), ▣ Biggest · Total · 🛡 left, Use shield Off/On, gold ring + ✓ (gold only there), 🔒 Lock, flip, 🛡 spent; out of time = the tapped square without 🛡 / a random one (o); result: outlines = largest groups, score line, 🏆/🤖/🤝 and the squares tie-break; All time Top 5; ⬅ Lobby · ↻ Play again; game_plays grid l1 × 12; won X of 1; ≥ 56 px / ≥ 48 px squares, fits 320 px; 44 px header buttons 8 px apart, borders ≥ 3:1, bar not gold / orange-red ≤ 5 s; ✕ mid-game asks (Keep playing / Leave, clock waits), lobby ✕ closes at once');
 })().catch((e) => { console.error(e); process.exit(1); });
