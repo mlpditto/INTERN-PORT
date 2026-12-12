@@ -28,7 +28,9 @@
    🚪 In Thai the fork adds a heading, the clue as plain if → then (built from the real clue) and what each door costs / gives
    (FumeRules.COST / GAIN). 👀 Watch bots (docs/features/fume-watch.md W1–W9): the lobby's 👀 button starts a run where every seat is
    a bot (Fox · Owl · Cat · Bear · Duck · Yak), played beat by beat on the same engine with a 🎙️ narrator line (EN / TH pairs, every
-   bot's strip told), ⏸ · 1x 2x 4x (fhWatchSpeed) · ⏭ · ⏩; log() is null and K.record is never called — nothing is saved. */
+   bot's strip told), ⏸ · 1x 2x 4x (fhWatchSpeed) · ⏭ · ⏩; log() is null and K.record is never called — nothing is saved.
+   🎙️ Thai voice (owner 2026-12-13, Kore only): in Thai mode with 🔊 on, each beat plays a short fixed clip fume-voice/w/w01–w17
+   (the subtitle keeps names and numbers) and 🔈 Listen reads rules line 7 (t7); English mode stays subtitles only, t1–t6 as before. */
 (function () {
     'use strict';
     var R = function () { return window.FumeRules; };
@@ -83,7 +85,8 @@
         theme: { bg: '#0f1a17', card: '#16302a', line: '#1f4d42', accent: '#0f766e', hi: '#34d399', title: '#a7f3d0', text: '#e2e8f0', soft: '#86efac', mute: '#6b9a8b', ink: '#f0fdf4' },
         rule: ['9 lab rooms in 3 wings · 4 leak · your own strip + the 🧭 Scout\'s mask<br>😷 uses a 🧯 · fumes bare = −1 🫁 · most 🧪 out of the clinic wins',
             'ห้องแล็บเก้าห้องในสามปีก รั่วสี่ห้อง · ดูแถบตรวจของตัวเองและหน้ากากของหัวหน้าสำรวจ · ไม่ไปห้องพยาบาลและเก็บตัวอย่างได้มากสุดชนะ', '실험실 9곳, 구역 3개 · 4곳 누출 · 내 검사지 + 🧭 정찰대장의 마스크 · 진료소에 안 가고 🧪 가장 많으면 승리'],
-        tour: TOUR, voice: 'fume-voice/t', voices: 6, music: 'assets/sounds/fume-bgm.mp3', musicBtn: true,
+        tour: TOUR, voice: 'fume-voice/t', get voices() { return isTh() ? 7 : 6; },   // V101.538: t7 (Kore, Thai) is read in Thai mode only; English keeps t1–t6 as before
+        music: 'assets/sounds/fume-bgm.mp3', musicBtn: true,
         seats: [3, 6], seat: 4, level: 2, turn: SEC.room, unit: 'room', back: 'lobby', backName: 'Lobby',
         bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000']],
         cues: { lock: [[520, .05], [700, .07]], reveal: [[392, .07], [494, .09]], fumes: [[233, .12], [175, .2]], clean: [[523, .06], [784, .12]], clinic: [[196, .12], [147, .24]] },
@@ -93,11 +96,11 @@
         lobby: function (K) { return '<button type="button" class="fh-btn ghost fh-wbtn" id="fh-watch" onclick="FH.watch()" title="' + K.tt('Watch the bots play one full run with a narrator — no points, nothing saved', 'ดูบอทเล่นครบหนึ่งรอบพร้อมคำบรรยาย ไม่ได้แต้ม ไม่บันทึกอะไร', '봇이 한 판을 끝까지 하는 것을 해설과 함께 보기 · 점수 없음, 저장 없음') + '">' + L('👀 Watch bots', '👀 ดูบอทเล่น') + '<small>' + L('see one full run first · no points', 'ดูบอทเดินครบ 9 ห้องก่อน · ไม่ได้แต้ม') + '</small></button>'; },
         startWith: function (K) { return '<button type="button" class="fh-btn ghost" id="fh-rules" onclick="FH.rules()" title="' + K.tt('The rules page', 'กติกา', '규칙') + '">' + L('📄 Rules', '📄 กติกา') + '</button>'; },
         after: function (K) { soundLabels(); if (isTh()) kitThai(K); if (wOn() && ui.phase === 'end') { var a = document.getElementById('fh-again'); if (a) a.textContent = L('▸ Play it yourself', '▸ ลองเล่นเอง'); } },
-        reset: function () { g = null; ui = null; rulesOpen = false; },
-        onClose: function () { rulesOpen = false; },
+        reset: function () { wHush(); g = null; ui = null; rulesOpen = false; },
+        onClose: function () { wHush(); rulesOpen = false; },
         start: function (K, seed) {
             rulesOpen = false;
-            var watch = wantWatch; wantWatch = false;   // W1: FH.watch() → a watch run; ▸ Start / ↻ → play
+            wHush(); var watch = wantWatch; wantWatch = false;   // W1: FH.watch() → a watch run; ▸ Start / ↻ → play
             var ps = watch ? watchPlayers(K) : K.players();
             g = R().create(ps, seed);
             ui = { id: K.newId(), phase: 'pick', panel: '', rec: false, t: 0, ending: false };
@@ -128,7 +131,7 @@
     // ---- V101.538 🇹🇭 the site's language switch (lang-toggle.js: body.lang-th-on, kept as uiLangTH) — Thai when it is on, else English
     function isTh() { var b = document.body; return !!(b && b.classList.contains('lang-th-on')); }
     function L(en, th) { return isTh() ? th : en; }
-    document.addEventListener('lang-changed', function () { if (K.shown()) K.render(); });
+    document.addEventListener('lang-changed', function () { if (!isTh()) wHush(); if (K.shown()) K.render(); });
     /** 🎵 / 🔊 (owner "UI เสียง ซ้ำซ้อน?"): the kit draws both; here each gets a caption (CSS ::after, so the 🔊/🔇 text the kit swaps
         stays as it is), a hover and an aria-label that say what it controls — 🎵 the music only, 🔊 every game sound */
     var SND = {
@@ -406,7 +409,28 @@
         return ps;
     }
     /** W6: a line is kept as [en, th], so the switch redraws every line in the other language */
-    function wSay(en, th) { var w = ui.watch; w.lines.push([en, th]); if (w.lines.length > 80) w.lines.shift(); }
+    function wSay(en, th, clip) { var w = ui.watch; w.lines.push([en, th]); if (w.lines.length > 80) w.lines.shift(); if (clip) wClip(clip, w.quiet); }
+    /* V101.538 🎙️ the Thai narrator (owner 2026-12-13: Thai only, Kore): one short fixed clip per event, fume-voice/w/w01–w17.mp3; the
+       subtitle keeps the names and numbers. Thai mode + 🔊 only (English stays subtitles only). One clip at a time through the kit's
+       voiceClip (the music ducks under it); a beat that comes while one plays waits in one slot (the newest wins); the end clip cuts in;
+       ⏩ is silent but for the end; ⏸, ⬅ Lobby, ✕, a new run and a switch to English stop it. */
+    var WC = { on: null, tok: null, next: null };
+    function wHush() { WC.next = null; WC.tok = null; if (WC.on) { WC.on.stop(); WC.on = null; } }
+    function wClip(id, quiet) {
+        var end = id === 'w16' || id === 'w17';
+        if (!isTh() || !K.soundOn()) { wHush(); return; }
+        if (quiet && !end) return;
+        if (WC.on && !end) { WC.next = id; return; }
+        wHush(); wPlay(id);
+    }
+    function wPlay(id) {
+        var tok = WC.tok = {};
+        var c = K.voiceClip('fume-voice/w/' + id + '.mp3', function () {
+            if (WC.tok !== tok) return; WC.on = null; WC.tok = null;
+            var n = WC.next; WC.next = null; if (n && wOn() && !ui.watch.paused && isTh() && K.soundOn()) wPlay(n);
+        });
+        if (WC.tok === tok) WC.on = c;
+    }
     function wHold() { return rulesOpen || (ui && ui.panel); }
     /** W3 / W5: the next beat after 2.6 s / speed (the kit's timers: they stop with ⬅ Lobby / ✕ and wait while ❓ is open) */
     function wArm() {
@@ -425,18 +449,19 @@
         var v = v0(), sc = nm(g.scout), W = WN[v.wing] || '';
         ui.phase = 'pick'; ui.watch.stage = 'open';
         wSay('Room ' + v.room + ' of ' + v.rooms + ' · Wing ' + W + ' · ' + sc + ' is the 🧭 Scout and picks first, in public · ☣ ' + v.leaksLeft + ' leaks in ' + v.roomsLeft + ' rooms left',
-            'ห้อง ' + v.room + ' จาก ' + v.rooms + ' · ปีก ' + W + ' · ' + sc + ' เป็น 🧭 หัวหน้าสำรวจ เลือกก่อนให้ทุกคนเห็น · เหลือห้องรั่ว ' + v.leaksLeft + ' ใน ' + v.roomsLeft + ' ห้อง');
+            'ห้อง ' + v.room + ' จาก ' + v.rooms + ' · ปีก ' + W + ' · ' + sc + ' เป็น 🧭 หัวหน้าสำรวจ เลือกก่อนให้ทุกคนเห็น · เหลือห้องรั่ว ' + v.leaksLeft + ' ใน ' + v.roomsLeft + ' ห้อง', 'w01');
     }
     /** one beat of the run (W3); quiet = ⏩ (no cues) */
     function wBeat(quiet) {
         var w = ui.watch, st = w.stage, cue = function (k) { if (!quiet) K.cue(k); };
+        w.quiet = !!quiet; if (!K.soundOn() || !isTh()) wHush();
         if (ui.phase === 'end') return;
         if (g.phase === 'scout') {   // the Scout reads its strip and picks, in public (W4: the strip is told)
             var sc = g.scout, strip = stripTxt(g.strip), k = R().botPick(R().view(g, sc), g.players[sc].level, botR()) || 'none';
             if (!R().scout(g, k).ok) { k = 'none'; R().scout(g, k); }
             w.stage = 'scouted'; cue('lock');
             return wSay(nm(sc) + '\u2019s strip says ' + strip[0] + ' → ' + pe(k) + ' ' + PICK[k][1] + (k === 'mask' ? ' (uses a 🧯)' : ''),
-                'แถบตรวจของ ' + nm(sc) + ' ขึ้น ' + strip[1] + ' → เลือก ' + pe(k) + ' ' + PICK[k][2] + (k === 'mask' ? ' (ใช้ 🧯 1 อัน)' : ''));
+                'แถบตรวจของ ' + nm(sc) + ' ขึ้น ' + strip[1] + ' → เลือก ' + pe(k) + ' ' + PICK[k][2] + (k === 'mask' ? ' (ใช้ 🧯 1 อัน)' : ''), k === 'mask' ? 'w02' : 'w03');
         }
         if (g.phase === 'choose' && st !== 'picked') {   // the others read their strips and pick
             var items = [];
@@ -447,7 +472,7 @@
                 items.push(nm(s) + ' ' + stripTxt(g.own[s])[0].split(' ')[0] + '→' + pe(k2));
             });
             w.stage = 'picked'; cue('lock');
-            return items.length ? wSay('The others read their strips and pick in secret: ' + items.join(' · '), 'คนอื่นดูแถบตรวจแล้วเลือกแบบลับ: ' + items.join(' · '))
+            return items.length ? wSay('The others read their strips and pick in secret: ' + items.join(' · '), 'คนอื่นดูแถบตรวจแล้วเลือกแบบลับ: ' + items.join(' · '), 'w04')
                 : wSay('Nobody else is still in', 'ไม่เหลือคนอื่นแล้ว');
         }
         if (g.phase === 'choose') {   // the reveal
@@ -455,32 +480,32 @@
             ui.phase = 'reveal'; w.stage = 'rev'; cue(r.clinic.length ? 'clinic' : r.leak ? 'fumes' : 'clean');
             var kl = r.clinic.length ? [' · 🏥 ' + N(r.clinic) + ' sent to the clinic', ' · 🏥 ' + N(r.clinic) + ' ต้องไปห้องพยาบาล'] : ['', ''];
             if (r.leak) return wSay('Room ' + r.room + ': ☣ Fumes! ' + (r.hit.length ? '🫁 −1: ' + N(r.hit) : 'Everyone wore a mask, no 🫁 lost') + kl[0],
-                'ห้อง ' + r.room + ': ☣ มีแก๊ส! ' + (r.hit.length ? 'เสีย 🫁 1: ' + N(r.hit) : 'ทุกคนใส่หน้ากาก ไม่มีใครเสีย 🫁') + kl[1]);
+                'ห้อง ' + r.room + ': ☣ มีแก๊ส! ' + (r.hit.length ? 'เสีย 🫁 1: ' + N(r.hit) : 'ทุกคนใส่หน้ากาก ไม่มีใครเสีย 🫁') + kl[1], r.clinic.length ? 'w09' : r.hit.length ? 'w05' : 'w06');
             var bn = r.bonus ? ' · 🧭 +' + r.bonus + ' ' + nm(r.scout) : '';
             return wSay('Room ' + r.room + ': 🟢 Clean! ' + (r.share ? '🧪 +' + r.share + ' each: ' + N(r.bare) + bn : 'Nobody went bare, the ' + g.pool + ' 🧪 stay in the room'),
-                'ห้อง ' + r.room + ': 🟢 ไม่รั่ว! ' + (r.share ? 'ได้ 🧪 +' + r.share + ' คนละเท่ากัน: ' + N(r.bare) + bn : 'ทุกคนใส่หน้ากาก ตัวอย่าง ' + g.pool + ' 🧪 ยังอยู่ในห้อง'));
+                'ห้อง ' + r.room + ': 🟢 ไม่รั่ว! ' + (r.share ? 'ได้ 🧪 +' + r.share + ' คนละเท่ากัน: ' + N(r.bare) + bn : 'ทุกคนใส่หน้ากาก ตัวอย่าง ' + g.pool + ' 🧪 ยังอยู่ในห้อง'), r.share ? 'w07' : 'w08');
         }
         if (g.phase === 'reveal' || g.phase === 'freveal') {
             R().next(g);
             if (g.phase === 'over') {   // the end beat
                 ui.phase = 'end'; cue('win'); var wl = winLine(g.over.win);
-                return wSay('The run ends · ' + wl[0], 'จบการสำรวจ · ' + wl[1]);
+                return wSay('The run ends · ' + wl[0], 'จบการสำรวจ · ' + wl[1], g.over.win.length > 1 ? 'w17' : 'w16');
             }
             if (g.phase === 'fork') {   // the fork opens: what it is and what each door does (W7: the engine's cost / gain)
                 ui.phase = 'fork'; w.stage = 'fopen';
                 return wSay('🚪 Fork after Wing ' + WN[g.fork.wing] + ': pick Left or Right — one door has fumes · fumes door 🧪 −' + g.cost + ' · clean door 🧪 +' + g.gain,
-                    '🚪 ทางแยก: เลือกประตูซ้ายหรือขวา ประตูหนึ่งมีแก๊ส · เข้าประตูที่มีแก๊ส เสีย 🧪 ' + g.cost + ' · เข้าประตูที่ไม่มีแก๊ส ได้ 🧪 ' + g.gain);
+                    '🚪 ทางแยก: เลือกประตูซ้ายหรือขวา ประตูหนึ่งมีแก๊ส · เข้าประตูที่มีแก๊ส เสีย 🧪 ' + g.cost + ' · เข้าประตูที่ไม่มีแก๊ส ได้ 🧪 ' + g.gain, 'w10');
             }
             return wOpen();
         }
         if (g.phase === 'fork' && st === 'fopen') {   // the clue, read as if → then, and what the opened rooms say
             var c = g.fork.clue, d = R().solve(c, g.rooms); w.stage = 'fclue';
-            if (d == null) return wSay('The clue: ' + clueTxt(c, 0), 'คำใบ้: ' + clueTxt(c, 1));
+            if (d == null) return wSay('The clue: ' + clueTxt(c, 0), 'คำใบ้: ' + clueTxt(c, 1), 'w11');
             if (c.kind === 'signs') return wSay('The clue: two signs, exactly one tells the truth. Only fumes behind ' + DN[0][d] + ' makes exactly one sign true → ' + DN[0][1 - d] + ' is safe',
-                'คำใบ้: ป้ายสองอัน พูดจริงแค่อันเดียว · ลองทั้งสองแบบ มีแค่ "แก๊สอยู่ประตู' + DN[1][d] + '" ที่ทำให้ป้ายจริงอันเดียว → ประตู' + DN[1][1 - d] + 'ปลอดภัย');
+                'คำใบ้: ป้ายสองอัน พูดจริงแค่อันเดียว · ลองทั้งสองแบบ มีแค่ "แก๊สอยู่ประตู' + DN[1][d] + '" ที่ทำให้ป้ายจริงอันเดียว → ประตู' + DN[1][1 - d] + 'ปลอดภัย', 'w12');
             var tr = R().truth(g.rooms, c.fact);
             return wSay('The clue: ' + clueTxt(c, 0) + ' The opened rooms say "' + factTxt(c.fact, 0) + '" is ' + (tr ? 'true' : 'false') + ' → fumes behind ' + DN[0][d] + ', so ' + DN[0][1 - d] + ' is safe',
-                'คำใบ้: ' + clueTxt(c, 1) + ' · ดูห้องที่เปิดแล้ว: "' + factTxt(c.fact, 1) + '" ' + (tr ? 'เป็นจริง' : 'ไม่จริง') + ' → แก๊สอยู่ประตู' + DN[1][d] + ' ประตู' + DN[1][1 - d] + 'ปลอดภัย');
+                'คำใบ้: ' + clueTxt(c, 1) + ' · ดูห้องที่เปิดแล้ว: "' + factTxt(c.fact, 1) + '" ' + (tr ? 'เป็นจริง' : 'ไม่จริง') + ' → แก๊สอยู่ประตู' + DN[1][d] + ' ประตู' + DN[1][1 - d] + 'ปลอดภัย', 'w11');
         }
         if (g.phase === 'fork' && st === 'fclue') {   // every bot's door
             var ds = [[], []];
@@ -489,12 +514,12 @@
                 var i = dk === 'left' ? 0 : 1; ds[0].push(nm(s) + ' ' + DN[0][i]); ds[1].push(nm(s) + ' ' + DN[1][i]);
             });
             w.stage = 'fdoors'; cue('lock');
-            return wSay('Doors, picked in secret: ' + ds[0].join(' · '), 'เลือกประตูแบบลับ: ' + ds[1].join(' · '));
+            return wSay('Doors, picked in secret: ' + ds[0].join(' · '), 'เลือกประตูแบบลับ: ' + ds[1].join(' · '), 'w13');
         }
         if (g.phase === 'fork') {   // the fork reveal
             var f = R().settle(g); ui.phase = 'freveal'; w.stage = 'frev'; cue('reveal');
             return wSay('☣ Fumes behind ' + DN[0][f.fumes] + '! ' + (f.right.length ? '🧪 +' + f.gain + ': ' + names(f.right) : 'Nobody took the clean door') + (f.wrong.length ? ' · 🧪 −' + f.cost + ': ' + names(f.wrong) : ''),
-                '☣ แก๊สอยู่หลังประตู' + DN[1][f.fumes] + '! ' + (f.right.length ? 'ได้ 🧪 ' + f.gain + ': ' + names(f.right) : 'ไม่มีใครเลือกประตูที่ไม่มีแก๊ส') + (f.wrong.length ? ' · เสีย 🧪 ' + f.cost + ': ' + names(f.wrong) : ''));
+                '☣ แก๊สอยู่หลังประตู' + DN[1][f.fumes] + '! ' + (f.right.length ? 'ได้ 🧪 ' + f.gain + ': ' + names(f.right) : 'ไม่มีใครเลือกประตูที่ไม่มีแก๊ส') + (f.wrong.length ? ' · เสีย 🧪 ' + f.cost + ': ' + names(f.wrong) : ''), f.right.length ? 'w14' : 'w15');
         }
     }
     /** W5: ⏸ · 1x 2x 4x · ⏭ · ⏩ (each ≥ 44 px) */
@@ -531,7 +556,7 @@
         rulesEnd: function () { rulesOpen = false; K.render(); },
         // 👀 watch mode (W1, W5)
         watch: function () { wantWatch = true; K.start(); },
-        wpause: function () { var w = wOn() && ui.watch; if (!w || ui.phase === 'end') return; w.paused = !w.paused; w.t++; K.cue('tap'); K.render(); wArm(); },
+        wpause: function () { var w = wOn() && ui.watch; if (!w || ui.phase === 'end') return; w.paused = !w.paused; w.t++; if (w.paused) wHush(); K.cue('tap'); K.render(); wArm(); },
         wspeed: function (x) { var w = wOn() && ui.watch; if (!w || [1, 2, 4].indexOf(x) < 0) return; w.speed = x; K.put(WSPEED_KEY, String(x)); w.t++; K.render(); wArm(); },
         wnext: function () { var w = wOn() && ui.watch; if (!w || ui.phase === 'end') return; w.t++; wBeat(); K.render(); wArm(); },
         wskip: function () { var w = wOn() && ui.watch; if (!w) return; w.t++; for (var i = 0; i < 200 && ui.phase !== 'end'; i++) wBeat(true); K.render(); },
