@@ -60,5 +60,5 @@
             back: 'รอให้เม็ดยาละลายหมดก่อนดื่ม', src: EMC + '10240/smpc', partner: 'ors' }
     ];
     var by = {}; list.forEach(function (c) { by[c.id] = c; });
-    return { SNAP_CHECKED: false, NOTE: 'ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ', NOTE_EN: 'Sample data, not yet checked', list: list, get: function (id) { return by[id] || null; } };
+    return { SNAP_CHECKED: false, DATA_VER: 'v4-2026-12-12', NOTE: 'ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ', NOTE_EN: 'Sample data, not yet checked', list: list, get: function (id) { return by[id] || null; } };
 });

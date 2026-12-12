@@ -5,7 +5,9 @@
 // quiet), the 20th tile (hover EN · TH · KR + 👥 🤖 4, the 🤖 badge, open at LV.1), the 5-line tour, the header, the lobby (banner,
 // 4 seats, 🥄 levels), a whole Easy game (blur, wrong −1 + 🔒, right +1 + the card back with the sample note, ⏱ time-up glow, the
 // end with places, my pile, the banner again), one game_plays doc, ✕ mid-game = no log, and 320 / 390 / iPad fit. Every assert's
-// message quotes the doc's rule it checks. SNAP_SHOTS=<dir> saves screens.
+// message quotes the doc's rule it checks. S18 "แจ้งข้อมูลผิด": 🚩 on the back marks a card without stopping the clock, the end-screen
+// form (5 parts, limits, the no-patient-data line), one report doc with the listed fields, the second send refused, offline keeps the
+// text. SNAP_SHOTS=<dir> saves screens.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -22,6 +24,11 @@ assert.ok(at0('game-kit.js') < at0('snap-cards.js') && at0('snap-cards.js') < at
 const rules = read('firestore.rules');
 assert.ok(/'karaoke', 'snap'\]/.test(rules), "S13: game_plays: game 'snap' (firestore.rules — deploy rules)");
 assert.ok(rules.includes("d.game != 'snap'") && rules.includes('int(d.score) <= 24'), 'S13: a snap score is at most 24 (one point a card)');
+{ // S18e: the report rule in `reports` (the emulator test of it: scripts/rules-snap-report.emu.cjs)
+  const m = rules.replace(/\r/g, '').match(/match \/reports\/\{reportId\} \{([\s\S]*?)\n    \}/);
+  assert.ok(m && /snapReportOk\(reportId\) : true/.test(m[1]) && /allow read, update, delete: if isAdmin\(\);/.test(m[1]), 'S18e: reports — snap reports go through snapReportOk, other types keep the open create, only admins read / edit');
+  assert.ok(/reportId == 'snap_' \+ d\.cardId \+ '_' \+ d\.dataVer \+ '_' \+ request\.auth\.uid/.test(rules) && /d\.text\.size\(\) >= 4 && d\.text\.size\(\) <= 200/.test(rules) && /d\.source\.size\(\) <= 120/.test(rules), 'S18e: own doc id per card + data version, text 4–200, source ≤ 120');
+}
 assert.equal(read('public/game-top-rank.js'), read('functions/game-top-rank.js'), 'the two GameTopRank copies stay identical');
 for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) {
   const T = require(path.resolve(H.ROOT, f));
@@ -123,10 +130,20 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   assert.deepEqual(await cues(), ['grab'], 'S17: the grab cue');
   assert.equal(await p.$eval('#snap-back .who', (e) => e.textContent), '✓ You took it · +1');
   assert.ok(await p.$eval('#snap-s0', (e) => e.classList.contains('got')), 'my seat lights up');
-  assert.match(await txt('#snap-tp'), /^Tell the patient: /, 'S7 + user POV 5: the back says "Tell the patient"');
+  assert.match(await txt('#snap-tp'), /^บอกคนไข้: /, 'S7 + S18h + user POV 5: the back says "บอกคนไข้:"');
   assert.ok(H.TH.test(await txt('#snap-tp')), 'S16: the card back is Thai');
   assert.ok((await txt('#snap-bnote')).includes('ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ'), 'S14: every card back ends with "ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ"');
   assert.equal(g.board[s0] !== g.round.card && !!g.board[s0], true, 'S3: the taken card is replaced from the deck');
+  // S18a: 🚩 on the back marks the card, no form, no pause
+  assert.equal(await txt('#snap-flag'), '🚩', 'S18a: the card back has a small 🚩');
+  const tFlag = await now(), myFlag = g.round.card;
+  await p.click('#snap-flag');
+  assert.equal(await txt('#snap-flag'), '✓ จดไว้ · กรอกตอนจบ', 'S18a: one tap marks it "✓ จดไว้ · กรอกตอนจบ"');
+  assert.equal(await now(), tFlag, 'S18a: marking does not move or stop the clock');
+  assert.equal((await G()).phase, 'back', 'S18a: still the card back');
+  assert.equal(await p.$('#snap-rep'), null, 'S18a: no form mid-race');
+  const ov = await p.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(), a = r('snap-flag'), b = r('snap-next'), c = r('snap-tp'), x = (m, n) => m.left < n.right && n.left < m.right && m.top < n.bottom && n.top < m.bottom; return [x(a, b), x(a, c)]; });
+  assert.deepEqual(ov, [false, false], 'S18a + S15: 🚩 covers neither ▸ nor the back line');
   await shot('back');
   await at(2500 + 2999); assert.equal((await G()).phase, 'back', 'S7: the back stays 3 s');
   await at(2500 + 3000); g = await G();
@@ -151,17 +168,22 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
 
   // ---- play on to the end: bots take some, I take the rest ------------------------------------------------------------------------
   const fin = await p.evaluate(() => {
-    let guard = 0, botTook = 0;
+    let guard = 0, botTook = 0, botFlag = null;
     while (SNAP._g() && SNAP._g().phase !== 'over' && guard++ < 2000) {
       const g = SNAP._g(), t = SNAP._now();
       if (g.phase === 'clue') {
-        if (g.k % 3 === 0) { const before = g.taken; SNAP._at(g.round.end); if (SNAP._g().taken > before) botTook++; continue; }   // let the bots race
+        if (g.k % 3 === 0) {   // let the bots race; the first card a bot takes I mark 🚩 on its back (S18b)
+          const before = g.taken, end = g.round.end;
+          if (!botFlag) { while (SNAP._g().phase === 'clue' && SNAP._now() < end) SNAP._at(SNAP._now() + 100); const h = SNAP._g(); if (h.phase === 'back' && h.round.by !== 0) { SNAP.flag(); botFlag = h.round.card; } }
+          else SNAP._at(end);
+          if (SNAP._g().taken > before) botTook++; continue;
+        }
         if (t < g.round.sharp) { SNAP._at(g.round.sharp + 50); continue; }
         if (t < g.seats[0].lock) { SNAP._at(g.seats[0].lock); continue; }
         if (SNAP._g().phase === 'clue') { SNAP.tap(g.board.indexOf(g.round.card)); continue; }
       } else SNAP.next();
     }
-    return { guard, botTook };
+    return { guard, botTook, botFlag };
   });
   g = await G();
   assert.equal(g.phase, 'over', 'S11: the game ends');
@@ -175,6 +197,63 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   await p.click('#snap-p0');
   assert.ok(await p.$('#snap-pback'), 'user POV 6: tap a pile card to re-read its back');
   assert.ok((await txt('#snap-pback')).includes('ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ'), 'S14: the re-read back carries the sample note too');
+
+  // ---- S18 report a wrong card: the end-screen form -------------------------------------------------------------------------------
+  assert.ok((await txt('#snap-pback')).includes('บอกคนไข้: '), 'S18h: the re-read back says "บอกคนไข้:"');
+  assert.equal(await p.$eval('#snap-p0', (e) => e.dataset.id), myFlag, 'my first card is the one I marked');
+  assert.ok((await txt('#snap-p0')).includes('🚩'), 'S18b: a marked card carries 🚩 on its tile');
+  assert.ok(fin.botFlag, 'the test marked a card a bot took');
+  assert.match(await txt('#snap-flagh'), /^🚩 จดไว้ \(1\)/, 'S18b: marked cards a bot took get their own row "🚩 จดไว้ (n)"');
+  assert.equal(await p.$eval('#snap-flagged button', (e) => e.dataset.id), fin.botFlag, 'S18b: … with that card in it');
+  await p.evaluate(() => { window.__rep = []; window.__down = false; SNAP._sender((id, d) => { if (window.__down) return Promise.reject({ code: 'unavailable' }); if (window.__rep.some((r) => r.id === id)) return Promise.reject({ code: 'permission-denied' }); window.__rep.push({ id, d: JSON.parse(JSON.stringify(d)) }); return Promise.resolve(); }); });
+  assert.equal(await txt('#snap-ropen'), '🚩 แจ้งข้อมูลผิด', 'S18b: the re-read back has "🚩 แจ้งข้อมูลผิด"');
+  await p.click('#snap-ropen');
+  const form = await p.evaluate(() => ({ parts: [...document.querySelectorAll('#snap-parts button')].map((b) => b.textContent), warn: document.getElementById('snap-rwarn').textContent,
+    tmax: document.getElementById('snap-rtext').maxLength, smax: document.getElementById('snap-rsrc').maxLength, off: document.getElementById('snap-rsend').disabled }));
+  assert.deepEqual(form.parts, ['คำใบ้ฉลาก', 'ชื่อยา', 'ขนาดยา', 'สิ่งที่บอกคนไข้', 'อื่น ๆ'], 'S18c: the 5 parts');
+  assert.ok(form.warn.includes('ห้ามใส่ชื่อหรือข้อมูลคนไข้'), 'S18c: the red line "ห้ามใส่ชื่อหรือข้อมูลคนไข้"');
+  assert.equal(form.tmax, 200, 'S18c: the text is at most 200'); assert.equal(form.smax, 120, 'S18c: the source is at most 120');
+  assert.ok(form.off, 'S18c: ส่ง is off at first');
+  await p.fill('#snap-rtext', 'ขนาดยาไม่ตรงฉลาก');
+  assert.ok(await p.$eval('#snap-rsend', (e) => e.disabled), 'S18c: ส่ง stays off until a part is picked');
+  await p.click('#snap-part-dose');
+  assert.equal(await p.$eval('#snap-part-dose', (e) => e.getAttribute('aria-pressed')), 'true', 'S18c: the picked part lights up');
+  assert.equal(await p.$eval('#snap-rtext', (e) => e.value), 'ขนาดยาไม่ตรงฉลาก', 'picking a part keeps the text');
+  await p.fill('#snap-rtext', 'abc');
+  assert.ok(await p.$eval('#snap-rsend', (e) => e.disabled), 'S18c: ส่ง off with fewer than 4 characters');
+  await p.fill('#snap-rtext', '  ขนาดยาบนการ์ดไม่ตรงกับฉลากจริง  ');
+  assert.equal(await p.$eval('#snap-rsend', (e) => e.disabled), false, 'S18c: ส่ง on with a part + 4+ characters');
+  assert.equal(await txt('#snap-rcount'), '  ขนาดยาบนการ์ดไม่ตรงกับฉลากจริง  '.length + '/200', 'S18c: the live counter');
+  await p.fill('#snap-rsrc', 'ฉลากยาในกล่อง');
+  const wide = await p.evaluate(() => { const c = document.querySelector('#snapModal .modal-content'); return c.scrollWidth <= c.clientWidth + 1; });
+  assert.ok(wide, 'S15 + S18c: the form has no side scroll at 390 px');
+  await p.evaluate(() => document.getElementById('snap-pback').scrollIntoView({ block: 'center' })); await shot('report-form');
+  await p.click('#snap-rsend'); await p.waitForSelector('#snap-rdone');
+  const rep = await p.evaluate(() => window.__rep.slice());
+  const dv = await p.evaluate(() => SnapCards.DATA_VER);
+  assert.equal(rep.length, 1, 'S18d: one report doc');
+  assert.equal(rep[0].id, 'snap_' + myFlag + '_' + dv + '_u1', 'S18d: doc id snap_<cardId>_<dataVer>_<uid>');
+  assert.deepEqual(Object.keys(rep[0].d).sort(), ['appVer', 'at', 'cardId', 'dataVer', 'game', 'lv', 'part', 'source', 'status', 'text', 'type', 'uid', 'userId'], 'S18d: exactly the listed fields');
+  const rd = rep[0].d;
+  assert.ok(rd.type === 'snap_card' && rd.game === 'snap' && rd.cardId === myFlag && rd.dataVer === dv && rd.uid === 'u1' && rd.lv === 1 && rd.status === 'รอดู', 'S18d: type, game, card id, card-data version, uid, level, status รอดู');
+  assert.ok(rd.part === 'dose' && rd.text === 'ขนาดยาบนการ์ดไม่ตรงกับฉลากจริง' && rd.source === 'ฉลากยาในกล่อง', 'S18d: part, the trimmed text, the source');
+  assert.equal(await txt('#snap-rdone'), '✓ ส่งแล้ว ขอบคุณ · แอดมินจะตรวจ', 'S18f: "✓ ส่งแล้ว ขอบคุณ · แอดมินจะตรวจ"');
+  assert.ok((await txt('#snap-p0')).includes('✓'), 'S18f: the tile reads ✓');
+  // a second send of the same card (this device forgot): the rules refuse it → "แจ้งการ์ดนี้ไปแล้ว"
+  await p.evaluate(() => localStorage.removeItem('snapReported')); await p.click('#snap-p0'); await p.click('#snap-p0');
+  await p.click('#snap-ropen'); await p.click('#snap-part-other'); await p.fill('#snap-rtext', 'ส่งซ้ำอีกครั้ง');
+  await p.click('#snap-rsend'); await p.waitForSelector('#snap-rdone');
+  assert.equal(await txt('#snap-rdone'), '✓ แจ้งการ์ดนี้ไปแล้ว', 'S18e + S18f: a second report of the same card is refused → "แจ้งการ์ดนี้ไปแล้ว"');
+  assert.equal((await p.evaluate(() => window.__rep.length)), 1, 'S18e: still one report');
+  // the bot's card: offline first → the message, the text stays; then it goes
+  const fi = await p.$eval('#snap-flagged button', (e) => e.id);
+  await p.click('#' + fi); await p.click('#snap-ropen'); await p.click('#snap-part-clue'); await p.fill('#snap-rtext', 'คำใบ้ไม่ตรงกับยา');
+  await p.evaluate(() => { window.__down = true; }); await p.click('#snap-rsend');
+  await p.waitForFunction(() => (document.getElementById('snap-rmsg') || {}).textContent === 'ส่งไม่ได้ ลองใหม่อีกครั้ง');
+  assert.equal(await p.$eval('#snap-rtext', (e) => e.value), 'คำใบ้ไม่ตรงกับยา', 'S18f: offline → the text stays');
+  await p.evaluate(() => { window.__down = false; }); await p.click('#snap-rsend'); await p.waitForSelector('#snap-rdone');
+  assert.equal((await p.evaluate(() => window.__rep.map((r) => r.d.cardId))).join(), [myFlag, fin.botFlag].join(), 'S18b + S18d: the bot-taken marked card is reported too');
+  await p.click('#snap-p0');
   await H.endRow(t, { key: 'snap' });
   assert.ok(await p.$('#snapModal [data-gtop-end="snap1"], #snapModal [data-gtop="snap1"]'), 'user POV 6: 🏆 Top 5 on the end');
   await shot('end');

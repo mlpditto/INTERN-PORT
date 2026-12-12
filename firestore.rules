@@ -305,8 +305,32 @@ service cloud.firestore {
     }
 
     // 7. Reports
+    // V101.534 💊 Label Snap S18: a player's "แจ้งข้อมูลผิด" report on one card (docs/features/label-snap.md S18d–e).
+    // Own uid only, the doc id snap_<cardId>_<dataVer>_<uid> (create only → one report per card per person per card-data
+    // version), exact fields + limits.
+    // Every other report type (access_request, …) keeps the old open create.
+    function snapReportOk(reportId) {
+      let d = request.resource.data;
+      return request.auth != null
+        && d.keys().hasOnly(['type', 'game', 'cardId', 'dataVer', 'part', 'text', 'source', 'uid', 'userId', 'lv', 'appVer', 'status', 'at'])
+        && d.keys().hasAll(['type', 'game', 'cardId', 'dataVer', 'part', 'text', 'source', 'uid', 'lv', 'status', 'at'])
+        && d.type == 'snap_card' && d.game == 'snap'
+        && d.uid == request.auth.uid
+        && d.cardId is string && d.cardId.matches('[a-z0-9-]{2,20}')
+        && d.dataVer is string && d.dataVer.matches('[a-z0-9.-]{1,20}')
+        && reportId == 'snap_' + d.cardId + '_' + d.dataVer + '_' + request.auth.uid
+        && d.part in ['clue', 'name', 'dose', 'tell', 'other']
+        && d.text is string && d.text.size() >= 4 && d.text.size() <= 200
+        && d.source is string && d.source.size() <= 120
+        && (!('userId' in d) || (d.userId is string && d.userId.size() <= 128))
+        && (!('appVer' in d) || (d.appVer is string && d.appVer.size() <= 16))
+        && d.lv in [1, 2, 3]
+        && d.status == 'รอดู'
+        && d.at == request.time;
+    }
     match /reports/{reportId} {
-      allow create: if true;
+      allow create: if (reportId.matches('snap_.*') || request.resource.data.get('type', '') == 'snap_card')
+        ? snapReportOk(reportId) : true;
       allow read, update, delete: if isAdmin();
     }
 

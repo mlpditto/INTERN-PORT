@@ -14,7 +14,7 @@ Status: **approved by the owner 2026-12-12 (via PO: "อนุมัติ Label
 2. The first open shows the one-page ❓ tour (silent until 🔈 Listen), then the lobby.
 3. Lobby: 🏆 Top 5 of the picked level · the 4 seats (You + 🦊 Fox · 🦉 Owl · 🐱 Cat) · 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard · ▸ Start.
 4. Play: a gilded frame at the top shows **a piece of a medicine label** (a pictogram and / or a warning or how-to line). The medicine cards lie face up below. **Tap the card that label belongs to, before the bots.**
-5. Right first → you take the card (+1), its back opens for 3 s: **"Tell the patient"** — one short line a pharmacist would say. Wrong → −1 and you are locked for 2 s.
+5. Right first → you take the card (+1), its back opens for 3 s: **"บอกคนไข้"** (tell the patient) — one short line a pharmacist would say. Wrong → −1 and you are locked for 2 s.
 6. The deck runs out → the end: places, your pile of cards (tap one to re-read its back), 🏆 Top 5 · ⬅ Games · ↻ Play again.
 
 ## Rules (each line checked by a script)
@@ -32,7 +32,7 @@ S10. **Nobody right in 10 s** → the card glows, nobody scores, its clue goes t
 S11. **The end:** when all 24 cards are taken. Places by points; tie → fewer wrong taps; still tied → the same place.
 S12. **🤖 levels** (seeded random, so tests repeat): reaction after the blur Easy **3.5–6 s** · Medium **2.5–4.5 s** · Hard **1.6–3.2 s**; wrong-tap chance **20 / 12 / 6 %** (a wrong bot tap picks a card on the board, then the bot waits its 2 s lock and may still try the right card).
 S13. **Logging and 🏆:** one `game_plays` doc per finished game (`game: 'snap'`, `mode: 'l1' | 'l2' | 'l3'`, score, rights, wrongs, place); 🏆 Top 5 = the best score **per level**. A game left early is not logged. No change to the app's quiz points.
-S14. **Sample-data banner:** while `SNAP_CHECKED` is false in the card data, the lobby shows the orange banner and every card back ends with "ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ". It turns true only after the owner's sign-off on the fact check.
+S14. **Sample-data banner:** while `SNAP_CHECKED` is false in the card data, the lobby shows the orange banner and every card back ends with "ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ". It turns true only after the owner's sign-off on the fact check. **Checked-by badge (owner 2026-12-12, same style as the Ranya Journey word-check badge):** each card back shows tiny icons of the models that checked it, in check order — Grok = rocket (K5), GPT = three dots (P1) — never a model or company name as text; a person icon closes the row once the owner or a pharmacist has read it. Until the person icon is there, "ยังไม่ผ่านการตรวจโดยเภสัชกร" stays. Grok and GPT are the two main checkers; the Claude check (HP-Claude-Seek) is kept as an extra layer. Badge spec (HP-GPT-RJ-Infographic, RJ's own marks, inline SVG viewBox 0 0 24 24, source `rj-marks/marks-grok.html` K5 small + `marks2.html` P1 and the person): `✓` then the icons left → right in check order, a space between, no divider, no names or codes; phone size 15 × 15 px, 5 px apart, colour #9aa3b8 (K5 takes the badge colour, not its sample white). Only real checkers show; no checker yet → no `✓` and no icons.
 S15. **Phone first:** lobby, play and end fit **320 px** with no side scroll; cards ≥ 64 px wide; the clue frame and the board never cover each other; also 390 px and iPad.
 S16. **Words:** English UI like the other games, hover titles EN · TH · KR; the clue lines and card backs are Thai (a drug name may stay English).
 S17. **Look and sound:** our own SVG pictures (flat, no brand, no real package copied); grab / wrong / lock / end cues from the kit's free set; 🎵 BGM from a free source via the music skill (owner picks).
@@ -70,6 +70,41 @@ Owner rule 2026-12-12: **GPT drafts, Claude checks**. 16 rows were redrafted by 
 
 Each line above is still a **draft**: wording may change after the fact check (e.g. day counts, "หลังอาหารทันที" vs "หลังอาหาร"). Numbers that differ by product (eye-drop shelf life after opening, insulin room-temperature days, dry-syrup days) are deliberately written as "ดูวันที่บนฉลาก" instead of a number.
 
+## Special doses group (ขนาดยา/วิธีใช้พิเศษ) — draft, owner request 2026-12-12 (via PO)
+
+Owner: "เพิ่มยาที่มีขนาดยาพิเศษ จำยาก เช่น ยาเลิกบุหรี่ loperamide triptans".
+
+- **The clue is a number or a small dose table** (e.g. "เม็ดแรก 2 เม็ด แล้ว 1 เม็ดหลังถ่ายเหลวแต่ละครั้ง"), not a pictogram rule. Pictograms stay 2 (S2) but the line carries the numbers.
+- **Where:** Hard only. Easy and Medium keep the 24 basic cards; **Hard deals 24 + 4 = 28 cards** (14 look-alike pairs). S11 "all 24 taken" becomes "all cards of that level taken"; the round counter shows x / 24 or x / 28.
+- **4 cards (the owner's 3 drugs; smoking cessation is 2 cards so Hard keeps whole pairs):**
+
+| # | id | Card (TH · EN) | What the clue must carry (numbers from the label / official source) | Look-alike |
+|---|---|---|---|---|
+| 25 | varen | ยาเลิกบุหรี่ varenicline · Varenicline | the step-up: days 1–3 · days 4–7 · day 8 on | 26 |
+| 26 | nic-gum | หมากฝรั่งนิโคติน · Nicotine gum | strength by first cigarette after waking, chew-and-park, max pieces/day | 25 |
+| 27 | lopera | ยาแก้ท้องเสีย loperamide · Loperamide | first dose · after each loose stool · max a day | 28 |
+| 28 | triptan | ยาแก้ไมเกรนกลุ่ม triptan · Triptan (e.g. sumatriptan) | when a 2nd dose is allowed (hours) · max a day | 27 |
+
+  The pairs are look-alikes by clue shape: 25–26 both quit-smoking schedules; 27–28 both "one dose, then a repeat rule, then a daily cap".
+- **Proposals for the owner to pick (NOT in the game until picked):** alendronate once weekly (empty stomach, full glass of water, stay upright 30 min) · methotrexate once **weekly** (not daily) · emergency contraception (how soon after) · prednisolone taper (step-down table) · colchicine for gout flare (first dose, next dose, daily cap). Hard needs whole pairs, so an even pick is simplest (alendronate–methotrexate = "weekly" pair; emergency contraception–colchicine = "time-limited dose" pair); an odd pick needs one more card.
+- **Drafting and checking:** GPT drafts the clue + back line with a source for each number; HP-Claude-Seek checks every number against the label / Thai FDA / NHS / MedlinePlus (S14 gate, same as the 24). Budget: inside the ≤ $0.30 above, free first. The "ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ" line stays until a pharmacist / the owner signs off.
+- **Checks that change:** `snap-cards-check` (28 cards, pairs mutual, S5 over all 28), `snap-rules-check` (Hard deck 28, Easy / Medium 24, end + counter per level), `snap-qa` (Hard round counter x / 28).
+
+## Report a wrong card (S18) — owner request 2026-12-12 via PO ("ให้ user เล่นเกม ช่วยตรวจ หากคิดว่าผิด ให้ feedback ได้ใน Game")
+
+Players help check the cards. A report is **an extra layer, not a pharmacist sign-off**: "ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ" stays (S14).
+
+S18a. **Never mid-race.** The card back (3 s, during play) shows a small **🚩** button: one tap marks the card "to report" (🚩 → ✓ จดไว้ · กรอกตอนจบ) and nothing else — no form, no pause, the clock keeps running. Tap again = unmark.
+S18b. **The form lives on the end screen only.** Re-reading a card from my pile shows **🚩 แจ้งข้อมูลผิด** under its back. Cards I marked during play but a bot took show in their own row **🚩 จดไว้ (n)** under my pile, so every marked card can be reported. Marked cards carry a 🚩 on their tile.
+S18c. **The form (short):** pick the wrong part — **คำใบ้ฉลาก · ชื่อยา · ขนาดยา · สิ่งที่บอกคนไข้ · อื่น ๆ** (one, required) · **ผิดตรงไหน** text, 4–200 characters (required, a live counter) · **แหล่งอ้างอิง** 0–120 characters (optional) · a red line: **"ห้ามใส่ชื่อหรือข้อมูลคนไข้"** · ส่ง / ยกเลิก. ส่ง stays off until a part is picked and the text has 4+ characters.
+S18d. **Saved to Firestore** in the existing `reports` collection (the one admins already read; no new collection): doc id `snap_<cardId>_<dataVer>_<uid>`, fields `type: 'snap_card'`, `game: 'snap'`, `cardId`, `dataVer` (the card-data version in `snap-cards.js`), `part`, `text`, `source`, `uid` (the signed-in auth uid), `userId` (the app user, for the admin list), `lv`, `appVer`, `status: 'รอดู'`, `at` (server time).
+S18e. **Rules:** a player creates only their own report (`uid == auth uid`, the doc id must match), with exactly these fields and limits; **one report per card per person per card-data version** (create only — a second send of the same card is refused; when the card data gets a new `DATA_VER` after a fix, the card can be reported again; the screen then says "แจ้งการ์ดนี้ไปแล้ว"); players cannot read, edit or delete reports; only admins read and set `status` (**รอดู · แก้แล้ว · ไม่แก้**). Other report types (`access_request`) keep their old rule.
+S18f. **After send:** "✓ ส่งแล้ว ขอบคุณ · แอดมินจะตรวจ"; the button on that card reads **✓ แจ้งแล้ว** (also remembered on this device). Offline / refused → "ส่งไม่ได้ ลองใหม่อีกครั้ง" and the text stays.
+S18g. **Admin side (HP-Claude-INT-ADMIN, its own PR):** a per-card list from `reports` where `type == 'snap_card'` — count, the messages, status รอดู / แก้แล้ว / ไม่แก้ — next to the pending snap board.
+S18h. **Heading:** the card back says **"บอกคนไข้:"** (Thai, like the 🗣 heading of the drug pages), on the play back and the end re-read.
+
+Scripts: `snap-qa` (🚩 on the back does not stop the clock, the end form, the 5 parts, limits, the patient-data line, one doc with the right fields, the second send refused, 390 px fit) · `scripts/rules-snap-report.emu.cjs` (Firestore emulator, not in CI, run on this PC — 39 cases pass with the new rules, 17 fail with the production rules: own report ok, someone else's uid / wrong id / extra field / too long / second send / player read refused, admin read + status ok, `access_request` unchanged).
+
 ## Fact check (before code ships, gate for S14)
 
 1. Each card gets a **source** (Thai FDA / a Thai pharmacy faculty drug-information page / NHS / MedlinePlus / the product leaflet class text), kept in `docs/features/label-snap-facts.md` with the card id.
@@ -97,6 +132,7 @@ Each line above is still a **draft**: wording may change after the fact check (e
 - `scripts/snap-cards-check.cjs` — S2 S5: 24 cards, every field present, every clue line and pictogram pair unique, every partner exists and points back, every card has a source id.
 - `scripts/snap-rules-check.cjs` — S3 S4 S6–S12: board sizes, refill, blur, +1 / −1 / lock 2 s, 300 ms double-tap, 10 s time-up to the bottom, end + ties, bot timing and wrong rate per level (seeded, 2 000 games a level).
 - `scripts/snap-qa.cjs` (kit harness) — S1 S13–S16: lobby, a full game vs bots, card back, end screen, one `game_plays`, ✕ = no log, banner while unchecked, 320 / 390 / iPad with nothing covering anything.
+- `scripts/rules-snap-report.emu.cjs` (Firestore emulator, not in CI) — S18e: the `reports` rule for 🚩 reports (39 cases).
 - Plus the 20th tile in every QA script that counts the game tiles (`game-lock-qa`, `game-names-qa`, `games-row-qa`, `games-section-qa`, `game-patch-check`, …).
 
 ## What usually lies

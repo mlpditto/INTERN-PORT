@@ -7,7 +7,8 @@
    (a phone call or an app switch stops the round clock, the bots wait too). S1 you + 🦊 Fox · 🦉 Owl · 🐱 Cat, always 4.
    S13 game_plays: game 'snap', mode 'l<lv>', score = my points, res = the seat that took each card ('0' = me) + 'r<rights>',
    'w<wrongs>', 'p<place>'; ✕ / ⬅ mid-game = no log. S14 while SnapCards.SNAP_CHECKED is false: the orange lobby banner and
-   "ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ" under every card back. window.snapOpen, window.SNAP (tests). */
+   "ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ" under every card back. S18 "แจ้งข้อมูลผิด": 🚩 on the card back marks a card (no form, the clock runs on), the form lives on the end screen and writes one
+   reports/snap_<cardId>_<dataVer>_<uid> doc (rules: own uid, one per card per person per data version, admins read). window.snapOpen, window.SNAP (tests). */
 (function () {
     'use strict';
     var R = function () { return window.SnapRules; }, C = function () { return window.SnapCards; };
@@ -34,6 +35,14 @@
         + '#snapModal .snap-pile{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}#snapModal .snap-pile .snap-card{min-height:64px}#snapModal .snap-pile .snap-card.on{border-color:#0e7490;box-shadow:0 0 0 2px #0e7490}#snapModal .snap-h{font-weight:900;color:#7dd3fc;font-size:.82em}'
         + '#snapModal .snap-pback{background:#fffbea;color:#3b2a06;border:2px solid #d4a017;border-radius:12px;padding:7px 10px;font-size:.86em;font-weight:700;line-height:1.4}#snapModal .snap-pback b{display:block;font-weight:900}'
         + '#snapModal .snap-prev{display:flex;gap:5px;justify-content:center}#snapModal .snap-prev span{display:flex;flex-direction:column;align-items:center;font-size:.72em;font-weight:800;color:#e2e8f0;min-width:0}'
+        + '#snapModal .snap-flag{position:absolute;left:6px;bottom:6px;border:1px solid #c2410c;border-radius:10px;background:#fff7ed;color:#9a3412;font-weight:900;padding:3px 8px;min-height:32px;font-size:.78em}#snapModal .snap-flag.on{background:#c2410c;color:#fff}'
+        + '#snapModal .snap-cback{padding-bottom:30px}#snapModal .snap-card .fl{font-size:.8em;line-height:1}'
+        + '#snapModal .snap-ropen{margin-top:6px;border:1px solid #c2410c;border-radius:10px;background:#fff7ed;color:#9a3412;font-weight:900;padding:5px 10px;min-height:36px}#snapModal .snap-rdone{display:block;margin-top:6px;color:#166534;font-weight:900}'
+        + '#snapModal .snap-rep{margin-top:6px;display:flex;flex-direction:column;gap:5px;font-weight:700}#snapModal .snap-rh{font-weight:900;color:#9a3412}'
+        + '#snapModal .snap-parts{display:flex;flex-wrap:wrap;gap:4px}#snapModal .snap-parts button{border:1px solid #94a3b8;border-radius:999px;background:#fff;color:#0f172a;font-weight:800;font-size:.86em;padding:4px 9px;min-height:32px}#snapModal .snap-parts button[aria-pressed="true"]{background:#0e7490;border-color:#0e7490;color:#fff}'
+        + '#snapModal .snap-rep textarea,#snapModal .snap-rep input{width:100%;box-sizing:border-box;border:1px solid #94a3b8;border-radius:8px;padding:6px 8px;font:inherit;font-size:16px;font-weight:600;background:#fff;color:#0f172a}#snapModal .snap-rep textarea{resize:vertical;min-height:58px}'
+        + '#snapModal .snap-rcount{align-self:flex-end;font-size:.78em;color:#64748b}#snapModal .snap-rwarn{color:#b91c1c;font-weight:900;font-size:.86em}#snapModal .snap-rmsg{font-weight:900;font-size:.86em;color:#b91c1c;min-height:0}#snapModal .snap-rmsg:empty{display:none}'
+        + '#snapModal .snap-rbtns{display:flex;gap:6px}#snapModal .snap-rbtns button{flex:1;border:0;border-radius:10px;font-weight:900;min-height:40px}#snapModal #snap-rsend{background:#0e7490;color:#fff}#snapModal #snap-rsend:disabled{opacity:.45}#snapModal #snap-rcancel{background:#e2e8f0;color:#0f172a}'
         + '@media (max-width:359px){#snapModal .snap-card span{font-size:.62em}#snapModal .snap-card svg{width:32px;height:32px}#snapModal .snap-line{font-size:15px}}';
 
     var K = GameKit.create({
@@ -53,7 +62,7 @@
         start: function (K, seed) {
             halt();
             g = R().create(C().list, K.cfg.lv, seed, 4);
-            ui = { id: K.newId(), gt: 0, msg: '', mcls: '', bad: -1, rec: false, pick: -1, players: K.players() };
+            ui = { id: K.newId(), gt: 0, msg: '', mcls: '', bad: -1, rec: false, pick: -1, players: K.players(), flag: {}, rep: repNew(null) };
             R().start(g, 0);
             run();
         },
@@ -166,8 +175,9 @@
         if (g.phase === 'back') {
             var me = R0.by === 0;
             return '<div class="snap-frame" id="snap-frame"><div class="snap-cback" id="snap-back"><span class="who' + (me ? '' : ' bot') + '">' + (me ? '✓ You took it · +1' : K.name(R0.by, ui.players) + ' took it') + '</span>'
-                + '<span class="nm">' + esc(c.th) + '</span><span class="tp" id="snap-tp"><b>Tell the patient:</b> ' + esc(c.back) + '</span>'
+                + '<span class="nm">' + esc(c.th) + '</span><span class="tp" id="snap-tp"><b>บอกคนไข้:</b> ' + esc(c.back) + '</span>'
                 + (C().SNAP_CHECKED ? '' : '<small class="snap-warn" id="snap-bnote">' + esc(C().NOTE) + '</small>') + '</div>'
+                + (sentHas(c.id) ? '' : '<button type="button" class="snap-flag' + (ui.flag[c.id] ? ' on' : '') + '" id="snap-flag" onclick="SNAP.flag()" aria-pressed="' + !!ui.flag[c.id] + '" title="' + K.tt('Something wrong on this card? Mark it, fill the form at the end', 'ข้อมูลการ์ดนี้ผิด? จดไว้ก่อน แล้วกรอกตอนจบเกม', '카드 내용이 틀렸나요? 표시해 두고 끝나면 보고') + '">' + (ui.flag[c.id] ? '✓ จดไว้ · กรอกตอนจบ' : '🚩') + '</button>')
                 + '<button type="button" class="snap-next" id="snap-next" onclick="SNAP.next()" title="' + K.tt('Next card', 'การ์ดถัดไป', '다음 카드') + '">▸</button></div>';
         }
         if (g.phase === 'miss') {
@@ -214,20 +224,91 @@
             var S = g.seats[s];
             return '<div class="' + (s === 0 ? 'me ' : '') + (pl[s] === 1 ? 'win' : '') + '" id="snap-r' + s + '"><span class="rk">' + pl[s] + '</span>' + K.face(s, 22, ui.players) + '<span class="nm">' + K.name(s, ui.players) + '</span><small>✓ ' + S.rights + ' · ✗ ' + S.wrongs + '</small><b>' + S.score + '</b></div>';
         }).join('');
-        var mine = g.seats[0].pile, pick = ui.pick >= 0 && mine[ui.pick] ? g.by[mine[ui.pick]] : null;
-        var pile = mine.length ? '<div class="snap-h" title="' + K.tt('Tap a card to read its back again', 'แตะการ์ดเพื่ออ่านด้านหลังอีกครั้ง', '카드를 눌러 뒷면 다시 읽기') + '">🗂️ My pile (' + mine.length + ') · tap to re-read</div><div class="snap-pile" id="snap-pile">' + mine.map(function (id, i) {
-            var c = g.by[id]; return '<button type="button" class="snap-card' + (i === ui.pick ? ' on' : '') + '" id="snap-p' + i + '" onclick="SNAP.pile(' + i + ')" title="' + K.tt(c.en, c.th, '') + '">' + art(c, 30) + '<span>' + esc(c.short) + '</span></button>';
-        }).join('') + '</div>' + (pick ? '<div class="snap-pback" id="snap-pback"><b>' + esc(pick.th) + '</b>Tell the patient: ' + esc(pick.back) + (C().SNAP_CHECKED ? '' : '<br><small class="snap-warn">' + esc(C().NOTE) + '</small>') + '</div>' : '') : '<div class="snap-h" id="snap-pile0">🗂️ No cards this time</div>';
+        var mine = g.seats[0].pile, extra = flaggedOut(), all = reads(), pick = ui.pick >= 0 && all[ui.pick] ? g.by[all[ui.pick]] : null;
+        function tile(id, i) {
+            var c = g.by[id], fl = sentHas(id) ? '<span class="fl">✓</span>' : ui.flag[id] ? '<span class="fl" title="' + K.tt('Marked to report', 'จดไว้แจ้ง', '보고 표시') + '">🚩</span>' : '';
+            return '<button type="button" class="snap-card' + (i === ui.pick ? ' on' : '') + '" id="snap-p' + i + '" data-id="' + id + '" onclick="SNAP.pile(' + i + ')" title="' + K.tt(c.en, c.th, '') + '">' + art(c, 30) + '<span>' + esc(c.short) + '</span>' + fl + '</button>';
+        }
+        var pback = pick ? '<div class="snap-pback" id="snap-pback"><b>' + esc(pick.th) + '</b>บอกคนไข้: ' + esc(pick.back) + (C().SNAP_CHECKED ? '' : '<br><small class="snap-warn">' + esc(C().NOTE) + '</small>') + repHtml(pick) + '</div>' : '';
+        var pile = (mine.length ? '<div class="snap-h" title="' + K.tt('Tap a card to read its back again', 'แตะการ์ดเพื่ออ่านด้านหลังอีกครั้ง', '카드를 눌러 뒷면 다시 읽기') + '">🗂️ My pile (' + mine.length + ') · tap to re-read</div><div class="snap-pile" id="snap-pile">' + mine.map(tile).join('') + '</div>' : '<div class="snap-h" id="snap-pile0">🗂️ No cards this time</div>')
+            + (extra.length ? '<div class="snap-h" id="snap-flagh" title="' + K.tt('Cards you marked that a bot took · tap to report', 'การ์ดที่จดไว้แต่บอทได้ไป · แตะเพื่อแจ้ง', '표시했지만 봇이 가져간 카드 · 눌러서 보고') + '">🚩 จดไว้ (' + extra.length + ') · tap to report</div><div class="snap-pile" id="snap-flagged">' + extra.map(function (id, j) { return tile(id, mine.length + j); }).join('') + '</div>' : '')
+            + pback;
         var me = pl[0];
         var inner = '<div class="snap-res' + (me === 1 ? ' win' : '') + '" id="snap-res">' + (me === 1 ? '🏆 You win!' : 'Place ' + me + ' of 4') + '<small>' + LVN[g.lv - 1] + ' · ' + g.seats[0].score + ' points</small></div>'
             + '<div class="snap-rev" id="snap-rev">' + rows + '</div>' + pile + banner('snap-banner2');
         return K.endHtml('💊 ' + (me === 1 ? 'All cards taken 🎉' : 'All cards taken'), inner);
     }
-    function pile(i) { if (!g || g.phase !== 'over') return; ui.pick = ui.pick === i ? -1 : i; K.render(); }
+    function pile(i) { if (!g || g.phase !== 'over') return; ui.pick = ui.pick === i ? -1 : i; if (ui.rep.open && ui.rep.open !== reads()[ui.pick]) ui.rep = repNew(null); K.render(); }
+
+    // ---- S18 report a wrong card: 🚩 on the back marks it (never a form mid-race), the form lives on the end screen --------------
+    var VER = 'V101.534', SENT = 'snapReported', MAXT = 200, MAXS = 120;
+    var PARTS = [['clue', 'คำใบ้ฉลาก'], ['name', 'ชื่อยา'], ['dose', 'ขนาดยา'], ['tell', 'สิ่งที่บอกคนไข้'], ['other', 'อื่น ๆ']];
+    var sender = function (docId, d) {
+        if (typeof db === 'undefined' || !db || !db.collection) return Promise.reject({ code: 'unavailable' });
+        return db.collection('reports').doc(docId).set(d);
+    };
+    function repNew(id) { return { open: id, part: '', text: '', src: '', msg: '', busy: false, done: null, old: null }; }
+    function sentKey(id) { return id + '@' + C().DATA_VER; }
+    function sentList() { try { return JSON.parse(localStorage.getItem(SENT) || '[]') || []; } catch (e) { return []; } }
+    function sentHas(id) { return sentList().indexOf(sentKey(id)) >= 0; }
+    function sentAdd(id) { try { var a = sentList(); if (a.indexOf(sentKey(id)) < 0) { a.push(sentKey(id)); localStorage.setItem(SENT, JSON.stringify(a.slice(-200))); } } catch (e) { /* private mode */ } }
+    /** cards I marked during play that a bot took (S18b) */
+    function flaggedOut() { var mine = g.seats[0].pile; return Object.keys(ui.flag).filter(function (id) { return ui.flag[id] && mine.indexOf(id) < 0 && g.by[id]; }); }
+    function reads() { return g.seats[0].pile.concat(flaggedOut()); }
+    /** 🚩 on the card back: mark / unmark, nothing else — the clock keeps running (S18a) */
+    function flag() {
+        if (!g || g.phase !== 'back' || !g.round) return;
+        var id = g.round.card; ui.flag[id] = !ui.flag[id]; K.render();
+    }
+    function repOk() { return !!ui.rep.part && ui.rep.text.trim().length >= 4 && !ui.rep.busy; }
+    function repHtml(c) {
+        if (sentHas(c.id)) return '<span class="snap-rdone" id="snap-rdone">' + (ui.rep.done === c.id ? '✓ ส่งแล้ว ขอบคุณ · แอดมินจะตรวจ' : ui.rep.old === c.id ? '✓ แจ้งการ์ดนี้ไปแล้ว' : '✓ แจ้งแล้ว') + '</span>';
+        if (ui.rep.open !== c.id) return '<button type="button" class="snap-ropen" id="snap-ropen" onclick="SNAP.repOpen()" title="' + K.tt('Report wrong data on this card', 'แจ้งว่าข้อมูลการ์ดนี้ผิด', '이 카드의 잘못된 정보 보고') + '">🚩 แจ้งข้อมูลผิด</button>';
+        var r = ui.rep;
+        return '<div class="snap-rep" id="snap-rep"><div class="snap-rh">🚩 แจ้งข้อมูลผิด · ผิดตรงไหน?</div>'
+            + '<div class="snap-parts" id="snap-parts" role="group" aria-label="ส่วนที่ผิด">' + PARTS.map(function (p) {
+                return '<button type="button" id="snap-part-' + p[0] + '" aria-pressed="' + (r.part === p[0]) + '" onclick="SNAP.repPart(\'' + p[0] + '\')">' + p[1] + '</button>';
+            }).join('') + '</div>'
+            + '<textarea id="snap-rtext" maxlength="' + MAXT + '" rows="2" placeholder="ผิดอย่างไร เช่น ขนาดยาไม่ตรงฉลาก" aria-label="ผิดอย่างไร" oninput="SNAP.repText(this.value)">' + esc(r.text) + '</textarea>'
+            + '<span class="snap-rcount" id="snap-rcount">' + r.text.length + '/' + MAXT + '</span>'
+            + '<input id="snap-rsrc" maxlength="' + MAXS + '" placeholder="แหล่งอ้างอิง (ถ้ามี)" aria-label="แหล่งอ้างอิง" value="' + esc(r.src) + '" oninput="SNAP.repSrc(this.value)">'
+            + '<div class="snap-rwarn" id="snap-rwarn">⚠️ ห้ามใส่ชื่อหรือข้อมูลคนไข้</div>'
+            + '<div class="snap-rmsg" id="snap-rmsg" role="status">' + esc(r.msg) + '</div>'
+            + '<div class="snap-rbtns"><button type="button" id="snap-rsend" onclick="SNAP.repSend()"' + (repOk() ? '' : ' disabled') + '>' + (r.busy ? 'กำลังส่ง…' : 'ส่ง') + '</button><button type="button" id="snap-rcancel" onclick="SNAP.repCancel()">ยกเลิก</button></div></div>';
+    }
+    function pickId() { return g && g.phase === 'over' && ui.pick >= 0 ? reads()[ui.pick] || null : null; }
+    function repOpen() { var id = pickId(); if (!id || sentHas(id)) return; ui.rep = repNew(id); K.render(); }
+    function repCancel() { ui.rep = repNew(null); K.render(); }
+    function repPart(p) { if (!ui.rep.open || !PARTS.some(function (x) { return x[0] === p; })) return; ui.rep.part = p; ui.rep.msg = ''; K.render(); }
+    /** typing never re-renders (the phone keyboard stays up): only the counter and ส่ง change */
+    function repText(v) {
+        ui.rep.text = String(v || '').slice(0, MAXT);
+        var n = document.getElementById('snap-rcount'), b = document.getElementById('snap-rsend');
+        if (n) n.textContent = ui.rep.text.length + '/' + MAXT; if (b) b.disabled = !repOk();
+    }
+    function repSrc(v) { ui.rep.src = String(v || '').slice(0, MAXS); }
+    function repSend() {
+        var id = ui.rep.open;
+        if (!id || id !== pickId() || !repOk()) return Promise.resolve(false);
+        var u = null; try { u = window.firebase && firebase.auth && firebase.auth().currentUser; } catch (e) { u = null; }
+        if (!u || !u.uid) { ui.rep.msg = 'ส่งไม่ได้ ลองใหม่อีกครั้ง'; K.render(); return Promise.resolve(false); }
+        var dv = C().DATA_VER, d = { type: 'snap_card', game: 'snap', cardId: id, dataVer: dv, part: ui.rep.part, text: ui.rep.text.trim(), source: ui.rep.src.trim(),
+            uid: u.uid, userId: typeof userId === 'string' ? userId.slice(0, 128) : '', lv: g.lv, appVer: VER, status: 'รอดู', at: firebase.firestore.FieldValue.serverTimestamp() };
+        ui.rep.busy = true; ui.rep.msg = ''; K.render();
+        var p; try { p = Promise.resolve(sender('snap_' + id + '_' + dv + '_' + u.uid, d)); } catch (e) { p = Promise.reject(e); }
+        return p.then(function () {
+            sentAdd(id); ui.rep = repNew(null); ui.rep.done = id; K.render(); return true;
+        }, function (e) {
+            if (e && e.code === 'permission-denied') { sentAdd(id); ui.rep = repNew(null); ui.rep.old = id; K.render(); return false; }
+            ui.rep.busy = false; ui.rep.msg = 'ส่งไม่ได้ ลองใหม่อีกครั้ง'; K.render(); return false;
+        });
+    }
 
     window.snapOpen = function () { K.open(); };
     window.SNAP = {
         K: K, tap: tap, next: next, pile: pile, art: art,
+        flag: flag, repOpen: repOpen, repCancel: repCancel, repPart: repPart, repText: repText, repSrc: repSrc, repSend: repSend,
+        _sender: function (fn) { sender = fn; }, PARTS: PARTS,
         // test hooks (scripts/snap-qa.cjs): a manual clock — _at(ms) moves the game time, no interval runs
         _manual: function (on) { manual = !!on; if (manual) halt(); else if (g && g.phase !== 'over') run(); },
         _at: function (ms) { at(ms); }, _now: function () { return ui ? ui.gt : 0; }, _g: function () { return g; }, _ui: function () { return ui; }

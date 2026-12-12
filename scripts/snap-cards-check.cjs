@@ -34,6 +34,9 @@ L.forEach(c => L.forEach(o => { if (o !== c && o.short.length > 4 && !/ /.test(o
 // S14: the gate
 ok(D.SNAP_CHECKED === false, 'S14 SNAP_CHECKED stays false until the owner signs off the fact check');
 ok(D.NOTE === 'ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ', 'S14 the banner line is "ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ"');
+// S18d / S18e: the report doc id snap_<cardId>_<uid> and the rules' cardId / dataVer limits
+L.forEach(c => ok(/^[a-z0-9-]{2,20}$/.test(c.id), 'S18e card id fits the report rule [a-z0-9-]{2,20}: ' + c.id));
+ok(typeof D.DATA_VER === 'string' && /^[a-z0-9.-]{1,20}$/.test(D.DATA_VER), 'S18d DATA_VER (the card-data version in every report and its doc id) fits [a-z0-9.-]{1,20}');
 // the doc's table lists the same 24 ids, clues and backs
 const doc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'features', 'label-snap.md'), 'utf8');
 L.forEach((c, i) => {
