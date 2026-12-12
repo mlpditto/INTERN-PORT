@@ -3,16 +3,16 @@
 'use strict';
 const path = require('path');
 const R = require(path.join(__dirname, '..', 'public', 'snap-rules.js'));
-const CARDS = require(path.join(__dirname, '..', 'public', 'snap-cards.js')).list;
+const SC = require(path.join(__dirname, '..', 'public', 'snap-cards.js')), DECK = lv => SC.deck(lv), CARDS = DECK(2);   // S2: 19 / 19 / 28
 let fails = 0, n = 0;
 function ok(c, m) { n++; if (!c) { fails++; console.error('FAIL ' + m); } }
 const once = {}; function ok1(c, m) { if (c) { n++; return; } if (once[m]) return; once[m] = 1; ok(false, m); }
 
 // ---- S3 the board ---------------------------------------------------------------------------------------------------------------
 [[1, 8], [2, 12], [3, 12]].forEach(([lv, size]) => {
-    const g = R.create(CARDS, lv, 7, 4);
+    const g = R.create(DECK(lv), lv, 7, 4), N = lv === 3 ? 28 : 19;
     ok(g.board.length === size && g.board.every(Boolean), 'S3 level ' + lv + ' board has ' + size + ' cards face up');
-    ok(g.deck.length === 24 - size, 'S3 level ' + lv + ' the rest (' + (24 - size) + ') wait in the deck');
+    ok(g.total === N && g.deck.length === N - size, 'S3 level ' + lv + ' the rest (' + (N - size) + ' of ' + N + ') wait in the deck');
 });
 ok(R.ROW === 4, 'S3 4 cards a row');
 ok(R.create(CARDS, 2, 7, 4).seats.length === 4 && R.create(CARDS, 2, 7, 4).seats.filter(s => s.bot).length === 3, 'S1 4 seats: you + 3 bots');
@@ -33,7 +33,7 @@ ok(R.BLUR === 500 && R.ROUND === 10000 && R.LOCK === 2000 && R.GUARD === 300 && 
     ok(g.seats[0].score === 0 && g.seats[0].rights === 1 && g.seats[0].pile[0] === card, 'S7 +1 and the card goes to that seat\'s pile');
     ok(g.phase === 'back' && g.until === 3900, 'S7 the round ends; its back shows for 3 s');
     ok(R.tap(g, 1, card, 950) === 'none', 'S7 a later tap on the same card counts for nobody');
-    ok(g.board[i] && g.board[i] !== card && g.deck.length === 11, 'S3 the taken card is replaced from the deck');
+    ok(g.board[i] && g.board[i] !== card && g.deck.length === 19 - 12 - 1, 'S3 the taken card is replaced from the deck');
     ok(g.queue[g.queue.length - 1] === g.board[i], 'S4 the new card joins the round list at the bottom');
     ok(R.next(g, 1200) && g.phase === 'clue' && g.round.t0 === 1200, 'S7 ▸ goes on to the next card sooner');
     const g2 = R.start(R.create(CARDS, 2, 11, 4), 0); R.tap(g2, 0, g2.round.card, 600);
@@ -66,7 +66,7 @@ ok(R.BLUR === 500 && R.ROUND === 10000 && R.LOCK === 2000 && R.GUARD === 300 && 
 
 // ---- whole games: bots only, and a perfect player -----------------------------------------------------------------------------
 function play(lv, seed, me) {   // me(g, t) → tap at the round's sharp moment or not
-    const g = R.start(R.create(CARDS, lv, seed, 4), 0), rec = { firsts: [], hardOk: true, onBoard: true, size: true };
+    const g = R.start(R.create(DECK(lv), lv, seed, 4), 0), rec = { firsts: [], hardOk: true, onBoard: true, size: true };
     let round = 0, seen = 0;
     // step one due moment at a time (the next 🤖 try, the time-up or the end of a back), so each round is seen from its start
     const due = () => g.phase === 'clue' ? Math.min(g.round.end, ...g.seats.filter(s => s.plan).map(s => s.plan.at)) : g.until;
@@ -96,10 +96,10 @@ for (let lv = 1; lv <= 3; lv++) {
     const T = R.BOT_T[lv - 1], P = R.BOT_WRONG[lv - 1];
     let firsts = 0, wrongs = 0, lo = 1e9, hi = 0;
     for (let seed = 1; seed <= 2000; seed++) {
-        const r = play(lv, seed * 7919 + lv, null), g = r.g;
+        const r = play(lv, seed * 7919 + lv, null), g = r.g, N = DECK(lv).length;
         ok1(g.phase === 'over', 'S11 ' + LV[lv - 1] + ': every game ends');
-        ok1(g.taken === 24 && g.seats.reduce((a, s) => a + s.pile.length, 0) === 24, 'S11 ' + LV[lv - 1] + ': the end comes when all 24 cards are taken');
-        ok1(new Set([].concat(...g.seats.map(s => s.pile))).size === 24, 'S7 ' + LV[lv - 1] + ': each card is taken once');
+        ok1(g.taken === N && g.seats.reduce((a, s) => a + s.pile.length, 0) === N, 'S11 ' + LV[lv - 1] + ': the end comes when all ' + N + ' cards of the level are taken');
+        ok1(new Set([].concat(...g.seats.map(s => s.pile))).size === N && [].concat(...g.seats.map(s => s.pile)).every(id => !SC.get(id).pending), 'S7 ' + LV[lv - 1] + ': each card is taken once, never a pending card');
         ok1(r.onBoard, 'S4 ' + LV[lv - 1] + ': every round asks for a card on the board');
         ok1(r.size, 'S3 ' + LV[lv - 1] + ': the board stays full while the deck has cards');
         if (lv === 3) ok1(r.hardOk, 'S4 Hard: the asked card\'s look-alike partner is next to it while the partner is still in play');
@@ -111,10 +111,11 @@ for (let lv = 1; lv <= 3; lv++) {
     const rate = wrongs / firsts;
     ok(Math.abs(rate - P) < 0.015, 'S12 ' + LV[lv - 1] + ' bot wrong-tap chance ' + P * 100 + ' % (seen ' + (rate * 100).toFixed(1) + ' % of ' + firsts + ')');
 }
-// a player who always taps the right card at the sharp moment takes all 24 (bots are never faster than 1.6 s)
+// a player who always taps the right card at the sharp moment takes them all (bots are never faster than 1.6 s)
 for (let lv = 1; lv <= 3; lv++) {
     const g = play(lv, 99, () => true).g;
-    ok(g.seats[0].score === 24 && R.places(g)[0] === 1, 'S7 ' + LV[lv - 1] + ': the fastest right taps win all 24 cards');
+    const N = lv === 3 ? 28 : 19;
+    ok(g.seats[0].score === N && R.places(g)[0] === 1, 'S7 ' + LV[lv - 1] + ': the fastest right taps win all ' + N + ' cards');
 }
 // seeded: the same seed plays the same game
 ok(JSON.stringify(play(2, 42).g.takers) === JSON.stringify(play(2, 42).g.takers), 'S12 seeded random: the same seed repeats the same game');

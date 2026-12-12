@@ -175,7 +175,7 @@ service cloud.firestore {
       // top a board. Shape: the known types and sizes. Clock: `at` is the server time; endedAt within 7 days before … 1 h after it;
       // one game ≤ 12 h; sec (time in the game) ≤ startedAt → endedAt. Rank: the values the boards use stay in range — 🧊 ยาก 5 questions
       // and ≥ 1 s a question, 🔢 1–999 🎫, 🔦 1–86400 s, 🎤 ≤ the top score of a song (scripts/game-plays-rules-check.cjs checks the
-      // ceilings against karaoke-songs.js), 💊 ≤ 24 (one point a card). The win itself is still the phone's word; admins can delete a play.
+      // ceilings against karaoke-songs.js), 💊 ≤ 28 (one point a card, Hard deals 28). The win itself is still the phone's word; admins can delete a play.
       function playShape(d) {
         return d.mode is string && d.mode.size() <= 40 && d.score is string && d.score.size() <= 24
           && (d.win == null || d.win in ['w', 'l', 'd'])
@@ -193,7 +193,7 @@ service cloud.firestore {
           && (d.game != 'secret' || d.win != 'w' || !d.mode.matches('h[0-9]+') || (d.score.matches('[0-9]{1,3}') && int(d.score) >= 1))
           && (d.game != 'escape' || d.win != 'w' || (d.score.matches('[0-9]{1,5}') && int(d.score) >= 1 && int(d.score) <= 86400))
           && (d.game != 'karaoke' || (d.score.matches('[0-9]{1,5}') && int(d.score) <= (d.mode.matches('.*-l1') ? 460 : 1080)))
-          && (d.game != 'snap' || (d.score.matches('[0-9]{1,2}') && int(d.score) <= 24) || d.score.matches('-[0-9]{1,3}'));   // V101.534 💊 24 cards = 24 at most
+          && (d.game != 'snap' || (d.score.matches('[0-9]{1,2}') && int(d.score) <= 28) || d.score.matches('-[0-9]{1,3}'));   // V101.534 💊 the most cards a level deals (Hard 28) = 28 at most
       }
       allow update: if false;
       allow delete: if isAdmin();

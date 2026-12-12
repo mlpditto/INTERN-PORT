@@ -2,7 +2,7 @@
    via PO, docs/features/label-snap.md S1–S17; our own game: our own cards, pictures, label lines and screens — only the genre idea
    "see a fragment → race to grab the matching card → a wrong grab costs" is borrowed). On the 🧰 game kit (game-kit.js): popup,
    🔊 / ❓ / ✕, the one-page tour, the lobby (🥄 kept as snapLevel), the end row and 🏆 Top 5 per level (board 'snap1'…'snap3').
-   The rules are pure in snap-rules.js (SnapRules), the 24 cards are data in snap-cards.js (SnapCards).
+   The rules are pure in snap-rules.js (SnapRules), the cards are data in snap-cards.js (SnapCards; deck(lv) = the cards a level deals, 19 / 19 / 28).
    The game clock: its own 100 ms tick that only runs while the popup shows, the ❓ tour is closed and the page is not hidden
    (a phone call or an app switch stops the round clock, the bots wait too). S1 you + 🦊 Fox · 🦉 Owl · 🐱 Cat, always 4.
    S13 game_plays: game 'snap', mode 'l<lv>', score = my points, res = the seat that took each card ('0' = me) + 'r<rights>',
@@ -19,7 +19,7 @@
         ['แตะการ์ดยาที่ฉลากนั้นเป็นของมัน ให้ไวกว่าบอท', 'Tap the medicine card that label belongs to, before the bots.', '그 라벨의 약 카드를 봇보다 먼저 눌러요'],
         ['ถูกก่อนได้หนึ่งแต้มและได้การ์ดใบนั้น ด้านหลังการ์ดบอกสิ่งที่ควรแนะนำผู้ป่วย', 'Right first = +1 and the card is yours. Its back shows what to tell the patient.', '먼저 맞히면 +1, 카드를 가져요 · 뒷면에 환자에게 할 말'],
         ['แตะผิดเสียหนึ่งแต้ม และถูกล็อกสองวินาที', 'A wrong tap = −1 and you are locked for 2 s 🔒.', '틀리면 −1, 2초 잠김 🔒'],
-        ['การ์ดละสิบวินาที ไม่มีใครถูกการ์ดนั้นกลับไปต่อท้าย การ์ดหมดแล้วแต้มมากสุดชนะ', '10 s a card: nobody right → its clue goes to the back. All 24 taken → most points wins.', '카드마다 10초 · 아무도 못 맞히면 뒤로 · 24장 다 가져가면 점수 최고가 승리']];
+        ['การ์ดละสิบวินาที ไม่มีใครถูกการ์ดนั้นกลับไปต่อท้าย การ์ดหมดแล้วแต้มมากสุดชนะ', '10 s a card: nobody right → its clue goes to the back. All cards taken → most points wins.', '카드마다 10초 · 아무도 못 맞히면 뒤로 · 카드를 다 가져가면 점수 최고가 승리']];
     var CSS = '#snapModal .snap-banner{background:#7c2d12;border:1px solid #f97316;color:#ffedd5;border-radius:12px;padding:6px 10px;font-size:.8em;font-weight:800;text-align:center;line-height:1.35}'
         + '#snapModal .snap-seats{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row}#snapModal .snap-seat b{font-size:1.25em;color:#fde68a;line-height:1.1}#snapModal .snap-seat .lk{min-height:1.1em;font-size:.95em}#snapModal .snap-seat.locked{opacity:.6}#snapModal .snap-seat.got{border-color:#22c55e;box-shadow:0 0 0 2px #22c55e}'
         + '#snapModal .snap-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:900;font-size:.8em;color:#7dd3fc;white-space:nowrap}'
@@ -36,7 +36,7 @@
         + '#snapModal .snap-pback{background:#fffbea;color:#3b2a06;border:2px solid #d4a017;border-radius:12px;padding:7px 10px;font-size:.86em;font-weight:700;line-height:1.4}#snapModal .snap-pback b{display:block;font-weight:900}'
         + '#snapModal .snap-prev{display:flex;gap:5px;justify-content:center}#snapModal .snap-prev span{display:flex;flex-direction:column;align-items:center;font-size:.72em;font-weight:800;color:#e2e8f0;min-width:0}'
         + '#snapModal .snap-flag{position:absolute;left:6px;bottom:6px;border:1px solid #c2410c;border-radius:10px;background:#fff7ed;color:#9a3412;font-weight:900;padding:3px 8px;min-height:32px;font-size:.78em}#snapModal .snap-flag.on{background:#c2410c;color:#fff}'
-        + '#snapModal .snap-cback{padding-bottom:30px}#snapModal .snap-card .fl{font-size:.8em;line-height:1}'
+        + '#snapModal .snap-cback{padding-bottom:30px}#snapModal .snap-chk{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 8px;font-size:1em!important;color:#9aa3b8!important}#snapModal .snap-chk .ic{display:inline-flex;align-items:center;gap:5px;color:#9aa3b8;font-weight:900;font-size:.8em}#snapModal .snap-chk svg{width:15px;height:15px;flex:none}#snapModal .snap-pback .snap-chk{justify-content:flex-start;margin-top:3px}#snapModal .snap-card .fl{font-size:.8em;line-height:1}'
         + '#snapModal .snap-ropen{margin-top:6px;border:1px solid #c2410c;border-radius:10px;background:#fff7ed;color:#9a3412;font-weight:900;padding:5px 10px;min-height:36px}#snapModal .snap-rdone{display:block;margin-top:6px;color:#166534;font-weight:900}'
         + '#snapModal .snap-rep{margin-top:6px;display:flex;flex-direction:column;gap:5px;font-weight:700}#snapModal .snap-rh{font-weight:900;color:#9a3412}'
         + '#snapModal .snap-parts{display:flex;flex-wrap:wrap;gap:4px}#snapModal .snap-parts button{border:1px solid #94a3b8;border-radius:999px;background:#fff;color:#0f172a;font-weight:800;font-size:.86em;padding:4px 9px;min-height:32px}#snapModal .snap-parts button[aria-pressed="true"]{background:#0e7490;border-color:#0e7490;color:#fff}'
@@ -56,12 +56,12 @@
         css: CSS,
         board: function (K) { return 'snap' + (g ? g.lv : K.cfg.lv); },
         lobby: function (K) { return banner('snap-banner') + preview(); },
-        note: function (K) { return '<div class="snap-note" id="snap-clock" title="' + K.tt('', 'การ์ดละ 10 วินาที · แตะผิด −1 และล็อก 2 วินาที · 24 ใบ', '카드마다 10초 · 틀리면 −1 + 2초 잠김 · 24장') + '">⏱ 10 s a card · wrong = −1 + 🔒 2 s · 24 cards</div>'; },
+        note: function (K) { return '<div class="snap-note" id="snap-clock" title="' + K.tt('', 'การ์ดละ 10 วินาที · แตะผิด −1 และล็อก 2 วินาที · 19 ใบ (ยาก 28 ใบ)', '카드마다 10초 · 틀리면 −1 + 2초 잠김 · 19장 (어려움 28장)') + '">⏱ 10 s a card · wrong = −1 + 🔒 2 s · 19 cards (Hard 28)</div>'; },
         reset: function () { halt(); g = null; ui = null; },
         onClose: function () { halt(); if (g && g.phase !== 'over') { g = null; ui = null; } },   // S13: left early = no log
         start: function (K, seed) {
             halt();
-            g = R().create(C().list, K.cfg.lv, seed, 4);
+            g = R().create(C().deck(K.cfg.lv), K.cfg.lv, seed, 4);
             ui = { id: K.newId(), gt: 0, msg: '', mcls: '', bad: -1, rec: false, pick: -1, players: K.players(), flag: {}, rep: repNew(null) };
             R().start(g, 0);
             run();
@@ -170,13 +170,22 @@
         var easy = g.lv === 1;
         return (easy ? '<div class="snap-pic" id="snap-pic">' + esc(c.pic) + '</div>' : '') + '<div class="snap-line" id="snap-line">' + esc(c.clue) + '</div>';
     }
+    /** S14 the checked-by badge on a card back: ✓ + the checkers' own icons in check order (no names), then the pharmacist line */
+    var MARK = { grok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c3.5 2.5 5 6.5 4.5 11.5l-2 2.5h-5l-2-2.5C7 8.5 8.5 4.5 12 2z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10.5 18.5L12 22l1.5-3.5z" fill="currentColor"/></svg>',
+        gpt: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L4.5 17h15z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="4" r="2.3" fill="currentColor"/><circle cx="4.5" cy="17" r="2.3" fill="currentColor"/><circle cx="19.5" cy="17" r="2.3" fill="currentColor"/></svg>' };
+    function chk(c, id) {
+        if (C().SNAP_CHECKED) return '';
+        var by = (c.checked || []).filter(function (k) { return MARK[k]; });
+        return '<small class="snap-chk" id="' + id + '">' + (by.length ? '<span class="ic" id="' + id + '-ic" data-by="' + by.join(' ') + '" title="' + K.tt('Checked by 2 AI models · not yet by a pharmacist', 'ตรวจด้วย AI 2 ตัว · ยังไม่ผ่านเภสัชกร', 'AI 2개 확인 · 약사 검토 전') + '">✓ ' + by.map(function (k) { return MARK[k]; }).join('') + '</span>' : '')
+            + '<span class="snap-warn">' + esc(C().PHARM) + '</span></small>';
+    }
     function frameHtml() {
         var R0 = g.round, c = g.by[R0.card];
         if (g.phase === 'back') {
             var me = R0.by === 0;
             return '<div class="snap-frame" id="snap-frame"><div class="snap-cback" id="snap-back"><span class="who' + (me ? '' : ' bot') + '">' + (me ? '✓ You took it · +1' : K.name(R0.by, ui.players) + ' took it') + '</span>'
                 + '<span class="nm">' + esc(c.th) + '</span><span class="tp" id="snap-tp"><b>บอกคนไข้:</b> ' + esc(c.back) + '</span>'
-                + (C().SNAP_CHECKED ? '' : '<small class="snap-warn" id="snap-bnote">' + esc(C().NOTE) + '</small>') + '</div>'
+                + chk(c, 'snap-bnote') + '</div>'
                 + (sentHas(c.id) ? '' : '<button type="button" class="snap-flag' + (ui.flag[c.id] ? ' on' : '') + '" id="snap-flag" onclick="SNAP.flag()" aria-pressed="' + !!ui.flag[c.id] + '" title="' + K.tt('Something wrong on this card? Mark it, fill the form at the end', 'ข้อมูลการ์ดนี้ผิด? จดไว้ก่อน แล้วกรอกตอนจบเกม', '카드 내용이 틀렸나요? 표시해 두고 끝나면 보고') + '">' + (ui.flag[c.id] ? '✓ จดไว้ · กรอกตอนจบ' : '🚩') + '</button>')
                 + '<button type="button" class="snap-next" id="snap-next" onclick="SNAP.next()" title="' + K.tt('Next card', 'การ์ดถัดไป', '다음 카드') + '">▸</button></div>';
         }
@@ -229,7 +238,7 @@
             var c = g.by[id], fl = sentHas(id) ? '<span class="fl">✓</span>' : ui.flag[id] ? '<span class="fl" title="' + K.tt('Marked to report', 'จดไว้แจ้ง', '보고 표시') + '">🚩</span>' : '';
             return '<button type="button" class="snap-card' + (i === ui.pick ? ' on' : '') + '" id="snap-p' + i + '" data-id="' + id + '" onclick="SNAP.pile(' + i + ')" title="' + K.tt(c.en, c.th, '') + '">' + art(c, 30) + '<span>' + esc(c.short) + '</span>' + fl + '</button>';
         }
-        var pback = pick ? '<div class="snap-pback" id="snap-pback"><b>' + esc(pick.th) + '</b>บอกคนไข้: ' + esc(pick.back) + (C().SNAP_CHECKED ? '' : '<br><small class="snap-warn">' + esc(C().NOTE) + '</small>') + repHtml(pick) + '</div>' : '';
+        var pback = pick ? '<div class="snap-pback" id="snap-pback"><b>' + esc(pick.th) + '</b>บอกคนไข้: ' + esc(pick.back) + chk(pick, 'snap-pchk') + repHtml(pick) + '</div>' : '';
         var pile = (mine.length ? '<div class="snap-h" title="' + K.tt('Tap a card to read its back again', 'แตะการ์ดเพื่ออ่านด้านหลังอีกครั้ง', '카드를 눌러 뒷면 다시 읽기') + '">🗂️ My pile (' + mine.length + ') · tap to re-read</div><div class="snap-pile" id="snap-pile">' + mine.map(tile).join('') + '</div>' : '<div class="snap-h" id="snap-pile0">🗂️ No cards this time</div>')
             + (extra.length ? '<div class="snap-h" id="snap-flagh" title="' + K.tt('Cards you marked that a bot took · tap to report', 'การ์ดที่จดไว้แต่บอทได้ไป · แตะเพื่อแจ้ง', '표시했지만 봇이 가져간 카드 · 눌러서 보고') + '">🚩 จดไว้ (' + extra.length + ') · tap to report</div><div class="snap-pile" id="snap-flagged">' + extra.map(function (id, j) { return tile(id, mine.length + j); }).join('') + '</div>' : '')
             + pback;
