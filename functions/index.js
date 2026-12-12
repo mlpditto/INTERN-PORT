@@ -2990,6 +2990,13 @@ exports.roomAct = onCall({ timeoutSeconds: 30 }, async (request) => {
 
 // 🪙 Point awards on the server (owner 2026-11-30, round 1): the intern page asks, this decides the amount / caps / Bangkok date and writes
 // users.score / .beri with its ledger doc. One callable, `awardAct({ kind, ...ids })` — see functions/award-act.js, docs/features/award-server.md.
+// 🔐 Stage A (owner 2026-12-12): prove the LINE account behind an anonymous sign-in with the LIFF ID token and record it
+// (auth_link_verifications + user_auth_links.verified + claim lineUid). Dual-write: the page still writes its own link. See functions/link-line.js.
+exports.linkLine = onCall({ timeoutSeconds: 20 }, async (request) => {
+    const cd = require('./cert-download');
+    return require('./link-line').handle(request, { db: admin.firestore(), auth: admin.auth(), verify: (t) => cd.verifyLineIdToken(axios, t), HttpsError, FieldValue: admin.firestore.FieldValue });
+});
+
 exports.awardAct = onCall({ timeoutSeconds: 30 }, async (request) => {
     return require('./award-act').handle(request, { db: admin.firestore(), HttpsError, now: Date.now(), FieldValue: admin.firestore.FieldValue, Timestamp: admin.firestore.Timestamp });
 });
