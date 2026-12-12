@@ -1,4 +1,6 @@
-/* V101.511 ♟ Blind Grid · the step tutorial (plan "ทุกเกมมีสอนเล่นแบบ step by step"; owner-approved script 2026-12-09,
+/* V101.540: one word Lock in the captions (was Seal), the Coach highlight sky blue (gold = the tapped square only), Coach
+   buttons 44 × 44 px 8 px apart, the leave button ข้าม / Skip (game-tutor spec.skip).
+   V101.511 ♟ Blind Grid · the step tutorial (plan "ทุกเกมมีสอนเล่นแบบ step by step"; owner-approved script 2026-12-09,
    docs/features/grid-tutorial.md), on the shared engine public/game-tutor.js.
    A) 9 steps on the REAL screens (grid.js paints them from pure GridRules.create(42) + GridRules.play() through BGR._demo):
       1 #bgr-rd + #bgr-board (empty 5×5) · 2 score strip (#bgr-side0/#bgr-side1, Fox #bgr-st1 ⏳→✅ without showing square) ·
@@ -81,19 +83,19 @@
         { say: ['a1'], scene: 'board',
             cap: ['12 rounds on a 5×5 board · each round both sides pick 1 empty square in secret', 'ดวลกัน 12 รอบบนกระดาน 5×5 · ทุกรอบต่างฝ่ายแอบเลือกช่องว่างคนละ 1 ช่องพร้อมกัน', '5×5 보드에서 12라운드 · 매 라운드 각자 빈 칸 1개를 비밀로 골라요'] },
         { say: ['a2'], scene: 'strip',
-            cap: ['Biggest group (▣) · total squares · 🛡 left · ✅ means Fox sealed (the square stays hidden)', 'แถบบนบอกกลุ่มใหญ่สุด (▣) ช่องรวม และโล่ที่เหลือ · ✅ คือฟ็อกซ์ล็อกแล้ว (ยังไม่เห็นช่อง)', '가장 큰 무리(▣) · 전체 칸 · 남은 🛡 · ✅는 Fox가 잠금 완료(칸은 비공개)'] },
+            cap: ['Biggest group (▣) · total squares · 🛡 left · ✅ means Fox locked (the square stays hidden)', 'แถบบนบอกกลุ่มใหญ่สุด (▣) ช่องรวม และโล่ที่เหลือ · ✅ คือฟ็อกซ์ล็อกแล้ว (ยังไม่เห็นช่อง)', '가장 큰 무리(▣) · 전체 칸 · 남은 🛡 · ✅는 Fox가 잠금 완료(칸은 비공개)'] },
         { say: ['a3'], scene: 'seal',
-            cap: ['Tap an empty square (gold ring), then 🔒 Seal in 20 s · out of time = tapped or random square, no 🛡', 'แตะช่องว่างให้ขึ้นกรอบเหลือง แล้วกด 🔒 Seal ใน 20 วิ · หมดเวลาล็อกช่องที่แตะหรือสุ่มให้โดยไม่ใช้โล่', '빈 칸을 눌러(노란 테두리) 20초 안에 🔒 Seal · 시간 초과 시 선택한 칸이나 무작위 칸(🛡 없음)'] },
+            cap: ['Tap an empty square (gold ring), then 🔒 Lock in 20 s · out of time = tapped or random square, no 🛡', 'แตะช่องว่างให้ขึ้นกรอบเหลือง แล้วกด 🔒 ล็อก ใน 20 วิ · หมดเวลาล็อกช่องที่แตะหรือสุ่มให้โดยไม่ใช้โล่', '빈 칸을 눌러(노란 테두리) 20초 안에 🔒 Seal · 시간 초과 시 선택한 칸이나 무작위 칸(🛡 없음)'] },
         { say: ['a4'], scene: 'flip', fx: 'bgra-pop',
             cap: ["Both picks flip together · different squares = each side takes its own (● yours, ◆ Fox's)", 'เปิดพร้อมกัน · เลือกคนละช่อง ต่างฝ่ายได้ช่องของตัวเอง (● ของเรา, ◆ ของฟ็อกซ์)', '동시에 공개 · 다른 칸이면 각자 차지(● 내 칸, ◆ Fox 칸)'] },
         { say: ['a5'], scene: 'wall', fx: 'bgra-pop',
             cap: ['Same square with no 🛡 = a 🧱 wall · nobody takes it and it stays blocked all game', 'เลือกช่องเดียวกันโดยไม่มี 🛡 = กำแพง 🧱 · ไม่มีใครได้และใช้ไม่ได้ตลอดเกม', '🛡 없이 같은 칸 = 🧱 벽 · 아무도 못 갖고 게임 끝까지 막혀요'] },
         { say: ['a6'], scene: 'shieldwin',
-            cap: ['🛡 Shield ×2: turn it on before sealing · if you clash and only you used 🛡, you take the square', '🛡 โล่คนละ 2 อัน · กดเปิดก่อนล็อก ถ้าชนกันและมีเราใช้โล่ฝ่ายเดียว เราได้ช่องนั้น', '🛡 방패 ×2: 잠그기 전에 켜기 · 충돌 시 혼자 🛡를 썼다면 그 칸을 가져가요'] },
+            cap: ['🛡 Shield ×2: turn it on before locking · if you clash and only you used 🛡, you take the square', '🛡 โล่คนละ 2 อัน · กดเปิดก่อนล็อก ถ้าชนกันและมีเราใช้โล่ฝ่ายเดียว เราได้ช่องนั้น', '🛡 방패 ×2: 잠그기 전에 켜기 · 충돌 시 혼자 🛡를 썼다면 그 칸을 가져가요'] },
         { say: ['a7'], scene: 'shieldcost',
             cap: ['A turned-on 🛡 is always spent, clash or not · if both sides use 🛡 on the same square, it still turns to 🧱', 'เปิดโล่แล้วเสียทันทีแม้ไม่ชนกัน · ถ้าเปิดโล่ชนกันทั้งสองฝ่ายก็ยังกลายเป็นกำแพง 🧱', '켠 🛡는 충돌 여부와 무관하게 소모 · 둘 다 같은 칸에 🛡를 쓰면 여전히 🧱 벽'] },
         { say: ['a8'], scene: 'group', fx: 'bgra-pop',
-            cap: ['Score = your biggest group joined up, down, left or right · diagonals do not join (▣ 3, total 4)', 'แต้มหลัก = กลุ่มใหญ่สุดที่ติดกันขึ้น ลง ซ้าย ขวา · แนวทแยงไม่นับ (▣ 3 จาก 4 ช่องรวม)', '점수 = 상하좌우로 이어진 가장 큰 무리 · 대각선은 연결 안 됨 (▣ 3, 전체 4)'] },
+            cap: ['Score = your biggest group joined up, down, left or right · diagonals do not join (▣ biggest 3, total 4)', 'แต้มหลัก = กลุ่มใหญ่สุดที่ติดกันขึ้น ลง ซ้าย ขวา · แนวทแยงไม่นับ (▣ 3 จาก 4 ช่องรวม)', '점수 = 상하좌우로 이어진 가장 큰 무리 · 대각선은 연결 안 됨 (▣ 3, 전체 4)'] },
         { say: ['a9'], scene: 'end', fx: 'bgra-pop',
             cap: ['After round 12: biggest group wins · tie → more total squares · still tied → 🤝 Draw', 'ครบ 12 รอบ กลุ่มใหญ่สุดชนะ · เท่ากันดูจำนวนช่องรวม · ยังเท่ากัน → 🤝 เสมอ', '12라운드 후 가장 큰 무리 승리 · 동률 시 전체 칸 수 · 여전히 동률 → 🤝 무승부'] }
     ];
@@ -152,9 +154,9 @@
 
     var STAGES = [
         { say: 'b1', fx: 'bgra-pop',
-            cap: ['Tap an empty square next to your blue A3, then 🔒 Seal', 'แตะช่องว่างที่ติดกับช่องสีฟ้า A3 แล้วกดล็อก', '파란 칸 A3 옆(상하좌우) 빈 칸을 눌러 🔒 Seal하세요'],
+            cap: ['Tap an empty square next to your blue A3, then 🔒 Lock', 'แตะช่องว่างที่ติดกับช่องสีฟ้า A3 แล้วกดล็อก', '파란 칸 A3 옆(상하좌우) 빈 칸을 눌러 🔒 Lock 하세요'],
             hint: { say: 'b3', cap: ['Must be up, down, left or right — diagonals do not join', 'ต้องอยู่ขึ้น ลง ซ้าย หรือขวา แนวทแยงไม่นับ', '상하좌우로 붙어야 해요 — 대각선은 연결되지 않아요'] },
-            reveal: { cap: ['Sealed B3 (joins A3 → ▣ 2) · Next ▸', 'ล็อกช่อง B3 ให้แล้วค่ะ (ติดกับ A3 → ▣ 2) · กด Next ▸', 'B3를 잠갔어요 (A3와 연결 → ▣ 2) · Next ▸'],
+            reveal: { cap: ['Locked B3 (joins A3 → ▣ 2) · Next ▸', 'ล็อกช่อง B3 ให้แล้วค่ะ (ติดกับ A3 → ▣ 2) · กด Next ▸', 'B3를 잠갔어요 (A3와 연결 → ▣ 2) · Next ▸'],
                 show: function (T) {
                     var st = T.st(), r = R(), rec = r.play(st.g, { sq: 11, sh: false }, { sq: 18, sh: false });
                     st.ui = mkUi({ phase: 'flip', flip: rec, last: D().lastLine(rec), clk: r.TURN });
@@ -176,8 +178,8 @@
                 }
             } },
         { say: 'b2', fx: 'bgra-pop',
-            cap: ['Turn 🛡 Shield on, then seal D3 to win the clash', 'กดเปิดโล่ แล้วล็อกช่อง D3 เพื่อชิงตัดหน้า', '🛡 방패를 켠 뒤 D3를 잠가 충돌에서 이기세요'],
-            hint: { say: 'b5', cap: ['Turn on 🛡 Shield first, then tap D3 and 🔒 Seal', 'เปิดปุ่มโล่ก่อน แล้วเลือก D3 กดล็อก', '먼저 🛡 방패를 켜고 D3를 눌러 잠그세요'] },
+            cap: ['Turn on 🛡 Use shield, then lock D3 to win the clash', 'กดเปิดโล่ แล้วล็อกช่อง D3 เพื่อชิงตัดหน้า', '🛡 방패를 켠 뒤 D3를 잠가 충돌에서 이기세요'],
+            hint: { say: 'b5', cap: ['Turn on 🛡 Use shield first, then tap D3 and 🔒 Lock', 'เปิดปุ่มโล่ก่อน แล้วเลือก D3 กดล็อก', '먼저 🛡 방패를 켜고 D3를 눌러 잠그세요'] },
             reveal: { cap: ['🛡 Shield + D3 wins the clash (Your 🛡 took D3) · Next ▸', 'เปิดโล่ + ล็อก D3 ชนะการชน (Your 🛡 took D3) · กด Next ▸', '🛡 + D3로 충돌 승리 (Your 🛡 took D3) · Next ▸'],
                 show: function (T) {
                     var st = T.st(), r = R(), bp = r.botPick(r.view(st.g, 1), 2);
@@ -206,7 +208,7 @@
                 }
             } },
         { say: 'b4', fx: 'bgra-pop',
-            cap: ['Seal one more square to grow your biggest group to 3+', 'ล็อกอีกหนึ่งช่อง เพื่อขยายกลุ่มใหญ่สุดให้เป็นสามช่องขึ้นไป', '한 칸 더 잠가 가장 큰 무리를 3칸 이상으로 키우세요'],
+            cap: ['Lock one more square to grow your biggest group to 3+', 'ล็อกอีกหนึ่งช่อง เพื่อขยายกลุ่มใหญ่สุดให้เป็นสามช่องขึ้นไป', '한 칸 더 잠가 가장 큰 무리를 3칸 이상으로 키우세요'],
             hint: { say: 'b7', cap: ['Join onto your 2-square group on the left to reach 3+', 'ต่อจากกลุ่มสองช่องทางซ้ายให้เป็นสามช่องติดกัน', '왼쪽의 2칸 무리에 이어서 3칸 이상으로 만드세요'] },
             reveal: { cap: ['Expanded your biggest group to 3+ · Next ▸', 'ขยายกลุ่มใหญ่สุดเป็น 3+ แล้วค่ะ · กด Next ▸', '가장 큰 무리를 3칸 이상으로 키웠어요 · Next ▸'],
                 show: function (T) {
@@ -250,14 +252,17 @@
         + '#bgrModal .bgra-bar>.bgr-go,#bgrModal .bgra-bar .bgra-endrow{width:100%}#bgrModal .bgra-bar .bgra-endrow{display:flex;gap:8px}#bgrModal .bgra-bar .bgra-endrow .bgr-go{flex:1;min-height:48px}'
         + '#bgrModal .bgra-bar .bgra-endrow .bgra-back{flex:none;min-height:48px;padding:0 14px;border:1px solid #334155;border-radius:14px;background:#1e293b;color:#e0f2fe;font-weight:800;font-size:1em;white-space:nowrap;cursor:pointer}'
         + '#bgrModal .bgra-pop .bgr-board,#bgrModal .bgra-pop .bgr-last,#bgrModal .bgra-pop .bgr-score,#bgrModal .bgra-pop .bgr-res{animation:bgra-pop .45s ease-out}'
-        + '@keyframes bgra-pop{from{transform:scale(.96);opacity:.5}}';
+        + '@keyframes bgra-pop{from{transform:scale(.96);opacity:.5}}'
+        // V101.540 Coach buttons 44 × 44 px, 8 px apart (the dots get their own row); the leave button says ข้าม / Skip
+        + '#bgrModal .bgra-bar .bgra-ctl{gap:8px;flex-wrap:wrap}#bgrModal .bgra-bar .bgra-ctl .bgra-dots{flex:1 0 100%;justify-content:center}'
+        + '#bgrModal .bgra-bar .bgra-ctl button{min-width:44px;min-height:44px}#bgrModal .bgra-bar .bgra-ctl #bgra-skip{white-space:nowrap;font-size:.8em}';
 
     window.BGRAnim = GameTutor.create({
         name: 'BGRAnim', pre: 'bgra', scope: '#bgrModal', dir: 'grid-voice/', seen: 'bgrAnimSeen',
         host: D, ready: function () { return !!(D() && R()); },
         steps: STEPS, stateAt: stateAt, view: view, enter: enter, mark: mark, rules: function () { BGR.K.tour(); },
-        cls: { go: 'bgr-go', back: 'bgra-back', endrow: 'bgra-endrow' },
-        theme: { bg: '#0f172a', line: '#0e7490', ink: '#e0f2fe', cap: '#fff', btn: '#1e293b', btnLine: '#334155', dot: '#334155', done: '#0e7490', now: '#38bdf8', hl: '#fbbf24', glow: 'rgba(251,191,36,.35)' },
+        cls: { go: 'bgr-go', back: 'bgra-back', endrow: 'bgra-endrow' }, skip: 'ข้าม / Skip',
+        theme: { bg: '#0f172a', line: '#0e7490', ink: '#e0f2fe', cap: '#fff', btn: '#1e293b', btnLine: '#334155', dot: '#334155', done: '#0e7490', now: '#38bdf8', hl: '#38bdf8', glow: 'rgba(56,189,248,.35)' },
         css: CSS, tryIt: { state: tryState, stages: STAGES }
     });
     window.BGRAnim._moves = MOVES;

@@ -6,6 +6,7 @@
    V101.521 (owner 2026-12-11 "ในบางเกม มี sub ขึ้นตอนสอนด้วยดีไหมครับ", picked mockup A): the Thai line of every caption (cap[1]) is now
    ON SCREEN under the English one (<prefix>-sub) — the teacher speaks Thai, and a phone has no hover. It is brighter while a voice
    line plays (class say). The hover title (Thai + Korean) stays. Every tutorial on this engine gets it for free.
+   V101.540 spec.skip: optional words on the leave button instead of ✕ (♟ Blind Grid 'ข้าม / Skip'; the aria-label stays).
    What 🃏 liar-anim.js, 💰 sealed-anim.js and 🌙 midnight-anim.js each wrote out by hand, in one place:
    - A · the demo: a list of steps, each with its voice lines, a caption (English; Thai + Korean on hover) and a scene name. One voice
      ends → the next line → the next step after a 0.7 s pause; a voice the phone refuses to play waits 1.2 s + 45 ms a Thai letter
@@ -73,7 +74,7 @@
      */
     function create(spec) {
         var P = spec.pre, N = spec.name, STEPS = spec.steps, TRY = spec.tryIt || null, STAGES = TRY ? TRY.stages : [];
-        var C = spec.cls || {}, GO = C.go || 'gt-go', BACK = C.back || 'gt-back', ENDROW = C.endrow || 'gt-endrow', COACH = spec.coach || '🎓 Coach';
+        var C = spec.cls || {}, GO = C.go || 'gt-go', BACK = C.back || 'gt-back', ENDROW = C.endrow || 'gt-endrow', COACH = spec.coach || '🎓 Coach', SKIP = spec.skip || '✕';   // V101.540 skip: words instead of ✕ (♟ 'ข้าม / Skip')
         var on = false, wait = false, i = 0, paused = false, aud = null, timers = [], st = null, fx = '', played = [], speaking = '', line = '';
         var tri = -1, tcap = null, hints = 0, miss = 0, shown = false;   // ▸ Try it: the stage, its caption, wrong taps (all · this stage), the answer shown
         var deaf = null;   // V101.474 a refused demo line { f, next, tm }: the 🔈 Listen button replays it; tm = the silent fallback timer
@@ -156,19 +157,19 @@
             if (tri >= 0) {
                 var s = STAGES[tri];
                 return '<div class="' + P + '-bar ' + P + '-trybar" id="' + P + '-bar"><div class="' + P + '-who" id="' + P + '-who">' + COACH + '</div>' + cap()
-                    + '<div class="' + P + '-ctl">' + dots(STAGES.length, tri) + btn('skip', 'stop', '✕', 'Skip') + '</div>'
+                    + '<div class="' + P + '-ctl">' + dots(STAGES.length, tri) + btn('skip', 'stop', SKIP, 'Skip') + '</div>'
                     + (shown ? '<button type="button" class="' + GO + '" id="' + P + '-tnext" onclick="' + N + '.tryNext()" title="ต่อไป · 다음">Next ▸</button>' : '')
                     + (s.end ? '<button type="button" class="' + GO + '" id="' + P + '-play" onclick="' + N + '.stop()">▸ Play</button>' : '') + '</div>';
             }
             if (wait) return '<div class="' + P + '-bar ' + P + '-waitbar" id="' + P + '-bar"><div class="' + P + '-who" id="' + P + '-who">' + COACH + '</div>' + cap()   // V101.460 opened, waiting for the tap
                 + '<div class="' + P + '-ctl">' + dots(STEPS.length, 0, true)
-                + btn('rules', 'rules', '📄 Rules', '', RULES_T) + btn('skip', 'stop', '✕', 'Skip the tutorial') + '</div>'
+                + btn('rules', 'rules', '📄 Rules', '', RULES_T) + btn('skip', 'stop', SKIP, 'Skip the tutorial') + '</div>'
                 + '<button type="button" class="' + GO + ' ' + P + '-start" id="' + P + '-start" onclick="' + N + '.begin()" title="เริ่มสอน · 튜토리얼 시작">▶ Start tutorial</button></div>';
             return '<div class="' + P + '-bar" id="' + P + '-bar"><div class="' + P + '-who" id="' + P + '-who">' + who() + '</div>' + cap()
                 + '<div class="' + P + '-ctl">' + dots(STEPS.length, i, true)
                 + (deaf ? btn('listen', 'listen', '🔈 Listen', '', 'เสียงถูกเบราว์เซอร์กันไว้ แตะเพื่อฟังบรรทัดนี้ · 눌러서 이 줄 듣기') : '')   // V101.474 the refused line
                 + btn('pause', 'pause', paused ? '▶' : '⏸', paused ? 'Play' : 'Pause') + btn('next', 'next', '⏭', 'Next step') + btn('again', 'restart', '↺', 'From the top')
-                + btn('rules', 'rules', '📄 Rules', '', RULES_T) + btn('skip', 'stop', '✕', 'Skip the tutorial') + '</div>'
+                + btn('rules', 'rules', '📄 Rules', '', RULES_T) + btn('skip', 'stop', SKIP, 'Skip the tutorial') + '</div>'
                 + (i === STEPS.length - 1 ? '<div class="' + ENDROW + '"><button type="button" class="' + BACK + '" id="' + P + '-play" onclick="' + N + '.stop()">▸ Play</button>'
                     + (TRY ? '<button type="button" class="' + GO + '" id="' + P + '-try" onclick="' + N + '.tryIt()" title="ลองเล่นเองสั้นๆ · 직접 해 보기">▸ Try it</button>' : '') + '</div>' : '') + '</div>';
         }
