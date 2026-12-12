@@ -125,7 +125,7 @@ async function boot(browser, width) {
       const T1 = 'my own answer one <b>x</b>', T3 = 'third: ยาตัวที่สาม';
       const typeIn = v => { const t = sh.querySelector('.dq-txt'); t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); };
       const lab = () => [sh.querySelector('.dq-n').textContent, (sh.querySelector('.dq-rd') || {}).textContent, sh.querySelectorAll('.dq-o').length, !!sh.querySelector('.dq-txt'), sh.querySelector('.dq-go').textContent, !!sh.querySelector('.dq-back'), !!sh.querySelector('.dq-why')];
-      out.o1 = lab().concat([document.activeElement === sh.querySelector('.dq-txt'), !!sh.querySelector('.dq-lang'), (sh.querySelector('.dq-q') || {}).textContent === find(e0.q[0]).q]);
+      out.o1 = lab().concat([document.activeElement === sh.querySelector('.dq-txt'), !!sh.querySelector('.dq-lang'), (sh.querySelector('.dq-q') || {}).textContent === (find(e0.q[0]).q || find(e0.q[0]).question)]);
       dailyQuiz.answer(0); out.o1noPick = window.myUserDoc.dailyQuiz[today].a.join(',');
       typeIn(T1); out.o1typed = sh.querySelector('.dq-go').textContent;
       sh.querySelector('.dq-go').click(); await wait(10);
