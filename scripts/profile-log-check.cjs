@@ -92,7 +92,11 @@ function deps(o) {
     // wiring
     const norm = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r/g, '');
     const idx = norm('functions/index.js');
-    assert.ok(/exports\.logProfileChange = require\("firebase-functions\/v2\/firestore"\)\.onDocumentUpdatedWithAuthContext\(\s*\{ document: "users\/\{userId\}"/.test(idx), 'trigger on users/{userId} with auth context');
+    assert.ok(/if \(process\.env\.PROFILE_LOG_RUN === "1"\) exports\.logProfileChange = require\("firebase-functions\/v2\/firestore"\)\.onDocumentUpdatedWithAuthContext\(\s*\{ document: "users\/\{userId\}"/.test(idx), 'trigger on users/{userId} with auth context, exported only inside the Cloud Run service (PROFILE_LOG_RUN=1) so firebase deploy skips it');
+    const dep = norm('scripts/deploy-profile-log-run.sh');
+    assert.ok(/--location \$DB_REGION/.test(dep) && /DB_REGION=asia-southeast3/.test(dep) && /RUN_REGION=asia-southeast1/.test(dep), 'Eventarc trigger in the database region (asia-southeast3), service in asia-southeast1');
+    assert.ok(/type=google\.cloud\.firestore\.document\.v1\.updated\.withAuthContext/.test(dep) && /document='users\/\{userId\}'/.test(dep) && /application\/protobuf/.test(dep), 'trigger: users/{userId} updates with auth context, protobuf');
+    assert.ok(/PROFILE_LOG_RUN=1/.test(dep) && /FUNCTION_SIGNATURE_TYPE=cloudevent/.test(dep) && /--function logProfileChange/.test(dep) && /--no-allow-unauthenticated/.test(dep), 'service runs logProfileChange as a private CloudEvent function');
     assert.ok(/write: \(doc\) => db\.collection\("profile_change_logs"\)\.add\(doc\)/.test(idx), 'writes profile_change_logs');
     assert.ok(/exports\.profileAlertDigest = onSchedule\(\{ schedule: "every 10 minutes"[^\n]*secrets: \[\.\.\.TG_SECRETS\] \}/.test(idx), "digest every 10 minutes with the Telegram secrets");
     assert.ok(/where\("suspicious", "==", true\)/.test(idx) && /send: \(text\) => sendTelegram\("profileAlertDigest", text\)/.test(idx) && !/profileAlertDigest[\s\S]{0,1500}pushLine/.test(idx), "suspicious only, Telegram only (no LINE)");
