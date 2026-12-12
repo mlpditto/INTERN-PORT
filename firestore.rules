@@ -701,6 +701,12 @@ service cloud.firestore {
       allow update, delete: if isAdmin() || (isSignedIn() && (resource.data.userId == request.auth.uid || hasAuthLinkToUserId(resource.data.userId)));
     }
 
+    // 📝 Profile change log (owner 2026-12-12): written only by the logProfileChange trigger (admin SDK); admins read it in admin.html.
+    match /profile_change_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // 21. Auth link registry for legacy data migration
     match /user_auth_links/{authUid} {
       allow read: if isAdmin() || (isSignedIn() && authUid == request.auth.uid);

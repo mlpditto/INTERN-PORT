@@ -1,0 +1,79 @@
+// 📝 Profile change log — functions/profile-log.js (the logProfileChange trigger body) with fake snapshots, no network.
+// Checks docs/features/profile-change-log.md: only profile fields are logged (no points / UI acks / secrets / timestamps),
+// before → after, the editor type, and `suspicious` for an editor that is not a proven owner (the impersonation case),
+// before AND after stage A; plus the trigger and the admin-only rule are wired.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const P = require(path.join(root, 'functions', 'profile-log.js'));
+
+const ts = (ms) => ({ toMillis: () => ms });
+const snap = (d) => ({ exists: d !== null, data: () => d });
+const ev = (before, after, authType, authId, userId) => ({ authType, authId, params: { userId: userId || 'Uvictim' }, data: { before: snap(before), after: snap(after) } });
+function deps(o) {
+    const out = [];
+    const users = Object.assign({
+        ADM: { customClaims: { admin: true }, providerData: [] },
+        OWNER: { email: 'owner@x', providerData: [{ providerId: 'google.com' }] },
+        ANON_V: { providerData: [] }, ANON_ATTACK: { providerData: [] }, ANON_NEW: { providerData: [] }, ANON_UNPROVEN: { providerData: [] },
+        G1: { providerData: [{ providerId: 'google.com' }] },
+    }, (o && o.users) || {});
+    const ver = Object.assign({ ANON_V: { verified: true, userId: 'Uvictim' }, ANON_UNPROVEN: { verified: false, userId: null } }, (o && o.ver) || {});
+    const links = Object.assign({
+        ANON_V: { effectiveUserId: 'Uvictim', displayName: 'Vic' }, ANON_ATTACK: { effectiveUserId: 'Uvictim', displayName: 'Mallory' },
+        ANON_UNPROVEN: { effectiveUserId: 'Uvictim' }, G1: { effectiveUserId: 'Uvictim' },
+    }, (o && o.links) || {});
+    return { out, getUser: async (u) => users[u] || null, getVerification: async (u) => ver[u] || null, getLink: async (u) => links[u] || null,
+        ownerEmail: 'owner@x', now: () => 'NOW', write: async (d) => { out.push(d); } };
+}
+
+(async () => {
+    // diff: profile fields only
+    const B = { displayName: 'Vic', nickName: 'V', group: 'A', score: 10, beri: 5, lvSeen: 3, theme: 'dark', lastSeenAt: ts(1), apiToken: 'x', personality: { likes: 'cats' } };
+    const A = { displayName: 'Hacked', nickName: 'V', group: 'B', score: 99, beri: 50, lvSeen: 4, theme: 'light', lastSeenAt: ts(2), apiToken: 'y', personality: { likes: 'dogs' }, phone: '081' };
+    const ch = P.diffProfile(B, A);
+    assert.deepEqual(ch.map((c) => c.field), ['displayName', 'group', 'personality', 'phone'], 'only profile fields that changed; no points, UI acks, timestamps or secrets');
+    assert.deepEqual(ch[0], { field: 'displayName', before: 'Vic', after: 'Hacked' }, 'before → after');
+    assert.deepEqual(ch[3], { field: 'phone', before: null, after: '081' }, 'a new field: before = null');
+    assert.equal(P.diffProfile({ x: 'a'.repeat(500) }, { x: 'b'.repeat(500) })[0].after.length, 301, 'long values cut at 300 + …');
+    assert.deepEqual(P.diffProfile({ score: 1, lastSeenAt: ts(1) }, { score: 2, lastSeenAt: ts(9) }), [], 'a points-only / timestamp-only update is not logged');
+
+    // 🔴 impersonation: an anonymous sign-in whose own (client-written) link points at the victim edits the victim's name
+    { const d = deps(); const doc = await P.handle(ev(B, A, 'unknown', 'ANON_ATTACK'), d);
+      assert.equal(doc.suspicious, true, 'impersonation is flagged suspicious');
+      assert.equal(doc.editorType, 'anonymous'); assert.deepEqual(doc.reasons, ['unverified-link']);
+      assert.equal(doc.editorUid, 'ANON_ATTACK'); assert.equal(doc.editorLinkUserId, 'Uvictim'); assert.equal(doc.editorName, 'Mallory');
+      assert.equal(doc.userId, 'Uvictim'); assert.equal(doc.targetName, 'Hacked'); assert.equal(doc.at, 'NOW'); assert.equal(d.out.length, 1, 'one log doc'); }
+    // after stage A: linkLine said unproven → still suspicious, reason unproven-link
+    { const doc = await P.handle(ev(B, A, 'unknown', 'ANON_UNPROVEN'), deps());
+      assert.equal(doc.suspicious, true); assert.deepEqual(doc.reasons, ['unproven-link'], 'stage A: unproven link flagged'); }
+    // the owner from LINE with a server-proven link (stage A) → not suspicious
+    { const doc = await P.handle(ev(B, A, 'unknown', 'ANON_V'), deps());
+      assert.equal(doc.suspicious, false, 'proven LINE owner is not suspicious'); assert.equal(doc.editorType, 'line'); assert.equal(doc.editorVerified, true); }
+    // anonymous with no link at all, and a link to someone else
+    { const doc = await P.handle(ev(B, A, 'unknown', 'ANON_NEW'), deps()); assert.deepEqual([doc.suspicious, doc.reasons[0]], [true, 'anonymous-no-link']); }
+    { const doc = await P.handle(ev(B, A, 'unknown', 'ANON_ATTACK', 'Uother'), deps()); assert.deepEqual([doc.suspicious, doc.reasons[0]], [true, 'link-to-other-user']); }
+    // Google: linked with a Connect Google code to this user → fine; to someone else → suspicious
+    { const doc = await P.handle(ev(B, A, 'unknown', 'G1'), deps()); assert.deepEqual([doc.editorType, doc.suspicious], ['google', false]); }
+    { const doc = await P.handle(ev(B, A, 'unknown', 'G1', 'Uother'), deps()); assert.deepEqual([doc.editorType, doc.suspicious, doc.reasons[0]], ['google', true, 'link-to-other-user']); }
+    // admin (claim or owner e-mail) and the server
+    { const doc = await P.handle(ev(B, A, 'unknown', 'ADM'), deps()); assert.deepEqual([doc.editorType, doc.suspicious, doc.editorName], ['admin', false, 'ADMIN']); }
+    { const doc = await P.handle(ev(B, A, 'unknown', 'OWNER'), deps()); assert.deepEqual([doc.editorType, doc.suspicious], ['admin', false]); }
+    { const doc = await P.handle(ev(B, A, 'service_account', 'svc@x.iam.gserviceaccount.com'), deps()); assert.deepEqual([doc.editorType, doc.suspicious], ['server', false], 'admin SDK write = server'); }
+    { const doc = await P.handle(ev(B, A, 'unauthenticated', undefined), deps()); assert.deepEqual([doc.editorType, doc.suspicious, doc.reasons[0]], ['unknown', true, 'unauthenticated']); }
+    // nothing logged: points-only update, create, delete
+    { const d = deps(); await P.handle(ev({ score: 1 }, { score: 2 }, 'service_account', 's'), d); await P.handle(ev(null, A, 'unknown', 'ANON_ATTACK'), d); await P.handle(ev(B, null, 'unknown', 'ANON_ATTACK'), d);
+      assert.equal(d.out.length, 0, 'no log for a points-only update, a create or a delete'); }
+
+    // wiring
+    const norm = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r/g, '');
+    const idx = norm('functions/index.js');
+    assert.ok(/exports\.logProfileChange = require\("firebase-functions\/v2\/firestore"\)\.onDocumentUpdatedWithAuthContext\(\s*\{ document: "users\/\{userId\}"/.test(idx), 'trigger on users/{userId} with auth context');
+    assert.ok(/write: \(doc\) => db\.collection\("profile_change_logs"\)\.add\(doc\)/.test(idx), 'writes profile_change_logs');
+    const rules = norm('firestore.rules');
+    assert.ok(/match \/profile_change_logs\/\{logId\} \{\n      allow read: if isAdmin\(\);\n      allow write: if false;\n    \}/.test(rules), 'rule: admins read, nobody writes');
+    const ix = JSON.parse(norm('firestore.indexes.json')).indexes.filter((i) => i.collectionGroup === 'profile_change_logs').map((i) => i.fields.map((f) => f.fieldPath + ':' + f.order).join(','));
+    assert.deepEqual(ix.sort(), ['suspicious:ASCENDING,at:DESCENDING', 'userId:ASCENDING,at:DESCENDING'], 'indexes for the admin page');
+    console.log('profile-log-check: OK — profile fields only, impersonation flagged suspicious (before + after stage A), owner / admin / server not, rule admin-read-only');
+})().catch((e) => { console.error(e); process.exit(1); });
