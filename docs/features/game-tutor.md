@@ -30,6 +30,7 @@ window.XXAnim = GameTutor.create({
   mark: (T) => {}, who: (T) => '🎓 Coach',         // highlights after painting · the speaker badge
   rules: () => XX.tour(),                          // 📄 Rules: the one-page rules (its ✕ returns through host.render)
   cls: { go, back, endrow }, theme: {…}, css: '…', // the game's button classes, caption-box colours, extra CSS
+  skip: 'ข้าม / Skip',                             // optional (V101.540, ♟ first): words on the leave button instead of ✕ (aria-label stays)
   tryIt: { state: (T) => state, stages: [{ cap, say, fx, enter(T), tap(kind, v, T), hint: { cap, say }, reveal: { cap, say, show(T) }, end }] }
 });
 // → start() · first() · begin() · tryIt() · tryNext() · stop(quiet) · pause() · next() · restart() · rules() · active()

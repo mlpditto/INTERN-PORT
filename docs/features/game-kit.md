@@ -30,7 +30,7 @@ window.blindOpen = function () { K.open(); };
 ## What the kit does (the rules a kit game gets)
 
 - **Popup** `#<key>Modal` (class `modal lang-no-toggle`, `role=dialog`), z-index 10000, max 440 px wide, `calc(100% - 20px)` on phones, scrolls inside; a tap on the dark backdrop closes it. CSS is made once (`#<key>-css`), every rule scoped to `#<key>Modal` and `.<key>-…`; colours from `theme` (default: the 💰 purple).
-- **Header** on every screen (`K.top(title, extra)`): the title (hover = English · Thai · Korean), the game's extra buttons, 🔊/🔇 (kept as `<key>Sound`, `'off'` = off), ❓ (the tour, or the game's animated tutorial when `tutorial` returns true), ✕ (closes; in a 🌐 room it is "back to the rooms").
+- **Header** on every screen (`K.top(title, extra)`): the title (hover = English · Thai · Korean), the game's extra buttons, 🔊/🔇 (kept as `<key>Sound`, `'off'` = off), ❓ (the tour, or the game's animated tutorial when `tutorial` returns true), ✕ (closes; in a 🌐 room it is "back to the rooms"). **Leave question (opt-in, V101.540, ♟ first):** a game that gives `leaveAsk(K)` → `{ title, body, no, yes }` gets an in-page question (`#<key>-ask`, role=alertdialog, ▸ `#<key>-askno` stays · ▸ `#<key>-askyes` closes) when ✕ or the backdrop is tapped while `leaveAsk` returns an object; `null` = close at once. While it is open the clock stands still and `K.bot` / `K.later` wait, exactly as under ❓.
 - **🎵 Music** (exactly #2562 / V101.442): only while the popup is open; `loop`, volume **0.25**; a duck **counter** — while any voice plays it is **0.08**, back to 0.25 when the last one ends; paused when the page is hidden, back when it shows; started from the tap that opens the game or turns 🔊 on (phones and LINE block sound before a gesture); stopped by ✕ / ⬅ Games; 🔇 stops it and is kept. `K._music()` → `{ on, vol, loop, src }`. No `music` → no music player at all.
 - **Cues** made in the phone (no files): `tap seal say seat call win tie lose tick no` (the notes of 💰 / 🃏), more or other notes through `cues`. Silent when 🔇.
 - **❓ Tour**: one page, one line a row, English bold first and Thai under it; **silent until 🔈 Listen** (V101.411), then the voice reads `voice` + 1…N `.mp3` line after line, the line read is lit, ⏹ Stop stops; the music ducks under it. ▸ Start or ✕ closes it and keeps `<key>TourSeen`. The first open shows it (or the tutorial first, kept as `<key>AnimSeen` by the game).
@@ -46,7 +46,7 @@ window.blindOpen = function () { K.open(); };
 
 | Part | You give (`GameKit.create`) | You call / get (`K.`) |
 |---|---|---|
-| Shell | `key game name icon th ko theme css` | `open() close() render() top(title, extra) shown() esc() tt()` |
+| Shell | `key game name icon th ko theme css leaveAsk` | `open() close() closeAsk() render() top(title, extra) shown() esc() tt()` |
 | Sound | `music cues` | `cue(k) duck(on) voiceClip(src, then) soundOn() _music()` |
 | Tour | `tour voice tutorial` | `help() tour() tourEnd() touring()` |
 | Lobby | `rule seats seat levels level lobby net modes` | `lobbyHtml() seatPick() levelPick() topLine() faceRow() online(v) cfg` |

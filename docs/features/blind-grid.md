@@ -1,4 +1,4 @@
-# ♟ Blind Grid · practice with bots · Lite (V101.454)
+# ♟ Blind Grid · practice with bots · Lite (V101.454 · clearer screen V101.540)
 
 Status: **APPROVED by the owner 2026-12-03** (อนุมัติแล้ว), with 🏆 Top 5. Game 11 on the grid, opens at **LV.7**. **Built in V101.454** — the first game on the 🧰 game kit (`public/game-kit.js`, [game-kit.md](game-kit.md)). Files: `public/grid-rules.js` (rules + bots), `public/grid.js` (the screens, `window.gridOpen`), `public/grid-voice/t1…t5.mp3`, `public/assets/sounds/grid-bgm.mp3` (owner pick: C "cat and mouse").
 
@@ -29,9 +29,10 @@ Later, not in this release (ทำทีหลัง):
 1. Home ▸ the games grid (phone) or 🎮 Games section / 🎮 menu (PC) ▸ the **♟ Blind Grid** tile (11th tile, after 🃏 Liar's Ledger).
 2. Under LV.7 the tile is grey `🔒 LV.7`; a tap opens the lock sheet (points to go, ▸ Do a quiz) exactly as `game-lock.js` does for the other games. Once open, always open.
 3. The first open shows the **lobby**: the rule in 2 lines, 🥄 level chips, "🏆 won X of Y" (this phone), `⏱ 20 s a round · out of time = your tapped square or a random one`, ▸ Start, ❓ How to play, 🔊/🔇.
-4. ▸ Start → the **board**: 12 rounds of pick ▸ 🔒 Seal ▸ both picks flip.
+4. ▸ Start → the **board**: 12 rounds of pick ▸ 🔒 Lock ▸ both picks flip. One goal line sits under the header, next to `Round n/12`: **"🎯 Win: the biggest group joined up/down/left/right after 12 rounds"** (Thai + Korean on hover, as every kit text). It is the rule-11/12 goal, not a tactic.
 5. After round 12 → the **result**: both group sizes drawn on the board, 🏆 You win / 🤖 wins / 🤝 Draw, ↻ Play again · ⬅ Lobby.
 6. ❓ in the header opens the one-page tour at any time (the round clock waits).
+7. ✕ in the header (or a tap outside the popup) during a bot game asks first: **"Leave the game?"** with **"This game ends here and is not saved: no win or loss, no Top 5."** ▸ **Keep playing** goes back to the same round, ▸ **Leave** closes. The round clock waits while the question is open. Before ▸ Start, on the result screen, and in a 🌐 room (✕ = back to the rooms; 🏳 has its own question) ✕ closes at once.
 
 ## Rules (กติกา) — each line is checked by a script
 
@@ -42,9 +43,9 @@ Later, not in this release (ทำทีหลัง):
 
 ### A round
 4. Each side picks **one empty square** in secret. 🔵, 🟠 and 🧱 squares cannot be picked.
-5. Optionally turn on **🛡** before sealing (only if you have one left). The 🛡 is part of the sealed pick.
-6. You tap a square (gold ring), optionally 🛡, then **🔒 Seal**. Before sealing you may change the square or 🛡 freely.
-7. When both have sealed, both picks are shown at the same moment (0.6 s flip; no motion with reduced motion).
+5. Optionally turn on **🛡** before locking (only if you have one left). The 🛡 is part of the locked pick. The toggle reads **"🛡 Use shield: Off"** / **"🛡 Use shield: On"** (aria-pressed; On is filled cyan, never gold).
+6. You tap a square (gold ring and a ✓; gold is used for nothing else), optionally 🛡, then **🔒 Lock**. Before locking you may change the square or 🛡 freely. With no square tapped the button is disabled and reads **"Tap a square first"**. The one word is **Lock / ล็อก** everywhere (button, captions, voices); "Seal" is no longer shown.
+7. When both have locked, both picks are shown at the same moment (0.6 s flip; no motion with reduced motion).
 8. Outcome:
 
    | Picks | 🛡 | Result |
@@ -55,7 +56,7 @@ Later, not in this release (ทำทีหลัง):
    | same square | both | **🧱 wall** |
 
 9. **A 🛡 that was turned on is spent, clash or not** (owner decision 2026-12-03; otherwise a 🛡 every round would be free). Each side starts with **🛡 2**; both counts are always shown.
-10. **Timer: 20 s a round.** The ring and a bar count down. At 0 with no seal: your tapped square is sealed if you tapped one, else **a random empty square, without 🛡**. The 🛡 toggle is ignored at time-out (it is never spent by the clock).
+10. **Timer: 20 s a round.** The ring and a bar count down (the bar is grey, **orange-red in the last 5 s**, never gold). At 0 with no lock: your tapped square is locked if you tapped one, else **a random empty square, without 🛡**. The 🛡 toggle is ignored at time-out (it is never spent by the clock).
 
 ### Score and the end
 11. After round 12, each side's score = **the size of its largest group** of own squares joined **up / down / left / right** (diagonals do not join).
@@ -103,7 +104,7 @@ Later, not in this release (ทำทีหลัง):
 ## Screens
 
 - **Lobby** (the kit's): 🏆 Top 5 line, 🧑‍🎨 my pixel row (✏️), the 2 rule lines, 🥄 chips (kept), a "🔵 You vs 🟠 Fox" row with both faces, 🏆 won X of Y, ⏱ line, ▸ Start. No players pick (a duel).
-- **Board**: header (♟ Blind Grid · round n/12 · ❓ 🔊 ✕); score strip (🔵 You biggest/total · 🛡 left — 🟠 bot the same, ⏳/✅); the 5 × 5 board (squares ≥ 56 px at 390 px, ≥ 48 px at 320 px); the 🛡 toggle, the clock bar and 🔒 Seal; one line saying what the last round did (`Clash! 🧱 at C3`, `Your 🛡 took B2`).
+- **Board**: header (♟ Blind Grid · ❓ 🔊 ✕, each button **at least 44 × 44 px with 8 px between**; V101.540 moved `Round n/12` down to the goal row to make room); the goal row (`Round n/12` + the goal line); score strip, one seat a row: name + a status **"⏳ Not locked yet"** / **"✅ Locked (hidden)"** (role="status", Thai on hover), then **"▣ Biggest n · Total n · 🛡 n left"** with an aria-label in words (the 🛡 count is shown here only, not on the toggle); the 5 × 5 board (squares ≥ 56 px at 390 px, ≥ 48 px at 320 px; square borders ≥ 3 : 1 against the square and the page; ● you, ◆ Fox, 🧱 wall, ✓ the tapped square); the 🛡 toggle, the clock bar and 🔒 Lock; one line saying what the last round did (`Clash! 🧱 at C3`, `Your 🛡 took B2`).
 - **Result**: the two largest groups outlined (the rest dimmed), the score line `You 7 · 🤖 Fox 6`, 🏆 You win / 🤖 Fox wins / 🤝 Draw with the reason (biggest group, or the squares tie-break), 🏆 All time Top 5, ⬅ Lobby · ↻ Play again on one row.
 - The bot is **🟠 Fox** at every level (pixel face `1320211`).
 - 320 px: nothing sideways; the board shrinks first.
@@ -112,10 +113,14 @@ Later, not in this release (ทำทีหลัง):
 
 ```
 ┌──────────────────────────────────────┐
-│ ♟ Blind Grid   Round 5/12   ❓ 🔊 ✕ │
+│ ♟ Blind Grid             🔊  ❓  ✕  │
+│ Round 5/12  🎯 Win: the biggest group│
+│   joined up/down/left/right after 12 │
 ├──────────────────────────────────────┤
-│ 🔵 You  ▣ 4 · total 4   🛡🛡        │
-│ 🟠 Fox  ▣ 3 · total 4   🛡     ✅   │
+│ 🔵 You           ⏳ Not locked yet   │
+│   ▣ Biggest 4 · Total 4 · 🛡 2 left  │
+│ 🟠 Fox           ✅ Locked (hidden)  │
+│   ▣ Biggest 3 · Total 4 · 🛡 1 left  │
 ├──────────────────────────────────────┤
 │      A     B     C     D     E       │
 │   ┌─────┬─────┬─────┬─────┬─────┐    │
@@ -123,7 +128,7 @@ Later, not in this release (ทำทีหลัง):
 │   ├─────┼─────┼─────┼─────┼─────┤    │
 │ 2 │     │ 🔵  │ 🧱  │ 🟠  │     │    │
 │   ├─────┼─────┼─────┼─────┼─────┤    │
-│ 3 │     │ 🔵  │ ╔═╗ │ 🟠  │ 🟠  │    │
+│ 3 │     │ 🔵  │ ╔✓╗ │ 🟠  │ 🟠  │    │
 │   ├─────┼─────┼─╚═╝─┼─────┼─────┤    │
 │ 4 │     │     │     │     │     │    │
 │   ├─────┼─────┼─────┼─────┼─────┤    │
@@ -131,16 +136,17 @@ Later, not in this release (ทำทีหลัง):
 │   └─────┴─────┴─────┴─────┴─────┘    │
 │ Last: Clash at C2 → 🧱               │
 ├──────────────────────────────────────┤
-│ [🛡 Shield  off]     ⏱ ▓▓▓▓▓░░░ 12s │
-│ [        🔒 Seal C3               ]  │
+│ [🛡 Use shield: Off]  ⏱ ▓▓▓▓░░░ 12s │
+│ [        🔒 Lock C3               ]  │
 └──────────────────────────────────────┘
-  ╔═╗ = the square you tapped (gold ring)
+  ╔✓╗ = the square you tapped (gold ring + ✓, the only gold)
 ```
 
 ## Scripts that drive it
 
 - `scripts/grid-rules-check.cjs` (new, stage 1, no browser): rules 1–12 on fixed seeds (clash table row by row, 🛡 spent clash or not, time-out never spends 🛡, never fewer than 1 empty square, largest-group count incl. an L-shape and a diagonal that must not join, both tie-breaks and the draw); 3000 bot games a pair for rule 18; results written into the header of `public/grid-rules.js`.
-- `scripts/grid-qa.cjs` (new, stage 2, the kit harness `scripts/lib/game-kit-harness.cjs`, 390 × 844 + 320 px): the tile and 🔒 LV.7 sheet; lobby chips kept (`bgrLevel`); a full game vs 🥄 with seeded picks; tap → 🛡 → 🔒 Seal → flip; 20 s time-out with and without a tapped square; result line and 🤝; the `game_plays` row shape (game `grid`, mode, res codes); the ❓ tour silent until 🔈 Listen, 5 voice files in order, music 0.25 / 0.08 / 🔇 / hidden page / ✕.
+- `scripts/grid-qa.cjs` (new, stage 2, the kit harness `scripts/lib/game-kit-harness.cjs`, 390 × 844 + 320 px): the tile and 🔒 LV.7 sheet; lobby chips kept (`bgrLevel`); a full game vs 🥄 with seeded picks; tap → 🛡 → 🔒 Lock → flip; 20 s time-out with and without a tapped square; result line and 🤝; the `game_plays` row shape (game `grid`, mode, res codes); the ❓ tour silent until 🔈 Listen, 5 voice files in order, music 0.25 / 0.08 / 🔇 / hidden page / ✕.
+- V101.540 (clearer screen): `grid-qa` also checks the goal line, the two status words with role="status", the ▣ Biggest / Total / 🛡 left labels (🛡 count once), "Use shield: Off/On" + aria-pressed, the Lock wording and "Tap a square first", gold only on the tapped square (bar not gold, orange-red at ≤ 5 s), border contrast ≥ 3 : 1 and the ✓, 44 × 44 header buttons 8 px apart, and the leave question (Keep playing stays in the same round, Leave closes, no question before ▸ Start). `grid-tutorial-qa` checks the Coach's **ข้าม / Skip** button and 44 px Coach buttons; `grid-online-qa` checks the Lock wording in a room.
 - Lists of games updated: `game-lock-qa`, `game-names-qa`, `games-row-qa`, `games-section-qa`, `settings-in-info-qa`, `cereal-header-qa`, `christmas-snow-music-qa`, the tile counts in `midnight-qa`, `rock13-qa`, `sealed-qa`, `secret-qa`, `spot-qa`, `liar-qa` (11 tiles), and `game-kit-qa` (index.html now loads the kit).
 - Rules emulator: `game_plays` accepts `grid` (firestore-emulator skill, not CI).
 
@@ -151,6 +157,9 @@ Later, not in this release (ทำทีหลัง):
 - **Time-out with 🛡 on**: easy to spend the 🛡 by accident in the auto-pick path. Rule 10 has its own assert.
 - **Largest group vs total**: the result screen must outline only the largest group; a flood-fill that counts diagonals passes most random boards. The check uses a board where the diagonal matters.
 - The fake `Audio` in tests never ends by itself: voice lines and the music loop are not heard. Listen to new mp3s once by ear (V101.454: the 5 voice lines and the music were checked by numbers only — length, loudness, loop seam — **not by ear**).
+- **"Leave = lose the score"**: there is no score to lose (no pts, no beri). Leaving midway only throws away that game: no win/loss in `bgrStats`, no Top 5, no `game_plays` row (game-log: a game left unfinished writes nothing). The leave question must say exactly that, not "you lose points".
+- **A native `confirm()` cannot be tested**: Playwright closes it on its own, so the leave question is an in-page panel (`#bgr-ask`).
+- **The Coach is untimed**: the 🎓 Coach runs on a still clock picture, so "the clock runs under the Coach" is not true; on short screens its bar can still cover the board (medium plan).
 - The grid now holds 12 tiles (3 × 4): the 12th tile (🎲 House Rule) shifts the last row; `games-row-qa` counts tiles, re-check it when both land.
 
 ## Changes while building (V101.454)
@@ -159,3 +168,12 @@ Later, not in this release (ทำทีหลัง):
 - The kit ([game-kit.md](game-kit.md)) needed three small options for a duel: `seats: [2, 2]` hides the players pick, `unit: 'round'` ("⏱ 20 s a round"), `backName: 'Lobby'` (⬅ Lobby).
 - The lobby also has the kit's 🧑‍🎨 pixel row and "🏆 won X of Y at this table"; the header reads `♟ Blind Grid · Round n/12`.
 - After both seal, the round's two squares flip (0.6 s) and stay lit ~1.7 s before the next round starts on its own.
+
+## Clearer screen (V101.540)
+
+From an outside UX review, only wording, labels, ARIA, colours, sizes and one leave question changed. No rule, number, bot or score changed.
+- the goal line under the header; status words "Not locked yet / Locked (hidden)"; ▣ Biggest · Total · 🛡 left labels (🛡 count once)
+- 🛡 "Use shield: Off/On", filled cyan when on; one word **Lock / ล็อก**; "Tap a square first"
+- gold only for the tapped square (+ ✓); grey bar, orange-red ≤ 5 s; the Coach highlight is sky blue; square borders `#7c8aa5` (4.2 : 1 on a square, 5.1 : 1 on the page)
+- header and Coach buttons ≥ 44 × 44 px, 8 px apart; the Coach ✕ is now **ข้าม / Skip**
+- ✕ during a bot game asks "Leave the game?" (the kit's opt-in `leaveAsk`, see game-kit.md)

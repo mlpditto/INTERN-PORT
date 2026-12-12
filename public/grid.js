@@ -9,39 +9,48 @@
    s won with 🛡 · x lost to their 🛡 · o out of time. Opens at LV.7 (game-lock.js). window.gridOpen, window.BGR.
    V101.507 🌐 a friend's room (docs/features/blind-grid-room.md): spec.net → window.GridOnline (grid-online.js); a room in play is
    drawn by these same screens through BGR.live with what this phone may see — the board seen from my seat (I am always 🔵), the
-   other's name for Fox, the server's clock; taps send a backup square (300 ms debounce), 🔒 Seal waits for the referee, 🏳 Leave
-   game asks first. game_plays mode 'live', only a 12-round game, never a guest. */
+   other's name for Fox, the server's clock; taps send a backup square (300 ms debounce), 🔒 Lock (V101.507: Seal) waits for the referee, 🏳 Leave
+   game asks first. game_plays mode 'live', only a 12-round game, never a guest.
+   V101.540 clearer screen (outside UX review; wording, labels, ARIA, colours and one question only — no rule changed): a goal line
+   under the header (with Round n/12); the seat status in words (⏳ Not locked yet / ✅ Locked (hidden), role=status); ▣ Biggest ·
+   Total · 🛡 n left (the 🛡 count only there); 🛡 Use shield: Off / On (filled cyan); one word Lock everywhere, "Tap a square
+   first"; gold only on the tapped square (+ ✓), the clock bar grey / orange-red ≤ 5 s; square borders 4.2 : 1; header buttons
+   44 × 44 px, 8 px apart; ✕ in a bot game in progress asks first (the kit's spec.leaveAsk): the game is not saved, no win or loss,
+   no Top 5 (there are no pts here). */
 (function () {
     'use strict';
     if (!window.GameKit || !window.GridRules) return;
     var R = window.GridRules, g = null, ui = null, FLIP = 1700, demo = null;   // V101.511 demo: grid-anim.js (BGRAnim) on game-tutor.js
     var BOT = ['Fox', '1320211'];
     var TH = {   // theme: a dark slate board, teal-blue you, orange bot
-        bg: '#0f172a', card: '#1e293b', line: '#334155', accent: '#0e7490', hi: '#fbbf24', title: '#e0f2fe', text: '#e2e8f0', soft: '#94a3b8', mute: '#7c8aa5', ink: '#f1f5f9'
+        bg: '#0f172a', card: '#1e293b', line: '#334155', accent: '#0e7490', hi: '#7dd3fc', title: '#e0f2fe', text: '#e2e8f0', soft: '#94a3b8', mute: '#7c8aa5', ink: '#f1f5f9'
     };
     var M = '#bgrModal';
     var CSS = M + ' .bgr-rd{font-size:.75em;font-weight:800;color:#94a3b8;white-space:nowrap;margin-right:2px}'
+        + M + ' .bgr-top{gap:8px;flex-wrap:wrap}' + M + ' .bgr-top h3{flex:1 1 110px}' + M + ' .bgr-top .bgr-x{min-width:44px;min-height:44px}'   // V101.540 44 × 44 px, 8 px apart
+        + M + ' .bgr-goal{display:flex;align-items:baseline;gap:8px;font-size:.8em;font-weight:700;color:#cbd5e1;line-height:1.35;margin-top:-4px}' + M + ' .bgr-goal .bgr-rd{font-size:1em;color:#e0f2fe;flex:none}'
+        + M + ' .bgr-tm u{background:#94a3b8}' + M + ' .bgr-tm.low u{background:#f97316}' + M + ' .bgr-tm.low .t{color:#fdba74}'   // V101.540 the bar is not gold; orange-red in the last 5 s
         + M + ' .bgr-vs{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:.85em;color:#e2e8f0}' + M + ' .bgr-vs span{color:#7c8aa5;font-weight:700}'
         + M + ' .bgr-strip{display:flex;flex-direction:column;gap:4px}'
-        + M + ' .bgr-side{display:flex;align-items:center;gap:8px;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:5px 10px;font-size:.82em;font-weight:800;min-width:0}'
-        + M + ' .bgr-side .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' + M + ' .bgr-side .sc{flex:1;color:#cbd5e1;white-space:nowrap;font-weight:700}' + M + ' .bgr-side .sh{white-space:nowrap;letter-spacing:-1px}' + M + ' .bgr-side .sh.no{opacity:.35}' + M + ' .bgr-side .st{min-width:18px;text-align:center}'
+        + M + ' .bgr-side{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:1px;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:5px 10px;font-size:.82em;font-weight:800;min-width:0}'
+        + M + ' .bgr-side .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' + M + ' .bgr-side .sc{flex:1 0 100%;color:#cbd5e1;white-space:nowrap;font-weight:700;overflow:hidden;text-overflow:ellipsis}' + M + ' .bgr-side .st{white-space:nowrap;font-size:.92em;color:#94a3b8}' + M + ' .bgr-side .st.ok{color:#86efac}'
         + M + ' .bgr-side.me{box-shadow:inset 4px 0 0 #22d3ee}' + M + ' .bgr-side.op{box-shadow:inset 4px 0 0 #fb923c}'
         + M + ' .bgr-board{display:grid;grid-template-columns:16px repeat(5,minmax(0,1fr));gap:4px;align-items:center;user-select:none;-webkit-user-select:none}'
         + M + ' .bgr-lab{font-size:.72em;font-weight:800;color:#7c8aa5;text-align:center}'
-        + M + ' .bgr-sq{aspect-ratio:1/1;min-width:0;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:1.3em;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0;position:relative;touch-action:manipulation}'
+        + M + ' .bgr-sq{aspect-ratio:1/1;min-width:0;border-radius:10px;border:1px solid #7c8aa5;background:#1e293b;color:#fff;font-size:1.3em;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0;position:relative;touch-action:manipulation}'
         + M + ' .bgr-sq.me{background:#0e7490;border-color:#22d3ee}' + M + ' .bgr-sq.op{background:#9a3412;border-color:#fb923c}' + M + ' .bgr-sq.wall{background:#475569;border-color:#64748b;font-size:1.1em}'
-        + M + ' .bgr-sq.tap{box-shadow:0 0 0 3px #fbbf24;border-color:#fbbf24}' + M + ' .bgr-sq:disabled{cursor:default}'
+        + M + ' .bgr-sq.tap{box-shadow:0 0 0 3px #fbbf24;border-color:#fbbf24;color:#fbbf24}' + M + ' .bgr-sq:disabled{cursor:default}'
         + M + ' .bgr-sq.nw{animation:bgr-flip .6s ease-out}' + M + ' .bgr-sq i{position:absolute;right:2px;top:1px;font-size:.5em;font-style:normal}'
         + M + ' .bgr-sq.g0{box-shadow:0 0 0 3px #67e8f9}' + M + ' .bgr-sq.g1{box-shadow:0 0 0 3px #fdba74}' + M + ' .bgr-end .bgr-sq:not(.g0):not(.g1){opacity:.55}'
         + '@keyframes bgr-flip{0%{transform:rotateY(90deg)}100%{transform:rotateY(0)}}'
         + M + ' .bgr-last{font-size:.82em;font-weight:700;color:#cbd5e1;text-align:center;min-height:1.3em}'
         + M + ' .bgr-ctl{display:flex;align-items:center;gap:8px}' + M + ' .bgr-clk{flex:1;min-width:0}'
         + M + ' .bgr-shb{border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:12px;padding:0 10px;min-height:44px;font-weight:800;font-size:.85em;white-space:nowrap;flex:none}'
-        + M + ' .bgr-shb.on{background:#a16207;border-color:#fbbf24;color:#fff}' + M + ' .bgr-shb:disabled{opacity:.45}'
+        + M + ' .bgr-shb.on{background:#22d3ee;border-color:#67e8f9;color:#0f172a}' + M + ' .bgr-shb:disabled{opacity:.45}'
         + M + ' .bgr-score{font-size:1.05em;font-weight:900;text-align:center;color:#f1f5f9}'
         + M + ' .bgr-go.wait{display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:normal;line-height:1.2;padding:5px 10px;overflow-wrap:anywhere}' + M + ' .bgr-go.wait .w{display:block;font-size:.78em;font-weight:800}'   // V101.501 "waiting for Fox…" is a small 2nd line (same height) instead of widening the box at 320 px
         + M + ' .bgr-err{font-size:.8em;font-weight:800;color:#fca5a5;text-align:center}'   // V101.507 🌐 a refused seal
-        + '@media (max-width:359px){' + M + ' .bgr-board{gap:3px;grid-template-columns:12px repeat(5,minmax(0,1fr))}' + M + ' .bgr-side{font-size:.74em;padding:4px 8px}' + M + ' .bgr-shb{padding:0 7px;font-size:.78em}}';
+        + '@media (max-width:359px){' + M + ' .bgr-board{gap:3px;grid-template-columns:12px repeat(5,minmax(0,1fr))}' + M + ' .bgr-side{font-size:.74em;padding:4px 8px}' + M + ' .bgr-goal{font-size:.74em}' + M + ' .bgr-shb{padding:0 7px;font-size:.78em}}';
 
     var K = GameKit.create({
         key: 'bgr', game: 'grid', name: 'Blind Grid', icon: '♟', th: 'ตารางลับ', ko: '블라인드 그리드', theme: TH, css: CSS,
@@ -59,6 +68,11 @@
         timeout: ['out of time = your tapped square or a random one', 'หมดเวลา = ช่องที่แตะไว้ หรือสุ่ม', '시간 초과 = 누른 칸 또는 무작위 칸'],
         reset: function () { quit(); g = null; ui = null; LIVE = null; clearTimeout(draftT); },
         onClose: function () { quit(); },   // V101.511 ✕ ends the tutorial for good (bgrAnimSeen)
+        leaveAsk: function () {   // V101.540 ✕ mid-game asks first; the words say what really happens (game-log: an unfinished game writes nothing)
+            if (!g || !ui || ui.live || demo || ui.phase === 'end') return null;
+            return { title: ['Leave the game?', 'ออกจากเกม?'], body: ['This game ends here and is not saved: no win or loss, no Top 5.', 'เกมนี้จบตรงนี้และไม่ถูกบันทึก ไม่นับชนะหรือแพ้ ไม่ขึ้น Top 5'],
+                no: ['Keep playing', 'เล่นต่อ'], yes: ['Leave', 'ออก'] };
+        },
         tutorial: function () { return !!(!g && window.BGRAnim && BGRAnim.start()); },   // V101.511 first open (bgrAnimSeen) & ❓ in lobby; mid-round ❓ keeps 5-line K.tour()
         after: function () { if (demo && demo.after) demo.after(); },
         start: function (K, seed) { quit(); g = R.create(seed); ui = { id: K.newId(), lv: K.cfg.lv, last: '', recorded: false }; round(true); },
@@ -72,7 +86,7 @@
         }
     });
 
-    // ---- a round: tap ▸ (🛡) ▸ 🔒 Seal; the bot seals at a random moment 1–6 s in; both flip together ------------------------
+    // ---- a round: tap ▸ (🛡) ▸ 🔒 Lock; the bot seals at a random moment 1–6 s in; both flip together ------------------------
     function round(first) {
         ui.phase = 'pick'; ui.tap = null; ui.sh = false; ui.mine = null; ui.bot = null; ui.flip = null;
         K.bot(function () {
@@ -131,7 +145,7 @@
     function cellHtml(i, o) {
         var v = g.board[i], cls = 'bgr-sq', txt = '', what = 'empty';
         if (v === 1) { cls += ' me'; txt = '●'; what = 'yours'; } else if (v === 2) { cls += ' op'; txt = '◆'; what = K.esc(opName()) + '’s'; } else if (v === R.WALL) { cls += ' wall'; txt = '🧱'; what = 'wall'; }
-        if (o.tap === i) cls += ' tap';
+        if (o.tap === i) { cls += ' tap'; if (v === R.EMPTY) txt = '✓'; }   // V101.540 a mark that is not only colour
         if (o.nw && o.nw.indexOf(i) >= 0) cls += ' nw';
         if (o.g0 && o.g0.indexOf(i) >= 0) cls += ' g0'; if (o.g1 && o.g1.indexOf(i) >= 0) cls += ' g1';
         var badge = o.shAt && o.shAt[i] ? '<i aria-hidden="true">🛡</i>' : '';
@@ -147,29 +161,35 @@
     function side(s, status) {
         var v = s + 1, L = R.largest(g.board, v).n, T = R.total(g.board, v), n = g.shields[s];
         return '<div class="bgr-side ' + (s ? 'op' : 'me') + '" id="bgr-side' + s + '">' + K.face(s, 22) + '<span class="nm">' + (s ? '🟠 ' + K.esc(opName()) : '🔵 You') + '</span>'
-            + '<span class="sc" title="' + K.tt('biggest group · squares in total', 'กลุ่มใหญ่สุด · ช่องทั้งหมด', '가장 큰 무리 · 전체 칸') + '">▣ ' + L + ' · total ' + T + '</span>'
-            + '<span class="sh' + (n ? '' : ' no') + '" title="' + K.tt('Shields left', 'โล่ที่เหลือ', '남은 방패') + '" aria-label="' + n + ' shields left">' + (n ? new Array(n + 1).join('🛡') : '🛡 0') + '</span>'
-            + (status ? '<span class="st" id="bgr-st' + s + '">' + status + '</span>' : '') + '</div>';
+            + (status ? '<span class="st' + (status.ok ? ' ok' : '') + '" id="bgr-st' + s + '" role="status" title="' + status.tt + '">' + status.t + '</span>' : '')
+            + '<span class="sc" aria-label="Biggest group ' + L + ' squares, total ' + T + ' squares, ' + n + ' shield' + (n === 1 ? '' : 's') + ' left" title="' + K.tt('Biggest joined group · squares in total · shields left', 'กลุ่มใหญ่สุด · ช่องทั้งหมด · โล่ที่เหลือ', '가장 큰 무리 · 전체 칸 · 남은 방패') + '">▣ Biggest ' + L + ' · Total ' + T + ' · 🛡 ' + n + ' left</span></div>';
+    }
+    /** V101.540 the seat status in words (rule 17's ⏳ → ✅), never where */
+    function lockSt(done) {
+        return done ? { ok: true, t: '✅ Locked (hidden)', tt: K.tt('Locked (hidden)', 'ล็อกแล้ว (ซ่อนอยู่)', '잠금 (숨김)') }
+            : { ok: false, t: '⏳ Not locked yet', tt: K.tt('Not locked yet', 'ยังไม่ล็อก', '아직 잠그지 않음') };
     }
     function playHtml() {
         var pick = ui.phase === 'pick', f = ui.flip, shAt = {};
         if (f) { if (f.sh[0]) shAt[f.sq[0]] = 1; if (f.sh[1]) shAt[f.sq[1]] = 1; }
-        var strip = '<div class="bgr-strip">' + side(0, pick ? (ui.mine ? '✅' : '⏳') : '') + side(1, pick ? (ui.bot ? '✅' : '⏳') : '') + '</div>';
+        var strip = '<div class="bgr-strip">' + side(0, pick ? lockSt(!!ui.mine) : null) + side(1, pick ? lockSt(!!ui.bot) : null) + '</div>';
         var board = boardHtml({ live: pick && !ui.mine, tap: pick ? (ui.mine ? ui.mine.sq : ui.tap) : null, nw: f ? f.sq : null, shAt: shAt });
         var left = g.shields[0], ctl;
         if (pick) {
             var shOn = ui.mine ? ui.mine.sh : ui.sh;
             ctl = '<div class="bgr-ctl"><button type="button" class="bgr-shb' + (shOn ? ' on' : '') + '" id="bgr-shield" onclick="BGR.shield()" aria-pressed="' + !!shOn + '"' + (left <= 0 || ui.mine ? ' disabled' : '')
-                + ' title="' + K.tt('Shield: wins a clash if only you used one · spent either way', 'โล่: ชนะช่องที่ชนกันถ้าใช้ฝ่ายเดียว · ใช้แล้วหมด', '방패: 혼자 쓰면 충돌 칸을 가져감 · 쓰면 사라짐') + '">🛡 Shield ' + (shOn ? 'on' : 'off') + ' · ' + left + '</button>'
+                + ' aria-label="Use shield this round" title="' + K.tt('Use shield this round: wins a clash if only you used one · spent either way', 'ใช้โล่รอบนี้: ชนะช่องที่ชนกันถ้าใช้ฝ่ายเดียว · ใช้แล้วหมด', '이번 라운드 방패 사용: 혼자 쓰면 충돌 칸을 가져감 · 쓰면 사라짐') + '">🛡 Use shield: ' + (shOn ? 'On' : 'Off') + '</button>'
                 + '<div class="bgr-clk">' + (ui.live ? K.clockHtml(liveLeft()) : K.clockHtml(demo ? ui.clk : undefined)) + '</div></div>'
-                + (ui.mine ? '<button type="button" class="bgr-go wait" id="bgr-seal" disabled>✅ Sealed ' + R.label(ui.mine.sq) + (ui.mine.sh ? ' 🛡' : '') + ' <span class="w">waiting for ' + K.esc(opName()) + '…</span></button>'   // V101.501 wraps at 320 px
-                    : ui.sending ? '<button type="button" class="bgr-go" id="bgr-seal" disabled>🔒 Sealing ' + R.label(ui.tap) + '…</button>'
-                    : '<button type="button" class="bgr-go" id="bgr-seal" onclick="BGR.seal()"' + (ui.tap == null ? ' disabled>Tap an empty square' : ui.recon ? ' disabled>🔒 Seal ' + R.label(ui.tap) + (ui.sh ? ' 🛡' : '') : '>🔒 Seal ' + R.label(ui.tap) + (ui.sh ? ' 🛡' : '')) + '</button>');
+                + (ui.mine ? '<button type="button" class="bgr-go wait" id="bgr-seal" disabled>✅ Locked ' + R.label(ui.mine.sq) + (ui.mine.sh ? ' 🛡' : '') + ' <span class="w">waiting for ' + K.esc(opName()) + '…</span></button>'   // V101.501 wraps at 320 px
+                    : ui.sending ? '<button type="button" class="bgr-go" id="bgr-seal" disabled>🔒 Locking ' + R.label(ui.tap) + '…</button>'
+                    : '<button type="button" class="bgr-go" id="bgr-seal" onclick="BGR.seal()"' + (ui.tap == null ? ' disabled>Tap a square first' : ui.recon ? ' disabled>🔒 Lock ' + R.label(ui.tap) + (ui.sh ? ' 🛡' : '') : '>🔒 Lock ' + R.label(ui.tap) + (ui.sh ? ' 🛡' : '')) + '</button>');
         } else ctl = '<div class="bgr-ctl"><div class="bgr-clk"></div></div><button type="button" class="bgr-go" id="bgr-seal" disabled>' + (g.over ? '▸ Result…' : '▸ Round ' + g.round + '…') + '</button>';
         var rd = pick ? g.round : f ? f.round : g.round;
         var pill = ui.live && ui.recon ? '<span class="bgr-recon" id="bgr-recon" role="status" title="' + K.tt('Reconnecting… · the clock keeps going on the server', 'กำลังเชื่อมต่อใหม่… · เวลายังเดินต่อบนเซิร์ฟเวอร์', '다시 연결 중… · 서버 시계는 계속 갑니다') + '">Reconnecting…</span>' : '';
         var flag = ui.live ? '<button type="button" class="bgr-x" id="bgr-leave" onclick="BGR.leaveGame()" aria-label="Leave game" title="' + K.tt('Leave game · you lose this game', 'ออกจากเกม · นับเป็นแพ้', '게임 나가기 · 패배로 기록') + '">🏳</button>' : '';
-        return '<div class="bgr bgr-play">' + K.top('♟ Blind Grid', pill + (pill ? '' : '<span class="bgr-rd" id="bgr-rd" title="' + K.tt('Round', 'รอบ', '라운드') + '">Round ' + rd + '/' + g.rounds + '</span>') + flag) + strip + board
+        var goal = '<div class="bgr-goal" id="bgr-goal" title="' + K.tt('Win: the biggest group joined up/down/left/right after 12 rounds', 'ชนะ: ครบ 12 รอบ กลุ่มช่องที่ติดกัน (บน ล่าง ซ้าย ขวา) ใหญ่สุด', '승리: 12라운드 후 위·아래·왼쪽·오른쪽으로 이어진 가장 큰 무리') + '">'
+            + (pill ? '' : '<span class="bgr-rd" id="bgr-rd" title="' + K.tt('Round', 'รอบ', '라운드') + '">Round ' + rd + '/' + g.rounds + '</span>') + '<span>🎯 Win: the biggest group joined up/down/left/right after ' + g.rounds + ' rounds</span></div>';   // V101.540 the goal under the header
+        return '<div class="bgr bgr-play">' + K.top('♟ Blind Grid', pill + flag) + goal + strip + board
             + '<div class="bgr-last" id="bgr-last" aria-live="polite">' + (ui.last ? 'Last: ' + K.esc(ui.last) : '') + '</div>' + (ui.err ? '<div class="bgr-err" id="bgr-err">' + K.esc(ui.err) + '</div>' : '') + ctl + '</div>';
     }
     function endHtml(bare) {
