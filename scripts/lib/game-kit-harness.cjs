@@ -18,10 +18,11 @@ const SEEN = ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourS
 const TH = /[฀-๿]/, KO = /[가-힯]/;
 
 /** opts: { files: [repo paths loaded after the kit], kit: true, local: { key: value }, viewport, script: 'JS run after the files',
- *  pc: true = a mouse screen (no touch → pointer: fine, as a PC browser; V101.472 Signal's wide PC layout) } */
+ *  pc: true = a mouse screen (no touch → pointer: fine, as a PC browser; V101.472 Signal's wide PC layout),
+ *  video: Playwright recordVideo { dir, size } (V101.529: a clip for the owner) } */
 async function open(opts = {}) {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: opts.viewport || { width: 390, height: 844 }, isMobile: !opts.pc, hasTouch: !opts.pc });
+  const page = await browser.newPage({ viewport: opts.viewport || { width: 390, height: 844 }, isMobile: !opts.pc, hasTouch: !opts.pc, recordVideo: opts.video });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(([seen, local]) => {
     localStorage.setItem('intern_theme', 'off');   // no season theme: 🎄 / 🎃 turn on by the date (music, photo hold)
