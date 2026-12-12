@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.536)</title>
+    <title>Internship Portfolio (V101.539)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -8568,6 +8568,9 @@
 
         async function upsertUserAuthLink(authUser, effectiveUserId, profile, rawLiffUserId) {
             if (!authUser || !authUser.uid || !effectiveUserId) return;
+            // 🔐 stage A switch: a LINE (anonymous) sign-in cannot write its own link any more; the server writes it after checking
+            // the LIFF ID token. Wait for it: the rules and the callables read this link right after boot.
+            if (authUser.isAnonymous) return verifyLineLink(authUser, effectiveUserId, profile);
             try {
                 await db.collection("user_auth_links").doc(authUser.uid).set({
                     authUid: authUser.uid,
@@ -8582,21 +8585,21 @@
             } catch (err) {
                 console.warn("user_auth_links upsert failed:", err);
             }
-            verifyLineLink(authUser, effectiveUserId);
         }
         // V101.526 🔐 stage A (owner 2026-12-12): ask the server to prove this link with the LIFF ID token (functions/link-line.js).
-        // Dual-write: fire-and-forget after the page's own write, so boot never waits and nothing breaks if it fails.
+        // V101.539 switch: the page no longer writes the LINE link itself; boot and ensureAuthLink wait for this call.
         // Only anonymous (LINE) sign-ins in LIFF have a LINE ID token; Google browser sessions link with a Connect Google code.
-        function verifyLineLink(authUser, effectiveUserId) {
+        // Stage A switch: the only way a LINE sign-in gets a link. Returns a Promise that never rejects.
+        async function verifyLineLink(authUser, effectiveUserId, profile) {
             try {
                 if (!authUser || !authUser.isAnonymous || !effectiveUserId || window.__lineLinkVerified === authUser.uid + '|' + effectiveUserId) return;
                 const idToken = window.liff && liff.getIDToken ? liff.getIDToken() : null;
-                if (!idToken || !firebase.functions) return;
-                window.__lineLinkVerified = authUser.uid + '|' + effectiveUserId;
-                firebase.functions().httpsCallable('linkLine')({ idToken: idToken, effectiveUserId: effectiveUserId })
-                    .then((r) => { if (r && r.data && !r.data.verified) console.warn('linkLine: not proven', r.data.reason); })
-                    .catch((e) => { window.__lineLinkVerified = ''; console.warn('linkLine failed:', e && e.message); });
-            } catch (e) { console.warn('linkLine skipped:', e && e.message); }
+                if (!idToken || !firebase.functions) { console.warn('linkLine skipped: no LINE ID token'); return; }
+                const r = await firebase.functions().httpsCallable('linkLine')({ idToken: idToken, effectiveUserId: effectiveUserId,
+                    displayName: (profile && profile.displayName) || '', pictureUrl: (profile && profile.pictureUrl) || '' });
+                if (r && r.data && r.data.verified) { window.__lineLinkVerified = authUser.uid + '|' + effectiveUserId; window.__linkedAuthUid = authUser.uid; }
+                else console.warn('linkLine: not proven', r && r.data && r.data.reason);
+            } catch (e) { console.warn('linkLine failed:', e && e.message); }
         }
         // V101.383 (owner 2026-11-27: a phone in LINE could not join a room, "เปิดแอปจาก LINE ก่อน"): when the anonymous sign-in
         // fails at boot (weak mobile network) and succeeds later, the new sign-in has no user_auth_links doc, so roomAct / cerealAct

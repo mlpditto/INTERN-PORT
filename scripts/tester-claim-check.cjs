@@ -27,10 +27,10 @@ const code = async (p, c) => { try { await p; } catch (e) { return (e.details &&
     ['tester_codes/TEST-4821', { label: 'Game test', max: 2, used: 0, untilMs: NOW + 7 * DAY, paused: false, testers: [] }],
     ['tester_codes/TEST-0001', { label: 'old', max: 5, used: 0, untilMs: NOW - 1, paused: false }],
     ['tester_codes/TEST-0002', { label: 'paused', max: 5, used: 0, untilMs: NOW + DAY, paused: true }],
-    ['user_auth_links/a1', { effectiveUserId: 'U1', displayName: 'Mind', pictureUrl: 'https://x/p.jpg' }],
-    ['user_auth_links/a2', { effectiveUserId: 'U2', displayName: 'Tonkhao' }],
-    ['user_auth_links/a3', { effectiveUserId: 'U3', displayName: 'Joey' }],
-    ['user_auth_links/a9', { effectiveUserId: 'U9' }], ['users/U9', { displayName: 'Intern', group: 'Junior' }]
+    ['user_auth_links/a1', { effectiveUserId: 'U1', verified: true, verifiedUserId: 'U1', displayName: 'Mind', pictureUrl: 'https://x/p.jpg' }],
+    ['user_auth_links/a2', { effectiveUserId: 'U2', verified: true, verifiedUserId: 'U2', displayName: 'Tonkhao' }],
+    ['user_auth_links/a3', { effectiveUserId: 'U3', verified: true, verifiedUserId: 'U3', displayName: 'Joey' }],
+    ['user_auth_links/a9', { effectiveUserId: 'U9', verified: true, verifiedUserId: 'U9' }], ['users/U9', { displayName: 'Intern', group: 'Junior' }]
   ]);
   const D = deps(store);
   assert.deepEqual(await T.handle(req('a1', { code: ' test-4821 ', peek: true }), D), { label: 'Game test', untilMs: NOW + 7 * DAY, left: 2 }, 'peek: lower case and spaces are fine');
