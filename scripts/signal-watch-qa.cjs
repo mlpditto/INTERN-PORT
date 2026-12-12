@@ -61,6 +61,14 @@ async function noOverlap(p, label) {
   assert.ok(/🎙️/.test(say[0].t) && /Max/.test(say[0].t) && /📊/.test(say[1].t) && /Mai/.test(say[1].t), 'C1: 🎙️ Max (play-by-play) and 📊 Mai (analyst)');
   assert.ok(say.every((s) => s.en.length > 10 && H.TH.test(s.th) && H.KO.test(s.ko) && !H.TH.test(s.en)), 'C1: English first, Thai under, Korean on hover');
   await noOverlap(p, 'phone 390, round 1');
+  // V101.535 U1 one control row · U2 the round strip · U3 still fits
+  const row = await p.evaluate(() => { const b = document.getElementById('sg-wbar'), kids = [...b.children].map((e) => e.getBoundingClientRect()), r = b.getBoundingClientRect();
+    return { ring: !!document.querySelector('#sg-wpause > #sg-ring'), top: Math.max(...kids.map((k) => k.top + k.height / 2)) - Math.min(...kids.map((k) => k.top + k.height / 2)), w: r.width, sw: b.scrollWidth, cw: b.clientWidth,
+      dots: document.querySelectorAll('#sg-wstrip i').length, hints: [...document.querySelectorAll('#sg-wstrip i')].map((e, i) => (e.classList.contains('h') ? i + 1 : 0)).filter(Boolean), cur: [...document.querySelectorAll('#sg-wstrip i')].findIndex((e) => e.classList.contains('c')) + 1,
+      curBg: getComputedStyle(document.querySelector('#sg-wstrip i.c')).backgroundColor, marks: !!document.getElementById('sg-marks') }; });
+  assert.ok(row.ring && !(await p.$('#sg-wpause:not(.sg-wring)')), 'U1: the ring clock IS the ⏸ / ▶ button (no full-width Pause bar)');
+  assert.ok(row.top < 6 && row.sw <= row.cw + 1, 'U1 + U3: ring · Round · pill · 📜 sit on ONE row with no overflow at 390 px (' + JSON.stringify(row) + ')');
+  assert.ok(row.dots === 12 && row.hints.join() === '3,6,9' && row.cur === 1 && /251, 191, 36/.test(row.curBg) && !row.marks, 'U2: 12 round dots, 🔔 on 3 · 6 · 9, the current one yellow, no "hints 3 · 6 · 9" text');
   await shot('phone-1-watch');
 
   // shorten the rounds (6 s at 4x) so the 12 rounds fit the CI budget
@@ -72,7 +80,7 @@ async function noOverlap(p, label) {
   const f0 = await freeze();
   await p.waitForTimeout(1500);
   assert.equal(await freeze(), f0, 'W5: ⏸ freezes the clock, the bots, the prices and the commentary');
-  assert.match(await p.$eval('#sg-wpause', (b) => b.textContent), /Resume/, 'W5: the button reads ▶ Resume');
+  assert.deepEqual(await p.evaluate(() => [document.getElementById('sg-wpause').getAttribute('aria-label'), document.getElementById('sg-rtx').textContent, document.getElementById('sg-wbar').classList.contains('pz'), (document.getElementById('sg-wpz') || {}).textContent, getComputedStyle(document.getElementById('sg-ring')).animationName]), ['Resume', '▶', true, '⏸ Paused', 'sg-blink'], 'U1: paused = ▶ in a blinking yellow ring, a yellow edge on the row, a small "⏸ Paused" tag');
   await shot('phone-2-paused');
   // W6 speed chips (while paused too)
   await p.click('#sg-sp1');
@@ -85,9 +93,14 @@ async function noOverlap(p, label) {
   await p.waitForFunction(() => SG._ui().phase === 'close' || SG._ui().phase === 'read', null, { timeout: 15000 });
   await p.waitForFunction(() => SG._ui().log.length >= 4, null, { timeout: 15000 });
   await noOverlap(p, 'phone 390, at a close');
+  // V101.535 M1 the moves line + M3 the row chips through the close
+  await p.waitForFunction(() => SG._ui().log.concat(SG._ui().q).some((l) => l.key === 'moves'), null, { timeout: 15000 });
+  const chips = await p.evaluate(() => ({ want: SG._ui().booth.moves.filter((a) => a.some((x) => x)).length, got: document.querySelectorAll('[id^="sg-mv"]').length, txt: [...document.querySelectorAll('[id^="sg-mv"]')].map((e) => e.textContent) }));
+  assert.ok(chips.got === chips.want && chips.txt.every((x) => /^(🛒\+\d|💸\u2212\d)/.test(x)), 'M3: every bot that traded this round shows its 🛒 / 💸 chip through the close (' + chips.got + ' of ' + chips.want + ')');
   await shot('phone-3-close');
   await p.waitForFunction(() => SG._g().r >= 1 && SG._ui().phase === 'trade', null, { timeout: 15000 });
   assert.equal((await U()).paused, false, "W4: no tap needed between rounds — the next round started by itself");
+  assert.ok(await p.evaluate(() => document.querySelectorAll('#sg-wstrip i.d').length >= 1), 'U2: the closed rounds turn green');
   // the hint sheet (25 %) opens and closes on a watch table
   await p.waitForFunction(() => SG._g().r >= 3, null, { timeout: 30000 });
   await p.click('#sg-whints');
@@ -114,6 +127,18 @@ async function noOverlap(p, label) {
   assert.ok(!(await U()).watch && (await G()).players[0].bot === false, '▸ Start after watching is a normal play game');
   await p.evaluate(() => SG.K.close());
   await t.done();
+
+  // ---- V101.535 U3 the control row at 320 px --------------------------------------------------------------------------------------
+  const t4 = await H.open({ viewport: { width: 320, height: 700 }, local: { sgSound: 'off', sgMusic: 'off', sgAnimSeen: '1', sgTourSeen: '1', sgSeats: '10', sgLevel: '2', sgRounds: '24' }, script: SPY });
+  await t4.page.evaluate(() => { signalOpen(); SG.watch(); SG.pause(); });
+  const r320 = await t4.page.evaluate(() => { const b = document.getElementById('sg-wbar'), kids = [...b.children].map((e) => e.getBoundingClientRect()), s = [...document.querySelectorAll('#sg-wstrip i')].map((e) => Math.round(e.getBoundingClientRect().top));
+    return { top: Math.max(...kids.map((k) => k.top + k.height / 2)) - Math.min(...kids.map((k) => k.top + k.height / 2)), over: b.scrollWidth - b.clientWidth, rows: new Set(s.map((y) => Math.round(y / 6))).size, n: s.length, tw: (() => { const t = document.getElementById('sg-title'), rt = t.parentElement; return t.getBoundingClientRect().right <= rt.getBoundingClientRect().right + 0.5; })() }; });
+  assert.ok(r320.top < 6 && r320.over <= 1, 'U3: the paused control row still fits ONE line at 320 px');
+  assert.ok(r320.tw, 'U3: the round "1/24" is never cut off by the ellipsis at 320 px');
+  assert.ok(r320.n === 24 && r320.rows <= 2, 'U3: 24 round dots wrap to 2 rows at most at 320 px');
+  if (shotsDir) await t4.page.screenshot({ path: path.join(shotsDir, 'phone320-paused.png') });
+  await t4.page.evaluate(() => SG.K.close());
+  await t4.done();
 
   // ---- PC 1280 × 800 (mouse): the booth is a column beside the cards ---------------------------------------------------------------
   const t2 = await H.open({ pc: true, viewport: { width: 1280, height: 800 }, local: { sgSound: 'off', sgMusic: 'off', sgAnimSeen: '1', sgTourSeen: '1', sgSeats: '8', sgLevel: '2', sgRounds: '12', sgWatchMix: '1', sgWatchSpeed: '2' }, script: SPY });
@@ -147,7 +172,7 @@ async function noOverlap(p, label) {
   assert.ok(/^M0[12]$/.test(vs.log[0]) && vs.src === vs.log[0] + '.mp3', 'V3 / V8: the 👀 tap starts Max\'s opening clip (' + vs.log[0] + ')');
   // the page runs from file:// (the harness): the clip paths the page plays resolve to real files next to index.html
   const ids = await v.evaluate(() => SignalCommentary.voiceIds().map((id) => SignalCommentary.VOICE_DIR + id + '.mp3'));
-  assert.equal(ids.length, 34, 'V3: 34 clips');
+  assert.equal(ids.length, 36, 'V3: 36 clips (M19 · M20 the moves line)');
   for (const f of ids) assert.ok(fs.existsSync(path.resolve('public', f)) && fs.statSync(path.resolve('public', f)).size > 2000, 'V3: the clip is there — public/' + f);
   assert.ok((await v.evaluate(() => window.__played.slice())).some((x) => /^signal-booth-voice\/M0[12]\.mp3$/.test(x)), 'V3: the page plays the clip by its public path');
   await v.click('#sg-wpause');
@@ -166,7 +191,7 @@ async function noOverlap(p, label) {
 
   // ---- a short clip for the owner (phone, 4x) -------------------------------------------------------------------------------------
   if (shotsDir) await clip(shotsDir);
-  console.log('signal-watch-qa: OK — 👀 Watch bots + 🎲 Mixed in the lobby (W1, W2); 10 bots at 4x run by themselves (W4); ⏸ freezes clock/bots/prices/booth (W5); 1x/2x/4x kept, live while paused (W6); every portfolio (W7); no trade/peek controls (W8); 🎙️ Max + 📊 Mai EN/TH/KO (C1); booth never covers the board on 390 phone + 1280 PC (C7); end page; no GameLog, awardAct, db, sgStats (N1, N2); 🔊 voiced booth: watch only, opening clip on the tap, 34 clips load, ⏸ holds, ⬅ Lobby stops, 🔇 silent (V1, V3, V6, V7, V8)');
+  console.log('signal-watch-qa: OK — 👀 Watch bots + 🎲 Mixed in the lobby (W1, W2); 10 bots at 4x run by themselves (W4); ⏸ freezes clock/bots/prices/booth (W5); 1x/2x/4x kept, live while paused (W6); every portfolio (W7); no trade/peek controls (W8); 🎙️ Max + 📊 Mai EN/TH/KO (C1); booth never covers the board on 390 phone + 1280 PC (C7); end page; no GameLog, awardAct, db, sgStats (N1, N2); 🔊 voiced booth: watch only, opening clip on the tap, 36 clips load, ⏸ holds, ⬅ Lobby stops, 🔇 silent (V1, V3, V6, V7, V8); V101.535 one control row + round strip + bot chips (U1–U3, M1, M3)');
 })().catch((e) => { console.error(e); process.exit(1); });
 
 async function noOverlapEnd(q) {
