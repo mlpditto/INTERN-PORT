@@ -24,7 +24,7 @@ const SignalRules = require(path.resolve(H.ROOT, 'public/signal-rules.js'));
 const read = (f) => fs.readFileSync(path.resolve(H.ROOT, f), 'utf8');
 
 const html = read('public/index.html');
-for (const [f, v] of [['signal-rules.js', 'V101.475'], ['signal.js', 'V101.501'], ['signal-anim.js', 'V101.521']]) assert.ok(html.includes('<script src="' + f + '?v=' + v + '" defer></script>'), f + ' is loaded with ?v=' + v);   // V101.475 no night/คืน wording + the Peek quota once in the round head
+for (const [f, v] of [['signal-rules.js', 'V101.475'], ['signal-commentary.js', 'V101.529'], ['signal.js', 'V101.529'], ['signal-anim.js', 'V101.521']]) assert.ok(html.includes('<script src="' + f + '?v=' + v + '" defer></script>'), f + ' is loaded with ?v=' + v);   // V101.529 👀 Watch bots + the commentary booth (V101.475 no night/คืน wording + the Peek quota once in the round head)
 assert.ok(html.indexOf('"game-kit.js') < html.indexOf('"signal.js'), 'the kit before the game');
 assert.ok(/'party', 'signal'(, 'mosaic')?(, 'tide')?(, 'fume')?(, 'karaoke')?\]/.test(read('firestore.rules')), "rule 38: game_plays: game signal (add to firestore.rules — deploy rules)");
 for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) {
@@ -92,7 +92,7 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   assert.deepEqual([(await t.music('sg')).on, (await t.music('sg')).vol], [true, 0.25], 'V101.474: 🎵 back on — the music returns at 0.25');
 
   // the lobby: 👥 4–6, 🥄 1–3, ROUNDS 12 · 16 · 20 · 24 — all kept (rules 1–2, 44)
-  assert.deepEqual(await p.$$eval('#sgModal .sg-pick button', (b) => b.map((x) => x.id)), ['sg-n4', 'sg-n5', 'sg-n6', 'sg-n7', 'sg-n8', 'sg-n9', 'sg-n10', 'sg-lv1', 'sg-lv2', 'sg-lv3', 'sg-r12', 'sg-r16', 'sg-r20', 'sg-r24'], 'rules 1 + 2: 👥 4…10 seats (owner 2026-12-05; bots fill to ≥ 4), 🥄 chips, rounds 12 · 16 · 20 · 24');
+  assert.deepEqual(await p.$$eval('#sgModal .sg-pick button', (b) => b.map((x) => x.id)), ['sg-n4', 'sg-n5', 'sg-n6', 'sg-n7', 'sg-n8', 'sg-n9', 'sg-n10', 'sg-lv1', 'sg-lv2', 'sg-lv3', 'sg-r12', 'sg-r16', 'sg-r20', 'sg-r24', 'sg-wm0', 'sg-wm1'], 'rules 1 + 2: 👥 4…10 seats (owner 2026-12-05; bots fill to ≥ 4), 🥄 chips, rounds 12 · 16 · 20 · 24 (+ V101.529 👀 Watch · bot levels: As picked · Mixed)');
   await p.click('#sg-n5'); await p.click('#sg-lv3'); await p.click('#sg-r16');
   assert.deepEqual(await p.evaluate(() => [localStorage.getItem('sgSeats'), localStorage.getItem('sgLevel'), localStorage.getItem('sgRounds')]), ['5', '3', '16'], 'rules 1 + 44: localStorage sgSeats, sgLevel, sgRounds (all kept)');
   assert.equal(await p.$eval('#sg-r16', (e) => e.classList.contains('on')), true);
