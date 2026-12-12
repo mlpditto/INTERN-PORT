@@ -1,0 +1,69 @@
+# 📰 Intern Zine · นิตยสารรุ่นฝึกงาน (approved doc, not built)
+
+A monthly flip-page magazine for one intern group (รุ่น): a cover, the group's game numbers, short stories the interns write themselves, one thing the group decided, and a call for the next issue.
+Mockup: `docs/features/img/intern-zine-mockup.png` (8 phone screens, made-up names and numbers).
+
+## How to get to it (user POV)
+
+Intern:
+1. Home ▸ the 📰 **Intern Zine** card. It sits at the top with a red `ฉบับใหม่` badge while an unread issue exists; the badge goes after the issue is opened.
+2. The reader opens full screen: ✕ top left, `หน้า n / N` in the middle, ⤴ share-as-image top right.
+3. Flip with a swipe or the ‹ › buttons; the dots at the bottom show the page. ‹ is faded on the cover, › on the back cover.
+4. Contents page: tap a line to jump to that page.
+5. Back cover: ✍ **เขียนหน้าของฉัน** opens the write form for the next issue.
+
+Admin: Admin ▸ 📰 Zine (place agreed with the admin side, V102.x): the queue of stories to check, the issue builder, ▶ Publish.
+
+## Pages of an issue
+
+1. **Cover** — `INTERN ZINE`, issue number (00, 01 …), month, group name; one headline the admin types; chips for what is inside.
+2. **Contents** — one line per page, page number + title + one short line.
+3. **📊 By the numbers** — computed, not typed:
+   - games played by the group this month, with ▲/▼ % against last month
+   - members who played at least one game, `n / total`
+   - wins against 🧠 Hard bots, ▲/▼ against last month
+   - top 4 games of the group by plays, as bars
+   - one "why it changed" line the admin types (optional)
+   - No per-person score on this page. A person's name shows only if that person wrote a story.
+4. **📖 Stories** — one page per approved story (0 – 8 an issue): face, first name, training site, week; title; body; optional pull quote; up to 3 "what I learned" lines; the line `✓ ตรวจแล้ว: ไม่มีชื่อ/HN ผู้ป่วย`.
+5. **✅ We decided** (optional) — one change the group tried, with up to 2 before → after numbers the admin types. Left out of the issue when empty.
+6. **Back cover** — call for the next issue, the closing date, `ส่งแล้ว n จาก N คน`.
+
+## Rules
+
+- One issue belongs to one group (the existing groups in Groups & Divisions). Only members of that group and admins can open it.
+- Interns see only published issues. Older issues of their own group stay readable from the reader's ☰ list.
+- A story is at most 600 characters, title at most 60, pull quote at most 120, 3 learned lines of at most 80 each.
+- The write form cannot be sent until the box "ฉันยืนยันว่าไม่มีชื่อ, HN, เบอร์โทร หรือข้อมูลที่ระบุตัวผู้ป่วยได้" is ticked.
+- A sent story goes to the admin queue as `pending`. The admin can approve, edit, or send it back with a note. Only `approved` stories can go into an issue.
+- Sent-back stories show the note to the writer, who can edit and send again.
+- One intern can send at most 2 stories per issue.
+- The numbers page counts `game_plays` of the group's members between the 1st and the last day of the issue month (Bangkok time); last month is the month before.
+- A published issue is frozen: later plays or edits do not change it. The admin can unpublish it.
+- The zine sends no LINE message, mail or push. The only signal is the badge on the Home card.
+
+## Scripts that drive it
+
+(to be written with the code)
+- `zine-reader-qa` — the Home card and badge, flip by swipe and ‹ ›, faded arrows at the ends, contents jump, ✕ closes, group members only.
+- `zine-numbers-check` — counts per month, ▲/▼ %, top 4, Bangkok month edges, no per-person score.
+- `zine-write-qa` — length limits, the tick box blocks Send, 2 stories per issue, sent-back note and resend.
+- `zine-rules-check` (emulator) — another group's issue, a pending story and the admin queue are not readable by interns.
+
+## What usually lies
+
+- A fake db with no `game_plays` gives 0 → 0 and a "▲ 0%" that passes for the wrong reason; test with plays on both sides of a month edge.
+- Month edges in UTC instead of Bangkok time move games played after 17:00 on the last day into the next month.
+- The tick box can be checked by the page while the server still takes a story without it; the rule must check it too.
+- Stories are free text: the tick box is a promise, not a filter. The admin check is the real guard against patient details.
+
+## Decided (owner 2026-12-12)
+
+- Readers: members of the group and admins only; later groups cannot read it.
+- Stories are checked by admins only; no new mentor role.
+- "We decided" stays, optional: an issue without it has no such page.
+
+## Who builds what
+
+- Game side (V101.x): the Home card, the reader, the numbers page, the write form, the rules.
+- Admin side (V102.x, HP-Claude-INT-ADMIN): Admin ▸ 📰 Zine — the story queue, the issue builder, Publish / Unpublish.
