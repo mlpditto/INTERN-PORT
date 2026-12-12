@@ -41,4 +41,8 @@ assert.ok(/allow write: if isAdmin\(\);/.test(i), 'issues: admins write');
 assert.ok(/resource\.data\.published == true/.test(i), 'issues: an intern reads only a published issue');
 assert.ok(/request\.auth\.uid in resource\.data\.readers/.test(i) && /effectiveUserId in resource\.data\.readers/.test(i), 'issues: read through readers (own uid or the LINE-linked user id)');
 assert.ok(/`readers`/.test(doc), 'doc: issues carry readers');
-console.log('zine-rules-check: OK — tick + pending, limits title ' + lim.title + ' / story ' + lim.body + ' / quote ' + lim.quote + ' / ' + learnedN + ' learned ≤ ' + learnedLen[0] + ' match the doc; no self-approve; issues admin-written, read by readers');
+// 👥 owner 2026-12-12: only an admin changes an intern's group — the users update rule locks the group fields outside the enrollment write
+const uu = rules.match(/match \/users\/\{userId\} \{([\s\S]*?)\n    \}/)[1].match(/allow update:([\s\S]*?);/)[1];
+assert.ok(/hasAny\(\['group', 'division', 'memberships', 'extraGroups'\]\)/.test(uu) && /linkedByEnrollmentAt', null\) == request\.time/.test(uu), 'users: an intern cannot change group / division / memberships / extraGroups except in the enrollment write');
+assert.ok(/only an admin changes an intern's group/.test(doc), 'doc: the group decision is written down');
+console.log('zine-rules-check: OK — tick + pending, limits title ' + lim.title + ' / story ' + lim.body + ' / quote ' + lim.quote + ' / ' + learnedN + ' learned ≤ ' + learnedLen[0] + ' match the doc; no self-approve; issues admin-written, read by readers; users.group admin-only');

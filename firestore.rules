@@ -100,7 +100,11 @@ service cloud.firestore {
       allow update: if isAdmin() || (isSelfOrLinked(userId)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['gm', 'score', 'beri', 'infoPts', 'checkinCurrentStreak', 'checkinBestStreak', 'checkinLastDate', 'checkinTotalCount', 'activityBonusLastDate', 'tgLinked', 'tgLinkedAtMs'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['beriShopUnlocked'])
-            || (request.resource.data.beriShopUnlocked == true && resource.data.get('beri', 0) >= 500)));
+            || (request.resource.data.beriShopUnlocked == true && resource.data.get('beri', 0) >= 500))
+        // 👥 2026-12-12 (owner: "แก้กลุ่ม ต้องให้ ADMIN จัดการให้"): group / division / memberships / extraGroups are an admin's —
+        // an intern's own write may set them only in the enrollment write itself (it stamps linkedByEnrollmentAt with the server time).
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['group', 'division', 'memberships', 'extraGroups'])
+            || request.resource.data.get('linkedByEnrollmentAt', null) == request.time));
       allow delete: if isAdmin();
     }
 
@@ -1205,8 +1209,8 @@ service cloud.firestore {
       allow delete: if isAdmin() || (isSignedIn() && resource.data.authUid == request.auth.uid && resource.data.status != 'approved');
     }
     // zine_issues: written by admins only. An intern reads an issue once it is published and their user id is in `readers`
-    // (the group's members, copied by the admin at Publish). `readers` is used, not users.group, because an intern can edit
-    // their own users.group and would otherwise open another group's issue.
+    // (the group's members, copied by the admin at Publish). `readers` is used, not users.group: an intern can no longer edit
+    // their own group, but enrollment still sets it from an (open) pre_users code, so users.group is not proof of membership.
     match /zine_issues/{issueId} {
       allow read: if isAdmin() || (isSignedIn() && resource.data.published == true && (
         request.auth.uid in resource.data.readers
