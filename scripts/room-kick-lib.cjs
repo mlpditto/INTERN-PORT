@@ -16,9 +16,9 @@ async function kickChecks(o) {
   const refused = async (p, c) => { try { await p; } catch (e) { assert.equal((e.details && e.details.code) || e.code, c); return; } assert.fail('expected ' + c); };
   const pub = (id) => o.db.store.get('rooms/' + id);
   // H host, P R players (registered) · G guest (link only, long padded name, http picture) · Q guest with no name · N no link at all
-  for (const x of ['H', 'P', 'R']) { o.db.store.set('user_auth_links/' + A(x), { effectiveUserId: 'U' + A(x) }); o.db.store.set('users/U' + A(x), { nickName: 'N' + x }); }
-  o.db.store.set('user_auth_links/' + A('G'), { effectiveUserId: 'U' + A('G'), displayName: '   Guestina Longname The Third  ', pictureUrl: 'http://not-https/x.png' });
-  o.db.store.set('user_auth_links/' + A('Q'), { effectiveUserId: 'U' + A('Q'), displayName: '  ', pictureUrl: 'https://ok/q.png' });
+  for (const x of ['H', 'P', 'R']) { o.db.store.set('user_auth_links/' + A(x), { effectiveUserId: 'U' + A(x), verified: true, verifiedUserId: 'U' + A(x) }); o.db.store.set('users/U' + A(x), { nickName: 'N' + x }); }
+  o.db.store.set('user_auth_links/' + A('G'), { effectiveUserId: 'U' + A('G'), verified: true, verifiedUserId: 'U' + A('G'), displayName: '   Guestina Longname The Third  ', pictureUrl: 'http://not-https/x.png' });
+  o.db.store.set('user_auth_links/' + A('Q'), { effectiveUserId: 'U' + A('Q'), verified: true, verifiedUserId: 'U' + A('Q'), displayName: '  ', pictureUrl: 'https://ok/q.png' });
 
   // no link → permission-denied (create and join)
   await refused(callAs('N', { action: 'create' }), 'permission-denied');

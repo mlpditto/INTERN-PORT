@@ -56,7 +56,7 @@ function fakeDb() {
 class HttpsError extends Error { constructor(code, msg, details) { super(msg); this.code = code; this.details = details; } }
 
 const db = fakeDb();
-for (const [a, u, n] of [['authK', 'Uk', 'Pond'], ['authL', 'Ul', 'Doggo'], ['authD', 'Ud', 'Mint'], ['authX', 'Ux', 'Out']]) { db.store.set('user_auth_links/' + a, { effectiveUserId: u }); db.store.set('users/' + u, { nickName: n }); }
+for (const [a, u, n] of [['authK', 'Uk', 'Pond'], ['authL', 'Ul', 'Doggo'], ['authD', 'Ud', 'Mint'], ['authX', 'Ux', 'Out']]) { db.store.set('user_auth_links/' + a, { effectiveUserId: u, verified: true, verifiedUserId: u }); db.store.set('users/' + u, { nickName: n }); }
 let NOW = 1_800_000_000_000;
 const call = (auth, data) => C.handle({ auth: { uid: auth, token: {} }, data }, { db, HttpsError, isAdmin: () => false, now: NOW, rand: () => 0.42 });
 async function refused(p, code, msg) {

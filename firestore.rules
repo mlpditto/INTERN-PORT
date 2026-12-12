@@ -23,9 +23,18 @@ service cloud.firestore {
     // effectiveUserId to a different value (Joeylive scenario). Both fields
     // live on the same user_auth_links/{authUid} doc that's already upserted
     // on every LIFF login — no migration needed.
+    // 🔐 stage A switch (owner 2026-12-12): a link counts only when a Google sign-in made it (Connect Google code) or the server
+    // proved it with the LINE ID token (linkLine → verified). Call after the exists() of the caller's link.
+    function linkTrusted() {
+      let L = get(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)).data;
+      return request.auth.token.firebase.sign_in_provider == 'google.com'
+        || (L.get('verified', false) == true && L.get('verifiedUserId', '') == L.get('effectiveUserId', null));
+    }
+
     function hasLinkedEffectiveUserId() {
       return isSignedIn()
         && exists(/databases/$(database)/documents/user_auth_links/$(request.auth.uid))
+        && linkTrusted()
         && (
           get(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)).data.effectiveUserId == resource.data.userId
           || get(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)).data.rawLiffUserId == resource.data.userId
@@ -46,13 +55,14 @@ service cloud.firestore {
     function hasAuthLinkToUserId(userId) {
       return isSignedIn()
         && exists(/databases/$(database)/documents/user_auth_links/$(request.auth.uid))
+        && linkTrusted()
         && get(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)).data.effectiveUserId == userId;
     }
 
     match /assigned_goals/{goalId} {
       allow read: if isAdmin() || (isSignedIn() && (
         request.auth.uid in resource.data.recipientIds ||
-        (exists(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)) &&
+        (exists(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)) && linkTrusted() &&
          get(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)).data.effectiveUserId in resource.data.recipientIds)
       ));
       allow create: if isAdmin()
@@ -443,7 +453,7 @@ service cloud.firestore {
         ('createdByUid' in resource.data && resource.data.createdByUid == request.auth.uid) ||
         '__public__' in resource.data.targetGroups ||
         audienceMatches(request.auth.uid) ||
-        (exists(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)) &&
+        (exists(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)) && linkTrusted() &&
          audienceMatches(get(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)).data.effectiveUserId))
       ));
       allow create: if isAdmin() || (isSignedIn()
@@ -737,11 +747,13 @@ service cloud.firestore {
       allow read: if isAdmin() || (isSignedIn() && authUid == request.auth.uid);
       // V101.16: Google sign-ins (non-admin) need a Connect Google code, unless
       // the target user is unchanged (the LINE boot re-upserting its own link).
+      // 🔐 stage A switch: a LINE (anonymous) sign-in can no longer write its own link — linkLine writes it after checking the
+      // LIFF ID token. Google keeps the Connect Google code path; admins keep theirs.
       allow create, update: if isSignedIn()
         && authUid == request.auth.uid
+        && (isAdmin() || request.auth.token.firebase.sign_in_provider == 'google.com')
         && request.resource.data.authUid == request.auth.uid
-        && (request.auth.token.firebase.sign_in_provider != 'google.com'
-            || isAdmin()
+        && (isAdmin()
             || (resource != null && resource.data.effectiveUserId == request.resource.data.effectiveUserId)
             || validWebLinkCode(request.resource.data.get('linkCode', ''), request.resource.data));
       allow delete: if isAdmin();

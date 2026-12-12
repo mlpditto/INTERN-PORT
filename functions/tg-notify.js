@@ -86,7 +86,7 @@ async function callerIds(request, d) {
     const { db, HttpsError } = d;
     if (!request.auth) throw new HttpsError('unauthenticated', 'Login required');
     const snap = await db.collection('user_auth_links').doc(request.auth.uid).get();
-    const L = snap.exists ? snap.data() || {} : {};
+    const L = snap.exists ? require('./trusted-link').trustedLink(snap.data(), request) : {};   // 🔐 stage A: verified or Google links only
     const userId = typeof L.effectiveUserId === 'string' && L.effectiveUserId ? L.effectiveUserId : (L.rawLiffUserId || '');
     if (!userId) throw new HttpsError('permission-denied', 'Open the app from LINE first');
     const ids = [userId];
