@@ -17,6 +17,7 @@ Admin: Dashboard (first screen after login).
 - `delete-request-context-check` — delete-requests.js context: profile / photo / quiz / legacy refs
 - `delete-request-quiz-check` — Delete on a quiz-attempt request really deletes and takes the score back
 - `note-delete-request-qa` — deletion queue includes archived notes, newest first
+- `snap-report-admin-qa` — 💊 Label Snap player reports (`reports` where type `snap_card`, label-snap.md S18g) listed per card beside Access Requests (`nika-snap-report.js`): most-รอดู card first, newest report first, status buttons รอดู · แก้แล้ว · ไม่แก้, text/source escaped, chip = pending count, card names lazy-load from `snap-cards.js` (raw id until the game PR merges)
 
 ## What usually lies
 
