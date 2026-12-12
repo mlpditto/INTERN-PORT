@@ -66,4 +66,11 @@ Admin: Admin ▸ 📰 Zine (place agreed with the admin side, V102.x): the queue
 ## Who builds what
 
 - Game side (V101.x): the Home card, the reader, the numbers page, the write form, the rules.
-- Admin side (V102.x, HP-Claude-INT-ADMIN): Admin ▸ 📰 Zine — the story queue, the issue builder, Publish / Unpublish.
+- Admin side (V102.x, HP-Claude-INT-ADMIN): Admin ▸ 📰 Zine tab, after 👥 User Hub, with a red count of pending stories — the story queue, the issue builder, Publish / Unpublish.
+
+## Data (agreed with the admin side 2026-12-12)
+
+- Group key: `users.group` is free text, so the key is `group` = `trim().toUpperCase()` of it. A member is a user whose `users.group` has that key. The extra `users.memberships` pairs do not count in the first version.
+- `zine_stories/{auto-id}`: `uid, group, month (YYYY-MM), category (case | counter | tip | photo), title, body, quote, learned[], tick: true, displayName, site, week` (copied at send), `status (pending | approved | returned), note, createdAt, updatedAt, reviewedBy, reviewedAt`.
+- `zine_issues/{auto-id}`: `group, month, no, headline, why, deadline, decided {title, pairs: [{label, before, after}] ≤ 2, note}, storyIds[]` (reference only), `stories[]` and `numbers{}` (both copied in full at Publish, so later edits do not reach a published issue), `published, publishedAt`.
+- Rules: an intern creates only `status: "pending"` with `tick == true` and own `uid`/`group`; edits only own stories while `returned` (back to `pending`), never sets `approved`; pending / returned stories are read by the writer and admins only; issues are read by admins and, once published, by members of `group`; only admins write issues. The 2-a-issue limit is kept by the page and the admin queue (rules cannot count).
