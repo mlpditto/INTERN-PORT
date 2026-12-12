@@ -2990,8 +2990,11 @@ exports.roomAct = onCall({ timeoutSeconds: 30 }, async (request) => {
 
 // 📝 Profile change log (owner 2026-12-12): every users/{userId} update that changes a profile field → profile_change_logs, with the
 // editor (auth context) and `suspicious` when the editor is not a proven owner. Admin-read-only. See functions/profile-log.js.
-// The database is in asia-southeast3 (no Cloud Functions there): the Eventarc trigger sits in the database region, the function in asia-southeast1.
-exports.logProfileChange = require("firebase-functions/v2/firestore").onDocumentUpdatedWithAuthContext(
+// The database is in asia-southeast3, where Cloud Functions refuses Firestore triggers ("Trigger region 'asia-southeast3' is not supported").
+// So this is NOT deployed by `firebase deploy`: it runs as the Cloud Run service `profile-change-log-run` (asia-southeast1) behind a
+// hand-made Eventarc trigger in asia-southeast3 — `bash scripts/deploy-profile-log-run.sh`. The export only exists inside that service
+// (PROFILE_LOG_RUN=1), so a full `firebase deploy --only functions` neither fails on it nor tries to create it.
+if (process.env.PROFILE_LOG_RUN === "1") exports.logProfileChange = require("firebase-functions/v2/firestore").onDocumentUpdatedWithAuthContext(
     { document: "users/{userId}", region: "asia-southeast1", timeoutSeconds: 30, memory: "256MiB", maxInstances: 10 },
     async (event) => {
         const db = admin.firestore();

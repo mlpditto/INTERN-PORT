@@ -9,7 +9,9 @@ Owner 2026-12-12: "User แก้ Profile ควรมี log ให้ ADMIN �
 
 ## Rules
 
-- A Firestore trigger `logProfileChange` (`functions/profile-log.js`) runs on every **update** of `users/{userId}` and receives the editor's auth context. The trigger runs in asia-southeast1; the database is in asia-southeast3.
+- A Firestore trigger `logProfileChange` (`functions/profile-log.js`) runs on every **update** of `users/{userId}` and receives the editor's auth context. The database is in asia-southeast3, where Cloud Functions refuses Firestore triggers ("Trigger region 'asia-southeast3' is not supported"; found on the first deploy, 2026-12-12). So it runs as the Cloud Run service `profile-change-log-run` (asia-southeast1, private) behind the Eventarc trigger `profile-change-log` (asia-southeast3, `users/{userId}` updates with auth context).
+  - Deploy it with `bash scripts/deploy-profile-log-run.sh` from a worktree of `origin/production` (not `firebase deploy`: the export only exists when `PROFILE_LOG_RUN=1`, so `firebase deploy` skips it).
+  - The emulator test needs `PROFILE_LOG_RUN=1` in the shell for the same reason.
 - It writes one `profile_change_logs` doc only when at least one **profile field** changed. Creates, deletes and points-only updates are not logged.
 - These fields are not profile data and are never logged: `score`, `beri`, `infoPts`, `gm`, `beriShopUnlocked`, `activityBonusLastDate`, the `checkin*` counters, `lvSeen`, `eventStampsSeen`, `theme`, `preferredLanguage`, `socialDrafts`, `lastSeenAt` / `lastLoginAt` / `lastActiveAt` / `updatedAt`.
 - These are also never logged: any field whose name looks secret (token / secret / password / passcode / apiKey), and a change in which only a timestamp moved.

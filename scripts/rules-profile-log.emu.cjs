@@ -1,5 +1,6 @@
 // Firestore + Functions EMULATOR test (not run by CI — needs Java + the emulators): 📝 profile_change_logs.
-//   PATH="/c/Program Files/Microsoft/jdk-21.0.12.101-hotspot/bin:$PATH" firebase emulators:exec --only firestore,auth,functions \
+//   (PROFILE_LOG_RUN=1 is required: logProfileChange is only exported inside its Cloud Run service — see scripts/deploy-profile-log-run.sh)
+//   PROFILE_LOG_RUN=1 PATH="/c/Program Files/Microsoft/jdk-21.0.12.101-hotspot/bin:$PATH" firebase emulators:exec --only firestore,auth,functions \
 //     --project intern-port-edfa7 "node scripts/rules-profile-log.emu.cjs"
 // 1. The impersonation path that exists today: an anonymous sign-in links itself to the victim and edits the victim's name.
 // 2. logProfileChange logs it with suspicious = true (and the attacker's uid when the emulator passes the auth context).
