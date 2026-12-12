@@ -48,7 +48,9 @@
    break run 3 game-seconds each on the same loop (W4, no ▶ Next round), ⏸ freezes the loop + the booth (W5), speed chips 1x/2x/4x
    = 1000/500/250 ms a game-second (W6, kept as sgWatchSpeed), every bot's portfolio (W7), no 🔍 for anyone (W8). The booth
    (🎙️ Max + 📊 Mai, lines from signal-commentary.js) is docked in the page flow — phone: between the controls and the cards; PC
-   ≥ 900 px + mouse: its own column (C7). N1/N2: log() is null, no K.record, no awardAct, no db — watching saves nothing. Text only. */
+   ≥ 900 px + mouse: its own column (C7). N1/N2: log() is null, no K.record, no awardAct, no db — watching saves nothing.
+   V101.531 🔊 the voiced booth (owner 2026-12-12 "เสียงจาก Microsoft พอใช้ได้", doc V1–V9): each shown booth line may add one short
+   Thai clip (public/signal-booth-voice/, Microsoft Niwat = Max · Premwadee = Mai), one at a time, ≤ 2 waiting — vSay / vNext / vTick. */
 (function () {
     'use strict';
     var R = function () { return window.SignalRules; };
@@ -182,13 +184,13 @@
         lobby: function (K) { return roundPick() + watchPick() + bigTip(); },
         /** V101.529 👀 Watch bots sits left of ▸ Start (the kit's gorow) */
         startWith: function (K) { return '<button type="button" class="sg-go sg-wbtn" id="sg-watch" onclick="SG.watch()" title="' + K.tt('Watch a table of bots with the commentary team — no points, nothing saved', 'ดูบอทแข่งกันพร้อมทีมบรรยาย ไม่ได้แต้ม ไม่บันทึกอะไร', '봇 경기 관전 + 해설 · 점수 없음, 저장 없음') + '">👀 Watch bots</button>'; },
-        reset: function () { stopTick(); wStop(); g = null; ui = null; },
-        onClose: function () { stopTick(); wStop(); pStop(); if (window.SGAnim) SGAnim.stop(true); demo = null; },
+        reset: function () { stopTick(); wStop(); vStop(); g = null; ui = null; },   // V101.531 V6 ⬅ Lobby stops the voice
+        onClose: function () { stopTick(); wStop(); vStop(); pStop(); if (window.SGAnim) SGAnim.stop(true); demo = null; },
         /** V101.471 the first open (the kit gates on sgAnimSeen) and ❓ show the step tutorial (signal-anim.js) */
         tutorial: function () { return !!(window.SGAnim && SGAnim.start()); },
         after: function () { if (demo && demo.after) demo.after(); },
         start: function (K, seed) {
-            stopTick(); wStop();
+            stopTick(); wStop(); vStop(); vc.last = {}; vc.log = [];
             var watch = wantWatch; wantWatch = false;   // V101.529: SG.watch() → a watch match; ↻ Play again / ▸ Start → play
             var ps = watch ? watchPlayers(K, seed) : K.players();
             g = R().create(ps, rounds(), seed);
@@ -264,12 +266,57 @@
         if (!ui || !ui.watch || demo || frozen() || !ui.q.length) return;
         var ln = ui.q.shift();
         ui.say[ln.who] = ln; ui.last = ln.who; ui.log.push(ln); if (ui.log.length > 80) ui.log.shift();
+        vSay(ln);   // V101.531 V2 / V3 the line's clip joins the voice queue as the line shows (V4: the text never waits for it)
         var e = document.getElementById('sg-booth');
         if (e) e.innerHTML = sayHtml('pbp') + sayHtml('ana');
     }
     /** W6 the booth's pace follows the speed: a line every 2.6 s at 1x (≥ 0.9 s at 4x) */
     function wPump() { if (pump) clearInterval(pump); pump = setInterval(wShow, Math.max(900, Math.round(2600 / ((ui && ui.speed) || 1)))); }
     function wStop() { if (pump) { clearInterval(pump); pump = null; } }
+
+    // ---- V101.531 🔊 the voiced booth (docs/features/signal-watch.md V1–V8): short Thai clips, one at a time -------------------
+    // ONE reused <audio> (V8: the 👀 Watch bots tap unlocks it, so iPhone / LINE plays the clips that follow). A clip joins when
+    // its line shows (V2 / V3 signal-commentary.js clipFor), ≤ 2 wait (V4 voiceQueue); a 0.4 s watcher holds it while frozen (V6),
+    // stops it on 🔇 (V7) and starts the next; the music ducks under it (K.duck). vStop() on ⬅ Lobby / ✕ / a new match / hidden page.
+    function sndOk() { return !K.soundOn || K.soundOn(); }
+    var vc = { el: null, on: false, q: [], last: {}, log: [], unlock: null, timer: null };
+    function vAudio() { if (!vc.el && typeof Audio !== 'undefined') { try { vc.el = new Audio(); vc.el.preload = 'auto'; } catch (e) { vc.el = null; } } return vc.el; }
+    /** V8 inside the 👀 tap: play the reused element once, muted, so later clips may start without a tap */
+    function vUnlock() {
+        var el = vAudio(); if (!el) return;
+        var u = vc.unlock = {};
+        try { el.muted = true; el.src = C().VOICE_DIR + 'M01.mp3'; var p = el.play(); var fin = function () { if (vc.unlock === u) { vc.unlock = null; try { el.pause(); } catch (e) { } } el.muted = false; }; if (p && p.then) p.then(fin, fin); else fin(); } catch (e) { el.muted = false; }
+    }
+    function vDone() { if (!vc.on) return; vc.on = false; K.duck(false); vNext(); }
+    function vNext() {
+        if (!ui || !ui.watch || vc.on || !vc.q.length || !sndOk() || frozen()) return vArm();
+        var el = vAudio(), c = vc.q.shift(); if (!el) { vc.q = []; return; }
+        vc.unlock = null; el.muted = false; el.onended = vDone; el.onerror = vDone;   // V8 a clip that fails is skipped, nothing waits on it
+        try { el.src = C().VOICE_DIR + c.id + '.mp3'; vc.on = true; K.duck(true); vc.log.push(c.id); if (vc.log.length > 60) vc.log.shift(); var p = el.play(); if (p && p.catch) p.catch(function () { if (el.src.indexOf(c.id) >= 0) vDone(); }); } catch (e) { vDone(); }
+        vArm();
+    }
+    /** the watcher: V7 🔇 stops at once · V6 ⏸ / 📜 / ❓ hold the clip, ▶ goes on · then the next clip */
+    function vTick() {
+        if (!sndOk()) return vStop();
+        var el = vc.el;
+        if (vc.on && el) { if (frozen()) { if (!el.paused) try { el.pause(); } catch (e) { } } else if (el.paused) { try { var p = el.play(); if (p && p.catch) p.catch(vDone); } catch (e) { vDone(); } } }
+        if (!vc.on) vNext();
+        if (!vc.on && !vc.q.length && vc.timer) { clearInterval(vc.timer); vc.timer = null; }
+    }
+    function vArm() { if (!vc.timer && (vc.on || vc.q.length)) vc.timer = setInterval(vTick, 400); }
+    /** a shown booth line → its clip in the queue (V1 watch only · V7 nothing queues while 🔇) */
+    function vSay(ln) {
+        if (!ui || !ui.watch || demo || !sndOk()) return;
+        vc.q = C().voiceQueue(vc.q, C().clipFor(vc.last, ln, ui.speed || 1));
+        vNext();
+    }
+    function vStop() {
+        vc.q = []; vc.unlock = null;
+        if (vc.timer) { clearInterval(vc.timer); vc.timer = null; }
+        if (vc.el) { vc.el.onended = null; vc.el.onerror = null; try { vc.el.pause(); } catch (e) { } }
+        if (vc.on) { vc.on = false; K.duck(false); }
+    }
+    if (document.addEventListener) document.addEventListener('visibilitychange', function () { if (document.hidden) vStop(); });
 
     // ---- the night's own loop: ONE clock the ⏸ / ❓ / 📜 all freeze (rule 46) -----------------------------------------------------
     function stopTick() { if (tick) { clearInterval(tick); tick = null; } }
@@ -325,7 +372,8 @@
         if (!g || ui.phase !== 'close') return;
         if (g.over && ui.watch) {   // V101.529 N1 / N2: the watch end records nothing (no K.record, log() stays null)
             stopTick(); wStop(); ui.phase = 'end'; ui.q = [];
-            C().endLines(ui.booth, g, R()).forEach(function (ln) { ui.say[ln.who] = ln; ui.log.push(ln); }); ui.last = '';
+            vc.q = vc.q.filter(function (c) { return c.end; });   // V101.531 V4 the end clips come next, the round talk still waiting drops
+            C().endLines(ui.booth, g, R()).forEach(function (ln) { ui.say[ln.who] = ln; ui.log.push(ln); vSay(ln); }); ui.last = '';
             K.cue('win'); K.render(); return;
         }
         if (ui.watch) { ui.phase = 'read'; ui.wait = WAIT; if (ui.reveal) K.cue('bell'); K.render(); return; }   // W4 no ▶ Next round tap, no sheet popping open
@@ -534,6 +582,8 @@
         /** tests: a short round (sec) on a fast loop (ms a tick) */
         _speed: function (sec, ms) { if (ui) { ui.sec = sec; ui.left = Math.min(ui.left, sec); ui.tickMs = ms || ui.tickMs; ui.plan.forEach(function (p) { p.at = Math.min(p.at, Math.max(1, sec - 1)); }); if (tick && ui.phase === 'trade') { stopTick(); tick = setInterval(step, ui.tickMs); } } },
         _close: function () { closeRound(); },
+        /** V101.531 the voiced booth's state (tests): the clip playing, the queue, the clips started */
+        _voice: function () { return { on: vc.on, paused: !!(vc.el && vc.el.paused), src: vc.el && vc.el.src ? vc.el.src.replace(/^.*\//, '') : '', q: vc.q.map(function (c) { return c.id; }), log: vc.log.slice() }; },
         rounds: function (n) { if (R().ROUNDS.indexOf(n) >= 0) { K.put(ROUNDS_KEY, String(n)); K.render(); } },
         buy: function (j) { if (demo) return demo.tap && demo.tap('buy', j); if (!trading()) return; if (R().trade(g, 0, j, 1).ok) { K.cue('trade'); K.render(); } },
         sell: function (j) { if (demo) return demo.tap && demo.tap('sell', j); if (!trading()) return; if (R().trade(g, 0, j, -1).ok) { K.cue('trade'); K.render(); } },
@@ -542,10 +592,10 @@
         hints: function () { if (demo) return demo.tap && demo.tap('hints'); if (!g || (ui.phase !== 'trade' && ui.phase !== 'read' && !(ui.watch && ui.phase === 'close'))) return; ui.sheet = true; K.render(); },   // V101.472: readable in the pause + the read break too
         sheetEnd: function () { if (demo) return demo.tap && demo.tap('sheetEnd'); if (!ui) return; ui.sheet = false; K.render(); },
         /** ⏸ (rule 46): the one loop stops reading the clock — bots and prices freeze with it; no limit */
-        pause: function () { if (demo) return demo.tap && demo.tap('pause'); if (!g || (ui.phase !== 'trade' && !(ui.watch && ui.phase !== 'end'))) return; ui.paused = !ui.paused; if (ui.paused) { ui.pz = Date.now(); pStart(); } else { ui.pz = 0; pStop(); } K.cue('tap'); K.render(); },   // V101.473 C4: the bar counts the pause · V101.529 W5: a watch match pauses in the close / break too
+        pause: function () { if (demo) return demo.tap && demo.tap('pause'); if (!g || (ui.phase !== 'trade' && !(ui.watch && ui.phase !== 'end'))) return; ui.paused = !ui.paused; if (ui.paused) { ui.pz = Date.now(); pStart(); } else { ui.pz = 0; pStop(); } K.cue('tap'); K.render(); vTick(); },   // V101.531 V6 the clip pauses / goes on with ⏸ / ▶   // V101.473 C4: the bar counts the pause · V101.529 W5: a watch match pauses in the close / break too
         go: function () { if (demo) return demo.tap && demo.tap('go'); if (!g || ui.watch || ui.phase !== 'read' || ui.sheet) return; beginRound(); },   // V101.472 ▶ Next round ends the read break
         /** V101.529 👀 Watch bots: a match with every seat a bot + the commentary (nothing saved — N1) */
-        watch: function () { if (demo) return; wantWatch = true; K.start(); },
+        watch: function () { if (demo) return; wantWatch = true; vUnlock(); K.start(); },   // V101.531 V8 the tap unlocks the voice
         /** W2 🥄 As picked (0) / 🎲 Mixed (1), kept as sgWatchMix */
         wmix: function (v) { K.put(WMIX_KEY, v ? '1' : '0'); K.render(); },
         /** W6 1x / 2x / 4x — the loop, the close, the break and the booth all follow; works while paused (kept as sgWatchSpeed) */

@@ -1,4 +1,4 @@
-// V101.529 📈 Signal Market · 👀 Watch bots + 🎙️ commentary (docs/features/signal-watch.md), no browser. Each assert's message
+// V101.529 (+ V101.531 🔊 the voiced booth V1–V8) 📈 Signal Market · 👀 Watch bots + 🎙️ commentary (docs/features/signal-watch.md), no browser. Each assert's message
 // quotes its rule in the doc: the booth in public/signal-commentary.js (C1–C6: the pools, every template filled in EN/TH/KO, no
 // back-to-back repeat over 300 picks, ≤ 1 big-trade line a round, ≤ 4 lines a close, the hidden rule never named), seeded watch
 // nights through the real engine (C2 every event type fires; W3 the market is the same with or without the booth), and
@@ -151,16 +151,21 @@ for (const f of ['public/signal.js', 'public/signal-commentary.js']) {
   const code = fs.readFileSync(path.resolve(f), 'utf8');
   assert.ok(!/awardAct\s*\(|\bdb\s*\.\s*collection|firestore\s*\(|GameLog\s*\.\s*see/.test(code), 'N1: ' + f + ' never calls awardAct / db / Firestore / GameLog itself (the kit logs through spec.log only)');
 }
+// V101.531 a stand-in <audio>: play() starts, pause() holds, end() fires onended (the voiced booth player, V4 / V6 / V7)
+const AUDIOS = [];
+class FakeAudio { constructor() { this.paused = true; this.src = ''; this.muted = false; this.plays = []; AUDIOS.push(this); }
+  play() { this.paused = false; this.plays.push(this.src.replace(/^.*\//, '')); return { then: (a) => { a && a(); return this; }, catch: () => this }; }
+  pause() { this.paused = true; } end() { this.paused = true; if (this.onended) this.onended(); } }
 function boot(store) {
-  const spies = { record: 0, endHtml: 0, award: 0, db: 0, logs: [], views: [] };
+  const spies = { record: 0, endHtml: 0, award: 0, db: 0, logs: [], views: [], duck: 0 };
   const timers = new Map(); let tid = 0;
   const ctx = {
     console, Math, Date, JSON, String, Number, Object, Array, Boolean, Error, RegExp,
     setInterval: (fn, ms) => { timers.set(++tid, { fn, ms }); return tid; },
     clearInterval: (id) => timers.delete(id), setTimeout: () => 0, clearTimeout: () => {},
-    document: { getElementById: () => null, querySelectorAll: () => [] }, navigator: {},
+    document: { getElementById: () => null, querySelectorAll: () => [], addEventListener: () => {} }, navigator: {},
     awardAct: () => { spies.award++; }, db: { collection: () => { spies.db++; return {}; } },
-    SignalRules: R, SignalCommentary: C
+    SignalRules: R, SignalCommentary: C, Audio: FakeAudio
   };
   ctx.window = ctx; ctx.self = ctx;
   let K;
@@ -172,7 +177,7 @@ function boot(store) {
       endHtml: (t, inner) => { spies.endHtml++; return '<div class="sg-end">' + t + inner + '</div>'; }, endRow: () => '', record: () => { spies.record++; },
       players: () => [{ id: 'me', name: 'Me' }].concat(BOTS.slice(0, cfg.n - 1).map((b, i) => ({ id: 'bot' + (i + 1), name: b[0], px: b[1], bot: true, level: cfg.lv }))),
       name: (s, ps) => (s === 0 ? 'You' : ps[s].name), face: (s) => (s === 0 ? '<i>ME</i>' : '<i>F</i>'), seatName: (s, ps) => '<span>' + (s === 0 ? 'You' : ps[s].name) + '</span>',
-      mode: () => cfg.n + 'p-l' + cfg.lv, newId: () => 'id' + Math.random(), later: () => 0, cue: () => {}, touring: () => false, duck: () => {},
+      mode: () => cfg.n + 'p-l' + cfg.lv, newId: () => 'id' + Math.random(), later: () => 0, cue: () => {}, touring: () => false, duck: (on) => { spies.duck += on ? 1 : -1; }, soundOn: () => store.sgSound !== 'off',
       render: () => { const h = spec.view(K); spies.views.push(h); spies.logs.push(spec.log(K)); },
       start: (seed) => { spec.start(K, seed || 12345); K.render(); }, lobby: () => { spec.reset(K); K.render(); }, open: () => {} };
     return K;
@@ -182,7 +187,8 @@ function boot(store) {
   const SG = ctx.SG;
   const tickT = () => [...timers.values()].find((t) => t.fn.name === 'step');
   const tick = (n) => { for (let i = 0; i < n; i++) { const t = tickT(); if (!t) return; t.fn(); [...timers.values()].filter((x) => x.fn.name === 'wShow').forEach((x) => x.fn()); } };
-  return { SG, K: () => K, spies, timers, tick, tickT };
+  const vTick = () => [...timers.values()].filter((x) => x.fn.name === 'vTick').forEach((x) => x.fn());
+  return { SG, K: () => K, spies, timers, tick, tickT, vTick };
 }
 {
   // W1 + W2 (As picked) + W7 + N1 over a whole match at 4x
@@ -252,5 +258,95 @@ function boot(store) {
   }
   const B = boot({ sgSeats: '5', sgLevel: '2' }); B.SG.wmix(1);
   assert.equal(B.K().get('sgWatchMix'), '1', 'W2: the 🎲 Mixed pick is kept');
+}
+{
+  // ---- V101.531 🔊 the voiced booth (docs/features/signal-watch.md V1–V8) -------------------------------------------------------
+  const ids = C.voiceIds();
+  assert.equal(ids.length, 34, 'V3: 34 clips — 🎙️ Max M01–M18 · 📊 Mai F01–F16');
+  for (const id of ids) {
+    const f = path.resolve('public/signal-booth-voice/' + id + '.mp3');
+    assert.ok(fs.existsSync(f) && fs.statSync(f).size > 2000, 'V3: the clip file is there — public/signal-booth-voice/' + id + '.mp3');
+  }
+  const used = new Set();
+  for (const k of Object.keys(C.T)) for (const who of Object.keys(C.T[k])) {
+    const pool = C.VOICE[k] && C.VOICE[k][who];
+    assert.ok(pool && pool.length, 'V3: every booth event has a clip for its voice — ' + k + '.' + who);
+    pool.forEach((id) => { assert.ok(ids.includes(id), 'V3: the table names real clips — ' + id); assert.equal(id[0], who === 'pbp' ? 'M' : 'F', 'V3: Max speaks M clips, Mai speaks F clips — ' + k + '.' + who); used.add(id); });
+  }
+  assert.equal(used.size, 34, 'V3: every one of the 34 clips is used by the table');
+  for (const k of Object.keys(C.VOICE)) for (const who of Object.keys(C.VOICE[k])) {
+    const last = {}, rnd = C.mulberry(k.length * 7 + who.length); let prev = null;
+    for (let i = 0; i < 200; i++) {
+      const c = C.clipFor(last, { key: k, who }, 1, rnd);
+      if (C.VOICE[k][who].length > 1) { assert.ok(c && c.id !== prev, 'V3: never the same clip twice in a row for a voice — ' + k + '.' + who); prev = c.id; }
+      else if (i > 0 && !/^end/.test(k)) assert.equal(c, null, 'V3: a one-clip event stays silent rather than repeat the voice\'s last clip — ' + k + '.' + who);
+      else if (/^end/.test(k)) assert.ok(c && c.end, 'V4: the end is always voiced — ' + k + '.' + who);
+    }
+  }
+  // V5 the speed filter
+  for (const k of Object.keys(C.VOICE)) {
+    assert.ok(C.voiced(k, 1), 'V5: at 1x every event is voiced — ' + k);
+    assert.equal(C.voiced(k, 2), k !== 'buy' && k !== 'sell', 'V5: at 2x the big buy / sell clips are skipped — ' + k);
+    assert.equal(C.voiced(k, 4), ['start', 'lead', 'leadNew', 'end', 'endTie'].includes(k), 'V5: at 4x only the opening, lead changes and the end — ' + k);
+  }
+  assert.equal(C.clipFor({}, { key: 'buy', who: 'pbp' }, 2), null, 'V5: no big-buy clip at 2x');
+  // V4 the queue
+  const cl = (id, end) => ({ id, end: !!end });
+  let q = []; ['M03', 'F03', 'M05', 'F05', 'M07'].forEach((id) => { q = C.voiceQueue(q, cl(id)); });
+  assert.deepEqual(q.map((c) => c.id), ['F05', 'M07'], 'V4: at most 2 clips wait, the oldest waiting drops');
+  q = C.voiceQueue(C.voiceQueue([], cl('M16', 1)), cl('F16', 1)); q = C.voiceQueue(q, cl('M03'));
+  assert.deepEqual(q.map((c) => c.id), ['M16', 'F16'], 'V4: the end clips never drop');
+  assert.equal(C.voiceQueue(q, null), q, 'V4: a line with no clip leaves the queue alone');
+
+  // the player (signal.js) on the stand-in <audio>
+  AUDIOS.length = 0;
+  const store = { sgSeats: '6', sgLevel: '2', sgRounds: '12', sgWatchSpeed: '1' };
+  const B = boot(store), SG = B.SG;
+  B.K().start(55);
+  for (let i = 0; i < 60; i++) B.tick(1);
+  assert.equal(SG._voice().log.length, 0, 'V1: watch mode only — a play game starts no clip');
+  SG.watch();
+  const el = AUDIOS[0];
+  let v = SG._voice();
+  assert.ok(el && v.on && /^M0[12]$/.test(v.log[0]) && el.src.endsWith('signal-booth-voice/' + v.log[0] + '.mp3'), 'V3 / V8: the opening line starts Max\'s opening clip at once (inside the 👀 tap)');
+  assert.equal(AUDIOS.length, 1, 'V8: one reused <audio> for every clip (the tap unlocked it)');
+  assert.equal(B.spies.duck, 1, 'V7: the music ducks while a clip plays');
+  B.tick(1); v = SG._voice();
+  assert.ok(v.on && v.log.length === 1 && v.q.length === 1 && /^F0[12]$/.test(v.q[0]), 'V4: one voice at a time — Mai\'s opening waits for Max to finish');
+  SG.pause(); B.vTick();
+  assert.ok(el.paused && SG._voice().on, 'V6: ⏸ Pause pauses the clip');
+  el.onended && el.onended.call(el); el.paused = true;   // (a stray end while paused: nothing new starts)
+  B.vTick(); assert.equal(SG._voice().on, false, 'V6: while paused the queue waits');
+  assert.deepEqual(SG._voice().q.length, 1, 'V6: …and keeps the waiting clip');
+  SG.pause(); B.vTick(); v = SG._voice();
+  assert.ok(v.on && !el.paused && /^F0[12]$/.test(v.log.at(-1)), 'V6: ▶ Resume goes on with the next clip');
+  el.end(); B.vTick();
+  store.sgSound = 'off';
+  for (let i = 0; i < 40; i++) { B.tick(1); B.vTick(); }
+  v = SG._voice();
+  assert.ok(!v.on && v.q.length === 0, 'V7: 🔇 = silent — no clip plays, nothing queues');
+  const n7 = v.log.length;
+  store.sgSound = 'on';
+  // to the end at 1x, every clip ending as soon as the next tick comes
+  for (let i = 0; i < 4000 && SG._ui().phase !== 'end'; i++) { B.tick(1); if (SG._voice().on && i % 3 === 0) el.end(); B.vTick(); }
+  for (let i = 0; i < 6; i++) { if (SG._voice().on) el.end(); B.vTick(); }
+  v = SG._voice();
+  assert.ok(v.log.length > n7 + 5, 'V3: the match is voiced as it goes');
+  const tail = v.log.slice(-2);
+  assert.ok(/^M1[678]$/.test(tail[0]) && tail[1] === 'F16', 'V4: the end clips always play — Max\'s call, then Mai\'s summary (' + tail.join(' ') + ')');
+  for (let i = 1; i < v.log.length; i++) if (v.log[i][0] === v.log[i - 1][0] && !/^(M1[678]|F16)$/.test(v.log[i])) assert.notEqual(v.log[i], v.log[i - 1], 'V3: no clip twice in a row for a voice');
+  assert.equal(B.spies.duck, 0, 'V7: the music comes back up after the last clip');
+  // V6 leaving stops the voice
+  SG.watch(); assert.ok(SG._voice().on, 'a new watch match speaks again');
+  B.K().lobby(); v = SG._voice();
+  assert.ok(!v.on && v.q.length === 0 && el.paused && B.spies.duck === 0, 'V6: ⬅ Lobby stops the voice and clears the queue');
+  SG.watch(); B.tick(1); B.K().spec.onClose(B.K());
+  assert.ok(!SG._voice().on && SG._voice().q.length === 0 && el.paused, 'V6: ✕ stops the voice and clears the queue');
+  // V5 at 4x: only the opening, lead changes and the end
+  store.sgWatchSpeed = '4'; SG.watch();
+  for (let i = 0; i < 4000 && SG._ui().phase !== 'end'; i++) { B.tick(1); if (SG._voice().on) el.end(); B.vTick(); }
+  for (let i = 0; i < 6; i++) { if (SG._voice().on) el.end(); B.vTick(); }
+  const ok4 = new Set([].concat(...['start', 'lead', 'leadNew', 'end', 'endTie'].map((k) => C.VOICE[k].pbp.concat(C.VOICE[k].ana))));
+  assert.ok(SG._voice().log.length >= 3 && SG._voice().log.every((id) => ok4.has(id)), 'V5: at 4x only the opening, lead changes and the end are voiced');
 }
 console.log('signal-commentary-check: all passed');

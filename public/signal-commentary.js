@@ -1,10 +1,10 @@
 /* V101.529 📈 Signal Market · 👀 Watch bots + 🎙️ the commentary team (owner 2026-12-12 "เพิ่ม Version ดูบอต แข่งแล้วมีทีมบรรยายให้ฟัง",
    docs/features/signal-watch.md). Pure — no DOM, no Firestore, no awardAct: event detection + line picking for the booth, so
-   scripts/signal-commentary-check.cjs can run whole watch nights in node. Text only (a voiced booth is a later phase, owner's OK).
+   scripts/signal-commentary-check.cjs can run whole watch nights in node. The text never waits for a voice (V101.531 the voiced booth: clipFor / voiceQueue below).
    Two voices: 🎙️ Max (pbp, play-by-play) · 📊 Mai (ana, analyst). Each line = { who, key, i, en, th, ko } — English first, the Thai
    line under it, Korean on hover (signal.js draws it).
    Doc rule → code: C2 events (startLines · botAct big trade · closeLines move/calm · hint · lead · read · endLines) · C3 the
-   placeholders filled from the game · C4 pick() (≥ 3 templates a voice, never the same template twice in a row for a voice) ·
+   placeholders filled from the game · V101.531 🔊 V3–V5 clipFor() / voiceQueue() / voiced() (signal.js plays the clips) · C4 pick() (≥ 3 templates a voice, never the same template twice in a row for a voice) ·
    C5 one big-trade line a round (booth.bigAt), ≤ 4 lines a close (two events × two voices) · C6 no rule name / text ever in a line
    (only stocks, bots, numbers) · W2 mixLevels() (🎲 Mixed: Easy + Medium + Hard at every table of ≥ 3 seats).
    The booth never touches g's random stream (its own rng) and never changes g — the market is the play mode's (W3).
@@ -247,6 +247,47 @@
         return [pick(booth, 'end', 'pbp', d), pick(booth, 'end', 'ana', d)];
     }
 
+    // ---- V101.531 🔊 the voiced booth (docs/features/signal-watch.md V2–V5): a booth line → one short fixed Thai clip ----------
+    // V2 a clip is a reaction, not the line read aloud (no number, no bot name); the files live in public/signal-booth-voice/.
+    // V3 the event → clips table (🎙️ Max = M01–M18, 📊 Mai = F01–F16); read: M14 a buy read · M15 a sell read, F14 a cracked rule ·
+    // F15 good read or luck; first leader = M13 only ("เรามีผู้นำคนใหม่แล้วครับ!").
+    var VOICE_DIR = 'signal-booth-voice/';
+    var VOICE = {
+        start: { pbp: ['M01', 'M02'], ana: ['F01', 'F02'] }, up: { pbp: ['M03', 'M04'], ana: ['F03', 'F04'] },
+        down: { pbp: ['M05', 'M06'], ana: ['F05', 'F06'] }, calm: { pbp: ['M07'], ana: ['F07', 'F08'] },
+        hint: { pbp: ['M08'], ana: ['F09'] }, buy: { pbp: ['M09', 'M10'], ana: ['F10', 'F11'] }, sell: { pbp: ['M11'], ana: ['F12'] },
+        lead: { pbp: ['M12', 'M13'], ana: ['F13'] }, leadNew: { pbp: ['M13'], ana: ['F13'] },
+        readUp: { pbp: ['M14'] }, readDn: { pbp: ['M15'] }, readKnow: { ana: ['F14'] }, readLuck: { ana: ['F15'] },
+        end: { pbp: ['M16', 'M17'], ana: ['F16'] }, endTie: { pbp: ['M18'], ana: ['F16'] }
+    };
+    var VOICE_END = { end: 1, endTie: 1 }, VOICE_4X = { start: 1, lead: 1, leadNew: 1, end: 1, endTie: 1 }, VOICE_Q = 2;
+    /** every clip id of the table (the 34 files) */
+    function voiceIds() { var a = []; for (var i = 1; i <= 18; i++) a.push('M' + (i < 10 ? '0' : '') + i); for (var k = 1; k <= 16; k++) a.push('F' + (k < 10 ? '0' : '') + k); return a; }
+    /** V5 is this event voiced at this speed? 1x all · 2x no big buy / sell · 4x only the opening, lead changes and the end */
+    function voiced(key, speed) { return speed >= 4 ? !!VOICE_4X[key] : speed >= 2 ? key !== 'buy' && key !== 'sell' : true; }
+    /** V3 the clip for a booth line → { id, who, key, end } or null (not voiced at this speed / no clip / the only clip = the
+     *  voice's last one). last = { pbp, ana } the last clip of each voice (updated); rnd = any () → [0, 1) */
+    function clipFor(last, line, speed, rnd) {
+        if (!line || !voiced(line.key, speed || 1)) return null;
+        var pool = VOICE[line.key] && VOICE[line.key][line.who];
+        if (!pool || !pool.length) return null;
+        var ok = pool.filter(function (c) { return c !== last[line.who]; });
+        if (!ok.length) { if (!VOICE_END[line.key]) return null; ok = pool; }   // the end never goes silent
+        var id = ok[Math.floor((rnd || Math.random)() * ok.length)];
+        last[line.who] = id;
+        return { id: id, who: line.who, key: line.key, end: !!VOICE_END[line.key] };
+    }
+    /** V4 a clip joins the waiting queue: ≤ VOICE_Q wait, the oldest non-end clip drops first (the end clips never drop) */
+    function voiceQueue(q, clip) {
+        if (!clip) return q;
+        q = q.concat([clip]);
+        while (q.length > VOICE_Q) {
+            var k = -1; for (var i = 0; i < q.length; i++) if (!q[i].end) { k = i; break; }
+            if (k < 0) break; q.splice(k, 1);
+        }
+        return q;
+    }
+
     /** W2 🎲 Mixed: bot levels for n seats — Easy, Medium and Hard all at the table when n ≥ 3, shuffled by rnd() */
     function mixLevels(n, rnd) {
         var a = []; for (var i = 0; i < n; i++) a.push(3 - (i % 3));
@@ -256,5 +297,6 @@
 
     return { create: create, pick: pick, fill: fill, startLines: startLines, botAct: botAct, closeEvents: closeEvents, closeLines: closeLines,
         endLines: endLines, mixLevels: mixLevels, soleLeader: soleLeader, mulberry: mulberry, stockLabel: stockLabel,
+        VOICE: VOICE, VOICE_DIR: VOICE_DIR, VOICE_Q: VOICE_Q, voiceIds: voiceIds, voiced: voiced, clipFor: clipFor, voiceQueue: voiceQueue,
         T: T, CAST: CAST, KO: KO, BIG: BIG, MOVE: MOVE, READ_Q: READ_Q, READ_P: READ_P, MAX_CLOSE: MAX_CLOSE };
 });
