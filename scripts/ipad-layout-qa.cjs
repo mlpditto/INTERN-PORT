@@ -15,7 +15,7 @@ const PW = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const BROWSER = process.env.IPAD_QA_BROWSER || 'chromium';   // CI installs Chromium only; locally IPAD_QA_BROWSER=webkit runs the same checks in Safari's engine
 
 const SEEN = ['bwAnimSeen', 'spotAnimSeen', 'internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'countAnimSeen', 'bwTourSeen', 'snTourSeen', 'snAnimSeen', 'r13TourSeen', 'r13AnimSeen', 'spotTourSeen',
-  'mmTourSeen', 'mmAnimSeen', 'sbTourSeen', 'sbAnimSeen', 'llTourSeen', 'llAnimSeen', 'bgrTourSeen', 'bgrAnimSeen', 'hrTourSeen', 'hrAnimSeen', 'escTourSeen', 'ptTourSeen', 'ptAnimSeen', 'sgTourSeen', 'sgAnimSeen', 'mosAnimSeen', 'escAnimSeen'];   // V101.470 📈
+  'mmTourSeen', 'mmAnimSeen', 'sbTourSeen', 'sbAnimSeen', 'llTourSeen', 'llAnimSeen', 'bgrTourSeen', 'bgrAnimSeen', 'hrTourSeen', 'hrAnimSeen', 'escTourSeen', 'ptTourSeen', 'ptAnimSeen', 'sgTourSeen', 'sgAnimSeen', 'mosAnimSeen', 'escAnimSeen', 'tvAnimSeen'];   // V101.470 📈
 // id, header prefix, phone-column width (before), open, play (the games' own test hooks), close
 const GAMES = [
   ['cerealModal', 'ck', 560, 'cerealOpen()', "CK.botDelay(10); CK.vs('bot'); CK.me('killer'); CK.start();", 'CK.close()'],
