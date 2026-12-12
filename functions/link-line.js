@@ -3,7 +3,8 @@
 // link at any userId and read / write that user's doc. linkLine checks the LIFF ID token with LINE (the same check as the
 // certificate download) and records the result:
 //   auth_link_verifications/{authUid}  server-only (no client rule) — the trusted record the stage-A counts come from
-//   user_auth_links/{authUid}          verified / verifiedUserId / verifiedLineUid / verifiedAt (merged; the page's own fields stay)
+//   user_auth_links/{authUid}          verified / verifiedUserId / verifiedLineUid / verifiedAt, and when proven also effectiveUserId /
+//                                      rawLiffUserId (the same values the page writes), so the link works once only the server may write it
 //   custom claim lineUid               on the Firebase user, kept next to any claim it already has (admin)
 // A link is proven when the asked userId IS the LINE account, or the users doc lists the LINE account in linkedLineUserIds
 // (the admin's merge list). Anything else (the page's pre_users / display-name fallbacks) is recorded as unproven.
@@ -40,7 +41,7 @@ async function handle(request, { db, auth, verify, HttpsError, FieldValue }) {
         authUid, lineUid: sub, askedUserId: want, userId: verified ? want : null, verified, reason: reason || 'unproven', provider, at,
     });
     await db.collection('user_auth_links').doc(authUid).set(verified
-        ? { authUid, verified: true, verifiedUserId: want, verifiedLineUid: sub, verifiedAt: at }
+        ? { authUid, effectiveUserId: want, rawLiffUserId: sub, verified: true, verifiedUserId: want, verifiedLineUid: sub, verifiedAt: at }
         : { authUid, verified: false, verifiedUserId: null, verifiedLineUid: sub, verifiedAt: at }, { merge: true });
     if (verified && auth) {
         const u = await auth.getUser(authUid);

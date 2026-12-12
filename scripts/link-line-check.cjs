@@ -37,7 +37,7 @@ const rejects = async (p, code, msg) => { try { await p; } catch (e) { assert.eq
         const v = db.store['auth_link_verifications/A1'];
         assert.equal(v.lineUid, 'Uline1'); assert.equal(v.userId, 'Uline1'); assert.equal(v.verified, true); assert.equal(v.provider, 'anonymous');
         const l = db.store['user_auth_links/A1'];
-        assert.equal(l.verified, true); assert.equal(l.verifiedUserId, 'Uline1'); assert.equal(l.verifiedLineUid, 'Uline1');
+        assert.equal(l.verified, true); assert.equal(l.verifiedUserId, 'Uline1'); assert.equal(l.effectiveUserId, 'Uline1', 'a proven link is complete without the page write'); assert.equal(l.rawLiffUserId, 'Uline1'); assert.equal(l.verifiedLineUid, 'Uline1');
         assert.deepEqual(auth.sets, [['A1', { admin: true, lineUid: 'Uline1' }]], 'claim lineUid added, admin claim kept');
         await run(db, auth, req({ idToken: 'good', effectiveUserId: 'Uline1' }));
         assert.equal(auth.sets.length, 1, 'claim not re-set when unchanged');
