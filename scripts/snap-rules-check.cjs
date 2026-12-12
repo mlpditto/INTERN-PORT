@@ -1,4 +1,5 @@
-// V101.534 💊 Label Snap — the pure rules (public/snap-rules.js) against docs/features/label-snap.md S3 S4 S6–S12 (no browser).
+// V101.534 💊 Label Snap — the pure rules (public/snap-rules.js) against docs/features/label-snap.md S3 S4 S4a S6–S12 (no browser).
+// V101.537 S4a: the cards on the board take new places every card (seeded, never the order of the round before, Hard pairs move whole).
 // Seeded: 2 000 bot games a level, the same every run. node scripts/snap-rules-check.cjs
 'use strict';
 const path = require('path');
@@ -6,6 +7,7 @@ const R = require(path.join(__dirname, '..', 'public', 'snap-rules.js'));
 const SC = require(path.join(__dirname, '..', 'public', 'snap-cards.js')), DECK = lv => SC.deck(lv), CARDS = DECK(2);   // S2: 24 / 24 / 32
 let fails = 0, n = 0;
 function ok(c, m) { n++; if (!c) { fails++; console.error('FAIL ' + m); } }
+const LV0 = ['Easy', 'Medium', 'Hard'];
 const once = {}; function ok1(c, m) { if (c) { n++; return; } if (once[m]) return; once[m] = 1; ok(false, m); }
 
 // ---- S3 the board ---------------------------------------------------------------------------------------------------------------
@@ -56,6 +58,42 @@ ok(R.BLUR === 500 && R.ROUND === 10000 && R.LOCK === 2000 && R.GUARD === 300 && 
     R.step(g, 11999); ok(g.phase === 'miss', 'S10 a 1.5 s pause');
     R.step(g, 12000); ok(g.phase === 'clue' && g.round.card === q0[1], 'S10 then the next card');
 }
+// ---- S4a the cards move every card (seeded; the same seed = the same orders; Hard moves whole pairs) -----------------------------
+function orders(lv, seed) {   // a perfect player: [the board just before the next card, the board when it starts] for every round
+    const g = R.start(R.create(DECK(lv), lv, seed, 4), 0), out = [{ pre: null, post: g.board.slice() }];
+    for (let s = 1; s < 4; s++) g.seats[s].bot = false;
+    for (let guard = 0; guard < 500 && g.phase !== 'over'; guard++) {
+        g.seats.forEach(S => { S.plan = null; });
+        const t = g.round.sharp; R.tap(g, 0, g.round.card, t);
+        const pre = g.board.slice();
+        if (!R.next(g, t + 1) || g.phase === 'over') break;
+        out.push({ pre, post: g.board.slice(), card: g.round.card, mates: lv === 3 ? g.board.every((id, i) => !id || !g.board.includes(g.by[id].partner) || g.board[i ^ 1] === g.by[id].partner) : true });
+    }
+    return out;
+}
+for (let lv = 1; lv <= 3; lv++) {
+    let rounds = 0, same = 0, moved = 0, kept = 0, pairs = true, asked = true;
+    for (let seed = 1; seed <= 200; seed++) {
+        orders(lv, seed * 31 + lv).slice(1).forEach(o => {
+            rounds++;
+            if (JSON.stringify(o.pre) === JSON.stringify(o.post)) same++;
+            o.pre.forEach((id, i) => { if (id && o.post.includes(id)) { kept++; if (o.post[i] !== id) moved++; } });
+            if (!o.mates) pairs = false;
+            if (!o.post.includes(o.card)) asked = false;
+        });
+    }
+    ok(rounds > 200 * 20 && same === 0, 'S4a ' + LV0[lv - 1] + ': every new card starts with the board in a new order (' + same + ' of ' + rounds + ' kept the old order)');
+    ok(moved / kept > 0.6, 'S4a ' + LV0[lv - 1] + ': most cards change place every card (' + (100 * moved / kept).toFixed(0) + ' % moved)');
+    ok(asked, 'S4a ' + LV0[lv - 1] + ': the asked card is still on the board after the shuffle (S4)');
+    if (lv === 3) ok(pairs, 'S4a Hard: look-alike pairs move whole, still side by side (S4)');
+    ok(JSON.stringify(orders(lv, 42)) === JSON.stringify(orders(lv, 42)), 'S4a ' + LV0[lv - 1] + ': the same seed gives the same order every card (one shared seed = one order for everyone)');
+    ok(JSON.stringify(orders(lv, 42)) !== JSON.stringify(orders(lv, 43)), 'S4a ' + LV0[lv - 1] + ': another seed gives other orders');
+}
+{   // the shuffle has its own random stream: the board order of round 2 differs, the bots' times of a seed stay as before the shuffle
+    const g = R.start(R.create(CARDS, 2, 9, 4), 0), first = g.seats.slice(1).map(s => s.plan.at);
+    const h = R.create(CARDS, 2, 9, 4); R.start(h, 0);
+    ok(JSON.stringify(first) === JSON.stringify(h.seats.slice(1).map(s => s.plan.at)), 'S4a + S12: seeded bot times are the same for the same seed');
+}
 // ---- S11 places --------------------------------------------------------------------------------------------------------------
 {
     const g = R.create(CARDS, 1, 1, 4);
@@ -91,7 +129,7 @@ function play(lv, seed, me) {   // me(g, t) → tap at the round's sharp moment 
     rec.g = g;
     return rec;
 }
-const LV = ['Easy', 'Medium', 'Hard'];
+const LV = LV0;
 for (let lv = 1; lv <= 3; lv++) {
     const T = R.BOT_T[lv - 1], P = R.BOT_WRONG[lv - 1];
     let firsts = 0, wrongs = 0, lo = 1e9, hi = 0;
@@ -110,6 +148,22 @@ for (let lv = 1; lv <= 3; lv++) {
     ok(lo < T[0] + 150 && hi > T[1] - 150, 'S12 ' + LV[lv - 1] + ' bots use the whole range');
     const rate = wrongs / firsts;
     ok(Math.abs(rate - P) < 0.015, 'S12 ' + LV[lv - 1] + ' bot wrong-tap chance ' + P * 100 + ' % (seen ' + (rate * 100).toFixed(1) + ' % of ' + firsts + ')');
+}
+// S4a: the 🤖 pick by the card's id, not its place — with the shuffle, bots-only games still end with every card taken by a bot, and
+// every 🤖 'take' is the asked card
+for (let lv = 1; lv <= 3; lv++) {
+    let allTaken = true, rightId = true, botRights = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+        const g = R.start(R.create(DECK(lv), lv, seed * 13 + lv, 4), 0), N = DECK(lv).length;
+        for (let guard = 0; guard < 5000 && g.phase !== 'over'; guard++) {
+            const due = g.phase === 'clue' ? Math.min(g.round.end, ...g.seats.filter(s => s.plan).map(s => s.plan.at)) : g.until;
+            const card = g.round && g.round.card;
+            R.step(g, due).forEach(e => { if (e.type === 'bot' && e.res === 'take') { botRights++; if (e.id !== card) rightId = false; } });
+        }
+        if (g.taken !== N || g.seats.slice(1).reduce((a, s) => a + s.rights, 0) !== N) allTaken = false;
+    }
+    ok(allTaken && botRights === 200 * DECK(lv).length, 'S4a ' + LV0[lv - 1] + ': with the shuffle the bots still take every card (bots-only, 200 games)');
+    ok(rightId, 'S4a ' + LV0[lv - 1] + ': every 🤖 take is the asked card (picked by id, not by place)');
 }
 // a player who always taps the right card at the sharp moment takes them all (bots are never faster than 1.6 s)
 for (let lv = 1; lv <= 3; lv++) {

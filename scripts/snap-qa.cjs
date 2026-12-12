@@ -7,7 +7,8 @@
 // end with places, my pile, the banner again), one game_plays doc, ✕ mid-game = no log, and 320 / 390 / iPad fit. Every assert's
 // message quotes the doc's rule it checks. S18 "แจ้งข้อมูลผิด": 🚩 on the back marks a card without stopping the clock, the end-screen
 // form (5 parts, limits, the no-patient-data line), one report doc with the listed fields, the second send refused, offline keeps the
-// text. SNAP_SHOTS=<dir> saves screens.
+// text. V101.537 S4a: the cards on screen take a new order on the next card, the same seed deals the same order.
+// SNAP_SHOTS=<dir> saves screens.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -49,7 +50,7 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
 (async () => {
   const t = await H.open({ kit: false, local: { snapSound: 'on' } });
   const p = t.page;
-  const shot = (n) => (SHOTS ? p.screenshot({ path: path.join(SHOTS, n + '.png') }) : null);
+  const shot = async (n) => { if (!SHOTS) return; await p.waitForTimeout(250); await p.screenshot({ path: path.join(SHOTS, n + '.png') }); };   // 250 ms: the blur's .15 s transition settles
   await p.evaluate(() => { SNAP._manual(true); window.__cues = []; const c = SNAP.K.cue; SNAP.K.cue = function (k) { window.__cues.push(k); return c.apply(this, arguments); }; });
   const at = (ms) => p.evaluate((x) => SNAP._at(x), ms);
   const now = () => p.evaluate(() => SNAP._now());
@@ -58,6 +59,7 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   const txt = (sel) => p.$eval(sel, (e) => e.textContent);
   const doneLogs = async () => new Set((await t.logs()).filter((x) => x.done && x.g === 'snap').map((x) => x.id)).size;   // GameLog writes one doc per game id (see() runs on every render)
   const slotOf = (g, id) => g.board.indexOf(id);
+  const onScreen = () => p.$$eval('#snap-board .snap-card', (b) => b.map((x) => x.dataset.id || null));
 
   // ---- the doorway: the 20th tile, hover, 👥 🤖 4, menu + PC tile, open at LV.1 -----------------------------------------------------
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
@@ -112,6 +114,9 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   assert.equal((await G()).scores[0], 0, 'S6: a tap in the blur does nothing');
   await at(500);
   assert.equal(await p.$eval('#snap-clue', (e) => e.classList.contains('blur')), false, 'S6: sharp after 0.5 s');
+  const order1 = await onScreen();
+  assert.deepEqual(order1, g.board, 'S4a: the screen shows the cards in the board order');
+  await shot('shuffle-card1');
   await p.click('#snap-c' + wrong0);
   g = await G();
   assert.equal(g.scores[0], -1, 'S8: a wrong tap = −1');
@@ -159,6 +164,13 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   // ---- S10: nobody right in 10 s → glow, nobody scores, ▸ goes on sooner -----------------------------------------------------------
   await p.evaluate(() => SNAP._g().seats.forEach((s) => { if (s.bot) s.plan = null; }));
   const t2 = g.round.sharp, card2 = g.round.card, sc2 = g.scores.slice();
+  { // S4a: card 2 shows the cards in a new order (the board after card 1 was taken and refilled → shuffled)
+    const order2 = await onScreen(), was = order1.map((id, i) => (i === s0 ? g.board[s0] : id));
+    assert.deepEqual(order2, g.board, 'S4a: the screen follows the shuffled board');
+    assert.notDeepEqual(order2, was, 'S4a: the next card starts with the cards in a new order');
+    assert.ok(order1.filter((id, i) => id !== order1[s0] && order2[i] !== id).length >= 2, 'S4a: cards that stayed on the board changed place');
+    await at(t2); await shot('shuffle-card2');
+  }
   await at(t2 + 9999); assert.equal((await G()).phase, 'clue', 'S10: still in play at 9.999 s after the blur');
   await at(t2 + 10000); g = await G();
   assert.equal(g.phase, 'miss', 'S10: nobody right in 10 s → time up');
@@ -331,6 +343,19 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   assert.ok(!/grok|gpt|openai|xai|claude|anthropic/i.test(await txt('#snap-back')), 'S14: still no model name as text');
   await p.$eval('#snap-frame', (e) => e.scrollIntoView({ block: 'center' }));
   await shot('insulin-badge-390');
+
+  // ---- S4a: the same seed deals the same order card after card (one shared seed = one order for everyone) ---------------------------
+  {
+    const run = () => p.evaluate(() => {
+      SNAP.K.set('lv', 1); SNAP.K.start(21); const out = [];
+      for (let i = 0; i < 4; i++) { const g = SNAP._g(); g.seats.forEach((s) => { s.plan = null; }); out.push([...document.querySelectorAll('#snap-board .snap-card')].map((x) => x.dataset.id || null).join()); SNAP._at(g.round.sharp + 10); SNAP.tap(g.board.indexOf(g.round.card)); SNAP.next(); }
+      return out;
+    });
+    const a = await run(), b = await run();
+    assert.deepEqual(a, b, 'S4a: the same seed → the same order on every card');
+    assert.equal(new Set(a).size, 4, 'S4a: a new order every card');
+    await p.evaluate(() => { SNAP.K.set('lv', 3); SNAP.K.start(5); });
+  }
 
   // ---- ✕ mid-game = no log -------------------------------------------------------------------------------------------------------
   await at(600); await p.click('#snap-close');

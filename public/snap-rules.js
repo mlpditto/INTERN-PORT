@@ -10,6 +10,9 @@
    S3  board 8 / 12 / 12, 4 a row; a taken card is replaced from the deck. 🥄🥄🥄 Hard deals the deck in look-alike pairs side by side
        (slots 0-1, 2-3, …): a freed slot waits until its pair-mate is taken too, then the next pair fills both (so S4 holds).
    S4  each round asks for a card on the board (the round list = the board cards in order; new cards join at the bottom).
+   S4a V101.537 every round from the 2nd on, the board takes a new order (a seeded shuffle on its own stream from the game seed, so the
+       🤖 times of a seed stay; never the order of the round before; Hard moves whole pairs and may swap their sides, so i ^ 1 is still
+       the pair-mate). The same seed = the same orders (a shared room seed = one order for everyone). 🤖 pick by card id, never by place.
    S6  blur 0.5 s · S7 right first = +1, the back 3 s · S8 wrong = −1 + 🔒 2 s · S9 one tap a seat per 300 ms
    S10 nobody right 10 s after the blur → nobody scores, the clue goes to the bottom, the card stays (a 1.5 s ⏱ pause, then on)
    S12 🤖 reaction after the blur Easy 3.5–6 s · Medium 2.5–4.5 s · Hard 1.6–3.2 s; wrong 20 / 12 / 6 % (a wrong 🤖 tap = a random
@@ -19,7 +22,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
     var BOARD = [8, 12, 12], ROW = 4, BLUR = 500, ROUND = 10000, LOCK = 2000, GUARD = 300, BACK = 3000, MISS = 1500;
-    var BOT_T = [[3500, 6000], [2500, 4500], [1600, 3200]], BOT_WRONG = [0.2, 0.12, 0.06];
+    var BOT_T = [[3500, 6000], [2500, 4500], [1600, 3200]], BOT_WRONG = [0.2, 0.12, 0.06], ORDER_SALT = 0x5A17C0DE;
 
     function rng(seed) { var a = seed >>> 0 || 1; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
     function shuffle(a, r) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
@@ -34,16 +37,31 @@
             deck = [].concat.apply([], shuffle(pairs, r));
         } else deck = shuffle(cards.map(function (c) { return c.id; }), r);
         var size = BOARD[lv - 1], board = deck.splice(0, size);
-        var g = { lv: lv, rnd: r, by: by, total: cards.length, deck: deck, board: board, queue: shuffle(board.slice(), r), taken: 0, takers: [],
+        var g = { lv: lv, rnd: r, ornd: rng(((seed || 1) ^ ORDER_SALT) >>> 0), by: by, total: cards.length, deck: deck, board: board, queue: shuffle(board.slice(), r), taken: 0, takers: [],
             seats: [], phase: 'ready', round: null, k: 0, until: 0, last: null, log: [] };
         for (var s = 0; s < n; s++) g.seats.push({ bot: s > 0, score: 0, rights: 0, wrongs: 0, pile: [], lock: 0, tap: -1e9, plan: null });
         return g;
     }
     /** the card ids on the board in slot order (null = an empty slot, Hard only) */
     function onBoard(g, id) { return g.board.indexOf(id) >= 0; }
+    /** S4a: the board in a new order (seeded, never the order it had; Hard keeps each pair in its two slots 2k, 2k+1) */
+    function reorder(g) {
+        var b = g.board, old = b.join('|'), nb, i;
+        if (g.lv === 3) {
+            var pairs = [];
+            for (i = 0; i < b.length; i += 2) pairs.push(g.ornd() < 0.5 ? [b[i], b[i + 1]] : [b[i + 1], b[i]]);
+            nb = [].concat.apply([], shuffle(pairs, g.ornd));
+            if (nb.join('|') === old) nb = nb.slice(2).concat(nb.slice(0, 2));
+        } else {
+            nb = shuffle(b.slice(), g.ornd);
+            if (nb.join('|') === old) nb = nb.slice(1).concat(nb.slice(0, 1));
+        }
+        g.board = nb;
+    }
     function begin(g, t) {
         if (!g.queue.length) { g.phase = 'over'; g.round = null; return; }
         g.k++;
+        if (g.k > 1) reorder(g);
         var id = g.queue[0];
         g.round = { k: g.k, card: id, t0: t, sharp: t + BLUR, end: t + BLUR + ROUND, by: null };
         g.phase = 'clue';
