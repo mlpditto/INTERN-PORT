@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.743)</title>
+    <title>Nika Admin (V102.744)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
@@ -9157,9 +9157,9 @@
 <script src="case-import.js?v=V102.560"></script>
 <script src="up-next.js?v=V102.650"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.743"></script>
-<script src="game-admin.js?v=V102.743"></script>
-<script src="profile-log-admin.js?v=V102.743"></script>
+<script src="game-top-rank.js?v=V102.744"></script>
+<script src="game-admin.js?v=V102.744"></script>
+<script src="profile-log-admin.js?v=V102.744"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -34893,6 +34893,10 @@ ${qs}`;
 
         function parseBulkQuestions(text) {
             if (!text || !text.trim()) return [];
+            // V102.744: copies from a quiz PAGE separate questions only with a
+            // status line "ข้อ Nยังไม่ตอบ" (no blank lines, no "N." markers) —
+            // blank it so it becomes the block boundary; it is never content.
+            text = text.replace(/\r\n/g, '\n').replace(/^[ \t]*ข้อ\s*\d{1,3}\s*ยังไม่ตอบ[ \t]*$/gm, '');
             // V96.59: table-layout copies (exam sites rendered as tables) put the
             // marker on its own line ("1 ." / "ก .") with tab-only lines between —
             // merge each marker with its next content line and drop blank lines,
@@ -35042,6 +35046,29 @@ ${qs}`;
                     if (!inOptions && stemLines.length > 0 && (indented || prefixed)) inOptions = true;
                     if (inOptions) optLines.push(line); else stemLines.push(line);
                 });
+                // V102.744: options GLUED to their Thai letter, no delimiter at all
+                // ("กSuper-relaxed state" / "กลด LVOT gradient"). Only when the
+                // block's trailing lines run ก→ข→ค→ง... in order to the end and
+                // none starts with "ข้อ" (so a stem "ข้อใด…" is never cut to "อใด…");
+                // rewrite them as "ก. rest" so stripOpt handles them like the rest.
+                if (optLines.length === 0) {
+                    const seq = ['ก', 'ข', 'ค', 'ง', 'จ', 'ฉ', 'ช', 'ซ'];
+                    const nb0 = lines.map(l => l.trim()).filter(l => l !== '');
+                    let s = -1;
+                    for (let i = 1; i < nb0.length; i++) {
+                        if (nb0[i].charAt(0) === 'ก' && nb0[i].length > 1 && !/^ข้อ/.test(nb0[i])) { s = i; break; }
+                    }
+                    if (s > 0 && nb0.length - s >= 3 && nb0.length - s <= seq.length) {
+                        let ok = true;
+                        for (let i = s; i < nb0.length; i++) {
+                            if (nb0[i].charAt(0) !== seq[i - s] || nb0[i].length < 2 || /^ข้อ/.test(nb0[i])) { ok = false; break; }
+                        }
+                        if (ok) {
+                            stemLines = nb0.slice(0, s);
+                            optLines = nb0.slice(s).map(l => l.charAt(0) + '. ' + l.slice(1));
+                        }
+                    }
+                }
                 // Fallback for sources that strip indentation and use no prefixes:
                 // a tidy 3–7 line block = first line stem, the rest options.
                 if (optLines.length === 0) {
@@ -35151,11 +35178,14 @@ ${qs}`;
             const took = new Set();
             rows.forEach(r => (r._src || String(r.q).split('\n').concat(r.options)).forEach(t => took.add(norm(t))));
             const skip = l => !l.trim() || /^[ \t]*\*[ \t]*$/.test(l) || /^[ \t]*\(?(\d{1,3}|[ก-ฮ]|[A-Ia-i])?\)?[ \t]*[\.\)]?[ \t]*$/.test(l)
-                || /^[ \t]*\d+(?:\.\d+)?[ \t]*(?:\/[ \t]*\d+(?:\.\d+)?|points?|pts?|คะแนน)[ \t]*$/i.test(l);
+                || /^[ \t]*\d+(?:\.\d+)?[ \t]*(?:\/[ \t]*\d+(?:\.\d+)?|points?|pts?|คะแนน)[ \t]*$/i.test(l)
+                || /^[ \t]*ข้อ\s*\d{1,3}\s*ยังไม่ตอบ[ \t]*$/.test(l);   // V102.744: quiz-page status line, dropped by the parser
             const lines = String(text || '').replace(/\r\n/g, '\n').split('\n'), out = [];
             let cur = null;
             lines.forEach((l, i) => {
-                const miss = !skip(l) && norm(l) && !took.has(norm(l));
+                // V102.744: a glued Thai-letter option ("กSuper-relaxed") was taken after its letter was stripped
+                const glued = norm(String(l).trim().replace(/^[ก-ฮ](?=\S)/, ''));
+                const miss = !skip(l) && norm(l) && !took.has(norm(l)) && !(glued && took.has(glued));
                 if (miss) { if (cur && cur.to === i - 1) cur.to = i; else out.push(cur = { from: i, to: i, text: l.trim() }); }
                 else if (!l.trim()) cur = null;
             });

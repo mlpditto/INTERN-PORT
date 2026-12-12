@@ -59,4 +59,48 @@ assert.equal(parse('4. Which is right?\nก. หนึ่ง\nข. สอง\n�
 assert.equal(parse('(7) Which is right?\nA. one\nB. two\nC. three')[0].q, 'Which is right?', 'single "(7) " stripped');
 assert.equal(parse('2.5 mg of drug X is given. Which is right?\nA. one\nB. two\nC. three')[0].q, '2.5 mg of drug X is given. Which is right?', 'a decimal is kept');
 
-console.log('PASS: Bulk Paste parser — one-option-per-paragraph pastes (Thai ก./ข./ค./ง. and Latin A./B./C./D.) give 15/3 whole questions; a dropped first-option letter goes back to the options; a single "4. " question is not numbered twice; blank-line, Google-Forms and single-question pastes unchanged');
+// 6 · V102.744: a quiz-PAGE copy (owner's oHCM paste, 2026-12-12) — "ข้อ Nยังไม่ตอบ" status lines are the
+// ONLY separators (no blank lines, no "N." markers) and options are GLUED to their Thai letter
+// ("กSuper-relaxed", "กลด LVOT…"). Used to parse as one giant >7-line block → 0 questions.
+const page = [
+    'ยากลุ่ม CMIs ออกฤทธิ์โดยการปรับสมดุลของ myosin ให้ไปอยู่ในสภาวะใดมากขึ้น',
+    'กSuper-relaxed (SRX) state',
+    'ขActive power-stroke state',
+    'คDisordered relaxed (DRX) state',
+    'งActin-bound state',
+    'ข้อ 2ยังไม่ตอบ',
+    'ข้อใด ไม่ใช่ เป้าหมายการรักษาทางคลินิกของยากลุ่ม CMIs ในผู้ป่วย oHCM',
+    'กลด LVOT pressure gradient',
+    'ขเพิ่ม peak VO2',
+    'คเพิ่ม NYHA class',
+    'งลด NT-proBNP/Troponin',
+    'ข้อ 3ยังไม่ตอบ',
+    'ข้อใดไม่ใช่ความแตกต่างของ aficamten และ mavacamten',
+    'กAficamten มีค่าครึ่งชีวิตที่สั้นกว่า mavacamten',
+    'ขAficamten เข้าสู่ระดับยาคงที่ในเลือดได้ช้ากว่า mavacamten',
+    'คAficamten มีการกำจัดยาออกจากร่างกายได้รวดเร็วกว่า mavacamten',
+    'งAficamten ใช้เวลาย้อนกลับฤทธิ์ของยาได้เร็วกว่า mavacamten'
+].join('\n');
+const pg = parse(page);
+assert.equal(pg.length, 3, 'three questions from the quiz-page copy (was 0): ' + pg.length);
+assert.deepEqual(shape(pg), [4, 4, 4], 'four options each: ' + JSON.stringify(shape(pg)));
+assert.equal(pg[0].q, 'ยากลุ่ม CMIs ออกฤทธิ์โดยการปรับสมดุลของ myosin ให้ไปอยู่ในสภาวะใดมากขึ้น', 'Q1 stem whole');
+assert.deepEqual(pg[0].options, ['Super-relaxed (SRX) state', 'Active power-stroke state', 'Disordered relaxed (DRX) state', 'Actin-bound state'], 'glued letters stripped');
+assert.equal(pg[1].q, 'ข้อใด ไม่ใช่ เป้าหมายการรักษาทางคลินิกของยากลุ่ม CMIs ในผู้ป่วย oHCM', 'a stem starting with "ข้อใด" is never cut to "อใด…"');
+assert.equal(pg[1].options[0], 'ลด LVOT pressure gradient', '"กลด …" is option ก = "ลด …"');
+assert.equal(pg[2].options[0], 'Aficamten มีค่าครึ่งชีวิตที่สั้นกว่า mavacamten', 'Q3 options keep their drug text');
+assert.ok(pg.every(x => x.correct.length === 0), 'no answer key invented — correct stays empty');
+// lines that merely start with Thai letters but do NOT run ก→ข→ค→ง are left exactly as pasted
+const notRun = parse('Which?\nก one\nค two\nข three');
+assert.deepEqual(notRun[0].options, ['ก one', 'ค two', 'ข three'], 'out-of-order letters are not treated as glued options');
+
+// 7 · V102.744: bulkPasteUnread (the ⚠️ panel) — status lines and glued option lines are not flagged as unread
+const start2 = html.indexOf('function bulkPasteUnread(text, rows)');
+assert.ok(start2 > 0, 'bulkPasteUnread found');
+let depth2 = 0, k2 = html.indexOf('{', start2);
+for (; k2 < html.length; k2++) { if (html[k2] === '{') depth2++; else if (html[k2] === '}') { depth2--; if (!depth2) break; } }
+vm.runInContext(html.slice(start2, k2 + 1), ctx);
+const bad = JSON.parse(JSON.stringify(ctx.bulkPasteUnread(page, ctx.parseBulkQuestions(page))));
+assert.deepEqual(bad, [], 'no ⚠️ lines on the quiz-page copy: ' + JSON.stringify(bad));
+
+console.log('PASS: Bulk Paste parser — one-option-per-paragraph pastes (Thai ก./ข./ค./ง. and Latin A./B./C./D.) give 15/3 whole questions; a dropped first-option letter goes back to the options; a single "4. " question is not numbered twice; a quiz-page copy ("ข้อ Nยังไม่ตอบ" separators, glued ก/ข/ค/ง options) gives 3×4 with stems whole, no invented answers and no ⚠️ lines; blank-line, Google-Forms and single-question pastes unchanged');
