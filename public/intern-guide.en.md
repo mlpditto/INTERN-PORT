@@ -165,7 +165,7 @@ Everything you submit shows up in **History** with its status. Cases are also in
 
 | LV | Games |
 |---|---|
-| 1 | 🧊 Count Fast · 🔢 Secret number · ⚫ Shadow tiles |
+| 1 | 🧊 Count Fast · 🔢 Secret number · ⚫ Shadow tiles · 💊 Label Snap |
 | 2 | 🪨 Carry 13 · 🎤 KARA-O · 🥣 Cereal |
 | 3 | 🪞 Memory Fracture · 🎪 Party Night · 🐺 Werewolf |
 | 4 | 🌙 Midnight Market · 📈 Signal Market |
@@ -180,6 +180,6 @@ Everything you submit shows up in **History** with its status. Cases are also in
 - 🌐 **Friends rooms** — in the lobby tap **🌐 Friends ▸ ＋ New room**, then **📤 Invite** (a link) or share the **4-digit code**; friends tap **Join**. While waiting, the host can remove a player with ✕
 - 🏆 **Top 5** — in each game's lobby: tap for **this week / all time** and your place (**#n**). The end screen shows the all-time Top 5. What counts differs by game (often wins against 🧠 Hard bots)
 - ❓ = a one-page tour of the rules. Many games also have a step tutorial: **▶ Start tutorial**, then **▸ Try it**
-- 👀 **Watch bots** (📈 Signal Market) — an all-bot match with live commentary; ⏸ Pause and 1x / 2x / 4x speed
+- 👀 **Watch bots** (📈 Signal Market · 🧪 Fume Hall) — an all-bot match with live commentary; ⏸ Pause and 1x / 2x / 4x speed
 - 🧑‍🎨 **My pixel** — tap ✏️ next to your face in a lobby to build your pixel character (or use your 🖼 LINE photo), then 💾 **Save**
 - 🔊 / 🔇 in a game's header turns its sound off (some games add a button for the music only)
