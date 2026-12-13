@@ -32,4 +32,4 @@ On the real site there is no `/intro/` page: `deploy.yml` uploads `public/` only
 - **Version**: the pilot was asked for as Astro 6.3 (May 2026). It is pinned to 7.5.1, the current release (11 Dec 2026), which includes all of 6.3. Astro 7 needs Node ≥ 22.23.
 - **"It is on the site"**: a green preview does not mean the real site has it. Only the preview has `/intro/`.
 - **Advanced routing** (the 6.3 headline) needs a server (an adapter such as Cloudflare Workers). This site is static on GitHub Pages, so the pilot does not use it.
-- **Install size**: `npm ci` pulls ~190 packages (~150 MB) on each preview run, about 1 min; the built output is ~4 KB.
+- **Install size**: `npm ci` pulls ~190 packages (~150 MB) on each preview run, about 1 min; the guide pages are ~40 KB (TH) and ~24 KB (EN) with the 20 rules cards, and the 2 game pages are ~1.2–1.4 MB each, mostly voice and music that load only when played.
