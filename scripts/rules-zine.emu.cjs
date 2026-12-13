@@ -29,7 +29,7 @@ const ok = (r) => r.status === 200, denied = (r) => r.status === 403;
     // lin logs in through LINE: its auth link points at the user id "U" + stamp
     const linUser = 'U' + stamp;
     // only the server writes auth links, so seed it past the rules (emulator "owner" token)
-    t('seed the LINE auth link', ok, await create({ token: 'owner' }, 'user_auth_links', lin.uid, { effectiveUserId: linUser }));
+    t('seed the LINE auth link', ok, await create({ token: 'owner' }, 'user_auth_links', lin.uid, { effectiveUserId: linUser, verified: true, verifiedUserId: linUser }));   // V101.541 link lock: only a verified link counts
     const s = (over) => Object.assign({ userId: a.uid, authUid: a.uid, group: 'RX2569', month: '2026-12', category: 'case', title: 'ถามอีกข้อเดียว', body: 'เรื่องสั้น', quote: '', learned: ['ถามยาที่ใช้อยู่'], tick: true, displayName: 'Mint', site: 'ร้านยา', week: 2, status: 'pending' }, over || {});
     let n = 0; const id = () => 's' + stamp + '_' + (n++);
     const S = 'zine_stories', I = 'zine_issues';
