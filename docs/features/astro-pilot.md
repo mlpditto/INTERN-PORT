@@ -8,6 +8,8 @@ A trial of the Astro web framework next to the game. The game (`public/index.htm
 2. Add `/intro/` to the link: the Thai intro page opens.
 3. Tap **English** to switch to `/intro/en/`; tap **ภาษาไทย** to go back.
 4. Tap **เข้าแอป / Open the app**: it opens the real app at https://www.mlp-int.work/.
+5. Scroll to **กติกาแต่ละเกม / Rules of each game**: one card per game (all 20). Tap a card to open how to play, the win condition, the score, and whether it is solo and/or with friends.
+6. 🧊 Count Fast and 🔢 Secret number have **▶ ลองเล่นบนหน้านี้ (คนเดียว) / Try it on this page (solo)**: it opens `/intro/games/count/` or `/intro/games/secret/`, the real game in solo mode. **← Guide** goes back.
 
 On the real site there is no `/intro/` page: `deploy.yml` uploads `public/` only and never builds `astro-pilot/`.
 
@@ -15,15 +17,18 @@ On the real site there is no `/intro/` page: `deploy.yml` uploads `public/` only
 - Source lives in `astro-pilot/` (its own `package.json` and lockfile). Nothing is added to `public/`.
 - Static output only (`output: 'static'`), served under `/intro/` (`base: '/intro'`).
 - Two languages: Thai is the default at `/intro/`, English at `/intro/en/` (Astro `i18n`, no prefix for Thai).
-- The built pages ship no JavaScript (0 `<script>` tags) and carry `noindex, nofollow`.
+- The guide pages ship no JavaScript (0 `<script>` tags); the 2 game pages load only their own game files. All carry `noindex, nofollow`.
 - Only `preview.yml` builds it (Node 24, `npm ci && npm run build`), with `continue-on-error`, so a broken pilot can never break a PR preview or the real deploy.
 - The page text is draft copy for the owner to rewrite; it states no facts beyond what the app already shows.
 - No LIFF, Firebase, rules or functions are used by the pilot.
+- Game rules come from `astro-pilot/src/rules.js`, written from the game code (numbers checked against the JS; where a doc disagreed, the code won). Each game: name th/en, solo/online, 2–3 how-to bullets, win, score. No AI, model or company names.
+- Game pages load the REAL game files: `copy-games.mjs` copies them from `public/` into `astro-pilot/public/games/<game>/` at build time (git-ignored), so the game code is never forked. Solo only: no room, no Top 3 board, no play log, no LINE share; best scores stay in this device's localStorage (as in the app).
 
 ## Scripts that drive it
 - `scripts/astro-pilot-check.cjs`: checks the rules above from the source (no install needed): config is static + `/intro` + th/en, both pages exist, nothing in `public/intro`, `deploy.yml` does not build the pilot, `preview.yml` builds it with `continue-on-error`.
 
 ## What usually lies
+- **Game files list**: each game page needs `game-tutor.js` before its `-anim.js` (else "GameTutor is not defined" and no tutorial). A game that gains a new file in `public/` must be added to `copy-games.mjs` and its page.
 - **Version**: the pilot was asked for as Astro 6.3 (May 2026). It is pinned to 7.5.1, the current release (11 Dec 2026), which includes all of 6.3. Astro 7 needs Node ≥ 22.23.
 - **"It is on the site"**: a green preview does not mean the real site has it. Only the preview has `/intro/`.
 - **Advanced routing** (the 6.3 headline) needs a server (an adapter such as Cloudflare Workers). This site is static on GitHub Pages, so the pilot does not use it.

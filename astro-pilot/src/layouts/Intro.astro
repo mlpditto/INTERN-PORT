@@ -1,8 +1,14 @@
 ---
 import { text } from '../i18n.js';
+import { games } from '../rules.js';
+const played = { count: 'games/count/', sn: 'games/secret/' };   // the 2 games ported to Astro pages (solo only)
 const { locale } = Astro.props;
 const t = text[locale];
 const appUrl = 'https://www.mlp-int.work/';
+const L = locale === 'th'
+  ? { rules: 'กติกาแต่ละเกม', how: 'เล่นยังไง', win: 'ชนะเมื่อ', score: 'คะแนน', solo: 'เล่นคนเดียว', online: 'เล่นกับเพื่อน', play: 'ลองเล่นบนหน้านี้ (คนเดียว)' }
+  : { rules: 'Rules of each game', how: 'How to play', win: 'Win', score: 'Score', solo: 'Solo', online: 'With friends', play: 'Try it on this page (solo)' };
+const pre = locale === 'th' ? '' : '../';
 ---
 <!doctype html>
 <html lang={t.lang}>
@@ -19,6 +25,18 @@ const appUrl = 'https://www.mlp-int.work/';
       <p class="lead">{t.lead}</p>
       <ul>{t.points.map((p) => <li>{p}</li>)}</ul>
       <a class="cta" href={appUrl}>{t.cta}</a>
+      <h2 id="rules">{L.rules}</h2>
+      {games.map((g) => (
+        <details class="game" id={'g-' + g.key}>
+          <summary><span class="em">{g.emoji}</span> {g.name[locale]}
+            <span class="modes">{g.modes.solo && <span>{L.solo}</span>}{g.modes.online && <span>{L.online}</span>}</span></summary>
+          <p class="h">{L.how}</p>
+          <ul>{g[locale].how.map((h) => <li>{h}</li>)}</ul>
+          <p><b>{L.win}:</b> {g[locale].win}</p>
+          <p><b>{L.score}:</b> {g[locale].score}</p>
+          {played[g.key] && <a class="play" href={pre + played[g.key]}>▶ {L.play}</a>}
+        </details>
+      ))}
       <p class="lang"><a href={t.otherHref} hreflang={locale === 'th' ? 'en' : 'th'}>{t.other}</a></p>
     </main>
   </body>
@@ -32,4 +50,12 @@ const appUrl = 'https://www.mlp-int.work/';
   li { margin: 6px 0; }
   .cta { display: inline-block; margin-top: 16px; padding: 12px 20px; border-radius: 12px; background: #2f6fed; color: #fff; text-decoration: none; font-weight: 600; }
   .lang { margin-top: 24px; }
+  h2 { margin-top: 32px; font-size: 20px; }
+  .game { background: #fff; border-radius: 12px; padding: 10px 14px; margin: 8px 0; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .game summary { cursor: pointer; font-weight: 600; }
+  .em { font-size: 20px; }
+  .modes span { font-size: 11px; font-weight: 500; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #eef1f8; }
+  .h { margin: 8px 0 0; font-weight: 600; }
+  .game p { margin: 6px 0; }
+  .play { display: inline-block; margin-top: 6px; padding: 6px 12px; border-radius: 10px; background: #2f6fed; color: #fff; text-decoration: none; font-size: 14px; }
 </style>
