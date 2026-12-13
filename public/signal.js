@@ -165,9 +165,17 @@
         + '#sgModal .sg-pfr em{font-style:normal;color:#9fd8c8;text-align:right}#sgModal .sg-pfr .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sgModal .sg-pfr .nm i{font-style:normal;font-size:.8em;margin-left:3px}'
         + '#sgModal .sg-pfr b{color:#fde68a;white-space:nowrap}#sgModal .sg-pfr .hd{grid-column:3/-1;color:#9fd8c8;font-size:.86em;font-weight:700;white-space:normal;word-break:break-word}'
         + '#sgModal .sg-pfr.ld{background:#0c211b;box-shadow:inset 0 0 0 1px #fbbf24}'
+        // V101.543 L1 the rank bar (in the page flow, C7) · L2 compact stock cards on a phone, watch only: 4 a row, icon · name · price · ▲▼
+        + '#sgModal .sg-whd .sg-rank{display:grid;grid-template-columns:1fr 1fr;gap:3px 5px;margin-top:-4px}'
+        + '#sgModal .sg-whd .sg-rk{display:grid;grid-template-columns:1.1em 18px minmax(0,1fr) auto;align-items:center;column-gap:4px;background:#123229;border:1px solid #1f5244;border-radius:10px;padding:2px 5px;font-weight:800;color:#ecfdf5;font-size:.76em;min-width:0;line-height:1.25}'
+        + '#sgModal .sg-whd .sg-rk em{font-style:normal;color:#9fd8c8;text-align:right}#sgModal .sg-whd .sg-rk .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sgModal .sg-whd .sg-rk b{color:#fde68a;white-space:nowrap}#sgModal .sg-whd .sg-rk.ld{box-shadow:inset 0 0 0 1px #fbbf24}'
+        + '#sgModal .sg-whd .sg-rk .mt{grid-column:3/-1;display:flex;gap:4px;align-items:center;min-width:0;white-space:nowrap;overflow:hidden;font-size:.9em}#sgModal .sg-whd .sg-rk .dl,#sgModal .sg-whd .sg-rk .pm{color:#9fd8c8;font-weight:800;flex:none}#sgModal .sg-whd .sg-rk .up{color:#4ade80}#sgModal .sg-whd .sg-rk .dn{color:#f87171}'
+        + '#sgModal .sg-whd .sg-rk .mv{background:#0c211b;border:1px solid #1f5244;border-radius:999px;padding:0 5px;min-width:0;overflow:hidden;text-overflow:ellipsis}'
+        + '@media (max-width:599px){#sgModal .sg-watch .sg-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#sgModal .sg-watch .sg-st:last-child:nth-child(odd){grid-column:auto}#sgModal .sg-watch .sg-st{padding:4px 5px;border-radius:10px;gap:1px}'
+        + '#sgModal .sg-watch .sg-st svg,#sgModal .sg-watch .sg-st .bd,#sgModal .sg-watch .sg-st .tk{display:none}#sgModal .sg-watch .sg-st .tp{font-size:.72em;gap:2px}#sgModal .sg-watch .sg-st .pp{flex-wrap:wrap;gap:0 3px}#sgModal .sg-watch .sg-st .pp .pr{font-size:.76em}#sgModal .sg-watch .sg-st .pp .d{font-size:.66em}}'
         + '@media (min-width:900px) and (pointer:fine){#sgModal .sg-wgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"hd hd" "bd bt";align-items:start;gap:12px}'
         + '#sgModal .sg-whd{grid-area:hd}#sgModal .sg-wbd{grid-area:bd}#sgModal .sg-wgrid>.sg-booth{grid-area:bt;position:sticky;top:0}'
-        + '#sgModal .sg-pf{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px}#sgModal .sg-pf .sg-lab{grid-column:1/-1}}'
+        + '#sgModal .sg-pf{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px}#sgModal .sg-pf .sg-lab{grid-column:1/-1}#sgModal .sg-whd .sg-rank{grid-template-columns:repeat(5,minmax(0,1fr))}}'
         + '@media (min-width:1200px) and (pointer:fine){@supports selector(:has(a)){:root #sgModal .modal-content:has(.sg-watch){max-width:1180px}}}';
 
     var K = GameKit.create({
@@ -264,17 +272,17 @@
         try { if (PA && px && PA.ok(px)) return PA.face(px, sz, 'sg-av'); } catch (e) { /* the letter below */ }
         return '<span class="sg-av" style="width:' + sz + 'px;height:' + sz + 'px">' + esc(g.players[s].name.charAt(0)) + '</span>';
     }
-    /** C5 the booth queue: lines wait their turn (≤ 5 waiting = 4 event lines + the M1 moves line, the oldest drop first); an empty booth speaks at once */
+    /** C5 the booth queue: lines wait their turn (V101.543 ≤ 8 waiting, the oldest D1 trade line drops first); an empty booth speaks at once */
     function wSay(lines) {
         if (!ui || !lines || !lines.length) return;
-        ui.q = ui.q.concat(lines).slice(-5);
+        ui.q = C().sayQueue(ui.q, lines);
         if (!ui.say.pbp && !ui.say.ana) wShow();
     }
     /** one line onto the booth — held while paused / the sheet is open / ❓ (W5) */
     function wShow() {
         if (!ui || !ui.watch || demo || frozen() || !ui.q.length) return;
         var ln = ui.q.shift();
-        ui.say[ln.who] = ln; ui.last = ln.who; ui.log.push(ln); if (ui.log.length > 80) ui.log.shift();
+        ui.say[ln.who] = ln; ui.last = ln.who; ui.log.push(ln); if (ui.log.length > 240) ui.log.shift();   // V101.543 the D1 trade lines make the log longer
         vSay(ln);   // V101.531 V2 / V3 the line's clip joins the voice queue as the line shows (V4: the text never waits for it)
         var e = document.getElementById('sg-booth');
         if (e) e.innerHTML = sayHtml('pbp') + sayHtml('ana');
@@ -354,7 +362,7 @@
     /** a bot's turn (rule 40); in watch mode the booth books it (C2 a big trade) */
     function botGo(s) {
         var f = function () { R().botTrades(g, s, function () { return R().rand(g); }); };
-        if (ui.watch) wSay(C().botAct(ui.booth, g, s, f, R())); else f();
+        if (ui.watch) wSay(C().botAct(ui.booth, g, s, f, R(), true)); else f();   // V101.543 D1 every trade called live, with D2 the why
     }
     function drawClock() {   // V101.473: the ring moves without a re-render
         var f = document.getElementById('sg-rfg'), t = document.getElementById('sg-rtx'), rg = document.getElementById('sg-ring');
@@ -368,11 +376,13 @@
         stopTick();
         ui.plan.forEach(function (p) { if (!p.done) { p.done = true; botGo(p.s); } });   // the stragglers still act inside the round
         var before = R().revealLevel(g);
+        if (ui.watch) { var w0 = R().wealth(g); ui.rk = { w: w0, pl: R().places(w0) }; }   // V101.543 L1 the rank bar's Δ🪙 + ▲▼ are this close's
         ui.out = R().close(g);
         ui.reveal = R().revealLevel(g) > before;
         ui.phase = 'close';
         K.cue(ui.out.pct.reduce(function (a, b) { return a + b; }, 0) >= 0 ? 'up' : 'down');
         if (ui.watch) {   // V101.529 C2: the booth calls the close (+ a 25/50/75 % hint); W4 the close runs on the loop
+            ui.q = ui.q.filter(function (l) { return l.key !== 'trade'; });   // V101.543 C5 the trade lines still waiting drop (M1 counts them)
             wSay(C().closeLines(ui.booth, g, ui.out, ui.reveal ? 25 * (R().revealLevel(g) - 1) : 0, R()));
             ui.wait = WAIT; tick = setInterval(step, ui.tickMs);
         } else K.later(afterClose, MS.close);
@@ -593,10 +603,24 @@
         var c = chipOf(s); ui.chips[s] = c;
         return c ? '<span class="mv' + (c !== was[s] ? ' fl' : '') + '" id="sg-mv' + s + '" title="' + K.tt('This round: bought (🛒) / sold (💸)', 'รอบนี้ ซื้อ (🛒) / ขาย (💸)', '이번 라운드 매수 (🛒) / 매도 (💸)') + '">' + c + '</span> ' : '';
     }
+    /** V101.543 L1 the rank bar: every bot richest first — place · face · name · wealth, then the 🪙 change and ▲▼ places of the
+     *  last close (ui.rk = wealth + places just before it; trading never changes wealth, so it holds until the next close) + the M3 chip */
+    function rankHtml() {
+        var w = R().wealth(g), pl = R().places(w), ld = C().soleLeader(w), rk = ui.rk;
+        var ord = g.players.map(function (x, s) { return s; }).sort(function (a, b) { return w[b] - w[a] || a - b; });
+        return '<div class="sg-rank" id="sg-rank" aria-label="Ranking">' + ord.map(function (s) {
+            var dv = rk ? w[s] - rk.w[s] : 0, mv = rk ? rk.pl[s] - pl[s] : 0, c = chipOf(s);
+            var mt = (rk ? '<small class="dl' + (dv > 0 ? ' up' : dv < 0 ? ' dn' : '') + '" title="' + K.tt('Wealth change at the last close', 'ทรัพย์สินที่เปลี่ยนตอนปิดรอบล่าสุด', '지난 마감 재산 변화') + '">' + (dv > 0 ? '+' + dv : dv < 0 ? '−' + -dv : '±0') + '</small>' : '')
+                + (mv ? '<small class="pm ' + (mv > 0 ? 'up' : 'dn') + '" title="' + K.tt('Places moved at the last close', 'อันดับที่ขยับตอนปิดรอบล่าสุด', '지난 마감 순위 변동') + '">' + (mv > 0 ? '▲' + mv : '▼' + -mv) + '</small>' : '')
+                + (c ? '<span class="mv">' + c + '</span>' : '');
+            return '<div class="sg-rk' + (s === ld ? ' ld' : '') + '" id="sg-rk' + s + '"><em>' + pl[s] + '</em>' + fc(s, 18) + '<span class="nm">' + nm(s) + '</span><b>' + w[s] + (s === ld ? '👑' : '') + '</b>'
+                + '<span class="mt">' + (mt || '<small class="dl">·</small>') + '</span></div>';
+        }).join('') + '</div>';
+    }
     function watchHtml() {
         var top = K.top('👀 Watch · Signal Market');
         if (ui.sheet) return '<div class="sg sg-watch">' + top + sheetHtml(false) + '</div>';
-        return '<div class="sg sg-watch">' + top + '<div class="sg-wgrid"><div class="sg-whd">' + wbarHtml() + stripHtml() + '</div>' + boothHtml()
+        return '<div class="sg sg-watch">' + top + '<div class="sg-wgrid"><div class="sg-whd">' + wbarHtml() + stripHtml() + rankHtml() + '</div>' + boothHtml()
             + '<div class="sg-wbd">' + cards() + pfHtml() + '</div></div></div>';
     }
     /** the watch end: podium · the winner · the booth's closing summary · the 7 rules revealed · ⬅ Lobby · 👀 Watch again

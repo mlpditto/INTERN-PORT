@@ -1,4 +1,4 @@
-// V101.529 (+ V101.531 🔊 the voiced booth V1/V3/V6/V7/V8) 📈 Signal Market · 👀 Watch bots + 🎙️ commentary (docs/features/signal-watch.md) on the REAL index.html through the 🧰 kit
+// V101.529 (+ V101.531 🔊 the voiced booth V1/V3/V6/V7/V8, + V101.543 L1–L3 the rank bar + compact phone cards) 📈 Signal Market · 👀 Watch bots + 🎙️ commentary (docs/features/signal-watch.md) on the REAL index.html through the 🧰 kit
 // harness. Proves: the lobby's 👀 Watch bots button + 🥄 As picked / 🎲 Mixed (W1, W2); a 10-bot Mixed match at 4x runs by itself to the
 // end (W4); ⏸ freezes clock, bots, prices and the booth (W5); 1x / 2x / 4x chips, kept, changeable while paused (W6); every bot's
 // cash + holdings on screen (W7); no Buy / Sell / Peek (W8); the booth: 🎙️ Max + 📊 Mai, English first with Thai under and Korean
@@ -23,9 +23,9 @@ const hit = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.
 async function noOverlap(p, label) {
   const [booth] = await box(p, '#sg-booth');
   assert.ok(booth && booth.h > 40 && booth.w > 200, 'C7: the booth is on screen (' + label + ')');
-  const cards = await box(p, '.sg-st'), rows = await box(p, '.sg-pfr'), bar = await box(p, '.sg-wbar');
+  const cards = await box(p, '.sg-st'), rows = await box(p, '.sg-pfr'), bar = await box(p, '.sg-wbar'), rk = await box(p, '.sg-rk');
   assert.equal(cards.length, 7, 'the 7 stock cards (' + label + ')');
-  for (const c of cards.concat(rows, bar)) assert.ok(!hit(booth, c), 'C7: the booth never covers the board — no card, portfolio row or control under it (' + label + ')');
+  for (const c of cards.concat(rows, bar, rk)) assert.ok(!hit(booth, c), 'C7: the booth never covers the board — no card, rank chip, portfolio row or control under it (' + label + ')');
   return booth;
 }
 
@@ -93,6 +93,20 @@ async function noOverlap(p, label) {
   await p.waitForFunction(() => SG._ui().phase === 'close' || SG._ui().phase === 'read', null, { timeout: 15000 });
   await p.waitForFunction(() => SG._ui().log.length >= 4, null, { timeout: 15000 });
   await noOverlap(p, 'phone 390, at a close');
+  // V101.543 L1 the rank bar: every bot, richest first, with Δ and ▲▼ after a close, 2 a row on a phone
+  await p.waitForFunction(() => SG._ui().rk && document.querySelectorAll('#sg-rank .sg-rk .dl').length === 10 && !/·/.test(document.querySelector('#sg-rank .sg-rk .dl').textContent), null, { timeout: 15000 });
+  const rk = await p.evaluate(() => { const els = [...document.querySelectorAll('#sg-rank .sg-rk')];
+    return { n: els.length, ids: els.map((e) => +e.id.slice(5)), w: els.map((e) => +(e.querySelector('b').textContent.match(/\d+/) || [0])[0]), dl: els.map((e) => e.querySelector('.dl').textContent),
+      rows: new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size }; });
+  assert.ok(rk.n === 10 && new Set(rk.ids).size === 10, 'L1: the rank bar lists every bot (' + rk.n + ')');
+  assert.ok(rk.w.every((x, i) => i === 0 || rk.w[i - 1] >= x), 'L1: richest first (' + rk.w.join() + ')');
+  assert.ok(rk.dl.every((x) => /^([+\u2212]\d+|±0)$/.test(x)), 'L1: each chip shows its Δ since the last close (' + rk.dl.join(' ') + ')');
+  assert.equal(rk.rows, 5, 'L1: 2 bots a row on a 390 phone (10 bots = 5 rows)');
+  // V101.543 L2 compact cards: 4 a row, icon · name · price · ▲▼ only
+  const cc = await p.evaluate(() => { const els = [...document.querySelectorAll('.sg-st')], vis = (q) => els.filter((e) => { const x = e.querySelector(q); return x && x.getBoundingClientRect().width > 0; }).length;
+    return { rows: new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size, first: els.filter((e) => Math.abs(e.getBoundingClientRect().top - els[0].getBoundingClientRect().top) < 2).length, svg: vis('svg'), bd: vis('.bd'), tk: vis('.tk'), pr: vis('.pr') }; });
+  assert.ok(cc.first === 4 && cc.rows === 2, 'L2: 4 stock cards a row on a 390 phone in Watch (' + JSON.stringify(cc) + ')');
+  assert.ok(cc.svg === 0 && cc.bd === 0 && cc.tk === 0 && cc.pr === 7, 'L2: no mini chart, no last / all line on a phone Watch card; the price stays (' + JSON.stringify(cc) + ')');
   // V101.535 M1 the moves line + M3 the row chips through the close
   await p.waitForFunction(() => SG._ui().log.concat(SG._ui().q).some((l) => l.key === 'moves'), null, { timeout: 15000 });
   const chips = await p.evaluate(() => ({ want: SG._ui().booth.moves.filter((a) => a.some((x) => x)).length, got: document.querySelectorAll('[id^="sg-mv"]').length, txt: [...document.querySelectorAll('[id^="sg-mv"]')].map((e) => e.textContent) }));
@@ -125,8 +139,23 @@ async function noOverlap(p, label) {
   await p.evaluate(() => SG.K.lobby());
   await p.click('#sg-start');
   assert.ok(!(await U()).watch && (await G()).players[0].bot === false, '▸ Start after watching is a normal play game');
+  const pc = await p.evaluate(() => { const els = [...document.querySelectorAll('.sg-st')]; return { svg: els.filter((e) => { const x = e.querySelector('svg'); return x && x.getBoundingClientRect().width > 0; }).length, first: els.filter((e) => Math.abs(e.getBoundingClientRect().top - els[0].getBoundingClientRect().top) < 2).length }; });
+  assert.ok(pc.svg === 7 && pc.first <= 2, 'L2: a play game keeps the full cards — mini chart on, 2 a row (' + JSON.stringify(pc) + ')');
   await p.evaluate(() => SG.K.close());
   await t.done();
+
+  // ---- V101.543 L3 4 bots at 390 × 844: the 7 cards + the rank bar fit one screen -------------------------------------------------
+  const t5 = await H.open({ local: { sgSound: 'off', sgMusic: 'off', sgAnimSeen: '1', sgTourSeen: '1', sgSeats: '4', sgLevel: '2', sgRounds: '12', sgWatchSpeed: '4' }, script: SPY });
+  await t5.page.evaluate(() => { signalOpen(); SG.watch(); });
+  await t5.page.waitForSelector('#sg-booth');
+  await t5.page.evaluate(() => SG._speed(6));
+  await t5.page.waitForFunction(() => SG._ui().phase === 'close', null, { timeout: 20000 });
+  await noOverlap(t5.page, 'phone 390, 4 bots at a close');
+  const fit = await t5.page.evaluate(() => { const b = (q) => [...document.querySelectorAll(q)].map((e) => e.getBoundingClientRect().bottom + scrollY); return { vh: innerHeight, cards: Math.max(...b('.sg-st')), rank: Math.max(...b('.sg-rk')), n: document.querySelectorAll('.sg-rk').length }; });
+  assert.ok(fit.n === 4 && fit.cards <= fit.vh && fit.rank <= fit.vh, 'L3: all 7 stocks and the 4-bot rank bar fit one 390 × 844 screen, no scroll (' + JSON.stringify(fit) + ')');
+  if (shotsDir) await t5.page.screenshot({ path: path.join(shotsDir, 'phone-4bots-close.png') });
+  await t5.page.evaluate(() => SG.K.close());
+  await t5.done();
 
   // ---- V101.535 U3 the control row at 320 px --------------------------------------------------------------------------------------
   const t4 = await H.open({ viewport: { width: 320, height: 700 }, local: { sgSound: 'off', sgMusic: 'off', sgAnimSeen: '1', sgTourSeen: '1', sgSeats: '10', sgLevel: '2', sgRounds: '24' }, script: SPY });
@@ -191,7 +220,7 @@ async function noOverlap(p, label) {
 
   // ---- a short clip for the owner (phone, 4x) -------------------------------------------------------------------------------------
   if (shotsDir) await clip(shotsDir);
-  console.log('signal-watch-qa: OK — 👀 Watch bots + 🎲 Mixed in the lobby (W1, W2); 10 bots at 4x run by themselves (W4); ⏸ freezes clock/bots/prices/booth (W5); 1x/2x/4x kept, live while paused (W6); every portfolio (W7); no trade/peek controls (W8); 🎙️ Max + 📊 Mai EN/TH/KO (C1); booth never covers the board on 390 phone + 1280 PC (C7); end page; no GameLog, awardAct, db, sgStats (N1, N2); 🔊 voiced booth: watch only, opening clip on the tap, 36 clips load, ⏸ holds, ⬅ Lobby stops, 🔇 silent (V1, V3, V6, V7, V8); V101.535 one control row + round strip + bot chips (U1–U3, M1, M3)');
+  console.log('signal-watch-qa: OK — 👀 Watch bots + 🎲 Mixed in the lobby (W1, W2); 10 bots at 4x run by themselves (W4); ⏸ freezes clock/bots/prices/booth (W5); 1x/2x/4x kept, live while paused (W6); every portfolio (W7); no trade/peek controls (W8); 🎙️ Max + 📊 Mai EN/TH/KO (C1); booth never covers the board on 390 phone + 1280 PC (C7); end page; no GameLog, awardAct, db, sgStats (N1, N2); 🔊 voiced booth: watch only, opening clip on the tap, 36 clips load, ⏸ holds, ⬅ Lobby stops, 🔇 silent (V1, V3, V6, V7, V8); V101.535 one control row + round strip + bot chips (U1–U3, M1, M3); V101.543 rank bar + compact phone cards, 7 stocks + 4 bots on one screen (L1–L3)');
 })().catch((e) => { console.error(e); process.exit(1); });
 
 async function noOverlapEnd(q) {

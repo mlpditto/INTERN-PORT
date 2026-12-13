@@ -13,7 +13,7 @@
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.SignalCommentary = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var BIG = 400, MOVE = 5, READ_Q = 2, READ_P = 8, MAX_CLOSE = 4;
+    var BIG = 400, MOVE = 5, READ_Q = 2, READ_P = 8, MAX_CLOSE = 4, QCAP = 8;   // V101.543 C5 ≤ 8 lines wait (trade lines drop first)
     var CAST = { pbp: { icon: '🎙️', name: 'Max', role: 'play-by-play', th: 'ผู้บรรยาย', ko: '캐스터' },
         ana: { icon: '📊', name: 'Mai', role: 'analyst', th: 'นักวิเคราะห์', ko: '해설' } };
     // the stock words in Thai / Korean (signal-rules.js STOCKS keeps the English name + the Thai hover word)
@@ -166,19 +166,58 @@
         var d = { k: g.n, R: g.R };
         return [pick(booth, 'start', 'pbp', d), pick(booth, 'start', 'ana', d)];
     }
+    /* V101.543 D2 the why of a bot's trade — read from the board BEFORE it acts (the last close's movers, its level, the one stock
+       a 🧠 Hard bot has worked out via signal-rules.js predict(), which is pure); never the rule itself (C6) */
+    var WHY = {
+        chase: ['chasing last round’s top riser', 'ตามตัวที่ขึ้นแรงสุดรอบก่อน', '지난 라운드 최고 상승주 추격'],
+        cut: ['cutting a stock that just fell', 'ตัดขายตัวที่เพิ่งร่วง', '방금 떨어진 종목 정리'],
+        sure: ['sure it has read this stock', 'มั่นใจว่าอ่านหุ้นตัวนี้ออก', '이 종목을 읽었다는 확신'],
+        drop: ['expects it to drop', 'คาดว่าจะร่วง', '하락 예상'],
+        first: ['an opening bet', 'วางเดิมพันเปิดเกม', '개장 베팅'],
+        hunch: ['on a hunch', 'ตามดวง', '감으로']
+    };
+    /** D2 → function (j, dq) → a WHY key, built from the pre-trade board of seat s */
+    function whyOf(g, s, R) {
+        var lv = g.players[s].level, k = g.hist.length - 1, p = g.hist[k], edge = (R.BOT && R.BOT.edge) || 4, pr = null, d = null, up = -1;
+        if (lv === 3 && R.predict) { try { pr = R.predict(g, s); } catch (e) { pr = null; } }
+        if (k >= 1) { d = p.map(function (x, j) { return x - g.hist[k - 1][j]; }); d.forEach(function (x, j) { if (up < 0 || x > d[up]) up = j; }); }
+        return function (j, dq) {
+            if (lv <= 1) return 'hunch';
+            if (pr && pr.stock === j && (dq > 0 ? pr.pct >= edge : pr.pct <= -edge)) return dq > 0 ? 'sure' : 'drop';
+            if (!d) return 'first';
+            if (dq > 0 && j === up && d[j] > 0) return 'chase';
+            if (dq < 0 && d[j] < 0) return 'cut';
+            return 'hunch';
+        };
+    }
+    /** D1 one Max line for one bot action: every stock it bought / sold, how many, why (EN · TH · KO) */
+    function tradeLine(g, s, ch, R) {
+        var nm = botName(g, s), en = [], th = [], ko = [];
+        ch.forEach(function (c) {
+            var st = stockLabel(R, c.j), q = Math.abs(c.dq), w = WHY[c.why];
+            en.push((c.dq > 0 ? 'buys ' : 'sells ') + q + ' ' + st.en + ' (' + w[0] + ')');
+            th.push((c.dq > 0 ? 'ซื้อ ' : 'ขาย ') + st.th + ' ' + q + ' หุ้น (' + w[1] + ')');
+            ko.push(st.ko + ' ' + q + '주 ' + (c.dq > 0 ? '매수' : '매도') + ' (' + w[2] + ')');
+        });
+        return { who: 'pbp', key: 'trade', s: s, why: ch.map(function (c) { return c.why; }), en: nm + ' ' + en.join(' · '), th: nm + ' ' + th.join(' · ') + ' ครับ', ko: nm + ': ' + ko.join(' · ') };
+    }
     /** C2 + C5 a bot's trade: act() runs the bot (signal-rules.js botTrades); the booth books its net shares per stock for this
-     *  round (the "read" check at the close) and returns ONE line when a single stock trade is worth ≥ BIG 🪙 — at most one a round */
-    function botAct(booth, g, s, act, R) {
+     *  round (the "read" check at the close) and returns ONE line when a single stock trade is worth ≥ BIG 🪙 — at most one a round.
+     *  V101.543 live = true (the watch page): D1 a Max `trade` line for EVERY action first (with D2 the why); the big-trade line
+     *  is then Mai's, and the trade line carries vkey buy / sell so Max's big-trade clip still plays (D4) */
+    function botAct(booth, g, s, act, R, live) {
         R = R || (typeof window !== 'undefined' && window.SignalRules);
-        var h0 = g.hold[s].slice();
+        var h0 = g.hold[s].slice(), why = live ? whyOf(g, s, R) : null;
         act();
-        var p = g.hist[g.hist.length - 1], best = -1, bv = 0;
-        h0.forEach(function (x, j) { var dq = g.hold[s][j] - x; if (!dq) return; booth.round[s][j] += dq; var v = Math.abs(dq) * p[j]; if (v > bv) { bv = v; best = j; } });
-        if (best < 0 || bv < BIG || booth.bigAt === g.r || g.over) return [];
+        var p = g.hist[g.hist.length - 1], best = -1, bv = 0, ch = [];
+        h0.forEach(function (x, j) { var dq = g.hold[s][j] - x; if (!dq) return; booth.round[s][j] += dq; if (why) ch.push({ j: j, dq: dq, why: why(j, dq) }); var v = Math.abs(dq) * p[j]; if (v > bv) { bv = v; best = j; } });
+        var out = live && ch.length && !g.over ? [tradeLine(g, s, ch, R)] : [];
+        if (best < 0 || bv < BIG || booth.bigAt === g.r || g.over) return out;
         booth.bigAt = g.r;
         var dq2 = g.hold[s][best] - h0[best], d = { b: botName(g, s), s: stockLabel(R, best), q: Math.abs(dq2), v: bv };
-        var who = booth.rnd() < 0.7 ? 'pbp' : 'ana';
-        return [pick(booth, dq2 > 0 ? 'buy' : 'sell', who, d)];
+        if (out.length) out[0].vkey = dq2 > 0 ? 'buy' : 'sell';
+        var who = live ? 'ana' : booth.rnd() < 0.7 ? 'pbp' : 'ana';
+        return out.concat([pick(booth, dq2 > 0 ? 'buy' : 'sell', who, d)]);
     }
     /** the events of one close (out = signal-rules.js close()), most interesting first: hint · read · lead · move.
      *  hintPct = 25 / 50 / 75 when this close opened the next hint piece, else 0 */
@@ -222,11 +261,42 @@
         if (!k) return { who: 'pbp', key: 'moves', k: 0, en: 'All bots held this round.', th: 'รอบนี้ทุกบอทถือรอครับ', ko: '이번 라운드는 모든 봇이 관망.' };
         return { who: 'pbp', key: 'moves', k: k, en: 'This round: ' + en.join(' · '), th: 'รอบนี้: ' + th.join(' · '), ko: '이번 라운드: ' + ko.join(' · ') };
     }
-    /** C2 + C5 the lines of one close: M1 the moves line first, then the first two events, each with both voices (≤ 4 event
-     *  lines); the round's trade book is kept as booth.moves (M3 the row chips through the close + break) and resets */
+    function ordEn(n) { var t = n % 100; return n + (t >= 11 && t <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th'); }
+    function places0(w) { return w.map(function (x) { return 1 + w.filter(function (y) { return y > x; }).length; }); }
+    /** V101.543 D3 the recap line (Mai, after the moves line): this close's biggest gainer + biggest loser — Δ🪙, the stock that did
+     *  it (shares × %), the place now with ▲▼ — then up to 3 other bots whose place changed; nobody moved → the no-change line.
+     *  Holdings do not change at the close, so wealth before = the same holdings at out.from, after = at out.to */
+    function recapLine(booth, g, out, R) {
+        var P = (R && R.places) || places0, from = out.from, to = out.to, M = '−';
+        var dw = g.players.map(function (x, s) { return g.hold[s].reduce(function (a, h, j) { return a + h * (to[j] - from[j]); }, 0); });
+        var w1 = g.players.map(function (x, s) { return g.cash[s] + g.hold[s].reduce(function (a, h, j) { return a + h * to[j]; }, 0); });
+        var w0 = w1.map(function (x, s) { return x - dw[s]; }), pl0 = P(w0), pl1 = P(w1);
+        if (dw.every(function (x) { return !x; })) return { who: 'ana', key: 'recap', en: 'Recap: no bot’s wealth moved this close.', th: 'สรุปรอบ: ปิดรอบนี้ไม่มีบอทตัวไหนทรัพย์สินขยับค่ะ', ko: '정리: 이번 마감엔 재산이 움직인 봇이 없어요.' };
+        var gi = -1, lo = -1;
+        dw.forEach(function (x, s) { if (x > 0 && (gi < 0 || x > dw[gi])) gi = s; if (x < 0 && (lo < 0 || x < dw[lo])) lo = s; });
+        var mvTxt = function (s) { var m = pl0[s] - pl1[s]; return m > 0 ? ' ▲' + m : m < 0 ? ' ▼' + -m : ''; };
+        var place = function (s) { return { en: ' → ' + ordEn(pl1[s]) + mvTxt(s), th: ' → อันดับ ' + pl1[s] + mvTxt(s), ko: ' → ' + pl1[s] + '위' + mvTxt(s) }; };
+        var part = function (s, icon) {
+            var j = -1, bv = 0;
+            g.hold[s].forEach(function (h, k) { var v = h * (to[k] - from[k]); if (v * dw[s] > 0 && Math.abs(v) > bv) { bv = Math.abs(v); j = k; } });
+            var st = stockLabel(R, j), pc = Math.round((to[j] - from[j]) / from[j] * 100), ps = (pc >= 0 ? '+' : M) + Math.abs(pc) + '%';
+            var dv = (dw[s] > 0 ? '+' : M) + Math.abs(dw[s]) + ' 🪙', nm = botName(g, s), q = g.hold[s][j], pl = place(s);
+            return { en: icon + ' ' + nm + ' ' + dv + ' (' + q + ' × ' + st.en + ' ' + ps + ')' + pl.en, th: icon + ' ' + nm + ' ' + dv + ' (' + st.th + ' ' + q + ' หุ้น ' + ps + ')' + pl.th, ko: icon + ' ' + nm + ' ' + dv + ' (' + st.ko + ' ' + q + '주 ' + ps + ')' + pl.ko };
+        };
+        var bits = [];
+        if (gi >= 0) bits.push(part(gi, '📈'));
+        if (lo >= 0) bits.push(part(lo, '📉'));
+        g.players.map(function (x, s) { return s; }).filter(function (s) { return s !== gi && s !== lo && pl0[s] !== pl1[s]; })
+            .sort(function (a, b) { return pl1[a] - pl1[b]; }).slice(0, 3)
+            .forEach(function (s) { var pl = place(s), nm = botName(g, s); bits.push({ en: nm + pl.en, th: nm + pl.th, ko: nm + pl.ko }); });
+        var j3 = function (l) { return bits.map(function (b) { return b[l]; }).join(' · '); };
+        return { who: 'ana', key: 'recap', gain: gi, loss: lo, en: 'Recap: ' + j3('en'), th: 'สรุปรอบ: ' + j3('th') + ' ค่ะ', ko: '정리: ' + j3('ko') };
+    }
+    /** C2 + C5 the lines of one close: M1 the moves line first, V101.543 D3 the recap line, then the first two events, each with
+     *  both voices (≤ 4 event lines); the round's trade book is kept as booth.moves (M3 the row chips through the close + break) and resets */
     function closeLines(booth, g, out, hintPct, R) {
         R = R || (typeof window !== 'undefined' && window.SignalRules);
-        var all = closeEvents(booth, g, out, hintPct), ev = all.slice(0, MAX_CLOSE / 2), lines = [movesLine(booth, g, R)];
+        var all = closeEvents(booth, g, out, hintPct), ev = all.slice(0, MAX_CLOSE / 2), lines = [movesLine(booth, g, R), recapLine(booth, g, out, R)];
         // a read the line budget drops still counts for the end summary
         if (all.some(function (e) { return e.type === 'read'; }) && !ev.some(function (e) { return e.type === 'read'; })) booth.reads++;
         ev.forEach(function (e) {
@@ -286,15 +356,25 @@
     /** V3 the clip for a booth line → { id, who, key, end } or null (not voiced at this speed / no clip / the only clip = the
      *  voice's last one). last = { pbp, ana } the last clip of each voice (updated); rnd = any () → [0, 1) */
     function clipFor(last, line, speed, rnd) {
-        if (!line || !voiced(line.key, speed || 1)) return null;
-        if (line.key === 'moves' && !(line.k >= 3)) return null;   // M2 the moves clip needs ≥ 3 bots trading
-        var pool = VOICE[line.key] && VOICE[line.key][line.who];
+        var key = line && (line.vkey || line.key);   // V101.543 D4 a big trade's D1 line borrows the big buy / sell clip; trade + recap lines have none
+        if (!line || !voiced(key, speed || 1)) return null;
+        if (key === 'moves' && !(line.k >= 3)) return null;   // M2 the moves clip needs ≥ 3 bots trading
+        var pool = VOICE[key] && VOICE[key][line.who];
         if (!pool || !pool.length) return null;
         var ok = pool.filter(function (c) { return c !== last[line.who]; });
-        if (!ok.length) { if (!VOICE_END[line.key]) return null; ok = pool; }   // the end never goes silent
+        if (!ok.length) { if (!VOICE_END[key]) return null; ok = pool; }   // the end never goes silent
         var id = ok[Math.floor((rnd || Math.random)() * ok.length)];
         last[line.who] = id;
-        return { id: id, who: line.who, key: line.key, end: !!VOICE_END[line.key] };
+        return { id: id, who: line.who, key: key, end: !!VOICE_END[key] };
+    }
+    /** V101.543 C5 the booth's waiting lines: ≤ QCAP; when more arrive the oldest D1 trade line drops first, then the oldest line */
+    function sayQueue(q, lines) {
+        q = q.concat(lines || []);
+        while (q.length > QCAP) {
+            var k = 0; for (var i = 0; i < q.length; i++) if (q[i].key === 'trade') { k = i; break; }
+            q.splice(k, 1);
+        }
+        return q;
     }
     /** V4 a clip joins the waiting queue: ≤ VOICE_Q wait, the oldest non-end clip drops first (the end clips never drop) */
     function voiceQueue(q, clip) {
@@ -315,6 +395,7 @@
     }
 
     return { create: create, pick: pick, fill: fill, startLines: startLines, botAct: botAct, closeEvents: closeEvents, closeLines: closeLines, movesLine: movesLine, moveBits: moveBits,
+        recapLine: recapLine, whyOf: whyOf, tradeLine: tradeLine, sayQueue: sayQueue, WHY: WHY, QCAP: QCAP,
         endLines: endLines, mixLevels: mixLevels, soleLeader: soleLeader, mulberry: mulberry, stockLabel: stockLabel,
         VOICE: VOICE, VOICE_DIR: VOICE_DIR, VOICE_Q: VOICE_Q, voiceIds: voiceIds, voiced: voiced, clipFor: clipFor, voiceQueue: voiceQueue,
         T: T, CAST: CAST, KO: KO, BIG: BIG, MOVE: MOVE, READ_Q: READ_Q, READ_P: READ_P, MAX_CLOSE: MAX_CLOSE };

@@ -65,9 +65,10 @@ function night(levels, rounds, seed, withBooth) {
     const big = [];
     seats.forEach((s) => {
       const f = () => R.botTrades(g, s, () => R.rand(g));
-      if (booth) { const l = C.botAct(booth, g, s, f, R); big.push(...l); } else f();
+      if (booth) { const l = C.botAct(booth, g, s, f, R, true); big.push(...l); } else f();   // V101.543 live = the watch page (D1 trade lines)
     });
-    out.perRound.push(big.length);
+    out.perRound.push(big.filter((l) => l.key !== 'trade').length);
+    out.trades = (out.trades || []).concat(big.filter((l) => l.key === 'trade'));
     const before = R.revealLevel(g), o = R.close(g), rv = R.revealLevel(g) > before;
     if (booth) { const l = C.closeLines(booth, g, o, rv ? 25 * (R.revealLevel(g) - 1) : 0, R); out.closes.push({ o, l, hint: rv }); out.lines.push(...big, ...l); }
   }
@@ -83,7 +84,8 @@ function night(levels, rounds, seed, withBooth) {
     if (seed <= 60) assert.deepEqual([a.g.hist, a.g.cash, a.g.hold, a.g.fired], [b.g.hist, b.g.cash, b.g.hold, b.g.fired], 'W3: same game — the booth changes nothing in the market (prices, cash, holdings, fired rounds)');
     a.perRound.forEach((x) => assert.ok(x <= 1, 'C5: at most one big-trade line per round'));
     a.closes.forEach((c) => {
-      assert.ok(c.l.length <= 5 && c.l[0].key === 'moves' && c.l.slice(1).every((l) => l.key !== 'moves'), 'C5 + M1: the moves line first, then at most 4 event lines per close — the booth never floods');
+      assert.ok(c.l.length <= 6 && c.l[0].key === 'moves' && c.l[1].key === 'recap' && c.l.slice(2).every((l) => l.key !== 'moves' && l.key !== 'recap'), 'C5 + M1 + D3: the moves line, the recap line, then at most 4 event lines per close — the booth never floods');
+      assert.ok(c.l[1].who === 'ana' && c.l[1].en.startsWith('Recap: ') && TH.test(c.l[1].th) && KO.test(c.l[1].ko) && !TH.test(c.l[1].en), 'D3: the recap line is Mai\'s, EN + TH + KO');
       assert.ok(c.l[0].who === 'pbp' && TH.test(c.l[0].th) && KO.test(c.l[0].ko) && !TH.test(c.l[0].en), 'M1: the moves line is Max\'s, EN + TH + KO');
       if (c.hint) assert.ok(c.l.some((l) => l.key === 'hint'), 'C2: the 25 / 50 / 75 % hints are called at the close that opens them');
       const mv = c.l.find((l) => ['up', 'down'].includes(l.key));
@@ -92,6 +94,11 @@ function night(levels, rounds, seed, withBooth) {
         assert.ok(c.o.to.some((x, j) => Math.abs(x - c.o.from[j]) === big && mv.en.includes(R.STOCKS[j].name)), 'C2: the close line names the biggest mover');
       }
     });
+    for (const t of a.trades || []) {
+      assert.ok(t.who === 'pbp' && t.en.startsWith(a.g.players[t.s].name + ' ') && /(buys|sells) \d+ /.test(t.en) && TH.test(t.th) && KO.test(t.ko), 'D1: every bot trade is called live by Max — who, buy / sell, how many, which stock (EN + TH + KO): ' + t.en);
+      assert.ok(t.why.length && t.why.every((w) => C.WHY[w]) && t.why.every((w) => t.en.includes('(' + C.WHY[w][0] + ')') && t.th.includes('(' + C.WHY[w][1] + ')')), 'D2: every trade line says why: ' + t.en);
+      fired.add('why.' + t.why[0]); t.why.forEach((w) => fired.add('why.' + w));
+    }
     for (const l of a.lines) {
       fired.add(l.key); n++;
       assert.ok(!/\{\w+\}/.test(l.en + l.th + l.ko), 'C3: no unfilled placeholder in a live line');
@@ -105,7 +112,7 @@ function night(levels, rounds, seed, withBooth) {
     assert.ok(ends.every((l) => l.key === (win.length > 1 ? 'endTie' : 'end')), 'C2 end: the summary closes the booth');
     if (win.length === 1) { const o2 = w.slice().sort((x, y) => y - x); assert.ok(ends.some((l) => l.en.includes(String(o2[0] - o2[1])) || l.en.includes(String(o2[0]))), 'C2 end: winner wealth / margin are real numbers'); }
   }
-  for (const k of ['start', 'up', 'down', 'calm', 'hint', 'buy', 'sell', 'lead', 'leadNew', 'readUp', 'readDn', 'readKnow', 'readLuck', 'end'])
+  for (const k of ['start', 'up', 'down', 'calm', 'hint', 'buy', 'sell', 'lead', 'leadNew', 'readUp', 'readDn', 'readKnow', 'readLuck', 'end', 'trade', 'recap', 'why.chase', 'why.cut', 'why.sure', 'why.drop', 'why.first', 'why.hunch'])
     assert.ok(fired.has(k), 'C2: they react to real game events — "' + k + '" fires in 400 seeded watch nights');
   assert.ok(reads > 0 && hintSeen > 0 && n > 1000);
   if (process.env.SIGNAL_SIM) console.log('lines', n, 'reads', reads, 'hints', hintSeen);
@@ -128,7 +135,7 @@ function night(levels, rounds, seed, withBooth) {
   assert.ok(mv.key === 'moves' && mv.who === 'pbp' && mv.k === 2, 'M1: ONE Max line at the close, first, counting the bots that traded');
   assert.ok(mv.en.startsWith('This round: ') && mv.en.includes('Fox +2' + I(2)) && mv.en.includes('Owl +1' + I(4)) && mv.en.includes('Cat holds') && mv.en.includes('Bear holds'), 'M1: the line names every bot with its net shares per stock, "holds" for no change — ' + mv.en);
   assert.ok(mv.th.startsWith('รอบนี้: ') && mv.th.includes('Cat ถือรอ') && mv.ko.startsWith('이번 라운드: ') && mv.ko.includes('Cat 관망'), 'M1: Thai รอบนี้ … ถือรอ · Korean 이번 라운드 … 관망');
-  assert.ok(ls.slice(1).length <= 4, 'C5: the moves line is extra to the ≤ 4 event lines');
+  assert.ok(ls[1].key === 'recap' && ls.slice(2).length <= 4, 'C5 + D3: the moves line and the recap line are extra to the ≤ 4 event lines');
   assert.ok(booth.moves[0][2] === 2 && booth.moves[1][4] === 1 && booth.round.every((a) => a.every((q) => q === 0)), 'M3: the round book is kept for the chips (booth.moves) and the live book resets for the next round');
   assert.equal(C.clipFor({}, mv, 1), null, 'M2: no moves clip when fewer than 3 bots traded');
   { const b5 = C.create(g, 8); C.botAct(b5, g, 2, () => R.trade(g, 2, 1, 2), R); C.botAct(b5, g, 2, () => R.trade(g, 2, 1, -1), R); C.botAct(b5, g, 3, () => R.trade(g, 3, 0, 1), R); C.botAct(b5, g, 3, () => R.trade(g, 3, 0, -1), R);
@@ -162,6 +169,56 @@ function night(levels, rounds, seed, withBooth) {
   const g4 = R.playNight([2, 2, 2, 2], 12, 1); g4.cash = [500, 500, 500, 500]; g4.hold = g4.hold.map(() => [0, 0, 0, 0, 0, 0, 0]);
   const e4 = C.endLines(C.create(g4, 1), g4, R);
   assert.ok(e4.every((l) => l.key === 'endTie') && e4[0].en.includes('P0'), 'C2 end: equal wealth = a shared win in the summary');
+}
+
+// ---- V101.543 D1–D4 every trade called + the recap, C5 the queue (hand-made boards) ------------------------------------------------
+{
+  const mk = () => R.create([{ id: 'a', name: 'Fox', bot: true, level: 2 }, { id: 'b', name: 'Owl', bot: true, level: 1 }, { id: 'c', name: 'Cat', bot: true, level: 3 }, { id: 'd', name: 'Bear', bot: true, level: 2 }], 12, 5);
+  const g = mk(), b = C.create(g, 11), L = (j) => C.stockLabel(R, j);
+  // D2 opening bet: round 1, no price has moved yet
+  const t0 = C.botAct(b, g, 0, () => R.trade(g, 0, 5, 1), R, true);
+  assert.ok(t0.length === 1 && t0[0].key === 'trade' && t0[0].why[0] === 'first' && t0[0].en === 'Fox buys 1 ' + L(5).en + ' (an opening bet)', 'D1 + D2: round 1 → "an opening bet" — ' + (t0[0] && t0[0].en));
+  assert.ok(t0[0].th === 'Fox ซื้อ ' + L(5).th + ' 1 หุ้น (วางเดิมพันเปิดเกม) ครับ' && t0[0].ko.startsWith('Fox: ' + L(5).ko + ' 1주 매수'), 'D1: the Thai line (ซื้อ … หุ้น (…) ครับ) and the Korean hover');
+  assert.deepEqual(C.botAct(b, g, 3, () => {}, R, true), [], 'D1: a bot that does nothing says nothing');
+  // a close happened: Energy +10 (the top riser), Tech −5
+  g.hist.push([110, 95, 100, 100, 100, 100, 100]);
+  g.hold[3][1] = 2;
+  const t1 = C.botAct(b, g, 3, () => { R.trade(g, 3, 0, 2); R.trade(g, 3, 1, -1); }, R, true);
+  assert.ok(t1[0].why.join() === 'chase,cut' && t1[0].en === 'Bear buys 2 ' + L(0).en + ' (chasing last round’s top riser) · sells 1 ' + L(1).en + ' (cutting a stock that just fell)', 'D2: chase (buys last close\'s top riser) + cut (sells a stock that just fell), both in one line — ' + t1[0].en);
+  assert.ok(t1[0].th.includes('ขาย ' + L(1).th + ' 1 หุ้น (ตัดขายตัวที่เพิ่งร่วง)'), 'D2: the Thai why');
+  const t2 = C.botAct(b, g, 0, () => R.trade(g, 0, 1, 1), R, true);
+  assert.equal(t2[0].why[0], 'hunch', 'D2: a Medium bot buying a stock that fell = on a hunch');
+  const t3 = C.botAct(b, g, 1, () => R.trade(g, 1, 0, 1), R, true);
+  assert.equal(t3[0].why[0], 'hunch', 'D2: 🥄 Easy = on a hunch, even on the top riser');
+  const RH = (pct) => Object.assign({}, R, { predict: () => ({ stock: 3, pct }) });
+  assert.equal(C.botAct(b, g, 2, () => R.trade(g, 2, 3, 2), RH(9), true)[0].why[0], 'sure', 'D2: 🧠 Hard buys the stock it worked out before a rise = "sure it has read this stock"');
+  assert.equal(C.botAct(b, g, 2, () => R.trade(g, 2, 3, -2), RH(-9), true)[0].why[0], 'drop', 'D2: 🧠 Hard sells it before a fall = "expects it to drop"');
+  assert.equal(C.botAct(b, g, 2, () => R.trade(g, 2, 0, 1), RH(9), true)[0].why[0], 'chase', 'D2: 🧠 Hard on another stock trades like Medium');
+  for (const w of Object.keys(C.WHY)) assert.ok(C.WHY[w].length === 3 && !TH.test(C.WHY[w][0]) && TH.test(C.WHY[w][1]) && KO.test(C.WHY[w][2]) && RULE_NAME.every((re) => !re.test(C.WHY[w][0])), 'D2 + C6: every why in EN / TH / KO, no rule named — ' + w);
+  // D4 a big trade: Max's trade line borrows the big buy clip, Mai adds the big-trade line; small trade + recap = silent
+  const gb = mk(), bb = C.create(gb, 3);
+  const big = C.botAct(bb, gb, 0, () => R.trade(gb, 0, 2, 4), R, true);
+  assert.ok(big.length === 2 && big[0].key === 'trade' && big[0].vkey === 'buy' && big[1].key === 'buy' && big[1].who === 'ana', 'D4: a big trade = the Max trade line (vkey buy) + Mai\'s big-trade line');
+  assert.ok(/^M(09|10)$/.test(C.clipFor({}, big[0], 1, () => 0).id) && /^F1[01]$/.test(C.clipFor({}, big[1], 1, () => 0).id), 'D4: the big buy plays M09 / M10 (Max) and F10 / F11 (Mai) — the same 36 clips');
+  assert.equal(C.clipFor({}, big[0], 2), null, 'D4 + V5: no big-trade clip at 2x');
+  assert.equal(C.clipFor({}, t1[0], 1), null, 'D4: a small trade line is text only');
+  // D3 the recap
+  const gr = mk(), br = C.create(gr, 4);
+  gr.cash = [100, 520, 310, 505]; gr.hold[0][0] = 4; gr.hold[2][3] = 2;
+  const o = { round: 1, pct: [9, 0, 0, -10, 0, 0, 0], from: [100, 100, 100, 100, 100, 100, 100], to: [109, 100, 100, 90, 100, 100, 100] };
+  const rc = C.recapLine(br, gr, o, R), M = '−';
+  assert.equal(rc.en, 'Recap: 📈 Fox +36 🪙 (4 × ' + L(0).en + ' +9%) → 1st ▲3 · 📉 Cat ' + M + '20 🪙 (2 × ' + L(3).en + ' ' + M + '10%) → 4th ▼2 · Owl → 2nd ▼1', 'D3: the biggest gainer + loser (Δ🪙, shares × %, place ▲▼) then the others whose place changed — ' + rc.en);
+  assert.ok(rc.who === 'ana' && rc.th.startsWith('สรุปรอบ: 📈 Fox +36 🪙 (' + L(0).th + ' 4 หุ้น +9%) → อันดับ 1 ▲3') && rc.th.endsWith('ค่ะ') && rc.ko.startsWith('정리: 📈 Fox +36 🪙') && rc.ko.includes('1위 ▲3'), 'D3: Mai, Thai + Korean');
+  assert.ok(!rc.en.includes('Bear'), 'D3: a bot whose place did not change is not listed (unless it gained / lost most)');
+  const r0 = C.recapLine(br, gr, { round: 1, pct: [0, 0, 0, 0, 0, 0, 0], from: o.from, to: o.from }, R);
+  assert.ok(r0.en === 'Recap: no bot’s wealth moved this close.' && TH.test(r0.th) && KO.test(r0.ko), 'D3: nobody\'s wealth moved → the no-change line');
+  assert.equal(C.clipFor({}, rc, 1), null, 'D4: the recap is text only');
+  // C5 the queue: ≤ 8 wait, the oldest trade lines drop first
+  const tr = (i) => ({ key: 'trade', who: 'pbp', i }), ev = (k) => ({ key: k, who: 'ana' });
+  const q = C.sayQueue(new Array(7).fill(0).map((x, i) => tr(i)), [ev('moves'), ev('recap'), ev('up')]);
+  assert.ok(q.length === 8 && q.filter((l) => l.key === 'trade').map((l) => l.i).join() === '2,3,4,5,6' && q.slice(-3).map((l) => l.key).join() === 'moves,recap,up', 'C5: ≤ 8 lines wait — the oldest trade lines drop first, the close lines stay');
+  assert.equal(C.sayQueue([], new Array(9).fill(0).map((x, i) => ev('e' + i)))[0].key, 'e1', 'C5: with no trade line waiting, the oldest line drops');
+  assert.equal(C.QCAP, 8, 'C5: the cap is 8');
 }
 
 // ---- signal.js in vm with a fake kit: W1 W2 W4 W5 W6 W7 W8 N1 N2 ---------------------------------------------------------------------
