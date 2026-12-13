@@ -15,11 +15,11 @@ const js = fs.readFileSync('public/intern-guide.js', 'utf8');
 // Static: wiring in index.html, and the guide only names things that exist.
 assert.ok(/<button type="button" id="btn-intern-guide" onclick="openInternGuide\(\)"/.test(admin), '📖 Guide button exists');
 assert.ok(admin.indexOf('id="btn-intern-guide"') > admin.indexOf('id="settings-reload-btn"') - 1500 && admin.indexOf('id="btn-intern-guide"') < admin.indexOf('id="settings-reload-btn"'), '…in Settings, next to Reload');
-assert.equal((admin.match(/<div id="profile-quick-actions">[\s\S]*?<\/div>/) || [''])[0].includes('btn-intern-guide'), false, 'not in the profile rail (capped at five buttons)');
+assert.equal((admin.match(/<div id="profile-quick-actions">[\s\S]*?<\/div>/) || [''])[0].includes('btn-intern-guide'), false, 'not in the profile rail (the guide lives in Settings)');
 assert.ok(/<script src="intern-guide\.js\?v=V\d+\.\d+" defer><\/script>/.test(admin), 'intern-guide.js is loaded');
 const plain = md.split('**').join('');
 const plainEn = mdEn.split('**').join('');
-const labels = ['Mission', 'Quiz', 'Journal', 'Explore', 'DD Codex', 'History', 'Submit New', 'Personal Info', 'Schedule', 'Flood watch', 'Settings', 'My Drafts', 'Leaderboard', 'Request Real Exam', 'My Writing Profile', 'My Cases', 'Daily check-in'];
+const labels = ['Mission', 'Quiz', 'Journal', 'Explore', 'DD Codex', 'History', 'Submit New', 'Personal Info', 'Schedule', 'Flood watch', 'Settings', 'My Drafts', 'Leaderboard', 'Request Real Exam', 'My Writing Profile', 'My Cases', 'Daily check-in', 'Games', 'Activity details', 'Daily Quiz'];
 for (const t of labels) {
     assert.ok(plainEn.includes(t), 'EN guide names "' + t + '"');
     assert.ok(plain.includes(t), 'TH guide names "' + t + '"');
@@ -42,8 +42,26 @@ for (const t of ['CHECKIN_DAILY_AMOUNT = 0.01', 'CHECKIN_STREAK_BONUS_AMOUNT = 0
     assert.ok(admin.includes(t), 'index.html still has: ' + t);
 for (const t of ['QUIZ_EARLYBIRD_BERI_DEFAULT = 10', 'QUIZ_DEADLINE_BERI_DEFAULT = 5', '[1, 0.6, 0.4]', 'hoursEarly >= 48', 'hoursEarly >= 24', 'hoursEarly >= 6', 'dbMax * 0.6', 'dbMax * 0.2'])
     assert.ok(adminHtml.includes(t), 'admin.html still has: ' + t);
-for (const t of ['+0.01', '+0.05', '+0.1', '08:00–12:00', 'LV.2 at 10', 'LV.10 at 90', '10 · 6 · 4', '5 · 3 · 1', '500 Beri', 'automatic', 'Murthehelp']) assert.ok(mdEn.includes(t), 'EN guide says: ' + t);
-for (const t of ['+0.01', '+0.05', '+0.1', '08:00–12:00', 'LV.2 ที่ 10', 'LV.10 ที่ 90', '10 · 6 · 4', '5 · 3 · 1', 'เกิน 500', 'อัตโนมัติ', 'Murthehelp']) assert.ok(md.includes(t), 'TH guide says: ' + t);
+for (const t of ['+0.01', '+0.05', '+0.1', '08:00–12:00', 'LV.2 at 10', 'LV.10 at 90', '10 · 6 · 4', '5 · 3 · 1', '500 Beri or more', 'automatic', 'Murthehelp']) assert.ok(mdEn.includes(t), 'EN guide says: ' + t);
+for (const t of ['+0.01', '+0.05', '+0.1', '08:00–12:00', 'LV.2 ที่ 10', 'LV.10 ที่ 90', '10 · 6 · 4', '5 · 3 · 1', '500 ขึ้นไป', 'อัตโนมัติ', 'Murthehelp']) assert.ok(md.includes(t), 'TH guide says: ' + t);
+// The newer numbers (server awards, functions/award-act.js): Personal Info field, article share, product, quest penalty, Daily Quiz / article quiz / FIN Beri, the Explore cap
+const award = fs.readFileSync('functions/award-act.js', 'utf8');
+for (const t of ['INFO_STEP: 0.1', 'ARTICLE_SHARE_SCORE: 0.1', 'PRODUCT_SUBMIT_AUTO_BONUS: 0.01', 'QUEST_FAIL_PENALTY: 0.1', 'DAILY_QUIZ_BERI: 1', 'ARTICLE_QUIZ_BERI: 1', 'FIN_DAILY_BERI_CAP: 5', 'REVIEW_LINK_DAILY_BERI_CAP: 100', 'BERI_SHOP_UNLOCK_THRESHOLD: 500', 'CHECKIN_STREAK_BONUS_AMOUNT: 0.05'])
+    assert.ok(award.includes(t), 'functions/award-act.js still has: ' + t);
+assert.ok(admin.includes('myBeri >= BERI_SHOP_UNLOCK_THRESHOLD'), 'the shop opens AT 500 (>=), as the guide says');
+assert.ok(admin.includes('const CERT_POINTS_PER_DAY = 0.25;') && admin.includes('const CERT_POINTS_MIN = 8;') && admin.includes('const CERT_POINTS_MAX = 30;'), 'certificate target 0.25 / day, 8–30');
+for (const t of ['up to 100 a day', '+1 (up to 5 a day)', '−0.1', '0.25 pts per internship day (at least 8, at most 30)']) assert.ok(mdEn.includes(t), 'EN guide says: ' + t);
+for (const t of ['สูงสุด 100 ต่อวัน', '+1 (สูงสุด 5 ต่อวัน)', '−0.1', '0.25 pts ต่อวันฝึกงาน (อย่างน้อย 8 สูงสุด 30)']) assert.ok(md.includes(t), 'TH guide says: ' + t);
+// 🎮 Games: the LV table is public/game-lock.js NEED, game by game, in both guides
+const lock = fs.readFileSync('public/game-lock.js', 'utf8');
+const objOf = (name) => Function('return ' + new RegExp('var ' + name + ' = (\\{[^;]*\\});').exec(lock)[1])();   // a plain literal in game-lock.js
+const need = objOf('NEED'), names = {}; for (const [k, v] of Object.entries(objOf('GAMES'))) names[k] = v.join(' ');
+assert.equal(Object.keys(names).length, Object.keys(need).length, 'every locked game has a name: ' + JSON.stringify(names));
+for (const g of [mdEn, md]) {
+    const rows = {}; for (const m of g.matchAll(/^\| (\d) \| (.+?) \|\r?$/gm)) rows[m[1]] = m[2];
+    for (const [k, lv] of Object.entries(need)) assert.ok((rows[lv] || '').includes(names[k]), 'guide LV.' + lv + ' row lists ' + names[k] + ': ' + rows[lv]);
+    assert.equal(Object.values(rows).join(' · ').split(' · ').length, Object.keys(need).length, 'the LV table lists each game once');
+}
 // V101.266: Learned vs Note — the 90-note cap is the code's, and the guide promises no review reminder interns cannot see (My Path is admin-only)
 assert.ok(admin.includes('const LN_LIFETIME_CAP = 90;'), 'index.html still caps notes at 90');
 assert.ok(mdEn.includes('📝 **Learned** vs 🎓 **Note**') && mdEn.includes('up to 90 notes') && mdEn.includes('🎓 My Notes'), 'EN guide explains Learned vs Note');
