@@ -1,0 +1,36 @@
+// Astro pilot check (docs/features/astro-pilot.md). Reads source only; no npm install needed.
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+
+const root = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const exists = (p) => fs.existsSync(path.join(root, p));
+
+const cfg = read('astro-pilot/astro.config.mjs');
+assert.match(cfg, /output:\s*'static'/, 'Static output only (output: static)');
+assert.match(cfg, /base:\s*'\/intro'/, 'Served under /intro/ (base: /intro)');
+assert.match(cfg, /locales:\s*\['th',\s*'en'\]/, 'Two languages: th and en');
+assert.match(cfg, /defaultLocale:\s*'th'/, 'Thai is the default language');
+
+assert.ok(exists('astro-pilot/src/pages/index.astro'), 'Thai page exists at /intro/');
+assert.ok(exists('astro-pilot/src/pages/en/index.astro'), 'English page exists at /intro/en/');
+assert.ok(exists('astro-pilot/package-lock.json'), 'Pilot has its own lockfile (npm ci)');
+
+const layout = read('astro-pilot/src/layouts/Intro.astro');
+assert.match(layout, /noindex, nofollow/, 'Pages carry noindex, nofollow');
+assert.ok(!/<script/i.test(layout), 'Pages ship no JavaScript');
+assert.ok(!/liff|firebase/i.test(layout + read('astro-pilot/src/i18n.js')), 'Pilot uses no LIFF or Firebase');
+
+assert.ok(!exists('public/intro'), 'Nothing is added to public/ (no public/intro)');
+
+const deploy = read('.github/workflows/deploy.yml');
+assert.ok(!/astro/i.test(deploy), 'deploy.yml does not build the pilot (real site never gets /intro/)');
+
+const preview = read('.github/workflows/preview.yml');
+const step = preview.slice(preview.indexOf('Build the Astro pilot'));
+assert.ok(preview.includes('Build the Astro pilot'), 'preview.yml builds the pilot');
+assert.match(step, /continue-on-error:\s*true/, 'Pilot build can never fail the preview (continue-on-error)');
+assert.ok(preview.indexOf('Build the Astro pilot') < preview.indexOf('Deploy to Cloudflare Pages'), 'Pilot is built before the preview upload');
+
+console.log('astro-pilot-check: all passed');

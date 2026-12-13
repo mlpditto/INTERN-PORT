@@ -1,0 +1,35 @@
+---
+import { text } from '../i18n.js';
+const { locale } = Astro.props;
+const t = text[locale];
+const appUrl = 'https://www.mlp-int.work/';
+---
+<!doctype html>
+<html lang={t.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{t.title} · INTERN-PORT (Astro pilot)</title>
+  </head>
+  <body>
+    <main>
+      <p class="tag">Astro pilot</p>
+      <h1>{t.title}</h1>
+      <p class="lead">{t.lead}</p>
+      <ul>{t.points.map((p) => <li>{p}</li>)}</ul>
+      <a class="cta" href={appUrl}>{t.cta}</a>
+      <p class="lang"><a href={t.otherHref} hreflang={locale === 'th' ? 'en' : 'th'}>{t.other}</a></p>
+    </main>
+  </body>
+</html>
+<style>
+  body { margin: 0; font-family: system-ui, 'Sarabun', sans-serif; background: #f5f7fb; color: #1d2433; }
+  main { max-width: 560px; margin: 0 auto; padding: 32px 20px; }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #e3e8f5; }
+  h1 { font-size: 28px; margin: 12px 0 8px; }
+  .lead { font-size: 17px; color: #45506a; }
+  li { margin: 6px 0; }
+  .cta { display: inline-block; margin-top: 16px; padding: 12px 20px; border-radius: 12px; background: #2f6fed; color: #fff; text-decoration: none; font-weight: 600; }
+  .lang { margin-top: 24px; }
+</style>
