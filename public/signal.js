@@ -144,9 +144,18 @@
         // its own column on a PC), the portfolios. Phone order: head · controls · booth · cards · portfolios.
         + '#sgModal .sg-wbtn{background:#123229;border:1px solid #2dd4bf;color:#ecfdf5}'
         + '#sgModal .sg-wgrid,#sgModal .sg-whd,#sgModal .sg-wbd{display:flex;flex-direction:column;gap:10px;min-width:0}'
-        + '#sgModal .sg-wbar{display:flex;gap:6px;align-items:stretch}#sgModal .sg-wbar>button,#sgModal .sg-spd button{border:1px solid #1f5244;border-radius:12px;background:#123229;color:#ecfdf5;font-weight:900;font-size:.9em;min-height:40px;padding:0 10px;white-space:nowrap}'
-        + '#sgModal .sg-wbar #sg-wpause{flex:1;min-width:0}#sgModal .sg-wbar #sg-wpause.on{border-color:#fbbf24;color:#fbbf24}'
-        + '#sgModal .sg-spd{display:flex;gap:4px}#sgModal .sg-spd button{padding:0 8px;min-width:40px}#sgModal .sg-spd button.on{background:#0d9488;border-color:#0d9488;color:#fff}'
+        // V101.535 U1 ONE control row (ring = ⏸ / ▶ · Round n/R · s · the speed pill · 📜) + U2 the round strip
+        + '#sgModal .sg-wbar{display:flex;gap:8px;align-items:center;background:#0f2a23;border:1px solid #1f5244;border-radius:14px;padding:4px 6px;min-width:0}#sgModal .sg-wbar.pz{border-color:#fbbf24;box-shadow:0 0 0 1px #fbbf24}'
+        + '#sgModal .sg-wring{border:0;background:none;padding:0;margin:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;flex:none}#sgModal .sg-wring:focus-visible{outline:2px solid #fbbf24}'
+        + '#sgModal .sg-ring.pz .rbg{stroke:#fbbf24}#sgModal .sg-ring.pz .rtx{fill:#fbbf24}#sgModal .sg-ring.hold.pz{animation:sg-blink 1s steps(2,start) infinite}'
+        + '#sgModal .sg-wbar .rt{flex:1;min-width:0;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sgModal .sg-wbar .rt b{color:#fde68a;font-size:.92em}#sgModal .sg-wbar .rt small{color:#9fd8c8;font-weight:700;font-size:.76em}'
+        + '#sgModal .sg-wbar .pzt{color:#fbbf24!important;display:block}@media (max-width:400px){#sgModal .sg-wbar .rw{display:none}#sgModal .sg-wbar{gap:6px}}'   // U3: on phones the row reads "2/12 · 9 s" so the round never truncates
+        + '#sgModal .sg-spd{display:flex;background:#123229;border:1px solid #1f5244;border-radius:999px;padding:2px;flex:none}#sgModal .sg-spd button{border:0;border-radius:999px;background:none;color:#9fd8c8;font-weight:900;font-size:.8em;min-height:34px;min-width:34px;padding:0 6px}#sgModal .sg-spd button.on{background:#0d9488;color:#fff}'
+        + '#sgModal #sg-whints{flex:none;border:1px solid #1f5244;border-radius:12px;background:#123229;color:#ecfdf5;min-height:38px;min-width:38px;padding:0 6px;font-size:1em}'
+        + '#sgModal .sg-wstrip{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-items:center;margin-top:-4px}#sgModal .sg-wstrip i{width:9px;height:9px;border-radius:50%;background:#1f5244;font-style:normal;font-size:8px;line-height:13px;text-align:center}'
+        + '#sgModal .sg-wstrip i.h{width:13px;height:13px}#sgModal .sg-wstrip i.d{background:#22c55e}#sgModal .sg-wstrip i.c{background:#fbbf24;box-shadow:0 0 0 2px #0c211b,0 0 0 3px #fbbf24}'
+        + '#sgModal .sg-pfr .mv{display:inline-block;background:#0c211b;border:1px solid #1f5244;border-radius:999px;padding:0 6px;color:#ecfdf5;font-weight:800;white-space:nowrap}#sgModal .sg-pfr .mv.fl{animation:sg-mvfl .9s ease-out 1}@keyframes sg-mvfl{0%{background:#fbbf24;color:#0c211b}100%{background:#0c211b}}'
+        + '@media (prefers-reduced-motion:reduce){#sgModal .sg-ring.pz,#sgModal .sg-pfr .mv.fl{animation:none!important}}'
         + '#sgModal .sg-booth{background:#0f2a23;border:1px solid #1f5244;border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-width:0}'
         + '#sgModal .sg-say{min-height:5.2em;border-left:3px solid #1f5244;padding-left:8px;min-width:0}#sgModal .sg-say.now{border-left-color:#fbbf24}'
         + '#sgModal .sg-say .wh{display:flex;align-items:baseline;gap:5px;font-size:.72em;color:#9fd8c8;font-weight:800}#sgModal .sg-say .wh b{color:#fde68a}#sgModal .sg-say .wh small{opacity:.8}'
@@ -156,9 +165,17 @@
         + '#sgModal .sg-pfr em{font-style:normal;color:#9fd8c8;text-align:right}#sgModal .sg-pfr .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sgModal .sg-pfr .nm i{font-style:normal;font-size:.8em;margin-left:3px}'
         + '#sgModal .sg-pfr b{color:#fde68a;white-space:nowrap}#sgModal .sg-pfr .hd{grid-column:3/-1;color:#9fd8c8;font-size:.86em;font-weight:700;white-space:normal;word-break:break-word}'
         + '#sgModal .sg-pfr.ld{background:#0c211b;box-shadow:inset 0 0 0 1px #fbbf24}'
+        // V101.543 L1 the rank bar (in the page flow, C7) · L2 compact stock cards on a phone, watch only: 4 a row, icon · name · price · ▲▼
+        + '#sgModal .sg-whd .sg-rank{display:grid;grid-template-columns:1fr 1fr;gap:3px 5px;margin-top:-4px}'
+        + '#sgModal .sg-whd .sg-rk{display:grid;grid-template-columns:1.1em 18px minmax(0,1fr) auto;align-items:center;column-gap:4px;background:#123229;border:1px solid #1f5244;border-radius:10px;padding:2px 5px;font-weight:800;color:#ecfdf5;font-size:.76em;min-width:0;line-height:1.25}'
+        + '#sgModal .sg-whd .sg-rk em{font-style:normal;color:#9fd8c8;text-align:right}#sgModal .sg-whd .sg-rk .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sgModal .sg-whd .sg-rk b{color:#fde68a;white-space:nowrap}#sgModal .sg-whd .sg-rk.ld{box-shadow:inset 0 0 0 1px #fbbf24}'
+        + '#sgModal .sg-whd .sg-rk .mt{grid-column:3/-1;display:flex;gap:4px;align-items:center;min-width:0;white-space:nowrap;overflow:hidden;font-size:.9em}#sgModal .sg-whd .sg-rk .dl,#sgModal .sg-whd .sg-rk .pm{color:#9fd8c8;font-weight:800;flex:none}#sgModal .sg-whd .sg-rk .up{color:#4ade80}#sgModal .sg-whd .sg-rk .dn{color:#f87171}'
+        + '#sgModal .sg-whd .sg-rk .mv{background:#0c211b;border:1px solid #1f5244;border-radius:999px;padding:0 5px;min-width:0;overflow:hidden;text-overflow:ellipsis}'
+        + '@media (max-width:599px){#sgModal .sg-watch .sg-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#sgModal .sg-watch .sg-st:last-child:nth-child(odd){grid-column:auto}#sgModal .sg-watch .sg-st{padding:4px 5px;border-radius:10px;gap:1px}'
+        + '#sgModal .sg-watch .sg-st svg,#sgModal .sg-watch .sg-st .bd,#sgModal .sg-watch .sg-st .tk{display:none}#sgModal .sg-watch .sg-st .tp{font-size:.72em;gap:2px}#sgModal .sg-watch .sg-st .pp{flex-wrap:wrap;gap:0 3px}#sgModal .sg-watch .sg-st .pp .pr{font-size:.76em}#sgModal .sg-watch .sg-st .pp .d{font-size:.66em}}'
         + '@media (min-width:900px) and (pointer:fine){#sgModal .sg-wgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"hd hd" "bd bt";align-items:start;gap:12px}'
         + '#sgModal .sg-whd{grid-area:hd}#sgModal .sg-wbd{grid-area:bd}#sgModal .sg-wgrid>.sg-booth{grid-area:bt;position:sticky;top:0}'
-        + '#sgModal .sg-pf{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px}#sgModal .sg-pf .sg-lab{grid-column:1/-1}}'
+        + '#sgModal .sg-pf{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px}#sgModal .sg-pf .sg-lab{grid-column:1/-1}#sgModal .sg-whd .sg-rank{grid-template-columns:repeat(5,minmax(0,1fr))}}'
         + '@media (min-width:1200px) and (pointer:fine){@supports selector(:has(a)){:root #sgModal .modal-content:has(.sg-watch){max-width:1180px}}}';
 
     var K = GameKit.create({
@@ -255,17 +272,17 @@
         try { if (PA && px && PA.ok(px)) return PA.face(px, sz, 'sg-av'); } catch (e) { /* the letter below */ }
         return '<span class="sg-av" style="width:' + sz + 'px;height:' + sz + 'px">' + esc(g.players[s].name.charAt(0)) + '</span>';
     }
-    /** C5 the booth queue: lines wait their turn (≤ 4 waiting, the oldest drop first); an empty booth speaks at once */
+    /** C5 the booth queue: lines wait their turn (V101.543 ≤ 8 waiting, the oldest D1 trade line drops first); an empty booth speaks at once */
     function wSay(lines) {
         if (!ui || !lines || !lines.length) return;
-        ui.q = ui.q.concat(lines).slice(-4);
+        ui.q = C().sayQueue(ui.q, lines);
         if (!ui.say.pbp && !ui.say.ana) wShow();
     }
     /** one line onto the booth — held while paused / the sheet is open / ❓ (W5) */
     function wShow() {
         if (!ui || !ui.watch || demo || frozen() || !ui.q.length) return;
         var ln = ui.q.shift();
-        ui.say[ln.who] = ln; ui.last = ln.who; ui.log.push(ln); if (ui.log.length > 80) ui.log.shift();
+        ui.say[ln.who] = ln; ui.last = ln.who; ui.log.push(ln); if (ui.log.length > 240) ui.log.shift();   // V101.543 the D1 trade lines make the log longer
         vSay(ln);   // V101.531 V2 / V3 the line's clip joins the voice queue as the line shows (V4: the text never waits for it)
         var e = document.getElementById('sg-booth');
         if (e) e.innerHTML = sayHtml('pbp') + sayHtml('ana');
@@ -345,24 +362,27 @@
     /** a bot's turn (rule 40); in watch mode the booth books it (C2 a big trade) */
     function botGo(s) {
         var f = function () { R().botTrades(g, s, function () { return R().rand(g); }); };
-        if (ui.watch) wSay(C().botAct(ui.booth, g, s, f, R())); else f();
+        if (ui.watch) wSay(C().botAct(ui.booth, g, s, f, R(), true)); else f();   // V101.543 D1 every trade called live, with D2 the why
     }
     function drawClock() {   // V101.473: the ring moves without a re-render
         var f = document.getElementById('sg-rfg'), t = document.getElementById('sg-rtx'), rg = document.getElementById('sg-ring');
         if (f) f.style.strokeDashoffset = (RING_C * (1 - Math.max(0, Math.min(1, ui.left / ui.sec)))).toFixed(1);
         if (t) t.textContent = String(Math.max(0, ui.left));
         if (rg) rg.setAttribute('class', ringCls());
+        var ws = document.getElementById('sg-wsec'); if (ws) ws.textContent = wSecTxt();   // V101.535 U1 the row's seconds
     }
     function closeRound() {
         if (!g || ui.phase !== 'trade') return;
         stopTick();
         ui.plan.forEach(function (p) { if (!p.done) { p.done = true; botGo(p.s); } });   // the stragglers still act inside the round
         var before = R().revealLevel(g);
+        if (ui.watch) { var w0 = R().wealth(g); ui.rk = { w: w0, pl: R().places(w0) }; }   // V101.543 L1 the rank bar's Δ🪙 + ▲▼ are this close's
         ui.out = R().close(g);
         ui.reveal = R().revealLevel(g) > before;
         ui.phase = 'close';
         K.cue(ui.out.pct.reduce(function (a, b) { return a + b; }, 0) >= 0 ? 'up' : 'down');
         if (ui.watch) {   // V101.529 C2: the booth calls the close (+ a 25/50/75 % hint); W4 the close runs on the loop
+            ui.q = ui.q.filter(function (l) { return l.key !== 'trade'; });   // V101.543 C5 the trade lines still waiting drop (M1 counts them)
             wSay(C().closeLines(ui.booth, g, ui.out, ui.reveal ? 25 * (R().revealLevel(g) - 1) : 0, R()));
             ui.wait = WAIT; tick = setInterval(step, ui.tickMs);
         } else K.later(afterClose, MS.close);
@@ -407,13 +427,13 @@
     // V101.473 C2 (mockup ✓): the round clock is a 40 px SVG ring in the head row — teal, yellow under 10 s, red (blinking)
     // under 5 s; paused / read / sheet / tour = a STILL ring with ⏸ in the middle. drawClock() moves it without a re-render.
     var RING_C = 100.5;   // 2π × r16
-    function ringCls() { return 'sg-ring' + (frozen() || ui.phase !== 'trade' ? ' hold' : ui.left <= 5 ? ' low' : ui.left <= 9 ? ' warn' : ''); }
+    function ringCls() { return 'sg-ring' + (frozen() || ui.phase !== 'trade' ? ' hold' + (ui.watch && ui.paused ? ' pz' : '') : ui.left <= 5 ? ' low' : ui.left <= 9 ? ' warn' : ''); }
     function ringHtml() {
         var hold = frozen() || ui.phase !== 'trade', pct = Math.max(0, Math.min(1, ui.left / ui.sec));
         return '<svg class="' + ringCls() + '" id="sg-ring" viewBox="0 0 40 40" role="img" aria-label="Round clock · ' + Math.max(0, ui.left) + ' s">'
             + '<circle class="rbg" cx="20" cy="20" r="16"/>'
             + '<circle class="rfg" id="sg-rfg" cx="20" cy="20" r="16" stroke-dasharray="' + RING_C + '" stroke-dashoffset="' + (RING_C * (1 - pct)).toFixed(1) + '" transform="rotate(-90 20 20)"/>'
-            + '<text class="rtx" id="sg-rtx" x="20" y="25" text-anchor="middle">' + (hold ? (ui.watch && !frozen() ? '🔔' : '⏸') : Math.max(0, ui.left)) + '</text></svg>';
+            + '<text class="rtx" id="sg-rtx" x="20" y="25" text-anchor="middle">' + (hold ? (ui.watch && ui.paused ? '▶' : ui.watch && !frozen() ? '🔔' : '⏸') : Math.max(0, ui.left)) + '</text></svg>';
     }
     function head() {
         var marks = [1, 2, 3].map(function (k) { return g.R * k / 4; }).join(' · ');
@@ -540,27 +560,67 @@
             + (ln ? '<p class="en" lang="en" title="' + esc(ln.ko) + '">' + esc(ln.en) + '</p><small class="tth" lang="th">' + esc(ln.th) + '</small>' : '<p class="en">…</p>') + '</div>';
     }
     function boothHtml() { return '<section class="sg-booth" id="sg-booth" aria-live="polite" aria-label="Commentary">' + sayHtml('pbp') + sayHtml('ana') + '</section>'; }
-    /** W5 ⏸ · W6 1x 2x 4x · 📜 the shared hint sheet */
+    /** V101.535 U1 the row's seconds: "12 s" while trading, the close / the break otherwise */
+    function wSecTxt() { return '· ' + (ui.phase === 'trade' ? Math.max(0, ui.left) + ' s' : ui.phase === 'close' ? 'close' : ui.phase === 'read' ? 'break' : ''); }
+    /** V101.535 U1 ONE control row: the ring clock IS ⏸ / ▶ (W5) · Round n/R · seconds · the 1x 2x 4x pill (W6) · 📜; paused = ▶ in
+     *  a blinking yellow ring, a yellow edge on the row and a small "⏸ Paused" tag (no full-width Pause bar) */
     function wbarHtml() {
-        return '<div class="sg-wbar" id="sg-wbar"><button type="button" id="sg-wpause" class="' + (ui.paused ? 'on' : '') + '" onclick="SG.pause()" aria-pressed="' + !!ui.paused + '" title="' + K.tt('Pause — the clock, the bots, the prices and the commentary wait', 'พัก นาฬิกา บอท ราคา และผู้บรรยายหยุดรอ', '일시정지 · 시계·봇·가격·해설 정지') + '">' + (ui.paused ? '▶ Resume' : '⏸ Pause') + '</button>'
+        var pz = !!ui.paused;
+        return '<div class="sg-wbar' + (pz ? ' pz' : '') + '" id="sg-wbar"><button type="button" id="sg-wpause" class="sg-wring' + (pz ? ' on' : '') + '" onclick="SG.pause()" aria-pressed="' + pz + '" aria-label="' + (pz ? 'Resume' : 'Pause') + '" title="' + K.tt(pz ? 'Resume — the match goes on from the same second' : 'Pause — the clock, the bots, the prices and the commentary wait', pz ? 'เล่นต่อจากวินาทีเดิม' : 'พัก นาฬิกา บอท ราคา และผู้บรรยายหยุดรอ', pz ? '계속 · 같은 초부터' : '일시정지 · 시계·봇·가격·해설 정지') + '">' + ringHtml() + '</button>'
+            + '<span class="rt"><b id="sg-title"><span class="rw">Round </span>' + Math.min(g.R, g.r + 1) + '/' + g.R + '</b> <small id="sg-wsec">' + wSecTxt() + '</small>' + (pz ? ' <small class="pzt" id="sg-wpz">⏸ Paused</small>' : '') + '</span>'
             + '<div class="sg-spd" role="group" aria-label="Speed">' + [1, 2, 4].map(function (x) { return '<button type="button" id="sg-sp' + x + '" class="' + (ui.speed === x ? 'on' : '') + '" aria-pressed="' + (ui.speed === x) + '" onclick="SG.speed(' + x + ')" title="' + K.tt('Speed ' + x + 'x', 'ความเร็ว ' + x + ' เท่า', x + '배속') + '">' + x + 'x</button>'; }).join('') + '</div>'
             + '<button type="button" id="sg-whints" onclick="SG.hints()" aria-label="Hint sheet" title="' + K.tt('The shared hint sheet (reading pauses the match)', 'ใบคำใบ้ที่ทุกคนเห็น เปิดอ่านแล้วเกมหยุด', '공유 힌트 시트 · 읽는 동안 멈춤') + '">📜</button></div>';
+    }
+    /** V101.535 U2 the round strip: R dots — done green · current yellow · 🔔 on the hint rounds (25 / 50 / 75 %) */
+    function stripHtml() {
+        var hint = {}, cur = g.over ? 0 : g.r + 1, h = '';
+        [1, 2, 3].forEach(function (k) { hint[g.R * k / 4] = 1; });
+        for (var k = 1; k <= g.R; k++) h += '<i class="' + (k <= g.r ? 'd' : k === cur ? 'c' : '') + (hint[k] ? ' h' : '') + '" title="Round ' + k + (hint[k] ? ' · 🔔 hint' : '') + '">' + (hint[k] ? '🔔' : '') + '</i>';
+        return '<div class="sg-wstrip" id="sg-wstrip" role="img" aria-label="Round ' + Math.min(g.R, g.r + 1) + ' of ' + g.R + ' · hints at rounds ' + Object.keys(hint).join(', ') + '">' + h + '</div>';
+    }
+    /** V101.535 M3 a bot's chip: its net trades this round (the close + the break keep the round's book) — 🛒 +q icon · 💸 −q icon */
+    function chipOf(s) {
+        var b = ui.booth, row = b && (ui.phase === 'trade' ? b.round[s] : b.moves && b.moves[s]);
+        if (!row) return '';
+        var buy = [], sell = [];
+        row.forEach(function (q, j) { if (q) (q > 0 ? buy : sell).push(j); });
+        var cut = function (a, sg) { var t = a.slice(0, 3).map(function (j) { return sg + Math.abs(row[j]) + stocks()[j].icon; }).join(' '); return a.length > 3 ? t + '…' : t; };
+        return (buy.length ? '🛒' + cut(buy, '+') : '') + (buy.length && sell.length ? ' ' : '') + (sell.length ? '💸' + cut(sell, '\u2212') : '');
     }
     /** W7 every bot's portfolio, richest first: rank · face · name · level · wealth, then cash + the shares it holds */
     function pfHtml() {
         var w = R().wealth(g), pl = R().places(w), p = g.hist[g.hist.length - 1], ld = C().soleLeader(w);
         var ord = g.players.map(function (x, s) { return s; }).sort(function (a, b) { return w[b] - w[a] || a - b; });
+        var was = ui.chips || {}; ui.chips = {};
         return '<div class="sg-pf" id="sg-pf"><div class="sg-lab" title="' + K.tt('Every bot: cash + shares × price = wealth', 'บอททุกตัว เงินสด + หุ้น × ราคา = ทรัพย์สิน', '모든 봇: 현금 + 주식 × 가격 = 재산') + '">Portfolios</div>' + ord.map(function (s) {
             var lv = LVI[g.players[s].level] || LVI[2];
             var hd = g.hold[s].map(function (q, j) { return q ? '<span title="' + esc(stocks()[j].name) + ' · ' + q + ' × ' + p[j] + ' 🪙">' + stocks()[j].icon + q + '</span>' : ''; }).filter(Boolean).join(' ');
             return '<div class="sg-pfr' + (s === ld ? ' ld' : '') + '" id="sg-pf' + s + '"><em>' + pl[s] + '</em>' + fc(s, 22) + '<span class="nm">' + nm(s) + '<i title="' + lv[1] + '">' + lv[0] + '</i></span><b>' + w[s] + (s === ld ? ' 👑' : '') + '</b>'
-                + '<small class="hd">🪙 ' + g.cash[s] + ' cash · ' + (hd || 'no shares') + '</small></div>';
+                + '<small class="hd">' + chipHtml(s, was) + '🪙 ' + g.cash[s] + ' cash · ' + (hd || 'no shares') + '</small></div>';
+        }).join('') + '</div>';
+    }
+    function chipHtml(s, was) {
+        var c = chipOf(s); ui.chips[s] = c;
+        return c ? '<span class="mv' + (c !== was[s] ? ' fl' : '') + '" id="sg-mv' + s + '" title="' + K.tt('This round: bought (🛒) / sold (💸)', 'รอบนี้ ซื้อ (🛒) / ขาย (💸)', '이번 라운드 매수 (🛒) / 매도 (💸)') + '">' + c + '</span> ' : '';
+    }
+    /** V101.543 L1 the rank bar: every bot richest first — place · face · name · wealth, then the 🪙 change and ▲▼ places of the
+     *  last close (ui.rk = wealth + places just before it; trading never changes wealth, so it holds until the next close) + the M3 chip */
+    function rankHtml() {
+        var w = R().wealth(g), pl = R().places(w), ld = C().soleLeader(w), rk = ui.rk;
+        var ord = g.players.map(function (x, s) { return s; }).sort(function (a, b) { return w[b] - w[a] || a - b; });
+        return '<div class="sg-rank" id="sg-rank" aria-label="Ranking">' + ord.map(function (s) {
+            var dv = rk ? w[s] - rk.w[s] : 0, mv = rk ? rk.pl[s] - pl[s] : 0, c = chipOf(s);
+            var mt = (rk ? '<small class="dl' + (dv > 0 ? ' up' : dv < 0 ? ' dn' : '') + '" title="' + K.tt('Wealth change at the last close', 'ทรัพย์สินที่เปลี่ยนตอนปิดรอบล่าสุด', '지난 마감 재산 변화') + '">' + (dv > 0 ? '+' + dv : dv < 0 ? '−' + -dv : '±0') + '</small>' : '')
+                + (mv ? '<small class="pm ' + (mv > 0 ? 'up' : 'dn') + '" title="' + K.tt('Places moved at the last close', 'อันดับที่ขยับตอนปิดรอบล่าสุด', '지난 마감 순위 변동') + '">' + (mv > 0 ? '▲' + mv : '▼' + -mv) + '</small>' : '')
+                + (c ? '<span class="mv">' + c + '</span>' : '');
+            return '<div class="sg-rk' + (s === ld ? ' ld' : '') + '" id="sg-rk' + s + '"><em>' + pl[s] + '</em>' + fc(s, 18) + '<span class="nm">' + nm(s) + '</span><b>' + w[s] + (s === ld ? '👑' : '') + '</b>'
+                + '<span class="mt">' + (mt || '<small class="dl">·</small>') + '</span></div>';
         }).join('') + '</div>';
     }
     function watchHtml() {
         var top = K.top('👀 Watch · Signal Market');
         if (ui.sheet) return '<div class="sg sg-watch">' + top + sheetHtml(false) + '</div>';
-        return '<div class="sg sg-watch">' + top + '<div class="sg-wgrid"><div class="sg-whd">' + head() + wbarHtml() + '</div>' + boothHtml()
+        return '<div class="sg sg-watch">' + top + '<div class="sg-wgrid"><div class="sg-whd">' + wbarHtml() + stripHtml() + rankHtml() + '</div>' + boothHtml()
             + '<div class="sg-wbd">' + cards() + pfHtml() + '</div></div></div>';
     }
     /** the watch end: podium · the winner · the booth's closing summary · the 7 rules revealed · ⬅ Lobby · 👀 Watch again
