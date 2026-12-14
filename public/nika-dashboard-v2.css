@@ -184,6 +184,7 @@ body.dark-mode .ndv2-dlg {
   color:inherit; font:inherit; font-weight:700; cursor:pointer; box-shadow:none !important;
 }
 #nika-header #btn-create { background:#6337b3 !important; color:white !important; }
+html:not(.xm):not(.hw) #nika-header #btn-create .hw-ico { filter:brightness(0) invert(1); }
 #nika-header #btn-create:not(:focus-visible) { outline:none !important; }
 #nika-header #btn-create:hover { background:#502391 !important; }
 #nika-tools { position:relative; }
