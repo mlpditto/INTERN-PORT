@@ -94,7 +94,7 @@ const FIX_ZINE = [
   try {
     const toolbar = admin.slice(admin.indexOf('<div class="flex-between" id="nika-header"'), admin.indexOf('<!-- Old tab-works'))
       .replace(/<script[^>]*>[\s\S]*?<\/script>/g, '').replace(/(<span id="admin-email"[^>]*>)[^<]*/, '$1Demo');
-    const quickDraft = admin.match(/<button [^>]*id="ndv2-create-btn"[^>]*>[^<]*<\/button>/)[0];
+    const quickDraft = admin.match(/<button [^>]*id="ndv2-create-btn"[\s\S]*?<\/button>/)[0];
     const htmlShell = `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nika Admin (${ver})</title><style>body{margin:0;background:#f1f5f9}</style><style>${css}</style></head><body>${toolbar}<div id="createMenuModal" style="display:none">${quickDraft}</div><div id="tab-sidequest" class="active"><div id="nika-dash-v2" class="lang-no-toggle"></div><div id="upnext-card" hidden></div><div id="gt-admin" hidden></div><div id="pcl-admin" hidden></div><div id="line-usage-pop" hidden><div id="line-usage-panel">LINE POP</div></div></div></body></html>`;
 
     const setupPage = async (vw, quotaUsed) => {
