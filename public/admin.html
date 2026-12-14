@@ -4,12 +4,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.746)</title>
+    <title>Nika Admin (V102.747)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
     <link rel="stylesheet" href="drug-list-ui.css?v=V102.710">
     <link rel="stylesheet" href="mypath-ui.css?v=V102.143">
+    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.747">
     <!-- Release: 2026-04-28 21:00 UTC+7 (V91.69: Auto-sync version badge from title — prevents drift) -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -9155,12 +9156,13 @@
 <link rel="stylesheet" href="case-jev-system.css?v=V102.565">
 <script src="case-jev-system.js?v=V102.565"></script>
 <script src="case-import.js?v=V102.560"></script>
-<script src="up-next.js?v=V102.650"></script>
+<script src="up-next.js?v=V102.747"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.746"></script>
-<script src="game-admin.js?v=V102.746"></script>
-<script src="profile-log-admin.js?v=V102.746"></script>
-<script src="nika-snap-report.js?v=V102.746"></script>
+<script src="game-top-rank.js?v=V102.747"></script>
+<script src="game-admin.js?v=V102.747"></script>
+<script src="profile-log-admin.js?v=V102.747"></script>
+<script src="nika-snap-report.js?v=V102.747"></script>
+<script src="nika-dashboard-v2.js?v=V102.747"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9401,6 +9403,8 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
         <!-- Old tab-works removed -->
 
         <div id="tab-sidequest" class="tab-content active">
+            <!-- V102.747: Nika Dashboard Hybrid V2 (nika-dashboard-v2.js + nika-dashboard-v2.css) -->
+            <div id="nika-dash-v2" class="lang-no-toggle"></div>
 
             <!-- 🔥 Lean UI: Stat Chips (Horizontal Cards) -->
             <!-- 🔥 Compact Stat Chips (Badge style) -->
@@ -40399,6 +40403,8 @@ RULES:
                     }
                     panel.style.display = 'block';
                     if (typeof window.loadDigestSeen === 'function') window.loadDigestSeen();   // 👀 row; never hides the quota card
+                    window._nikaLineUsageState = { shown, cap, total, apiFresh, api, byTag, month, color };
+                    if (window.nikaDashV2 && typeof window.nikaDashV2.onLineQuota === 'function') window.nikaDashV2.onLineQuota(window._nikaLineUsageState);
                 } catch (e) {
                     // Never let an observability widget break the dashboard.
                     console.warn('loadLineUsage failed:', e && e.message);
@@ -40867,6 +40873,7 @@ RULES:
                 if (window.cerealAdmin) window.cerealAdmin.refresh();   // V102.700: 🥣 line, at most every 5 min
                 if (window.gameAdmin) window.gameAdmin.refresh();   // V102.704: 🎮 game time, at most every 5 min
                 if (window.profileLog) window.profileLog.refresh();   // V102.743: 🪪 profile edits, at most every 5 min
+                if (window.nikaDashV2) window.nikaDashV2.refresh();   // V102.747: Nika Dashboard Hybrid V2
             }, e => console.error("🔥 [Firestore Error] quizzes:", e));
             // 🔥 Refined [Version: V77.6] Listen only for actionable items (Pending Review or New Request)
             db.collection("quiz_attempts").where("status", "in", ["pending", "requesting"]).onSnapshot(s => {

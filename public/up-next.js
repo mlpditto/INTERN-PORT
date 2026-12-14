@@ -152,6 +152,7 @@
                 return `<div class="un-tile ${topic ? 'un-do un-do-new' : live ? 'un-live' : 'un-do un-do-go'}" title="${esc(x.title)}"><div class="un-top"><span class="un-src">${x.src}</span>${x.n ? `<span class="un-n${x.n >= 2 ? ' hot' : ''}" title="Interns who asked">👥 ${x.n}</span>` : ''}</div><b>${esc(x.title)}</b>${cap}<div class="un-bot">${act}</div></div>`;
             }).join('') + '</div>';
         host._list = list;
+        if (window.nikaDashV2 && typeof window.nikaDashV2.onUpNext === 'function') window.nikaDashV2.onUpNext();
     }
 
     // pair the topics the text match missed (once per set per day); a failure just leaves the text-only strip
@@ -199,5 +200,5 @@
     }
 
     document.addEventListener('click', onClick);
-    window.upNext = { refresh() { render(); load(); }, render, setFilter(k) { filter = k; render(); } };
+    window.upNext = { refresh() { render(); load(); }, render, setFilter(k) { filter = k; render(); }, getState() { return { feedback, ai }; } };
 })();
