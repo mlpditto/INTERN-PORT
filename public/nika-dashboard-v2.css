@@ -171,76 +171,61 @@ body.dark-mode .ndv2-dlg {
   padding-inline: 16px;
 }
 
-/* Sticky Hybrid V2 sub-navigation bar */
-.ndv2-top {
-  position: sticky;
-  top: 0;
-  z-index: 25;
-  background: color-mix(in srgb, var(--nd-paper) 95%, transparent);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--nd-line);
-  border-radius: 20px 20px 0 0;
+/* One toolbar across admin tabs */
+#nika-header, #nika-actions, #nika-header button, #nika-tools summary {
+  display:flex; align-items:center; gap:6px;
 }
-
-.ndv2-top-in {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 60px;
-  position: relative;
+#nika-header { justify-content:space-between; padding:4px 0; flex-wrap:wrap; }
+#nika-header h1 { font-size:1.45rem !important; line-height:1.25; }
+#nika-header #admin-version-badge { font-size:11px !important; box-shadow:none !important; }
+#nika-header button, #nika-tools summary {
+  box-sizing:border-box; min-height:44px; min-width:44px; justify-content:center;
+  padding:0 12px; border:0; border-radius:10px; background:transparent;
+  color:inherit; font:inherit; font-weight:700; cursor:pointer; box-shadow:none !important;
 }
-
-.ndv2-brand {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-weight: 800;
-  font-size: 1.12rem;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
+#nika-header #btn-create { background:#6337b3 !important; color:white !important; }
+html:not(.xm):not(.hw) #nika-header #btn-create .hw-ico { filter:brightness(0) invert(1); }
+#nika-header #btn-create:not(:focus-visible) { outline:none !important; }
+#nika-header #btn-create:hover { background:#502391 !important; }
+#nika-tools { position:relative; }
+#nika-tools summary { font-size:24px; list-style:none; position:relative; }
+#nika-tools summary::-webkit-details-marker { display:none; }
+#nika-header :is(button,summary):is(:hover,:focus-visible), #nika-tools[open] summary {
+  background:#ede9fe !important; color:#4c1d95 !important;
 }
-
-.ndv2-mark {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #ffb36b, #f0782f);
-  color: #fff;
-  font-size: 0.95rem;
+#nika-panel {
+  position:absolute; z-index:1001; top:calc(100% + 4px); right:0;
+  width:min(264px, 85vw); max-height:72vh; overflow:auto; box-sizing:border-box;
+  padding:8px; border:1px solid #94a3b855; border-radius:14px;
+  background:#fff; color:#27334c; box-shadow:0 12px 32px #15204522;
 }
-
-.ndv2-nav {
-  display: flex;
-  gap: 2px;
-  margin-inline-start: auto;
-  flex-wrap: nowrap;
+body.dark-mode #nika-panel { background:#20293c; color:#f8fafc; }
+#nika-panel #admin-email { display:block; padding:8px; color:inherit; overflow-wrap:anywhere; }
+#nika-panel button {
+  width:100%; justify-content:flex-start; text-align:left; background:transparent !important;
+  color:inherit !important; border:none !important; transform:none !important; gap:10px !important;
 }
-
-.ndv2-nav a {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 11px;
-  border-radius: 10px;
-  color: var(--nd-muted);
-  text-decoration: none;
-  font-weight: 650;
-  font-size: 0.9rem;
-  white-space: nowrap;
+#nika-panel button[title]:not(#btn-logout)::after { content:attr(title); font-size:.83rem; }
+#nika-tools span[id$="-badge"]:not([hidden]) {
+  background:#b42318; color:white; font:bold 13px/18px sans-serif;
+  border-radius:50%; width:18px; text-align:center;
 }
-
-.ndv2-nav a:hover {
-  background: var(--nd-violet-l);
-  color: var(--nd-violet);
+#ndv2-menu-badge { position:absolute; top:0; right:0; }
+#nika-header + .tab-nav { gap:3px !important; margin-bottom:10px !important; padding-bottom:4px !important; }
+#nika-header + .tab-nav .tab-btn {
+  min-height:44px; flex-shrink:0; padding:6px 12px !important; box-shadow:none !important;
+  white-space:nowrap; border-radius:9px !important;
 }
-
-.ndv2-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
+#nika-header + .tab-nav .tab-btn.active {
+  color:#502391 !important; -webkit-text-fill-color:#502391 !important; background:#ede9fe !important;
+}
+#nika-header + .tab-nav .tab-btn.active::after { display:none; }
+@media (max-width:600px) {
+  #nika-header h1 { font-size:1.15rem !important; }
+  #nika-actions { gap:2px; }
+  #nika-actions .hide-mobile { display:none; }
+  #nika-header #btn-create, #nika-header #ndv2-search-btn { padding:0 8px !important; }
+  #nika-header #admin-version-badge { display:none; }
 }
 
 .ndv2-btn {
@@ -315,31 +300,6 @@ body.dark-mode .ndv2-dlg .ndv2-btn.violet {
   padding: 0 8px;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-.ndv2-menu-btn {
-  display: none;
-  position: relative;
-}
-
-.ndv2-badge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--nd-red);
-  color: #fff;
-  font-size: 0.68rem;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.ndv2-menu-btn .ndv2-badge {
-  position: absolute;
-  top: 4px;
-  right: 4px;
 }
 
 /* Main content */
@@ -1307,32 +1267,6 @@ body.dark-mode .ndv2-chip.c-human {
 }
 
 @media (max-width: 920px) {
-  .ndv2-nav {
-    display: none;
-    position: absolute;
-    top: 100%;
-    right: 12px;
-    width: min(280px, calc(100% - 24px));
-    flex-direction: column;
-    padding: 8px;
-    background: var(--nd-paper);
-    border: 1px solid var(--nd-line);
-    border-radius: 14px;
-    box-shadow: 0 14px 36px rgba(38, 17, 67, 0.2);
-    z-index: 30;
-  }
-  .ndv2-nav.open {
-    display: flex;
-  }
-  .ndv2-nav a {
-    min-height: 44px;
-  }
-  .ndv2-menu-btn {
-    display: inline-flex;
-  }
-  .ndv2-actions {
-    margin-inline-start: auto;
-  }
   .ndv2-grid2,
   .ndv2-an-grid {
     grid-template-columns: 1fr;
@@ -1345,10 +1279,6 @@ body.dark-mode .ndv2-chip.c-human {
 @media (max-width: 649px) {
   .ndv2-shell {
     padding-inline: 10px;
-  }
-  .ndv2-search-label,
-  .ndv2-create-label {
-    display: none;
   }
   .ndv2-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1391,9 +1321,7 @@ body.dark-mode .ndv2-chip.c-human {
 }
 
 @media (max-width: 360px) {
-  .ndv2-brand .ndv2-name {
-    display: none;
-  }
+
   .ndv2-xlabels span {
     font-size: 0.58rem;
   }

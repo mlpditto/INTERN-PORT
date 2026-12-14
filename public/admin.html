@@ -4,13 +4,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.747)</title>
+    <title>Nika Admin (V102.748)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
     <link rel="stylesheet" href="drug-list-ui.css?v=V102.710">
     <link rel="stylesheet" href="mypath-ui.css?v=V102.143">
-    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.747">
+    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.748">
     <!-- Release: 2026-04-28 21:00 UTC+7 (V91.69: Auto-sync version badge from title — prevents drift) -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -9156,13 +9156,13 @@
 <link rel="stylesheet" href="case-jev-system.css?v=V102.565">
 <script src="case-jev-system.js?v=V102.565"></script>
 <script src="case-import.js?v=V102.560"></script>
-<script src="up-next.js?v=V102.747"></script>
+<script src="up-next.js?v=V102.748"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.747"></script>
-<script src="game-admin.js?v=V102.747"></script>
-<script src="profile-log-admin.js?v=V102.747"></script>
-<script src="nika-snap-report.js?v=V102.747"></script>
-<script src="nika-dashboard-v2.js?v=V102.747"></script>
+<script src="game-top-rank.js?v=V102.748"></script>
+<script src="game-admin.js?v=V102.748"></script>
+<script src="profile-log-admin.js?v=V102.748"></script>
+<script src="nika-snap-report.js?v=V102.748"></script>
+<script src="nika-dashboard-v2.js?v=V102.748"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9290,7 +9290,7 @@
     </div>
 
     <div id="dashboard-container">
-        <div class="flex-between" style="margin-bottom:12px; padding:8px 0; border-bottom:1px solid #eee; flex-wrap: wrap; gap: 10px;">
+        <div class="flex-between" id="nika-header">
             <div style="display:flex; align-items:center; gap:18px;">
                 <div style="display:flex; flex-direction:column; justify-content:center;">
                     <h1 style="margin:0; background:linear-gradient(135deg, #f59e0b, #ef4444); -webkit-background-clip:text; -webkit-text-fill-color:transparent; font-size:1.6em; display:flex; align-items:center; gap:12px; line-height:1.2; font-weight:900;">
@@ -9344,41 +9344,46 @@ function cycleInternTheme() {
 }
 document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     </h1>
-                    <span id="admin-email" style="font-size:0.7em; font-weight:normal; margin-top:2px;">medlifeplus@gmail.com</span>
-                </div>
-                
-                <div style="display:flex; align-items:center; gap:8px; border-left:1px solid #eee; padding-left:12px;">
-                    <!-- AI Tokens moved to AI Hub Sub-menu ([Version: V87.30]) -->
                 </div>
             </div>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap: wrap; justify-content: flex-end;">
-                <button class="btn-sm" id="btn-create" onclick="openCreateMenu()" title="Create" style="background:#4361ee; color:white; border:none; border-radius:12px; padding:6px 16px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px; transition:0.2s; box-shadow:0 4px 10px rgba(67,97,238,0.2);" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+            <div id="nika-actions">
+                <button type="button" id="ndv2-search-btn" aria-label="Search · ค้นหา · 검색" aria-haspopup="dialog">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                    <span class="hide-mobile">Search</span>
+                </button>
+                <button class="btn-sm" id="btn-create" aria-label="Create" onclick="openCreateMenu()" title="Create" style="background:#4361ee; color:white; border:none; border-radius:12px; padding:6px 16px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px; transition:0.2s; box-shadow:0 4px 10px rgba(67,97,238,0.2);" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
                     <span class="hw-ico" data-hw="🎃" data-xm="🎄">➕</span> <span class="hide-mobile">Create</span>
                 </button>
-                <button class="btn-sm" onclick="openArchiveModal()" title="View Archive" aria-label="View Archive" style="background:#1e293b; color:white; border:none; border-radius:12px; padding:6px 16px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px; transition:0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
-                    📥
-                </button>
-                <div style="width:1px; height:24px; background:rgba(0,0,0,0.1); margin:0 4px;"></div>
-                <button class="btn-sm" onclick="openLiffPreview()" title="UI Preview" aria-label="UI Preview" style="background:#0284c7; color:white; border:none; border-radius:12px; padding:6px 16px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px; transition:0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
-                    📱
-                </button>
-                <button class="btn-sm" onclick="console.log('AI button clicked'); setTimeout(() => { if (document.getElementById('aiKeysModal')) { openAIKeysModal(); } else { alert('AI Settings Modal not loaded yet. Please refresh the page.'); } }, 100);" title="AI Engine Settings" style="background:linear-gradient(135deg, #8e44ad, #5b21b6); color:white; border:none; border-radius:12px; padding:6px 16px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px; transition:0.2s; box-shadow:0 4px 10px rgba(142,68,173,0.3);" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
-                    🔮
-                </button>
+                <details id="nika-tools">
+                    <summary aria-label="More · เครื่องมือ · 더보기">⋯<span id="ndv2-menu-badge" hidden>!</span></summary>
+                    <div id="nika-panel">
+                        <span id="admin-email" style="font-size:0.7em; font-weight:normal; margin-top:2px;"></span>
+                        <button type="button" id="nika-line">LINE · Quota <span id="ndv2-nav-badge" hidden>!</span></button>
+                        <button class="btn-sm" onclick="openArchiveModal()" title="View Archive" aria-label="View Archive" style="background:#1e293b; color:white; border:none; border-radius:12px; padding:6px 16px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px; transition:0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            📥
+                        </button>
+                        <button class="btn-sm" onclick="openLiffPreview()" title="UI Preview" aria-label="UI Preview" style="background:#0284c7; color:white; border:none; border-radius:12px; padding:6px 16px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px; transition:0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            📱
+                        </button>
+                        <button class="btn-sm" onclick="console.log('AI button clicked'); setTimeout(() => { if (document.getElementById('aiKeysModal')) { openAIKeysModal(); } else { alert('AI Settings Modal not loaded yet. Please refresh the page.'); } }, 100);" title="AI Engine Settings" style="background:linear-gradient(135deg, #8e44ad, #5b21b6); color:white; border:none; border-radius:12px; padding:6px 16px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px; transition:0.2s; box-shadow:0 4px 10px rgba(142,68,173,0.3);" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                            🔮
+                        </button>
 
-                <button id="btn-admin-guide" class="btn-sm" onclick="openAdminGuide()" title="Admin guide · คู่มือ" aria-label="Admin guide" style="background:#f8fafc; color:#475569; border:1px solid #cbd5e1; border-radius:12px; padding:6px 12px; font-size:0.9em; font-weight:800; cursor:pointer; transition:0.2s;">📖</button>
-                <button id="btn-op-scope-theme" class="btn-sm" onclick="toggleOnePieceScopeTheme()" title="Toggle One Piece Theme for Grand Line Deck + Laugh Tale" style="background:#f8fafc; color:#475569; border:1px solid #cbd5e1; border-radius:12px; padding:6px 12px; font-size:0.9em; font-weight:800; cursor:pointer; transition:0.2s;">
-                    ⚓
-                </button>
-                <!-- V102.46: KR + TH merged into one button — tap cycles EN → KR → TH → K·T
-                     (lang-toggle.js cycleLang; label set by its applyState). -->
-                <button id="lang-toggle-cycle" class="btn-sm lang-toggle-btn" onclick="cycleLang()" title="Language: tap to switch" aria-label="Language (tap to switch)">EN</button>
-                <button class="btn-sm" onclick="toggleTheme()" title="Switch Theme" style="background:#334155; color:white; border:none; border-radius:12px; padding:6px 12px; font-size:1.1em; cursor:pointer; transition:0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">
-                    🌓
-                </button>
-                <button class="btn-sm" id="btn-logout" onclick="logout()" style="background:#ef4444; color:white; border:none; border-radius:12px; padding:6px 16px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px; transition:0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
-                    <span class="hw-ico" data-hw="🕸️" data-xm="⛄">👋</span> <span class="hide-mobile">Logout</span>
-                </button>
+                        <button id="btn-admin-guide" class="btn-sm" onclick="openAdminGuide()" title="Admin guide · คู่มือ" aria-label="Admin guide" style="background:#f8fafc; color:#475569; border:1px solid #cbd5e1; border-radius:12px; padding:6px 12px; font-size:0.9em; font-weight:800; cursor:pointer; transition:0.2s;">📖</button>
+                        <button id="btn-op-scope-theme" class="btn-sm" onclick="toggleOnePieceScopeTheme()" title="Toggle One Piece Theme for Grand Line Deck + Laugh Tale" style="background:#f8fafc; color:#475569; border:1px solid #cbd5e1; border-radius:12px; padding:6px 12px; font-size:0.9em; font-weight:800; cursor:pointer; transition:0.2s;">
+                            ⚓
+                        </button>
+                        <!-- V102.46: KR + TH merged into one button — tap cycles EN → KR → TH → K·T
+                             (lang-toggle.js cycleLang; label set by its applyState). -->
+                        <button id="lang-toggle-cycle" class="btn-sm lang-toggle-btn" onclick="cycleLang()" title="Language: tap to switch" aria-label="Language (tap to switch)">EN</button>
+                        <button class="btn-sm" onclick="toggleTheme()" title="Switch Theme" style="background:#334155; color:white; border:none; border-radius:12px; padding:6px 12px; font-size:1.1em; cursor:pointer; transition:0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">
+                            🌓
+                        </button>
+                        <button class="btn-sm" id="btn-logout" title="Logout" onclick="logout()" style="background:#ef4444; color:white; border:none; border-radius:12px; padding:6px 16px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px; transition:0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                            <span class="hw-ico" data-hw="🕸️" data-xm="⛄">👋</span> <span>Logout</span>
+                        </button>
+                    </div>
+                </details>
             </div>
         </div>
 
@@ -14834,6 +14839,15 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     onclick="document.getElementById('createMenuModal').style.display='none'">&times;</span>
                 <h2><span class="hw-ico" data-hw="🎃" data-xm="🎄">➕</span> Create <button type="button" id="admin-theme-chip" class="theme-chip" onclick="cycleAdminTheme()"><i class="fa-solid fa-calendar-days"></i><i class="fa-solid fa-user who"></i></button><button type="button" id="intern-theme-chip" class="theme-chip" onclick="cycleInternTheme()" data-pick="auto"><i class="fa-solid fa-calendar-days"></i><i class="fa-solid fa-users who"></i></button></h2>
                 <div style="display:flex; flex-direction:column;">
+                    <button type="button" id="ndv2-create-btn" class="create-menu-row"
+                        style="min-height:0; width:100%; display:flex; align-items:center; gap:14px; text-align:left; padding:14px 6px; border:none; border-bottom:1px solid #eee; border-radius:0; background:transparent; cursor:pointer;">
+                        <span style="width:40px; height:40px; border-radius:50%; background:#eef2ff; color:#4361ee; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;"><i class="fa-solid fa-pen"></i></span>
+                        <span style="flex-grow:1; min-width:0;">
+                            <span style="display:block; font-size:1em; font-weight:800; color:#1e293b;">Quick quiz draft</span>
+                            <small style="display:block; font-weight:500; color:#64748b; font-size:0.8em; line-height:1.4; margin-top:2px;">ร่างควิซด่วน · 퀴즈 초안</small>
+                        </span>
+                        <span style="font-size:1.3em; color:#cbd5e1; flex-shrink:0;">›</span>
+                    </button>
                     <button type="button" onclick="createMenuPick(() => openTaskModal())" class="create-menu-row"
                         style="min-height:0; width:100%; display:flex; align-items:center; gap:14px; text-align:left; padding:14px 6px; border:none; border-bottom:1px solid #eee; border-radius:0; background:transparent; cursor:pointer;">
                         <span style="width:40px; height:40px; border-radius:50%; background:#eef2ff; color:#4361ee; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;"><i class="fa-solid fa-layer-group"></i></span>
@@ -79668,7 +79682,7 @@ Summarize in English in 3–5 concise lines:
             if (!zs.group && gs.length) zs.group = gs[0];
             box.innerHTML = '<div style="text-align:center; color:#64748b; padding:40px;">📰 …</div>';
             try { await load(); } catch (e) {
-                box.innerHTML = '<div style="max-width:720px; margin:0 auto; background:#fff7ed; border:1px solid #fed7aa; border-radius:16px; padding:18px; color:#9a3412; font-weight:700;">📰 ยังอ่านข้อมูล Zine ไม่ได้ — ต้องรอ firestore.rules ของฟีเจอร์นี้ deploy ก่อน (ฝั่งเกมเป็นคนทำ)<div style="font-weight:400; font-size:0.85em; margin-top:6px; user-select:text;">' + esc(e && e.message) + '</div></div>';
+                box.innerHTML = '<div style="max-width:720px; margin:0 auto; background:#fff7ed; border:1px solid #fed7aa; border-radius:16px; padding:18px; color:#9a3412; font-weight:700;"><span class="lang-no-toggle">เปิด Zine ไม่ได้ กรุณาตรวจสิทธิ์ของบัญชีและการเชื่อมต่อ แล้วลองอีกครั้ง</span><div style="font-weight:400; font-size:0.85em; margin-top:6px; user-select:text;">' + esc(e && e.message) + '</div></div>';
                 return;
             }
             paint();
