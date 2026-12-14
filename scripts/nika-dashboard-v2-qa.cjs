@@ -92,7 +92,10 @@ const FIX_ZINE = [
 (async () => {
   const browser = await chromium.launch();
   try {
-    const htmlShell = `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nika Admin (${ver})</title><style>body{margin:0;background:#f1f5f9}</style><style>${css}</style></head><body><div id="tab-sidequest"><div id="nika-dash-v2" class="lang-no-toggle"></div><div id="upnext-card" hidden></div><div id="gt-admin" hidden></div><div id="pcl-admin" hidden></div><div id="line-usage-pop" hidden><div id="line-usage-panel">LINE POP</div></div></div></body></html>`;
+    const toolbar = admin.slice(admin.indexOf('<div class="flex-between" id="nika-header"'), admin.indexOf('<!-- Old tab-works'))
+      .replace(/<script[^>]*>[\s\S]*?<\/script>/g, '').replace(/(<span id="admin-email"[^>]*>)[^<]*/, '$1Demo');
+    const quickDraft = admin.match(/<button [^>]*id="ndv2-create-btn"[^>]*>[^<]*<\/button>/)[0];
+    const htmlShell = `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nika Admin (${ver})</title><style>body{margin:0;background:#f1f5f9}</style><style>${css}</style></head><body>${toolbar}<div id="createMenuModal" style="display:none">${quickDraft}</div><div id="tab-sidequest" class="active"><div id="nika-dash-v2" class="lang-no-toggle"></div><div id="upnext-card" hidden></div><div id="gt-admin" hidden></div><div id="pcl-admin" hidden></div><div id="line-usage-pop" hidden><div id="line-usage-panel">LINE POP</div></div></div></body></html>`;
 
     const setupPage = async (vw, quotaUsed) => {
       const page = await browser.newPage({ viewport: vw });
@@ -100,6 +103,11 @@ const FIX_ZINE = [
       page.on('pageerror', (e) => errs.push(e.message));
       await page.goto('about:blank');
       await page.setContent(htmlShell);
+      await page.addScriptTag({ content: admin.match(/function openCreateMenu\(\) \{[\s\S]*?function createMenuPick\(action\) \{[\s\S]*?\n        \}/)[0] });
+      await page.evaluate(() => {
+        window.loadInternTheme = () => {};
+        window.switchTab = id => document.getElementById('tab-sidequest').classList.toggle('active', id === 'tab-sidequest');
+      });
       await page.addScriptTag({ content: upNextJs });
       await page.addScriptTag({ content: js });
       await page.evaluate(({ now, users, quizzes, feedback, logs, plays, notes, zine, qUsed }) => {
@@ -201,6 +209,7 @@ const FIX_ZINE = [
     await page.click('#ndv2-queue-filters button[data-filter="all"]');
 
     // Create dialog: duplicate rejected, matching create topic converts to draft, new draft searchable!
+    await page.click('#btn-create');
     await page.click('#ndv2-create-btn');
     await page.fill('#ndv2-create-title', 'CP200-S10 ยาลดกรด');
     await page.click('#ndv2-create-form button[type="submit"]');
@@ -253,7 +262,7 @@ const FIX_ZINE = [
     await page.click('#ndv2-game-rows button[data-game="tide"]');
     // Contrast guard: primary/violet buttons keep white text
     const btnColors = await page.evaluate(() => ({
-      primary: getComputedStyle(document.getElementById('ndv2-create-btn')).color,
+      primary: getComputedStyle(document.getElementById('btn-create')).color,
       violet: getComputedStyle(document.querySelector('#ndv2-queue .ndv2-btn.violet')).color,
     }));
     assert.deepEqual(btnColors, { primary: 'rgb(255, 255, 255)', violet: 'rgb(255, 255, 255)' }, 'primary/violet buttons keep white text');
@@ -292,11 +301,11 @@ const FIX_ZINE = [
     await page.close();
 
     // === 2. Responsive & Touch-target & Overflow checks at 320, 390, 768, 1440 ===
-    for (const vw of [320, 390, 768, 1440]) {
+    for (const vw of [320, 390, 768, 1024, 1440]) {
       const r = await setupPage({ width: vw, height: 844 }, 250);
       const geo = await r.page.evaluate(() => {
         const overflow = document.documentElement.scrollWidth > window.innerWidth + 1;
-        const smallTargets = [...document.querySelectorAll('#nika-dash-v2 button, #nika-dash-v2 select, #nika-dash-v2 .ndv2-nav a')]
+        const smallTargets = [...document.querySelectorAll('#nika-dash-v2 button, #nika-dash-v2 select, #nika-header button, #nika-tools summary')]
           .filter((el) => {
             const st = getComputedStyle(el);
             if (st.display === 'none' || st.visibility === 'hidden' || el.closest('[hidden]') || el.classList.contains('ndv2-rel-btn')) return false;
@@ -316,15 +325,24 @@ const FIX_ZINE = [
       assert.equal(geo.readyShown, 5, `vw=${vw}: all 5 ready quizzes shown on top`);
       assert.equal(geo.wrappedX, 0, `vw=${vw}: x-axis labels do not wrap`);
 
-      if (vw <= 390) {
-        // Test mobile menu open + Esc close + focus return + #ndv2-analytics link
-        await r.page.click('#ndv2-menu-btn');
-        assert.equal(await r.page.$eval('#ndv2-nav', (n) => n.classList.contains('open')), true, `vw=${vw}: mobile nav opens`);
-        assert.ok(await r.page.$('#ndv2-nav a[href="#ndv2-analytics"]'), `vw=${vw}: nav has #ndv2-analytics link`);
-        await r.page.keyboard.press('Escape');
-        assert.equal(await r.page.$eval('#ndv2-nav', (n) => n.classList.contains('open')), false, `vw=${vw}: Esc closes mobile menu`);
-        assert.equal(await r.page.evaluate(() => document.activeElement && document.activeElement.id), 'ndv2-menu-btn', `vw=${vw}: focus returns to menu button`);
+      assert.equal(await r.page.locator('.ndv2-top').count(), 0);
+      assert.equal(await r.page.locator('.tab-nav .tab-btn').count(), 8);
+      await r.page.click('#nika-tools summary');
+      assert.ok(await r.page.isVisible('#btn-logout'));
+      await r.page.keyboard.press('Escape');
+      assert.equal(await r.page.isVisible('#btn-logout'), false);
+      assert.ok(await r.page.evaluate(() => document.activeElement.matches('#nika-tools summary')));
+      await r.page.click('#nika-tools summary');
+      await r.page.click('#nika-header h1');
+      assert.equal(await r.page.isVisible('#nika-panel'), false);
+      await r.page.evaluate(() => window.switchTab('tab-zine'));
+      await r.page.click('#ndv2-search-btn');
+      assert.ok(await r.page.isVisible('#tab-sidequest.active dialog[open]'));
+      await r.page.keyboard.press('Escape');
+      await r.page.click('.ndv2-an-tools button:text("Patch notes")');
+      assert.equal(await r.page.evaluate(() => document.activeElement.id), 'ndv2-patch-h');
 
+      if (vw <= 390) {
         // Test expand/collapse persistence across tab switches on mobile!
         if (await r.page.$eval('#ndv2-queue-more', (b) => !b.hidden)) {
           await r.page.click('#ndv2-queue-more');
@@ -346,7 +364,7 @@ const FIX_ZINE = [
       await r.page.close();
     }
 
-    console.log(`PASS: nika-dashboard-v2-qa (${ver}) — 5 metrics, Up next (ready first + New includes requested + Create linked + persist expand), Profile edits (grouped + 3+ actor types + review/undo/persist + all-days), 21d Game Analytics (sort + 0-day safe + mobile chart focus), Patch notes (ทุกเกม + BE year + single-open search), Zine, LINE quota (>=80% badges + drift), XSS-free, >=44px targets, 0 overflow @ 320/390/768/1440px`);
+    console.log(`PASS: nika-dashboard-v2-qa (${ver}) — 5 metrics, Up next (ready first + New includes requested + Create linked + persist expand), Profile edits (grouped + 3+ actor types + review/undo/persist + all-days), 21d Game Analytics (sort + 0-day safe + mobile chart focus), Patch notes (ทุกเกม + BE year + single-open search), Zine, LINE quota (>=80% badges + drift), XSS-free, >=44px targets, 0 overflow @ 320/390/768/1024/1440px`);
   } finally {
     await browser.close();
   }
