@@ -580,7 +580,7 @@
                 '</div>' +
                 '<div class="yb-filterbar no-print">' +
                     '<div class="yb-fpills" id="yb-fpills">' + filterPillsHtml + '</div>' +
-                    '<input type="search" id="yb-search" class="yb-search-inp" placeholder="🔍 ค้นหาชื่อ-สกุล, ชื่อเล่น, สถาบัน...">' +
+                    '<input type="search" id="yb-search" class="yb-search-inp" placeholder="🔍 ค้นหาชื่อที่แสดง, ชื่อเล่น, สถาบัน...">' +
                 '</div>' +
                 '<div class="yb-chapters" id="yb-chapters">' + chaptersHtml + '</div>' +
                 '<footer class="yb-colophon">INTERN-PORT Intern Zine · ทำเนียบรุ่นประจำปี ' + year + ' (พ.ศ. ' + beYear + ') · แสดงเฉพาะข้อมูลสาธารณะของรุ่น ไม่แสดงข้อมูลติดต่อส่วนบุคคล</footer>' +
@@ -1009,7 +1009,7 @@
                                 '<button type="button" class="zyb-btn zyb-btn-soft zyb-btn-sm" id="zyb-select-filtered"' + (pub ? ' disabled' : '') + '>✓ ติ๊กที่กรอง (' + rows.length + ')</button>' +
                                 '<button type="button" class="zyb-btn zyb-btn-sm" id="zyb-clear-filtered"' + (pub ? ' disabled' : '') + '>ปิดที่กรอง</button>' +
                             '</div>' +
-                            '<input type="search" id="zyb-search" class="zyb-search" value="' + esc(state.search) + '" placeholder="🔍 ค้นหาชื่อ-สกุล, ชื่อเล่น, สถาบัน...">' +
+                            '<input type="search" id="zyb-search" class="zyb-search" value="' + esc(state.search) + '" placeholder="🔍 ค้นหาชื่อที่แสดง, ชื่อเล่น, สถาบัน...">' +
                         '</div>' +
 
                         '<div class="zyb-summary-bar">' +
@@ -1025,7 +1025,7 @@
                         '</div>' +
 
                         '<div class="zyb-privacy-foot">' +
-                            '🔒 <b>ความเป็นส่วนตัว:</b> การ์ดทำเนียบแสดงเฉพาะรูป LINE, ชื่อ-สกุลตามระบบ, ชื่อเล่น, กลุ่ม/สถาบัน/ช่วงเดือนที่ฝึก และคำโปรย — ไม่แสดงเบอร์โทร อีเมล วันเกิด ที่อยู่ หรือเลขใบอนุญาต' +
+                            '🔒 <b>ความเป็นส่วนตัว:</b> การ์ดทำเนียบแสดงเฉพาะรูป LINE, ชื่อที่แสดง (ไม่ใช้ชื่อจริง), ชื่อเล่น, กลุ่ม/สถาบัน/ช่วงเดือนที่ฝึก และคำโปรย — ไม่แสดงเบอร์โทร อีเมล วันเกิด ที่อยู่ หรือเลขใบอนุญาต' +
                         '</div>' +
                     '</div>' +
 

@@ -219,6 +219,7 @@
     padding-right: 2px;
 }
 #tab-zine .zyb-row-wrap {
+    flex-shrink: 0;   /* V102.759: in the capped (max-height) column list, rows must scroll, not squash to ~20px */
     border: 1px solid #e6eaf2;
     border-radius: 14px;
     background: #ffffff;
