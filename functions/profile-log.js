@@ -14,6 +14,7 @@ const SKIP = new Set([
     'lastSeenAt', 'lastLoginAt', 'lastActiveAt', 'updatedAt',
 ]);
 const SECRET = /token|secret|password|passcode|apikey|api_key|privatekey/i;
+const SERVICE_ACCOUNT = /^[a-z0-9-]+@[a-z0-9-]+(\.iam)?\.gserviceaccount\.com$/i;
 const MAX = 300, MAX_CHANGES = 40;
 
 const isTs = (v) => !!v && typeof v === 'object' && typeof v.toMillis === 'function';
@@ -45,6 +46,11 @@ function diffProfile(before, after) {
 // getVerification(uid) → auth_link_verifications doc | null, getLink(uid) → user_auth_links doc | null.
 async function classify(authType, authId, userId, deps) {
     const r = { editorUid: authId || null, editorType: 'unknown', editorName: '', editorLinkUserId: null, editorVerified: false, suspicious: false, reasons: [] };
+    // 2026-12-16: the scheduled jobs (applyCheckinDecay 00:05 → decayLastDate, syncInternHours 00:15 → internHours) reach the trigger
+    // with the runtime service account's e-mail as authId (…-compute@developer.gserviceaccount.com) and an authType other than
+    // service_account, so they were flagged unknown-editor every night. A Google service account can only write here with IAM rights
+    // on this project, so it is the server.
+    if (SERVICE_ACCOUNT.test(String(authId || ''))) { r.editorType = 'server'; r.editorName = 'server'; return r; }
     const user = authId ? await deps.getUser(authId) : null;
     if (!user) {
         if (authType === 'service_account' || authType === 'system') { r.editorType = 'server'; r.editorName = 'server'; return r; }
@@ -97,24 +103,79 @@ async function handle(event, deps) {
 
 // 🔔 Telegram digest (owner 2026-12-12, pick "ส่งเข้า Telegram"): every 10 minutes, the suspicious logs since the last run,
 // one message per edited user (so a burst of edits on one person is one message). Minimal content only: Bangkok time range,
-// the in-game nickname (never the userId — for LINE users it is the LINE ID), the field NAMES, the reasons, the count.
-// Never a value, phone, e-mail or LINE ID. The admin link is appended by telegram.js. No LINE, no mail.
+// the in-game nickname (never the userId — for LINE users it is the LINE ID), each field with before → after (2026-12-16, see
+// changeLines), the reasons, the count. Never a personal value, phone, e-mail or LINE ID. The admin link is appended by telegram.js.
+// No LINE, no mail.
 const WINDOW_MS = 10 * 60 * 1000, MAX_LOGS = 200;
 const hhmm = (ms) => new Date(ms + 7 * 3600000).toISOString().slice(11, 16);
 const nickOf = (u) => String((u && (u.nickName || u.firstName)) || "").replace(/[\r\n]+/g, " ").trim().slice(0, 30);
 
-// logs: [{ userId, atMs, changes:[{field}], reasons:[] }] ; nicks: { userId: nickname } → [{ userId, text }]
+// ✏️ before → after (owner 2026-12-16: "แสดงค่า ก่อนแก้ → หลังแก้ ... ห้ามใส่ข้อมูลส่วนตัวเกินที่มีอยู่เดิม"): one line per field.
+// A personal field (contact, real name, ID, address, birthday, LINE / photo) never shows its value — only "(hidden)" — and any value
+// that looks like a phone, an e-mail or a LINE user id is hidden too, whatever its field. Objects show only their changed top-level
+// scalars (internHours: total 32 → 40, days 4 → 5); stored values are already cut at 300 chars, so a cut JSON text is read for its
+// top-level scalars only. Values are cut at VAL_MAX, at most FIELD_LINES lines per message.
+const PERSONAL = /phone|tel$|mobile|e-?mail|mail$|fullname|firstname|lastname|realname|displayname|address|idcard|citizen|national|license|birth|dob|^line|lineid|lineuid|picture|photo|avatar|^uid$|userid|timename|studentid|emergency|parent|guardian|bank|account|passport|\bid$/i;
+const LOOKS_PERSONAL = /\b0\d{8,9}\b|\+66\d{8,9}|[^\s@"]+@[^\s@"]+\.[a-z]{2,}|\bU[0-9a-f]{32}\b/i;
+const VAL_MAX = 40, FIELD_LINES = 8;
+const HIDDEN = "(hidden)";
+
+function cut(s) { s = String(s).replace(/[\r\n]+/g, " "); return s.length > VAL_MAX ? s.slice(0, VAL_MAX) + "…" : s; }
+function fmt(v) { if (v === null || v === undefined) return "∅"; return LOOKS_PERSONAL.test(String(v)) ? HIDDEN : cut(v); }
+
+// top-level scalars of a JSON object text (whole or cut): { key: "text" } — nested objects / arrays count as "{…}" / "[…]"
+function topScalars(text) {
+    const s = String(text || "");
+    try { const o = JSON.parse(s); if (o && typeof o === "object" && !Array.isArray(o)) return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v && typeof v === "object" ? (Array.isArray(v) ? "[" + v.length + "]" : "{…}") : String(v)])); return null; }
+    catch (_) { /* cut text: scan depth 1 */ }
+    if (s[0] !== "{") return null;
+    let depth = 0, inStr = false, esc = false, flat = "";
+    for (const ch of s) {
+        if (inStr) { if (depth === 1) flat += ch; if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
+        if (ch === '"') { inStr = true; if (depth === 1) flat += ch; continue; }
+        if (ch === "{" || ch === "[") { depth++; if (depth === 2) flat += ch === "{" ? '"{…}"' : '"[…]"'; continue; }
+        if (ch === "}" || ch === "]") { depth--; continue; }
+        if (depth === 1) flat += ch;
+    }
+    const out = {};
+    flat.replace(/"((?:[^"\\]|\\.)*)":\s*("(?:[^"\\]|\\.)*"|-?[\d.eE+-]+|true|false|null)/g, (_, k, v) => { out[k] = v[0] === '"' ? v.slice(1, -1) : v; return ""; });
+    return Object.keys(out).length ? out : null;
+}
+
+// one "✏️ field: before → after" line per field; first before and last after when a field changed more than once in the window
+function changeLines(ls) {
+    const by = new Map();
+    for (const l of ls.slice().sort((a, b) => a.atMs - b.atMs)) for (const c of (l.changes || [])) {
+        const f = String(c.field);
+        if (!by.has(f)) by.set(f, { before: c.before, after: c.after }); else by.get(f).after = c.after;
+    }
+    const lines = [];
+    for (const [f, c] of by) {
+        if (lines.length >= FIELD_LINES) { lines.push("✏️ … +" + (by.size - FIELD_LINES) + " fields"); break; }
+        if (PERSONAL.test(f)) { lines.push("✏️ " + f + ": " + HIDDEN); continue; }
+        const b = topScalars(c.before), a = topScalars(c.after);
+        if (b || a) {
+            const keys = [...new Set(Object.keys(b || {}).concat(Object.keys(a || {})))].filter((k) => (b || {})[k] !== (a || {})[k] && !/at$|At$|Ms$/.test(k));
+            const parts = keys.slice(0, 4).map((k) => PERSONAL.test(k) ? k + " " + HIDDEN : k + " " + fmt((b || {})[k]) + " → " + fmt((a || {})[k]));
+            lines.push("✏️ " + f + ": " + (parts.length ? parts.join(", ") + (keys.length > 4 ? ", …" : "") : "(changed)"));
+            continue;
+        }
+        lines.push("✏️ " + f + ": " + fmt(c.before) + " → " + fmt(c.after));
+    }
+    return lines;
+}
+
+// logs: [{ userId, atMs, changes:[{field, before, after}], reasons:[] }] ; nicks: { userId: nickname } → [{ userId, text }]
 function buildDigest(logs, nicks) {
     const by = new Map();
     for (const l of logs) { if (!by.has(l.userId)) by.set(l.userId, []); by.get(l.userId).push(l); }
     const out = [];
     for (const [userId, ls] of by) {
         const ms = ls.map((l) => l.atMs).sort((a, b) => a - b);
-        const fields = [...new Set(ls.flatMap((l) => (l.changes || []).map((c) => String(c.field))))].slice(0, 12);
         const reasons = [...new Set(ls.flatMap((l) => l.reasons || []))];
         const who = (nicks && nicks[userId]) || "(no nickname)";
         const when = hhmm(ms[0]) + (ms.length > 1 && hhmm(ms[ms.length - 1]) !== hhmm(ms[0]) ? "–" + hhmm(ms[ms.length - 1]) : "");
-        out.push({ userId, text: "⚠️ Suspicious profile edit · " + when + " (BKK)\n" + "👤 " + who + (ls.length > 1 ? " · " + ls.length + " edits" : "") + "\n" + "✏️ " + fields.join(", ") + "\n" + "❓ " + reasons.join(", ") });
+        out.push({ userId, text: "⚠️ Suspicious profile edit · " + when + " (BKK)\n" + "👤 " + who + (ls.length > 1 ? " · " + ls.length + " edits" : "") + "\n" + changeLines(ls).join("\n") + "\n" + "❓ " + reasons.join(", ") });
     }
     return out;
 }
@@ -134,4 +195,4 @@ async function digest(deps) {
     return { sent, of: msgs.length };
 }
 
-module.exports = { handle, diffProfile, classify, SKIP, buildDigest, digest, WINDOW_MS };
+module.exports = { handle, diffProfile, classify, SKIP, buildDigest, digest, WINDOW_MS, changeLines, topScalars };

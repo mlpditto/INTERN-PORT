@@ -30,15 +30,18 @@ Owner 2026-12-12: "User แก้ Profile ควรมี log ให้ ADMIN �
   - `unauthenticated` / `unknown-editor`: no known Firebase user.
 - These editors are **not suspicious**:
   - an admin (the `admin` claim or the owner e-mail);
-  - the server (admin SDK: the callables, scheduled jobs);
+  - the server (admin SDK: the callables, scheduled jobs). Scheduled jobs arrive with the runtime service account's e-mail as the editor (`…-compute@developer.gserviceaccount.com`) and not as `service_account`, so any `*.gserviceaccount.com` editor counts as the server (V102.753; before it, the 00:05 decay → `decayLastDate` and the 00:15 hours sync → `internHours` alerted every night as `unknown-editor`);
   - a Google sign-in linked to this user (the link was made with a Connect Google code);
   - a LINE sign-in that `linkLine` proved for this user (stage A, `auth_link_verifications`).
 - `firestore.rules`: admins read `profile_change_logs`; no client writes it, admins included.
 - Indexes: (`userId` ASC, `at` DESC) and (`suspicious` ASC, `at` DESC).
 - 🔔 Telegram alert (owner 2026-12-12, "ส่งเข้า Telegram"): `profileAlertDigest` runs every 10 minutes and sends the **suspicious** logs since its last run to the ADMIN Telegram chat (`functions/telegram.js`, secrets `TELEGRAM_BOT_TOKEN` / `TELEGRAM_ADMIN_CHAT_ID`).
   - One message per edited user, so several edits of one person within 10 minutes become one message ("· N edits").
-  - Content: Bangkok time (range), the in-game nickname (`(no nickname)` if none), the changed field **names**, the reasons, and the admin link.
-  - Never: a value (before/after), the userId (for LINE users it is the LINE ID), phone, e-mail or display name. No LINE, no mail.
+  - Content: Bangkok time (range), the in-game nickname (`(no nickname)` if none), one `✏️ field: before → after` line per changed field (owner 2026-12-16, V102.753), the reasons, and the admin link.
+    - A field changed twice in the window shows the first before → the last after. At most 8 field lines (`✏️ … +N fields`). Values are cut at 40 characters; a missing value is `∅`.
+    - An object shows only its changed top-level scalars: `✏️ internHours: total 32 → 40, onSite 39.72 → 48.74, days 4 → 5` (no daily list, no timestamps). Stored values are cut at 300 characters, so a cut JSON text is read for its top-level scalars.
+    - A personal field (phone, e-mail, real / display name, address, ID card, licence, birthday, LINE id, picture, timeName, …) shows `(hidden)`, never its value. Any value that looks like a phone, an e-mail or a LINE user id is `(hidden)` too, whatever its field.
+  - Never: a personal value, the userId (for LINE users it is the LINE ID), phone, e-mail or display name. No LINE, no mail.
   - Its last position is `system_state/profileAlertDigest.lastAtMs` (no client rule). Nothing new → no message.
   - Before stage A's switch, a LINE intern who has not reopened the app since V101.526 still shows as `unverified-link`, so their own edits also alert.
 
