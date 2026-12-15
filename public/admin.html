@@ -6427,6 +6427,21 @@
         .cr1-b.go { background:#4361ee; border-color:#4361ee; color:#fff; } .cr1-b.ok { background:#16a34a; border-color:#16a34a; color:#fff; }
         .cr1-b.del { border-color:#fecaca; color:#ef4444; } .cr1-b:disabled { opacity:.45; cursor:default; }
         .cr1-x { display:none; gap:4px; flex-basis:100%; justify-content:flex-end; } .cr1.open .cr1-x { display:flex; } .cr1.open .more { background:#f1f5f9; }
+        /* V102.749: Intern Zine wide PC layout (max-width 1520px, 2 columns >=1100px) */
+        #tab-zine .zn-shell { max-width:1520px; width:100%; margin:0 auto; display:flex; flex-direction:column; gap:16px; box-sizing:border-box; }
+        #tab-zine .zn-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+        #tab-zine .zn-head input[type="month"] { width:auto; margin-bottom:0; max-width:100%; }
+        #tab-zine .zn-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; }
+        #tab-zine .zn-card { background:white; border-radius:20px; padding:18px; box-shadow:0 2px 10px rgba(0,0,0,0.04); min-width:0; box-sizing:border-box; }
+        #tab-zine .zn-card input[type="checkbox"] { width:auto; margin:0; padding:0; flex:none; }
+        #tab-zine .zn-card input:not([type="checkbox"]), #tab-zine .zn-card select, #tab-zine .zn-card textarea { margin-bottom:0; }
+        @media (min-width: 1100px) {
+            #tab-zine .zn-grid { grid-template-columns:minmax(0,1fr) minmax(0,1.08fr); }
+        }
+        @media (max-width: 480px) {
+            #tab-zine { padding:14px 10px !important; }
+            #tab-zine .zn-card { padding:14px; border-radius:16px; }
+        }
     </style>
 
     <script>
@@ -14504,7 +14519,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
             </div>
         </div>
 
-        <div id="tab-zine" class="tab-content" style="background:var(--bg-body); padding:22px 14px; border-radius:26px;"></div>
+        <div id="tab-zine" class="tab-content lang-no-toggle" style="background:var(--bg-body); padding:22px 14px; border-radius:26px;"></div>
 
         <div id="tab-poneglyph" class="tab-content" style="background:var(--bg-body); padding:22px 14px; border-radius:26px;">
             <div id="lp-shell" style="max-width:1200px; margin:0 auto; width:100%; padding:0 8px;">
@@ -79699,22 +79714,23 @@ Summarize in English in 3–5 concise lines:
             const dec = (iss && iss.decided) || {};
             const pairs = Array.isArray(dec.pairs) ? dec.pairs : [];
             box.innerHTML =
-                '<div style="max-width:980px; margin:0 auto; display:flex; flex-direction:column; gap:16px;">' +
+                '<div class="zn-shell">' +
                 // ── header: group chips + month ──
-                '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+                '<div class="zn-head">' +
                     '<b style="font-size:1.1em;">📰 Intern Zine</b>' +
                     gs.map(g => '<button onclick="zineSetGroup(this.dataset.g)" data-g="' + esc(g) + '" style="padding:6px 14px; border-radius:12px; border:none; cursor:pointer; font-weight:800; ' + (g === zs.group ? 'background:#4361ee; color:white;' : 'background:rgba(67,97,238,0.08); color:#4361ee;') + '">' + esc(g) + '</button>').join('') +
                     '<input type="month" id="zine-month" value="' + esc(zs.month) + '" onchange="zineSetMonth(this.value)" style="margin-left:auto; padding:6px 10px; border:1px solid #e2e8f0; border-radius:10px; font-weight:700; color:#334155;">' +
                 '</div>' +
+                '<div class="zn-grid">' +
                 // ── queue ──
-                '<div style="background:white; border-radius:20px; padding:18px; box-shadow:0 2px 10px rgba(0,0,0,0.04);">' +
+                '<div class="zn-card zn-queue">' +
                     '<div style="font-weight:800; margin-bottom:10px;">📥 คิวเรื่องเล่า · ' + zs.stories.length + ' เรื่อง (⏳ ' + zs.stories.filter(s => s.status === 'pending').length + ')</div>' +
                     (zs.stories.length ? zs.stories.map(storyCard).join('') : '<div style="color:#94a3b8;">ยังไม่มีเรื่องส่งเข้ามาในเดือนนี้</div>') +
                 '</div>' +
                 // ── issue builder ──
-                '<div style="background:white; border-radius:20px; padding:18px; box-shadow:0 2px 10px rgba(0,0,0,0.04);">' +
+                '<div class="zn-card zn-builder">' +
                     '<div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;"><b>🧱 ฉบับ ' + esc(zs.month) + '</b>' + (pub ? chip('▶ PUBLISHED · แช่แข็ง', '#dcfce7', '#166534') : chip('ร่าง', '#f1f5f9', '#475569')) + '</div>' +
-                    '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px;">' +
+                    '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:10px;">' +
                         fld('zi-no', 'ฉบับที่ (เลข)', iss && iss.no != null ? iss.no : '', pub, 'number') +
                         fld('zi-deadline', 'ปิดรับเรื่องฉบับหน้า', (iss && iss.deadline) || '', pub, 'date') +
                     '</div>' +
@@ -79724,7 +79740,7 @@ Summarize in English in 3–5 concise lines:
                     '<div style="margin-top:12px; border:1px dashed #e2e8f0; border-radius:14px; padding:12px;">' +
                         '<div style="font-weight:800; margin-bottom:6px;">✅ We decided (ไม่บังคับ — เว้นว่าง = ไม่มีหน้านี้)</div>' +
                         fld('zi-dec-title', 'สิ่งที่รุ่นลองเปลี่ยน', dec.title || '', pub) +
-                        [0, 1].map(i => { const pr = pairs[i] || {}; return '<div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px; margin-top:6px;">' +
+                        [0, 1].map(i => { const pr = pairs[i] || {}; return '<div style="display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr); gap:8px; margin-top:6px;">' +
                             inp('zi-dec-l' + i, 'ตัวชี้วัด ' + (i + 1), pr.label || '', pub) + inp('zi-dec-b' + i, 'ก่อน', pr.before != null ? pr.before : '', pub) + inp('zi-dec-a' + i, 'หลัง', pr.after != null ? pr.after : '', pub) + '</div>'; }).join('') +
                         fld('zi-dec-note', 'โน้ตใต้ตัวเลข (ไม่บังคับ)', dec.note || '', pub) +
                     '</div>' +
@@ -79745,7 +79761,7 @@ Summarize in English in 3–5 concise lines:
                             : '<button onclick="zineSaveIssue(false)" style="padding:10px 20px; border:none; border-radius:12px; background:rgba(67,97,238,0.08); color:#4361ee; font-weight:800; cursor:pointer;">💾 บันทึกร่าง</button>' +
                               '<button onclick="zineSaveIssue(true)" style="padding:10px 20px; border:none; border-radius:12px; background:#4361ee; color:white; font-weight:800; cursor:pointer;">▶ Publish</button>') +
                     '</div>' +
-                '</div></div>';
+                '</div></div></div>';
         }
 
         function fld(id, label, v, dis, type) {
