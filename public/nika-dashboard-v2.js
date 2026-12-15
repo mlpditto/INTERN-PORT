@@ -754,7 +754,7 @@
       els.xlabels,
       els.chartNote
     );
-    var analyticsPanel = el('section', { class: 'ndv2-panel green', id: 'ndv2-analytics', 'aria-labelledby': 'ndv2-an-h', style: 'margin-bottom:16px' },
+    var analyticsPanel = el('section', { class: 'ndv2-panel green', id: 'ndv2-analytics', 'aria-labelledby': 'ndv2-an-h' },
       el('div', { class: 'ndv2-p-head' }, els.anH, el('div', { class: 'ndv2-an-tools' }, els.sortBtns, els.patchJump, els.gtDetailToggle)),
       el('div', { class: 'ndv2-p-body ndv2-an-grid' },
         el('div', { class: 'ndv2-an-table-wrap' },
@@ -818,9 +818,14 @@
 
     var main = el('div', { class: 'ndv2-shell ndv2-main' },
       hero,
-      el('div', { class: 'ndv2-grid2' }, upnextPanel, els.reviewPanel),
-      analyticsPanel,
-      el('div', { class: 'ndv2-grid2' }, patchPanel, el('div', { class: 'ndv2-stack' }, zinePanel, quotaPanel))
+      el('div', { class: 'ndv2-board' },
+        upnextPanel,
+        els.reviewPanel,
+        analyticsPanel,
+        patchPanel,
+        zinePanel,
+        quotaPanel
+      )
     );
 
     // Dialog 1: Search
