@@ -78,7 +78,7 @@
                 no: ['Keep playing', 'เล่นต่อ'], yes: ['Leave', 'ออก'] };
         },
         tutorial: function () { return !!(!g && window.BGRAnim && BGRAnim.start()); },   // V101.511 first open (bgrAnimSeen) & ❓ in lobby; mid-round ❓ keeps 5-line K.tour()
-        after: function () { if (demo && demo.after) demo.after(); },
+        after: function () { var lm = document.getElementById('bgrModal'); if (lm) lm.setAttribute('lang', K.lang()); if (demo && demo.after) demo.after(); },   // V101.547 the game's own language on its dialog, for screen readers
         start: function (K, seed) { quit(); g = R.create(seed); ui = { id: K.newId(), lv: K.cfg.lv, last: '', recorded: false }; round(true); },
         net: function () { return window.GridOnline || null; },   // V101.507 🌐 2 people (grid-online.js)
         lobby: function (K) { return '<div class="bgr-vs" id="bgr-vs">' + K.face(0, 26) + '<b>' + W('🔵 You', '🔵 คุณ') + '</b><span>' + W('vs', 'ปะทะ') + '</span><b>🟠 ' + BOT[0] + '</b>' + K.face(1, 26) + '</div>'; },
@@ -163,7 +163,7 @@
         if (o.g0 && o.g0.indexOf(i) >= 0) cls += ' g0'; if (o.g1 && o.g1.indexOf(i) >= 0) cls += ' g1';
         var badge = o.shAt && o.shAt[i] ? '<i aria-hidden="true">🛡</i>' : '';
         var live = o.live && v === R.EMPTY;
-        return '<button type="button" class="' + cls + '" id="bgr-c' + i + '" data-sq="' + R.label(i) + '"' + (live ? ' onclick="BGR.tap(' + i + ')"' : ' disabled') + ' aria-label="' + R.label(i) + ' · ' + what + (o.tap === i ? W(' · picked', ' · เลือกไว้') : '') + '">' + txt + badge + '</button>';
+        return '<button type="button" class="' + cls + '" id="bgr-c' + i + '" data-sq="' + R.label(i) + '"' + (live ? ' onclick="BGR.tap(' + i + ')"' : ' disabled') + ' aria-label="' + R.label(i) + ' · ' + what + (o.tap === i ? W(' · picked', ' · เลือกไว้') : '') + (o.shAt && o.shAt[i] ? W(' · shield used', ' · ใช้โล่') : '') + '">' + txt + badge + '</button>';
     }
     function boardHtml(o) {
         var h = '<div class="bgr-board" id="bgr-board" role="grid" aria-label="' + W('Board 5 by 5', 'กระดาน 5 × 5') + '"><span></span>';
