@@ -79,15 +79,41 @@ function deps(o) {
             getUser: async (id) => id.startsWith("Ua") ? { nickName: "Vic", phone: "0812345678", email: "v@x.com" } : { displayName: "Real Name" }, send: async (t) => { sent.push(t); return { ok: true }; } };
         const r = await P.digest(dd);
         assert.deepEqual([r.sent, sent.length], [2, 2], "one Telegram message per edited user (edits of one person within the window are merged)");
-        assert.ok(/Suspicious profile edit · 10:01–10:07 \(BKK\)/.test(sent[0]) && /Vic · 2 edits/.test(sent[0]) && /nickName, phone/.test(sent[0]) && /link-to-other-user/.test(sent[0]), "time range, nickname, field names, reasons");
+        assert.ok(/Suspicious profile edit · 10:01–10:07 \(BKK\)/.test(sent[0]) && /Vic · 2 edits/.test(sent[0]) && /link-to-other-user/.test(sent[0]), "time range, nickname, reasons");
+        // owner 2026-12-16: before → after, one line per field; a personal field shows (hidden), never its value
+        assert.ok(sent[0].includes("\n✏️ nickName: Vic → Hacked\n✏️ phone: (hidden)\n❓"), "one before → after line per field, phone hidden: " + sent[0]);
+        assert.ok(sent[1].includes("✏️ group: A → B"), "plain value before → after");
         for (const t of sent) {
             assert.ok(!/U[ab]{32}/.test(t), "never the userId (LINE ID)");
-            assert.ok(!/0812345678|0899999999|Hacked|v@x\.com|Real Name/.test(t), "never a value, phone, e-mail or real name");
+            assert.ok(!/0812345678|0899999999|v@x\.com|Real Name/.test(t), "never a phone, e-mail or real name");
         }
         assert.ok(/\(no nickname\)/.test(sent[1]), "no nickname → a placeholder, not the id or display name");
         assert.equal(state.lastAtMs, T0 + 420000, "the next run starts after the newest log");
         sent = []; await P.digest(dd); assert.equal(sent.length, 0, "nothing new → no message (no repeats)");
     }
+
+    // ✏️ value lines (owner 2026-12-16): nested objects, cut JSON, personal fields, look-alike values, long values, line cap
+    {
+        const ih = (total, days, n) => JSON.stringify({ status: "ok", total, onSite: total + 7.5, days, daily: Array.from({ length: n }, (_, i) => ({ d: "2026-01-" + String(10 + i).padStart(2, "0"), h: 9, c: 8, s: [{ i: "09:00", o: "18:00" }] })), timeUserId: "T1", syncedAt: "2026-01-20T17:15:00.000Z" }).slice(0, 300) + "…";
+        const L = (changes, atMs) => ({ userId: "U1", atMs: atMs || 1, changes, reasons: ["unknown-editor"] });
+        assert.deepEqual(P.changeLines([L([{ field: "internHours", before: ih(120, 15, 15), after: ih(128, 16, 16) }])]),
+            ["✏️ internHours: total 120 → 128, onSite 127.5 → 135.5, days 15 → 16"], "internHours (cut JSON): only changed top-level numbers, no daily list / timestamps");
+        assert.deepEqual(P.changeLines([L([{ field: "decayLastDate", before: "2026-01-12", after: "2026-01-15" }])]), ["✏️ decayLastDate: 2026-01-12 → 2026-01-15"]);
+        assert.deepEqual(P.changeLines([L([{ field: "fullName", before: "Somchai X", after: "Somsak Y" }, { field: "email", before: null, after: "a@b.co" }, { field: "lineId", before: "abc", after: "def" }, { field: "pictureUrl", before: "https://x/1", after: "https://x/2" }])]),
+            ["✏️ fullName: (hidden)", "✏️ email: (hidden)", "✏️ lineId: (hidden)", "✏️ pictureUrl: (hidden)"], "personal fields never show a value");
+        assert.deepEqual(P.changeLines([L([{ field: "bio", before: "call 0812345678", after: "x@y.com" }, { field: "note", before: "Uabcdef0123456789abcdef0123456789", after: "ok" }])]),
+            ["✏️ bio: (hidden) → (hidden)", "✏️ note: (hidden) → ok"], "a phone / e-mail / LINE id inside any value is hidden");
+        assert.equal(P.changeLines([L([{ field: "motto", before: null, after: "z".repeat(90) }])])[0], "✏️ motto: ∅ → " + "z".repeat(40) + "…", "long value cut at 40 + …, new field shows ∅");
+        assert.deepEqual(P.changeLines([L([{ field: "group", before: "A", after: "B" }], 1), L([{ field: "group", before: "B", after: "C" }], 2)]), ["✏️ group: A → C"], "same field twice: first before → last after");
+        const many = P.changeLines([L(Array.from({ length: 11 }, (_, i) => ({ field: "f" + i, before: "a", after: "b" })))]);
+        assert.equal(many.length, 9); assert.equal(many[8], "✏️ … +3 fields", "at most 8 field lines");
+        assert.deepEqual(P.changeLines([L([{ field: "personality", before: '{"likes":"cats","mbti":"INFP"}', after: '{"likes":"dogs","mbti":"INFP"}' }])]), ["✏️ personality: likes cats → dogs"], "object: changed keys only");
+    }
+    // the nightly jobs (decay 00:05, intern hours 00:15) write as the runtime service account: server, not unknown-editor (2026-12-16)
+    { const doc = await P.handle(ev({ decayLastDate: "2026-01-12" }, { decayLastDate: "2026-01-15" }, "unknown", "123456789-compute@developer.gserviceaccount.com"), deps());
+      assert.deepEqual([doc.editorType, doc.suspicious, doc.reasons], ["server", false, []], "runtime service account = server, not suspicious"); }
+    { const doc = await P.handle(ev(B, A, "unknown", "svc@proj.iam.gserviceaccount.com"), deps()); assert.equal(doc.editorType, "server"); }
+    { const doc = await P.handle(ev(B, A, "unknown", "evil@gserviceaccount.com.example"), deps()); assert.equal(doc.suspicious, true, "a look-alike e-mail is not a service account"); }
 
     // wiring
     const norm = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r/g, '');
