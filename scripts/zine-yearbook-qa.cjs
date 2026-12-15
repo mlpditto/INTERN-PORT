@@ -1,6 +1,6 @@
 // 🎓 Intern Zine — Yearbook (ทำเนียบรุ่นรายปี) admin builder + reader preview + A4 PDF [V102.751].
 // The real public/nika-zine-yearbook.js runs in a vm for the pure helpers (year match incl. finished
-// isIgnored members, name rule fullName > displayName > nickname, privacy allowlist, readers scopes),
+// isIgnored members, name rule customName > displayName > nickname, real name never used, privacy allowlist, readers scopes),
 // then in Chromium: the builder inside #tab-zine (EN-only lang-no-toggle, 320/390/1440/1920px, no sideways
 // overflow), the reader document (initials fallback, group filter, search) and a real A4 PDF via page.pdf().
 // All people here are made up. Set YEARBOOK_PREVIEW_OUT=<dir> to also save the preview PNGs and the PDF.
@@ -70,20 +70,21 @@ assert.ok(roster.every(e => e.included), 'everyone starts included');
 assert.deepEqual([...new Set(roster.map(e => e.group))], ['INTERN', 'EXTERN', 'JUNIOR', 'PHARMACISTS', 'CONTENT CREATOR', 'PUBLIC'], 'chapter order, empty group → PUBLIC last');
 
 const n1 = Y.resolveMemberName({ fullName: 'กานต์ ตัวอย่างดี', nickName: 'กานต์', displayName: 'LINE-x' });
-assert.equal(n1.primary, 'กานต์ ตัวอย่างดี', 'fullName first');
+assert.equal(n1.primary, 'LINE-x', 'displayName first, real name (fullName) never used');
 assert.equal(n1.nickname, 'กานต์', 'nickname as supplement');
-assert.equal(Y.resolveMemberName({ displayName: 'LINE-x', nickname: 'เอ' }).primary, 'LINE-x', 'displayName when fullName empty');
+assert.equal(Y.resolveMemberName({ fullName: 'ก ข', nickname: 'เอ' }).primary, 'เอ', 'nickname when displayName empty, fullName still ignored');
 assert.equal(Y.resolveMemberName({ nickname: 'เอ' }).primary, 'เอ', 'nickname last');
 assert.equal(Y.resolveMemberName({ fullName: 'ก ข' }, { customName: 'ชื่อที่แอดมินตั้ง' }).primary, 'ชื่อที่แอดมินตั้ง', 'admin override wins');
-assert.equal(Y.resolveMemberName({ fullName: 'นางสาวฟ้า ใส' }).initials, 'ฟ', 'title stripped for initials');
+assert.equal(Y.resolveMemberName({ displayName: 'นางสาวฟ้า ใส' }).initials, 'ฟ', 'title stripped for initials');
 
 // privacy allowlist: no contact or ID field survives the projection or the document
 const PII_KEYS = Object.keys(FAKE_PII);
-roster.forEach(e => PII_KEYS.forEach(k => assert.ok(!(k in e), 'entry has no ' + k)));
+roster.forEach(e => PII_KEYS.concat('fullName').forEach(k => assert.ok(!(k in e), 'entry has no ' + k)));
 const baseModel = { year: 2026, theme: 'nika', entries: roster, stats: Y.computeYearbookStats(roster, 3), monthlyZineCount: 3 };
 const doc = Y.buildYearbookDocumentHtml(baseModel, { autoPrint: false });
 Object.values(FAKE_PII).forEach(v => assert.ok(!doc.includes(v), 'document leaks nothing of ' + v));
-assert.ok(!doc.includes('LINE-u01'), 'displayName not shown when fullName exists');
+users.forEach(u => assert.ok(!doc.includes(u.fullName), 'real name not printed: ' + u.fullName));
+assert.ok(doc.includes('LINE-u01'), 'displayName is the card name');
 
 const st = baseModel.stats;
 assert.equal(st.totalYearUsers, 12);
@@ -96,7 +97,7 @@ assert.equal(st.instituteCount, 3, 'RSU, CU, BUU');
 const toggled = roster.map(e => Object.assign({}, e, { included: e.userId !== 'u12' }));
 assert.deepEqual(Y.resolveReaders(users, toggled, 'included_only').length, 11, 'included_only = members in the book');
 assert.equal(Y.resolveReaders(users, toggled, 'year_all').length, 12, 'year_all keeps excluded + finished members as readers');
-assert.ok(!Y.buildYearbookDocumentHtml(Object.assign({}, baseModel, { entries: toggled }), {}).includes('ทดสอบ บัญชีสาธารณะ'), 'switched-off member not printed');
+assert.ok(!Y.buildYearbookDocumentHtml(Object.assign({}, baseModel, { entries: toggled }), {}).includes('LINE-u12'), 'switched-off member not printed');
 
 // print rules
 assert.ok(/@page\{size:A4 portrait;/.test(doc), '@page A4');
@@ -176,12 +177,12 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
         await rdr.setContent(doc, { waitUntil: 'load' });
         await rdr.waitForTimeout(300);
         const fb = await rdr.evaluate(() => {
-            const card = [...document.querySelectorAll('.yb-card')].find(c => c.textContent.includes('ฟ้าใส'));
+            const card = [...document.querySelectorAll('.yb-card')].find(c => c.textContent.includes('LINE-u05'));
             const img = card.querySelector('.yb-avatar img');
             const ini = card.querySelector('.yb-avatar-init');
             return { imgHidden: getComputedStyle(img).display === 'none', init: ini.textContent, iniShown: getComputedStyle(ini).display !== 'none' };
         });
-        assert.ok(fb.imgHidden && fb.iniShown && fb.init === 'ฟ', 'broken photo → initials fallback ' + JSON.stringify(fb));
+        assert.ok(fb.imgHidden && fb.iniShown && fb.init === 'L', 'broken photo → initials fallback ' + JSON.stringify(fb));
         const okImgs = await rdr.evaluate(() => [...document.querySelectorAll('.yb-avatar img')].filter(i => i.naturalWidth > 0).length);
         assert.equal(okImgs, 11, '11 photos render');
         assert.equal(await rdr.locator('.yb-card').count(), 12, '12 cards');

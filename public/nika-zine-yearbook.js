@@ -158,15 +158,14 @@
         return chars[0] ? chars[0].toUpperCase() : 'ส';
     }
 
-    // Owner rule: primary name is system fullName; show nickname as supplement if distinct; fallback to displayName -> nickname.
+    // Owner rule (15 Dec 2026): no real names. customName > displayName > nickname; fullName is never read. Nickname shown as supplement if distinct.
     function resolveMemberName(u, override) {
         const ov = override || {};
-        const fullName = String(u && u.fullName || '').trim();
         const nick = String((u && (u.nickName || u.nickname)) || '').trim();
         const displayName = String(u && u.displayName || '').trim();
         const customName = String(ov.customName || '').trim();
 
-        const primary = customName || fullName || displayName || nick || 'สมาชิก';
+        const primary = customName || displayName || nick || 'สมาชิก';
         const normPrimary = primary.toLowerCase().replace(/\s+/g, '');
         const normNick = nick.toLowerCase().replace(/\s+/g, '');
         const showNick = nick && normNick !== normPrimary && !normPrimary.includes('(' + normNick + ')') ? nick : '';
@@ -210,7 +209,6 @@
             : [];
         return {
             userId: String((u && u.id) || (u && u.userId) || ''),
-            fullName: String(u && u.fullName || '').trim(),
             nickName: String((u && (u.nickName || u.nickname)) || '').trim(),
             displayName: String(u && u.displayName || '').trim(),
             primaryName: names.primary,
@@ -397,7 +395,7 @@
             const list = entries.filter(e => e.group === g);
             const cardsHtml = list.map(m => {
                 const pic = safeImageUrl(m.pictureUrl);
-                const searchKey = [m.primaryName, m.subNickname, m.fullName, m.displayName, m.group, m.institute, m.periodLabel, m.customQuote, (m.badges || []).join(' ')].join(' ').toLowerCase();
+                const searchKey = [m.primaryName, m.subNickname, m.displayName, m.group, m.institute, m.periodLabel, m.customQuote, (m.badges || []).join(' ')].join(' ').toLowerCase();
                 const avatarHtml = pic
                     ? '<div class="yb-avatar" style="background:' + gm.bg + '; color:' + gm.ink + ';">' +
                           '<img src="' + esc(pic) + '" alt="" referrerpolicy="no-referrer" data-fallback="' + esc(m.initials) + '">' +
@@ -764,7 +762,7 @@
         return state.entries.filter(e => {
             if (state.groupFilter !== 'ALL' && e.group !== state.groupFilter) return false;
             if (!q) return true;
-            const hay = [e.primaryName, e.subNickname, e.fullName, e.displayName, e.group, e.institute, e.periodLabel, e.customQuote].join(' ').toLowerCase();
+            const hay = [e.primaryName, e.subNickname, e.displayName, e.group, e.institute, e.periodLabel, e.customQuote].join(' ').toLowerCase();
             return hay.includes(q);
         });
     }
@@ -865,7 +863,6 @@
         });
         const cleanEntries = state.entries.map(e => ({
             userId: e.userId,
-            fullName: e.fullName,
             nickName: e.nickName,
             displayName: e.displayName,
             primaryName: e.primaryName,
@@ -1128,8 +1125,8 @@
         const editBox = editing
             ? '<div class="zyb-edit-box" data-zyb-edit-for="' + esc(m.userId) + '">' +
                   '<div class="zyb-edit-grid">' +
-                      '<div><label class="zyb-field-label">ชื่อแสดงผลบนการ์ด (เว้นว่าง = ใช้ชื่อ-สกุลตามระบบ)</label>' +
-                          '<input type="text" class="zyb-input zyb-ed-name" maxlength="80" value="' + esc(m.customName) + '" placeholder="' + esc(m.fullName || m.displayName) + '"></div>' +
+                      '<div><label class="zyb-field-label">ชื่อแสดงผลบนการ์ด (เว้นว่าง = ใช้ชื่อในระบบ)</label>' +
+                          '<input type="text" class="zyb-input zyb-ed-name" maxlength="80" value="' + esc(m.customName) + '" placeholder="' + esc(m.displayName) + '"></div>' +
                       '<div><label class="zyb-field-label">ป้ายแท็กสั้น ๆ (คั่นด้วย , สูงสุด 4 ป้าย)</label>' +
                           '<input type="text" class="zyb-input zyb-ed-badges" maxlength="120" value="' + esc((m.badges || []).join(', ')) + '" placeholder="เช่น ส่งเรื่อง 2 ฉบับ, MVP รอบฝึก"></div>' +
                   '</div>' +
