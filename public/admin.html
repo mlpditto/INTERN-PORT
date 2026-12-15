@@ -4,13 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.750)</title>
+    <title>Nika Admin (V102.751)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
     <link rel="stylesheet" href="drug-list-ui.css?v=V102.710">
     <link rel="stylesheet" href="mypath-ui.css?v=V102.143">
-    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.750">
+    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.751">
+    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.751">
     <!-- Release: 2026-04-28 21:00 UTC+7 (V91.69: Auto-sync version badge from title — prevents drift) -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -9171,13 +9172,14 @@
 <link rel="stylesheet" href="case-jev-system.css?v=V102.565">
 <script src="case-jev-system.js?v=V102.565"></script>
 <script src="case-import.js?v=V102.560"></script>
-<script src="up-next.js?v=V102.750"></script>
+<script src="up-next.js?v=V102.751"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.750"></script>
-<script src="game-admin.js?v=V102.750"></script>
-<script src="profile-log-admin.js?v=V102.750"></script>
-<script src="nika-snap-report.js?v=V102.750"></script>
-<script src="nika-dashboard-v2.js?v=V102.750"></script>
+<script src="game-top-rank.js?v=V102.751"></script>
+<script src="game-admin.js?v=V102.751"></script>
+<script src="profile-log-admin.js?v=V102.751"></script>
+<script src="nika-snap-report.js?v=V102.751"></script>
+<script src="nika-dashboard-v2.js?v=V102.751"></script>
+<script src="nika-zine-yearbook.js?v=V102.751"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9245,7 +9247,7 @@
 <script src="image-model-prices.js?v=V102.741"></script>
 <script src="quiz-cover.js?v=V102.741"></script>
 <script src="clip-captions.js?v=V102.366"></script>
-<script src="holidays-admin.js?v=V102.750"></script>
+<script src="holidays-admin.js?v=V102.751"></script>
 <script src="nika-think-admin.js?v=V102.632"></script>
 <script src="articles-admin.js?v=V102.703"></script>
 <link rel="stylesheet" href="quiz-qimage.css?v=V102.523">
@@ -79647,7 +79649,7 @@ Summarize in English in 3–5 concise lines:
         'use strict';
         const CAT = { case: '📖 เคสที่จำได้', counter: '😄 หน้าเคาน์เตอร์', tip: '💡 เทคนิค', photo: '📷 รูป' };
         const ST = { pending: '⏳ รอตรวจ', approved: '✅ อนุมัติแล้ว', returned: '↩ ส่งกลับแล้ว' };
-        const zs = { group: '', month: '', stories: [], issue: null, issueId: null, numbers: null, editing: null, loaded: false };
+        const zs = { group: '', month: '', stories: [], issue: null, issueId: null, numbers: null, editing: null, mode: 'monthly', ybYear: 2026, loaded: false };
 
         function zineGroupKey(g) { return String(g || 'Public').trim().toUpperCase(); }
         function zineBkkMonth(ts) { const d = new Date((ts || Date.now()) + 7 * 3600 * 1000); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); }
@@ -79692,6 +79694,19 @@ Summarize in English in 3–5 concise lines:
 
         window.renderZineAdmin = async function () {
             const box = el('tab-zine'); if (!box) return;
+            // V102.751: mode "yearbook" (ทำเนียบรุ่นรายปี) — builder/preview/PDF อยู่ใน public/nika-zine-yearbook.js
+            if (zs.mode === 'yearbook') {
+                if (window.NikaZineYearbook && typeof window.NikaZineYearbook.render === 'function') {
+                    box.innerHTML = '<div class="zn-shell"><div id="zyb-mount"></div></div>';
+                    window.NikaZineYearbook.render(el('zyb-mount'), {
+                        year: zs.ybYear || 2026,
+                        onModeChange: m => { zs.mode = (m === 'yearbook') ? 'yearbook' : 'monthly'; renderZineAdmin(); },
+                        onYearChange: y => { zs.ybYear = Number(y) || 2026; renderZineAdmin(); }
+                    });
+                    return;
+                }
+                zs.mode = 'monthly';
+            }
             if (!zs.month) zs.month = zineBkkMonth();
             const gs = groupsList();
             if (!zs.group && gs.length) zs.group = gs[0];
@@ -79715,6 +79730,13 @@ Summarize in English in 3–5 concise lines:
             const pairs = Array.isArray(dec.pairs) ? dec.pairs : [];
             box.innerHTML =
                 '<div class="zn-shell">' +
+                // ── V102.751 mode switch: monthly issue ↔ yearbook ──
+                '<div class="zn-head" style="gap:10px;">' +
+                    '<div class="zn-mode-switch" role="tablist" aria-label="โหมด Zine">' +
+                        '<button type="button" class="zn-mode-btn active" role="tab" aria-selected="true" onclick="zineSetMode(\'monthly\')">ฉบับรายเดือน</button>' +
+                        '<button type="button" class="zn-mode-btn" role="tab" aria-selected="false" onclick="zineSetMode(\'yearbook\')">🎓 ทำเนียบรุ่น (รายปี)</button>' +
+                    '</div>' +
+                '</div>' +
                 // ── header: group chips + month ──
                 '<div class="zn-head">' +
                     '<b style="font-size:1.1em;">📰 Intern Zine</b>' +
@@ -79816,6 +79838,7 @@ Summarize in English in 3–5 concise lines:
 
         // ── actions ──
         window.zineSetGroup = g => { zs.group = g; renderZineAdmin(); };
+        window.zineSetMode = m => { zs.mode = (m === 'yearbook') ? 'yearbook' : 'monthly'; renderZineAdmin(); };
         window.zineSetMonth = m => { if (m) { zs.month = m; renderZineAdmin(); } };
         window.zineEditToggle = id => { zs.editing = id; paint(); };
         window.zineApprove = async id => {

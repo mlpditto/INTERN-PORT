@@ -1,0 +1,618 @@
+/* V102.751: Intern Zine — Yearbook (ทำเนียบรุ่นรายปี) Admin Builder + Interactive Preview */
+/* Scoped strictly under #tab-zine and .zyb-preview-backdrop so other Nika tabs are untouched. */
+
+#tab-zine .zn-mode-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 12px;
+    background: #e9ecf5;
+    flex: none;
+}
+#tab-zine .zn-mode-btn {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: #475569;
+    font-size: 0.85em;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+#tab-zine .zn-mode-btn.active {
+    background: #ffffff;
+    color: #6d28d9;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.10);
+}
+#tab-zine .zn-mode-btn:focus-visible,
+#tab-zine .zyb-btn:focus-visible,
+#tab-zine .zyb-gchip:focus-visible,
+#tab-zine .zyb-theme-opt:focus-visible,
+#tab-zine .zyb-scope-opt:focus-visible {
+    outline: 2px solid #6d28d9;
+    outline-offset: 2px;
+}
+
+/* Yearbook subheader */
+#tab-zine .zyb-head-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+#tab-zine .zyb-head-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    flex-wrap: wrap;
+}
+#tab-zine .zyb-year-select {
+    width: auto !important;
+    margin: 0 !important;
+    padding: 7px 12px;
+    border: 1px solid #d9dfec;
+    border-radius: 11px;
+    background: #ffffff;
+    color: #1e293b;
+    font-weight: 800;
+    font-size: 0.88em;
+    cursor: pointer;
+}
+#tab-zine .zyb-group-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+#tab-zine .zyb-gchip {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: rgba(67, 97, 238, 0.08);
+    color: #3b5bdb;
+    font-size: 0.78em;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+}
+#tab-zine .zyb-gchip.active {
+    background: #3b5bdb;
+    color: #ffffff;
+}
+
+/* Builder panels */
+#tab-zine .zyb-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+#tab-zine .zyb-panel-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1em;
+    font-weight: 800;
+    color: #1e293b;
+    flex-wrap: wrap;
+}
+#tab-zine .zyb-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.75em;
+    font-weight: 800;
+    white-space: nowrap;
+}
+#tab-zine .zyb-pill-muted { background: #f1f5f9; color: #475569; }
+#tab-zine .zyb-pill-green { background: #dcfce7; color: #166534; }
+#tab-zine .zyb-pill-amber { background: #fef3c7; color: #92400e; }
+#tab-zine .zyb-pill-blue  { background: #edf2ff; color: #364fc7; }
+#tab-zine .zyb-pill-purple { background: #f3e8ff; color: #6d28d9; }
+
+/* Buttons */
+#tab-zine .zyb-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 11px;
+    border: 1px solid #dbe2f0;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 0.85em;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+#tab-zine .zyb-btn:hover:not(:disabled) { filter: brightness(0.97); }
+#tab-zine .zyb-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+#tab-zine .zyb-btn-soft {
+    background: #edf2ff;
+    color: #364fc7;
+    border-color: #dbe4ff;
+}
+#tab-zine .zyb-btn-primary {
+    background: linear-gradient(135deg, #4361ee, #6d28d9);
+    color: #ffffff;
+    border-color: transparent;
+}
+#tab-zine .zyb-btn-pdf {
+    background: #fff2e8;
+    color: #c2410c;
+    border-color: #fed7aa;
+}
+#tab-zine .zyb-btn-danger {
+    background: #fee2e2;
+    color: #b91c1c;
+    border-color: #fecaca;
+}
+#tab-zine .zyb-btn-sm {
+    padding: 5px 10px;
+    font-size: 0.78em;
+    border-radius: 9px;
+}
+
+/* Left roster controls */
+#tab-zine .zyb-roster-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+#tab-zine .zyb-tool-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+#tab-zine .zyb-search {
+    width: 220px !important;
+    max-width: 100%;
+    padding: 7px 11px !important;
+    border: 1px solid #dbe2f0;
+    border-radius: 10px;
+    background: #fafbfd;
+    color: #1e293b;
+    font-size: 0.85em;
+    font-weight: 600;
+    box-sizing: border-box;
+}
+#tab-zine .zyb-summary-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid #e6eaf2;
+    margin-bottom: 12px;
+}
+#tab-zine .zyb-selected-text {
+    font-size: 0.84em;
+    font-weight: 800;
+    color: #364fc7;
+}
+
+/* Roster list */
+#tab-zine .zyb-roster-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 640px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+#tab-zine .zyb-row-wrap {
+    border: 1px solid #e6eaf2;
+    border-radius: 14px;
+    background: #ffffff;
+    overflow: hidden;
+    transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+#tab-zine .zyb-row-wrap.is-off {
+    background: #f8fafc;
+    opacity: 0.68;
+}
+#tab-zine .zyb-row-wrap.is-editing {
+    border-color: #6d28d9;
+    box-shadow: 0 0 0 2px rgba(109, 40, 217, 0.12);
+}
+#tab-zine .zyb-row {
+    display: grid;
+    grid-template-columns: auto 38px minmax(0, 1.35fr) auto auto auto;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+}
+
+/* Accessible toggle switch */
+#tab-zine .zyb-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    flex: none;
+}
+#tab-zine .zyb-switch input {
+    position: absolute;
+    opacity: 0;
+    width: 36px;
+    height: 22px;
+    margin: 0;
+    cursor: pointer;
+}
+#tab-zine .zyb-switch-track {
+    width: 36px;
+    height: 21px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    position: relative;
+    transition: background 0.15s ease;
+    display: inline-block;
+}
+#tab-zine .zyb-switch-track::after {
+    content: "";
+    position: absolute;
+    top: 2.5px;
+    left: 2.5px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+    transition: transform 0.15s ease;
+}
+#tab-zine .zyb-switch input:checked + .zyb-switch-track {
+    background: #4361ee;
+}
+#tab-zine .zyb-switch input:checked + .zyb-switch-track::after {
+    transform: translateX(15px);
+}
+#tab-zine .zyb-switch input:focus-visible + .zyb-switch-track {
+    outline: 2px solid #6d28d9;
+    outline-offset: 2px;
+}
+
+/* Avatar with initials fallback */
+#tab-zine .zyb-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    overflow: hidden;
+    position: relative;
+    display: grid;
+    place-items: center;
+    font-size: 0.85em;
+    font-weight: 800;
+    flex: none;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+}
+#tab-zine .zyb-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+#tab-zine .zyb-avatar-fallback {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+}
+
+#tab-zine .zyb-person {
+    min-width: 0;
+}
+#tab-zine .zyb-name {
+    font-weight: 800;
+    font-size: 0.92em;
+    color: #1e293b;
+    line-height: 1.25;
+    word-break: break-word;
+}
+#tab-zine .zyb-nick {
+    font-weight: 600;
+    color: #64748b;
+    font-size: 0.88em;
+    margin-left: 4px;
+}
+#tab-zine .zyb-sub {
+    font-size: 0.77em;
+    color: #64748b;
+    margin-top: 2px;
+    line-height: 1.3;
+    word-break: break-word;
+}
+
+/* Group badges */
+#tab-zine .zyb-grp {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.72em;
+    font-weight: 800;
+    white-space: nowrap;
+}
+#tab-zine .zyb-grp-intern { background: #edf2ff; color: #364fc7; }
+#tab-zine .zyb-grp-extern { background: #e6f7f4; color: #0f766e; }
+#tab-zine .zyb-grp-junior { background: #fff3e6; color: #c2410c; }
+#tab-zine .zyb-grp-pharm  { background: #f3e8ff; color: #6d28d9; }
+#tab-zine .zyb-grp-cc     { background: #fce7f3; color: #be185d; }
+#tab-zine .zyb-grp-other  { background: #f1f5f9; color: #475569; }
+
+/* Inline editor under row */
+#tab-zine .zyb-edit-box {
+    border-top: 1px dashed #e2e8f0;
+    background: #fafbff;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+#tab-zine .zyb-edit-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    gap: 8px;
+}
+#tab-zine .zyb-field-label {
+    display: block;
+    font-size: 0.76em;
+    font-weight: 800;
+    color: #64748b;
+    margin-bottom: 4px;
+}
+#tab-zine .zyb-input,
+#tab-zine .zyb-textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #dbe2f0;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 0.88em;
+    font-weight: 600;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+#tab-zine .zyb-input:disabled,
+#tab-zine .zyb-textarea:disabled {
+    background: #f8fafc;
+    color: #64748b;
+}
+#tab-zine .zyb-textarea {
+    min-height: 62px;
+    resize: vertical;
+}
+
+#tab-zine .zyb-privacy-foot {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    color: #475569;
+    font-size: 0.78em;
+    line-height: 1.45;
+}
+
+/* Right settings panel */
+#tab-zine .zyb-field {
+    margin-top: 10px;
+}
+#tab-zine .zyb-theme-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 4px;
+}
+#tab-zine .zyb-theme-opt {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 11px;
+    border: 1.5px solid #e2e8f0;
+    background: #ffffff;
+    color: #334155;
+    font-size: 0.8em;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+}
+#tab-zine .zyb-theme-opt.active {
+    border-color: #6d28d9;
+    background: #f5f3ff;
+    color: #5b21b6;
+}
+#tab-zine .zyb-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    flex: none;
+}
+
+#tab-zine .zyb-stats-box {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px dashed #cbd5e1;
+    background: #fafbfd;
+}
+#tab-zine .zyb-stats-checks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+}
+#tab-zine .zyb-check-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.82em;
+    font-weight: 700;
+    color: #334155;
+    cursor: pointer;
+}
+
+#tab-zine .zyb-scope-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+#tab-zine .zyb-scope-opt {
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid #dbe2f0;
+    background: #ffffff;
+    color: #475569;
+    font-size: 0.78em;
+    font-weight: 700;
+    cursor: pointer;
+}
+#tab-zine .zyb-scope-opt.active {
+    border-color: #3b5bdb;
+    background: #edf2ff;
+    color: #364fc7;
+}
+
+#tab-zine .zyb-book-strip {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #fff7ed 0%, #f5f3ff 100%);
+    border: 1px solid #e9d5ff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+#tab-zine .zyb-book-title {
+    font-weight: 800;
+    font-size: 0.9em;
+    color: #1e1b4b;
+}
+#tab-zine .zyb-book-meta {
+    font-size: 0.77em;
+    color: #475569;
+    margin-top: 2px;
+}
+#tab-zine .zyb-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+/* Interactive Preview Modal Overlay */
+.zyb-preview-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 99990;
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    padding: 18px;
+    box-sizing: border-box;
+}
+.zyb-preview-modal {
+    width: 100%;
+    max-width: 1380px;
+    background: #faf7f2;
+    border-radius: 22px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+}
+.zyb-preview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 18px;
+    background: #ffffff;
+    border-bottom: 1px solid #eae3d8;
+}
+.zyb-preview-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.zyb-preview-bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.zyb-preview-frame {
+    flex: 1 1 auto;
+    width: 100%;
+    border: 0;
+    background: #faf7f2;
+}
+
+/* Mobile / narrow screens (320px - 768px) */
+@media (max-width: 768px) {
+    #tab-zine .zyb-head-right {
+        margin-left: 0;
+        width: 100%;
+    }
+    #tab-zine .zyb-year-select {
+        width: 100% !important;
+    }
+    #tab-zine .zyb-search {
+        width: 100% !important;
+    }
+    #tab-zine .zyb-row {
+        grid-template-columns: auto 36px minmax(0, 1fr) auto;
+        gap: 8px;
+    }
+    #tab-zine .zyb-row-meta-cell {
+        grid-column: 3 / 5;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+    #tab-zine .zyb-theme-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    #tab-zine .zyb-stats-checks {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .zyb-preview-backdrop {
+        padding: 0;
+    }
+    .zyb-preview-modal {
+        border-radius: 0;
+    }
+}
+@media (max-width: 480px) {
+    #tab-zine .zyb-actions .zyb-btn {
+        flex: 1 1 calc(50% - 4px);
+    }
+}
