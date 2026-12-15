@@ -123,6 +123,32 @@ const NAGER_JP = [{ date: '2026-02-11', name: 'Foundation Day', localName: '建�
       out.monthItems = Holidays._monthItems({ ['TH_2031']: [{ d: '2031-03-05', en: 'X', local: '' }, { d: '2031-04-01', en: 'Y', local: '' }] }, [{ md: '03-05', k: 'm', en: 'M' }, { md: '03-06', k: 'c', en: 'C' }], { '2031': [{ d: '2031-03-06', k: 'c' }] }, 2031, 2).map(i => i.d + ':' + i.k + ':' + i.on);
       S.cal.open = false;
       S.saved = {}; S.obsList = []; Holidays.renderStrip(); out.emptyHidden = [strip().hidden, strip().querySelectorAll('.hol-pill').length, !!strip().querySelector('.hol-calbtn')];
+      out.emptySummary = !!(strip().querySelector('.hol-summary') && strip().querySelector('.hol-summary').textContent.trim());
+      // Quick Wins: All button + 4 kind labels/counts
+      S.saved['TH_' + year] = [{ d: t(5), en: 'Soon Holiday', local: '' }, { d: t(18), en: 'Later Holiday', local: '' }];
+      S.obsList = [{ md: t(2).slice(5), k: 'm', en: 'Health Day' }, { md: t(10).slice(5), k: 'c', en: 'Cat Day' }];
+      S.obs = {}; S.obs[t(2).slice(0, 4)] = [{ d: t(2), k: 'm', en: 'Health Day' }];
+      S.hide = {}; Holidays.renderStrip();
+      const allBtn = () => strip().querySelector('.hol-all-btn');
+      const allBefore = allBtn().getAttribute('aria-pressed');
+      Holidays.toggleKind('c');
+      const allAfterHide = allBtn().getAttribute('aria-pressed');
+      allBtn().click();
+      const allAfterReset = [allBtn().getAttribute('aria-pressed'), !S.hide.c];
+      const kindMeta = [...strip().querySelectorAll('.hol-kinds button')].map(b => [b.title, b.querySelector('.hol-kl').textContent, b.querySelector('.hol-kc').textContent]);
+      out.quickWins = { allBefore, allAfterHide, allAfterReset, kindMeta };
+      // Split Card desktop geometry (make #dashboard-container visible to measure real layout)
+      document.getElementById('dashboard-container').style.display = 'block';
+      const lg = document.getElementById('login-overlay'); if (lg) lg.style.display = 'none';
+      const ag = document.getElementById('adminGuideOverlay'); if (ag) ag.style.display = 'none';
+      S.cal.open = true; S.cal.y = ty; S.cal.m = tm - 1; S.cal.sel = ''; Holidays.renderStrip();
+      const calR = cal().querySelector('.hol-cal-pane').getBoundingClientRect();
+      const sideR = cal().querySelector('.hol-side-pane').getBoundingClientRect();
+      out.splitDesktop = {
+        calW: Math.round(calR.width),
+        sideBySide: sideR.left > calR.right - 2 && Math.abs(sideR.top - calR.top) < 6,
+        monthRows: cal().querySelectorAll('.hol-mrow').length
+      };
       return out;
     }, { TH, OBS, NAGER_JP });
     const nth = (JSON.parse(fs.readFileSync('public/th-holidays.json', 'utf8')).years); const thN = nth[Object.keys(nth)[0]].length;
@@ -155,6 +181,26 @@ const NAGER_JP = [{ date: '2026-02-11', name: 'Foundation Day', localName: '建�
     assert.deepEqual(r.nextYear, [true, 31], 'January of next year draws 31 days');
     assert.deepEqual(r.kindSwitch, [true, true], 'the 🎌 🩺 🐱 switch hides the cat day in the grid and list too');
     assert.deepEqual(r.monthItems, ['2031-03-05:h:true', '2031-03-05:m:false', '2031-03-06:c:true'], 'monthItems: one month only, holidays always ✓, health / cat by approval');
-    console.log('PASS: admin Holidays — panel beside the Event form (load / tick / ring save → holidays/<CC>_<year>), Dashboard strip (−3…+14 days, ✓ approvals in OBS_<year>, rollback) + month view (🗓, pill → day, ‹ ›, Today), rule + wiring');
+    assert.equal(r.emptySummary, true, 'collapsed strip shows helpful summary when 14d window has no pills');
+    assert.equal(r.quickWins.allBefore, 'true', 'ทั้งหมด button active when all 4 kinds are visible');
+    assert.equal(r.quickWins.allAfterHide, 'false', 'ทั้งหมด button dims when a kind is hidden');
+    assert.deepEqual(r.quickWins.allAfterReset, ['true', true], 'clicking ทั้งหมด restores all kinds');
+    assert.equal(r.quickWins.kindMeta.length, 4, '4 labeled filter chips');
+    assert.ok(r.quickWins.kindMeta.every(x => x[1].length > 0 && /^\d+$/.test(x[2])), 'each filter chip has label + numeric count: ' + JSON.stringify(r.quickWins.kindMeta));
+    assert.ok(r.splitDesktop.calW >= 320 && r.splitDesktop.calW <= 360, 'Split Card left calendar pane is 320–360px: ' + r.splitDesktop.calW);
+    assert.equal(r.splitDesktop.sideBySide, true, 'Split Card places event list beside calendar on desktop');
+    assert.ok(r.splitDesktop.monthRows >= 1, 'Split Card right pane lists month events immediately');
+    // Mobile 390px stacking + zero overflow check
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(80);
+    const mob = await page.evaluate(() => {
+      const strip = document.getElementById('hol-strip'), cal = document.getElementById('hol-cal');
+      const cr = cal.querySelector('.hol-cal-pane').getBoundingClientRect();
+      const sr = cal.querySelector('.hol-side-pane').getBoundingClientRect();
+      return { stacked: sr.top >= cr.bottom - 2, overflow: strip.scrollWidth > window.innerWidth + 1 || cal.scrollWidth > window.innerWidth + 1 };
+    });
+    assert.equal(mob.stacked, true, 'mobile 390px stacks event list below calendar');
+    assert.equal(mob.overflow, false, 'mobile 390px has zero horizontal overflow in calendar strip/card');
+    console.log('PASS: admin Holidays — panel beside the Event form (load / tick / ring save → holidays/<CC>_<year>), Dashboard strip (−3…+14 days, ✓ approvals in OBS_<year>, rollback, ทั้งหมด + labels/counts + collapsed summary) + Split Card month view (320–360px PC side-by-side, 390px stacked), rule + wiring');
   } finally { await browser.close(); }
 })().catch(e => { console.error('FAIL:', e.message); process.exit(1); });
