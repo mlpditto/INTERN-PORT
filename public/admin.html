@@ -58214,12 +58214,13 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
                     let hoursHtml = '';
                     if (d.internHoursTarget > 0) {
                         const _ih = d.internHours || {};
-                        const _h = _ih.status === 'ok' ? (_ih.total || 0) : 0;
+                        const _h = _ih.status === 'ok' || _ih.status === 'pending' ? (_ih.total || 0) : 0;   // V102.754: pending keeps the hours already synced
                         const _hPct = Math.min(100, Math.round(_h / d.internHoursTarget * 100));
                         const _hColor = _h >= d.internHoursTarget ? '#16a34a' : '#2563eb';
                         const _hTip = _ih.status === 'ok' ? `${_ih.days || 0} days in the time clock — tap for the day-by-day list` + (_ih.syncedAt && _ih.syncedAt.toDate ? ` · synced ${_ih.syncedAt.toDate().toLocaleString('en-GB')}` : '')
                             : _ih.status === 'no-match' ? 'Name not found in the time clock — tap to fix'
                             : _ih.status === 'ambiguous' ? 'Two people share this name in the time clock — tap to fix'
+                            : _ih.status === 'pending' ? 'Time-clock name waiting for your approval — tap to approve'
                             : 'Not synced yet — tap for details';
                         hoursHtml = `<button type="button" onclick="openInternHoursDetail(event, '${d.id}')" title="${escapeHtml(_hTip)}" style="display:inline-flex; flex-direction:column; gap:3px; min-width:96px; width:auto; min-height:0; margin:3px 0 0; padding:0; background:none; border:none; font:inherit; cursor:pointer; text-align:left;"><span style="display:block; height:5px; border-radius:3px; background:var(--border-color); overflow:hidden;"><span style="display:block; height:100%; width:${_hPct}%; background:${_hColor};"></span></span><span style="font-size:0.8em; color:var(--text-sub); white-space:nowrap; font-weight:600;">${_ih.status === 'ok' ? '' : '⚠ '}<b style="color:${_hColor};">${_h.toFixed(1)}</b> / ${d.internHoursTarget} h</span></button>`;
                         // V102.181: with dates set, the hours fold INTO the days block — a 2px line under the days bar and "· 180/200 h"
@@ -58622,11 +58623,31 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
                     const _cr = r.c != null ? Number(r.c) : null;   // V102.190: credited / on-site; rows synced before it have no `c` and keep the single number
                     return `<div style="display:grid; grid-template-columns:84px 1fr 78px; gap:6px; padding:3px 4px; border-top:1px solid #f1f5f9; font-size:0.84em; align-items:center;${open ? ' background:#fff7ed; border-radius:6px;' : ''}"><span style="color:#475569;">${escapeHtml(dayLabel(r.d))}</span><span style="color:#64748b; font-variant-numeric:tabular-nums;">${escapeHtml(segText(r.s || []))}</span><span style="text-align:right; font-weight:700; font-variant-numeric:tabular-nums; color:${open ? '#c2410c' : '#2563eb'};">${_cr == null ? Number(r.h || 0).toFixed(1) : `<span style="color:${open ? '#c2410c' : _cr >= 8 ? '#16a34a' : '#ea580c'};" title="counted toward the goal (clock span − 1 h break, max 8 h)">${_cr.toFixed(_cr % 1 ? 1 : 0)}</span><span style="color:#94a3b8; font-weight:600;" title="clock-in → clock-out"> / ${Number(r.h || 0).toFixed(1)}</span>`}</span></div>`;
                 }).join('');
-            const head = ih.status === 'ok' ? `${Number(ih.total || 0).toFixed(1)}${target ? ` / ${target}` : ''} h · ${ih.days || 0} days` : 'Hours';
+            const head = ih.status === 'ok' || ih.status === 'pending' ? `${Number(ih.total || 0).toFixed(1)}${target ? ` / ${target}` : ''} h · ${ih.days || 0} days` : 'Hours';
+            // V102.754 (owner 2026-12-16): a name the intern typed counts only after an admin approves it (users.timeNameApproved)
+            const pendingName = ih.status === 'pending' ? String(u.timeName || u.fullName || '').replace(/\s+/g, ' ').trim() : '';   // the name the sync links, normalised like normName
+            const pendingHtml = pendingName ? `<div id="ih-pending" style="margin:2px 0 8px; padding:8px 10px; border-radius:10px; background:#fff7ed; border:1px solid #fed7aa;"><div style="font-size:0.82em; color:#9a3412;">⏳ Time-clock name waiting for approval — hours are not counted until then</div><div style="font-weight:800; margin:4px 0 6px;">${escapeHtml(pendingName)}</div><button type="button" id="ih-approve" style="width:auto; min-height:0; margin:0; padding:5px 12px; border:none; border-radius:8px; background:#16a34a; color:#fff; font:inherit; font-weight:700; cursor:pointer;">✅ Approve name</button></div>` : '';
             const countNote = ih.status === 'ok' && ih.onSite != null ? `<div style="font-size:0.72em; font-weight:500; color:#94a3b8; margin:-2px 0 4px;">counted: clock span − 1 h break, max 8 h/day · ${Number(ih.onSite).toFixed(1)} h on site</div>` : '';
             const btn = 'width:auto; min-height:0; margin:0; padding:2px 6px; background:none; border:none; font:inherit; cursor:pointer; color:#64748b;';
-            pop.innerHTML = `<div style="display:flex; align-items:center; gap:4px; font-weight:800; margin-bottom:4px;"><span style="flex:1;">⏱ ${escapeHtml(head)}</span><button type="button" id="ih-refresh" title="Sync from the time clock" aria-label="Sync from the time clock" style="${btn}">🔄</button><button type="button" id="ih-edit" title="Goal and time-clock name" aria-label="Edit goal and name" style="${btn}">✎</button><button type="button" id="ih-close" title="Close" aria-label="Close" style="${btn}">✕</button></div>${countNote}<div style="max-height:260px; overflow:auto;">${rows}</div><div style="display:flex; justify-content:space-between; gap:8px; margin-top:6px; font-size:0.72em; color:#94a3b8;"><span>${anyOpen ? '⚠ no clock-out = 0 h' : ''}</span><span>synced ${escapeHtml(syncedAt)}</span></div>`;
+            pop.innerHTML = `<div style="display:flex; align-items:center; gap:4px; font-weight:800; margin-bottom:4px;"><span style="flex:1;">⏱ ${escapeHtml(head)}</span><button type="button" id="ih-refresh" title="Sync from the time clock" aria-label="Sync from the time clock" style="${btn}">🔄</button><button type="button" id="ih-edit" title="Goal and time-clock name" aria-label="Edit goal and name" style="${btn}">✎</button><button type="button" id="ih-close" title="Close" aria-label="Close" style="${btn}">✕</button></div>${pendingHtml}${countNote}<div style="max-height:260px; overflow:auto;">${rows}</div><div style="display:flex; justify-content:space-between; gap:8px; margin-top:6px; font-size:0.72em; color:#94a3b8;"><span>${anyOpen ? '⚠ no clock-out = 0 h' : ''}</span><span>synced ${escapeHtml(syncedAt)}</span></div>`;
             pop.querySelector('#ih-close').onclick = closeInternHoursPopup;
+            const ap = pop.querySelector('#ih-approve');
+            if (ap) ap.onclick = async e => {
+                const b = e.currentTarget;
+                b.disabled = true; b.textContent = '…';
+                try {
+                    await db.collection('users').doc(uid).update({ timeNameApproved: pendingName });
+                    u.timeNameApproved = pendingName;
+                    const res = await adminApp.functions().httpsCallable('syncInternHoursNow')({ uid });
+                    const r = ((res.data && res.data.results) || []).find(x => x.id === uid);
+                    if (!document.getElementById('ih-popup') || window._ihPopupUid !== uid) return;
+                    if (r && r.status === 'ok') { showToast('✅ Name approved'); renderInternHoursPopup(uid, r); }
+                    else { closeInternHoursPopup(); setInternHours(uid); }
+                } catch (err) {
+                    b.disabled = false; b.textContent = '✅ Approve name';
+                    showToast('Approve failed: ' + (err.message || err.code || 'unknown'));
+                }
+            };
             pop.querySelector('#ih-edit').onclick = () => { closeInternHoursPopup(); setInternHours(uid); };
             pop.querySelector('#ih-refresh').onclick = async e => {
                 const b = e.currentTarget;
@@ -58680,7 +58701,8 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
                 const nm = prompt('Name exactly as in the time clock (time.mlp-int.work):', u.timeName || u.fullName || '');
                 if (nm === null) return;
                 const clean = nm.replace(/\s+/g, ' ').trim();
-                nameUpdate = { timeName: clean && clean !== String(u.fullName || '').replace(/\s+/g, ' ').trim() ? clean : firebase.firestore.FieldValue.delete() };
+                nameUpdate = { timeName: clean && clean !== String(u.fullName || '').replace(/\s+/g, ' ').trim() ? clean : firebase.firestore.FieldValue.delete(),
+                    timeNameApproved: clean || String(u.fullName || '').replace(/\s+/g, ' ').trim() };   // V102.754: a name the admin typed is approved
             }
             try {
                 await db.collection('users').doc(uid).update({ internHoursTarget: target, ...nameUpdate });

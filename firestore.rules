@@ -103,12 +103,14 @@ service cloud.firestore {
       // own doc. A new doc may start at score 0 at enrollment (claimEnrollment) and nothing else. beriShopUnlocked may only turn on
       // once the stored balance has reached 500 (the page persists "the shop never re-locks"). Admins keep every write.
       // 🔔 2026-12-04: tgLinked / tgLinkedAtMs (Telegram ✓) are set by the tgNotifyBot webhook only — an intern cannot claim them.
+      // ⏱ 2026-12-16 (owner): internHours (syncInternHours), decayLastDate (applyCheckinDecay) and timeNameApproved (the admin's ✅ on the
+      // time-clock name) are server / admin only — an intern can set timeName, but its hours count only after an admin approves it.
       allow create: if isAdmin() || (isSelfOrLinked(userId)
-        && !request.resource.data.keys().hasAny(['gm', 'beri', 'infoPts', 'checkinCurrentStreak', 'checkinBestStreak', 'checkinLastDate', 'checkinTotalCount', 'activityBonusLastDate', 'beriShopUnlocked', 'tgLinked', 'tgLinkedAtMs'])
+        && !request.resource.data.keys().hasAny(['gm', 'beri', 'infoPts', 'checkinCurrentStreak', 'checkinBestStreak', 'checkinLastDate', 'checkinTotalCount', 'activityBonusLastDate', 'beriShopUnlocked', 'tgLinked', 'tgLinkedAtMs', 'internHours', 'decayLastDate', 'timeNameApproved'])
         && (!request.resource.data.keys().hasAny(['score'])
             || (request.resource.data.score == 0 && request.resource.data.keys().hasAll(['enrollmentCode', 'createdAt']))));
       allow update: if isAdmin() || (isSelfOrLinked(userId)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['gm', 'score', 'beri', 'infoPts', 'checkinCurrentStreak', 'checkinBestStreak', 'checkinLastDate', 'checkinTotalCount', 'activityBonusLastDate', 'tgLinked', 'tgLinkedAtMs'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['gm', 'score', 'beri', 'infoPts', 'checkinCurrentStreak', 'checkinBestStreak', 'checkinLastDate', 'checkinTotalCount', 'activityBonusLastDate', 'tgLinked', 'tgLinkedAtMs', 'internHours', 'decayLastDate', 'timeNameApproved'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['beriShopUnlocked'])
             || (request.resource.data.beriShopUnlocked == true && resource.data.get('beri', 0) >= 500))
         // 👥 2026-12-12 (owner: "แก้กลุ่ม ต้องให้ ADMIN จัดการให้"): group / division / memberships / extraGroups are an admin's —

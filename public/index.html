@@ -18272,6 +18272,17 @@
                     + '<button type="button" class="ip-h-save" onclick="ipHoursSave(false)">Save</button></div>';
                 return;
             }
+            // V102.754 (owner 2026-12-16): hours count only for a time-clock name an admin approved (users.timeNameApproved). A new or
+            // changed name is 'pending' — the hours already synced stay, nothing new counts — and the intern sees it waiting here.
+            const pend = ih.status === 'pending' || (window._ipHoursWaiting && window._ipHoursNameSaved);
+            if (pend) {
+                const ph = Number(ih.total) || 0, ppct = Math.min(100, Math.round(ph / target * 100));
+                head('⏳ ⏱ ' + (ph ? (Math.round(ph * 10) / 10) + ' / ' + target + ' h · ' : '') + 'waiting for admin approval', ph ? ppct : 0, 'warn');
+                body.innerHTML = '<div class="ip-h-card warn"><div class="ip-h-head">⏳ Waiting for an admin to approve your time-clock name</div>'
+                    + nameField + '<div class="ip-h-sub">Hours count once an admin approves this name. Hours already counted stay.</div>' + note
+                    + '<button type="button" class="ip-h-save" onclick="ipHoursSave(true)">Save name</button></div>';
+                return;
+            }
             if (window._ipHoursWaiting || !ih.status) {
                 head('⏱ goal ' + target + ' h · after tonight\'s sync', 0, '');
                 body.innerHTML = '<div class="ip-h-card"><div class="ip-h-sub">Hours appear after tonight\'s sync (00:15).</div>' + note + '</div>';
@@ -18316,6 +18327,8 @@
                 window.myUserDoc.timeName = typeof upd.timeName === 'string' ? upd.timeName : undefined;
             }
             window._ipHoursWaiting = true;
+            // V102.754: a new or changed name waits for an admin (the server compares it with timeNameApproved)
+            window._ipHoursNameSaved = String(typeof upd.timeName === 'string' ? upd.timeName : me.fullName || '').replace(/\s+/g, ' ').trim() !== String(me.timeNameApproved || '').replace(/\s+/g, ' ').trim();
             ipHoursRender('Saved.');
         }
 
