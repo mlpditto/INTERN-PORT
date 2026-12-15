@@ -67,7 +67,9 @@ const db = mkDb({ users: [
     { id: 'bua', d: { internHoursTarget: 280, fullName: 'ณัชชา โคตรบุปผา', timeNameApproved: 'ณัชชา  โคตรบุปผา', startDate: '2026-09-02', endDate: '2026-10-15' } },
     { id: 'nt', d: { internHoursTarget: 280, fullName: 'อชิมา ห้องหิรัญ', timeName: 'ไม่มีคนนี้', timeNameApproved: 'ไม่มีคนนี้' } },
     // V102.754 approval (made-up people): a link that already works is approved as-is on the first run (migration) …
-    { id: 'old', d: { internHoursTarget: 100, fullName: 'ณัชชา โคตรบุปผา', internHours: { status: 'ok', total: 40 } } },
+    { id: 'old', d: { internHoursTarget: 100, fullName: 'ณัชชา โคตรบุปผา', internHours: { status: 'ok', total: 40, timeUserId: 'U1' } } },
+    // … but not a name changed between deploy and that first run (it now points at another clock person than the hours it counted)
+    { id: 'mid', d: { internHoursTarget: 100, fullName: 'Test Intern C', timeName: 'ณัชชา โคตรบุปผา', internHours: { status: 'ok', total: 24, timeUserId: 'U7' } } },
     // … a new name nobody approved yet, and a name changed after approval, wait ('pending') and keep their hours
     { id: 'new', d: { internHoursTarget: 100, fullName: 'Test Intern A' } },
     { id: 'chg', d: { internHoursTarget: 100, fullName: 'Test Intern B', timeName: 'ณัชชา โคตรบุปผา', timeNameApproved: 'Test Intern B', internHours: { status: 'ok', total: 32 } } },
@@ -91,6 +93,7 @@ const timeDb = mkDb({
     // V102.754 (owner 2026-12-16): hours count only for the name an admin approved
     assert.equal(writes.old.timeNameApproved, 'ณัชชา โคตรบุปผา', 'migration: a working link (status ok, never approved) is approved as-is');
     assert.equal(writes.old.internHours.status, 'ok', '… and keeps counting — nobody loses hours on the switch');
+    assert.deepEqual(writes.mid, { 'internHours.status': 'pending', 'internHours.syncedAt': 'NOW' }, 'migration does not approve a name changed before the first run');
     assert.deepEqual(writes.new, { 'internHours.status': 'pending', 'internHours.syncedAt': 'NOW' }, 'a new name waits for an admin, nothing counted');
     assert.deepEqual(writes.chg, { 'internHours.status': 'pending', 'internHours.syncedAt': 'NOW' }, 'a name changed after approval (to someone else\'s clock) counts nothing; total is not overwritten');
     assert.equal(res.results.find(r => r.id === 'chg').status, 'pending');

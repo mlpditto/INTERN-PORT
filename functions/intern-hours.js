@@ -90,8 +90,10 @@ async function syncInternHours(db, timeDb, FieldValue, onlyUid) {
         // V102.754 (owner 2026-12-16): the name links an intern to someone's clock-ins, and the intern can type it, so hours count only
         // for the name an admin approved (users.timeNameApproved — admin / server write only, firestore.rules). A new or changed name
         // is 'pending': nothing is counted, the hours already synced stay as they were. Migration: a user whose link already works
-        // (status 'ok', no timeNameApproved yet) is approved as-is on the first run, so nobody's hours disappear.
-        const grandfather = u.timeNameApproved === undefined && (u.internHours || {}).status === 'ok';
+        // (status 'ok', no timeNameApproved yet) is approved as-is on the first run, so nobody's hours disappear — but only while the
+        // name still points at the same clock person it counted (internHours.timeUserId): a name changed between deploy and that run waits.
+        const ih0 = u.internHours || {};
+        const grandfather = u.timeNameApproved === undefined && ih0.status === 'ok' && !!ih0.timeUserId && ids.get(name) === ih0.timeUserId;
         const extra = grandfather ? { timeNameApproved: name } : {};
         if (!grandfather && normName(u.timeNameApproved) !== name) {
             await doc.ref.update({ 'internHours.status': 'pending', 'internHours.syncedAt': FieldValue.serverTimestamp() });
