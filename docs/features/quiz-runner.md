@@ -8,6 +8,7 @@ Intern: home ▸ Mission ▸ a quiz card ▸ Start.
 
 ## Scripts that drive it
 
+- `rules-quiz-attempts.emu` (emulator, not CI) — `quiz_attempts/{quizId}_{userId}` is written by its owner (own uid or proven link) or an admin only; `exam-…` ids stay open
 - `quiz-cover-fold-qa` — corner fold on a not-started cover; ▶ pulses twice; "nobody yet" gold
 - `quiz-deadline-chip-qa` — deadline chip on the quiz card + preview sheet: red <24 h (pulse last 3 h), amber 24–72 h, calm 📅 beyond 3 days (card only; the preview sheet and in-button countdown still hide it); EN/TH/KO; no DOM writes while unchanged
 - `start-chip-qa` — V101.228 the chip IS the Start button (Aurora Pastel liquid glass): 32px pill + 24px ▶ orb, invisible 44px hit area, tiers calm/amber/red/plain "Start"/⏱ Late all start the quiz, cards that keep their footer keep the orange cover ▶, one line EN/TH, sheen only while on screen (3 sweeps), none under Reduce Motion, solid fallback without backdrop-filter, AA at every gradient stop
