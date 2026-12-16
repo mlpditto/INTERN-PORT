@@ -87,7 +87,7 @@ Walk the areas top to bottom for a broad regression: intern surfaces first, then
 - [quiz-editor](quiz-editor.md): The admin quiz editor: header pill, toolbar, Bulk Paste, resource rows, materials modal, covers and the Read first AI draft.
 - [quiz-generation](quiz-generation.md): Everything that makes questions with AI: Curate (evidence check, history, copy), Expand quiz styles / regions, the Suggested popup, custom links, batch quota.
 - [quiz-quality](quiz-quality.md): The review toolbar: Quality Audit scorecard, Rewrites, Clinical angle, the Comparison modal with Model B and Jev, duplicate cleanup.
-- [quiz-review-attempts](quiz-review-attempts.md): Admin review of a quiz attempt, pending-table recounts, practice attempts, re-scoring multi-answer choices, the Participants table.
+- [quiz-review-attempts](quiz-review-attempts.md): Admin review of a quiz attempt, pending-table recounts, practice attempts, re-scoring multi-answer choices, the Participants table, 💡 ควรทบทวน AI feedback on wrong answers.
 - [quiz-insight](quiz-insight.md): Learning performance rows per cluster and the tag drill-down (wrong questions) inside the User Hub.
 - [quiz-tags](quiz-tags.md): The tag normaliser, hygiene panel, tagList mirror, legacy markers, and the AI Learning Path strip with tag promotion.
 - [codex-admin](codex-admin.md): The admin Codex forms (lean heads, emoji-first drug form), published list, Incomplete view, AI auto-draft, batch draft, files, seeds, paediatric dosing.
