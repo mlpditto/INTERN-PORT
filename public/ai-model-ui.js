@@ -17,7 +17,7 @@
         { id: 'gpt-6-luna', label: 'GPT 6 Luna', short: 'Luna 6', hint: 'GPT รุ่นประหยัด ค่าเริ่มต้นสำหรับงานทั่วไป' },
         { id: 'gpt-6.1-terra', label: 'GPT 6.1 Terra', short: 'Terra 6.1', hint: 'GPT สำหรับงานวิเคราะห์ที่ซับซ้อนขึ้น (รับภาพ · ราคา $1/$5 ต่อล้านโทเค็น)' },   // V102.516: 5.6 Terra → 6.1 Terra (2026-10-26, half the price)
         { id: 'gpt-6.2-sol', label: 'GPT 6.2 Sol', short: 'Sol 6.2', hint: 'GPT สำหรับงานที่ต้องการรายละเอียดมากขึ้น' },
-        { id: 'gpt-6.2-astra', label: 'GPT 6.2 Astra', short: 'Astra 6.2', hint: 'GPT รุ่นใหญ่ ใช้เมื่อต้องการความสามารถสูง' },
+        { id: 'gpt-6.3-astra', label: 'GPT 6.3 Astra', short: 'Astra 6.3', hint: 'GPT รุ่นใหญ่ ใช้เมื่อต้องการความสามารถสูง' },
         { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', short: 'Haiku 5.5', hint: 'Claude รุ่นประหยัด สำหรับงานสั้น' },
         // V102.61: Sonnet 5.5 replaces Sonnet 5 (same price, $2/$10 per MTok); saved Sonnet 5 picks move to it.
         { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', short: 'Sonnet 5.5', hint: 'Claude สำหรับงานเขียนและวิเคราะห์' },
@@ -71,13 +71,13 @@
     // V102.61: Claude Sonnet 5 → Sonnet 5.5.
     const RETIRED_TEXT_AI_MODELS = { 'gpt-5.6-luna': 'gpt-6-luna', 'gpt-5.6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4-pro': 'or/deepseek/deepseek-v4-pro-0813', 'claude-sonnet-5': 'claude-sonnet-5-5', 'claude-fable-5-1': 'claude-fable-5-2',
         'claude-haiku-4-5': 'claude-haiku-5-5', 'gpt-6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4.1-flash': 'or/deepseek/deepseek-v4.1-flash-1017',
-        'gpt-5.6-terra': 'gpt-6.1-terra', 'gpt-6.1-sol': 'gpt-6.2-sol', 'gpt-6-astra': 'gpt-6.2-astra', 'or/qwen/qwen3.8-max-0902': 'or/qwen/qwen4-max', 'as/gemini-4-argon': 'as/gemini-4-neon' };   // V102.726: Argon → Neon   // V102.689: Qwen 3.8 Max → Qwen 4 Max   // V102.688: Sol 6.1 / Astra 6 → 6.2 (2026-11-18)   // V102.516: Terra 5.6 → 6.1   // V102.365: Haiku 4.5 → 5.5 · Sol 6 → 6.1 · DeepSeek Flash → the 1017 snapshot
+        'gpt-5.6-terra': 'gpt-6.1-terra', 'gpt-6.1-sol': 'gpt-6.2-sol', 'gpt-6-astra': 'gpt-6.3-astra', 'gpt-6.2-astra': 'gpt-6.3-astra', 'or/qwen/qwen3.8-max-0902': 'or/qwen/qwen4-max', 'as/gemini-4-argon': 'as/gemini-4-neon' };   // V102.726: Argon → Neon   // V102.689: Qwen 3.8 Max → Qwen 4 Max   // V102.688: Sol 6.1 / Astra 6 → 6.2 (2026-11-18)   // V102.516: Terra 5.6 → 6.1   // V102.365: Haiku 4.5 → 5.5 · Sol 6 → 6.1 · DeepSeek Flash → the 1017 snapshot
     window.normalizeTextAIModel = value => { value = RETIRED_TEXT_AI_MODELS[value] || value; return models.some(m => m.id === value) ? value : 'gpt-6-luna'; };
     // A trial id stays as-is where a caller explicitly picked it; anything else normalises as before.
     window.resolveTrialTextAIModel = value => trialModels.some(m => m.id === value) ? value : window.normalizeTextAIModel(value);
     window.isTrialTextAIModel = value => trialModels.some(m => m.id === value);
     // V102.726: retired models that old records still name — never offered, only read back (history chips, compare badges)
-    const legacyModels = window.LEGACY_TEXT_AI_MODELS = [{ id: 'as/gemini-4-argon', label: 'Gemini 4 Argon', short: 'Argon 4', hint: 'Gemini 4 Argon (retired 2026-12-15)' }];
+    const legacyModels = window.LEGACY_TEXT_AI_MODELS = [{ id: 'as/gemini-4-argon', label: 'Gemini 4 Argon', short: 'Argon 4', hint: 'Gemini 4 Argon (retired 2026-12-15)' }, { id: 'gpt-6.2-astra', label: 'GPT 6.2 Astra', short: 'Astra 6.2', hint: 'GPT 6.2 Astra (แทนด้วย 6.3)' }];
     window.textAIModelInfo = id => models.find(m => m.id === id) || trialModels.find(m => m.id === id) || legacyModels.find(m => m.id === id || m.id.replace(/^as\//, '') === id);
     window.textAIModel = id => window.normalizeTextAIModel(document.getElementById(id)?.value);
     window.selectStoredTextAIModel = (button, key) => {
