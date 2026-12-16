@@ -22,17 +22,26 @@ assert.match(layout, /noindex, nofollow/, 'Pages carry noindex, nofollow');
 assert.ok(!/<script/i.test(layout), 'Pages ship no JavaScript');
 assert.ok(!/liff|firebase/i.test(layout + read('astro-pilot/src/i18n.js')), 'Pilot uses no LIFF or Firebase');
 
-for (const g of ['count', 'secret']) {
+const copy = read('astro-pilot/copy-games.mjs');
+assert.match(copy, /\.\.\/public\//, 'Game files are copied from public/ (not forked)');
+assert.match(read('astro-pilot/.gitignore'), /public\/games\//, 'Copied game files are git-ignored');
+
+// Every solo page: its real files exist in public/, game-tutor.js loads first, -anim.js after it, nothing online, and
+// copy-games.mjs copies the same list into the build.
+const solo = ['count', 'secret', 'sealed', 'rock13'];
+for (const g of solo) {
   assert.ok(exists('astro-pilot/src/pages/games/' + g + '/index.astro'), 'Game page exists: /intro/games/' + g + '/');
   const pg = read('astro-pilot/src/pages/games/' + g + '/index.astro');
   const files = (pg.match(/files=\{\[([^\]]*)\]/) || [])[1].split(',').map((x) => x.trim().replace(/'/g, ''));
   assert.strictEqual(files[0], 'game-tutor.js', g + ': game-tutor.js loads first');
+  const anim = files.findIndex((f) => /-anim\.js$/.test(f));
+  assert.ok(anim === -1 || anim > 0, g + ': -anim.js loads after game-tutor.js');
   for (const f of files) assert.ok(exists('public/' + f), g + ': real game file exists in public/: ' + f);
   assert.ok(!/online/.test(pg), g + ': solo only (no -online.js)');
+  const row = (copy.match(new RegExp('^\\s*' + g + ':\\s*\\[([^\\]]*)\\]', 'm')) || [])[1] || '';
+  for (const f of files) assert.ok(row.includes("'" + f + "'"), 'copy-games.mjs copies ' + g + '/' + f);
+  assert.ok(layout.includes("'games/" + g + "/'"), 'Intro page links to the solo page: ' + g);
 }
-const copy = read('astro-pilot/copy-games.mjs');
-assert.match(copy, /\.\.\/public\//, 'Game files are copied from public/ (not forked)');
-assert.match(read('astro-pilot/.gitignore'), /public\/games\//, 'Copied game files are git-ignored');
 
 const rules = read('astro-pilot/src/rules.js');
 const keys = Object.keys(require(path.join(root, 'public/game-patch.json')));

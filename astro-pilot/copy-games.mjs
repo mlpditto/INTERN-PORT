@@ -5,6 +5,8 @@ import { cpSync, rmSync, mkdirSync } from 'node:fs';
 const games = {
   count: ['game-tutor.js', 'count-rules.js', 'count.js', 'count-anim.js', 'count-voice', 'assets/sounds/count-bgm.mp3'],
   secret: ['game-tutor.js', 'secret.js', 'secret-anim.js', 'secret-voice', 'assets/sounds/secret-bgm.mp3'],
+  sealed: ['game-tutor.js', 'sealed-rules.js', 'sealed.js', 'sealed-anim.js', 'sealed-voice', 'assets/sounds/sealed-bgm.mp3'],
+  rock13: ['game-tutor.js', 'rock13-rules.js', 'rock13-sound.js', 'rock13.js', 'rock13-anim.js', 'rock13-voice', 'assets/sounds/rock13-bgm.mp3'],
 };
 rmSync('public/games', { recursive: true, force: true });
 for (const [g, files] of Object.entries(games)) {
