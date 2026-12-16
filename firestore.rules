@@ -119,8 +119,16 @@ service cloud.firestore {
     }
 
     // 2. Works
+    // 🔒 2026-12-16 (intern V101.548): an intern's own writing is read by that intern and admins only — it was any sign-in. The
+    // page already asks for these by its own userId (same shape as `cases`): works, quest_submissions, reflective_logs, submissions.
+    function isOwnDoc() {
+      return isOwnerByAuthUid() || hasLinkedEffectiveUserId() || (isSignedIn() && resource.data.userId == request.auth.uid);
+    }
+
     match /works/{workId} {
-      allow read, create: if isSignedIn();
+      // kind 'social' = Content Creator posts: reviewers list every member's (cafe-content.js), so those stay readable
+      allow read: if isAdmin() || isOwnDoc() || (isSignedIn() && resource.data.kind == 'social');
+      allow create: if isSignedIn();
       allow update, delete: if isAdmin() || (isSignedIn() && resource.data.authUid == request.auth.uid);
     }
 
@@ -132,7 +140,11 @@ service cloud.firestore {
 
     // 4. Quest Submissions
     match /quest_submissions/{subId} {
-      allow read, create, update: if isSignedIn();
+      allow read: if isAdmin() || isOwnDoc();
+      // 🔒 2026-12-16: was any sign-in — an answer is written by its own user, and never moved to another
+      allow create, update: if isAdmin() || (isSignedIn()
+        && isSelfOrLinked(request.resource.data.userId)
+        && (resource == null || resource.data.userId == request.resource.data.userId));
       allow delete: if isAdmin();
     }
 
@@ -622,7 +634,8 @@ service cloud.firestore {
 
     // 13. Reflective Logs
     match /reflective_logs/{docId} {
-      allow read, create: if isSignedIn();
+      allow read: if isAdmin() || isOwnDoc();
+      allow create: if isSignedIn();
       // The mentor's bonus is collected by the awardAct 'claimReflective' callable (admin SDK), which flips pointsClaimed with the score in
       // one transaction (award-server round 2). A client edit would only lose the bonus, so no client update at all.
       allow update: if isAdmin();
@@ -850,7 +863,8 @@ service cloud.firestore {
     // submissions. Tightening would require allow-get/allow-list split or JS query
     // refactor (out of scope for this hotfix).
     match /submissions/{docId} {
-      allow read, create: if isSignedIn();
+      allow read: if isAdmin() || isOwnDoc();
+      allow create: if isSignedIn();
       // V97.43: an intern may ASK for a reviewed Learning Note to be removed. They
       // still cannot delete it (that is the rule below, gated on pending) because
       // the +0.1 has already reached users.score and only admin deleteLearningNote
