@@ -37,16 +37,19 @@
         return Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b); }).slice(0, 3).map(function (k) { return labels[k]; });
     }
 
-    function buildPrompt(quizId, l) {
+    // V101.549 🔒 stage 1: what the server needs to write the prompt itself (functions/intern-ai-tasks.js)
+    function taskInput(quizId, l) {
         var q = quizzes().find(function (x) { return x && x.id === quizId; }) || {};
-        var title = String(q.shortTitle || q.title || '').slice(0, 120);
-        var p = pctOf(attempts()[quizId]);
-        var weak = weakTags(quizId);
+        return { title: String(q.shortTitle || q.title || '').slice(0, 120), tags: tagsOf(q).slice(0, 12).map(function (t) { return String(t).slice(0, 60); }),
+            score: pctOf(attempts()[quizId]), weak: weakTags(quizId).map(function (t) { return String(t).slice(0, 60); }), lang: l };
+    }
+    function buildPrompt(quizId, l) {
+        var i = taskInput(quizId, l), title = i.title, p = i.score, weak = i.weak;
         return [
             'You suggest topics for the NEXT quiz of a medical intern (pharmacy / medicine).',
             'The intern just finished a quiz.',
             'Quiz: ' + (title || '(untitled)'),
-            'Tags: ' + (tagsOf(q).join(', ') || '(none)'),
+            'Tags: ' + (i.tags.join(', ') || '(none)'),
             p === null ? '' : 'Score: ' + p + '%',
             weak.length ? 'Weak areas: ' + weak.join(', ') : '',
             '',
@@ -107,7 +110,7 @@
             var resp = await fetch(PROXY, {
                 method: 'POST', signal: ctl.signal,
                 headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
-                body: JSON.stringify({ provider: 'typhoon', model: MODEL, prompt: buildPrompt(quizId, l), isJson: false, feature: FEATURE })
+                body: JSON.stringify({ provider: 'typhoon', model: MODEL, prompt: buildPrompt(quizId, l), isJson: false, feature: FEATURE, task: FEATURE, input: taskInput(quizId, l) })
             });
             if (!resp.ok) throw new Error('HTTP ' + resp.status);
             var data = await resp.json();

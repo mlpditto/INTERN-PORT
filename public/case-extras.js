@@ -94,13 +94,14 @@
         [id].concat(name.split(/\s+/)).forEach(function (w) { if (w && w.length >= 2) out = out.split(w).join('[ผู้ป่วย]'); });
         return out;
     }
-    function dlAsk(prompt, feature) {
+    // V101.549 🔒 stage 1: `task` + `input` — the server writes the prompt (functions/intern-ai-tasks.js); `prompt` stays for a server not yet updated
+    function dlAsk(prompt, feature, input) {
         return ensureFirebaseAuthReady(10000).then(function (u) {
             if (!u) throw new Error('Firebase auth is required');
             return u.getIdToken();
         }).then(function (idToken) {
             return fetch(AI_PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
-                body: JSON.stringify({ provider: 'typhoon', model: AI_MODEL, prompt: prompt, isJson: false, feature: feature }) });
+                body: JSON.stringify({ provider: 'typhoon', model: AI_MODEL, prompt: prompt, isJson: false, feature: feature, task: feature, input: input }) });
         }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) {
             if (d.error) throw new Error(d.error);
             return String(d.text || '');
@@ -130,7 +131,7 @@
         var btn = $('u-dl-split'), story = trimTo(($('u-dl-story') || {}).value, 2000);
         if (!story) { dlMsg('Tell the case first · เล่าเคสก่อน', 'err'); $('u-dl-story').focus(); return Promise.resolve(); }
         btn.disabled = true; dlMsg('⏳ Splitting · กำลังแยก 처리 중', '');
-        return dlAsk(dlSplitPrompt(dlMask(story)), 'intern_case_daily_log').then(function (text) {
+        return dlAsk(dlSplitPrompt(dlMask(story)), 'intern_case_daily_log', { story: dlMask(story) }).then(function (text) {
             var got = dlParseSplit(text), n = 0;
             DAILY_LOG.forEach(function (r) {
                 var e = $('u-dl-' + r[0]);
@@ -156,7 +157,7 @@
             'Keep the language of the student. One point per line, each starting with "- ". If nothing important is missing, reply OK.',
             '', 'Case:', facts, '', 'Plan:', plan, '', 'Assessment:', asm].join('\n');
         btn.disabled = true; show(['⏳'], '');
-        return dlAsk(dlMask(prompt), 'intern_case_daily_log_check').then(function (text) {
+        return dlAsk(dlMask(prompt), 'intern_case_daily_log_check', { facts: dlMask(facts), plan: dlMask(plan), assessment: dlMask(asm) }).then(function (text) {
             var lines = String(text).split(/\r?\n/).map(function (l) { return l.replace(/^[\s*•-]+/, '').trim().slice(0, 140); }).filter(function (l) { return l && !/^ok\.?$/i.test(l); }).slice(0, 4);
             show(lines.length ? lines.map(function (l) { return '• ' + l; }) : ['✓ Nothing obvious missing · ไม่พบจุดที่ขาดชัดเจน'], lines.length ? 'warn' : 'ok');
         }).catch(function (e) {

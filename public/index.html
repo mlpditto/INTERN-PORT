@@ -2634,7 +2634,7 @@
 <link rel="stylesheet" href="submit-system-grid.css?v=V101.133">
 <link rel="stylesheet" href="case-extras.css?v=V101.304">
 <script defer src="submit-system-grid.js?v=V101.133"></script>
-<script defer src="case-extras.js?v=V101.391"></script>
+<script defer src="case-extras.js?v=V101.549"></script>
 <link rel="stylesheet" href="case-daily-log-export.css?v=V101.271">
 <script defer src="case-daily-log-export.js?v=V101.271"></script>
 <link rel="stylesheet" href="invite-ticket.css?v=V101.168">
@@ -2645,7 +2645,7 @@
 <script src="internship-progress.js?v=V101.184"></script><link rel="stylesheet" href="internship-progress.css?v=V101.184">
 <script src="monthly-progress.js?v=V101.79"></script><link rel="stylesheet" href="monthly-progress.css?v=V101.39">
 <script src="assigned-goals.js?v=V100.30"></script><link rel="stylesheet" href="assigned-goals.css?v=V100.30">
-<link rel="stylesheet" href="quiz-user-focus.css?v=V101.250"><link rel="stylesheet" href="quiz-flag.css?v=V101.288"><script defer src="quiz-flag.js?v=V101.288"></script><link rel="stylesheet" href="quiz-break.css?v=V101.480"><script defer src="quiz-break.js?v=V101.480"></script><script defer src="rank-quiz.js?v=V101.231"></script><script defer src="writing-progress.js?v=V101.232"></script><script defer src="quiz-term-highlight.js?v=V101.250"></script><script defer src="quiz-feedback-lang.js?v=V101.237"></script><script defer src="quiz-feedback-ai.js?v=V101.96"></script><script defer src="quiz-feedback-remind.js?v=V101.487"></script><script defer src="owed-remind.js?v=V101.487"></script>
+<link rel="stylesheet" href="quiz-user-focus.css?v=V101.250"><link rel="stylesheet" href="quiz-flag.css?v=V101.288"><script defer src="quiz-flag.js?v=V101.288"></script><link rel="stylesheet" href="quiz-break.css?v=V101.480"><script defer src="quiz-break.js?v=V101.480"></script><script defer src="rank-quiz.js?v=V101.231"></script><script defer src="writing-progress.js?v=V101.232"></script><script defer src="quiz-term-highlight.js?v=V101.250"></script><script defer src="quiz-feedback-lang.js?v=V101.237"></script><script defer src="quiz-feedback-ai.js?v=V101.549"></script><script defer src="quiz-feedback-remind.js?v=V101.487"></script><script defer src="owed-remind.js?v=V101.487"></script>
 <link rel="stylesheet" href="quiz-cover.css?v=V101.282">
 <link rel="stylesheet" href="case-insight-rail.css?v=V101.59">
 <script src="quiz-cover.js?v=V101.282"></script>
@@ -14391,7 +14391,8 @@
             const resp = await fetch(PROXY_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _idToken },
-                body: JSON.stringify({ provider: 'typhoon', model: 'typhoon-v2.5-30b-a3b-instruct', prompt, isJson: false, feature })
+                // V101.549 🔒 stage 1: `task` + `input` — the server writes the prompt (functions/intern-ai-tasks.js); `prompt` stays for a server not yet updated
+                body: JSON.stringify({ provider: 'typhoon', model: 'typhoon-v2.5-30b-a3b-instruct', prompt, isJson: false, feature, task: feature, input: { text, lang: targetLang } })
             });
             if (!resp.ok) throw new Error(`Typhoon HTTP ${resp.status}`);
             const data = await resp.json();
@@ -18958,7 +18959,8 @@
                         model: PRODUCT_AI_MODEL,
                         prompt: buildProductDescriptionPrompt(s.name, cat.label, s.packSize),
                         isJson: false,
-                        feature: 'intern_product_description'
+                        feature: 'intern_product_description',
+                        task: 'intern_product_description', input: { name: s.name, category: s.category, pack: s.packSize }
                     })
                 });
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -19191,7 +19193,7 @@
                         prompt: buildProductVisionPrompt(),
                         isJson: false,
                         visionData: { image_base64, image_mimetype: 'image/jpeg' },
-                        feature: 'intern_product_vision'
+                        feature: 'intern_product_vision', task: 'intern_product_vision'
                     })
                 });
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -20922,7 +20924,7 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
                     body: JSON.stringify({ provider: 'typhoon', prompt: ddBuildVisionPrompt(kind), isJson: false,
-                        visionData: { image_base64, image_mimetype: 'image/jpeg' }, feature: DD_IMAGE_FORMS[kind].feature })
+                        visionData: { image_base64, image_mimetype: 'image/jpeg' }, feature: DD_IMAGE_FORMS[kind].feature, task: DD_IMAGE_FORMS[kind].feature })
                 });
                 const data = await resp.json().catch(() => ({}));
                 if (!resp.ok || data.error) throw new Error(data.error || ('HTTP ' + resp.status));
