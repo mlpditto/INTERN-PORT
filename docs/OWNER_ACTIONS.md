@@ -10,6 +10,7 @@
 | ID | Item | Status | Priority |
 |---|---|---|---|
 | **PREPAY** | AI Studio Gemini API billing: switch Postpay → Prepay before **2026-10-12** | ⬜ open — 12 d left on 2026-09-30 | 1 |
+| **QUEST-API** | 🔒 `questSubmission` (HTTP, no sign-in, Admin SDK: anyone could read or overwrite any `quest_submissions/{userId}_{questId}`) is removed from the code; nothing in the app called it. Live endpoint deleted with `firebase functions:delete questSubmission` (its URL answers 404) | ✅ 2026-12-16 | — |
 | **SMOKE-LIFF** | Try the new intern features in LINE on a phone | ⬜ open | 2 |
 | **SMOKE-ADMIN** | Try admin V102.46 → V102.48 (language button, feedback labels, issues) and check the ❌ quiz | ⬜ open | 2 |
 | **RIVER** | River flow C.2 / C.13 / C.29B (V101.56): functions deployed 2026-10-03 and first run OK (`C.2=2186 C.13=2500 C.29B=2382`); remaining: merge #1565 so the card shows it, then look at it on a phone in LINE | ⬜ open — merge + phone check | 2 |
