@@ -232,7 +232,7 @@ service cloud.firestore {
     match /checkin_logs/{logId} {
       // award-server round 2: point rows are awardAct's. The one client row left is exam-session.html's
       // 'exam_session_completed' (a record, it pays nothing: no amount).
-      allow read: if true;
+      allow read: if isSignedIn();   // 🔒 2026-12-16: was `if true` (every page that reads it signs in first)
       allow create: if isAdmin() || (isSignedIn() && request.resource.data.type == 'exam_session_completed' && !request.resource.data.keys().hasAny(['amount']));
       allow update, delete: if isAdmin();
     }
@@ -308,12 +308,14 @@ service cloud.firestore {
 
     // 6. Side Quests
     match /side_quests/{taskId} {
-      allow read: if true;
-      allow create, update: if true;
+      // 🔒 2026-12-16: was `if true` — a request with no sign-in at all could read and rewrite every card. The intern page signs in
+      // (anonymous) before it loads the board. Still open to any signed-in person: per-assignee rules are a later step.
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn();
       allow delete: if isAdmin();
-      
+
       match /comments/{commentId} {
-        allow read, create: if true;
+        allow read, create: if isSignedIn();
         allow update, delete: if isAdmin();
       }
     }
@@ -362,13 +364,23 @@ service cloud.firestore {
 
     // 10. Poll Responses
     match /poll_responses/{pollId} {
-      allow create: if true;
+      allow create: if isSignedIn();   // 🔒 2026-12-16: was `if true`
       allow read, update, delete: if isAdmin();
     }
 
     // 11. Pre Users
     match /pre_users/{docId} {
-      allow read, create, update: if true;
+      // 🔒 2026-12-16: was `read, create, update: if true`. Only an admin makes or edits a code. An intern's one write is the claim
+      // (index.html, enrollment): an unclaimed code → claimed by themselves, those five fields only — no un-claiming, no taking a
+      // code someone else holds, no editing its group / dates. Read needs a sign-in (the page looks a code up by its value);
+      // a signed-in person can still list codes — closing that needs a server-side claim.
+      allow read: if isSignedIn();
+      allow create: if isAdmin();
+      allow update: if isAdmin() || (isSignedIn()
+        && resource.data.get('claimed', false) != true
+        && request.resource.data.claimed == true
+        && isSelfOrLinked(request.resource.data.claimedBy)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimed', 'claimedBy', 'sourceUserId', 'claimedByName', 'claimedAt']));
       allow delete: if isAdmin();
     }
 
@@ -586,7 +598,7 @@ service cloud.firestore {
 
     // 12. Quiz Feedback
     match /quiz_feedback/{docId} {
-      allow read, create: if true;
+      allow read, create: if isSignedIn();   // 🔒 2026-12-16: was `if true`
       allow update, delete: if isAdmin();
     }
 

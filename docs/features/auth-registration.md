@@ -14,6 +14,7 @@ Intern: first open → Register / enrollment modal; Profile ▸ Request Access. 
 - `request-division-optional-qa` — Request Access asks for an optional Division, not a group
 - `prereg-division-qa` — Pre-register: Division / Group / Also-in chips, code carries memberships
 - `access-requests-one-surface-qa` — a pending request shows once (table), not again as a Kanban card
+- `rules-open-collections.emu` (emulator, not CI) — `pre_users`: only an admin makes / edits a code, an intern claims an unclaimed one once, for themselves; nothing in `pre_users`, `side_quests`, `checkin_logs`, `quiz_feedback`, `poll_responses` opens without a sign-in
 
 ## What usually lies
 
