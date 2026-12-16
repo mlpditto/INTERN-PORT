@@ -150,7 +150,7 @@ const tgStart = (chat, text, lang) => ({ update_id: 1, message: { message_id: 1,
 
         // ---------- 2. the REAL three callables ----------
         const cut = (from, to) => { const a = backend.indexOf(from); assert.ok(a >= 0, from); const b = backend.indexOf(to, a); assert.ok(b > a, to); return backend.slice(a, b); };
-        const src = cut('const LINE_LANGS = ', '// === Quest Submission API') + '\n' +
+        const src = cut('const LINE_LANGS = ', '// === Admin Security: Custom Claims Bootstrap') + '\n' +
             cut('exports.notifyOnReviewMessage = onCall(', '// ============================================================\n// notifyAdminOnNewCase');
         const db2 = new Map();
         let linePosts = [];

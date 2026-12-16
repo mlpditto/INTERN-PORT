@@ -16,7 +16,8 @@ Intern: the ＋ sunset tab on the right edge ▸ Submit New. Home ▸ My Cases.
 - `submit-event-qa` — new invites start private (invite-ticket.js)
 - `case-studio-ui-check` — Case studio UI (Playwright)
 - `my-cases-rows-qa` — My Cases as timeline rows on desktop (≥ 701 px)
-- `case-mail-notify-check` — notifyAdminOnNewCase mails the admin; LINE + mail independent
+- `case-mail-notify-check` — notifyAdminOnNewCase mails the admin; LINE + mail independent; someone else's case or a repeat sends nothing
+- `notify-once-check` — the intern-called notify callables (quiz submitted, new case, new product) send for the doc's own user or an admin only, once per doc / quiz submission
 - `mic-probe-qa` — 🎤 Case by voice step 0 (temporary `public/mic-probe.html`): environment report, 5 s recording with a fake microphone, 📋 copy, refused / missing microphone say FAIL, no network request
 
 ## What usually lies
