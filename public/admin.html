@@ -4,14 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.756)</title>
+    <title>Nika Admin (V102.758)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
     <link rel="stylesheet" href="drug-list-ui.css?v=V102.710">
     <link rel="stylesheet" href="mypath-ui.css?v=V102.143">
-    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.756">
-    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.756">
+    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.758">
+    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.758">
     <!-- Release: 2026-04-28 21:00 UTC+7 (V91.69: Auto-sync version badge from title — prevents drift) -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -9172,14 +9172,14 @@
 <link rel="stylesheet" href="case-jev-system.css?v=V102.565">
 <script src="case-jev-system.js?v=V102.565"></script>
 <script src="case-import.js?v=V102.560"></script>
-<script src="up-next.js?v=V102.756"></script>
+<script src="up-next.js?v=V102.758"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.756"></script>
-<script src="game-admin.js?v=V102.756"></script>
-<script src="profile-log-admin.js?v=V102.756"></script>
-<script src="nika-snap-report.js?v=V102.756"></script>
-<script src="nika-dashboard-v2.js?v=V102.756"></script>
-<script src="nika-zine-yearbook.js?v=V102.756"></script>
+<script src="game-top-rank.js?v=V102.758"></script>
+<script src="game-admin.js?v=V102.758"></script>
+<script src="profile-log-admin.js?v=V102.758"></script>
+<script src="nika-snap-report.js?v=V102.758"></script>
+<script src="nika-dashboard-v2.js?v=V102.758"></script>
+<script src="nika-zine-yearbook.js?v=V102.758"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9247,7 +9247,7 @@
 <script src="image-model-prices.js?v=V102.741"></script>
 <script src="quiz-cover.js?v=V102.741"></script>
 <script src="clip-captions.js?v=V102.366"></script>
-<script src="holidays-admin.js?v=V102.756"></script>
+<script src="holidays-admin.js?v=V102.758"></script>
 <script src="nika-think-admin.js?v=V102.632"></script>
 <script src="articles-admin.js?v=V102.703"></script>
 <link rel="stylesheet" href="quiz-qimage.css?v=V102.523">
@@ -40930,6 +40930,8 @@ RULES:
             db.collection("quiz_attempts").where("status", "in", ["pending", "requesting"]).onSnapshot(s => {
                 const pendingDocs = s.docs.map(d => ({ id: d.id, ...d.data() }));
                 renderPendingQuizzes(pendingDocs);
+                // V102.758: same list feeds the Nika dashboard "ควิซรอตรวจ" panel + KPI
+                if (window.nikaDashV2 && window.nikaDashV2.onPendingQuizzes) window.nikaDashV2.onPendingQuizzes(pendingDocs);
                 // V93.24 (PR #13 Phase 3A): red badge count on the 📦 Assignments
                 // top-nav tab button. Spec said `status === 'submitted' && !adminAcknowledged`
                 // but quiz_attempts uses status state machine (pending/requesting → approved)
@@ -79714,7 +79716,7 @@ Summarize in English in 3–5 concise lines:
 
         window.renderZineAdmin = async function () {
             const box = el('tab-zine'); if (!box) return;
-            // V102.756: mode "yearbook" (ทำเนียบรุ่นรายปี) — builder/preview/PDF อยู่ใน public/nika-zine-yearbook.js
+            // V102.758: mode "yearbook" (ทำเนียบรุ่นรายปี) — builder/preview/PDF อยู่ใน public/nika-zine-yearbook.js
             if (zs.mode === 'yearbook') {
                 if (window.NikaZineYearbook && typeof window.NikaZineYearbook.render === 'function') {
                     box.innerHTML = '<div class="zn-shell"><div id="zyb-mount"></div></div>';
@@ -79750,7 +79752,7 @@ Summarize in English in 3–5 concise lines:
             const pairs = Array.isArray(dec.pairs) ? dec.pairs : [];
             box.innerHTML =
                 '<div class="zn-shell">' +
-                // ── V102.756 mode switch: monthly issue ↔ yearbook ──
+                // ── V102.758 mode switch: monthly issue ↔ yearbook ──
                 '<div class="zn-head" style="gap:10px;">' +
                     '<div class="zn-mode-switch" role="tablist" aria-label="โหมด Zine">' +
                         '<button type="button" class="zn-mode-btn active" role="tab" aria-selected="true" onclick="zineSetMode(\'monthly\')">ฉบับรายเดือน</button>' +
