@@ -1061,8 +1061,14 @@
   ]
  },
  "signal": {
-  "v": "v1.6",
+  "v": "v1.7",
   "notes": [
+   {
+    "date": "2026-12-16",
+    "v": "v1.7",
+    "title": "📈 Watch: sharper commentary, no repeats + 📊 match analysis at the end",
+    "pr": null
+   },
    {
     "date": "2026-12-06",
     "v": "v1.6",

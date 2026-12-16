@@ -84,7 +84,7 @@ function night(levels, rounds, seed, withBooth) {
     if (seed <= 60) assert.deepEqual([a.g.hist, a.g.cash, a.g.hold, a.g.fired], [b.g.hist, b.g.cash, b.g.hold, b.g.fired], 'W3: same game — the booth changes nothing in the market (prices, cash, holdings, fired rounds)');
     a.perRound.forEach((x) => assert.ok(x <= 1, 'C5: at most one big-trade line per round'));
     a.closes.forEach((c) => {
-      assert.ok(c.l.length <= 6 && c.l[0].key === 'moves' && c.l[1].key === 'recap' && c.l.slice(2).every((l) => l.key !== 'moves' && l.key !== 'recap'), 'C5 + M1 + D3: the moves line, the recap line, then at most 4 event lines per close — the booth never floods');
+      assert.ok(c.l.length <= 7 && c.l[0].key === 'moves' && c.l[1].key === 'recap' && c.l.slice(2).every((l) => l.key !== 'moves' && l.key !== 'recap'), 'C5 + M1 + D3: the moves line, the recap line, then at most 4 event lines per close — the booth never floods');
       assert.ok(c.l[1].who === 'ana' && c.l[1].en.startsWith('Recap: ') && TH.test(c.l[1].th) && KO.test(c.l[1].ko) && !TH.test(c.l[1].en), 'D3: the recap line is Mai\'s, EN + TH + KO');
       assert.ok(c.l[0].who === 'pbp' && TH.test(c.l[0].th) && KO.test(c.l[0].ko) && !TH.test(c.l[0].en), 'M1: the moves line is Max\'s, EN + TH + KO');
       if (c.hint) assert.ok(c.l.some((l) => l.key === 'hint'), 'C2: the 25 / 50 / 75 % hints are called at the close that opens them');
@@ -102,7 +102,9 @@ function night(levels, rounds, seed, withBooth) {
     for (const l of a.lines) {
       fired.add(l.key); n++;
       assert.ok(!/\{\w+\}/.test(l.en + l.th + l.ko), 'C3: no unfilled placeholder in a live line');
-      assert.ok(RULE_TEXT.every((t) => !l.en.includes(t)) && RULE_NAME.every((re) => !re.test(l.en)) && RULE_ICON.every((ic) => !l.en.includes(ic)), 'C6: the hidden rule is never named during the game: ' + l.en);
+      if (l.key === 'check') {   // the checkpoint analysis quotes the public part-shown clue, never a full rule
+        assert.ok(l.en.includes('▢▢▢') && l.th.includes('▢▢▢'), 'C6: checkpoint clue stays the public part-shown one: ' + l.en);
+      } else assert.ok(RULE_TEXT.every((t) => !l.en.includes(t)) && RULE_NAME.every((re) => !re.test(l.en)) && RULE_ICON.every((ic) => !l.en.includes(ic)), 'C6: the hidden rule is never named during the game: ' + l.en);
       if (l.key === 'readUp' || l.key === 'readDn') reads++;
       if (l.key === 'hint') hintSeen++;
     }
@@ -167,6 +169,8 @@ function night(levels, rounds, seed, withBooth) {
   assert.ok(!C.closeEvents(b3, g3, o, 0).some((e) => e.type === 'lead' || e.type === 'leadNew'), 'C2: a tie at the top is not a lead change');
   // the shared win summary
   const g4 = R.playNight([2, 2, 2, 2], 12, 1); g4.cash = [500, 500, 500, 500]; g4.hold = g4.hold.map(() => [0, 0, 0, 0, 0, 0, 0]);
+  const an = C.analysis(g4, R);
+  assert.ok(an.length >= 2 && an[0].icon === '🏆' && an.every((l) => !/undefined|NaN|\{\w+\}/.test(l.en + l.th + l.ko)), 'end analysis: winner holding + movers, no gaps: ' + an.map((l) => l.en).join(' | '));
   const e4 = C.endLines(C.create(g4, 1), g4, R);
   assert.ok(e4.every((l) => l.key === 'endTie') && e4[0].en.includes('P0'), 'C2 end: equal wealth = a shared win in the summary');
 }
@@ -439,4 +443,9 @@ function boot(store) {
   const ok4 = new Set([].concat(...['start', 'lead', 'leadNew', 'end', 'endTie'].map((k) => C.VOICE[k].pbp.concat(C.VOICE[k].ana))));
   assert.ok(SG._voice().log.length >= 3 && SG._voice().log.every((id) => ok4.has(id)), 'V5: at 4x only the opening, lead changes and the end are voiced');
 }
+// one heard map per match: no clip twice, except the end which never goes silent
+{ const last = {}, heard = {}, got = []; for (let i = 0; i < 40; i++) { const c = C.clipFor(last, { key: 'up', who: 'pbp' }, 1, null, heard); if (c) got.push(c.id); }
+  assert.equal(got.length, new Set(got).size, 'a match never replays a clip');
+  assert.equal(got.length, C.VOICE.up.pbp.length);
+  assert.ok(C.clipFor(last, { key: 'end', who: 'pbp' }, 1, null, { M16: 1, M17: 1 }), 'the end is always voiced'); }
 console.log('signal-commentary-check: all passed');

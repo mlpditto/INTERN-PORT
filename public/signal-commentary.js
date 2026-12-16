@@ -24,44 +24,68 @@
        {w} wealth · {m} margin · {k} a count · {f} a price */
     var T = {
         start: {
-            pbp: [['Welcome to the Signal Market floor — {k} bots, {R} rounds, 7 stocks at 100 🪙 each!', 'ยินดีต้อนรับสู่ตลาดซิกแนลครับ บอท {k} ตัว {R} รอบ หุ้นเจ็ดตัวเริ่มที่ 100 🪙', '시그널 마켓에 오신 걸 환영합니다 — 봇 {k}명, {R}라운드, 7종목 모두 100 🪙!'],
-                ['And we are live! {k} bots, 500 🪙 each, {R} rounds to get rich.', 'เริ่มแล้วครับ! บอท {k} ตัว คนละ 500 🪙 มี {R} รอบให้รวย', '생방송 시작! 봇 {k}명, 각자 500 🪙, {R}라운드 승부!'],
-                ['The bell rings — {k} bots hit the floor with 500 🪙 apiece.', 'ระฆังดังแล้วครับ บอท {k} ตัวลงสนามพร้อมเงินคนละ 500 🪙', '종이 울렸습니다 — 봇 {k}명이 500 🪙씩 들고 입장!']],
-            ana: [['Every stock hides one rule. Whoever reads the board first wins this.', 'หุ้นทุกตัวซ่อนกฎไว้หนึ่งข้อ ใครอ่านกระดานออกก่อนได้เปรียบค่ะ', '종목마다 숨은 규칙이 하나. 보드를 먼저 읽는 쪽이 이깁니다.'],
-                ['Remember: prices only move at the close. Watch the trades, not the clock.', 'อย่าลืมนะคะ ราคาขยับตอนปิดรอบเท่านั้น ดูการซื้อขายให้ดีค่ะ', '가격은 마감 때만 움직여요. 시계보다 거래를 보세요.'],
-                ['Hints open at 25, 50 and 75 percent — the early readers get the edge.', 'คำใบ้เปิดที่ 25, 50 และ 75 เปอร์เซ็นต์ ใครอ่านเร็วได้เปรียบค่ะ', '힌트는 25·50·75%에 열려요. 빨리 읽는 쪽이 유리합니다.']]
+            pbp: [
+                ['{b} step onto the floor: {R} rounds, 500 🪙 each!', '{b} ลงสนามแล้วครับ {R} รอบ ทุนคนละ 500 🪙!', '{b} 입장! {R}라운드, 각자 500 🪙!'],
+                ['Tonight it is {b}. {k} bots, {R} rounds!', 'คืนนี้พบกับ {b} ครับ {k} บอท {R} รอบ!', '오늘의 선수: {b}. 봇 {k}명, {R}라운드!'],
+                ['The bell rings for {b}!', 'ระฆังดังแล้วครับ สำหรับ {b}!', '개장 종이 울립니다: {b}!']
+            ],
+            ana: [
+                ['{k} bots, one hidden rule set. First to decode it takes control.', 'บอท {k} ตัว กฎลับชุดเดียวกัน ใครถอดได้ก่อน คนนั้นคุมเกมค่ะ', '봇 {k}명, 숨은 규칙은 하나. 먼저 푸는 쪽이 주도합니다.'],
+                ['All {k} start level. Watch who buys first.', 'ทั้ง {k} ตัวเริ่มเท่ากันหมด จับตาว่าใครซื้อก่อนค่ะ', '{k}명 모두 같은 출발선. 누가 먼저 사는지 보세요.'],
+                ['All 7 stocks open at 100 🪙. Let us see where the {k} bots go.', 'หุ้นทั้ง 7 ตัวเปิดที่ 100 🪙 มาดูกันว่าบอท {k} ตัวจะไปทางไหนค่ะ', '7개 종목 모두 100 🪙에서 시작. 봇 {k}명의 선택을 봅시다.']
+            ]
         },
         up: {
-            pbp: [['Round {r} closes — {s} rockets up {p}%!', 'ปิดรอบ {r} — {s} พุ่งขึ้น {p}% ครับ!', '{r}라운드 마감 — {s} {p}% 급등!'],
-                ['Big green on the board: {s} +{p}% this close!', 'กระดานเขียวเลยครับ {s} ขึ้น {p}% รอบนี้!', '보드가 초록빛! {s} 이번 마감 +{p}%!'],
-                ['{s} leads the close, up {p}% to {f} 🪙.', '{s} นำตลาดรอบนี้ ขึ้น {p}% ไปที่ {f} 🪙 ครับ', '{s} 이번 마감 선두, {p}% 올라 {f} 🪙.']],
-            ana: [['Whoever holds {s} is smiling right now.', 'ใครถือ {s} อยู่ตอนนี้ยิ้มแก้มปริเลยค่ะ', '{s} 보유자는 지금 웃고 있겠네요.'],
-                ['A {p}% jump does not come from nowhere — that is the hidden rule at work.', 'ขึ้น {p}% ไม่ได้มาลอยๆ นะคะ นั่นคือกฎลับกำลังทำงาน', '{p}% 상승은 우연이 아니죠. 숨은 규칙이 작동한 거예요.'],
-                ['Keep an eye on {s} — the pattern may repeat.', 'จับตา {s} ไว้นะคะ รูปแบบอาจเกิดซ้ำ', '{s}를 주목하세요. 패턴이 반복될 수 있어요.']]
+            pbp: [
+                ['Round {r} closes: {s} rockets up {p}% to {f} 🪙!', 'ปิดรอบ {r} {s} พุ่ง {p}% เป็น {f} 🪙 ครับ!', '{r}라운드 마감: {s} {p}% 급등, {f} 🪙!'],
+                ['Big green on the board: {s} +{p}%!', 'เขียวเต็มกระดานครับ {s} +{p}%!', '전광판이 초록빛: {s} +{p}%!'],
+                ['{b} holds {q} of {s}, and it just jumped {p}%!', '{b} ถือ {s} อยู่ {q} หุ้น แล้วมันพุ่ง {p}% ครับ!', '{b} 보유 {s} {q}주, 방금 {p}% 뛰었습니다!'],
+                ['{s} leads the close, up {p}% to {f} 🪙.', '{s} นำตลาดรอบนี้ ขึ้น {p}% เป็น {f} 🪙 ครับ', '{s} 이번 마감 1위, {p}% 올라 {f} 🪙.']
+            ],
+            ana: [
+                ['{b} is smiling: {q} of {s} in the bag.', '{b} ยิ้มแล้วค่ะ มี {s} ในมือ {q} หุ้น', '{b} 웃고 있어요. {s} {q}주 보유.'],
+                ['A {p}% jump on {s} is its hidden rule at work.', '{s} ขึ้น {p}% นี่คือกฎลับของมันทำงานค่ะ', '{s} {p}% 상승은 숨은 규칙의 힘이에요.'],
+                ['Look at what happened just before {s} moved. It may repeat.', 'ลองย้อนดูว่าก่อน {s} ขยับเกิดอะไรขึ้น อาจเกิดซ้ำได้ค่ะ', '{s} 움직임 직전 상황을 보세요. 반복될 수 있어요.'],
+                ['{s} now costs {f} 🪙. Chase it, or wait?', '{s} ราคา {f} 🪙 แล้ว จะไล่ซื้อหรือรอดีคะ', '{s} 이제 {f} 🪙. 따라 살까요, 기다릴까요?']
+            ]
         },
         down: {
-            pbp: [['Ouch! {s} drops {p}% at the round {r} close.', 'โอ้ย! {s} ร่วง {p}% ตอนปิดรอบ {r} ครับ', '아이고! {r}라운드 마감에 {s} {p}% 하락.'],
-                ['Red on the board — {s} slides {p}% to {f} 🪙.', 'กระดานแดงครับ {s} ไหลลง {p}% เหลือ {f} 🪙', '보드에 빨간불 — {s} {p}% 미끄러져 {f} 🪙.'],
-                ['{s} takes the hit this close, down {p}%.', '{s} โดนหนักสุดรอบนี้ ลง {p}% ครับ', '이번 마감 최대 피해 {s}, {p}% 하락.']],
-            ana: [['Anyone still holding {s} will want to rethink.', 'ใครยังถือ {s} อยู่ ควรคิดใหม่แล้วค่ะ', '{s}를 들고 있다면 다시 생각해 볼 때예요.'],
-                ['That drop was written in the rule — the question is who saw it coming.', 'การร่วงนี้อยู่ในกฎตั้งแต่แรกค่ะ คำถามคือใครมองออก', '이 하락은 규칙에 있었어요. 누가 예상했느냐가 문제죠.'],
-                ['{s} is cheaper now — a bargain, or a trap?', '{s} ถูกลงแล้ว ของดีราคาถูก หรือกับดักคะ?', '싸진 {s}, 기회일까요 함정일까요?']]
+            pbp: [
+                ['Ouch! {s} drops {p}% at the round {r} close.', 'โอ๊ย! {s} ร่วง {p}% ตอนปิดรอบ {r} ครับ', '아이고! {r}라운드 마감, {s} {p}% 하락.'],
+                ['Red on the board: {s} slides {p}% to {f} 🪙.', 'แดงเต็มกระดานครับ {s} ไหลลง {p}% เหลือ {f} 🪙', '전광판이 빨간빛: {s} {p}% 내려 {f} 🪙.'],
+                ['{b} is caught holding {q} of {s}, down {p}%!', '{b} ติด {s} อยู่ {q} หุ้น ลง {p}% ครับ!', '{b} 물렸습니다! {s} {q}주, {p}% 하락!'],
+                ['{s} takes the hit this close, down {p}%.', '{s} โดนหนักสุดรอบนี้ ลง {p}% ครับ', '{s} 이번 마감 최대 타격, {p}% 하락.']
+            ],
+            ana: [
+                ['{b} has to decide: hold those {q} of {s}, or sell.', '{b} ต้องเลือกแล้วค่ะ จะถือ {s} {q} หุ้นต่อ หรือขาย', '{b} 선택의 시간: {s} {q}주, 버틸까 팔까.'],
+                ['The {p}% drop on {s} was written in its rule. Who saw it coming?', '{s} ลง {p}% ตามกฎของมัน ใครเห็นล่วงหน้าบ้างคะ', '{s} {p}% 하락은 규칙대로예요. 누가 예상했을까요?'],
+                ['{s} is down to {f} 🪙. Bargain, or trap?', '{s} เหลือ {f} 🪙 ของถูกหรือกับดักคะ', '{s} {f} 🪙. 기회일까요, 함정일까요?'],
+                ['Note what set {s} off. That is the clue.', 'จดไว้ว่าอะไรทำให้ {s} ลง นั่นคือเบาะแสค่ะ', '{s} 하락의 계기를 기억하세요. 그게 단서예요.']
+            ]
         },
         calm: {
-            pbp: [['A quiet close in round {r} — the biggest move is just {p}%.', 'ปิดรอบ {r} แบบเงียบๆ ตัวที่ขยับมากสุดแค่ {p}% ครับ', '{r}라운드 조용한 마감 — 가장 큰 변동이 {p}%뿐.'],
-                ['Calm waters in round {r} — nothing moved more than {p}%.', 'รอบ {r} ตลาดสงบครับ ไม่มีตัวไหนขยับเกิน {p}%', '{r}라운드는 잔잔 — {p}% 넘게 움직인 종목이 없네요.'],
-                ['Barely a ripple at the round {r} close.', 'ปิดรอบ {r} แทบไม่มีคลื่นเลยครับ', '{r}라운드 마감, 거의 물결도 없네요.']],
-            ana: [['Quiet rounds are clues too — some rules only wake up on trades.', 'รอบเงียบก็เป็นเบาะแสนะคะ บางกฎตื่นเมื่อมีการซื้อขาย', '조용한 라운드도 단서예요. 거래가 있어야 깨어나는 규칙도 있죠.'],
-                ['Patience. The rules have not shown their hand yet.', 'ใจเย็นค่ะ กฎยังไม่เปิดไพ่', '인내심을 가지세요. 규칙이 아직 패를 안 보였어요.'],
-                ['When nothing moves, the smart bots start positioning.', 'ตอนที่ไม่มีอะไรขยับ บอทเก่งๆ จะเริ่มวางหมากค่ะ', '아무것도 안 움직일 때 똑똑한 봇은 자리를 잡죠.']]
+            pbp: [
+                ['Round {r} is quiet: {s} moves only {p}%.', 'รอบ {r} เงียบครับ {s} ขยับแรงสุดแค่ {p}%', '{r}라운드는 조용: {s} 고작 {p}% 움직임.'],
+                ['Calm waters: even {s} shifts just {p}%, now {f} 🪙.', 'ตลาดนิ่งครับ ขนาด {s} ยังขยับแค่ {p}% อยู่ที่ {f} 🪙', '잔잔합니다: {s} 마저 {p}%, 현재 {f} 🪙.'],
+                ['Barely a ripple. {s} sits at {f} 🪙.', 'แทบไม่กระเพื่อมครับ {s} อยู่ที่ {f} 🪙', '거의 잠잠. {s} {f} 🪙.']
+            ],
+            ana: [
+                ['{b} leads this quiet stretch. Who will move first?', 'ช่วงเงียบแบบนี้ {b} นำอยู่ ใครจะขยับก่อนคะ', '조용한 구간의 선두는 {b}. 누가 먼저 움직일까요?'],
+                ['A flat {s} is a clue too. Its rule has not woken up.', '{s} นิ่งก็เป็นเบาะแสค่ะ กฎของมันยังไม่ทำงาน', '{s} 의 정체도 단서예요. 규칙이 아직 잠잠해요.'],
+                ['Nothing on {s} yet. Good time to set up before it moves.', '{s} ยังเงียบ เป็นจังหวะวางตัวก่อนมันขยับค่ะ', '{s} 아직 조용. 움직이기 전에 자리 잡을 때예요.']
+            ]
         },
         hint: {
-            pbp: [['Ding! The {h}% hint sheet is open — more words of every rule are showing.', 'ติ๊ง! ใบคำใบ้ {h}% เปิดแล้ว กฎทุกตัวเผยคำเพิ่มครับ', '딩! {h}% 힌트 시트 공개 — 모든 규칙의 단어가 더 보입니다.'],
-                ['We are {h}% through — new hint words hit the sheet!', 'ผ่านมา {h}% แล้ว คำใบ้ใหม่มาแล้วครับ!', '{h}% 지점 — 새 힌트 단어 등장!'],
-                ['Hint time at the {h}% mark. Let us see who uses it.', 'ถึงเวลาคำใบ้ที่ {h}% ดูซิว่าใครจะใช้เป็นครับ', '{h}% 힌트 타임. 누가 활용할지 봅시다.']],
-            ana: [['This is where the readers pull away — watch the next trades closely.', 'ตรงนี้แหละที่คนอ่านเกมเก่งจะทิ้งห่างค่ะ ดูการซื้อขายถัดไปให้ดี', '여기서 잘 읽는 쪽이 치고 나가요. 다음 거래를 보세요.'],
-                ['More words, fewer secrets. The edge is shrinking.', 'คำมากขึ้น ความลับน้อยลง ความได้เปรียบเริ่มแคบลงค่ะ', '단어는 늘고 비밀은 줄고, 격차가 좁아집니다.'],
-                ['A good bot changes its plan right after a hint.', 'บอทที่ดีจะเปลี่ยนแผนทันทีหลังคำใบ้ค่ะ', '좋은 봇은 힌트 직후 계획을 바꾸죠.']]
+            pbp: [
+                ['Ding! {h}% hint sheet is open, with {b} in front.', 'ติ๊ง! ใบ้ {h}% เปิดแล้วครับ ตอนนี้ {b} นำอยู่', '딩! {h}% 힌트 공개, 선두는 {b}.'],
+                ['New hint words at {h}%! All eyes on {s}.', 'ใบ้รอบ {h}% มาแล้วครับ จับตา {s} ให้ดี!', '{h}% 새 힌트! {s} 에 시선 집중.'],
+                ['Ding! {h}% hint time.', 'ติ๊ง! เปิดใบ้ {h}% แล้วครับ', '딩! {h}% 힌트 시간.']
+            ],
+            ana: [
+                ['{b} holds mostly {s}. Does the new hint back that up?', '{b} ถือ {s} เป็นหลัก ใบ้ใหม่จะเข้าทางไหมคะ', '{b} 주력은 {s}. 새 힌트가 힘을 실어줄까요?'],
+                ['With {h}% of the sheet open, {b} has to protect the lead.', 'ใบ้เปิดถึง {h}% แล้ว {b} ต้องรักษาที่หนึ่งให้ได้ค่ะ', '힌트 {h}% 공개. {b} 는 선두를 지켜야 해요.'],
+                ['At {h}%, the rules get easier to read. Watch the next trades.', 'ถึง {h}% กฎเริ่มอ่านออกแล้ว จับตาการซื้อขายรอบหน้าค่ะ', '{h}% 부터 규칙이 읽히기 시작해요. 다음 거래를 보세요.']
+            ]
         },
         buy: {
             pbp: [['{b} goes big — {q} shares of {s} for {v} 🪙!', '{b} จัดหนักครับ ซื้อ {s} {q} หุ้น {v} 🪙!', '{b} 크게 갑니다 — {s} {q}주, {v} 🪙!'],
@@ -83,17 +107,21 @@
             pbp: [['Lead change! {b} passes {b2} with {w} 🪙!', 'เปลี่ยนผู้นำครับ! {b} แซง {b2} ด้วย {w} 🪙!', '선두 교체! {b}가 {w} 🪙로 {b2}를 추월!'],
                 ['{b} takes the top spot from {b2}!', '{b} ขึ้นที่หนึ่ง แย่งจาก {b2} ครับ!', '{b}가 {b2}에게서 1위를 빼앗습니다!'],
                 ['New leader on the board: {b}, {w} 🪙.', 'ผู้นำคนใหม่ครับ {b} {w} 🪙', '새 선두: {b}, {w} 🪙.']],
-            ana: [['{b2} has {k} rounds to answer.', '{b2} มีอีก {k} รอบให้ทวงคืนค่ะ', '{b2}에게 남은 라운드는 {k}개.'],
-                ['Leads in this market are fragile — one close can flip it.', 'ผู้นำในตลาดนี้ไม่มั่นคงค่ะ ปิดรอบเดียวพลิกได้', '이 시장의 선두는 깨지기 쉬워요. 마감 한 번에 뒤집히죠.'],
-                ['{b} is reading this market better than anyone right now.', 'ตอนนี้ {b} อ่านตลาดได้ดีที่สุดค่ะ', '지금은 {b}가 시장을 가장 잘 읽고 있어요.']]
+            ana: [
+                ['{b2} has {k} rounds to answer {b}.', '{b2} มีอีก {k} รอบไว้แซง {b} คืนค่ะ', '{b2}, {b} 를 잡을 라운드가 {k}번 남았어요.'],
+                ['{b} leans on {s}. One close on it can flip the lead.', '{b} พึ่ง {s} เป็นหลัก ถ้ามันพลิก ผู้นำก็เปลี่ยนค่ะ', '{b} 의 버팀목은 {s}. 한 번에 뒤집힐 수 있어요.'],
+                ['{b} is reading this market better than {b2} right now.', 'ตอนนี้ {b} อ่านตลาดขาดกว่า {b2} ค่ะ', '지금은 {b} 가 {b2} 보다 시장을 잘 읽어요.']
+            ]
         },
         leadNew: {
             pbp: [['{b} breaks away from the pack — first in front with {w} 🪙!', '{b} หลุดออกจากกลุ่ม ขึ้นนำด้วย {w} 🪙 ครับ!', '{b}가 무리에서 빠져나와 {w} 🪙로 선두!'],
                 ['{b} edges in front at {w} 🪙.', '{b} ขยับขึ้นนำที่ {w} 🪙 ครับ', '{b}, {w} 🪙로 살짝 앞서갑니다.'],
                 ['We have a leader: {b}!', 'เรามีผู้นำแล้วครับ {b}!', '선두가 나왔습니다: {b}!']],
-            ana: [['A lead is a lead — now {b} has to keep it.', 'นำแล้วก็ต้องรักษาไว้ให้ได้นะคะ {b}', '선두는 선두죠. 이제 {b}는 지켜야 해요.'],
-                ['Everyone else is now chasing {b}.', 'ตอนนี้ทุกคนต้องไล่ตาม {b} แล้วค่ะ', '이제 모두가 {b}를 쫓습니다.'],
-                ['{k} rounds to go — plenty of time for this to change.', 'เหลืออีก {k} รอบ ยังพลิกได้อีกเยอะค่ะ', '{k}라운드 남았어요. 바뀔 시간은 충분해요.']]
+            ana: [
+                ['A lead is a lead. Now {b} has to keep it.', 'นำแล้วก็คือนำ ทีนี้ {b} ต้องรักษาไว้ให้ได้ค่ะ', '선두는 선두. 이제 {b} 가 지켜야 해요.'],
+                ['{b} gets there on {s}. Everyone else is now chasing.', '{b} ขึ้นนำด้วย {s} ที่เหลือต้องไล่ตามค่ะ', '{b} 의 무기는 {s}. 나머지는 추격전이에요.'],
+                ['{k} rounds to go. Plenty of time to catch {b}.', 'เหลืออีก {k} รอบ ยังมีเวลาตาม {b} ทันค่ะ', '{k}라운드 남음. {b} 를 잡을 시간은 충분해요.']
+            ]
         },
         readUp: {
             pbp: [['{b} loaded up on {s} right before its {p}% jump — perfect timing!', '{b} ช้อน {s} ไว้ก่อนพุ่ง {p}% พอดีเป๊ะครับ!', '{b}, {p}% 급등 직전에 {s} 매수 — 완벽한 타이밍!'],
@@ -139,7 +167,7 @@
 
     /** a new booth for game g; seed = any whole number (default: Math.random) */
     function create(g, seed) {
-        return { rnd: mulberry(seed != null ? seed : Math.floor(Math.random() * 2147483647) + 1), last: {},
+        return { rnd: mulberry(seed != null ? seed : Math.floor(Math.random() * 2147483647) + 1), last: {}, used: {},
             round: g.players.map(function () { return zeros(g.hist[0].length); }), moves: g.players.map(function () { return zeros(g.hist[0].length); }), bigAt: -1, lead: -1, reads: 0 };
     }
 
@@ -148,9 +176,15 @@
         return t.replace(/\{(\w+)\}/g, function (m, k) { var x = d[k]; if (x == null) return m; return typeof x === 'object' ? x[lang] : String(x); });
     }
     function pick(booth, key, who, d) {
-        var pool = T[key][who], last = booth.last[key + '.' + who], idx = [];
-        for (var i = 0; i < pool.length; i++) if (i !== last) idx.push(i);
+        var pool = T[key][who], id = key + '.' + who, last = booth.last[id], used = booth.used[id] || [];
+        // a line must be able to name everything it mentions (no holder, no leader: skip that wording)
+        var can = [];
+        pool.forEach(function (t, i) { if ((t[0].match(/\{\w+\}/g) || []).every(function (m) { var x = d[m.slice(1, -1)]; return x != null && x !== ''; })) can.push(i); });
+        var idx = can.filter(function (i) { return i !== last && used.indexOf(i) < 0; });
+        if (!idx.length) { used = []; idx = can.filter(function (i) { return i !== last; }); }
+        if (!idx.length) idx = can;
         var i2 = idx[Math.floor(booth.rnd() * idx.length)];
+        booth.used[id] = used.concat(i2);
         booth.last[key + '.' + who] = i2;
         var t = pool[i2];
         return { who: who, key: key, i: i2, en: fill(t[0], d, 'en'), th: fill(t[1], d, 'th'), ko: fill(t[2], d, 'ko') };
@@ -160,10 +194,17 @@
     function botName(g, s) { return g.players[s].name; }
     function soleLeader(w) { var hi = Math.max.apply(null, w), who = []; w.forEach(function (x, s) { if (x === hi) who.push(s); }); return who.length === 1 ? who[0] : -1; }
 
+    /** the stock worth most in seat s's hands ('' when it holds none) */
+    function topStock(g, s, R) {
+        var p = g.hist[g.hist.length - 1], best = -1;
+        if (s >= 0) g.hold[s].forEach(function (h, j) { if (h > 0 && (best < 0 || h * p[j] > g.hold[s][best] * p[best])) best = j; });
+        return best < 0 ? '' : stockLabel(R, best);
+    }
+
     // ---- the events ------------------------------------------------------------------------------------------------------------------
     /** C2 the opening: one line from each voice */
     function startLines(booth, g) {
-        var d = { k: g.n, R: g.R };
+        var d = { k: g.n, R: g.R, b: g.players.filter(function (p) { return p.bot; }).map(function (p) { return p.name; }).join(' · ') };
         return [pick(booth, 'start', 'pbp', d), pick(booth, 'start', 'ana', d)];
     }
     /* V101.543 D2 the why of a bot's trade — read from the board BEFORE it acts (the last close's movers, its level, the one stock
@@ -242,7 +283,7 @@
         var big = 0;
         out.to.forEach(function (x, j) { if (Math.abs(x - out.from[j]) > Math.abs(out.to[big] - out.from[big])) big = j; });
         var pcb = Math.round((out.to[big] - out.from[big]) / out.from[big] * 100);
-        ev.push(Math.abs(pcb) < MOVE ? { type: 'calm', p: Math.abs(pcb) } : { type: pcb > 0 ? 'up' : 'down', j: big, p: Math.abs(pcb), f: out.to[big] });
+        ev.push(Math.abs(pcb) < MOVE ? { type: 'calm', j: big, p: Math.abs(pcb), f: out.to[big] } : { type: pcb > 0 ? 'up' : 'down', j: big, p: Math.abs(pcb), f: out.to[big] });
         return ev;
     }
     function R0(g) { var p = g.hist[g.hist.length - 1]; return g.players.map(function (x, s) { return g.cash[s] + g.hold[s].reduce(function (a, h, j) { return a + h * p[j]; }, 0); }); }
@@ -301,7 +342,10 @@
         if (all.some(function (e) { return e.type === 'read'; }) && !ev.some(function (e) { return e.type === 'read'; })) booth.reads++;
         ev.forEach(function (e) {
             var r = out.round;
-            if (e.type === 'hint') { lines.push(pick(booth, 'hint', 'pbp', { h: e.h }), pick(booth, 'hint', 'ana', { h: e.h })); return; }
+            if (e.type === 'hint') {
+                var top = soleLeader(R0(g)), h = { h: e.h, b: top >= 0 ? botName(g, top) : '', s: topStock(g, top, R) };
+                lines.push(pick(booth, 'hint', 'pbp', h), pick(booth, 'hint', 'ana', h)); return;
+            }
             if (e.type === 'read') {
                 booth.reads++;
                 var d = { b: botName(g, e.s), s: stockLabel(R, e.j), q: Math.abs(e.q), p: Math.abs(e.pct) };
@@ -310,17 +354,63 @@
             }
             if (e.type === 'lead' || e.type === 'leadNew') {
                 booth.lead = e.s;
-                var d2 = { b: botName(g, e.s), b2: e.prev >= 0 ? botName(g, e.prev) : '', w: e.w, k: e.left };
+                var d2 = { b: botName(g, e.s), b2: e.prev >= 0 ? botName(g, e.prev) : '', w: e.w, k: e.left, s: topStock(g, e.s, R) };
                 lines.push(pick(booth, e.type, 'pbp', d2), pick(booth, e.type, 'ana', d2));
                 return;
             }
-            var d3 = { r: r, p: e.p, s: e.j != null ? stockLabel(R, e.j) : '', f: e.f };
+            var d3 = { r: r, p: e.p, s: stockLabel(R, e.j), f: e.f };
+            // who the move matters to: its biggest holder, or in a quiet round the leader
+            var own = -1;
+            if (e.type === 'calm') own = soleLeader(R0(g));
+            else g.hold.forEach(function (row, s) { if (row[e.j] > 0 && (own < 0 || row[e.j] > g.hold[own][e.j])) own = s; });
+            d3.b = own >= 0 ? botName(g, own) : ''; d3.q = own >= 0 && e.type !== 'calm' ? g.hold[own][e.j] : '';
             lines.push(pick(booth, e.type, 'pbp', d3), pick(booth, e.type, 'ana', d3));
         });
+        if (hintPct) lines.push(checkLine(g, hintPct, R));
         booth.moves = booth.round.map(function (a) { return a.slice(); });
         booth.round = booth.round.map(function (a) { return a.map(function () { return 0; }); });
         booth.bigAt = -1;
         return lines;
+    }
+    /** best and worst stock since the open, in whole percent */
+    function swings(g) {
+        var a = g.hist[0], p = g.hist[g.hist.length - 1];
+        var pc = p.map(function (x, j) { return Math.round((x - a[j]) * 100 / a[j]); }), hi = 0, lo = 0;
+        pc.forEach(function (x, j) { if (x > pc[hi]) hi = j; if (x < pc[lo]) lo = j; });
+        return { pc: pc, hi: hi, lo: lo };
+    }
+    function pctTxt(x) { return (x > 0 ? '+' : x < 0 ? '\u2212' : '\u00b1') + Math.abs(x) + '%'; }
+    /** the checkpoint analysis at a new clue (25 / 50 / 75 %): the movers since the open + the public part of the leader's rule */
+    function checkLine(g, pct, R) {
+        var w = swings(g), hi = stockLabel(R, w.hi), lo = stockLabel(R, w.lo), a = pctTxt(w.pc[w.hi]), b = pctTxt(w.pc[w.lo]);
+        var clue = R.hintText(g, 0, w.hi, R.revealLevel(g));
+        return { who: 'ana', key: 'check',
+            en: '📍 ' + pct + '% check: ' + hi.en + ' ' + a + ' since the open, ' + lo.en + ' ' + b + '. Its clue so far: “' + clue + '”',
+            th: '📍 วิเคราะห์ช่วง ' + pct + '%: ' + hi.th + ' ' + a + ' จากตอนเปิด · ' + lo.th + ' ' + b + ' · คำใบ้กฎ (อังกฤษ): “' + clue + '”',
+            ko: '📍 ' + pct + '% 점검: ' + hi.ko + ' ' + a + ', ' + lo.ko + ' ' + b + ' (시작 대비) · 단서: “' + clue + '”' };
+    }
+    /** the end-of-match analysis: what the winner held, the market's best and worst, what the last bot held */
+    function analysis(g, R) {
+        R = R || (typeof window !== 'undefined' && window.SignalRules);
+        var w = R0(g), sw = swings(g), max = Math.max.apply(null, w), min = Math.min.apply(null, w), last = w.indexOf(min);
+        var held = function (s) { return g.hold[s].map(function (q, j) { return q ? R.STOCKS[j].icon + q + ' (' + pctTxt(sw.pc[j]) + ')' : ''; }).filter(Boolean).join(' '); };
+        var out = w.map(function (x, s) { return s; }).filter(function (s) { return w[s] === max; }).map(function (s) {
+            var h = held(s), n = botName(g, s), c = g.cash[s];
+            return { icon: '🏆', en: n + ' finished with ' + (h ? h + ' and ' : 'no shares, ') + c + ' 🪙 cash.',
+                th: n + ' จบเกมโดย' + (h ? 'ถือ ' + h + ' และ' : 'ไม่ถือหุ้น เหลือ') + 'เงินสด ' + c + ' 🪙',
+                ko: n + ': ' + (h ? h + ', ' : '주식 없음, ') + '현금 ' + c + ' 🪙' };
+        });
+        var hi = stockLabel(R, sw.hi), lo = stockLabel(R, sw.lo), a = pctTxt(sw.pc[sw.hi]), b = pctTxt(sw.pc[sw.lo]);
+        out.push({ icon: '📈', en: 'Since the open: best ' + hi.en + ' ' + a + ', worst ' + lo.en + ' ' + b + '.',
+            th: 'ตั้งแต่เปิดตลาด: ดีสุด ' + hi.th + ' ' + a + ' · แย่สุด ' + lo.th + ' ' + b,
+            ko: '시작 대비: 최고 ' + hi.ko + ' ' + a + ', 최저 ' + lo.ko + ' ' + b });
+        if (min < max) {
+            var h = held(last), n = botName(g, last), gap = max - min;
+            out.push({ icon: '🐢', en: n + ' came last, ' + gap + ' 🪙 behind, ' + (h ? 'holding ' + h : 'all in cash') + '.',
+                th: n + ' ได้ที่สุดท้าย ตามหลัง ' + gap + ' 🪙 ' + (h ? 'โดยถือ ' + h : 'โดยถือแต่เงินสด'),
+                ko: n + ' 최하위, ' + gap + ' 🪙 차이, ' + (h ? h + ' 보유' : '전액 현금') });
+        }
+        return out;
     }
     /** C2 the end-of-game summary: the winner (or the shared win), the margin, the stock of the game, the reads */
     function endLines(booth, g, R) {
@@ -355,16 +445,19 @@
     function voiced(key, speed) { return speed >= 4 ? !!VOICE_4X[key] : speed >= 2 ? key !== 'buy' && key !== 'sell' && key !== 'moves' : true; }
     /** V3 the clip for a booth line → { id, who, key, end } or null (not voiced at this speed / no clip / the only clip = the
      *  voice's last one). last = { pbp, ana } the last clip of each voice (updated); rnd = any () → [0, 1) */
-    function clipFor(last, line, speed, rnd) {
+    function clipFor(last, line, speed, rnd, heard) {
         var key = line && (line.vkey || line.key);   // V101.543 D4 a big trade's D1 line borrows the big buy / sell clip; trade + recap lines have none
         if (!line || !voiced(key, speed || 1)) return null;
         if (key === 'moves' && !(line.k >= 3)) return null;   // M2 the moves clip needs ≥ 3 bots trading
         var pool = VOICE[key] && VOICE[key][line.who];
         if (!pool || !pool.length) return null;
         var ok = pool.filter(function (c) { return c !== last[line.who]; });
+        // heard (one per match): a fixed clip is never replayed, the line stays on screen silently
+        if (heard) ok = ok.filter(function (c) { return !heard[c]; });
         if (!ok.length) { if (!VOICE_END[key]) return null; ok = pool; }   // the end never goes silent
         var id = ok[Math.floor((rnd || Math.random)() * ok.length)];
         last[line.who] = id;
+        if (heard) heard[id] = 1;
         return { id: id, who: line.who, key: key, end: !!VOICE_END[key] };
     }
     /** V101.543 C5 the booth's waiting lines: ≤ QCAP; when more arrive the oldest D1 trade line drops first, then the oldest line */
@@ -396,7 +489,7 @@
 
     return { create: create, pick: pick, fill: fill, startLines: startLines, botAct: botAct, closeEvents: closeEvents, closeLines: closeLines, movesLine: movesLine, moveBits: moveBits,
         recapLine: recapLine, whyOf: whyOf, tradeLine: tradeLine, sayQueue: sayQueue, WHY: WHY, QCAP: QCAP,
-        endLines: endLines, mixLevels: mixLevels, soleLeader: soleLeader, mulberry: mulberry, stockLabel: stockLabel,
+        endLines: endLines, analysis: analysis, mixLevels: mixLevels, soleLeader: soleLeader, mulberry: mulberry, stockLabel: stockLabel,
         VOICE: VOICE, VOICE_DIR: VOICE_DIR, VOICE_Q: VOICE_Q, voiceIds: voiceIds, voiced: voiced, clipFor: clipFor, voiceQueue: voiceQueue,
         T: T, CAST: CAST, KO: KO, BIG: BIG, MOVE: MOVE, READ_Q: READ_Q, READ_P: READ_P, MAX_CLOSE: MAX_CLOSE };
 });
