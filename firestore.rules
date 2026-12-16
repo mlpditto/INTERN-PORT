@@ -357,8 +357,26 @@ service cloud.firestore {
     }
 
     // 9. Quiz Attempts
+    // 🔒 2026-12-16: was `create, update: if isSignedIn()` — any sign-in could rewrite anyone's attempt (answers, correctCount, status).
+    // The page always writes quiz_attempts/{quizId}_{userId}, so the doc id says whose it is: the id must end in _<caller> (own
+    // uid or proven link) and a userId field, when there, must be the caller's. Read is unchanged.
+    // shortcut: exam-session.html writes exam-{session}-{LINE userId} and makes no link of its own, so `exam-` ids stay open to
+    // any sign-in; close it when that page calls linkLine. The owner can still write their own correctCount: grading is client-side.
+    function attemptIdIsFor(attemptId, id) {
+      return attemptId.size() > id.size() + 1
+        && attemptId[attemptId.size() - id.size() - 1:attemptId.size()] == '_' + id;
+    }
+    function ownsAttempt(attemptId) {
+      return attemptIdIsFor(attemptId, request.auth.uid)
+        || (exists(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)) && linkTrusted()
+            && attemptIdIsFor(attemptId, get(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)).data.effectiveUserId));
+    }
     match /quiz_attempts/{attemptId} {
-      allow create, update, read: if isSignedIn();
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() || (isSignedIn() && (
+        attemptId.matches('^exam-.*')
+        || (ownsAttempt(attemptId)
+            && (!('userId' in request.resource.data) || isSelfOrLinked(request.resource.data.userId)))));
       allow delete: if isAdmin();
     }
 
