@@ -1,4 +1,4 @@
-// 🎓 Intern Zine — Yearbook (ทำเนียบรุ่นรายปี) admin builder + reader preview + A4 PDF [V102.751].
+// 🎓 Intern Zine — Yearbook (ทำเนียบรุ่นรายปี) admin builder + reader preview + A4 PDF [V102.751; V102.759 roster rows + wording].
 // The real public/nika-zine-yearbook.js runs in a vm for the pure helpers (year match incl. finished
 // isIgnored members, name rule customName > displayName > nickname, real name never used, privacy allowlist, readers scopes),
 // then in Chromium: the builder inside #tab-zine (EN-only lang-no-toggle, 320/390/1440/1920px, no sideways
@@ -167,6 +167,35 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
         await page.setViewportSize({ width: 1440, height: 900 });
         const model0 = await page.evaluate(() => window.NikaZineYearbook.getCurrentModel().stats.includedCount);
         assert.equal(model0, 12);
+        // V102.759: 28 members overflow the capped list (max-height) → rows keep full height and the list scrolls (live bug: rows squashed to ~20px)
+        await page.evaluate(() => {
+            const base = window.usersData.filter(u => u.id !== 'u99');
+            for (let i = 13; i <= 28; i++) window.usersData.push(Object.assign({}, base[i % base.length], { id: 'u' + i, displayName: 'LINE-u' + i, createdAt: base[0].createdAt + i * 86400000 }));
+            window.NikaZineYearbook.render(document.getElementById('zyb-mount'), { year: 2026 });
+        });
+        await page.waitForSelector('#zyb-roster-list');
+        await page.waitForTimeout(200);
+        for (const w of [1440, 390]) {
+            await page.setViewportSize({ width: w, height: 900 });
+            await page.waitForTimeout(150);
+            const rh = await page.evaluate(() => {
+                const list = document.getElementById('zyb-roster-list');
+                const wraps = [...list.querySelectorAll('.zyb-row-wrap')];
+                return { n: wraps.length, scrolls: list.scrollHeight > list.clientHeight,
+                    squashed: wraps.filter(x => x.getBoundingClientRect().height < 44 || x.scrollHeight > x.clientHeight + 1).length,
+                    minH: Math.min(...wraps.map(x => Math.round(x.getBoundingClientRect().height))) };
+            });
+            if (OUT) await page.screenshot({ path: path.join(OUT, '00-admin-roster-28-' + w + '.png'), fullPage: true });
+            assert.equal(rh.n, 28, '28 rows');
+            assert.equal(rh.squashed, 0, w + 'px: no row is squashed or cut (shortest ' + rh.minH + 'px)');
+            assert.ok(rh.scrolls, w + 'px: the long list scrolls inside its box');
+        }
+        // wording follows the owner's "no real names" rule (15 Dec 2026)
+        const words = await page.evaluate(() => document.querySelector('.zyb-privacy-foot').textContent + ' | ' + document.getElementById('zyb-search').placeholder);
+        assert.ok(!/ชื่อ-สกุล|ชื่อจริงตาม/.test(words), 'no "full name" wording: ' + words);
+        assert.ok(/ชื่อที่แสดง/.test(words), 'says display name: ' + words);
+        assert.ok(!/ชื่อ-สกุล/.test(js), 'no "ชื่อ-สกุล" anywhere in the yearbook (builder or reader search)');
+        await page.setViewportSize({ width: 1440, height: 900 });
         assert.deepEqual(errs, [], 'no page errors in builder: ' + errs.join(' | '));
         await page.close();
 
