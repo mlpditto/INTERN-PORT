@@ -14,7 +14,7 @@ assert.ok(/async function sendAdminMail[\s\S]*?to: FLOOD_MAIL, subject, text(?:,
 const start = backend.indexOf('exports.notifyAdminOnNewCase = onCall(');
 const src = backend.slice(start, backend.indexOf('\n});', start) + 4);
 assert.ok(!src.includes("reason: 'token-missing'") && !src.includes("reason: 'admin-id-missing'"), 'a missing LINE token / target no longer returns before the mail (the product notifier keeps its own early returns)');
-let CASE, pushes, mails, mailFail, tg = [];
+let CASE, pushes, mails, mailFail, tg = [], FIRST = true;
 const context = {
     exports: {}, console: { log() {}, warn() {}, error() {} },
     onCall: (opts, fn) => { fn.opts = opts; return fn; },
@@ -22,6 +22,7 @@ const context = {
     admin: { firestore: () => ({ collection: () => ({ doc: () => ({ get: async () => ({ exists: !!CASE, data: () => CASE }) }) }) }) },
     process: { env: {} },
     TG_SECRETS: ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_ADMIN_CHAT_ID'], sendTelegram: async (tag, text) => { tg.push(text); return { ok: true }; },
+    isAdminToken: (t) => !!t && t.admin === true, notifyOnce: { firstTime: async () => FIRST },   // 🔒 2026-12-16: owner + once
     CASE_LINE_PUSH: true,   // V102.496: the switch declared above the function in index.js; true = the LINE path these cases cover (the 'off' case is below)
     axios: { post: async (url, body, opts) => { pushes.push({ to: body.to, alt: body.messages[0].altText }); return { data: {} }; } },
     sendAdminMail: async (fromName, subject, text, html) => { mails.push({ fromName, subject, text, html }); if (mailFail) throw new Error('smtp down'); }
@@ -30,7 +31,7 @@ vm.createContext(context);
 vm.runInContext(src, context);
 const fn = context.exports.notifyAdminOnNewCase;
 assert.deepEqual(JSON.parse(JSON.stringify(fn.opts.secrets)), ['LINE_CHANNEL_ACCESS_TOKEN', 'ADMIN_LINE_USER_ID', 'ADMIN_LINE_GROUP_ID', 'GMAIL_APP_PASSWORD', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_ADMIN_CHAT_ID']);   // vm realm → plain
-const call = (env, caseData, fail) => { context.process.env = env; CASE = caseData; pushes = []; mails = []; tg = []; mailFail = !!fail; return fn({ auth: { uid: 'u1' }, data: { caseDocId: 'c1' } }); };
+const call = (env, caseData, fail) => { context.process.env = env; CASE = caseData && Object.assign({ authUid: 'u1' }, caseData); pushes = []; mails = []; tg = []; mailFail = !!fail; return fn({ auth: { uid: 'u1' }, data: { caseDocId: 'c1' } }); };
 const FULL = { displayName: 'สมชาย ใจดี', caseId: '26-26870', customer: 'นางสาว ก', disease: 'Hypertension', diseaseSystemLabel: 'Cardiovascular / ระบบหัวใจ', note: 'Amlodipine 5 mg · BP 150/95' };
 const LINE = { LINE_CHANNEL_ACCESS_TOKEN: 't', ADMIN_LINE_USER_ID: 'U123', ADMIN_LINE_GROUP_ID: 'C456', GMAIL_APP_PASSWORD: 'p' };
 
@@ -78,6 +79,17 @@ const LINE = { LINE_CHANNEL_ACCESS_TOKEN: 't', ADMIN_LINE_USER_ID: 'U123', ADMIN
     await assert.rejects(() => fn({ auth: { uid: 'u1' }, data: {} }), /caseDocId required/);
     r = await call(LINE, null);
     assert.deepEqual([r.skipped, r.reason, mails.length, pushes.length], [true, 'case-not-found', 0, 0]);
+
+    // 7. 🔒 2026-12-16: someone else's case → nothing sent; an admin may; a second call for the same case → nothing sent
+    r = await call(LINE, Object.assign({}, FULL, { authUid: 'someone-else' }));
+    assert.deepEqual([r.skipped, r.reason, mails.length, pushes.length, tg.length], [true, 'not-owner', 0, 0, 0]);
+    context.process.env = LINE; CASE = Object.assign({}, FULL, { authUid: 'someone-else' }); pushes = []; mails = [];
+    r = await fn({ auth: { uid: 'adm', token: { admin: true } }, data: { caseDocId: 'c1' } });
+    assert.deepEqual([r.ok, pushes.length, mails.length], [true, 2, 1], 'an admin announces any case');
+    FIRST = false;
+    r = await call(LINE, FULL);
+    assert.deepEqual([r.skipped, r.reason, mails.length, pushes.length, tg.length], [true, 'already-notified', 0, 0, 0]);
+    FIRST = true;
 
     console.log('PASS: notifyAdminOnNewCase — LINE pushes + one admin mail (Gmail transport), independent of each other; fields + admin link in the mail; sparse cases; auth / id / missing case unchanged');
 })().catch(e => { console.error(e); process.exit(1); });

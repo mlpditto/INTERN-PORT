@@ -550,6 +550,7 @@ function isAdminToken(decoded) {
 // "Admin required". The HTTP endpoints have always accepted the admin email via
 // isAdminToken; use the same rule here so one missing claim cannot take the
 // whole admin surface down again.
+const notifyOnce = require('./notify-once');   // 🔒 2026-12-16: owner check + one notification per doc for the intern-called notify callables
 function requireAdminCallable(request) {
     if (!request || !request.auth || !isAdminToken(request.auth.token)) {
         throw new HttpsError('permission-denied', 'Admin required');
@@ -2601,6 +2602,10 @@ exports.notifyAdminOnNewCase = onCall(
         throw new HttpsError('internal', 'failed to read case');
     }
 
+    // 🔒 2026-12-16: only the sign-in that wrote the case (cases.authUid, pinned by the rules) or an admin announces it, once
+    if (caseData.authUid !== request.auth.uid && !isAdminToken(request.auth.token)) return { skipped: true, reason: 'not-owner' };
+    if (!(await notifyOnce.firstTime(admin.firestore(), 'case_' + caseDocId))) return { skipped: true, reason: 'already-notified' };
+
     const accessToken = process.env.LINE_CHANNEL_ACCESS_TOKEN;
     const adminLineId = process.env.ADMIN_LINE_USER_ID;
     const adminGroupId = process.env.ADMIN_LINE_GROUP_ID;
@@ -2810,6 +2815,7 @@ exports.notifyAdminOnNewProduct = onCall(
         console.warn(`[notifyAdminOnNewProduct] caller ${request.auth.uid} does not own product ${productDocId}`);
         return { skipped: true, reason: 'not-owner' };
     }
+    if (!(await notifyOnce.firstTime(admin.firestore(), 'product_' + productDocId))) return { skipped: true, reason: 'already-notified' };   // 🔒 2026-12-16
 
     if (!process.env.LINE_CHANNEL_ACCESS_TOKEN) {
         console.warn(`[notifyAdminOnNewProduct] LINE_CHANNEL_ACCESS_TOKEN missing — skipping push for product=${productDocId}`);
@@ -3760,6 +3766,12 @@ exports.notifyQuizSubmitted = onCall(
     }
 
     if (attemptData.isPractice === true) return { skipped: true, reason: 'practice' };
+
+    // 🔒 2026-12-16: any sign-in could name any attempt and repeat the call — each one a LINE push to that intern and a Telegram
+    // line to the admin. Only the attempt's own user (or an admin) announces it, and once per submission (its timestamp).
+    if (!isAdminToken(request.auth.token) && !(await notifyOnce.callerIs(db, request, userId))) return { skipped: true, reason: 'not-owner' };
+    const submittedAt = attemptData.timestamp && attemptData.timestamp.toMillis ? attemptData.timestamp.toMillis() : 0;
+    if (!(await notifyOnce.firstTime(db, `quiz_${attemptId}_${submittedAt}`))) return { skipped: true, reason: 'already-notified' };
 
     // Hoisted above the admin gates below because the intern's own push needs
     // the title and the score too, and one definition is what stops the two
