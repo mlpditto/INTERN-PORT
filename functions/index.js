@@ -550,6 +550,7 @@ function isAdminToken(decoded) {
 // "Admin required". The HTTP endpoints have always accepted the admin email via
 // isAdminToken; use the same rule here so one missing claim cannot take the
 // whole admin surface down again.
+const internAiTasks = require('./intern-ai-tasks');   // 🔒 2026-12-16: the intern page's AI calls as named tasks, prompt written here
 const aiInternCap = require('./ai-intern-cap');   // 🔒 2026-12-16: callAIProxy — registered interns only, a daily count each
 const notifyOnce = require('./notify-once');   // 🔒 2026-12-16: owner check + one notification per doc for the intern-called notify callables
 function requireAdminCallable(request) {
@@ -1030,6 +1031,14 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
         const decoded = await verifyIdTokenFromHeader(req, res);
         if (!decoded) return; // 401 already sent
         const callerIsAdmin = isAdminToken(decoded);
+
+        // 🔒 2026-12-16 stage 1: an intern-page task — the server writes the prompt, model and reply size (intern-ai-tasks.js).
+        // A request without `task` is served as before until stage 2.
+        if (req.body && typeof req.body.task === "string") {
+            const t = internAiTasks.build(req.body.task, req.body.input, req.body.visionData);
+            if (t.error) return res.status(400).json({ error: t.error });
+            req.body = t.body;
+        }
 
         const { provider, isJson, visionData, generationOptions = {}, feature, state, questions } = req.body;
         let { model } = req.body;

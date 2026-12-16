@@ -23,6 +23,7 @@ Admin: AI API Settings (keys, usage); every ✨ button's model chip. Server: cal
 - `ai-usage-overview-qa` — usage strip inside AI API Settings ▸ Usage & quota
 - `ai-usage-mix-qa` — hourly heatmap: stacked bars per model owner
 - `ai-usage-collector-qa` — usage collector keeps model aggregation vs missing breakdown apart
+- `intern-ai-tasks-check` — 🔒 the intern page's AI calls are named tasks (V101.549, stage 1): the server writes the prompt, model and reply size (`functions/intern-ai-tasks.js`); each server prompt equals the page's own builder; a caller's own prompt / model / size is dropped; an unknown task never reaches the provider; a page without `task` is still served
 - `ai-usage-cost-qa` — ai_usage keeps the real cost (USD) when the provider reported one, and adds nothing when it did not
 - `credits-cue-qa` — the cue that shows which UI is paid by Google Cloud credits
 - `iapp-ocr-route-check` — callAIProxy's iapp_ocr route (iApp OCR Markdown for the Drug Codex 📄 leaflet reader)
