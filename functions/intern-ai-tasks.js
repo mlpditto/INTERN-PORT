@@ -1,8 +1,7 @@
-// 🔒 2026-12-16 stage 1: the intern page's AI calls as named tasks — the SERVER writes the prompt, picks the model and the reply size.
-// The page sends { task, input }; callAIProxy swaps that for the request below before anything else runs. A caller can no longer
+// 🔒 2026-12-16: the intern page's AI calls as named tasks — the SERVER writes the prompt, picks the model and the reply size.
+// The page sends { task, input }; callAIProxy swaps that for the request below before anything else runs. A caller cannot
 // send its own instructions through a task (free text only ever sits in the data slot of a fixed prompt).
-// Stage 1 keeps serving a request WITHOUT `task` as before (pages cached on phones still send `prompt`); stage 2 refuses those for non-admins.
-// Each prompt is the page's own builder moved here, word for word — scripts/intern-ai-tasks-check.cjs holds the two copies equal until stage 2 deletes the page's.
+// Stage 2: callAIProxy refuses a non-admin request WITHOUT `task`, and the page no longer carries any of these prompts — this file is the only copy.
 'use strict';
 
 const MODEL = 'typhoon-v2.5-30b-a3b-instruct';

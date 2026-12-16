@@ -25,7 +25,7 @@
         ['plan', 'Plan', 'Your plan', 'แผนของคุณ', '나의 계획', 2000, 3],
         ['assessment', 'Assessment', 'Your assessment', 'การประเมินของคุณ', '나의 평가', 2000, 4]
     ];
-    var AI_PROXY = 'https://us-central1-intern-port-edfa7.cloudfunctions.net/callAIProxy', AI_MODEL = 'typhoon-v2.5-30b-a3b-instruct';
+    var AI_PROXY = 'https://us-central1-intern-port-edfa7.cloudfunctions.net/callAIProxy';
     var AI_KEYS = ['pt', 'cc', 'hpi', 'pmh', 'ud', 'mh', 'all', 'drps'];
     var adr = NARANJO.map(function () { return 'u'; });
     // 🫘 Thai-CKD Risk Score (Rama / Nephrology Society of Thailand): age 45–54 +2, ≥ 55 +4 · SBP <120 0 … ≥160 +5 · DM +3 · waist over +2.
@@ -94,25 +94,18 @@
         [id].concat(name.split(/\s+/)).forEach(function (w) { if (w && w.length >= 2) out = out.split(w).join('[ผู้ป่วย]'); });
         return out;
     }
-    // V101.549 🔒 stage 1: `task` + `input` — the server writes the prompt (functions/intern-ai-tasks.js); `prompt` stays for a server not yet updated
-    function dlAsk(prompt, feature, input) {
+    // V101.550 🔒 stage 2: only `task` + `input` — the server writes the prompt (functions/intern-ai-tasks.js)
+    function dlAsk(task, input) {
         return ensureFirebaseAuthReady(10000).then(function (u) {
             if (!u) throw new Error('Firebase auth is required');
             return u.getIdToken();
         }).then(function (idToken) {
             return fetch(AI_PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
-                body: JSON.stringify({ provider: 'typhoon', model: AI_MODEL, prompt: prompt, isJson: false, feature: feature, task: feature, input: input }) });
+                body: JSON.stringify({ task: task, input: input }) });
         }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) {
             if (d.error) throw new Error(d.error);
             return String(d.text || '');
         });
-    }
-    function dlSplitPrompt(story) {
-        return ['Read this community pharmacy case note and sort it into labelled lines.',
-            'Use only what the note says. Add no diagnosis, advice or plan of your own. If the note does not say, leave that label empty.',
-            'Keep the language of the note; keep drug names and medical terms in English. One line per label, no other text.',
-            'PT: sex and age', 'CC: chief complaint', 'HPI: present illness', 'PMH: past history', 'UD: underlying disease', 'MH: current drugs', 'ALL: drug allergy', 'DRPS: the problem or drug-related problem the note states',
-            '', 'Note:', story].join('\n');
     }
     // line-based reply, not JSON: Typhoon leaves unescaped quotes and newlines inside JSON strings
     function dlParseSplit(text) {
@@ -131,7 +124,7 @@
         var btn = $('u-dl-split'), story = trimTo(($('u-dl-story') || {}).value, 2000);
         if (!story) { dlMsg('Tell the case first · เล่าเคสก่อน', 'err'); $('u-dl-story').focus(); return Promise.resolve(); }
         btn.disabled = true; dlMsg('⏳ Splitting · กำลังแยก 처리 중', '');
-        return dlAsk(dlSplitPrompt(dlMask(story)), 'intern_case_daily_log', { story: dlMask(story) }).then(function (text) {
+        return dlAsk('intern_case_daily_log', { story: dlMask(story) }).then(function (text) {
             var got = dlParseSplit(text), n = 0;
             DAILY_LOG.forEach(function (r) {
                 var e = $('u-dl-' + r[0]);
@@ -151,13 +144,8 @@
         function show(lines, kind) { box.hidden = !lines.length; box.dataset.kind = kind; box.textContent = ''; lines.forEach(function (t) { var d = document.createElement('div'); d.textContent = t; box.appendChild(d); }); }
         if (!plan && !asm) { show(['Write your Plan or Assessment first · เขียน Plan หรือ Assessment ก่อน'], 'err'); return Promise.resolve(); }
         var facts = AI_KEYS.map(function (k) { var v = trimTo(($('u-dl-' + k) || {}).value, 1000); return v ? k.toUpperCase() + ': ' + v : ''; }).filter(Boolean).join('\n');
-        var prompt = ['A pharmacy student wrote this Plan and Assessment for a community pharmacy case.',
-            'List at most 4 short points they have NOT covered, such as follow-up, red flags, counselling or drug choice reasons.',
-            'Name the missing point only. Never write the plan or assessment for them, and never give the answer.',
-            'Keep the language of the student. One point per line, each starting with "- ". If nothing important is missing, reply OK.',
-            '', 'Case:', facts, '', 'Plan:', plan, '', 'Assessment:', asm].join('\n');
         btn.disabled = true; show(['⏳'], '');
-        return dlAsk(dlMask(prompt), 'intern_case_daily_log_check', { facts: dlMask(facts), plan: dlMask(plan), assessment: dlMask(asm) }).then(function (text) {
+        return dlAsk('intern_case_daily_log_check', { facts: dlMask(facts), plan: dlMask(plan), assessment: dlMask(asm) }).then(function (text) {
             var lines = String(text).split(/\r?\n/).map(function (l) { return l.replace(/^[\s*•-]+/, '').trim().slice(0, 140); }).filter(function (l) { return l && !/^ok\.?$/i.test(l); }).slice(0, 4);
             show(lines.length ? lines.map(function (l) { return '• ' + l; }) : ['✓ Nothing obvious missing · ไม่พบจุดที่ขาดชัดเจน'], lines.length ? 'warn' : 'ok');
         }).catch(function (e) {

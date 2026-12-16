@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.549)</title>
+    <title>Internship Portfolio (V101.550)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -2634,7 +2634,7 @@
 <link rel="stylesheet" href="submit-system-grid.css?v=V101.133">
 <link rel="stylesheet" href="case-extras.css?v=V101.304">
 <script defer src="submit-system-grid.js?v=V101.133"></script>
-<script defer src="case-extras.js?v=V101.549"></script>
+<script defer src="case-extras.js?v=V101.550"></script>
 <link rel="stylesheet" href="case-daily-log-export.css?v=V101.271">
 <script defer src="case-daily-log-export.js?v=V101.271"></script>
 <link rel="stylesheet" href="invite-ticket.css?v=V101.168">
@@ -2645,7 +2645,7 @@
 <script src="internship-progress.js?v=V101.184"></script><link rel="stylesheet" href="internship-progress.css?v=V101.184">
 <script src="monthly-progress.js?v=V101.79"></script><link rel="stylesheet" href="monthly-progress.css?v=V101.39">
 <script src="assigned-goals.js?v=V100.30"></script><link rel="stylesheet" href="assigned-goals.css?v=V100.30">
-<link rel="stylesheet" href="quiz-user-focus.css?v=V101.250"><link rel="stylesheet" href="quiz-flag.css?v=V101.288"><script defer src="quiz-flag.js?v=V101.288"></script><link rel="stylesheet" href="quiz-break.css?v=V101.480"><script defer src="quiz-break.js?v=V101.480"></script><script defer src="rank-quiz.js?v=V101.231"></script><script defer src="writing-progress.js?v=V101.232"></script><script defer src="quiz-term-highlight.js?v=V101.250"></script><script defer src="quiz-feedback-lang.js?v=V101.237"></script><script defer src="quiz-feedback-ai.js?v=V101.549"></script><script defer src="quiz-feedback-remind.js?v=V101.487"></script><script defer src="owed-remind.js?v=V101.487"></script>
+<link rel="stylesheet" href="quiz-user-focus.css?v=V101.250"><link rel="stylesheet" href="quiz-flag.css?v=V101.288"><script defer src="quiz-flag.js?v=V101.288"></script><link rel="stylesheet" href="quiz-break.css?v=V101.480"><script defer src="quiz-break.js?v=V101.480"></script><script defer src="rank-quiz.js?v=V101.231"></script><script defer src="writing-progress.js?v=V101.232"></script><script defer src="quiz-term-highlight.js?v=V101.250"></script><script defer src="quiz-feedback-lang.js?v=V101.237"></script><script defer src="quiz-feedback-ai.js?v=V101.550"></script><script defer src="quiz-feedback-remind.js?v=V101.487"></script><script defer src="owed-remind.js?v=V101.487"></script>
 <link rel="stylesheet" href="quiz-cover.css?v=V101.282">
 <link rel="stylesheet" href="case-insight-rail.css?v=V101.59">
 <script src="quiz-cover.js?v=V101.282"></script>
@@ -14379,8 +14379,6 @@
             }
 
             // Tier B: Typhoon via callAIProxy (server, cached server-side per-request)
-            const target = QT_LANG_NAMES[targetLang] || targetLang;
-            const prompt = `Translate the following text to ${target}. Output ONLY the translation, no explanations, no quotes, no markdown fences.\n\n${text}`;
             const PROXY_URL = 'https://us-central1-intern-port-edfa7.cloudfunctions.net/callAIProxy';
             // V95.87: AI proxy now requires a Firebase ID token (the shared secret
             // shipped in the bundle was a billing-abuse hole). Intern is signed in
@@ -14391,8 +14389,8 @@
             const resp = await fetch(PROXY_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _idToken },
-                // V101.549 🔒 stage 1: `task` + `input` — the server writes the prompt (functions/intern-ai-tasks.js); `prompt` stays for a server not yet updated
-                body: JSON.stringify({ provider: 'typhoon', model: 'typhoon-v2.5-30b-a3b-instruct', prompt, isJson: false, feature, task: feature, input: { text, lang: targetLang } })
+                // V101.550 🔒 stage 2: only `task` + `input` — the server writes the prompt, model and reply size (functions/intern-ai-tasks.js)
+                body: JSON.stringify({ task: feature, input: { text, lang: targetLang } })
             });
             if (!resp.ok) throw new Error(`Typhoon HTTP ${resp.status}`);
             const data = await resp.json();
@@ -18878,7 +18876,6 @@
         // a non-admin caller is allowed). isJson:false on purpose — a blurb is
         // prose, so there is no JSON to truncate or fail to parse.
         const PRODUCT_AI_PROXY_URL = 'https://us-central1-intern-port-edfa7.cloudfunctions.net/callAIProxy';
-        const PRODUCT_AI_MODEL = 'typhoon-v2.5-30b-a3b-instruct';
 
         // Set when AI fills the box, compared on submit — a draft must not reach
         // the storefront without a human having passed over it.
@@ -18901,31 +18898,6 @@
             el.style.borderColor = palette.border;
             el.style.color = palette.color;
             el.textContent = msg;
-        }
-
-        // Language rule FIRST and neutral <<<markers>>> around the data — an
-        // English-only template biases the model into answering in English.
-        // The blurb is customer-facing on a Thai storefront, so it must be Thai.
-        function buildProductDescriptionPrompt(name, categoryLabel, packSize) {
-            return [
-                'ตอบเป็นภาษาไทยเท่านั้น',
-                '',
-                'You are helping a Thai pharmacy write a short product blurb for its LINE MAN storefront.',
-                '',
-                'RULES:',
-                '- 2 to 3 short sentences, under 400 characters in total.',
-                '- Describe only what the product plainly is and what it is generally used for.',
-                '- Do NOT invent dosing, indications, medical claims, ingredients, or any number that was not given to you.',
-                '- If you are not sure what the product is, say so plainly instead of guessing.',
-                '- Plain sentences only. No markdown, no bullets, no headings, no surrounding quotes.',
-                '',
-                'PRODUCT:',
-                `<<<name>>> ${name}`,
-                `<<<category>>> ${categoryLabel}`,
-                `<<<pack>>> ${packSize || '-'}`,
-                '',
-                'SELF-CHECK before answering: is every sentence Thai, and is every claim traceable to the PRODUCT block above?'
-            ].join('\n');
         }
 
         async function draftProductDescription() {
@@ -18954,14 +18926,7 @@
                 const resp = await fetch(PRODUCT_AI_PROXY_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
-                    body: JSON.stringify({
-                        provider: 'typhoon',
-                        model: PRODUCT_AI_MODEL,
-                        prompt: buildProductDescriptionPrompt(s.name, cat.label, s.packSize),
-                        isJson: false,
-                        feature: 'intern_product_description',
-                        task: 'intern_product_description', input: { name: s.name, category: s.category, pack: s.packSize }
-                    })
+                    body: JSON.stringify({ task: 'intern_product_description', input: { name: s.name, category: s.category, pack: s.packSize } })
                 });
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const data = await resp.json();
@@ -19127,28 +19092,6 @@
             });
         }
 
-        function buildProductVisionPrompt() {
-            return [
-                'บรรทัด DESC ต้องเป็นภาษาไทยเท่านั้น',
-                '',
-                "You are reading a photo of a product box for a Thai pharmacy's storefront listing.",
-                '',
-                'Reply with EXACTLY these four lines and nothing else. No markdown, no fences, no commentary.',
-                'NAME: <product name exactly as printed on the box, keeping its original language>',
-                'PACK: <pack size printed on the box, e.g. 10 tablets/strip or 60 ml>',
-                'CATEGORY: <one of: ' + PRODUCT_CATEGORIES.map(c => c.key).join(' | ') + '>',
-                'DESC: <2-3 short Thai sentences on what it is and what it is generally used for>',
-                '',
-                'RULES:',
-                '- Read ONLY what is visible in the photo.',
-                '- Do NOT invent dosing, indications, ingredients, or any number that is not printed.',
-                '- If a field is not legible, write exactly "-" for it. "-" is a correct answer; guessing is not.',
-                '- Never state a price.',
-                '',
-                'SELF-CHECK before answering: are there exactly four lines, is DESC Thai, and is every word traceable to the photo?'
-            ].join('\n');
-        }
-
         // Lenient on purpose: take the first occurrence of each label, ignore anything
         // else the model volunteers, and treat "-" as "not legible" rather than a value.
         function parseProductVisionReply(text) {
@@ -19188,13 +19131,7 @@
                 const resp = await fetch(PRODUCT_AI_PROXY_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
-                    body: JSON.stringify({
-                        provider: 'typhoon',
-                        prompt: buildProductVisionPrompt(),
-                        isJson: false,
-                        visionData: { image_base64, image_mimetype: 'image/jpeg' },
-                        feature: 'intern_product_vision', task: 'intern_product_vision'
-                    })
+                    body: JSON.stringify({ task: 'intern_product_vision', visionData: { image_base64, image_mimetype: 'image/jpeg' } })
                 });
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const data = await resp.json();
@@ -20839,7 +20776,6 @@
             const keys = window.CodexVision.specs[f.subject].keys;
             Object.keys(keys).forEach(k => { f.fields[k] = kind + '-s-' + keys[k]; });
         });
-        function ddBuildVisionPrompt(kind) { return window.CodexVision.buildPrompt(DD_IMAGE_FORMS[kind].subject); }
         function ddParseVisionLines(text, keys) { return window.CodexVision.parseLines(text, keys); }
         // Fill only empty fields; highlight them until the intern edits; return what was filled.
         function ddApplyVisionFields(kind, parsed) {
@@ -20923,8 +20859,7 @@
                 const resp = await fetch(PRODUCT_AI_PROXY_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
-                    body: JSON.stringify({ provider: 'typhoon', prompt: ddBuildVisionPrompt(kind), isJson: false,
-                        visionData: { image_base64, image_mimetype: 'image/jpeg' }, feature: DD_IMAGE_FORMS[kind].feature, task: DD_IMAGE_FORMS[kind].feature })
+                    body: JSON.stringify({ task: DD_IMAGE_FORMS[kind].feature, visionData: { image_base64, image_mimetype: 'image/jpeg' } })
                 });
                 const data = await resp.json().catch(() => ({}));
                 if (!resp.ok || data.error) throw new Error(data.error || ('HTTP ' + resp.status));
