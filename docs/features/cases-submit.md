@@ -19,6 +19,11 @@ Intern: the ＋ sunset tab on the right edge ▸ Submit New. Home ▸ My Cases.
 - `case-mail-notify-check` — notifyAdminOnNewCase mails the admin; LINE + mail independent; someone else's case or a repeat sends nothing
 - `notify-once-check` — the intern-called notify callables (quiz submitted, new case, new product) send for the doc's own user or an admin only, once per doc / quiz submission
 - `mic-probe-qa` — 🎤 Case by voice step 0 (temporary `public/mic-probe.html`): environment report, 5 s recording with a fake microphone, 📋 copy, refused / missing microphone say FAIL, no network request
+- `case-daily-log-export-qa` — Case daily log export: one inline line, file icons, rows of one height
+- `csv-formula-guard-intern-qa` — the intern My Cases CSV export neutralises formula-looking cells
+- `event-stamp-ack-qa` — Event Stamp: CONTINUE acknowledges the stamp for good (own doc + this device), an admin preview writes nothing
+- `event-stamps-zip-qa` — admin: "⬇ All (ZIP)" on an event's stamp list is a valid ZIP with unique names
+- `rules-event-stamp-join.emu` (emulator, not CI) — `event_stamps` auto-claim: whoever tapped Join on or before the event day gets the stamp, no code
 
 ## What usually lies
 

@@ -15,6 +15,7 @@ Admin: Quiz Engine ▸ Tag hygiene; Learning Path strip.
 - `quiz-marker-fields-check` — markers out of tags (legacy migration helpers)
 - `lp-discover-quiz-tags-check` — Tag promotion Discover scans quiz tags
 - `learning-path-strip-qa` — AI Learning Path strip as one lean row
+- `topic-map-qa` — Topic Map: pure logic (topic-map.js), the editor keeps the labels through Save, the review queue
 
 ## What usually lies
 

@@ -142,6 +142,7 @@ Owner 2026-12-12 (via HP-Personal Organizer): "เพิ่มกระดาน
 ## Scripts that drive it
 - `scripts/game-top-qa.cjs`: M1–M3 in node (board `midnight`); the 🏆 line in the 🌙 lobby with a fake `gameTop`.
 - `scripts/midnight-qa.cjs`: the line fits a 320 × 568 lobby.
+- `midnight-coach-check` — 🧭 Coach (public/midnight-coach.js): a revealed heist becomes up to 4 short lines
 
 ## What usually lies
 - Needs `firebase deploy --only functions:gameTop` after merge, or the line stays empty.

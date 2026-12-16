@@ -29,6 +29,14 @@ Admin: Quiz Engine ▸ Edit / ＋ New quiz.
 - `read-first-dedupe-qa` — 📖 ✨ n = แก้ข้อหลัง n ข้อ (V102.698, owner pick C, mockup-read-first-dedupe): the first question keeps a repeated **term** / identical line / Jev pair, each later one goes to its own AI model (answer key never sent, "never point to another question" — quizzes shuffle); inline diff on the card (struck = cut, green = new) with ✕ / ✓ ใช้, ✓ writes the editor note and the count drops; a correct option in the new note is flagged; second press stops; Jev rows get ✨ Qn; labels like **แก่นสำคัญ:** are not repeats; another quiz starts clean.
 - `before-quiz-chip-qa` — V102.670 (owner pick A2): one chip beside 🛡 Review = 📖 n/N │ 🎬 m, colour = state (no ✓); one window with tabs 📖 Read first / 🎬 Watch first, reopens on the last tab; the Watch first block is parked out of ⚙ and moved into the 🎬 tab.
 - `quiz-system-select-check` — every CASE_SYSTEMS key has an intern icon + select option
+- `jev-primer-repeats-check` — Jev repeats in Read first: compares term lines across questions only, survives a failed batch
+- `jev-primer-repeats-qa` — Jev repeats in the browser: the list renders, a term opens its question, an empty result says so
+- `qe-audience-lean-qa` — "Audience & Categorization" lean: every saved field keeps its id
+- `quiz-cover-feedback-qa` — 👍 / 👎 on a generated quiz cover, counted per model in `_meta/cover_feedback`
+- `quiz-paste-glued-a-check` — Smart Split when the copy lost the line break before option A
+- `quiz-qimage-scene-qa` — ✨ Scene in the 🖼 panel: a picture of the stem's situation, never the answer
+- `rank-quiz-ai-qa` — "✨ Draft" for a Rank question
+- `read-first-head-lean-qa` — the READ FIRST box has one lean label, then the model select + ✨ ☰ ✨ All
 
 ## What usually lies
 

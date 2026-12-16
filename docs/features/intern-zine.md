@@ -44,10 +44,9 @@ Admin: Admin ▸ 📰 Zine (place agreed with the admin side, V102.x): the queue
 
 ## Scripts that drive it
 
-(to be written with the code)
-- `zine-reader-qa` — the Home card and badge, flip by swipe and ‹ ›, faded arrows at the ends, contents jump, ✕ closes, group members only.
-- `zine-numbers-check` — counts per month, ▲/▼ %, top 4, Bangkok month edges, no per-person score.
-- `zine-write-qa` — length limits, the tick box blocks Send, 2 stories per issue, sent-back note and resend.
+- `zine-admin-qa` — admin side: wide PC layout, EN-only (no language toggle).
+- `zine-yearbook-qa` — 🎓 Yearbook: admin builder, reader preview, A4 PDF.
+- Not written yet (no script file): the reader (Home card and badge, flip by swipe and ‹ ›, contents jump, group members only), the numbers page (counts per month, ▲/▼ %, top 4, Bangkok month edges), and writing a story (length limits, the tick box blocks Send, 2 stories per issue, sent-back note and resend).
 - `zine-rules-check` (CI) — the limits in `firestore.rules` equal the limits above; the tick, no self-approve, edit only when returned, issues read through `readers`.
 - `rules-zine.emu.cjs` (emulator, by hand) — another group's issue, another intern's story and a self-approved story are refused; the list queries of the reader and of "my stories" are allowed.
 

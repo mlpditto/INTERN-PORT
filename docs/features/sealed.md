@@ -63,3 +63,7 @@ Owner 2026-11-30. The 🏆 line in the lobby (both 🤖 and 🌐): **games won a
 ## Tests
 
 `scripts/sealed-rules-check.cjs` (rules, 3000 bot games, level order) · `scripts/sealed-qa.cjs` (the real page: tile, tour, lobby, a round, reveal, time out, result, game_plays, 320 / 360 px). Lists of games updated in `game-lock-qa`, `game-names-qa`, `games-row-qa`, `games-section-qa`, `cereal-header-qa`, `settings-in-info-qa`.
+
+## Scripts that drive it
+
+- `room-sealed-check` — functions/room-sealed.js through the roomAct callable on an in-memory Firestore

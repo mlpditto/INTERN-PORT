@@ -19,6 +19,7 @@ Admin: Kanban ▸ a quiz attempt ▸ Review; Quiz Engine row ▸ 👥 Participan
 - `participants-header-qa` — lean Participants header: title, Avg, "need 10+"
 - `participants-division-avg-qa` — 🏷️ division, ⏱ total + ⌀ per question, amber slow pill
 - `participants-active-highlight-qa` — active intern rows highlighted (hwIsActiveUser)
+- `review-first-batch-qa` — the Review modal: no active seconds is no reading (not 0%), 👁 shows what the intern sees and sends nothing, Draft / Sent / Edited
 
 ## What usually lies
 
