@@ -78,6 +78,6 @@ const anon = (uid) => ({ uid, firebase: { sign_in_provider: 'anonymous' } });
     r = await call(anon('proven'), { input: { story: '' } });
     assert.equal(r.status, 400, 'a bad request is refused before it is counted');
     r = await call(anon('proven'), { task: undefined, provider: 'openai', prompt: 'hello' });
-    assert.deepEqual([r.status, provider], [400, 2], 'an intern cannot name a provider or send a prompt: no task, no call');
+    assert.deepEqual([r.status, provider], [403, 2], 'an intern cannot name a provider or send a prompt: no task, no call');
     console.log('PASS: ai-intern-cap — callAIProxy serves registered interns only (trusted link → users doc), ' + C.DAILY + ' Typhoon calls a day per user; strangers and over-limit calls never reach the provider; admins unchanged');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -1042,7 +1042,7 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
             if (t.error) return res.status(400).json({ error: t.error });
             req.body = t.body;
         } else if (!callerIsAdmin) {
-            return res.status(400).json({ error: "Unknown AI task." });
+            return res.status(403).json({ error: "This AI request is restricted to admins." });   // 403 as before for a non-admin naming another provider
         }
 
         const { provider, isJson, visionData, generationOptions = {}, feature, state, questions } = req.body;
