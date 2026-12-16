@@ -77,7 +77,7 @@
     window.resolveTrialTextAIModel = value => trialModels.some(m => m.id === value) ? value : window.normalizeTextAIModel(value);
     window.isTrialTextAIModel = value => trialModels.some(m => m.id === value);
     // V102.726: retired models that old records still name — never offered, only read back (history chips, compare badges)
-    const legacyModels = window.LEGACY_TEXT_AI_MODELS = [{ id: 'as/gemini-4-argon', label: 'Gemini 4 Argon', short: 'Argon 4', hint: 'Gemini 4 Argon (retired 2026-12-15)' }, { id: 'gpt-6.2-astra', label: 'GPT 6.2 Astra', short: 'Astra 6.2', hint: 'GPT 6.2 Astra (แทนด้วย 6.3)' }];
+    const legacyModels = window.LEGACY_TEXT_AI_MODELS = [{ id: 'as/gemini-4-argon', label: 'Gemini 4 Argon', short: 'Argon 4', hint: 'Gemini 4 Argon (retired 2026-12-15)' }, { id: 'gpt-6.2-astra', label: 'GPT 6.2 Astra', short: 'Astra 6.2', hint: 'GPT 6.2 Astra (retired 2026-12-16)' }];
     window.textAIModelInfo = id => models.find(m => m.id === id) || trialModels.find(m => m.id === id) || legacyModels.find(m => m.id === id || m.id.replace(/^as\//, '') === id);
     window.textAIModel = id => window.normalizeTextAIModel(document.getElementById(id)?.value);
     window.selectStoredTextAIModel = (button, key) => {
