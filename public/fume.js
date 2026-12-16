@@ -563,4 +563,6 @@
         _w: function () { return ui && ui.watch; }
     };
     window.fumeOpen = function () { K.open(); };
+    /** V101.550 K43: 👀 on the game card jumps straight into a watch run (skips the language picker / tutorial) */
+    window.fumeWatch = function () { if (window.GameLock && GameLock.locked('fume')) return; wantWatch = true; K.watch(); };
 })();

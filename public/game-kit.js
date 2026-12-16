@@ -371,6 +371,10 @@
                 picking = LANGS && !kept(); if (picking) return render();   // V101.540 the language first
                 K.next();
             },
+            /** V101.550 K43: straight into a watcher run (👀 on the game card): skip the language picker and tutorial; the game's own start() reads the watch flag its window.<game>Watch set */
+            watch: function () {
+                multi = false; picking = false; tour = -1; if (spec.reset) spec.reset(K); music(true); K.start();
+            },
             /** ✕ / the backdrop: ask first when the game gives spec.leaveAsk (V101.540), else close */
             closeAsk: function () {
                 if (asking) return;

@@ -49,21 +49,21 @@ const TIPS = [
   }), sel);
 
   // phone row: short English names, Thai + Korean on hover
-  let r = await read('#u-games-row button');
+  let r = await read('#u-games-row .u-game');
   assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed', '🃏 Liar', '♟ Grid', '🎲 House', '🔦 Half-Lit', '🎪 Party', '📈 Signal', '◈ Mosaic', '⛵ Tide', '🧪 Fume', '🎤 KARA-O', '💊 Snap'], 'phone row: English names');
   assert.deepEqual(r.map((x) => x.tip), TIPS, 'phone row: hover = a Thai line + a Korean line + 👥 players');
   assert.deepEqual(r.map((x) => x.aria), ['Count Fast game · with friends', 'Secret number game · with friends', 'Shadow tiles game · with friends', 'Carry 13 game · with friends', 'Cereal Killer game · with friends', 'Memory Fracture game · with friends', 'Werewolf game · with friends', 'Midnight Market game · with friends', 'Sealed Bid game · with friends', "Liar's Ledger game · with friends", 'Blind Grid game · with friends', 'House Rule game', 'Half-Lit Room game · with friends', 'Party Night game · with friends', 'Signal Market game', 'Mosaic Auction game', 'Tide Vault game', 'Fume Hall game', 'KARA-O game', 'Label Snap game'], 'the English name stays for screen readers');
   assert.ok(r.every((x) => !x.swap), 'no data-th-title / data-kr-title: the language button cannot rewrite the hover');
   for (const w of [390, 360, 320]) {
     await page.setViewportSize({ width: w, height: 800 });
-    assert.deepEqual((await read('#u-games-row button')).filter((x) => x.cut).map((x) => x.name), [], w + ' px: no name is cut');
+    assert.deepEqual((await read('#u-games-row .u-game')).filter((x) => x.cut).map((x) => x.name), [], w + ' px: no name is cut');
   }
   await page.setViewportSize({ width: 390, height: 844 });
 
   // the language button (EN → KR → TH → K·T) leaves the names and the hover alone
   for (let i = 0; i < 3; i++) {
     await page.evaluate(() => window.cycleLang());
-    r = await read('#u-games-row button');
+    r = await read('#u-games-row .u-game');
     assert.deepEqual(r.map((x) => x.tip), TIPS, 'language state ' + (i + 1) + ': the hover is the same');
     assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed', '🃏 Liar', '♟ Grid', '🎲 House', '🔦 Half-Lit', '🎪 Party', '📈 Signal', '◈ Mosaic', '⛵ Tide', '🧪 Fume', '🎤 KARA-O', '💊 Snap']);
   }

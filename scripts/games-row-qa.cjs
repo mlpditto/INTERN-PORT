@@ -22,7 +22,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
   const row = () => page.evaluate(() => {
     const r = document.getElementById('u-games-row'), hist = document.getElementById('section-general-work'), foot = document.getElementById('intern-footer-line');
-    const bs = [...r.querySelectorAll('button')], rb = r.getBoundingClientRect();
+    const bs = [...r.querySelectorAll('.u-game')], rb = r.getBoundingClientRect();
     return { shown: getComputedStyle(r).display, ids: bs.map((b) => b.id), text: bs.map((b) => b.innerText.replace(/\s+/g, '')), on: bs.map((b) => b.getAttribute('onclick')),
       afterHistory: !!(hist.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING), beforeFooter: r.nextElementSibling === foot,
       oneLine: new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top))).size === 1, rows: [...new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top)))].map((y) => bs.filter((b) => Math.round(b.getBoundingClientRect().top) === y).length), minH: Math.min(...bs.map((b) => b.getBoundingClientRect().height)),
