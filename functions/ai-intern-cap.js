@@ -1,11 +1,11 @@
 // 🔒 2026-12-16: callAIProxy let ANY sign-in (anonymous sign-in is open to the internet) run Typhoon as often as it liked.
 // A non-admin caller must now be a registered intern — a trusted link (same test as the other callables) to a users doc —
 // and gets DAILY calls per Bangkok day, counted in ai_intern_usage/{userId}_{day} (no client rule: server only).
-// DAILY is sized for the heaviest real day: translating a 30-question quiz is ~7 calls a question (stem, options, content),
-// so ~210 a quiz; 600 leaves room for two quizzes plus drug / disease pages. Same shape as nika-ask.js (nika_usage).
+// DAILY = 100 (owner, 2026-12-16; was 600): real use is ~220 calls in 30 days for ALL interns. Translating a quiz is ~7 calls a question (stem, options, content),
+// so a quiz with no stored translation, on a phone with no on-device translator, stops being translated after ~14 questions that day (the original text shows). Same shape as nika-ask.js (nika_usage).
 'use strict';
 const { trustedUserId } = require('./trusted-link');
-const DAILY = 600;
+const DAILY = 100;
 
 // → { ok: true, left } | { ok: false, status, error }
 async function take(db, decoded, dayKey) {

@@ -26,7 +26,7 @@ const anon = (uid) => ({ uid, firebase: { sign_in_provider: 'anonymous' } });
 
 (async () => {
     // ---------- 1. ai-intern-cap.js ----------
-    assert.ok(C.DAILY >= 420 && C.DAILY <= 2000, 'DAILY covers two 30-question quiz translations (~210 calls each) and stays a real limit: ' + C.DAILY);
+    assert.equal(C.DAILY, 100, 'the owner\'s number (2026-12-16); change it here and in the header of ai-intern-cap.js together');
     let db = fakeDb(SEED);
     for (const who of ['stranger', 'unproven', 'notEnrolled']) {
         const r = await C.take(db, anon(who), '2026-12-16');
