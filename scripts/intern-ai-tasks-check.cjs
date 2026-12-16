@@ -108,7 +108,7 @@ const bad = (task, input, vision, why) => assert.ok(T.build(task, input, vision)
     r = await call({ provider: 'typhoon', prompt: 'x', task: 'intern_translate', input: { text: 'x', lang: 'klingon' } });
     assert.deepEqual([r.status, sent.length], [400, 0], 'bad input: refused, nothing sent');
     r = await call({ provider: 'typhoon', model: 'typhoon-v2.5-30b-a3b-instruct', prompt: 'Translate: hello', isJson: false, feature: 'intern_translate' });
-    assert.deepEqual([r.status, sent.length, count()], [400, 0, 1], 'stage 2: an intern request without `task` is refused — nothing sent, not counted');
+    assert.deepEqual([r.status, sent.length, count()], [403, 0, 1], 'stage 2: an intern request without `task` is refused — nothing sent, not counted');
 
     // ---------- 4. every intern call site sends ONLY a task ----------
     assert.ok(html.includes("body: JSON.stringify({ task: feature, input: { text, lang: targetLang } })"), 'translate (quiz / drug / disease / daily quiz)');
