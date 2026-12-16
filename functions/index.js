@@ -1035,6 +1035,9 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
         // 🔒 2026-12-16: an intern-page task — the server writes the prompt, model and reply size (intern-ai-tasks.js).
         // Stage 2: a non-admin can ONLY call a task; its own prompt is never served.
         if (req.body && typeof req.body.task === "string") {
+            // stage 3: a translate task takes only text that is in the quiz / drug / disease document it names
+            const notInDoc = await internAiTasks.fromDoc(admin.firestore(), req.body.task, req.body.input);
+            if (notInDoc) return res.status(400).json({ error: notInDoc });
             const t = internAiTasks.build(req.body.task, req.body.input, req.body.visionData);
             if (t.error) return res.status(400).json({ error: t.error });
             req.body = t.body;
