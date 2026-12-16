@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.550)</title>
+    <title>Internship Portfolio (V101.551)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -2634,7 +2634,7 @@
 <link rel="stylesheet" href="submit-system-grid.css?v=V101.133">
 <link rel="stylesheet" href="case-extras.css?v=V101.304">
 <script defer src="submit-system-grid.js?v=V101.133"></script>
-<script defer src="case-extras.js?v=V101.550"></script>
+<script defer src="case-extras.js?v=V101.551"></script>
 <link rel="stylesheet" href="case-daily-log-export.css?v=V101.271">
 <script defer src="case-daily-log-export.js?v=V101.271"></script>
 <link rel="stylesheet" href="invite-ticket.css?v=V101.168">
@@ -7362,6 +7362,15 @@
         // call sites and no definition, so all of them silently did nothing.
         // Declared here (classic script, top level) so every caller below sees it
         // by bare identifier, and window.showToast exists for the guards.
+        // V101.551: callAIProxy answers 429 when the intern's AI calls for the day are used up (functions/ai-intern-cap.js).
+        // Say so — at most once a minute: translating one quiz is many calls.
+        let aiQuotaToastAt = 0;
+        function aiQuotaHit(resp) {
+            if (!resp || resp.status !== 429 || Date.now() - aiQuotaToastAt < 60000) return;
+            aiQuotaToastAt = Date.now();
+            showToast("🚫 Today's AI limit reached · โควตา AI วันนี้หมด · 오늘 AI 한도 초과");
+        }
+        window.aiQuotaHit = aiQuotaHit;
         function showToast(m) {
             const x = document.getElementById("toast");
             if (!x) return;
@@ -14356,7 +14365,8 @@
             return 'en';
         }
 
-        async function qtTranslateText(text, targetLang, feature = 'intern_translate') {
+        // V101.551 🔒 stage 3: `docId` = the quiz / drug / disease document the text is from — the server only translates text it finds there
+        async function qtTranslateText(text, targetLang, feature, docId) {
             if (!text || !text.trim()) return { text: text || '', source: 'empty' };
             if (targetLang === 'orig') return { text, source: 'orig' };
 
@@ -14390,8 +14400,9 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _idToken },
                 // V101.550 🔒 stage 2: only `task` + `input` — the server writes the prompt, model and reply size (functions/intern-ai-tasks.js)
-                body: JSON.stringify({ task: feature, input: { text, lang: targetLang } })
+                body: JSON.stringify({ task: feature, input: { docId, text, lang: targetLang } })
             });
+            aiQuotaHit(resp);
             if (!resp.ok) throw new Error(`Typhoon HTTP ${resp.status}`);
             const data = await resp.json();
             if (data.error) throw new Error(data.error);
@@ -14406,13 +14417,13 @@
             // but missing content will fall through to `baseQ.content` in qtGetEffectiveQuestion.
             // V101.183: and only while it was made from this exact question (`src`).
             if (cached && cached.src === qtSrcSig(q)) return { ...cached, source: 'cached' };
-            const opts = q.options || [];
+            const opts = q.options || [], docId = currentQuiz.quizRevisionId || currentQuiz.id;   // the document these questions were read from (quiz-revision.js)
             // V94.57: translate q.content too (read-only Learn mode long-form body).
             // Parallel with q + options — no extra wall-clock cost.
             const [qResult, optResults, contentResult] = await Promise.all([
-                qtTranslateText(q.q || '', targetLang, 'intern_quiz_translate'),
-                Promise.all(opts.map(o => qtTranslateText(o || '', targetLang, 'intern_quiz_translate').catch(() => ({ text: o, source: 'failed' })))),
-                qtTranslateText(q.content || '', targetLang, 'intern_quiz_translate').catch(() => ({ text: q.content || '', source: 'failed' }))
+                qtTranslateText(q.q || '', targetLang, 'intern_quiz_translate', docId),
+                Promise.all(opts.map(o => qtTranslateText(o || '', targetLang, 'intern_quiz_translate', docId).catch(() => ({ text: o, source: 'failed' })))),
+                qtTranslateText(q.content || '', targetLang, 'intern_quiz_translate', docId).catch(() => ({ text: q.content || '', source: 'failed' }))
             ]);
             const translated = {
                 q: qResult.text,
@@ -14493,7 +14504,7 @@
                 const raw = localStorage.getItem(cacheKey);
                 if (raw) { const parsed = JSON.parse(raw); return { ...parsed, source: 'cached' }; }
             } catch (_) {}
-            const result = await qtTranslateText(currentQuiz.caseContent, targetLang, 'intern_quiz_translate');
+            const result = await qtTranslateText(currentQuiz.caseContent, targetLang, 'intern_quiz_translate', currentQuiz.quizRevisionId || currentQuiz.id);
             const data = { text: result.text, source: result.source };
             try { localStorage.setItem(cacheKey, JSON.stringify(data)); }
             catch (e) {
@@ -18928,6 +18939,7 @@
                     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
                     body: JSON.stringify({ task: 'intern_product_description', input: { name: s.name, category: s.category, pack: s.packSize } })
                 });
+                aiQuotaHit(resp);
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const data = await resp.json();
                 if (data.error) throw new Error(data.error);
@@ -19133,6 +19145,7 @@
                     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
                     body: JSON.stringify({ task: 'intern_product_vision', visionData: { image_base64, image_mimetype: 'image/jpeg' } })
                 });
+                aiQuotaHit(resp);
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const data = await resp.json();
                 if (data.error) throw new Error(data.error);
@@ -19609,7 +19622,7 @@
                     if (typeof adminText === 'string' && adminText.trim()) {
                         return Promise.resolve({ text: adminText, source: 'manual' });
                     }
-                    return qtTranslateText(drug[key] || '', lang, 'intern_drug_translate')
+                    return qtTranslateText(drug[key] || '', lang, 'intern_drug_translate', drug._id)
                         .catch(() => ({ text: drug[key] || '', source: 'failed' }));
                 })
             );
@@ -20133,7 +20146,7 @@
                     if (typeof adminText === 'string' && adminText.trim()) {
                         return Promise.resolve({ text: adminText, source: 'manual' });
                     }
-                    return qtTranslateText(disease[key] || '', lang, 'intern_disease_translate')
+                    return qtTranslateText(disease[key] || '', lang, 'intern_disease_translate', disease._id)
                         .catch(() => ({ text: disease[key] || '', source: 'failed' }));
                 })
             );
@@ -20861,6 +20874,7 @@
                     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
                     body: JSON.stringify({ task: DD_IMAGE_FORMS[kind].feature, visionData: { image_base64, image_mimetype: 'image/jpeg' } })
                 });
+                aiQuotaHit(resp);
                 const data = await resp.json().catch(() => ({}));
                 if (!resp.ok || data.error) throw new Error(data.error || ('HTTP ' + resp.status));
                 const parsed = ddParseVisionLines(data.text, Object.keys(DD_IMAGE_FORMS[kind].fields));
@@ -28629,7 +28643,7 @@ async function archiveDoneCard(cardId) {
 <script src="home-tip.js?v=V101.476" defer></script>
 <script src="google-nudge.js?v=V101.484" defer></script>   <!-- V101.483 🔗 Connect Google nudge (owner pick C) -->
 <script src="complete-moments.js?v=V101.212" defer></script>
-<script src="articles.js?v=V101.487" defer></script><script src="daily-quiz.js?v=V101.514" defer></script>   <!-- V101.487 🧠 Daily Quiz replaces the 📰 daily popup (docs/features/daily-quiz.md) -->
+<script src="articles.js?v=V101.487" defer></script><script src="daily-quiz.js?v=V101.551" defer></script>   <!-- V101.487 🧠 Daily Quiz replaces the 📰 daily popup (docs/features/daily-quiz.md) -->
 <script src="cafe-content.js?v=V101.525" defer></script>
 <script src="intern-messages.js?v=V101.247"></script><script src="ln-plan.js?v=V101.298"></script><script src="history-lean.js?v=V101.487"></script><script src="history-compact.js?v=V101.189"></script><script src="delete-requests.js?v=V101.114"></script>
 <script>   /* V101.378 🎮 PC games menu (owner pick A) */

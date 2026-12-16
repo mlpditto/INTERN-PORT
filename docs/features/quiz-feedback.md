@@ -11,7 +11,7 @@ Intern: after a quiz, or the reminder popup. Admin: Quiz Engine ▸ 💬 Feedbac
 - `user-hub-feedback-pane-qa` — V102.602 the per-intern view: User Hub ▸ 💬 chip ▸ pane (see user-hub.md); a row jumps into `showQuizFeedbackPanel(quizId, uid)`
 - `quiz-feedback-lean-qa` — lean sheet with EN | 한 | ไทย capsule, rating chips, topic
 - `quiz-feedback-ai-qa` — ✨ AI next-topic chips: skeleton → chips, proxy answered by the script
-- `ai-intern-cap-check` — every intern AI call (these chips, translation, fill-from-image) goes through callAIProxy: registered interns only, 600 Typhoon calls a day per user; strangers and over-limit calls never reach the provider
+- `ai-intern-cap-check` — every intern AI call (these chips, translation, fill-from-image) goes through callAIProxy: registered interns only, 100 Typhoon calls a day per user; strangers and over-limit calls never reach the provider
 - `quiz-feedback-remind-qa` — "feedback not given yet" rules (pending / inPeriod / decide)
 - `quiz-user-ui-check` — quiz + feedback responsive at four widths, language callback, topic dedup
 - `quiz-feedback-qa` — admin panel model chips: one per catalogue model, legacy defaults migrate

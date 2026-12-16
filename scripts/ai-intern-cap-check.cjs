@@ -26,7 +26,7 @@ const anon = (uid) => ({ uid, firebase: { sign_in_provider: 'anonymous' } });
 
 (async () => {
     // ---------- 1. ai-intern-cap.js ----------
-    assert.ok(C.DAILY >= 420 && C.DAILY <= 2000, 'DAILY covers two 30-question quiz translations (~210 calls each) and stays a real limit: ' + C.DAILY);
+    assert.equal(C.DAILY, 100, 'the owner\'s number (2026-12-16); change it here and in the header of ai-intern-cap.js together');
     let db = fakeDb(SEED);
     for (const who of ['stranger', 'unproven', 'notEnrolled']) {
         const r = await C.take(db, anon(who), '2026-12-16');
@@ -65,7 +65,7 @@ const anon = (uid) => ({ uid, firebase: { sign_in_provider: 'anonymous' } });
     };
     vm.createContext(ctx); vm.runInContext(handler, ctx);
     const call = async (who, body) => { WHO = who; let out = { status: 200 }; const res = { status(s) { out.status = s; return res; }, json(p) { out.body = p; return res; } };
-        await ctx.exports.callAIProxy({ body: Object.assign({ task: 'intern_translate', input: { text: 'hello', lang: 'th' } }, body) }, res); return out; };
+        await ctx.exports.callAIProxy({ body: Object.assign({ task: 'intern_case_daily_log', input: { story: 'hello' } }, body) }, res); return out; };
     r = await call(anon('stranger'));
     assert.deepEqual([r.status, provider], [403, 0], 'a stranger never reaches the provider: ' + JSON.stringify(r.body));
     r = await call(anon('proven'));
@@ -75,7 +75,7 @@ const anon = (uid) => ({ uid, firebase: { sign_in_provider: 'anonymous' } });
     assert.deepEqual([r.status, provider], [429, 1], 'over the day\'s count: refused before the provider');
     r = await call({ uid: 'adm', admin: true });
     assert.deepEqual([r.status, provider], [200, 2], 'an admin is not counted');
-    r = await call(anon('proven'), { input: { text: '', lang: 'th' } });
+    r = await call(anon('proven'), { input: { story: '' } });
     assert.equal(r.status, 400, 'a bad request is refused before it is counted');
     r = await call(anon('proven'), { task: undefined, provider: 'openai', prompt: 'hello' });
     assert.deepEqual([r.status, provider], [403, 2], 'an intern cannot name a provider or send a prompt: no task, no call');

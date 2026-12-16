@@ -115,7 +115,7 @@
     function fetchTr(k, q, l) {
         var id = trId(k, l); if (PEND[id] || !canTr()) return;
         PEND[id] = 1; S.trFail = false;
-        var pre = prebuilt(k, q, l), one = function (t) { return String(t || '').trim() ? Promise.resolve(window.qtTranslateText(String(t), l, 'intern_quiz_translate')).then(function (r) { return (r && r.text) || t; }) : Promise.resolve(t || ''); };
+        var pre = prebuilt(k, q, l), one = function (t) { return String(t || '').trim() ? Promise.resolve(window.qtTranslateText(String(t), l, 'intern_quiz_translate', String(k).split('#')[0])).then(function (r) { return (r && r.text) || t; }) : Promise.resolve(t || ''); };
         Promise.all([pre ? pre.q : one(qText(q)), pre && pre.content != null ? pre.content : one(q.content),
             Promise.all(q.options.map(function (o, j) { return pre && String(pre.options[j] || '').trim() ? pre.options[j] : one(optText(o)); })), one(q.explanation)])
             .then(function (r) {

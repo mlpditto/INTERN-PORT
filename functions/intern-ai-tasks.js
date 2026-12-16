@@ -51,8 +51,34 @@ function codexVision(subject) {
     });
 }
 
+// 🔒 stage 3: a translate task only translates text that is IN the document the page is showing (input.docId) — the server reads
+// the document itself, so a caller cannot hand in a question of its own to be "translated" into an answer.
+const DOC = { intern_quiz_translate: 'quizzes', intern_drug_translate: 'drug_codex', intern_disease_translate: 'disease_codex' };
+const DOC_TTL = 60000, docs = new Map();   // one quiz is ~60 calls in a burst: read it once. shortcut: per-instance memory, an edit shows up to 60 s late (the page then shows the original text)
+function texts(v, out) {
+    if (typeof v === 'string') { if (v.trim()) out.add(v.trim()); }
+    else if (Array.isArray(v) || (v && Object.getPrototypeOf(v) === Object.prototype)) for (const k of Object.keys(v)) texts(v[k], out);   // plain data only: never walks a Timestamp or a reference
+    return out;
+}
+// → an error message, or null when the task may go on
+async function fromDoc(db, task, input, now = Date.now()) {
+    const col = DOC[task];
+    if (!col) return null;
+    const id = input && input.docId, key = col + '/' + id;
+    if (typeof id !== 'string' || !/^[^/]{1,200}$/.test(id) || /^\.\.?$|^__.*__$/.test(id)) return 'AI task input: docId';
+    let d = docs.get(key);
+    if (!d || now - d.at > DOC_TTL) {
+        const snap = await db.collection(col).doc(id).get();
+        if (docs.size > 200) docs.clear();
+        docs.set(key, d = { at: now, texts: snap.exists ? texts(snap.data(), new Set()) : null });
+    }
+    if (!d.texts) return 'AI task input: docId';
+    if (typeof input.text !== 'string' || !d.texts.has(input.text.trim())) return 'AI task input: text is not part of this document';
+    return null;
+}
+
 const TASKS = {
-    intern_translate: translate, intern_quiz_translate: translate, intern_drug_translate: translate, intern_disease_translate: translate,
+    intern_quiz_translate: translate, intern_drug_translate: translate, intern_disease_translate: translate,
 
     intern_quiz_next_topics(i) {
         if (!['en', 'ko', 'th'].includes(i.lang)) throw new Bad('lang');
@@ -154,4 +180,4 @@ function build(task, input, visionData) {
     return { body };
 }
 
-module.exports = { TASKS: Object.keys(TASKS), MODEL, build };
+module.exports = { TASKS: Object.keys(TASKS), MODEL, build, fromDoc };
