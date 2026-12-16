@@ -2634,7 +2634,7 @@
 <link rel="stylesheet" href="submit-system-grid.css?v=V101.133">
 <link rel="stylesheet" href="case-extras.css?v=V101.304">
 <script defer src="submit-system-grid.js?v=V101.133"></script>
-<script defer src="case-extras.js?v=V101.550"></script>
+<script defer src="case-extras.js?v=V101.551"></script>
 <link rel="stylesheet" href="case-daily-log-export.css?v=V101.271">
 <script defer src="case-daily-log-export.js?v=V101.271"></script>
 <link rel="stylesheet" href="invite-ticket.css?v=V101.168">
@@ -7362,6 +7362,15 @@
         // call sites and no definition, so all of them silently did nothing.
         // Declared here (classic script, top level) so every caller below sees it
         // by bare identifier, and window.showToast exists for the guards.
+        // V101.551: callAIProxy answers 429 when the intern's AI calls for the day are used up (functions/ai-intern-cap.js).
+        // Say so — at most once a minute: translating one quiz is many calls.
+        let aiQuotaToastAt = 0;
+        function aiQuotaHit(resp) {
+            if (!resp || resp.status !== 429 || Date.now() - aiQuotaToastAt < 60000) return;
+            aiQuotaToastAt = Date.now();
+            showToast("🚫 Today's AI limit reached · โควตา AI วันนี้หมด · 오늘 AI 한도 초과");
+        }
+        window.aiQuotaHit = aiQuotaHit;
         function showToast(m) {
             const x = document.getElementById("toast");
             if (!x) return;
@@ -14393,6 +14402,7 @@
                 // V101.550 🔒 stage 2: only `task` + `input` — the server writes the prompt, model and reply size (functions/intern-ai-tasks.js)
                 body: JSON.stringify({ task: feature, input: { docId, text, lang: targetLang } })
             });
+            aiQuotaHit(resp);
             if (!resp.ok) throw new Error(`Typhoon HTTP ${resp.status}`);
             const data = await resp.json();
             if (data.error) throw new Error(data.error);
@@ -18929,6 +18939,7 @@
                     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
                     body: JSON.stringify({ task: 'intern_product_description', input: { name: s.name, category: s.category, pack: s.packSize } })
                 });
+                aiQuotaHit(resp);
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const data = await resp.json();
                 if (data.error) throw new Error(data.error);
@@ -19134,6 +19145,7 @@
                     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
                     body: JSON.stringify({ task: 'intern_product_vision', visionData: { image_base64, image_mimetype: 'image/jpeg' } })
                 });
+                aiQuotaHit(resp);
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const data = await resp.json();
                 if (data.error) throw new Error(data.error);
@@ -20862,6 +20874,7 @@
                     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
                     body: JSON.stringify({ task: DD_IMAGE_FORMS[kind].feature, visionData: { image_base64, image_mimetype: 'image/jpeg' } })
                 });
+                aiQuotaHit(resp);
                 const data = await resp.json().catch(() => ({}));
                 if (!resp.ok || data.error) throw new Error(data.error || ('HTTP ' + resp.status));
                 const parsed = ddParseVisionLines(data.text, Object.keys(DD_IMAGE_FORMS[kind].fields));

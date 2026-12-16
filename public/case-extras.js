@@ -102,7 +102,7 @@
         }).then(function (idToken) {
             return fetch(AI_PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
                 body: JSON.stringify({ task: task, input: input }) });
-        }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) {
+        }).then(function (r) { if (window.aiQuotaHit) window.aiQuotaHit(r); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (d) {
             if (d.error) throw new Error(d.error);
             return String(d.text || '');
         });

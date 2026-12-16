@@ -143,6 +143,15 @@ const bad = (task, input, vision, why) => assert.ok(T.build(task, input, vision)
         && caseJs.includes("dlAsk('intern_case_daily_log_check', { facts: dlMask(facts), plan: dlMask(plan), assessment: dlMask(asm) })"), 'case split / check send task + masked input');
     assert.ok(fbJs.includes('body: JSON.stringify({ task: FEATURE, input: taskInput(quizId, l) })'), 'next topics');
     const n = (src, re) => (src.match(re) || []).length, all = html + caseJs + fbJs;
+    // V101.551: 429 (the day's AI calls are used up) is said to the intern, once a minute at most; the five calls the intern starts tell it
+    const q = { toasts: [], now: 1e6, window: {} }; q.showToast = (m) => q.toasts.push(m); q.Date = { now: () => q.now };
+    vm.createContext(q); vm.runInContext(html.slice(html.indexOf('let aiQuotaToastAt = 0;'), html.indexOf('window.aiQuotaHit = aiQuotaHit;')) + '\nthis.hit = aiQuotaHit;', q);
+    q.hit({ status: 200 }); q.hit(null); assert.equal(q.toasts.length, 0, 'no toast unless 429');
+    q.hit({ status: 429 }); q.hit({ status: 429 }); assert.equal(q.toasts.length, 1, 'one toast for a burst');
+    assert.ok(/โควตา AI วันนี้หมด/.test(q.toasts[0]) && /AI limit/.test(q.toasts[0]) && /한도/.test(q.toasts[0]), 'TH · EN · KR');
+    q.now += 61000; q.hit({ status: 429 }); assert.equal(q.toasts.length, 2, 'again after a minute');
+    assert.equal(n(html, /aiQuotaHit\(resp\);/g), 4, 'translate, product ✨, product 📷, drug / disease image');
+    assert.ok(caseJs.includes('if (window.aiQuotaHit) window.aiQuotaHit(r);'), 'daily-log split / check');
     assert.equal(n(all, /fetch\((PROXY_URL|PRODUCT_AI_PROXY_URL|AI_PROXY|PROXY),/g), 6, 'six fetch sites call the proxy from the intern page; a new one must send a task (then update this count)');
     assert.equal(n(all, /body: JSON\.stringify\(\{ task: /g), 6, 'each of them sends a task body');
     assert.ok(!/provider: 'typhoon'/.test(all), 'no intern call names a provider or a prompt any more');
