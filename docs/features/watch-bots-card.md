@@ -22,6 +22,7 @@ W6. **Fits 320 and 390 px.** At 390 and 320 px the watch button stays inside its
 W7. **Three languages.** `title` and `aria-label` on the button each name the action in Thai, English and Korean (same meaning: ดูบอทแข่งกันเอง · Watch bots · 봇 경기 관전).
 W8. **Keyboard and motion.** The button is a real `<button type="button">`, shows a visible `:focus-visible` outline and has no transition; reduced motion removes the press scale.
 W9. **Dark mode.** Under `prefers-color-scheme: dark` (or `body.dark-mode`, the site's convention in admin CSS) both game-card grids take the mockup's dark tokens (card `#182e30`, border `#3a6862`, ink `#edf6f4`) and the 👀 button uses `#234946` / `#59998f` / `#b8ece2`.
+W10. **✨ NEW goes once opened.** Tapping 👀 counts as opening the game, so its NEW badge clears at once (game-lock.js click listener).
 
 ## Scripts that drive it
 

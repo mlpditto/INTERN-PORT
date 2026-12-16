@@ -172,6 +172,9 @@
     }
     // the doors: a locked one shows the sheet and never reaches its own onclick
     document.addEventListener('click', function (e) {
+        // V101.550 K43: 👀 on the card opens the game too, so it also clears its ✨ NEW
+        var wb = e.target && e.target.closest ? e.target.closest('.gw-watch') : null;
+        if (wb) { var wk = wb.getAttribute('data-game'); if (wk && !locked(wk) && fresh().indexOf(wk) >= 0) { seen(wk); refresh(); } return; }
         var el = e.target && e.target.closest ? e.target.closest(TILES) : null, k = el && keyOf(el);
         if (k && !locked(k) && fresh().indexOf(k) >= 0) { seen(k); refresh(); }   // ✨ NEW goes once the game is opened
         if (!k || !locked(k)) return;
