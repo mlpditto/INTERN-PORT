@@ -6,9 +6,7 @@
 (function () {
     'use strict';
     var PROXY = 'https://us-central1-intern-port-edfa7.cloudfunctions.net/callAIProxy';
-    var MODEL = 'typhoon-v2.5-30b-a3b-instruct';
     var FEATURE = 'intern_quiz_next_topics';
-    var LANG_NAME = { en: 'English', ko: 'Korean', th: 'Thai' };
     var cache = {};          // quizId|lang → [topics]
     var token = 0;           // a newer request (or a close) makes older answers stale
     var lastQuizId = null;
@@ -37,26 +35,11 @@
         return Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b); }).slice(0, 3).map(function (k) { return labels[k]; });
     }
 
-    // V101.549 🔒 stage 1: what the server needs to write the prompt itself (functions/intern-ai-tasks.js)
+    // V101.549 🔒 what the server needs to write the prompt itself (functions/intern-ai-tasks.js)
     function taskInput(quizId, l) {
         var q = quizzes().find(function (x) { return x && x.id === quizId; }) || {};
         return { title: String(q.shortTitle || q.title || '').slice(0, 120), tags: tagsOf(q).slice(0, 12).map(function (t) { return String(t).slice(0, 60); }),
             score: pctOf(attempts()[quizId]), weak: weakTags(quizId).map(function (t) { return String(t).slice(0, 60); }), lang: l };
-    }
-    function buildPrompt(quizId, l) {
-        var i = taskInput(quizId, l), title = i.title, p = i.score, weak = i.weak;
-        return [
-            'You suggest topics for the NEXT quiz of a medical intern (pharmacy / medicine).',
-            'The intern just finished a quiz.',
-            'Quiz: ' + (title || '(untitled)'),
-            'Tags: ' + (i.tags.join(', ') || '(none)'),
-            p === null ? '' : 'Score: ' + p + '%',
-            weak.length ? 'Weak areas: ' + weak.join(', ') : '',
-            '',
-            'Reply with exactly 4 lines. One topic per line, at most 28 characters each, no numbering, no bullets, no explanation.',
-            'Mix: one follow-up on this quiz, one weak area (if any), two related topics worth learning next. A topic does NOT have to match an existing quiz.',
-            'Do not repeat the quiz title. Write the topics in ' + LANG_NAME[l] + '.'
-        ].filter(function (x) { return x !== ''; }).join('\n');
     }
 
     // lines → clean topics; null when the answer is unusable
@@ -110,7 +93,7 @@
             var resp = await fetch(PROXY, {
                 method: 'POST', signal: ctl.signal,
                 headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
-                body: JSON.stringify({ provider: 'typhoon', model: MODEL, prompt: buildPrompt(quizId, l), isJson: false, feature: FEATURE, task: FEATURE, input: taskInput(quizId, l) })
+                body: JSON.stringify({ task: FEATURE, input: taskInput(quizId, l) })
             });
             if (!resp.ok) throw new Error('HTTP ' + resp.status);
             var data = await resp.json();
@@ -142,6 +125,6 @@
     }
     function cancel() { token++; }
 
-    api.start = start; api.cancel = cancel; api.parse = parse; api.buildPrompt = buildPrompt; api.weakTags = weakTags;
+    api.start = start; api.cancel = cancel; api.parse = parse; api.taskInput = taskInput; api.weakTags = weakTags;
     window.fbAi = api;
 })();

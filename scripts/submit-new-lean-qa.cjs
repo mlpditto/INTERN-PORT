@@ -296,7 +296,7 @@ const hsl = c => { const m = /rgb\((\d+), (\d+), (\d+)\)/.exec(c); return m ? (0
             $('u-dl-story').value = 'คุณสมศรี HN12345 หญิง 34 ปี น้ำมูกใส'; $('u-dl-cc').value = 'typed by me';
             reply = '**PT:** หญิง 34 ปี\nCC: น้ำมูกใส\nHPI: 2 สัปดาห์\nPMH:\nU/D: -\nALL: NKDA\nPLAN: should never land\nASSESSMENT: nor this';
             $('u-dl-split').click(); await new Promise(r => setTimeout(r, 50));
-            o.req = [calls[0][0].includes('callAIProxy'), calls[0][1].provider, calls[0][1].prompt.includes('HN12345'), calls[0][1].prompt.includes('สมศรี')];
+            o.req = [calls[0][0].includes('callAIProxy'), calls[0][1].task, calls[0][1].input.story.includes('HN12345'), calls[0][1].input.story.includes('สมศรี'), 'prompt' in calls[0][1]];
             o.vals = ['pt', 'cc', 'hpi', 'pmh', 'ud', 'all', 'plan', 'assessment'].map(k => $('u-dl-' + k).value);
             o.lit = [$('u-dl-pt').classList.contains('ai'), $('u-dl-cc').classList.contains('ai')];
             $('u-dl-pt').dispatchEvent(new Event('input', { bubbles: true })); o.editedClears = $('u-dl-pt').classList.contains('ai');
@@ -312,7 +312,7 @@ const hsl = c => { const m = /rgb\((\d+), (\d+), (\d+)\)/.exec(c); return m ? (0
             return o;
         });
         assert.deepEqual(dlai.noStory, [0, 'err'], 'no story, no call');
-        assert.deepEqual(dlai.req, [true, 'typhoon', false, false], 'Typhoon only, HN and patient name masked: ' + JSON.stringify(dlai.req));
+        assert.deepEqual(dlai.req, [true, 'intern_case_daily_log', false, false, false], 'a named task, HN and patient name masked, no prompt of its own: ' + JSON.stringify(dlai.req));
         assert.deepEqual(dlai.vals, ['หญิง 34 ปี', 'typed by me', '2 สัปดาห์', '', '', 'NKDA', '', ''], 'fills empty case fields only, empties stay empty, never Plan / Assessment: ' + JSON.stringify(dlai.vals));
         assert.deepEqual(dlai.lit, [true, false], 'AI-filled fields are marked'); assert.equal(dlai.editedClears, false, 'an edit clears the mark');
         assert.equal(dlai.story, false, 'the story is not saved');

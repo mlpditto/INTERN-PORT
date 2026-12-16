@@ -57,7 +57,7 @@ const anon = (uid) => ({ uid, firebase: { sign_in_provider: 'anonymous' } });
     let WHO, provider = 0;
     const ctx = {
         exports: {}, console: { log() {}, warn() {}, error() {} }, process: { env: { TYPHOON_API_KEY: 'k' } }, Buffer, URL, setTimeout, clearTimeout,
-        onRequest: (opts, fn) => fn, admin: { firestore: () => db }, aiInternCap: C,
+        onRequest: (opts, fn) => fn, admin: { firestore: () => db }, aiInternCap: C, internAiTasks: require('../functions/intern-ai-tasks'),
         verifyIdTokenFromHeader: async () => WHO, isAdminToken: (d) => !!d && d.admin === true,
         recordAiUsage: () => {}, piiMask: require('../functions/pii-mask'), aiModelRegistry: { models: [] }, axios: { post: async () => { throw new Error('no network in this check'); } },
         sanitizeProxyErrorMessage: (e) => String(e && e.message), getSafeProviderError: () => ({}),
@@ -65,7 +65,7 @@ const anon = (uid) => ({ uid, firebase: { sign_in_provider: 'anonymous' } });
     };
     vm.createContext(ctx); vm.runInContext(handler, ctx);
     const call = async (who, body) => { WHO = who; let out = { status: 200 }; const res = { status(s) { out.status = s; return res; }, json(p) { out.body = p; return res; } };
-        await ctx.exports.callAIProxy({ body: Object.assign({ provider: 'typhoon', prompt: 'Translate: hello', isJson: false, feature: 'intern_translate' }, body) }, res); return out; };
+        await ctx.exports.callAIProxy({ body: Object.assign({ task: 'intern_translate', input: { text: 'hello', lang: 'th' } }, body) }, res); return out; };
     r = await call(anon('stranger'));
     assert.deepEqual([r.status, provider], [403, 0], 'a stranger never reaches the provider: ' + JSON.stringify(r.body));
     r = await call(anon('proven'));
@@ -75,9 +75,9 @@ const anon = (uid) => ({ uid, firebase: { sign_in_provider: 'anonymous' } });
     assert.deepEqual([r.status, provider], [429, 1], 'over the day\'s count: refused before the provider');
     r = await call({ uid: 'adm', admin: true });
     assert.deepEqual([r.status, provider], [200, 2], 'an admin is not counted');
-    r = await call(anon('proven'), { prompt: '' });
+    r = await call(anon('proven'), { input: { text: '', lang: 'th' } });
     assert.equal(r.status, 400, 'a bad request is refused before it is counted');
-    r = await call(anon('proven'), { provider: 'openai' });
-    assert.equal(r.status, 403, 'other providers stay admin-only');
+    r = await call(anon('proven'), { task: undefined, provider: 'openai', prompt: 'hello' });
+    assert.deepEqual([r.status, provider], [400, 2], 'an intern cannot name a provider or send a prompt: no task, no call');
     console.log('PASS: ai-intern-cap — callAIProxy serves registered interns only (trusted link → users doc), ' + C.DAILY + ' Typhoon calls a day per user; strangers and over-limit calls never reach the provider; admins unchanged');
 })().catch((e) => { console.error(e); process.exit(1); });

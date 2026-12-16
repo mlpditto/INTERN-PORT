@@ -1,9 +1,9 @@
-// 🔒 2026-12-16 stage 1: the intern page's AI calls are named tasks — the server writes the prompt (functions/intern-ai-tasks.js).
+// 🔒 2026-12-16: the intern page's AI calls are named tasks — the server writes the prompt (functions/intern-ai-tasks.js).
 // 1. the module: every task builds, bad input is refused, the request it hands on is Typhoon + its own model + its own reply size.
-// 2. each server prompt equals the page's own builder (the page still sends `prompt` for a server not yet updated) — the two copies cannot drift.
+// 2. the prompts live on the server only: the page carries none of them (stage 2).
 // 3. the REAL callAIProxy in a vm: with `task` the provider gets the SERVER's prompt, whatever `prompt` / model / size the caller added;
-//    an unknown task never reaches the provider; a request without `task` is still served (stage 1).
-// 4. every intern call site sends `task`.
+//    an unknown task never reaches the provider; an intern request without `task` is refused (stage 2). An admin's own prompt: the other proxy checks (admin token, no task).
+// 4. every intern call site sends only `task` (+ input / image).
 //   node scripts/intern-ai-tasks-check.cjs
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 const T = require('../functions/intern-ai-tasks');
@@ -50,50 +50,27 @@ const bad = (task, input, vision, why) => assert.ok(T.build(task, input, vision)
     assert.equal(ok('intern_quiz_next_topics', { title: 'A\nB', tags: ['x\ny', 5, 'z'], weak: ['1', '2', '3', '4'], lang: 'en' }).prompt.split('\n').filter(l => /^(Quiz|Tags|Weak areas): /.test(l)).join('|'),
         'Quiz: A B|Tags: x y, z|Weak areas: 1, 2, 3', 'list items are one line each, capped, non-text dropped');
 
-    // ---------- 2. server prompt == the page's own builder ----------
-    const LANGS = { th: 'Thai', en: 'English', ko: 'Korean', ja: 'Japanese', zh: 'Simplified Chinese' };
-    assert.ok(html.includes("const QT_LANG_NAMES = { th: 'Thai', en: 'English', ko: 'Korean', ja: 'Japanese', zh: 'Simplified Chinese' };"), 'the page\'s language names');
-    assert.ok(html.includes('const prompt = `Translate the following text to ${target}. Output ONLY the translation, no explanations, no quotes, no markdown fences.\\n\\n${text}`;'), 'the page\'s translate prompt');
-    for (const [code, name] of Object.entries(LANGS)) assert.equal(ok('intern_quiz_translate', { text: 'ข้อ 1\nก. ข.', lang: code }).prompt,
+    // ---------- 2. the prompts live on the server only ----------
+    for (const [code, name] of Object.entries({ th: 'Thai', en: 'English', ko: 'Korean', ja: 'Japanese', zh: 'Simplified Chinese' })) assert.equal(ok('intern_quiz_translate', { text: 'ข้อ 1\nก. ข.', lang: code }).prompt,
         `Translate the following text to ${name}. Output ONLY the translation, no explanations, no quotes, no markdown fences.\n\nข้อ 1\nก. ข.`);
-    const cut = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a); assert.ok(a >= 0 && b > a, 'page has ' + from); return src.slice(a, b + to.length); };
-    const page = {};
-    vm.createContext(page);
-    vm.runInContext(cut(html, 'const PRODUCT_CATEGORIES = [', '];').replace('const ', 'var ')
-        + '\n' + cut(html, 'function buildProductDescriptionPrompt(', "].join('\\n');\n        }")
-        + '\n' + cut(html, 'function buildProductVisionPrompt(', "].join('\\n');\n        }"), page);
-    for (const c of page.PRODUCT_CATEGORIES) {
-        assert.equal(ok('intern_product_description', { name: 'Vitamin C 500', category: c.key, pack: '30 tablets' }).prompt, page.buildProductDescriptionPrompt('Vitamin C 500', c.label, '30 tablets'), 'product description, ' + c.key);
-    }
-    assert.equal(ok('intern_product_description', { name: 'Gauze', category: 'medical_supply' }).prompt, page.buildProductDescriptionPrompt('Gauze', 'Medical Supply 의료용품', ''), 'no pack size = "-"');
-    assert.equal(ok('intern_product_vision', {}, IMG).prompt, page.buildProductVisionPrompt(), 'product photo prompt');
+    assert.ok(ok('intern_product_description', { name: 'Gauze', category: 'medical_supply' }).prompt.includes('<<<name>>> Gauze\n<<<category>>> Medical Supply 의료용품\n<<<pack>>> -\n'), 'the category label comes from the key; no pack size = "-"');
+    // the drug / disease image prompt is still the file the admin's Re-extract uses
     const cv = { window: {} }; vm.createContext(cv); vm.runInContext(fs.readFileSync('public/codex-vision.js', 'utf8'), cv);
     for (const s of ['drug', 'disease']) assert.equal(ok('intern_' + s + '_vision', {}, IMG).prompt, cv.window.CodexVision.buildPrompt(s), s + ' image prompt');
-    // builders inside a closure: every fixed line of the server's prompt is in the page's file, in the same order
-    const fixedLines = (prompt, src, dynamic, label) => {
-        let at = 0;
-        for (const l of prompt.split('\n')) {
-            if (!l || dynamic.test(l)) continue;
-            const i = src.indexOf(l, at);
-            assert.ok(i >= 0, label + ' — the page has this line, in order: ' + l);
-            at = i + l.length;
-        }
-    };
-    const fromList = (prompt, src, label) => fixedLines(prompt.split('\n').map(l => l.replace(/^(PT|CC|HPI|PMH|UD|MH|ALL|DRPS): .*$/, '')).join('\n'), src, /^$/, label);
     const split = ok('intern_case_daily_log', { story: 'S-T-O-R-Y' }).prompt;
     assert.ok(split.endsWith('\n\nNote:\nS-T-O-R-Y'), 'the story is the last thing in the prompt');
-    fromList(split.slice(0, split.indexOf('\n\nNote:')), caseJs, 'case split');
-    assert.ok(caseJs.includes("'PT: sex and age', 'CC: chief complaint', 'HPI: present illness', 'PMH: past history', 'UD: underlying disease', 'MH: current drugs', 'ALL: drug allergy', 'DRPS: the problem or drug-related problem the note states',"), 'the labelled lines');
     assert.equal(split.split('\n').filter(l => /^(PT|CC|HPI|PMH|UD|MH|ALL|DRPS): /.test(l)).join('|'), 'PT: sex and age|CC: chief complaint|HPI: present illness|PMH: past history|UD: underlying disease|MH: current drugs|ALL: drug allergy|DRPS: the problem or drug-related problem the note states');
     const chk = ok('intern_case_daily_log_check', { facts: 'F-A-C-T', plan: 'P-L-A-N', assessment: 'A-S-M' }).prompt;
-    assert.ok(chk.endsWith('\n\nCase:\nF-A-C-T\n\nPlan:\nP-L-A-N\n\nAssessment:\nA-S-M'), 'case, plan, assessment in the page\'s order');
-    fixedLines(chk.slice(0, chk.indexOf('\n\nCase:')), caseJs, /^$/, 'case check');
+    assert.ok(chk.endsWith('\n\nCase:\nF-A-C-T\n\nPlan:\nP-L-A-N\n\nAssessment:\nA-S-M'), 'case, plan, assessment in order');
     assert.ok(/never give the answer/.test(chk), 'the check never writes the answer');
     const top = ok('intern_quiz_next_topics', { title: 'Warfarin', tags: ['a', 'b'], score: 40, weak: ['INR'], lang: 'ko' }).prompt;
     assert.deepEqual(top.split('\n').slice(2, 6), ['Quiz: Warfarin', 'Tags: a, b', 'Score: 40%', 'Weak areas: INR']);
-    assert.ok(top.endsWith('Do not repeat the quiz title. Write the topics in Korean.') && fbJs.includes("'Do not repeat the quiz title. Write the topics in ' + LANG_NAME[l] + '.'"));
-    fixedLines(top, fbJs, /^(Quiz|Tags|Score|Weak areas): |^Do not repeat the quiz title/, 'next topics');
+    assert.ok(top.endsWith('Do not repeat the quiz title. Write the topics in Korean.'));
     assert.ok(!ok('intern_quiz_next_topics', { title: '', lang: 'en' }).prompt.includes('Score:'), 'no score, no Score line');
+    // stage 2: the page writes no prompt of its own any more
+    for (const gone of ['Translate the following text to', 'buildProductDescriptionPrompt', 'buildProductVisionPrompt', 'ddBuildVisionPrompt', 'write a short product blurb', 'sort it into labelled lines', 'wrote this Plan and Assessment', 'topics for the NEXT quiz']) {
+        assert.ok(!html.includes(gone) && !caseJs.includes(gone) && !fbJs.includes(gone), 'the intern page no longer carries: ' + gone);
+    }
 
     // ---------- 3. the REAL callAIProxy ----------
     new vm.Script(backend, { filename: 'functions/index.js' });
@@ -131,20 +108,22 @@ const bad = (task, input, vision, why) => assert.ok(T.build(task, input, vision)
     r = await call({ provider: 'typhoon', prompt: 'x', task: 'intern_translate', input: { text: 'x', lang: 'klingon' } });
     assert.deepEqual([r.status, sent.length], [400, 0], 'bad input: refused, nothing sent');
     r = await call({ provider: 'typhoon', model: 'typhoon-v2.5-30b-a3b-instruct', prompt: 'Translate: hello', isJson: false, feature: 'intern_translate' });
-    assert.deepEqual([r.status, sent.length, sent[0] && sent[0].messages[0].content], [200, 1, 'Translate: hello'], 'stage 1: a page that does not send `task` yet is served as before');
+    assert.deepEqual([r.status, sent.length, count()], [400, 0, 1], 'stage 2: an intern request without `task` is refused — nothing sent, not counted');
 
-    // ---------- 4. every intern call site sends `task` ----------
-    assert.ok(html.includes("task: feature, input: { text, lang: targetLang } })"), 'translate (quiz / drug / disease / daily quiz) sends task + input');
-    assert.ok(html.includes("task: 'intern_product_description', input: { name: s.name, category: s.category, pack: s.packSize }"), 'product description sends the category KEY');
-    assert.ok(html.includes("feature: 'intern_product_vision', task: 'intern_product_vision'"), 'product photo sends task');
-    assert.ok(html.includes('feature: DD_IMAGE_FORMS[kind].feature, task: DD_IMAGE_FORMS[kind].feature })'), 'drug / disease image sends task');
-    assert.ok(caseJs.includes('feature: feature, task: feature, input: input })') && caseJs.includes("'intern_case_daily_log', { story: dlMask(story) })")
-        && caseJs.includes("'intern_case_daily_log_check', { facts: dlMask(facts), plan: dlMask(plan), assessment: dlMask(asm) })"), 'case split / check send task + masked input');
-    assert.ok(fbJs.includes('feature: FEATURE, task: FEATURE, input: taskInput(quizId, l) })'), 'next topics sends task + input');
-    const sites = (html.match(/provider: 'typhoon'/g) || []).length + (caseJs.match(/provider: 'typhoon'/g) || []).length + (fbJs.match(/provider: 'typhoon'/g) || []).length;
-    assert.equal(sites, 6, 'six fetch sites call the proxy from the intern page; a new one must send `task` too (then update this count)');
-    for (const f of [...html.matchAll(/feature: '(intern_[a-z_]+)'/g), ...html.matchAll(/qtTranslateText\([^)]*'(intern_[a-z_]+)'\)/g), ...caseJs.matchAll(/'(intern_[a-z_]+)'/g)].map(m => m[1])) {
+    // ---------- 4. every intern call site sends ONLY a task ----------
+    assert.ok(html.includes("body: JSON.stringify({ task: feature, input: { text, lang: targetLang } })"), 'translate (quiz / drug / disease / daily quiz)');
+    assert.ok(html.includes("body: JSON.stringify({ task: 'intern_product_description', input: { name: s.name, category: s.category, pack: s.packSize } })"), 'product description sends the category KEY');
+    assert.ok(html.includes("body: JSON.stringify({ task: 'intern_product_vision', visionData: { image_base64, image_mimetype: 'image/jpeg' } })"), 'product photo');
+    assert.ok(html.includes("body: JSON.stringify({ task: DD_IMAGE_FORMS[kind].feature, visionData: { image_base64, image_mimetype: 'image/jpeg' } })"), 'drug / disease image');
+    assert.ok(caseJs.includes('body: JSON.stringify({ task: task, input: input })') && caseJs.includes("dlAsk('intern_case_daily_log', { story: dlMask(story) })")
+        && caseJs.includes("dlAsk('intern_case_daily_log_check', { facts: dlMask(facts), plan: dlMask(plan), assessment: dlMask(asm) })"), 'case split / check send task + masked input');
+    assert.ok(fbJs.includes('body: JSON.stringify({ task: FEATURE, input: taskInput(quizId, l) })'), 'next topics');
+    const n = (src, re) => (src.match(re) || []).length, all = html + caseJs + fbJs;
+    assert.equal(n(all, /fetch\((PROXY_URL|PRODUCT_AI_PROXY_URL|AI_PROXY|PROXY),/g), 6, 'six fetch sites call the proxy from the intern page; a new one must send a task (then update this count)');
+    assert.equal(n(all, /body: JSON\.stringify\(\{ task: /g), 6, 'each of them sends a task body');
+    assert.ok(!/provider: 'typhoon'/.test(all), 'no intern call names a provider or a prompt any more');
+    for (const f of [...html.matchAll(/(?:feature|task): '(intern_[a-z_]+)'/g), ...html.matchAll(/qtTranslateText\([^)]*'(intern_[a-z_]+)'\)/g), ...caseJs.matchAll(/'(intern_[a-z_]+)'/g)].map(m => m[1])) {
         assert.ok(T.TASKS.includes(f), 'the page tag ' + f + ' is a task the server knows');
     }
-    console.log('PASS: intern-ai-tasks — ' + T.TASKS.length + ' tasks; the server writes the prompt, model and reply size; prompts equal the page\'s builders; a caller\'s own prompt / model / size is dropped; unknown tasks never reach the provider; pages without `task` still served (stage 1)');
+    console.log('PASS: intern-ai-tasks — ' + T.TASKS.length + ' tasks; the server writes the prompt, model and reply size; a caller\'s own prompt / model / size is dropped; unknown tasks never reach the provider; an intern request without `task` is refused (stage 2)');
 })().catch((e) => { console.error(e); process.exit(1); });

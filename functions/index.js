@@ -1032,12 +1032,14 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
         if (!decoded) return; // 401 already sent
         const callerIsAdmin = isAdminToken(decoded);
 
-        // 🔒 2026-12-16 stage 1: an intern-page task — the server writes the prompt, model and reply size (intern-ai-tasks.js).
-        // A request without `task` is served as before until stage 2.
+        // 🔒 2026-12-16: an intern-page task — the server writes the prompt, model and reply size (intern-ai-tasks.js).
+        // Stage 2: a non-admin can ONLY call a task; its own prompt is never served.
         if (req.body && typeof req.body.task === "string") {
             const t = internAiTasks.build(req.body.task, req.body.input, req.body.visionData);
             if (t.error) return res.status(400).json({ error: t.error });
             req.body = t.body;
+        } else if (!callerIsAdmin) {
+            return res.status(400).json({ error: "Unknown AI task." });
         }
 
         const { provider, isJson, visionData, generationOptions = {}, feature, state, questions } = req.body;
