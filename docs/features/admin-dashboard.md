@@ -18,6 +18,12 @@ Admin: Dashboard (first screen after login).
 - `delete-request-quiz-check` — Delete on a quiz-attempt request really deletes and takes the score back
 - `note-delete-request-qa` — deletion queue includes archived notes, newest first
 - `snap-report-admin-qa` — 💊 Label Snap player reports (`reports` where type `snap_card`, label-snap.md S18g) listed per card beside Access Requests (`nika-snap-report.js`): most-รอดู card first, newest report first, status buttons รอดู · แก้แล้ว · ไม่แก้, text/source escaped, chip = pending count, card names lazy-load from `snap-cards.js` (raw id until the game PR merges)
+- `claimed-points-single-surface-check` — "Points Claimed" has one surface, the Dashboard table; no duplicate Kanban card
+- `kanban-done-fold-qa` — Kanban ✅ Done folded to one line
+- `quiz-matrix-qa` — 🎯 Live quizzes: every live quiz on an urgency grid (public/quiz-matrix.js)
+- `up-next-qa` — 🚀 Up next: five quizzes that could go live next, with a chip rail (public/up-next.js)
+- `nika-dashboard-v2-qa` — Nika Dashboard Hybrid V2: static wiring, no innerHTML / inline onclick, the pure data builders
+- `csv-formula-guard-admin-qa` — the admin CSV exports neutralise formula-looking cells
 
 ## What usually lies
 

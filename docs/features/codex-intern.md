@@ -24,6 +24,10 @@ Intern: home ▸ DD Codex; Poneglyph ▸ My Path; Submit New ▸ ⋯ ▸ Drug / 
 - `nika-think-qa` — 💭 think questions (V101.307): 🌅 the day's question on top of Nika with 🔥 n days in a row, 💭 general ones as purple chips (tap → card ✕), 📰 the article's box after Got it (sheet stays); one answer = nika_think_answers/{qid}_{authUid}; the admin's 👍 / reply show on the card. Rules: `rules-nika-think.emu.cjs` (emulator, not CI)
 - `codex-image-fill-check` — "Fill from image" dd* helpers with a DOM stub + storage.rules wiring
 - `codex-vision-shared-check` — shared CodexVision contract + admin "Re-extract from image"
+- `codex-detail-polish-qa` — Drug / Disease Codex detail page polish on the real index.html
+- `suggest-edit-all-fields-qa` — Suggest edit / New entry / Edit pending / Resubmit cover every topic of a Drug and a Disease entry
+- `ask-nika-check` — askNika: who may ask, the daily count (a busy service does not cost one), the quiz pause, no guessing
+- `nika-sync-qa` — 🌞 Nika sync (functions/nika-sync.js): only listed fields reach the store, one document per section, stale ones go
 
 ## What usually lies
 

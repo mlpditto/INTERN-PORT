@@ -70,6 +70,7 @@ window.blindOpen = function () { K.open(); };
 
 - `scripts/game-kit-qa.cjs` — the real `index.html` + the kit loaded by path + 🧪 Kit Demo: index.html does not load the kit; a bad key is refused, one kit per key; header (title hover EN · TH · KO, 🔊/🔇 kept, ❓, ✕); first open = the tour, silent until 🔈 Listen, line after line, ⏹ Stop, the voice ducks the music, `kdTourSeen`; music (open starts it, 0.25, loop, duck counter 0.08, 🔇 / 🔊, hidden pauses, one player, ✕ stops); cues made in the phone, none when 🔇; lobby (Top 5 line, face row, rule in 2 lines + hover, players 3–6, 🥄 1–3, both kept, the clock note); the Top 5 hook (`GameTop._set` → the lobby line and the end board with "You #7"); bot names + pixel faces, bots ⏳ → ✅ while I wait; out of time = the game's auto move with ticks and `no`; ❓ during a round: clock still, bot moves held, both go on after; end = result → Top 5 → ⬅ Games · ↻ Play again on one row; one finished `game_plays` (`kitdemo`, `4p-l2`, 3 rounds); ↻ = a new game id; "won X of 1"; lobby, a 6-seat round (no scroll at 360 × 640) and the end fit 320 / 360 px; ⬅ Games closes and stops the music; no page errors.
 - `scripts/lib/game-kit-harness.cjs` — not run by `qa.yml` (only `scripts/*-qa.cjs` / `*-check.cjs` are); `game-kit-qa` runs every helper in it.
+- `game-top5-end-qa` — 🏆 All-time Top 5: five per board, shown on every ranked game's end screen
 
 ## What usually lies
 

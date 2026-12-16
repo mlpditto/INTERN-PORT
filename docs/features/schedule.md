@@ -20,6 +20,7 @@ Intern: home ▸ Schedule. Admin: Events form ▸ 🎌 Holidays panel; Dashboard
 - `internship-progress-ko-qa` — Schedule help sheet + SMART GOALS editor in Korean mode
 - `holidays-admin-qa` — admin 🎌 panel: pick country + year, tick, save to holidays/<CC>_<year>; Dashboard strip
 - `th-holidays-check` — public/th-holidays.json + its ICS builder on a fixture
+- `fin-month-donut-caps-qa` — FIN Month: a donut + one category list, a 🎯 cap rides its row
 
 ## What usually lies
 

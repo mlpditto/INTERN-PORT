@@ -20,6 +20,10 @@ Admin: 🏴‍☠️ Grand Line Deck tab; how-to = 📖 Admin guide (header) →
 - `clip-captions-qa` — Thai caption band follows the playhead
 - `clip-prompt-lang-qa` — spoken language follows the narration line
 - `logpose-kb-search-qa` — Thai-aware knowledge-base search (Intl.Segmenter)
+- `design-image-src-copy-qa` — the generated picture is read from the reply's image fields first
+- `design-skip-enhance-qa` — a Brief that is already a structured prompt skips Enhance
+- `gld-layout-sections-qa` — Brief: Infographic styles get Layout chips + Sections cards
+- `gld-review-actions-qa` — Review: the check line on numbers and doses, the actions
 
 ## What usually lies
 

@@ -23,6 +23,13 @@ Admin: AI API Settings (keys, usage); every ✨ button's model chip. Server: cal
 - `ai-usage-overview-qa` — usage strip inside AI API Settings ▸ Usage & quota
 - `ai-usage-mix-qa` — hourly heatmap: stacked bars per model owner
 - `ai-usage-collector-qa` — usage collector keeps model aggregation vs missing breakdown apart
+- `ai-usage-cost-qa` — ai_usage keeps the real cost (USD) when the provider reported one, and adds nothing when it did not
+- `credits-cue-qa` — the cue that shows which UI is paid by Google Cloud credits
+- `iapp-ocr-route-check` — callAIProxy's iapp_ocr route (iApp OCR Markdown for the Drug Codex 📄 leaflet reader)
+- `image-model-prices-qa` — price on the image-model chips (Case Card rail + Quiz cover rail), one table in image-model-prices.js
+- `model-picker-one-style-qa` — every AI model picker has the vendor-first look
+- `model-rail-lean-qa` — lean model rail: vendor icons first, only that vendor's models below
+- `plain-http-qa` — the two admin link readers never decode Brotli
 
 ## What usually lies
 

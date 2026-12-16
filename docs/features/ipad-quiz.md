@@ -42,6 +42,7 @@ What already exists and is reused, not rebuilt:
 - `scripts/ipad-quiz-handoff-qa.cjs` (new): R1 phone vs 820 × 1180 touch vs PC, R2 code doc fields + expiry, R3 `?link=…&quiz=` → start card / unknown quiz → toast, R4 standalone → redirect called, browser → popup called (both stubbed).
 - `scripts/cheat-ipad-qa.cjs` (new): R5–R8 on 820 × 1180 touch: resize to 400 wide → one `split_view` with width, back → `split_view_end` with seconds; rotate 820 × 1180 → 1180 × 820 and a 300 px keyboard height drop → no event; hidden 5 s + blur 3 s → `away_total_sec` 8; `device` = iPad + Safari for an iPadOS UA with touch; score with one split = 3 → Low; overlay shown, quiz still running.
 - Existing, must stay green: `auth-registration` scripts (Connect Google), `ipad-layout-qa.cjs`, the quiz-runner scripts.
+- `ipad-quiz-admin-qa` — 📲 iPad Quiz R9, admin side: the real reviewQuiz() from admin.html
 
 ## What usually lies
 

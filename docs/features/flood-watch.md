@@ -13,6 +13,7 @@ Intern: popup on open when not calm; profile card river strip; History rail card
 - `flood-10km-check` — popnixNear() summary within 10 km; nothing written when calm
 - `flood-district-check` — 2554 / 2569 district tables + Nominatim name normaliser
 - `flood-tier-check` — tiers 1–4 from the nearest gauge with the ~6 h lead time
+- `flood-no-line-check` — flood alerts and the single "New Case Submitted" bubble are e-mailed, not sent on the LINE push quota
 
 ## What usually lies
 

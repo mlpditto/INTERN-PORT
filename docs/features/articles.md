@@ -36,6 +36,15 @@ Admin: Dashboard ▸ 📰 Articles. Intern: History row, Codex entry ▸ 📰 bl
 - `articles-draft-all-qa` — 🩺 Draft all: one draft per article in neither Codex, press again to stop
 - `articles-tags-qa` — 🏷 tags: editor chip field with suggestions, row chips (3 + n), tap a chip to filter the list, saved as `tags[]`
 - `owed-remind-qa` — 🔔 "still to do" sheet on open (`owed-remind.js`): Journal / Case not sent today (from 16:00 Bangkok, Mon–Fri only) + unread 📰 articles (any hour, weekends too), chime once a day with a 🔔/🔕 toggle and a "tap anywhere" path when audio is locked; it holds the day's ONE popup slot (the 📰 popup, feedback reminder and Know thyself stay quiet while it is pending / shown, and it gives way if one of them already showed today)
+- `articles-anyq-qa` — 📰 Article ▸ 💬 Any Q?: the intern asks under an article
+- `articles-anyq-admin-qa` — 💬 Any Q? admin side: questions arrive live, the admin replies
+- `articles-anyq-ai-qa` — 💬 Any Q? AI reply draft (nothing leaves the page in the test)
+- `articles-anyq-history-qa` — the intern sees their own questions + the replies under the article in History
+- `articles-image-draft-qa` — paste a picture, ✨ Draft writes the short read from it
+- `articles-link-draft-qa` — ✨ Draft reads the links in the title / body first
+- `articles-save-green-qa` — after Save the button turns green ("✓ Saved") until the next edit
+- `articles-topic-chips-qa` — editor: flags for the three languages and a 🩺 💊 🔗 chip row under the title
+- `rules-article-questions.emu` (emulator, not CI) — the `article_questions` rule
 
 ## What usually lies
 

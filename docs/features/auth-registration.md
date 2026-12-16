@@ -15,6 +15,8 @@ Intern: first open → Register / enrollment modal; Profile ▸ Request Access. 
 - `prereg-division-qa` — Pre-register: Division / Group / Also-in chips, code carries memberships
 - `access-requests-one-surface-qa` — a pending request shows once (table), not again as a Kanban card
 - `rules-open-collections.emu` (emulator, not CI) — `pre_users`: only an admin makes / edits a code, an intern claims an unclaimed one once, for themselves; nothing in `pre_users`, `side_quests`, `checkin_logs`, `quiz_feedback`, `poll_responses` opens without a sign-in
+- `auth-link-qa` — a phone in LINE gets its `user_auth_links` link, so room / callable features do not answer "open the app from LINE first"
+- `rules-users-registered.emu` (emulator, not CI) — the `users` rule "no CODE, no earning"
 
 ## What usually lies
 

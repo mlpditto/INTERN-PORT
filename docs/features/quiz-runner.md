@@ -33,6 +33,10 @@ Intern: home ▸ Mission ▸ a quiz card ▸ Start.
 - `quiz-run-lean-qa` — lean runner: one progress row, language capsule, answer layout
 - `quiz-term-highlight-qa` — drugs / classes / conditions / doses / labs wrapped in the question text
 - `quiz-browse-tags-check` — intern Browse tag chips (qbTag* helpers with a DOM stub)
+- `practice-instant-answer-qa` — practice quizzes: "🎓 Practice — answer after each question" (`quiz.instantAnswer`)
+- `quiz-review-b3-qa` — answer review B3: a grid of question numbers over one question card at a time; ▤ = the old long list
+- `quiz-term-ai-qa` — admin "✨ Mark terms" + the intern runner using the saved list
+- `submit-confirm-langs-check` — the Submit confirm names every language the translation chip offers
 
 ## What usually lies
 
