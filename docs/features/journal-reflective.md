@@ -8,6 +8,7 @@ Intern: home ▸ Journal. Admin: Kanban ▸ a reflective card ▸ Reflective Rev
 
 ## Scripts that drive it
 
+- `rules-private-reads.emu` (emulator, not CI) — V101.548: `reflective_logs`, `submissions`, `works`, `quest_submissions` are read by their owner or an admin only (social posts stay shared); the page's own queries (by `userId`) still work
 - `journal-one-page-qa` — Journal design A: no tabs, entry · Note fold · recent; V101.247: Message → `admin_notifications` + the intern's own copy `intern_messages/{same id}` in ONE batch (a failed send writes neither) — the copy shows in History (`history.md`)
 - `reflective-model-row-qa` — vendor-first MODEL rows, trial chips survive a reload
 - `reflective-grammar-lean-qa` — Writing Analysis column: Issues → Suggestions → Why; Apply per change / all
