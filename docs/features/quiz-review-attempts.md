@@ -19,6 +19,7 @@ Admin: Kanban ▸ a quiz attempt ▸ Review; Quiz Engine row ▸ 👥 Participan
 - `participants-header-qa` — lean Participants header: title, Avg, "need 10+"
 - `participants-division-avg-qa` — 🏷️ division, ⏱ total + ⌀ per question, amber slow pill
 - `participants-active-highlight-qa` — active intern rows highlighted (hwIsActiveUser)
+- `quiz-review-feedback-qa` — V102.760 💡 "ควรทบทวน" (`quiz-review-feedback.js`, flag OFF by default: `localStorage.rv_fb_on` or `?rvfb=1|haiku|sonnet`): under each wrong choice a box per question + picked option; ✨ drafts 3–4 Thai lines (🎯 concept · ❌ why wrong · 📖 revisit · 🧠 tip) via `callUniversalAI` (feature `review_feedback`, Claude Haiku 5.5 default), ✅ approve / ✏️ edit / ↻ redraft; header 💡 drafts every wrong option of the quiz after a confirm with a price, then shows `calls · ≈$`. Cached on `quizzes/{id}.reviewFeedback[hash]` (stem + option text) and reused for every intern; only approved text prints in the Incorrect Questions PDF. The prompt carries stem, options, correct, picked and quiz materials only — no name, email, photo, score or cheat data
 - `review-first-batch-qa` — the Review modal: no active seconds is no reading (not 0%), 👁 shows what the intern sees and sends nothing, Draft / Sent / Edited
 
 ## What usually lies
@@ -28,4 +29,5 @@ Admin: Kanban ▸ a quiz attempt ▸ Review; Quiz Engine row ▸ 👥 Participan
 - The 📰 panel (`#rv-writeup`) folds with the `hidden` attribute; its inline `display:flex` would win over `[hidden]`, so `#rv-writeup[hidden]{display:none !important}` is what actually hides it — a harness that asserts visibility without that rule passes for the wrong reason.
 - Filter / open-card state lives in `window._rvUi` per attempt so the re-render after Save score / Mark correct does not undo it.
 - Font Awesome does not load offline, so icon-only buttons measure a few px high in a harness; the ≥ 40 px hit area is the `::after` (`.rv-ctl`, `.rv-chip`, …), assert it with `elementFromPoint`.
+- 💡 feedback is keyed by a hash of the question text + option text, not by index: editing the stem or that option orphans the old entry (a fresh ✨ appears) — intended, the old text may no longer fit. The field sits on the quiz doc, which interns also download.
 - A multi-select answer is stored joined (`"0\n---\n2"`); a fixture storing an array passes every path that the real data breaks.
