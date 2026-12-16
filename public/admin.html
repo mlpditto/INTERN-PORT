@@ -4,14 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.751)</title>
+    <title>Nika Admin (V102.756)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
     <link rel="stylesheet" href="drug-list-ui.css?v=V102.710">
     <link rel="stylesheet" href="mypath-ui.css?v=V102.143">
-    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.751">
-    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.751">
+    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.756">
+    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.756">
     <!-- Release: 2026-04-28 21:00 UTC+7 (V91.69: Auto-sync version badge from title — prevents drift) -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -9172,14 +9172,14 @@
 <link rel="stylesheet" href="case-jev-system.css?v=V102.565">
 <script src="case-jev-system.js?v=V102.565"></script>
 <script src="case-import.js?v=V102.560"></script>
-<script src="up-next.js?v=V102.751"></script>
+<script src="up-next.js?v=V102.756"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.751"></script>
-<script src="game-admin.js?v=V102.751"></script>
-<script src="profile-log-admin.js?v=V102.751"></script>
-<script src="nika-snap-report.js?v=V102.751"></script>
-<script src="nika-dashboard-v2.js?v=V102.751"></script>
-<script src="nika-zine-yearbook.js?v=V102.751"></script>
+<script src="game-top-rank.js?v=V102.756"></script>
+<script src="game-admin.js?v=V102.756"></script>
+<script src="profile-log-admin.js?v=V102.756"></script>
+<script src="nika-snap-report.js?v=V102.756"></script>
+<script src="nika-dashboard-v2.js?v=V102.756"></script>
+<script src="nika-zine-yearbook.js?v=V102.756"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9247,7 +9247,7 @@
 <script src="image-model-prices.js?v=V102.741"></script>
 <script src="quiz-cover.js?v=V102.741"></script>
 <script src="clip-captions.js?v=V102.366"></script>
-<script src="holidays-admin.js?v=V102.751"></script>
+<script src="holidays-admin.js?v=V102.756"></script>
 <script src="nika-think-admin.js?v=V102.632"></script>
 <script src="articles-admin.js?v=V102.703"></script>
 <link rel="stylesheet" href="quiz-qimage.css?v=V102.523">
@@ -31971,6 +31971,9 @@ ${JSON.stringify(sourceObj)}`;
                 if (!proceed) return;
             }
             if (!(await window.confirmQuizEditorTags('Save'))) return; // V102.22 · V102.25 dialog (may apply AI tags)
+            // a new quiz is live as soon as it is saved
+            const noCover = id ? '' : window.quizNoCoverNote([{ title: formData.title, coverUrl: QuizCover.value() }]);
+            if (noCover && !confirm(noCover + 'Save and go live anyway?')) return;
             Object.assign(formData, (({ tags, tagList }) => ({ tags, tagList }))(getQuizFormData())); // V102.25: pick up tags applied in the dialog
 
             const data = {
@@ -32152,7 +32155,8 @@ ${JSON.stringify(sourceObj)}`;
             if (!(await window.confirmQuizEditorTags('Go live'))) return; // V102.22 · V102.25 dialog; formData is read below
             // V102.655: an empty deadline is filled with 7 days from now (not for a poll / learning set); shown in the box, so the admin sees it and can edit it before the next save
             const dflt7 = !document.getElementById('quiz-deadline').value && window.quizDefaultDeadline(getQuizFormData(), now);
-            if (!confirm(dflt7 ? "🚀 Launch Quiz Immediately? (Status will be set to ACTIVE · closes in 7d)" : "🚀 Launch Quiz Immediately? (Status will be set to ACTIVE)")) return;
+            const noCover = window.quizNoCoverNote([{ title: getQuizFormData().title, coverUrl: QuizCover.value() }]);
+            if (!confirm(noCover + (dflt7 ? "🚀 Launch Quiz Immediately? (Status will be set to ACTIVE · closes in 7d)" : "🚀 Launch Quiz Immediately? (Status will be set to ACTIVE)"))) return;
             if (dflt7) document.getElementById('quiz-deadline').value = toLocalDatetimeInputValue(dflt7.toDate());
 
             // Force Active
@@ -38392,9 +38396,17 @@ ${qs}`;
             return window.quizDefaultDeadline(data, st && st > now ? st : now);
         };
 
+        // Warn (not block) before a quiz without a cover goes live. '' = every quiz has one.
+        window.quizNoCoverNote = function (quizzes) {
+            const bad = (quizzes || []).filter(q => q && !/^https:\/\//i.test(q.coverUrl || ''));
+            if (!bad.length) return '';
+            return `⚠️ ยังไม่มีปก (No cover): ${bad.length}\n` + bad.slice(0, 5).map(q => `• ${q.title || 'Untitled'}`).join('\n') + (bad.length > 5 ? `\n• … +${bad.length - 5}` : '') + '\n\n';
+        };
+
         async function repostQuiz(id) {
             const dflt = window.quizDefaultDeadline(quizzesData.find(x => x.id === id));
-            if (!confirm(dflt ? "Repost this quiz? (Previous timers will be cleared · closes in 7d)" : "Repost this quiz? (Previous timers will be cleared)")) return;
+            const note = window.quizNoCoverNote([quizzesData.find(x => x.id === id)]);
+            if (!confirm(note + (dflt ? "Repost this quiz? (Previous timers will be cleared · closes in 7d)" : "Repost this quiz? (Previous timers will be cleared)"))) return;
             await db.collection("quizzes").doc(id).update({
                 startTime: null,
                 deadline: dflt,
@@ -38414,7 +38426,9 @@ ${qs}`;
             const confirmMsg = wasInactive
                 ? `Go live + set ${hours}h timer for this quiz?`
                 : `Set countdown timer for ${hours} hours?`;
-            if (!confirm(confirmMsg)) return;
+            // a timer on an off or expired quiz is what puts it live
+            const goingLive = wasInactive || !!(q && q.deadline && q.deadline.toDate() < new Date());
+            if (!confirm((goingLive ? window.quizNoCoverNote([q]) : '') + confirmMsg)) return;
             const now = new Date();
             const deadline = new Date(now.getTime() + (parseFloat(hours) * 3600000));
             try {
@@ -38615,6 +38629,11 @@ ${qs}`;
             if (!current) updates.lastLiveAt = firebase.firestore.FieldValue.serverTimestamp();
 
             if (!current) {
+                const note = window.quizNoCoverNote([quizzesData.find(x => x.id === id)]);
+                if (note && !confirm(note + 'Go live anyway?')) return;
+            }
+
+            if (!current) {
                 const q = quizzesData.find(x => x.id === id);
                 if (q && q.deadline) {
                     const dead = q.deadline.toDate();
@@ -38667,7 +38686,8 @@ ${qs}`;
         async function bulkSetQuizActive(active) {
             const ids = [...selectedQuizIds];
             if (ids.length === 0) return;
-            if (!confirm(`${active ? 'Activate' : 'Deactivate'} ${ids.length} quiz(zes)?`)) return;
+            const note = active ? window.quizNoCoverNote(ids.map(id => quizzesData.find(x => x.id === id))) : '';
+            if (!confirm(note + `${active ? 'Activate' : 'Deactivate'} ${ids.length} quiz(zes)?`)) return;
             try {
                 const batch = db.batch();
                 ids.forEach(id => {
@@ -79694,7 +79714,7 @@ Summarize in English in 3–5 concise lines:
 
         window.renderZineAdmin = async function () {
             const box = el('tab-zine'); if (!box) return;
-            // V102.751: mode "yearbook" (ทำเนียบรุ่นรายปี) — builder/preview/PDF อยู่ใน public/nika-zine-yearbook.js
+            // V102.756: mode "yearbook" (ทำเนียบรุ่นรายปี) — builder/preview/PDF อยู่ใน public/nika-zine-yearbook.js
             if (zs.mode === 'yearbook') {
                 if (window.NikaZineYearbook && typeof window.NikaZineYearbook.render === 'function') {
                     box.innerHTML = '<div class="zn-shell"><div id="zyb-mount"></div></div>';
@@ -79730,7 +79750,7 @@ Summarize in English in 3–5 concise lines:
             const pairs = Array.isArray(dec.pairs) ? dec.pairs : [];
             box.innerHTML =
                 '<div class="zn-shell">' +
-                // ── V102.751 mode switch: monthly issue ↔ yearbook ──
+                // ── V102.756 mode switch: monthly issue ↔ yearbook ──
                 '<div class="zn-head" style="gap:10px;">' +
                     '<div class="zn-mode-switch" role="tablist" aria-label="โหมด Zine">' +
                         '<button type="button" class="zn-mode-btn active" role="tab" aria-selected="true" onclick="zineSetMode(\'monthly\')">ฉบับรายเดือน</button>' +
