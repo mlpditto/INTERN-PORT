@@ -550,6 +550,7 @@ function isAdminToken(decoded) {
 // "Admin required". The HTTP endpoints have always accepted the admin email via
 // isAdminToken; use the same rule here so one missing claim cannot take the
 // whole admin surface down again.
+const aiInternCap = require('./ai-intern-cap');   // 🔒 2026-12-16: callAIProxy — registered interns only, a daily count each
 const notifyOnce = require('./notify-once');   // 🔒 2026-12-16: owner check + one notification per doc for the intern-called notify callables
 function requireAdminCallable(request) {
     if (!request || !request.auth || !isAdminToken(request.auth.token)) {
@@ -1055,6 +1056,11 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
         // signed-in non-admin from running up GPT / Gemini / image-gen / TTS bills.
         if (!callerIsAdmin && provider !== "typhoon") {
             return res.status(403).json({ error: "This AI provider is restricted to admins." });
+        }
+        // 🔒 2026-12-16: a non-admin must be a registered intern (trusted link) and has a daily count — ai-intern-cap.js
+        if (!callerIsAdmin) {
+            const cap = await aiInternCap.take(admin.firestore(), decoded, new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }));
+            if (!cap.ok) return res.status(cap.status).json({ error: cap.error });
         }
 
         // V95.96: observability — record token usage on every SUCCESSFUL response via a
