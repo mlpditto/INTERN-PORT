@@ -354,7 +354,7 @@ body.dark-mode .ndv2-hello {
 
 .ndv2-metrics {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -442,6 +442,9 @@ body.dark-mode .ndv2-hello {
 
 .ndv2-panel.orange { border-top-color: #ef8a48; }
 .ndv2-panel.green { border-top-color: #4fae80; }
+/* Quizzes interns sent for grading: above the board, red edge so it reads first */
+.ndv2-quizrev { margin-bottom: 16px; border-top-color: #e0524f; }
+.ndv2-quizrev[hidden] { display: none; }
 
 .ndv2-p-head {
   display: flex;
@@ -1307,7 +1310,7 @@ body.dark-mode .ndv2-chip.c-human {
     grid-template-columns: 1fr;
   }
   .ndv2-metrics {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 

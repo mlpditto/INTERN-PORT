@@ -1,4 +1,4 @@
-// V102.747 — Nika Dashboard Hybrid V2 (public/nika-dashboard-v2.js + public/nika-dashboard-v2.css).
+// V102.758 — Nika Dashboard Hybrid V2 (public/nika-dashboard-v2.js + public/nika-dashboard-v2.css).
 // Verifies static wiring in admin.html, zero innerHTML / inline onclick in nika-dashboard-v2.js,
 // pure data builders (Up next sorting/New filter, Profile edits grouping/classification/review+undo,
 // 21-day Game Analytics + zero-day safety, Patch notes multi-game filter), AND full Playwright UI tests
@@ -69,7 +69,19 @@ const FIX_LOGS = [
   { id: 'l5b', at: ts(FIXED_NOW - DAY - 2000), userId: 'u2', targetName: 'ผู้เล่น บีม', editorType: 'anonymous', editorName: '', suspicious: true, reasons: ['anonymous-no-link'], changes: [{ field: 'pictureUrl', before: 'pic1', after: 'pic2' }] },
   { id: 'l5c', at: ts(FIXED_NOW - DAY - 1000), userId: 'u2', targetName: 'ผู้เล่น บีม', editorType: 'anonymous', editorName: '', suspicious: true, reasons: ['anonymous-no-link'], changes: [{ field: 'pictureUrl', before: 'pic2', after: 'pic3' }] },
   // 45-day-old pending suspicious edit -> must be counted in "ค้างทั้งหมดทุกวัน" even when period = 7d!
+  // Scheduled job (service account, pre-'server' tag) -> must be classed as system, never pending
+  { id: 'l7', at: ts(FIXED_NOW - 5 * 3600e3), userId: 'u1', targetName: 'ผู้เล่น ฟ้า', editorUid: 'svc-job@example-proj.iam.gserviceaccount.com', editorType: 'unknown', editorName: '', suspicious: true, reasons: ['unauthenticated'], changes: [{ field: 'internHours', before: 10, after: 12 }] },
   { id: 'l6', at: ts(FIXED_NOW - 45 * DAY), userId: 'u3', targetName: 'บัญชี ส้ม', editorType: 'anonymous', editorName: '', suspicious: true, reasons: ['unverified-link'], changes: [{ field: 'phone', before: '081', after: '089' }] },
+];
+// quiz_attempts waiting for a human (fake names only). Oldest first: a1, a2, a3 ...
+const FIX_PENDING_QUIZZES = [
+  { id: 'a4', quizId: 'q-r3', userId: 'u4', displayName: 'ผู้ทดสอบ ดี', status: 'pending', timestamp: ts(FIXED_NOW - 2 * 3600e3) },
+  { id: 'a1', quizId: 'q-r1', userId: 'u1', displayName: 'ผู้ทดสอบ เอ', status: 'pending', timestamp: ts(FIXED_NOW - 6 * 3600e3) },
+  { id: 'a2', quizId: 'q-r2', userId: 'u2', displayName: 'ผู้ทดสอบ บี', status: 'requesting', isPractice: true, timestamp: ts(FIXED_NOW - 5 * 3600e3) },
+  { id: 'a3', quizId: 'q-live', userId: 'u3', displayName: '<img src=x onerror=window.__xss2=1>', status: 'pending', timestamp: ts(FIXED_NOW - 4 * 3600e3) },
+  { id: 'a5', quizId: 'q-r3', userId: 'u1', displayName: 'ผู้ทดสอบ อี', status: 'pending', timestamp: ts(FIXED_NOW - 3600e3) },
+  { id: 'a6', quizId: 'q-r3', userId: 'u2', displayName: 'ผู้ทดสอบ เอฟ', status: 'pending', timestamp: ts(FIXED_NOW - 1800e3) },
+  { id: 'a7', quizId: 'q-r3', userId: 'u3', displayName: '', status: 'pending', timestamp: ts(FIXED_NOW - 600e3) },
 ];
 const FIX_PLAYS = [
   { userId: 'u1', game: 'count', sec: 600, rounds: [120, 480], endedAt: FIXED_NOW - 1000 }, // today: 10 min
@@ -111,7 +123,7 @@ const FIX_ZINE = [
       });
       await page.addScriptTag({ content: upNextJs });
       await page.addScriptTag({ content: js });
-      await page.evaluate(({ now, users, quizzes, feedback, logs, plays, notes, zine, qUsed }) => {
+      await page.evaluate(({ now, users, quizzes, feedback, logs, plays, notes, zine, qUsed, pq }) => {
         const hy = (o) => {
           const r = Object.assign({}, o);
           ['at', 'lastLiveAt', 'timestamp', 'updatedAt', 'publishedAt'].forEach((k) => {
@@ -123,6 +135,8 @@ const FIX_ZINE = [
         window.__metaWrites = [];
         window.usersData = users;
         window.quizzesData = quizzes.map(hy);
+        window.reviewQuiz = (id) => window.__calls.push(['reviewQuiz', id]);
+        window.openQuickReview = (t) => window.__calls.push(['openQuickReview', t]);
         window.toggleQuizStatus = (id, cur) => window.__calls.push(['toggleQuizStatus', id, cur]);
         window.openQuizModal = (id) => { window.__calls.push(['openQuizModal', id || null]); return Promise.resolve(); };
         window.switchTab = (t) => window.__calls.push(['switchTab', t]);
@@ -153,6 +167,7 @@ const FIX_ZINE = [
           plays,
           notesJson: notes,
           zineIssues: zine.map(hy),
+          pendingQuizzes: pq.map(hy),
           lineQuota: {
             shown: qUsed, cap: 300, total: Math.min(qUsed, 220), apiFresh: true,
             api: { limit: 300, used: qUsed, tier: qUsed >= 240 ? 'watch' : 'ok', projected: 320, runOutDay: 28 },
@@ -169,7 +184,8 @@ const FIX_ZINE = [
         plays: FIX_PLAYS,
         notes: FIX_NOTES,
         zine: FIX_ZINE.map((z) => Object.assign({}, z, z.updatedAt ? { updatedAt: { ms: z.updatedAt.toMillis() } } : {}, z.publishedAt ? { publishedAt: { ms: z.publishedAt.toMillis() } } : {})),
-        qUsed: quotaUsed
+        qUsed: quotaUsed,
+        pq: FIX_PENDING_QUIZZES.map((a) => Object.assign({}, a, { timestamp: { ms: a.timestamp.toMillis() } }))
       });
       await page.waitForTimeout(120);
       return { page, errs };
@@ -179,14 +195,39 @@ const FIX_ZINE = [
     const { page, errs } = await setupPage({ width: 1440, height: 900 }, 246); // 82% -> triggers >=80% warning!
     // XSS check
     assert.equal(await page.evaluate(() => window.__xss), undefined, 'XSS payload in quiz title did not execute');
-    // 5 Metric cards
+    // 6 Metric cards (quiz review first)
     const metrics = await page.$$eval('#ndv2-metrics .ndv2-metric', (bs) => bs.map((b) => [b.querySelector('.m-top').textContent.trim(), b.querySelector('.m-val').textContent.trim()]));
-    assert.equal(metrics.length, 5, '5 metric cards rendered');
-    assert.equal(metrics[0][1], '5', 'ready count = 5 (4 ready + 1 xss ready)');
-    assert.equal(metrics[1][1], '2', 'toCreate = 2 unmatched requested topics');
-    assert.equal(metrics[2][1], '3', 'pending all days = 3 grouped suspicious cards (l1 + grouped l5a/b/c + 45d-old l6)');
-    assert.equal(metrics[3][1], '30', 'today minutes = 10 + 20 = 30');
-    assert.equal(metrics[4][1], '82%', 'LINE quota % = 82%');
+    assert.equal(metrics.length, 6, '6 metric cards rendered');
+    assert.ok(metrics[0][0].includes('ควิซรอตรวจ') && metrics[0][1] === '7', 'KPI #1 = quizzes waiting for review (7): ' + metrics[0]);
+    assert.equal(metrics[1][1], '5', 'ready count = 5 (4 ready + 1 xss ready)');
+    assert.equal(metrics[2][1], '2', 'toCreate = 2 unmatched requested topics');
+    assert.ok(metrics[3][0].includes('แก้โปรไฟล์รอตรวจ'), 'profile KPI says what it counts: ' + metrics[3][0]);
+    assert.equal(metrics[3][1], '3', 'pending all days = 3 grouped suspicious cards (l1 + grouped l5a/b/c + 45d-old l6); service-account l7 NOT counted');
+    assert.equal(metrics[4][1], '30', 'today minutes = 10 + 20 = 30');
+    assert.equal(metrics[5][1], '82%', 'LINE quota % = 82%');
+
+    // Quiz review panel: count, oldest first, sender + quiz title, review / request buttons, overflow row
+    assert.equal(await page.evaluate(() => window.__xss2), undefined, 'XSS payload in sender name did not execute');
+    assert.equal(await page.$eval('#ndv2-quizrev', (e) => e.hidden), false, 'quiz panel shown when attempts wait');
+    assert.equal(await page.$eval('#ndv2-quizrev-count', (e) => e.textContent.trim()), '7', 'quiz panel count = 7');
+    const qrows = await page.$$eval('#ndv2-quizrev-list li.ndv2-q', (lis) => lis.map((li) => ({
+      title: li.querySelector('.ndv2-q-title').textContent,
+      meta: li.querySelector('.ndv2-q-meta').textContent,
+      btn: li.querySelector('button').textContent,
+      id: li.querySelector('button').dataset.attempt,
+    })));
+    assert.deepEqual(qrows.map((r) => r.id), ['a1', 'a2', 'a3', 'a4', 'a5'], 'max 5 rows, oldest first');
+    assert.equal(qrows[0].title, 'CP200-S10 ยาลดกรด', 'row shows quiz title');
+    assert.ok(qrows[0].meta.includes('ผู้ทดสอบ เอ') && qrows[0].meta.includes('รอให้คะแนน'), 'row shows sender + status: ' + qrows[0].meta);
+    assert.ok(qrows[1].meta.includes('ขอสอบจริง') && qrows[1].btn.includes('ดูคำขอ'), 'requesting row opens the request table: ' + JSON.stringify(qrows[1]));
+    assert.ok(qrows[0].btn.includes('ตรวจ'), 'pending row has a review button');
+    assert.ok(qrows[2].meta.includes('<img src=x'), 'sender name rendered as text, not HTML');
+    assert.match(await page.$eval('#ndv2-quizrev-list li.ndv2-more-row', (e) => e.textContent), /ดูอีก 2 รายการในตารางตรวจ/, 'overflow row links to the full table');
+    await page.click('#ndv2-quizrev-list button[data-attempt="a1"]');
+    await page.click('#ndv2-quizrev-list button[data-attempt="a2"]');
+    await page.click('#ndv2-quizrev-all');
+    assert.deepEqual(await page.evaluate(() => window.__calls.filter((c) => c[0] === 'reviewQuiz' || c[0] === 'openQuickReview')),
+      [['reviewQuiz', 'a1'], ['openQuickReview', 'quiz'], ['openQuickReview', 'quiz']], 'ตรวจ -> reviewQuiz(id); ดูคำขอ / ทั้งหมด -> openQuickReview(quiz)');
 
     // LINE quota >= 80% warning badges (desktop nav + mobile menu)
     assert.equal(await page.$eval('#ndv2-nav-badge', (e) => e.hidden), false, 'nav warning badge visible at 82%');
@@ -233,7 +274,7 @@ const FIX_ZINE = [
     assert.equal(pendingCards.length, 2, '3 repeated edits of u2 collapsed into 1 card (+ l1 = 2 in 7d)');
     assert.ok(pendingCards.some((t) => t.includes('แก้ซ้ำ 3 ครั้ง')), 'repeated edit badge shows 3x');
     // Verified section has human + system + owner (3 items)
-    assert.match(await page.$eval('#ndv2-verified-label', (e) => e.textContent), /\(3\)/, 'verified collapsible holds admin + server + verified LINE');
+    assert.match(await page.$eval('#ndv2-verified-label', (e) => e.textContent), /\(4\)/, 'verified collapsible holds admin + server + verified LINE + service-account job');
     // Expand first pending card, mark reviewed -> auto-collapses, shows notice, writes _meta
     await page.click('#ndv2-list-pending details.ndv2-change:first-child > summary');
     assert.equal(await page.$eval('#ndv2-list-pending details.ndv2-change:first-child', (d) => d.open), true);
@@ -309,6 +350,10 @@ const FIX_ZINE = [
     assert.ok(lay1440.rev.left > lay1440.up.right - 2 && Math.abs(lay1440.rev.top - lay1440.up.top) < 4, '1440px: Up next & Profile edits side by side');
     assert.ok(lay1440.an.top >= Math.min(lay1440.up.bottom, lay1440.rev.bottom) && lay1440.an.width > lay1440.up.width * 1.6, '1440px: Analytics spans full width below row 1');
     assert.ok(lay1440.zin.left > lay1440.pat.right - 2 && lay1440.quo.top >= lay1440.zin.bottom - 2, '1440px: Patch left, Zine + Quota stacked right');
+    // Empty quiz queue hides the panel, KPI turns 0
+    await page.evaluate(() => window.nikaDashV2._setTestData({ pendingQuizzes: [] }));
+    assert.equal(await page.$eval('#ndv2-quizrev', (e) => e.hidden), true, 'quiz panel hidden when nothing waits');
+    assert.equal(await page.$eval('#ndv2-metrics .ndv2-metric:first-child .m-val', (e) => e.textContent.trim()), '0', 'quiz KPI = 0 when empty');
     assert.deepEqual(errs, [], 'zero page errors on desktop');
     await page.close();
 
@@ -399,7 +444,7 @@ const FIX_ZINE = [
       await r.page.close();
     }
 
-    console.log(`PASS: nika-dashboard-v2-qa (${ver}) — 5 metrics, Up next (ready first + New includes requested + Create linked + persist expand), Profile edits (grouped + 3+ actor types + review/undo/persist + all-days), 21d Game Analytics (sort + 0-day safe + mobile chart focus), Patch notes (ทุกเกม + BE year + single-open search), Zine, LINE quota (>=80% badges + drift), XSS-free, >=44px targets, 0 overflow @ 320/390/768/1024/1440/1920px + wide PC 3-col Option B`);
+    console.log(`PASS: nika-dashboard-v2-qa (${ver}) — 6 metrics, ควิซรอตรวจ panel (oldest first + review/request buttons + hidden when empty), service-account edits = system, Up next (ready first + New includes requested + Create linked + persist expand), Profile edits (grouped + 3+ actor types + review/undo/persist + all-days), 21d Game Analytics (sort + 0-day safe + mobile chart focus), Patch notes (ทุกเกม + BE year + single-open search), Zine, LINE quota (>=80% badges + drift), XSS-free, >=44px targets, 0 overflow @ 320/390/768/1024/1440/1920px + wide PC 3-col Option B`);
   } finally {
     await browser.close();
   }

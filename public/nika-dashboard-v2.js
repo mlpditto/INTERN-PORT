@@ -1,4 +1,4 @@
-/* V102.747 — Nika Dashboard Hybrid V2 (public/nika-dashboard-v2.js)
+/* V102.758 — Nika Dashboard Hybrid V2 (public/nika-dashboard-v2.js)
    Renders the approved Hybrid V2 Dashboard inside #nika-dash-v2 (top of #tab-sidequest), wired to real
    INTERN-PORT data: quizzesData + quiz_feedback (Up next), profile_change_logs + _meta/profile_log_reviews
    (Profile edits review), game_plays 21-day analytics, game-patch-notes.json, zine_issues, and
@@ -305,8 +305,12 @@
     return ready.concat(rest);
   }
 
-  /** Classify a profile_change_logs doc into Hybrid V2 actor groups. */
+  /** Classify a profile_change_logs doc into Hybrid V2 actor groups.
+      A Google service-account editorUid is a scheduled job (applyCheckinDecay / syncInternHours):
+      logs written before functions/profile-log.js learned this kept editorType 'unknown'. */
+  var SA_RE = /^[a-z0-9-]+@[a-z0-9-]+(\.iam)?\.gserviceaccount\.com$/i;
   function classifyActor(doc) {
+    if (SA_RE.test(String((doc && doc.editorUid) || ''))) return 'system';
     var et = String((doc && doc.editorType) || 'unknown');
     var sus = !!(doc && doc.suspicious);
     var verified = !!(doc && doc.editorVerified);
@@ -558,6 +562,7 @@
     notesJson: null,
     notesFetched: false,
     patchFilter: 'all',
+    pendingQuizzes: null,
     zineIssues: [],
     zineLoadedAt: 0,
     zineError: null,
@@ -681,6 +686,16 @@
     var upnextPanel = el('section', { class: 'ndv2-panel orange', id: 'ndv2-upnext', 'aria-labelledby': 'ndv2-upnext-h' },
       el('div', { class: 'ndv2-p-head' }, els.upnextH, els.queueFilters),
       el('div', { class: 'ndv2-p-body' }, els.queueHint, els.queueList, el('div', { class: 'ndv2-more-row' }, els.queueMore))
+    );
+
+    // Panel 0: quizzes interns sent for grading (quiz_attempts pending / requesting) — shown above the board
+    els.quizCount = el('span', { class: 'ndv2-chip c-pending', id: 'ndv2-quizrev-count', text: '0' });
+    els.quizH = el('h2', { id: 'ndv2-quizrev-h', tabindex: '-1' }, el('span', { class: 'ndv2-h-ic' }, icon('check')), 'ควิซรอตรวจ ', els.quizCount);
+    els.quizAll = el('button', { type: 'button', class: 'ndv2-btn small soft', id: 'ndv2-quizrev-all' }, icon('eye'), 'เปิดตารางตรวจทั้งหมด');
+    els.quizList = el('ul', { class: 'ndv2-queue', id: 'ndv2-quizrev-list' });
+    els.quizPanel = el('section', { class: 'ndv2-panel orange ndv2-quizrev', id: 'ndv2-quizrev', 'aria-labelledby': 'ndv2-quizrev-h', hidden: true },
+      el('div', { class: 'ndv2-p-head' }, els.quizH, els.quizAll),
+      el('div', { class: 'ndv2-p-body' }, els.quizList)
     );
 
     // Panel 2: Profile edits review
@@ -818,6 +833,7 @@
 
     var main = el('div', { class: 'ndv2-shell ndv2-main' },
       hero,
+      els.quizPanel,
       el('div', { class: 'ndv2-board' },
         upnextPanel,
         els.reviewPanel,
@@ -907,6 +923,32 @@
     return buildPatchList(state.notesJson);
   }
 
+  /** quiz_attempts with status pending/requesting, oldest first (fed by admin.html onSnapshot). */
+  function getPendingQuizzes() {
+    var list = Array.isArray(state.pendingQuizzes) ? state.pendingQuizzes
+      : (Array.isArray(window.pendingQuizzesCache) ? window.pendingQuizzesCache : []);
+    return list.slice().sort(function (a, b) { return tsMs(a && a.timestamp) - tsMs(b && b.timestamp); });
+  }
+
+  function quizOfAttempt(att) {
+    var all = Array.isArray(window.quizzesData) ? window.quizzesData : [];
+    var base = all.find(function (x) { return x && x.id === att.quizId; });
+    var q = typeof window.quizForAttempt === 'function' ? window.quizForAttempt(base, att, all) : base;
+    return q || {};
+  }
+
+  function senderName(att) {
+    var n = String(att.displayName || '').trim();
+    if (n) return n;
+    var users = Array.isArray(window.usersData) ? window.usersData : [];
+    var u = users.find(function (x) { return x && x.id === att.userId; });
+    return (u && String(u.displayName || '').trim()) || 'ไม่ทราบชื่อ';
+  }
+
+  function goQuizTable() {
+    if (typeof window.openQuickReview === 'function') window.openQuickReview('quiz');
+  }
+
   function quotaPct() {
     var q = state.lineQuota;
     var cap = Number(q.cap) > 0 ? Number(q.cap) : 300;
@@ -942,12 +984,16 @@
         ? 't-amber'
         : 't-green';
 
+    var quizPend = getPendingQuizzes().length;
+
     var items = [
+      { cls: quizPend ? 't-red' : 't-green', ic: 'check', label: 'ควิซรอตรวจ', val: String(quizPend), note: 'ที่ผู้ใช้ส่งมาให้ตรวจ',
+        go: function () { if (quizPend) scrollFocus(els.quizH); else goQuizTable(); } },
       { cls: 't-green', ic: 'play', label: 'พร้อมเปิด', val: String(ready), note: 'ควิซที่กดเปิดได้เลย',
         go: function () { state.queueFilter = 'all'; renderQueue(); scrollFocus(els.upnextH); } },
       { cls: 't-orange', ic: 'plus', label: 'รอสร้าง', val: String(toCreate), note: 'คำขอและร่างในคิว',
         go: function () { state.queueFilter = 'all'; state.moreOpen = true; renderQueue(); scrollFocus(els.upnextH); } },
-      { cls: pendAll ? 't-amber' : 't-green', ic: 'alert', label: 'รอตรวจ (ทุกวัน)', val: String(pendAll), note: 'การแก้ที่ยังไม่ทราบผู้แก้',
+      { cls: pendAll ? 't-amber' : 't-green', ic: 'alert', label: 'แก้โปรไฟล์รอตรวจ', val: String(pendAll), note: 'ยังไม่ทราบผู้แก้ (ทุกวัน)',
         go: function () { els.period.value = 'all'; onPeriodChange(); scrollFocus(els.reviewH); } },
       { cls: 't-violet', ic: 'clock', label: 'นาทีเล่นวันนี้', val: fmtMin(an.todayMinutes), note: 'ทุกเกมรวมกัน',
         go: function () { scrollFocus(els.anH); } },
@@ -965,6 +1011,45 @@
       b.addEventListener('click', m.go);
       els.metrics.append(b);
     });
+  }
+
+  var QUIZREV_LIMIT = 5;
+  function renderQuizReview() {
+    if (!els.quizList) return;
+    var list = getPendingQuizzes();
+    els.quizPanel.hidden = list.length === 0;
+    els.quizCount.textContent = String(list.length);
+    els.quizList.replaceChildren();
+    list.slice(0, QUIZREV_LIMIT).forEach(function (att) {
+      var q = quizOfAttempt(att);
+      var title = q.shortTitle || q.title || 'ไม่พบชื่อควิซ';
+      var who = senderName(att);
+      var isReq = att.status === 'requesting';
+      var ms = tsMs(att.timestamp);
+      var when = ms ? (function (p) { return fmtParts(p) + ' ' + p.hhmm; })(bkkParts(ms)) : '';
+      var canReview = !isReq && q.isPoll !== true && typeof window.reviewQuiz === 'function';
+      var btn = el('button', { type: 'button', class: 'ndv2-btn small ' + (canReview ? 'primary' : 'soft'), 'data-attempt': att.id },
+        icon(canReview ? 'pen' : 'eye'), canReview ? 'ตรวจ' : 'ดูคำขอ',
+        el('span', { class: 'ndv2-sr', text: ': ' + title + ' — ' + who }));
+      btn.addEventListener('click', function () {
+        if (canReview) window.reviewQuiz(att.id); else goQuizTable();
+      });
+      els.quizList.append(el('li', { class: 'ndv2-q' },
+        el('div', null,
+          el('div', { class: 'ndv2-q-title', text: title }),
+          el('div', { class: 'ndv2-q-meta' },
+            chip('c-req', who, 'user'),
+            isReq ? chip('c-create', att.isPractice ? 'ขอสอบจริง' : 'ขอสิทธิ์สอบ') : chip('c-pending', 'รอให้คะแนน'),
+            when ? chip('', when, 'clock') : null)
+        ),
+        el('div', { class: 'ndv2-q-acts' }, btn)
+      ));
+    });
+    if (list.length > QUIZREV_LIMIT) {
+      var more = el('button', { type: 'button', class: 'ndv2-btn soft small' }, icon('chev', 'ndv2-chev'), 'ดูอีก ' + (list.length - QUIZREV_LIMIT) + ' รายการในตารางตรวจ');
+      more.addEventListener('click', goQuizTable);
+      els.quizList.append(el('li', { class: 'ndv2-more-row' }, more));
+    }
   }
 
   function renderQueue() {
@@ -1682,6 +1767,8 @@
   }
 
   function bindEvents() {
+    els.quizAll.addEventListener('click', goQuizTable);
+
     els.queueFilters.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-filter]');
       if (!b) return;
@@ -2012,6 +2099,7 @@
     mount();
     if (!state.mounted) return;
     renderMetrics();
+    renderQuizReview();
     renderQueue();
     renderReview();
     renderAnalytics();
@@ -2042,6 +2130,10 @@
     refresh: refresh,
     renderAll: renderAll,
     onUpNext: function () { if (state.mounted) { renderMetrics(); renderQueue(); } },
+    onPendingQuizzes: function (list) {
+      state.pendingQuizzes = Array.isArray(list) ? list : [];
+      if (state.mounted) { renderMetrics(); renderQuizReview(); }
+    },
     onLineQuota: function (q) {
       if (!q) return;
       state.lineQuota = Object.assign({ loaded: true }, q);
@@ -2066,6 +2158,7 @@
       if ('zineIssues' in o) { state.zineIssues = o.zineIssues || []; state.zineError = null; }
       if ('zineError' in o) state.zineError = o.zineError;
       if ('lineQuota' in o) state.lineQuota = Object.assign({ loaded: true }, o.lineQuota);
+      if ('pendingQuizzes' in o) state.pendingQuizzes = o.pendingQuizzes;
       renderAll();
     }
   };
