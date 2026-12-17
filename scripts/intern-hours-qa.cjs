@@ -66,7 +66,7 @@ const mkDb = cols => ({ collection: c => ({
 const db = mkDb({ users: [
     { id: 'bua', d: { internHoursTarget: 280, fullName: 'ณัชชา โคตรบุปผา', timeNameApproved: 'ณัชชา  โคตรบุปผา', startDate: '2026-09-02', endDate: '2026-10-15' } },
     { id: 'nt', d: { internHoursTarget: 280, fullName: 'อชิมา ห้องหิรัญ', timeName: 'ไม่มีคนนี้', timeNameApproved: 'ไม่มีคนนี้' } },
-    // V102.754 approval (made-up people): a link that already works is approved as-is on the first run (migration) …
+    // V102.763 approval (made-up people): a link that already works is approved as-is on the first run (migration) …
     { id: 'old', d: { internHoursTarget: 100, fullName: 'ณัชชา โคตรบุปผา', internHours: { status: 'ok', total: 40, timeUserId: 'U1' } } },
     // … but not a name changed between deploy and that first run (it now points at another clock person than the hours it counted)
     { id: 'mid', d: { internHoursTarget: 100, fullName: 'Test Intern C', timeName: 'ณัชชา โคตรบุปผา', internHours: { status: 'ok', total: 24, timeUserId: 'U7' } } },
@@ -90,7 +90,7 @@ const timeDb = mkDb({
 
     assert.deepEqual(writes.nt, { 'internHours.status': 'no-match', 'internHours.syncedAt': 'NOW' });
     assert.equal(writes.joey, undefined, 'no goal → not synced');
-    // V102.754 (owner 2026-12-16): hours count only for the name an admin approved
+    // V102.763 (owner 2026-12-16): hours count only for the name an admin approved
     assert.equal(writes.old.timeNameApproved, 'ณัชชา โคตรบุปผา', 'migration: a working link (status ok, never approved) is approved as-is');
     assert.equal(writes.old.internHours.status, 'ok', '… and keeps counting — nobody loses hours on the switch');
     assert.deepEqual(writes.mid, { 'internHours.status': 'pending', 'internHours.syncedAt': 'NOW' }, 'migration does not approve a name changed before the first run');
@@ -108,7 +108,7 @@ const timeDb = mkDb({
     assert.equal(writes.nt, undefined, 'other interns untouched by a single-user sync');
     assert.equal(res.results.find(r => r.id === 'bua').daily, undefined, 'full sync replies stay small');
 
-    // V102.754 rules: an intern can no longer write internHours / decayLastDate / timeNameApproved (create or update); admins still can
+    // V102.763 rules: an intern can no longer write internHours / decayLastDate / timeNameApproved (create or update); admins still can
     const rules = fs.readFileSync('firestore.rules', 'utf8').replace(/\r/g, '');
     const usersRule = rules.slice(rules.indexOf('    match /users/{userId} {'), rules.indexOf('    // 2. Works'));
     const createKeys = usersRule.match(/allow create: if isAdmin\(\) \|\| \(isSelfOrLinked\(userId\)\s*&& !request\.resource\.data\.keys\(\)\.hasAny\(\[([^\]]+)\]/)[1];
@@ -158,7 +158,7 @@ const timeDb = mkDb({
     pc.usersData[0].internHours.daily = undefined;
     pc.renderInternHoursPopup('bua');
     assert.match(pop.innerHTML, /No day-by-day list yet/, 'before the first new-style sync');
-    // V102.754: pending → the name + ✅ Approve; the hours already synced still show; the row tip asks to approve
+    // V102.763: pending → the name + ✅ Approve; the hours already synced still show; the row tip asks to approve
     pc.usersData[0] = { id: 'bua', internHoursTarget: 280, fullName: 'Test  Intern A', internHours: { status: 'pending', total: 32, days: 4 } };
     pc.renderInternHoursPopup('bua');
     assert.match(pop.innerHTML, /⏳ Time-clock name waiting for approval/);
@@ -211,5 +211,5 @@ const timeDb = mkDb({
     assert.match(r.alerts[0], /nightly sync/);
     r = await run([null], u, null);
     assert.equal(r.updates.length, 0, 'cancel saves nothing');
-    console.log('PASS: internship hours sync, User Hub bar and ⏱ setter, time-clock name approval + locked fields (V102.754)');
+    console.log('PASS: internship hours sync, User Hub bar and ⏱ setter, time-clock name approval + locked fields (V102.763)');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -1,4 +1,4 @@
-// Firestore EMULATOR test (not run by CI — it needs Java + the emulators): intern-hours lock (owner 2026-12-16, admin V102.754).
+// Firestore EMULATOR test (not run by CI — it needs Java + the emulators): intern-hours lock (owner 2026-12-16, admin V102.763).
 //   PATH="/c/Program Files/Microsoft/jdk-21.0.12.101-hotspot/bin:$PATH" firebase emulators:exec --only firestore,auth --project intern-port-edfa7 "node scripts/rules-intern-hours-lock.emu.cjs"
 // internHours (syncInternHours), decayLastDate (applyCheckinDecay) and timeNameApproved (an admin's ✅ Approve name) are written only by the
 // server or an admin. An intern can still set their goal (internHoursTarget) and their time-clock name (timeName) — the hours just wait

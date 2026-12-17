@@ -73,7 +73,7 @@ assert.ok(/personal-profile-tabs\.css\?v=V101\.19[2-9]|personal-profile-tabs\.cs
     assert.equal(upd.length, 1); assert.equal(upd[0].id, 'U1');
     assert.deepEqual(upd[0].u, { internHoursTarget: 200, timeName: '__DELETE__' }, 'goal saved; timeName equal to fullName is not stored');
     s = await st();
-    // V101 (admin V102.754, owner 2026-12-16): a name no admin approved yet → "waiting for admin approval", not "after tonight's sync"
+    // V101 (admin V102.763, owner 2026-12-16): a name no admin approved yet → "waiting for admin approval", not "after tonight's sync"
     assert.equal(s.label, '⏳ ⏱ waiting for admin approval', 'pending label: ' + s.label); assert.equal(s.cls, 'warn');
     assert.ok(/Waiting for an admin to approve your time-clock name/.test(s.text) && /Saved/.test(s.text) && !!(await page.$('#ip-h-name')), 'pending body keeps the name field: ' + s.text);
     // the same save with the approved name already on file → the old "after tonight's sync"

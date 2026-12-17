@@ -87,7 +87,7 @@ async function syncInternHours(db, timeDb, FieldValue, onlyUid) {
         if (onlyUid && doc.id !== onlyUid) continue;
         const u = doc.data();
         const name = normName(u.timeName || u.fullName);
-        // V102.754 (owner 2026-12-16): the name links an intern to someone's clock-ins, and the intern can type it, so hours count only
+        // V102.763 (owner 2026-12-16): the name links an intern to someone's clock-ins, and the intern can type it, so hours count only
         // for the name an admin approved (users.timeNameApproved — admin / server write only, firestore.rules). A new or changed name
         // is 'pending': nothing is counted, the hours already synced stay as they were. Migration: a user whose link already works
         // (status 'ok', no timeNameApproved yet) is approved as-is on the first run, so nobody's hours disappear — but only while the

@@ -6,7 +6,7 @@ Hours from the MLP time clock: pairing, sync writes, the User Hub bar, the inter
 
 Admin: User Hub row ▸ ⏱ (⏳ pending name ▸ ✅ Approve name). Intern: Personal Info ▸ 📅 Period.
 
-## Name approval (V102.754, owner 2026-12-16)
+## Name approval (V102.763, owner 2026-12-16)
 
 - Hours count only for the time-clock name an admin approved (`users.timeNameApproved`). The intern can still set or change `timeName`; until an admin approves it, the sync writes `internHours.status = 'pending'` and keeps the hours already counted.
 - Migration: on the first sync after deploy, a user whose link already works (`status: 'ok'`, no `timeNameApproved`) is approved as-is. Nobody loses hours.

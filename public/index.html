@@ -18272,7 +18272,7 @@
                     + '<button type="button" class="ip-h-save" onclick="ipHoursSave(false)">Save</button></div>';
                 return;
             }
-            // V102.754 (owner 2026-12-16): hours count only for a time-clock name an admin approved (users.timeNameApproved). A new or
+            // V102.763 (owner 2026-12-16): hours count only for a time-clock name an admin approved (users.timeNameApproved). A new or
             // changed name is 'pending' — the hours already synced stay, nothing new counts — and the intern sees it waiting here.
             const pend = ih.status === 'pending' || (window._ipHoursWaiting && window._ipHoursNameSaved);
             if (pend) {
@@ -18327,7 +18327,7 @@
                 window.myUserDoc.timeName = typeof upd.timeName === 'string' ? upd.timeName : undefined;
             }
             window._ipHoursWaiting = true;
-            // V102.754: a new or changed name waits for an admin (the server compares it with timeNameApproved)
+            // V102.763: a new or changed name waits for an admin (the server compares it with timeNameApproved)
             window._ipHoursNameSaved = String(typeof upd.timeName === 'string' ? upd.timeName : me.fullName || '').replace(/\s+/g, ' ').trim() !== String(me.timeNameApproved || '').replace(/\s+/g, ' ').trim();
             ipHoursRender('Saved.');
         }
