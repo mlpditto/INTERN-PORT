@@ -1,8 +1,9 @@
-// V101.550 K43 👀 Watch bots from the game card (docs/features/watch-bots-card.md) on the REAL index.html.
-// Owner pick A: a small round 👀 button in the bottom-left corner of the Signal Market and Fume Hall game cards
-// (phone row + PC Games section). Tapping 👀 starts that game's watch mode straight away (no lobby, no language
-// picker, no tutorial); tapping the card still opens the normal game. Locked cards hide their 👀. Fits 320/390 px,
-// TH/EN/KO labels, keyboard focus ring, reduced motion, dark tokens.
+// V101.553 K43 👀 Watch bots from the game card (docs/features/watch-bots-card.md) on the REAL index.html.
+// Owner pick C (2026-12-17, "lean height"): a small round 👀 button in the TOP-RIGHT corner of the Signal Market and
+// Fume Hall game cards (phone row + PC Games section), same spot, size and label on both games. Visible 22 px, 44 x 44
+// tap area from ::before. Tapping 👀 starts watch mode straight away (stopPropagation, no lobby, no picker, no
+// tutorial); tapping the card still opens the normal game. Locked cards hide their 👀. Every game card is trimmed
+// (50 px phone / 60 px PC) and the 👀 cards are no taller than the rest. Fits 320/390/768/1024/1280, dark tokens.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -28,29 +29,56 @@ async function open(browser, width, height, dark) {
 
 const READ = (scope) => {
   const root = document.getElementById(scope === 'pc' ? 'section-games' : 'u-games-row');
+  const mainTag = scope === 'pc' ? '.gs-tile' : '.u-game';
   const wraps = [...root.querySelectorAll('.gw-wrap')];
+  // the room count (.n) and ✨ NEW (.gl-new) appear only with live rooms / a fresh unlock: add sample ones so the corner is checked against them
+  for (const w of wraps) {
+    const card = w.querySelector(mainTag);
+    if (!card.querySelector('.n')) { const n = document.createElement('span'); n.className = 'n qa-sample'; n.textContent = '12'; card.appendChild(n); }
+    if (!card.querySelector('.gl-new')) { const g = document.createElement('span'); g.className = 'gl-new qa-sample'; g.textContent = 'NEW'; card.appendChild(g); }
+  }
   const inter = (a, c) => !(a.right <= c.left + 0.5 || a.left >= c.right - 0.5 || a.bottom <= c.top + 0.5 || a.top >= c.bottom - 0.5);
+  const vis = (e) => e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0;
   const info = (b) => {
     const r = b.getBoundingClientRect(), card = b.previousElementSibling, cr = card.getBoundingClientRect();
-    const icon = card.querySelector(scope === 'pc' ? '.e' : 'span[aria-hidden]'), title = card.querySelector(scope === 'pc' ? 'b' : 'small');
-    const ir = icon && icon.getBoundingClientRect(), tr = title && title.getBoundingClientRect();
+    const parts = [card.querySelector(scope === 'pc' ? '.e' : 'span[aria-hidden]'), ...card.querySelectorAll(scope === 'pc' ? 'b, small' : 'small'), card.querySelector('.n'), card.querySelector('.gl-new'), card.querySelector('.gl-b')].filter(vis);
+    const bs = getComputedStyle(b, '::before');
+    const names = [...card.querySelectorAll(scope === 'pc' ? 'b, small' : 'small')];
     return { id: b.id, tag: b.tagName, type: b.getAttribute('type'), cls: b.className, game: b.dataset.game, onclick: b.getAttribute('onclick'), title: b.title, aria: b.getAttribute('aria-label'), text: b.textContent.trim(),
-      cardId: card.id, cardTag: card.tagName, nested: !!b.closest('.u-game, .gs-tile'), w: Math.round(r.width), h: Math.round(r.height),
+      cardId: card.id, nested: !!b.closest('.u-game, .gs-tile'), w: Math.round(r.width), h: Math.round(r.height),
+      tap: [bs.content, bs.position, bs.top, bs.right, bs.bottom, bs.left].join(' '),
       inside: r.left >= cr.left - 0.5 && r.right <= cr.right + 0.5 && r.top >= cr.top - 0.5 && r.bottom <= cr.bottom + 0.5,
-      cornerL: Math.round(r.left - cr.left), cornerB: Math.round(cr.bottom - r.bottom),
-      overlap: !!((ir && inter(r, ir)) || (tr && inter(r, tr))),
-      shown: getComputedStyle(b).display !== 'none', cardBg: getComputedStyle(card).backgroundColor, btnBg: getComputedStyle(b).backgroundColor,
-      titleCut: title ? title.scrollWidth > title.clientWidth + 1 : false };
+      cornerR: Math.round(cr.right - r.right), cornerT: Math.round(r.top - cr.top),
+      overlap: parts.filter((e) => inter(r, e.getBoundingClientRect())).map((e) => e.className || e.tagName),
+      partsSeen: parts.length,
+      shown: getComputedStyle(b).display !== 'none',
+      titleCut: names.some((t) => t.scrollWidth > t.clientWidth + 1) };
   };
-  const mainTag = scope === 'pc' ? '.gs-tile' : '.u-game';
-  return {
+  const hs = (sel) => [...root.querySelectorAll(sel)].filter((c) => c.offsetParent && !c.closest('.gw-wrap')).map((c) => Math.round(c.getBoundingClientRect().height));
+  const out = {
     wrapCount: wraps.length,
     mainIds: wraps.map((w) => (w.querySelector(mainTag) || {}).id || null),
     watch: wraps.map((w) => w.querySelector('.gw-watch')).filter(Boolean).map(info),
     watchIds: [...root.querySelectorAll('.gw-watch')].map((b) => b.id),
     nestedBtn: root.querySelectorAll(mainTag + ' button').length,
+    wrappedH: wraps.map((w) => Math.round(w.querySelector(mainTag).getBoundingClientRect().height)),
+    otherH: hs(mainTag),
     sideways: document.documentElement.scrollWidth > innerWidth + 1,
   };
+  document.querySelectorAll('.qa-sample').forEach((e) => e.remove());
+  return out;
+};
+
+const LABEL = 'Watch bots · ดูบอทเล่น · 봇 관전';
+const TAP = '"" absolute -11px -11px -11px -11px';
+// the 👀 corner: 22 px, 6 px from the top-right, inside the card, clear of icon, names, room count, NEW and lock
+const CORNER = (x) => [x.w, x.h, x.cornerR, x.cornerT, x.inside, x.overlap.join(','), x.shown, x.titleCut, x.tap];
+const CORNER_OK = [22, 22, 6, 6, true, '', true, false, TAP];
+// lean height: the 👀 cards are no taller than the other game cards, and every card is trimmed
+const LEAN = (v, cap, where) => {
+  assert.ok(v.otherH.length >= 3, where + ': other game cards measured');
+  for (const h of v.wrappedH) assert.ok(h <= Math.max(...v.otherH), where + ': 👀 card ' + h + ' px is no taller than the others ' + JSON.stringify(v.otherH));
+  for (const h of [...v.wrappedH, ...v.otherH]) assert.ok(h <= cap, where + ': card ' + h + ' px <= ' + cap + ' (lean)');
 };
 
 (async () => {
@@ -63,19 +91,21 @@ const READ = (scope) => {
   assert.deepEqual({ wrapCount: a.wrapCount, mainIds: a.mainIds, watchIds: a.watchIds, nestedBtn: a.nestedBtn }, { wrapCount: 2, mainIds: ['sch-signal-btn', 'sch-fume-btn'], watchIds: ['sch-signal-watch', 'sch-fume-watch'], nestedBtn: 0 }, 'phone: only Signal + Fume are wrapped, 👀 is a sibling button, never nested');
   assert.deepEqual(await page.evaluate(() => ({ total: document.querySelectorAll('.gw-watch').length, other: [...document.querySelectorAll('.gw-watch')].filter((b) => !/^(sch|gs)-(signal|fume)-watch$/.test(b.id)).map((b) => b.id) })), { total: 4, other: [] }, 'exactly 4 👀 buttons: Signal + Fume on phone + PC');
   assert.deepEqual(a.watch.map((x) => [x.id, x.tag, x.type, x.cls, x.game, x.onclick, x.text]), [
-    ['sch-signal-watch', 'BUTTON', 'button', 'gw-watch', 'signal', 'signalWatch()', '👀'],
-    ['sch-fume-watch', 'BUTTON', 'button', 'gw-watch', 'fume', 'fumeWatch()', '👀'],
+    ['sch-signal-watch', 'BUTTON', 'button', 'gw-watch', 'signal', 'event.stopPropagation();signalWatch()', '👀'],
+    ['sch-fume-watch', 'BUTTON', 'button', 'gw-watch', 'fume', 'event.stopPropagation();fumeWatch()', '👀'],
   ]);
   for (const x of a.watch) {
-    for (const lang of ['ดูบอทแข่งกันเอง', 'Watch bots', '봇 경기 관전']) { assert.ok(x.title.includes(lang), x.id + ' title has ' + lang); assert.ok(x.aria.includes(lang), x.id + ' aria-label has ' + lang); }
+    assert.deepEqual([x.title, x.aria], [LABEL, LABEL], x.id + ': same TH/EN/KO label on both games');
     assert.ok(!x.nested, x.id + ' is not inside the game card button');
-    assert.deepEqual([x.w, x.h, x.cornerL, x.cornerB, x.inside, x.overlap, x.shown], [22, 22, 5, 5, true, false, true], x.id + ' is a 22 px pill 5 px from the bottom-left corner, inside the card and clear of icon + title');
-    assert.equal(x.titleCut, false, x.id + ': the card name is not cut');
+    assert.ok(x.partsSeen >= 4, x.id + ': icon, name, room count and NEW were measured');
+    assert.deepEqual(CORNER(x), CORNER_OK, '390 px ' + x.id + ': 22 px 👀 6 px from the top-right, 44 px tap area, clear of every badge, name not cut');
   }
+  LEAN(a, 52, 'phone 390');
   assert.equal(a.sideways, false, '390 px: nothing sideways');
   await page.setViewportSize({ width: 320, height: 640 });
   let n = await page.evaluate(READ, 'phone');
-  for (const x of n.watch) assert.deepEqual([x.w, x.h, x.cornerL, x.cornerB, x.inside, x.overlap, x.shown, x.titleCut], [22, 22, 5, 5, true, false, true, false], '320 px ' + x.id + ': bottom-left, inside, clear of icon + title, title not cut');
+  for (const x of n.watch) assert.deepEqual(CORNER(x), CORNER_OK, '320 px ' + x.id + ': top-right, inside, clear, name not cut');
+  LEAN(n, 52, 'phone 320');
   assert.equal(n.sideways, false, '320 px: nothing sideways');
   await page.setViewportSize({ width: 390, height: 844 });
 
@@ -122,9 +152,10 @@ const READ = (scope) => {
   let p = await page.evaluate(READ, 'pc');
   assert.deepEqual({ wrapCount: p.wrapCount, mainIds: p.mainIds, watchIds: p.watchIds, nestedBtn: p.nestedBtn }, { wrapCount: 2, mainIds: ['gs-signal', 'gs-fume'], watchIds: ['gs-signal-watch', 'gs-fume-watch'], nestedBtn: 0 }, 'PC: Signal + Fume tiles are wrapped, 👀 is a sibling button');
   for (const x of p.watch) {
-    assert.deepEqual([x.w, x.h, x.cornerL, x.cornerB, x.inside, x.overlap, x.shown], [22, 22, 5, 5, true, false, true], 'PC ' + x.id + ': bottom-left of the tile, inside, clear of icon + name');
-    for (const lang of ['ดูบอทแข่งกันเอง', 'Watch bots', '봇 경기 관전']) assert.ok(x.title.includes(lang) && x.aria.includes(lang), 'PC ' + x.id + ' labels have ' + lang);
+    assert.deepEqual(CORNER(x), CORNER_OK, 'PC 1280 ' + x.id + ': top-right of the tile, inside, clear of icon, name, room count, NEW');
+    assert.deepEqual([x.title, x.aria, x.onclick.startsWith('event.stopPropagation();')], [LABEL, LABEL, true], 'PC ' + x.id + ': same label, stops the card tap');
   }
+  LEAN(p, 61, 'PC 1280');
   assert.equal(p.sideways, false, 'PC: nothing sideways');
   await page.click('#gs-signal-watch');
   assert.equal(await page.evaluate(() => { const u = SG._ui(); return getComputedStyle(document.getElementById('sgModal')).display === 'flex' && !!(u && u.watch) && !document.getElementById('sg-start'); }), true, 'PC: 👀 opens Signal in watch mode');
@@ -135,9 +166,13 @@ const READ = (scope) => {
   await page.click('#gs-signal');
   assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('sgModal')).display === 'flex' && !(SG._ui() && SG._ui().watch)), true, 'PC: tile tap opens Signal normally');
   await page.evaluate(() => SG.K.close());
-  await page.setViewportSize({ width: 900, height: 800 });
-  p = await page.evaluate(READ, 'pc');
-  for (const x of p.watch) assert.deepEqual([x.inside, x.overlap, x.cornerL, x.cornerB], [true, false, 5, 5], 'PC 900 ' + x.id + ': still bottom-left, inside, clear');
+  for (const w of [1024, 768]) {
+    await page.setViewportSize({ width: w, height: 800 });
+    p = await page.evaluate(READ, 'pc');
+    for (const x of p.watch) assert.deepEqual(CORNER(x), CORNER_OK, 'PC ' + w + ' ' + x.id + ': still top-right, inside, clear, name not cut');
+    LEAN(p, 61, 'PC ' + w);
+    assert.equal(p.sideways, false, w + ' px: nothing sideways');
+  }
   // keyboard focus ring on the 👀 button
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.focus('#gs-signal');
@@ -156,5 +191,5 @@ const READ = (scope) => {
   await page.close();
 
   await browser.close();
-  console.log('watch-bots-card-qa: OK — 👀 bottom-left on Signal + Fume cards (phone 390/320 + PC 1280/900): separate tap starts watch mode directly, card tap keeps normal open, locked hides 👀, 22 px inside card clear of icon/title, TH/EN/KO labels, focus ring, dark tokens');
+  console.log('watch-bots-card-qa: OK — 👀 top-right on Signal + Fume cards (owner pick C, phone 320/390 + PC 768/1024/1280): 22 px, 44 px tap area, clear of icon/name/room count/NEW, lean cards (no taller than the rest), separate tap starts watch mode, card tap keeps normal open, locked hides 👀, one TH/EN/KO label, Tab order card → 👀, focus ring, dark tokens');
 })().catch((e) => { console.error(e); process.exit(1); });
