@@ -22,7 +22,7 @@ W4. **Runs by itself**: no read-break tap; the close and the break each last 3 g
 W5. **⏸ Pause** freezes the clock, the bots, the prices and the commentary; **▶ Resume** goes on from the same second.
 W6. **Speed 1x / 2x / 4x**: one game-second lasts 1000 / 500 / 250 ms (kept as `sgWatchSpeed`, default 1x); the speed can change at any time, even while paused.
 W7. **Every bot's cash and holdings are visible** to the watcher all game, plus each bot's wealth and rank.
-W8. **No peeking for a bot**: the watcher cannot spend a bot's 🔍 Peek; the 📜 hint sheet shows the shared hints only (and pauses the clock while open, as in play).
+W8. **No peeking for a bot**: the watcher cannot spend a bot's 🔍 Peek; the 📜 hint sheet shows the shared hints only (and pauses the clock while open, as in play). **V101.554, wide PC only** (1400 px and up, mouse): 📜 docks the sheet as a third column beside the board and the booth, and the match goes on; 📜 again or **✕ Close hints** removes it. Under 1400 px and on phones nothing changed.
 
 ### The commentary team
 C1. Two voices in text: **🎙️ Max** (play-by-play) and **📊 Mai** (analyst). Lines are **English first**, the Thai line under it, Korean on hover (the game's usual EN + TH/KR pattern).
