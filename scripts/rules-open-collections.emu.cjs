@@ -5,6 +5,7 @@
 //   2. a signed-in intern does what the app does: read the board, move a card, comment, send feedback, answer a poll, look a code up
 //   3. pre_users: an intern cannot make or edit a code; the one write is claiming an unclaimed code for themselves (or their proven link)
 //   4. an admin still makes and edits codes
+//   5. the admin address without the claim is an admin only when verified (2026-12-17)
 const assert = require('assert');
 const PROJ = 'projects/intern-port-edfa7', P = PROJ + '/databases/(default)/documents', FS = 'http://127.0.0.1:8085/v1/' + P, AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
 const j = async (url, opt) => { const r = await fetch(url, opt); const t = await r.text(); let b; try { b = JSON.parse(t); } catch (e) { b = t; } return { status: r.status, body: b }; };
@@ -17,8 +18,8 @@ const patch = (tok, path, data) => j(`${FS}/${path}?${Object.keys(data).map((k) 
 const get = (tok, path) => j(`${FS}/${path}`, { headers: hdr(tok) });
 const byCode = (tok, code) => post(FS + ':runQuery', { structuredQuery: { from: [{ collectionId: 'pre_users' }], where: { fieldFilter: { field: { fieldPath: 'code' }, op: 'EQUAL', value: { stringValue: code } } }, limit: 1 } }, tok);
 async function anon() { const s = await post(AUTH + '/accounts:signUp?key=fake', { returnSecureToken: true }); return { uid: s.body.localId, token: s.body.idToken }; }
-async function google(sub) {
-    const idt = JSON.stringify({ sub, email: sub + '@test.local', email_verified: true });
+async function google(sub, email = sub + '@test.local', email_verified = true) {
+    const idt = JSON.stringify({ sub, email, email_verified });
     const s = await post(AUTH + '/accounts:signInWithIdp?key=fake', { postBody: 'id_token=' + encodeURIComponent(idt) + '&providerId=google.com', requestUri: 'http://localhost', returnSecureToken: true });
     assert.ok(s.body && s.body.idToken, 'emulator Google sign-in → ' + JSON.stringify(s.body).slice(0, 200));
     return { uid: s.body.localId, token: s.body.idToken };
@@ -81,5 +82,15 @@ const ok = (r) => r.status === 200, denied = (r) => r.status === 403;
     t('✅ 4a. an admin makes a code', ok, await patch(adm.token, `pre_users/a${s}`, { code: 'a' + s, group: 'G2', claimed: false }));
     t('✅ 4b. … edits one', ok, await patch(adm.token, `pre_users/p1${s}`, { group: 'G2' }));
     t('✅ 4c. … and frees a claimed one', ok, await patch(adm.token, `pre_users/p1${s}`, { claimed: false }));
+
+    // 5. the admin by email (no claim): only when the provider says the address is verified
+    const OWNER = 'medlifeplus' + '@gmail.com';
+    const fake = await google('own' + s, OWNER, false);
+    t('🔒 5a. the admin address, not verified: not an admin', denied, await patch(fake.token, `pre_users/o${s}`, { code: 'o' + s, group: 'G2', claimed: false }));
+    // a fresh account: the emulator keeps the first sign-in's "verified" value for an account
+    t('remove that account', ok, await post(`${AUTH}/${PROJ}/accounts:delete`, { localId: fake.uid }, 'owner'));
+    const real = await google('own' + s, OWNER, true);
+    t('✅ 5b. the admin address, verified: an admin', ok, await patch(real.token, `pre_users/o${s}`, { code: 'o' + s, group: 'G2', claimed: false }));
+    await post(`${AUTH}/${PROJ}/accounts:delete`, { localId: real.uid }, 'owner');   // so a second run in the same emulator starts clean
     console.log('rules-open-collections.emu: OK — nothing opens without a sign-in; the intern page\'s reads and writes work; a code is claimed once, by its claimer; admins keep theirs');
 })().catch((e) => { console.error(e.message || e); process.exit(1); });

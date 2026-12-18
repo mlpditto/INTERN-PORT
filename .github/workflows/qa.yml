@@ -87,14 +87,33 @@ jobs:
           fi
           echo "All $total QA scripts of shard ${{ matrix.shard }}/4 passed"
 
-  # The check name PRs and the release notes look for. Passes only when all 4 shards passed.
+  # 2026-12-17: the Firestore rules tests (scripts/rules-*.emu.cjs) on the emulators. Before this they ran by hand only.
+  rules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Run rules tests on the emulators
+        run: |
+          export PATH="$JAVA_HOME_21_X64/bin:$PATH"   # the emulators need Java 21; the runner image has it, but 17 is its default
+          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/fb" firebase-tools@15.18.0
+          "$RUNNER_TEMP/fb/node_modules/.bin/firebase" emulators:exec --only firestore,auth --project intern-port-edfa7 "node scripts/rules-emu-all.cjs"
+
+  # The check name PRs and the release notes look for. Passes only when all 4 shards and the rules tests passed.
   qa:
-    needs: qa-shard
+    needs: [qa-shard, rules]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: All shards passed
         run: |
-          echo "shards: ${{ needs.qa-shard.result }}"
-          [ "${{ needs.qa-shard.result }}" = "success" ]
+          echo "shards: ${{ needs.qa-shard.result }} · rules: ${{ needs.rules.result }}"
+          [ "${{ needs.qa-shard.result }}" = "success" ] && [ "${{ needs.rules.result }}" = "success" ]

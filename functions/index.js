@@ -163,7 +163,7 @@ function lineFmtMoreCount(lang, n) {
 
 // === Admin Security: Custom Claims Bootstrap (one-time) ===
 exports.setAdminClaim = onCall(async (request) => {
-    if (!request.auth || request.auth.token.email !== 'medlifeplus@gmail.com') {
+    if (!request.auth || request.auth.token.email !== 'medlifeplus@gmail.com' || request.auth.token.email_verified !== true) {
         throw new HttpsError('permission-denied', 'Admin only');
     }
     await admin.auth().setCustomUserClaims(request.auth.uid, { admin: true });
@@ -539,7 +539,8 @@ async function verifyIdTokenFromHeader(req, res) {
     }
 }
 function isAdminToken(decoded) {
-    return !!decoded && (decoded.admin === true || decoded.email === "medlifeplus@gmail.com");
+    // email_verified: an unverified email/password sign-up with this address is not the admin
+    return !!decoded && (decoded.admin === true || (decoded.email === "medlifeplus@gmail.com" && decoded.email_verified === true));
 }
 // Callable-side gate. The custom claim stays the primary check, but it is set
 // once per uid by setAdminClaim and nothing in the admin UI ever calls that, so
