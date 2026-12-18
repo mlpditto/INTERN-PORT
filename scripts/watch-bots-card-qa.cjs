@@ -1,9 +1,9 @@
-// V101.553 K43 👀 Watch bots from the game card (docs/features/watch-bots-card.md) on the REAL index.html.
+// V101.555 K43 👀 Watch bots from the game card (docs/features/watch-bots-card.md) on the REAL index.html.
 // Owner pick C (2026-12-17, "lean height"): a small round 👀 button in the TOP-RIGHT corner of the Signal Market and
 // Fume Hall game cards (phone row + PC Games section), same spot, size and label on both games. Visible 22 px, 44 x 44
 // tap area from ::before. Tapping 👀 starts watch mode straight away (stopPropagation, no lobby, no picker, no
 // tutorial); tapping the card still opens the normal game. Locked cards hide their 👀. Every game card is trimmed
-// (50 px phone / 60 px PC) and the 👀 cards are no taller than the rest. Fits 320/390/768/1024/1280, dark tokens.
+// (50 px phone / 60 px PC) and the 👀 cards are no taller than the rest. Fits 320/390/768/1024/1280. No dark skin: the hub has no dark theme.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -183,13 +183,13 @@ const LEAN = (v, cap, where) => {
   assert.deepEqual(errors, [], 'PC: no page errors');
   await page.close();
 
-  // ---------- dark mode tokens (390) ----------
+  // ---------- a phone in dark mode (390): the hub has no dark theme, so the cards must stay light like the page ----------
   ({ page, errors } = await open(browser, 390, 844, true));
-  const dark = await page.evaluate(() => { const b = document.getElementById('sch-signal-watch'), c = document.getElementById('sch-signal-btn'); return { btn: getComputedStyle(b).backgroundColor, card: getComputedStyle(c).backgroundColor, border: getComputedStyle(c).borderColor }; });
-  assert.deepEqual(dark, { btn: 'rgb(35, 73, 70)', card: 'rgb(24, 46, 48)', border: 'rgb(58, 104, 98)' }, 'dark mode: 👀 + cards use the mockup dark tokens');
+  const dark = await page.evaluate(() => { const b = document.getElementById('sch-signal-watch'), c = document.getElementById('sch-signal-btn'), o = document.getElementById('sch-snap-btn'); return { btn: getComputedStyle(b).backgroundColor, card: getComputedStyle(c).backgroundColor, other: getComputedStyle(o).backgroundColor }; });
+  assert.deepEqual(dark, { btn: 'rgb(212, 238, 232)', card: 'rgb(255, 255, 255)', other: 'rgb(255, 255, 255)' }, 'OS dark mode: the game cards and 👀 keep the light skin (no dark cards on a light page)');
   assert.deepEqual(errors, [], 'dark: no page errors');
   await page.close();
 
   await browser.close();
-  console.log('watch-bots-card-qa: OK — 👀 top-right on Signal + Fume cards (owner pick C, phone 320/390 + PC 768/1024/1280): 22 px, 44 px tap area, clear of icon/name/room count/NEW, lean cards (no taller than the rest), separate tap starts watch mode, card tap keeps normal open, locked hides 👀, one TH/EN/KO label, Tab order card → 👀, focus ring, dark tokens');
+  console.log('watch-bots-card-qa: OK — 👀 top-right on Signal + Fume cards (owner pick C, phone 320/390 + PC 768/1024/1280): 22 px, 44 px tap area, clear of icon/name/room count/NEW, lean cards (no taller than the rest), separate tap starts watch mode, card tap keeps normal open, locked hides 👀, one TH/EN/KO label, Tab order card → 👀, focus ring, light skin kept on a dark-mode phone');
 })().catch((e) => { console.error(e); process.exit(1); });

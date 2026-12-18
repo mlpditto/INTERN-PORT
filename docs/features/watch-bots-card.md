@@ -1,4 +1,4 @@
-# 👀 Watch bots from the game card (K43, V101.553)
+# 👀 Watch bots from the game card (K43, V101.555)
 
 Owner pick 2026-12-17: C (lean height). The 👀 button moved from the bottom-left corner (pick A, 2026-12-14, V101.550) to the **top-right corner** of the card, and every game card got shorter.
 Mockup: `C:\Users\HP\OpenBot\Shared\ux-watch-bots-card\K43-position-compare.html`.
@@ -25,12 +25,12 @@ W7. **Nothing covered.** At 320 and 390 px (phone) and 768 / 1024 / 1280 px (PC)
 W8. **Lean height.** Every game card is trimmed: phone `.u-game` min-height 50 px (padding 6 px 0), PC `.gs-tile` min-height 60 px (padding 6 px 12 px, so the patch line `.gs-up` still fits inside 60). The 👀 cards are no taller than the other cards (phone ≤ 52 px, PC ≤ 61 px) and the name is not cut.
 W9. **One label in three languages.** `title` and `aria-label` are the same string: `Watch bots · ดูบอทเล่น · 봇 관전`, identical on both games and both layouts.
 W10. **Keyboard and motion.** The button is a real `<button type="button">` placed after its card, so Tab goes card → 👀. It shows a solid 3 px `:focus-visible` outline and has no transition; reduced motion removes the press scale.
-W11. **Dark mode.** Under `prefers-color-scheme: dark` (or `body.dark-mode`) both game-card grids take the dark tokens (card `#182e30`, border `#3a6862`, ink `#edf6f4`) and the 👀 button uses `#234946` / `#59998f` / `#b8ece2`.
+W11. **No dark skin.** The hub has no dark theme, so on a phone set to dark mode the game cards and the 👀 button keep the light skin (card `#fff`, 👀 `#d4eee8`). The mockup's dark tokens were removed 2026-12-18 (owner): they turned 20 cards dark on a page that stays light.
 W12. **✨ NEW goes once opened.** Tapping 👀 counts as opening the game, so its NEW badge clears at once (game-lock.js click listener runs in the capture phase, before the button's `stopPropagation`).
 
 ## Scripts that drive it
 
-- `scripts/watch-bots-card-qa.cjs` — markup (two wrappers, ids, class, `data-game`, one TH/EN/KO label, `stopPropagation`, not nested), top-right corner + 44 px tap area + no overlap at 320/390 and 768/1024/1280, lean heights, tap 👀 starts watch mode directly, card tap still opens the normal lobby, locked hides 👀, Tab order, focus ring, dark tokens.
+- `scripts/watch-bots-card-qa.cjs` — markup (two wrappers, ids, class, `data-game`, one TH/EN/KO label, `stopPropagation`, not nested), top-right corner + 44 px tap area + no overlap at 320/390 and 768/1024/1280, lean heights, tap 👀 starts watch mode directly, card tap still opens the normal lobby, locked hides 👀, Tab order, focus ring, light skin kept on a dark-mode phone.
 - `scripts/game-patch-qa.cjs` — PC tiles are no taller with the patch line than without (guards the 6 px padding).
 - `scripts/games-row-qa.cjs` and `scripts/games-section-qa.cjs` — read the 20 game cards (`.u-game` / `.gs-tile`) instead of every `<button>` in the row.
 - `scripts/game-names-qa.cjs` — reads the 20 `.u-game` cards for the name-fit check.
@@ -39,7 +39,7 @@ W12. **✨ NEW goes once opened.** Tapping 👀 counts as opening the game, so i
 
 ## What usually lies
 
-- **The mockup's mint card skin is not copied.** The real hub keeps its existing card skin (white in light mode, dark tokens in dark mode). Only the round 👀 pill uses the mockup's button tokens.
+- **The mockup's mint card skin is not copied.** The real hub keeps its existing card skin (white, also on a dark-mode phone). Only the round 👀 pill uses the mockup's button tokens.
 - **The room count is not where it is on other cards.** On the two 👀 cards it sits left of the button on PC and on the left on phone; a screenshot that shows it top-right on those cards is from pick A or older.
 - **Lean height applies to all cards, not just the 👀 ones.** If only Signal / Fume look short, the trim CSS did not load.
 - **Language picker is skipped on purpose.** A direct 👀 tap starts the watch match even if `sgLang` / `sfLang` was never chosen; the game's own watch screens still follow the site's current language toggle.
