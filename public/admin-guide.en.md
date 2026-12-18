@@ -111,7 +111,7 @@ The **Admin Portal** page has 3 ways in — use any one:
 
 ### 🔍 Reviewing an attempt
 - The header is one line: the status sits beside the name. Until approved, choose **🍎 100%** (full marks) or **🍇 points** (actual score); after that the fruit you chose stays as the status
-- 📰 **Personal review** (the newspaper icon, shown when there are wrong answers): tap the flag for the language, pick a model, press **✨** — nothing runs before that, and the intern's name is not sent. Edit, then **📨 Send**: it appears on their quiz result and in History. `**bold**` shows as a highlight. A sent review also prints in the 📄 Incorrect Questions PDF (under Quiz/Student/Date); an unsent draft does not
+- 📰 **Personal review** (the newspaper icon, shown when there are wrong answers): tap the flag for the language, pick a model, press **✨** — nothing runs before that, and the intern's name is not sent. Edit, then **📨 Send**: it appears on their quiz result and in History. `**bold**` shows as a highlight. A sent review also prints in the 📄 Incorrect Questions PDF; an unsent draft does not. The AI tags each block `[Q2]`, `[GENERAL]` or `[REFERENCES]`: in the PDF a `[Q2]` block sits under question 2, and the overview and references print once at the end. An untagged (older) review prints at the top (under Quiz/Student/Date) as before. Edit freely, but keep the tags
 
 ### 📰 Articles
 - ➕ **Create ▸ Article**. **✨ Draft** turns pasted notes or a link into a short story of up to 2,000 characters, and a link becomes the intern's **Source** line. If a site blocks the reader, paste the page text in the box; **✨ Episode 2** carries on where it stopped

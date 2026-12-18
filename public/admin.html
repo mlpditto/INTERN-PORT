@@ -4,14 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.770)</title>
+    <title>Nika Admin (V102.771)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
     <link rel="stylesheet" href="drug-list-ui.css?v=V102.710">
     <link rel="stylesheet" href="mypath-ui.css?v=V102.143">
-    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.770">
-    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.770">
+    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.771">
+    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.771">
     <!-- Release: 2026-04-28 21:00 UTC+7 (V91.69: Auto-sync version badge from title — prevents drift) -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -9172,14 +9172,14 @@
 <link rel="stylesheet" href="case-jev-system.css?v=V102.565">
 <script src="case-jev-system.js?v=V102.565"></script>
 <script src="case-import.js?v=V102.560"></script>
-<script src="up-next.js?v=V102.770"></script>
+<script src="up-next.js?v=V102.771"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.770"></script>
-<script src="game-admin.js?v=V102.770"></script>
-<script src="profile-log-admin.js?v=V102.770"></script>
-<script src="nika-snap-report.js?v=V102.770"></script>
-<script src="nika-dashboard-v2.js?v=V102.770"></script>
-<script src="nika-zine-yearbook.js?v=V102.770"></script>
+<script src="game-top-rank.js?v=V102.771"></script>
+<script src="game-admin.js?v=V102.771"></script>
+<script src="profile-log-admin.js?v=V102.771"></script>
+<script src="nika-snap-report.js?v=V102.771"></script>
+<script src="nika-dashboard-v2.js?v=V102.771"></script>
+<script src="nika-zine-yearbook.js?v=V102.771"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9226,7 +9226,7 @@
 <link rel="stylesheet" href="audit-toolbar.css?v=V102.590">
 <link rel="stylesheet" href="quiz-curate.css?v=V102.692">
 <script src="quiz-revision.js?v=V100.07"></script>
-<script src="quiz-review-feedback.js?v=V102.770"></script>
+<script src="quiz-review-feedback.js?v=V102.771"></script>
 <script src="ai-usage-overview.js?v=V102.528"></script>
 <link rel="stylesheet" href="ai-usage-overview.css?v=V102.528">
 <script src="quiz-curate-history.js?v=V100.08"></script>
@@ -9248,7 +9248,7 @@
 <script src="image-model-prices.js?v=V102.741"></script>
 <script src="quiz-cover.js?v=V102.741"></script>
 <script src="clip-captions.js?v=V102.366"></script>
-<script src="holidays-admin.js?v=V102.770"></script>
+<script src="holidays-admin.js?v=V102.771"></script>
 <script src="nika-think-admin.js?v=V102.632"></script>
 <script src="articles-admin.js?v=V102.703"></script>
 <link rel="stylesheet" href="quiz-qimage.css?v=V102.523">
@@ -33196,13 +33196,40 @@ ${JSON.stringify(sourceObj)}`;
             rvWriteupStatus();
             if (text) rvWriteupGuide(3);
         }
+        // V102.771 (owner, B+C): the AI starts each block with a tag line — [Q3] (or [Q2,Q5]), [GENERAL], [REFERENCES] — so the PDF can put
+        // each block under its own question. Untagged text (older reviews, hand-written ones) all lands in .general and prints as before.
+        window.rvParseReview = function (text) {
+            const out = { byQ: {}, general: '', refs: '', tagged: false };
+            let cur = null, buf = [];
+            const flush = () => {
+                const t = buf.join('\n').trim(); buf = [];
+                if (!t) return;
+                if (cur === 'R') out.refs += (out.refs ? '\n' : '') + t;
+                else if (Array.isArray(cur)) cur.forEach(n => { out.byQ[n] = (out.byQ[n] ? out.byQ[n] + '\n\n' : '') + t; });   // [Q2,Q5]: the same block under both
+                else out.general += (out.general ? '\n\n' : '') + t;
+            };
+            String(text || '').split(/\r?\n/).forEach(line => {
+                const m = line.trim().match(/^\[\s*(Q\s*\d+(?:\s*,\s*Q?\s*\d+)*|GENERAL|REFERENCES)\s*\]\s*(.*)$/i);
+                if (!m) { buf.push(line); return; }
+                flush(); out.tagged = true;
+                const tag = m[1].toUpperCase();
+                cur = tag === 'GENERAL' ? 'G' : tag === 'REFERENCES' ? 'R' : tag.match(/\d+/g).map(n => String(parseInt(n, 10)));
+                if (m[2]) buf.push(m[2]);
+            });
+            flush();
+            return out;
+        };
+        // on escaped text: [Q3] → 📌 Q3 · the [GENERAL] line goes · [REFERENCES] → 📚 (same as fmtAdminNote in the intern app)
+        window.rvTagLines = s => String(s).replace(/^[ \t]*\[\s*GENERAL\s*\][ \t]*(\r?\n)?/gim, '')
+            .replace(/^[ \t]*\[\s*REFERENCES\s*\][ \t]*/gim, '📚 ')
+            .replace(/^[ \t]*\[\s*Q\s*(\d+(?:\s*,\s*Q?\s*\d+)*)\s*\][ \t]*/gim, (_, n) => '📌 Q' + n.replace(/\s*,\s*Q?\s*/gi, ', Q') + ' ');
         // V102.555 (owner, B): the box and the intern's card sit side by side and update as you type; nothing to press
         function rvWriteupPreview() {
             const ta = document.getElementById('rv-writeup-text'), view = document.getElementById('rv-writeup-view');
             if (!ta || !view) return;
             const text = ta.value.trim();
             view.hidden = !text;
-            if (text) view.innerHTML = '<div class="rv-wv-h"><i class="fa-solid fa-user-shield"></i> Admin Feedback</div><div class="rv-wv-b">' + escapeHtml(text).replace(/\*\*([^*\n]{1,200}?)\*\*/g, '<strong class="adm-key">$1</strong>') + '</div>';   // the intern app's fmtAdminNote
+            if (text) view.innerHTML = '<div class="rv-wv-h"><i class="fa-solid fa-user-shield"></i> Admin Feedback</div><div class="rv-wv-b">' + window.rvTagLines(escapeHtml(text)).replace(/\*\*([^*\n]{1,200}?)\*\*/g, '<strong class="adm-key">$1</strong>') + '</div>';   // the intern app's fmtAdminNote
         }
         function rvWriteupLang() {
             const chip = document.getElementById('rv-writeup-lang');
@@ -33232,15 +33259,16 @@ ${JSON.stringify(sourceObj)}`;
             const model = normalizeTextAIModel(localStorage.getItem('ai_review_writeup_model'));
             const langName = { th: 'Thai', en: 'English', ko: 'Korean' }[rvWriteupLang()] || 'Thai';
             const cut = (v, n) => { v = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return v.length > n ? v.slice(0, n) + '…' : v; };
-            const qs = src.items.slice(0, 20).map((it, i) => `${i + 1}. Question: ${cut(it.q, 600)}\n   Picked (wrong): ${cut(it.picked, 300)}\n   Correct: ${cut(it.correct, 300)}${it.explanation ? `\n   Explanation: ${cut(it.explanation, 500)}` : ''}`).join('\n');
-            const prompt = `Write a short learning story in ${langName} (under 1800 characters) on the quiz "${cut(src.quizTitle, 120)}" for one pharmacy intern, based ONLY on the questions below that were answered wrongly.
-Form: one short topic line, then at most 3 short stories, grouped by concept, separated by a blank line. Each story starts with "• " and flows as prose in this order: a small scene at a pharmacy counter or on a ward with an unnamed patient; the tempting thought and why it feels right; what actually happens in the body or the treatment, step by step, so the reason is clear; then a line starting with "🧠 " holding one memory aid (an analogy, a mental picture or a short mnemonic) that fits the reason. Do NOT go question by question, do NOT number the questions, do NOT quote the answer key verbatim, do NOT mention scores or points.
+            const qs = src.items.slice(0, 20).map((it, i) => `Q${it.qn || i + 1}. Question: ${cut(it.q, 600)}\n   Picked (wrong): ${cut(it.picked, 300)}\n   Correct: ${cut(it.correct, 300)}${it.explanation ? `\n   Explanation: ${cut(it.explanation, 500)}` : ''}`).join('\n');
+            // V102.771 (owner, B+C): one tagged block per wrong question so the PDF can print each one under its question
+            const prompt = `Write a short per-question review in ${langName} (under about 2400 characters) on the quiz "${cut(src.quizTitle, 120)}" for one pharmacy intern, based ONLY on the questions below that were answered wrongly.
+Form: one short block per wrong question, in question order. Each block starts with its tag ALONE on its own line, using the Q numbers given below exactly — e.g. [Q3]. When two or more questions miss the same concept, they share one block tagged with all their numbers, e.g. [Q2,Q5]. Each block: 1–3 short sentences — the tempting thought and why it feels right, then what actually happens in the body or the treatment so the reason is clear; you may open with a one-line scene at a pharmacy counter or on a ward with an unnamed patient, and you may end with one line starting with "🧠 " holding a memory aid (an analogy, a mental picture or a short mnemonic) that fits the reason. With many questions keep each block to 1–2 sentences. Do NOT quote the answer key verbatim, do NOT mention scores or points.
+After the blocks, optionally a line [GENERAL] followed by 1–2 sentences on the pattern behind the mistakes. Then a line [REFERENCES] followed by 2–4 specific sources worth reading on the concepts missed — a guideline, a textbook chapter, a drug-class monograph — one per line starting with "- ", names only, no URLs, no invented sources.
 Accuracy: the scenes are illustrations, but every clinical fact must come from the questions below or be well established; invent no number, dose, study or guideline, and no memory aid that bends the fact to fit.
-Voice: a senior pharmacist telling a colleague a story, warm and plain, with short sentences. No greeting, no flattery and no blame; no names; no gendered particles such as ครับ / ค่ะ.
+Voice: a senior pharmacist talking to a colleague, warm and plain, with short sentences. No greeting, no flattery and no blame; no names; no gendered particles such as ครับ / ค่ะ.
 Terminology: keep drug names, drug classes, receptors, enzymes, mechanisms, lab values and other technical terms in English (Latin script) inside the ${langName} text — never transliterate them.
-Emphasis: in each story wrap the one phrase that must be understood correctly (the correct principle) in **double asterisks** — nothing else is bold.
-Then a short section headed "Read more" (in ${langName}) listing 2–4 specific sources worth reading on the concepts missed — a guideline, a textbook chapter, a drug-class monograph — names only, no URLs, no invented sources.
-Plain text only: no markdown beyond the "• " story marks and the **…** marks, no headings other than the topic line and the Read-more line.
+Emphasis: in each block wrap the one phrase that must be understood correctly (the correct principle) in **double asterisks** — nothing else is bold.
+Plain text only: no markdown beyond the tag lines, the "🧠 " lines, the "- " reference lines and the **…** marks; no headings.
 
 --- QUIZ: ${cut(src.quizTitle, 120)} — questions answered wrongly ---
 ${qs}`;
@@ -33283,6 +33311,7 @@ ${qs}`;
             try {
                 await db.collection('quiz_attempts').doc(attemptId).update({
                     adminComment: text,
+                    adminCommentByQ: window.rvParseReview(text).byQ,   // V102.771 (owner, C): { "3": "…" } — {} for an untagged review
                     adminCommentAt: firebase.firestore.FieldValue.serverTimestamp(),
                     adminCommentBy: ALLOWED_EMAIL || 'admin'
                 });
@@ -33656,7 +33685,7 @@ ${qs}`;
                         const rvColor = { skipped: '#94a3b8', typed: '#94a3b8', correct: '#28a745', partial: '#f59e0b', wrong: '#dc3545', review: '#4361ee' }[rvState];
                         const rvOpen = !(rankSc && (rvState === 'skipped' || rvState === 'typed'));   // a skipped / typed-not-ranked Rank card has nothing to decide: folded to one line
                         rvStates.push({ state: rvState, rank: !!rankSc, open: rvOpen });
-                        if (rvState === 'wrong' || rvState === 'partial') rvWrongItems.push(window.rvWrongItemOf(q, studentAns, isChoice, !!rankSc));
+                        if (rvState === 'wrong' || rvState === 'partial') rvWrongItems.push(Object.assign(window.rvWrongItemOf(q, studentAns, isChoice, !!rankSc), { qn: i + 1 }));   // V102.771: the Q number the AI tags its block with
                         // V102.760: AI "ควรทบทวน" box under wrong answers (flag OFF by default)
                         const rvFbHtml = (window.rvFb && isChoice && (rvState === 'wrong' || rvState === 'partial')) ? window.rvFb.card(att.quizId, q, parseStoredChoiceAnswer(studentAns)) : '';
                         const rvBar = `<div class="rv-bar lang-no-toggle" role="button" tabindex="0" aria-expanded="false" onclick="rvToggleQ(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();rvToggleQ(this)}" style="--rv-c:${rvColor};"><b class="rv-bq">Q${i + 1}</b><span class="rv-bs">${escapeHtml(String(q.q == null ? '' : q.q).replace(/\s+/g, ' ').trim())}</span><span class="rv-bt rv-bt-${rvState}">${window.rvStatusLabel(rvState, partialFrac)}</span><span class="rv-bp">${rvEarned.toFixed(2)} / ${pointsPerQuestion.toFixed(2)}</span><span class="rv-bc" aria-hidden="true">▸</span></div>`;
@@ -34053,12 +34082,13 @@ ${qs}`;
         // V102.769: the SENT Personal review (quiz_attempts/{id}.adminComment — drafts live in localStorage only, never here) printed
         // under the Quiz/Student/Date lines, styled like rvWriteupPreview: escaped, line breaks kept, **bold** as the amber key.
         // One div per line so a long review can break between lines (exportIncorrectToPDF cuts at .pdf-rvpara as well as .pdf-qblock).
-        function pdfPersonalReviewHtml(text, sentStr) {
+        // V102.771 (owner, B+C): the same box also prints under each wrong question (title '📰 Review', no date).
+        function pdfPersonalReviewHtml(text, sentStr, title, margin) {
             const t = String(text || '').trim();
             if (!t) return '';
             const lines = t.split(/\r?\n/).map(l => `<div class="pdf-rvpara" style="white-space:pre-wrap; min-height:1.55em;">${escapeHtml(l).replace(/\*\*([^*\n]{1,200}?)\*\*/g, '<strong style="font-weight:800; background:#fef3c7; color:#92400e; padding:0 3px; border-radius:3px;">$1</strong>')}</div>`).join('');
-            return `<div class="pdf-rv" style="background:#fffbeb; border-left:3px solid #f59e0b; padding:10px 14px; margin:0 0 16px; font-size:12px; line-height:1.55; color:#1a1a1a;">
-                        <div style="font-weight:800; color:#92400e; font-size:13px; margin-bottom:6px;">📰 Personal review${sentStr ? `<span style="font-weight:400; color:#a16207; font-size:11px;"> · ${escapeHtml(sentStr)}</span>` : ''}</div>
+            return `<div class="pdf-rv" style="background:#fffbeb; border-left:3px solid #f59e0b; padding:10px 14px; margin:${margin || '0 0 16px'}; font-size:12px; line-height:1.55; color:#1a1a1a;">
+                        <div style="font-weight:800; color:#92400e; font-size:13px; margin-bottom:6px;">${title || '📰 Personal review'}${sentStr ? `<span style="font-weight:400; color:#a16207; font-size:11px;"> · ${escapeHtml(sentStr)}</span>` : ''}</div>
                         ${lines}
                     </div>`;
         }
@@ -34145,6 +34175,27 @@ ${qs}`;
                     return;
                 }
 
+                // V102.771 (owner, B+C): a tagged review prints block by block under its own wrong question ([Q2,Q5] prints once, then
+                // "📰 → Q2"); [GENERAL], [REFERENCES] and any block whose question is not in this list go in one box at the end.
+                const rv = window.rvParseReview(att.adminComment);
+                if (att.adminCommentByQ && Object.keys(att.adminCommentByQ).length) { rv.byQ = att.adminCommentByQ; rv.tagged = true; }
+                const rvSent = att.adminCommentAt ? fmtTs(att.adminCommentAt) : '';
+                const rvSeen = {}, rvShown = new Set();
+                const rvUnder = b => {
+                    const t = rv.tagged && rv.byQ[b.idx];
+                    if (!t) return '';
+                    rvShown.add(String(b.idx));
+                    if (rvSeen[t]) return `<div style="margin:10px 0 0; font-size:11px; font-weight:700; color:#92400e;">📰 → Q${rvSeen[t]}</div>`;
+                    rvSeen[t] = b.idx;
+                    return pdfPersonalReviewHtml(t, '', '📰 Review', '10px 0 0');
+                };
+                const rvEnd = () => {
+                    if (!rv.tagged) return '';
+                    const orphans = Object.keys(rv.byQ).filter(n => !rvShown.has(n) && !Object.values(rvSeen).some(i => rv.byQ[i] === rv.byQ[n]))
+                        .sort((x, y) => x - y).map(n => '📌 Q' + n + '\n' + rv.byQ[n]);
+                    const t = [rv.general, ...orphans, rv.refs ? '📚 ' + (rv.refs.includes('\n') ? '\n' + rv.refs : rv.refs) : ''].filter(Boolean).join('\n\n');
+                    return pdfPersonalReviewHtml(t, rvSent, '', '4px 0 0');
+                };
                 const fontStack = `-apple-system, BlinkMacSystemFont, "Segoe UI", "Sarabun", "Noto Sans Thai", "Tahoma", "Hiragino Sans", "Yu Gothic", sans-serif`;
                 const container = document.createElement('div');
                 container.className = 'lang-no-toggle';
@@ -34156,7 +34207,7 @@ ${qs}`;
                         <div>Student: ${escapeHtml(att.displayName || 'Anonymous')}</div>
                         <div>Date: ${escapeHtml(fmtTs(att.timestamp))}</div>
                     </div>
-                    ${pdfPersonalReviewHtml(att.adminComment, att.adminCommentAt ? fmtTs(att.adminCommentAt) : '')}
+                    ${rv.tagged ? '' : pdfPersonalReviewHtml(att.adminComment, rvSent)}
                     <hr style="border:none; border-top:1px solid #dcdcdc; margin:0 0 16px;">
                     ${incorrectBlocks.map(b => `
                         <div class="pdf-qblock" style="margin-bottom:18px;">
@@ -34187,9 +34238,11 @@ ${qs}`;
                             ` : ''}
                             ${b.explanation ? `<div style="color:#666; font-size:11px; font-style:italic; margin-top:6px;"><strong>Explanation:</strong> ${window.renderMdInline(b.explanation)}</div>` : ''}
                             ${(b.fb || []).map(f => `<div style="margin-top:6px; padding:6px 9px; background:#f0fdf4; border:1px solid #86efac; border-radius:4px; font-size:11px; white-space:pre-wrap;"><strong>💡 ควรทบทวน (${escapeHtml(f.opt)}):</strong><br>${escapeHtml(f.text)}</div>`).join('')}
+                            ${rvUnder(b)}
                             <hr style="border:none; border-top:1px solid #efefef; margin:14px 0 0;">
                         </div>
                     `).join('')}
+                    ${rvEnd()}
                 `;
                 document.body.appendChild(container);
 
