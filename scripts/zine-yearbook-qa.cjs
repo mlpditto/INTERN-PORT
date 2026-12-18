@@ -66,8 +66,24 @@ const roster = Y.buildRoster(users, 2026, null);
 assert.equal(roster.length, 12, '12 members of 2026 (the 2025 one stays out)');
 assert.ok(!roster.some(e => e.userId === 'u99'), '2025 member excluded');
 assert.equal(roster.filter(e => e.isIgnored).length, 6, 'finished members (isIgnored) are in the roster');
-assert.ok(roster.every(e => e.included), 'everyone starts included');
+assert.ok(roster.every(e => !e.included), 'V102.769 opt-in: nobody is in the book until the admin switches them on');
+assert.equal(Y.buildRoster(users, 2026, { entries: [{ userId: 'u01', included: true }] }).filter(e => e.included).map(e => e.userId).join(), 'u01', 'a saved draft keeps its switches');
+roster.forEach(e => { e.included = true; });   // the admin has everyone's OK: the rest of the checks run on a full book
 assert.deepEqual([...new Set(roster.map(e => e.group))], ['INTERN', 'EXTERN', 'JUNIOR', 'PHARMACISTS', 'CONTENT CREATOR', 'PUBLIC'], 'chapter order, empty group → PUBLIC last');
+// V102.769 timeline: inside a chapter the training start month runs upward, no start month last (not Active-first, not by name)
+const startOf = Object.fromEntries(users.map(u => [u.id, String(u.startDate || '').slice(0, 7) || '9999-99']));
+for (const g of new Set(roster.map(e => e.group))) {
+    const ks = roster.filter(e => e.group === g).map(e => startOf[e.userId]);
+    assert.deepEqual(ks, [...ks].sort(), g + ': members run by training start month, saw ' + ks.join(' '));
+}
+const tl = Y.buildRoster([
+    { id: 'a', group: 'EXTERN', displayName: 'Zed', startDate: '2026-02-01', isIgnored: true },
+    { id: 'b', group: 'EXTERN', displayName: 'Amy', startDate: '2026-12-01', isIgnored: false },
+    { id: 'c', group: 'EXTERN', displayName: 'Bob', createdAt: MS2026 },
+    { id: 'd', group: 'EXTERN', displayName: 'Cat', startDate: '2025-12-01', endDate: '2026-02-28', isIgnored: true },
+    { id: 'e', group: 'EXTERN', displayName: 'Abe', startDate: '2026-02-15', isIgnored: true },
+], 2026, null).map(e => e.primaryName);
+assert.deepEqual(tl, ['Cat', 'Abe', 'Zed', 'Amy', 'Bob'], 'Dec 2025 first, same month by name, an Active December start after the finished ones, no date last');
 
 const n1 = Y.resolveMemberName({ fullName: 'กานต์ ตัวอย่างดี', nickName: 'กานต์', displayName: 'LINE-x' });
 assert.equal(n1.primary, 'LINE-x', 'displayName first, real name (fullName) never used');
@@ -148,7 +164,7 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
         assert.ok(b.mode.includes('ทำเนียบรุ่น'), 'EN-only keeps the Thai mode label: ' + b.mode);
         assert.ok(b.privacy.includes('ไม่แสดงเบอร์โทร'), 'privacy note visible in EN-only');
         assert.equal(b.rows, 12, 'roster rows');
-        assert.ok(b.sel.includes('12 / 12'), b.sel);
+        assert.ok(b.sel.includes('0 / 12'), 'V102.769 opt-in: nobody in the book at first: ' + b.sel);
         Object.values(FAKE_PII).forEach(v => assert.ok(!b.body.includes(v), 'builder shows nothing of ' + v));
 
         for (const w of [1920, 1440, 390, 320]) {
@@ -165,6 +181,10 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
 
         // toggle one member off → count drops; the book follows
         await page.setViewportSize({ width: 1440, height: 900 });
+        // V102.769 privacy defaults: an empty book (opt-in) and the narrowest readers; the bulk button switches everyone on
+        const start = await page.evaluate(() => ({ n: window.NikaZineYearbook.getCurrentModel().stats.includedCount, scope: document.querySelector('.zyb-scope-opt.active').getAttribute('data-zyb-scope'), note: /ยินยอม/.test(document.getElementById('zyb-mount').innerText) }));
+        assert.deepEqual(start, { n: 0, scope: 'included_only', note: true }, 'a new yearbook starts with nobody in it, readers = in-book only, and the consent note');
+        await page.click('#zyb-select-filtered');
         const model0 = await page.evaluate(() => window.NikaZineYearbook.getCurrentModel().stats.includedCount);
         assert.equal(model0, 12);
         // V102.759: 28 members overflow the capped list (max-height) → rows keep full height and the list scrolls (live bug: rows squashed to ~20px)

@@ -219,7 +219,7 @@
             institute: institute,
             periodLabel: formatPeriodLabel(u),
             isIgnored: !!(u && u.isIgnored),
-            included: typeof ov.included === 'boolean' ? ov.included : true,
+            included: typeof ov.included === 'boolean' ? ov.included : false,   // V102.769 opt-in: off until the admin has the member's OK
             customName: String(ov.customName || '').trim(),
             customQuote: String(ov.customQuote || '').trim().slice(0, 220),
             badges: badges
@@ -238,12 +238,15 @@
             });
         }
         const matched = (users || []).filter(u => userMatchesYear(u, year));
+        const startKey = {};   // V102.769 userId → "YYYY-MM" of the training start, for the order only (not stored on the entry)
         const list = matched.map(u => {
             const id = String(u.id || u.userId || '');
+            const sm = formatMonthStr(u.startDate);
+            startKey[id] = sm ? sm.y + '-' + String(sm.mo).padStart(2, '0') : '9999-99';   // no start month → end of the chapter
             const prev = entryMap[id] || {};
             const ov = Object.assign(
                 {
-                    included: typeof prev.included === 'boolean' ? prev.included : true,
+                    included: typeof prev.included === 'boolean' ? prev.included : false,
                     customName: prev.customName || '',
                     customQuote: prev.customQuote || '',
                     badges: Array.isArray(prev.badges) ? prev.badges : []
@@ -252,7 +255,7 @@
             );
             return sanitizeUserForYearbook(u, ov);
         });
-        // Sort by chapter order, then Active first, then Thai/EN alphabetical name
+        // Sort by chapter order, then the training start month (timeline, owner 2026-12-18), then Thai/EN alphabetical name
         list.sort((a, b) => {
             const ga = GROUP_ORDER.indexOf(a.group);
             const gb = GROUP_ORDER.indexOf(b.group);
@@ -260,7 +263,7 @@
             const ob = gb === -1 ? 99 : gb;
             if (oa !== ob) return oa - ob;
             if (a.group !== b.group) return a.group.localeCompare(b.group);
-            if (a.isIgnored !== b.isIgnored) return a.isIgnored ? 1 : -1;
+            if (startKey[a.userId] !== startKey[b.userId]) return startKey[a.userId] < startKey[b.userId] ? -1 : 1;
             return a.primaryName.localeCompare(b.primaryName, 'th');
         });
         return list;
@@ -657,7 +660,7 @@
         subtitle: '',
         theme: 'nika',
         showStats: { members: true, groups: true, institutes: true, zines: true },
-        readerScope: 'year_all',
+        readerScope: 'included_only',   // V102.769 the narrowest readers by default
         published: false,
         readers: [],
         mount: null,
@@ -697,7 +700,7 @@
         state.subtitle = (doc && doc.subtitle != null) ? doc.subtitle : defaultSubtitle(state.year);
         state.theme = (doc && THEMES[doc.theme]) ? doc.theme : 'nika';
         state.showStats = Object.assign({ members: true, groups: true, institutes: true, zines: true }, (doc && doc.showStats) || {});
-        state.readerScope = (doc && doc.readerScope) || 'year_all';
+        state.readerScope = (doc && doc.readerScope) || 'included_only';
         state.published = !!(doc && doc.published);
         state.readers = Array.isArray(doc && doc.readers) ? doc.readers.slice() : [];
         state.editingId = null;
@@ -1025,7 +1028,7 @@
                         '</div>' +
 
                         '<div class="zyb-privacy-foot">' +
-                            '🔒 <b>ความเป็นส่วนตัว:</b> การ์ดทำเนียบแสดงเฉพาะรูป LINE, ชื่อที่แสดง (ไม่ใช้ชื่อจริง), ชื่อเล่น, กลุ่ม/สถาบัน/ช่วงเดือนที่ฝึก และคำโปรย — ไม่แสดงเบอร์โทร อีเมล วันเกิด ที่อยู่ หรือเลขใบอนุญาต' +
+                            '🔒 <b>ความเป็นส่วนตัว:</b> เปิดสวิตช์เฉพาะคนที่ยินยอมให้ลงทำเนียบแล้ว (รวมไฟล์ PDF ที่ส่งต่อได้) · การ์ดทำเนียบแสดงเฉพาะรูป LINE, ชื่อที่แสดง (ไม่ใช้ชื่อจริง), ชื่อเล่น, กลุ่ม/สถาบัน/ช่วงเดือนที่ฝึก และคำโปรย — ไม่แสดงเบอร์โทร อีเมล วันเกิด ที่อยู่ หรือเลขใบอนุญาต' +
                         '</div>' +
                     '</div>' +
 
@@ -1314,7 +1317,7 @@
 
         box.querySelectorAll('[data-zyb-scope]').forEach(btn => {
             btn.addEventListener('click', () => {
-                state.readerScope = btn.getAttribute('data-zyb-scope') || 'year_all';
+                state.readerScope = btn.getAttribute('data-zyb-scope') || 'included_only';
                 paintBuilder();
             });
         });
