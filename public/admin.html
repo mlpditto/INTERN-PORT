@@ -4,14 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.764)</title>
+    <title>Nika Admin (V102.766)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
     <link rel="stylesheet" href="drug-list-ui.css?v=V102.710">
     <link rel="stylesheet" href="mypath-ui.css?v=V102.143">
-    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.764">
-    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.764">
+    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.766">
+    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.766">
     <!-- Release: 2026-04-28 21:00 UTC+7 (V91.69: Auto-sync version badge from title — prevents drift) -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -9172,14 +9172,14 @@
 <link rel="stylesheet" href="case-jev-system.css?v=V102.565">
 <script src="case-jev-system.js?v=V102.565"></script>
 <script src="case-import.js?v=V102.560"></script>
-<script src="up-next.js?v=V102.764"></script>
+<script src="up-next.js?v=V102.766"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.764"></script>
-<script src="game-admin.js?v=V102.764"></script>
-<script src="profile-log-admin.js?v=V102.764"></script>
-<script src="nika-snap-report.js?v=V102.764"></script>
-<script src="nika-dashboard-v2.js?v=V102.764"></script>
-<script src="nika-zine-yearbook.js?v=V102.764"></script>
+<script src="game-top-rank.js?v=V102.766"></script>
+<script src="game-admin.js?v=V102.766"></script>
+<script src="profile-log-admin.js?v=V102.766"></script>
+<script src="nika-snap-report.js?v=V102.766"></script>
+<script src="nika-dashboard-v2.js?v=V102.766"></script>
+<script src="nika-zine-yearbook.js?v=V102.766"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9226,7 +9226,7 @@
 <link rel="stylesheet" href="audit-toolbar.css?v=V102.590">
 <link rel="stylesheet" href="quiz-curate.css?v=V102.692">
 <script src="quiz-revision.js?v=V100.07"></script>
-<script src="quiz-review-feedback.js?v=V102.764"></script>
+<script src="quiz-review-feedback.js?v=V102.766"></script>
 <script src="ai-usage-overview.js?v=V102.528"></script>
 <link rel="stylesheet" href="ai-usage-overview.css?v=V102.528">
 <script src="quiz-curate-history.js?v=V100.08"></script>
@@ -9248,7 +9248,7 @@
 <script src="image-model-prices.js?v=V102.741"></script>
 <script src="quiz-cover.js?v=V102.741"></script>
 <script src="clip-captions.js?v=V102.366"></script>
-<script src="holidays-admin.js?v=V102.764"></script>
+<script src="holidays-admin.js?v=V102.766"></script>
 <script src="nika-think-admin.js?v=V102.632"></script>
 <script src="articles-admin.js?v=V102.703"></script>
 <link rel="stylesheet" href="quiz-qimage.css?v=V102.523">
@@ -34046,7 +34046,7 @@ ${qs}`;
         // V93.11: render review via html2canvas + jsPDF.addImage so Thai/Japanese
         // glyphs display correctly. The prior jsPDF.text() + helvetica path could
         // not encode characters outside Latin-1 and produced garbled output.
-        // V102.764: the SENT Personal review (quiz_attempts/{id}.adminComment — drafts live in localStorage only, never here) printed
+        // V102.766: the SENT Personal review (quiz_attempts/{id}.adminComment — drafts live in localStorage only, never here) printed
         // under the Quiz/Student/Date lines, styled like rvWriteupPreview: escaped, line breaks kept, **bold** as the amber key.
         // One div per line so a long review can break between lines (exportIncorrectToPDF cuts at .pdf-rvpara as well as .pdf-qblock).
         function pdfPersonalReviewHtml(text, sentStr) {
@@ -34143,6 +34143,7 @@ ${qs}`;
 
                 const fontStack = `-apple-system, BlinkMacSystemFont, "Segoe UI", "Sarabun", "Noto Sans Thai", "Tahoma", "Hiragino Sans", "Yu Gothic", sans-serif`;
                 const container = document.createElement('div');
+                container.className = 'lang-no-toggle';
                 container.style.cssText = `position:fixed; left:-10000px; top:0; width:794px; background:#ffffff; padding:40px 48px; box-sizing:border-box; font-family:${fontStack}; color:#1a1a1a; line-height:1.5;`;
                 container.innerHTML = `
                     <h1 style="color:#dc3545; font-size:22px; font-weight:700; margin:0 0 16px;">Incorrect Questions Review</h1>
@@ -34188,16 +34189,15 @@ ${qs}`;
                 `;
                 document.body.appendChild(container);
 
+                const scale = 2;
                 let canvas, blockTops = [];
                 try {
-                    canvas = await html2canvas(container, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
-                    // V97.78: read where each question starts, in canvas pixels. This has
-                    // to happen while the container is still in the DOM, hence inside the
-                    // try rather than after it.
+                    // Measure the same layout we capture. The language walker must not
+                    // strip Thai from the original while html2canvas paints its clone.
                     const cTop = container.getBoundingClientRect().top;
-                    const pxToCanvas = canvas.height / container.offsetHeight;
-                    blockTops = Array.from(container.querySelectorAll('.pdf-rvpara, .pdf-qblock'))   // V102.764: review lines are cut points too
-                        .map(el => Math.round((el.getBoundingClientRect().top - cTop) * pxToCanvas));
+                    blockTops = Array.from(container.querySelectorAll('.pdf-rvpara, .pdf-qblock'))
+                        .map(el => Math.round((el.getBoundingClientRect().top - cTop) * scale));
+                    canvas = await html2canvas(container, { scale, backgroundColor: '#ffffff', useCORS: true });
                 } finally {
                     container.remove();
                 }
@@ -34207,38 +34207,49 @@ ${qs}`;
                 const pdfH = doc.internal.pageSize.getHeight();
                 const imgW = pdfW;
 
-                // V97.78: break pages at question boundaries instead of every pdfH.
-                // html2canvas flattens the whole review into ONE bitmap, so the old
-                // `position -= pdfH` loop cut at whatever pixel row the boundary landed
-                // on — Thai explanation lines came out sliced through the middle with
-                // their tail word orphaned at the top of the next page. The markup's
-                // `page-break-inside:avoid` never helped: it is a paged-media rule and
-                // there is no paged media here, only an image.
-                //
-                // Candidate cuts are the TOP of every question after the first, so the
-                // previous page keeps that question's 18px lead margin as trailing
-                // whitespace and the new page opens flush on "Qn:".
-                const pagePx = Math.floor((pdfH * canvas.width) / pdfW);
-                const candidates = blockTops.slice(1);
+                // Move the container's vertical padding outside the bitmap on every page.
+                const mmPerPx = pdfW / canvas.width;
+                const marginPx = Math.round(40 * scale);
+                const pagePx = Math.floor(pdfH / mmPerPx) - 2 * marginPx;
+                const end = canvas.height - marginPx;
+                const ctx = canvas.getContext('2d');
+                // html2canvas can paint Thai marks and highlights ABOVE the DOM top.
+                // Look for two adjacent plain background rows inside the text column,
+                // excluding the outer padding and the review's 3px orange rule.
+                function clearBreak(top, min) {
+                    const inset = 52 * scale;
+                    const width = canvas.width - inset * 2;
+                    const height = top - min;
+                    if (height < 2) return null;
+                    const pixels = new Uint32Array(ctx.getImageData(inset, min, width, height).data.buffer);
+                    let clear = false;
+                    for (let y = height - 1; y >= 0; y--) {
+                        const row = pixels.subarray(y * width, (y + 1) * width);
+                        const blank = row.every(px => px === row[0]);
+                        if (blank && clear) return min + y + 1;
+                        clear = blank;
+                    }
+                    return null;
+                }
                 const slices = [];
-                let start = 0;
-                while (start < canvas.height) {
+                let start = marginPx;
+                while (start < end) {
                     const limit = start + pagePx;
-                    if (limit >= canvas.height) { slices.push([start, canvas.height]); break; }
-                    // Last boundary that still fits. None means a single question is
-                    // taller than a page — then a hard cut is the only option, same as
-                    // the old behaviour, but now it is the exception rather than every page.
-                    const fits = candidates.filter(c => c > start && c <= limit);
-                    const cut = fits.length ? fits[fits.length - 1] : limit;
+                    if (limit >= end) { slices.push([start, end]); break; }
+                    let cut = null;
+                    for (let i = blockTops.length - 1; i > 0; i--) {
+                        const top = blockTops[i];
+                        if (top <= start) break;
+                        if (top > limit) continue;
+                        cut = clearBreak(top, Math.max(start, top - 10 * scale));
+                        if (cut) break;
+                    }
+                    // A single paragraph or question can be taller than the page.
+                    // Prefer a gap between wrapped lines over cutting through a glyph.
+                    cut = cut || clearBreak(limit, limit - 80 * scale) || limit;
                     slices.push([start, cut]);
                     start = cut;
                 }
-                // The V97.35 `heightLeft > 2` guard against a wasted blank last page is
-                // not needed any more and is deliberately not carried over: the old loop
-                // always advanced a full pdfH, so a few pixels of trailing margin bought
-                // a whole empty page. Here the tail is only ever a separate page when it
-                // genuinely did not fit, and folding it back into the previous page would
-                // mean clipping real content — the exact bug being fixed.
 
                 // Each page is cut out into its own canvas and added whole, so nothing
                 // from the next page can bleed into the bottom of this one.
@@ -34252,7 +34263,7 @@ ${qs}`;
                     sliceCtx.fillRect(0, 0, sliceCanvas.width, sliceH);
                     sliceCtx.drawImage(canvas, 0, -sTop);
                     if (i > 0) doc.addPage();
-                    doc.addImage(sliceCanvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0,
+                    doc.addImage(sliceCanvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, marginPx * mmPerPx,
                         imgW, (sliceH * imgW) / canvas.width);
                 });
 

@@ -1,4 +1,4 @@
-// V102.764: the SENT 📰 Personal review (quiz_attempts/{id}.adminComment) printed in the "Incorrect Questions Review" PDF,
+// V102.766: the SENT 📰 Personal review (quiz_attempts/{id}.adminComment) printed in the "Incorrect Questions Review" PDF,
 // under Quiz/Student/Date and before the wrong questions. Runs the REAL reviewQuiz() + exportIncorrectToPDF() from
 // public/admin.html (file://, network blocked, Firebase = self-returning Proxy, fake attempts keyed by attempt id).
 // Fake Thai names and a fake COPD quiz only; no real person, no Firestore, no AI.
@@ -77,6 +77,57 @@ async function pdfHtml(page) {
   });
 }
 
+// Exercise the real slicing loop offline. Model ink extending above the DOM box,
+// as html2canvas does with Thai marks. Record the source rows BEFORE JPEG encoding.
+async function checkPageBreaks(page) {
+  const result = await page.evaluate(async () => {
+    const original = [window.jspdf, window.html2canvas, CanvasRenderingContext2D.prototype.drawImage];
+    const pages = [], ink = [], draws = [];
+    let canvas;
+    window.html2canvas = async (el, { scale }) => {
+      if (!el.classList.contains('lang-no-toggle')) throw Error('protect Thai text during capture');
+      canvas = document.createElement('canvas');
+      canvas.width = el.offsetWidth * scale;
+      canvas.height = el.offsetHeight * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#333';
+      for (const item of el.querySelectorAll('.pdf-rvpara, .pdf-qblock')) {
+        if (!item.textContent.trim()) continue;
+        const r = item.getBoundingClientRect();
+        const top = Math.round((r.top - el.getBoundingClientRect().top) * scale) - 8;
+        const bottom = Math.round((r.bottom - el.getBoundingClientRect().top) * scale) - 13;
+        ink.push([top, bottom]);
+        ctx.fillRect(150, top, 200, bottom - top);
+      }
+      return canvas;
+    };
+    CanvasRenderingContext2D.prototype.drawImage = function (src, x, y, ...args) {
+      if (src === canvas) draws.push([-y, this.canvas.height - y]);
+      return original[2].call(this, src, x, y, ...args);
+    };
+    window.jspdf = { jsPDF: function () {
+      this.internal = { pageSize: { getWidth: () => 210, getHeight: () => 297 } };
+      this.addImage = (_, type, x, y, w, h) => pages.push([y, 297 - y - h]);
+      this.addPage = this.save = () => {};
+    } };
+    try { await exportIncorrectToPDF(); }
+    finally { [window.jspdf, window.html2canvas, CanvasRenderingContext2D.prototype.drawImage] = original; }
+    return { pages, draws, ink };
+  });
+  const { pages, draws, ink } = result;
+  assert.ok(pages.length >= 2 && pages.length === draws.length);
+  assert.ok(ink.length >= 29);
+  for (const [a, b] of ink) {
+    assert.equal(draws.filter(([s, e]) => a >= s && b <= e).length, 1, 'each ink block fits exactly once: ' + [a, b]);
+  }
+  pages.forEach(([top, bottom], i) => {
+    if (i) assert.equal(draws[i][0], draws[i - 1][1], 'no lost or repeated rows');
+    assert.ok(top >= 10 && bottom >= 10, '10 mm clear margins on page ' + (i + 1));
+  });
+}
+
 // SAMPLE mode: the real jsPDF + html2canvas, saved through the browser download.
 async function savePdf(page, file) {
   await page.waitForFunction(() => window.jspdf && window.html2canvas, null, { timeout: 30000 });
@@ -131,6 +182,7 @@ const parse = (page, html) => page.evaluate((h) => {
       assert.ok(html.includes(A) && !html.includes(B), 'A: A\'s name only');
       assert.equal(p.qblocks, 2, 'A: 2 wrong questions');
       hasWrongQs(html, 'A');
+      await checkPageBreaks(page);
       if (SAMPLE) await savePdf(page, path.join(SAMPLE, 'sample-long-review.pdf'));
       await ctx.close();
     }
