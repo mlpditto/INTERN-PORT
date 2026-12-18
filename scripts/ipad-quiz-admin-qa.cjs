@@ -1,11 +1,6 @@
 ﻿// V102.739 📲 iPad Quiz R9, admin side (docs/features/ipad-quiz.md) — runs the REAL reviewQuiz() from public/admin.html
 // (file://, network blocked, Firebase = self-returning Proxy, fake attempt doc), same harness as review-lean-qa.cjs. Checks:
-//   - the 🛡 chip uses summary.riskLabel from the attempt, not a re-count of events
-//   - a Split Screen badge with the count appears only when summary.splitViewCount > 0
-//   - an Away badge from summary.awayTotalSec, as seconds under a minute and "Xm Ys" above
-//   - a 📱 device line from summary.device inside the Cheat Monitoring panel
-//   - split_view / split_view_end events show their width / seconds in Recent Events
-//   - an OLD attempt without the new fields renders exactly as before (count-fallback label, no new badges)
+//   Monitoring stays folded at every risk level. Counts and risk points remain distinct.
 const path = require('node:path'), assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -54,49 +49,102 @@ async function open(browser, { quiz, attempt, cheat }) {
         ]
       };
       const { page, ctx } = await open(browser, { quiz: baseQuiz(), attempt: baseAttempt(), cheat });
-      const chip = page.locator('#reviewQuizOverlay .rv-sig').first();
-      assert.match(await chip.innerText(), /Cheat\s+Moderate\s*·\s*1/, 'the 🛡 chip reads the attempt riskLabel (Moderate), not the 1-event re-count (Low)');
-      assert.equal(await page.locator('#rv-sig-cheat').isVisible(), true, 'riskLabel Moderate opens the panel by itself');
-      const panel = await page.locator('#rv-sig-cheat').innerText();
-      assert.match(panel, /Split Screen\s*\n?\s*2/i, 'Split Screen badge carries splitViewCount');
-      assert.match(panel, /Away\s*\n?\s*8s/i, 'Away badge reads 8s');
-      assert.match(panel, /📱 iPad · Safari/, 'the device line comes from summary.device');
-      assert.match(panel, /400px of 820px screen/, 'a split_view event shows its width against the screen');
-      assert.match(panel, /split view end/, 'split_view_end is listed');
-      assert.match(panel, /\b12s\b/, 'split_view_end shows its seconds');
+      const bar = page.locator('.rv-monitor');
+      const panel = page.locator('#rv-sig-cheat');
+      assert.equal(await bar.getAttribute('aria-expanded'), 'false');
+      assert.equal(await panel.isVisible(), false);
+      assert.match(await bar.innerText(), /Moderate · 6 risk pts\s+1 event/);
+      assert.match(await bar.innerText(), /Split screen\s+2/);
+      assert.match(await bar.innerText(), /Away\s+8s/);
+      assert.match(await bar.innerText(), /iPad · Safari/);
+      await bar.press('Enter');
+      assert.equal(await panel.isVisible(), true);
+      assert.match(await panel.innerText(), /400px of 820px screen/);
+      assert.match(await panel.innerText(), /split view end/);
+      assert.match(await panel.innerText(), /\b12s\b/);
+      await bar.press('Space');
+      assert.equal(await panel.isVisible(), false);
       await ctx.close();
     }
-    // ---- 2. Away of a minute or more reads as Xm Ys
+    // A recorded duration is independent of the event count.
     {
       const cheat = { summary: { totalEvents: 0, riskLabel: 'None', splitViewCount: 0, awayTotalSec: 65, device: 'iPhone · LINE' }, events: [] };
       const { page, ctx } = await open(browser, { quiz: baseQuiz(), attempt: baseAttempt(), cheat });
-      await page.locator('#reviewQuizOverlay .rv-sig').first().click();
-      const panel = await page.locator('#rv-sig-cheat').innerText();
-      assert.match(panel, /Away\s*\n?\s*1m 5s/i, 'awayTotalSec 65 reads 1m 5s');
-      assert.ok(!/Split Screen/i.test(panel), 'splitViewCount 0 → no Split Screen badge');
-      assert.match(panel, /📱 iPhone · LINE/);
+      const bar = page.locator('.rv-monitor');
+      assert.match(await bar.innerText(), /Away\s+1m 5s/);
+      assert.doesNotMatch(await bar.innerText(), /Split screen/);
+      assert.match(await bar.innerText(), /iPhone · LINE/);
       await ctx.close();
     }
-    // ---- 3. an OLD attempt (no riskLabel / splitViewCount / awayTotalSec / device) renders exactly as before
+    // Legacy label fallback, with no synthetic risk points.
     {
       const cheat = { summary: { totalEvents: 2, tabSwitchCount: 2 }, events: [{ type: 'tab_hidden', timestamp: Date.now(), details: { hiddenDurationSec: 14 } }] };
       const { page, ctx } = await open(browser, { quiz: baseQuiz(), attempt: baseAttempt(), cheat });
-      const chip = page.locator('#reviewQuizOverlay .rv-sig').first();
-      assert.match(await chip.innerText(), /Cheat\s+Moderate\s*·\s*2/, 'no riskLabel → the old count fallback still labels (2 events = Moderate)');
-      const panel = await page.locator('#rv-sig-cheat').innerText();
-      assert.ok(!/Split Screen/i.test(panel), 'old attempt: no Split Screen badge');
-      assert.ok(!/Away/i.test(panel), 'old attempt: no Away badge');
-      assert.ok(!/📱/.test(panel), 'old attempt: no device line');
-      assert.match(panel, /Hidden 14s/, 'the old event detail text is unchanged');
+      const bar = page.locator('.rv-monitor');
+      assert.match(await bar.innerText(), /Moderate\s+2 events/);
+      assert.doesNotMatch(await bar.innerText(), /risk pts|Away|Split screen/);
+      await bar.click();
+      assert.match(await page.locator('#rv-sig-cheat').innerText(), /Hidden 14s/);
       await ctx.close();
     }
-    // ---- 4. no cheat data at all: the chip reads None, nothing new appears
+    // Simulated After, then switch attempts in the same browser while expanded.
     {
-      const { page, ctx } = await open(browser, { quiz: baseQuiz(), attempt: baseAttempt() });
-      assert.match(await page.locator('#reviewQuizOverlay .rv-sig').first().innerText(), /Cheat\s+None/);
-      assert.equal(await page.locator('#rv-sig-cheat').isHidden(), true, 'a clean reading stays folded');
+      const cheat = {
+        summary: { riskLabel: 'Moderate', riskScore: 8, totalEvents: 18, blurCount: 8, awayTotalSec: 151, device: 'iPhone · Safari' },
+        events: Array.from({ length: 6 }, (_, i) => ({
+          type: i % 2 ? 'window_blur' : 'window_focus', timestamp: new Date(Date.UTC(2026, 11, 18, 2, 5 + i, 12)).toISOString(),
+          details: i % 2 ? {} : { seconds: 15 + i }
+        }))
+      };
+      const { page, ctx } = await open(browser, { quiz: baseQuiz(), attempt: baseAttempt({displayName: 'ตัวอย่าง ก · Demo A'}), cheat });
+      const bar = page.locator('.rv-monitor'), panel = page.locator('#rv-sig-cheat');
+      assert.equal(await bar.count(), 1);
+      assert.match(await bar.innerText(), /Moderate · 8 risk pts\s+18 events\s+Window blur\s+8\s+Away\s+2m 31s\s+iPhone · Safari/);
+      assert.doesNotMatch(await bar.innerText(), /Tab hidden|Split screen/);
+      assert.equal(await panel.isHidden(), true);
+      assert.equal(await bar.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
+      const shot = async name => {
+        if (process.env.MONITOR_SHOTS) await page.screenshot({ path: path.join(process.env.MONITOR_SHOTS, name + '.png') });
+      };
+      await shot('after-compact');
+      await bar.click();
+      assert.match(await panel.innerText(), /Split screen\s+0/);
+      assert.match(await panel.innerText(), /cannot establish cheating/);
+      assert.equal(await panel.locator('li time').count(), 5);
+      assert.match(await panel.locator('time').first().innerText(), /\d+:\d+:\d+/);
+      await shot('after-details');
+      for (const width of [320, 390, 768]) {
+        await page.setViewportSize({ width, height: 844 });
+        for (const el of [bar, panel]) assert.ok(await el.evaluate(e => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().right <= innerWidth), 'fits ' + width);
+        if (width === 390) await shot('after-mobile');
+      }
+      await page.evaluate(async attempt => {
+        attempt.timestamp = { toDate: () => new Date(), toMillis: () => Date.now() };
+        window.db = { collection: () => ({ doc: () => ({ get: async () => ({ exists: true, data: () => attempt }) }) }) };
+        await reviewQuiz('q1_u2');
+      }, baseAttempt({ userId: 'u2', displayName: 'Demo B', cheatMonitoring: {
+        summary: { riskLabel: 'High', totalEvents: 5, device: 'เครื่องทดสอบ <img src=x>' },
+        events: [{ type: '<img src=x>', details: { key: '<script>test</script>' } }]
+      }}));
+      assert.equal(await bar.count(), 1);
+      assert.equal(await panel.isHidden(), true);
+      assert.match(await bar.innerText(), /High\s+5 events/);
+      assert.doesNotMatch(await bar.innerText(), /risk pts|iPhone|Window blur|Moderate/);
+      assert.equal(await bar.locator('.rv-risk').evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(185, 28, 28)');
+      await bar.click();
+      assert.equal(await page.locator('.rv-monitor img, #rv-sig-cheat img, #rv-sig-cheat script').count(), 0);
+      assert.match(await panel.innerText(), /<script>test/);
       await ctx.close();
     }
-    console.log('PASS: iPad Quiz R9 admin — 🛡 chip uses summary.riskLabel, Split Screen + Away badges and the 📱 device line only when the attempt has the new fields, split_view events readable, old attempts unchanged');
+    for (const cheat of [null, { summary: { totalEvents: 0, riskScore: 0, awayTotalSec: 0 }, events: [] }]) {
+      const { page, ctx } = await open(browser, { quiz: baseQuiz(), attempt: baseAttempt(), cheat });
+      const bar = page.locator('.rv-monitor');
+      assert.match(await bar.innerText(), cheat ? /None · 0 risk pts\s+0 events/ : /None\s+0 events/);
+      assert.doesNotMatch(await bar.innerText(), /Away/);
+      await bar.click();
+      assert.match(await page.locator('#rv-sig-cheat').innerText(), /No event records available/);
+      await ctx.close();
+    }
+    console.log('PASS: compact monitoring, risk vs events, keyboard, details, mobile, missing values, switching attempts and escaping');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

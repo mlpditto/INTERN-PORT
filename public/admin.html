@@ -4,14 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.769)</title>
+    <title>Nika Admin (V102.770)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
     <link rel="stylesheet" href="drug-list-ui.css?v=V102.710">
     <link rel="stylesheet" href="mypath-ui.css?v=V102.143">
-    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.769">
-    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.769">
+    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.770">
+    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.770">
     <!-- Release: 2026-04-28 21:00 UTC+7 (V91.69: Auto-sync version badge from title — prevents drift) -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -9172,14 +9172,14 @@
 <link rel="stylesheet" href="case-jev-system.css?v=V102.565">
 <script src="case-jev-system.js?v=V102.565"></script>
 <script src="case-import.js?v=V102.560"></script>
-<script src="up-next.js?v=V102.769"></script>
+<script src="up-next.js?v=V102.770"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.769"></script>
-<script src="game-admin.js?v=V102.769"></script>
-<script src="profile-log-admin.js?v=V102.769"></script>
-<script src="nika-snap-report.js?v=V102.769"></script>
-<script src="nika-dashboard-v2.js?v=V102.769"></script>
-<script src="nika-zine-yearbook.js?v=V102.769"></script>
+<script src="game-top-rank.js?v=V102.770"></script>
+<script src="game-admin.js?v=V102.770"></script>
+<script src="profile-log-admin.js?v=V102.770"></script>
+<script src="nika-snap-report.js?v=V102.770"></script>
+<script src="nika-dashboard-v2.js?v=V102.770"></script>
+<script src="nika-zine-yearbook.js?v=V102.770"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9226,7 +9226,7 @@
 <link rel="stylesheet" href="audit-toolbar.css?v=V102.590">
 <link rel="stylesheet" href="quiz-curate.css?v=V102.692">
 <script src="quiz-revision.js?v=V100.07"></script>
-<script src="quiz-review-feedback.js?v=V102.769"></script>
+<script src="quiz-review-feedback.js?v=V102.770"></script>
 <script src="ai-usage-overview.js?v=V102.528"></script>
 <link rel="stylesheet" href="ai-usage-overview.css?v=V102.528">
 <script src="quiz-curate-history.js?v=V100.08"></script>
@@ -9248,7 +9248,7 @@
 <script src="image-model-prices.js?v=V102.741"></script>
 <script src="quiz-cover.js?v=V102.741"></script>
 <script src="clip-captions.js?v=V102.366"></script>
-<script src="holidays-admin.js?v=V102.769"></script>
+<script src="holidays-admin.js?v=V102.770"></script>
 <script src="nika-think-admin.js?v=V102.632"></script>
 <script src="articles-admin.js?v=V102.703"></script>
 <link rel="stylesheet" href="quiz-qimage.css?v=V102.523">
@@ -32854,7 +32854,7 @@ ${JSON.stringify(sourceObj)}`;
                     const cheatEvents = Array.isArray(att.cheatMonitoring?.events) ? att.cheatMonitoring.events : [];
                     const cheatCount = cheatSummary.totalEvents || cheatEvents.length || 0;
                     const cheatLabel = cheatSummary.riskLabel || (cheatCount >= 5 ? 'High' : (cheatCount >= 2 ? 'Moderate' : (cheatCount === 1 ? 'Low' : 'None')));
-                    const cheatScore = cheatSummary.riskScore ?? cheatCount;
+                    const cheatScore = Number.isFinite(cheatSummary.riskScore) ? cheatSummary.riskScore + ' risk pts · ' : '';
                     const cheatColor = cheatLabel === 'High' ? '#ef4444' : (cheatLabel === 'Moderate' ? '#f59e0b' : (cheatLabel === 'Low' ? '#22c55e' : '#94a3b8'));
                     const rowWarning = cheatLabel === 'High' ? 'background:#fff1f2;' : (cheatLabel === 'Moderate' ? 'background:#fffbf0;' : '');
                     // V102.329: an ACTIVE intern (hwIsActiveUser — today inside their internship period, the Homework picker's rule) gets a light
@@ -32903,7 +32903,7 @@ ${JSON.stringify(sourceObj)}`;
                             </td>
                             <td style="text-align:center;">
                                 <span style="display:inline-flex; align-items:center; gap:6px; justify-content:center; padding:6px 10px; border-radius:999px; background:${cheatColor}; color:white; font-weight:700; font-size:0.8em; min-width:72px;">${cheatLabel}</span>
-                                <div style="font-size:0.75em; color:#475569; margin-top:6px;">${cheatCount ? `${cheatScore} pts · ${cheatCount} events` : 'No alerts'}</div>
+                                <div style="font-size:0.75em; color:#475569; margin-top:6px;">${cheatCount ? `${cheatScore}${cheatCount} events` : 'No alerts'}</div>
                             </td>
                             <td style="font-size:0.82em; color:#64748b; line-height:1.4;">
                                 <i class="fa-regular fa-calendar" style="font-size:0.9em;"></i> ${timeStr} ${durationStr}
@@ -33319,58 +33319,50 @@ ${qs}`;
                 const cheat = att.cheatMonitoring || {};
                 const cheatSummary = cheat.summary || {};
                 const cheatEvents = Array.isArray(cheat.events) ? cheat.events : [];
-                const cheatCount = cheatSummary.totalEvents || cheatEvents.length || 0;
+                const cheatCount = Number.isFinite(cheatSummary.totalEvents) ? cheatSummary.totalEvents : cheatEvents.length;
                 // V102.739 iPad Quiz R9 (docs/features/ipad-quiz.md): the attempt's own summary.riskLabel wins —
                 // cheat-detector.js already weighs split_view (3 pts) into it; the count fallback stays for
                 // attempts written before riskLabel existed, so old attempts read exactly as before.
                 const cheatRisk = cheatSummary.riskLabel || (cheatCount >= 5 ? 'High' : (cheatCount >= 2 ? 'Moderate' : (cheatCount === 1 ? 'Low' : 'None')));
-                const cheatColor = cheatRisk === 'High' ? '#ef4444' : (cheatRisk === 'Moderate' ? '#f59e0b' : (cheatRisk === 'Low' ? '#22c55e' : '#94a3b8'));
-                const cheatAwaySec = typeof cheatSummary.awayTotalSec === 'number' && isFinite(cheatSummary.awayTotalSec) ? Math.round(cheatSummary.awayTotalSec) : null;
-                const cheatAwayStr = cheatAwaySec === null ? null : (cheatAwaySec < 60 ? cheatAwaySec + 's' : Math.floor(cheatAwaySec / 60) + 'm ' + (cheatAwaySec % 60) + 's');
-                const createCheatBadge = (label, value) => `
-                    <div style="background:#fff; border:1px solid rgba(15,23,42,0.08); border-radius:12px; padding:12px; min-width:120px;">
-                        <div style="font-size:0.72em; color:#64748b; text-transform:uppercase; letter-spacing:0.04em;">${label}</div>
-                        <div style="margin-top:8px; font-weight:800; color:#162f48; font-size:1.05em;">${value}</div>
-                    </div>`;
-                const cheatSummaryHtml = `
-                    <div style="border:1px solid ${cheatColor}; border-radius:16px; background:${cheatCount ? 'rgba(254,228,228,0.92)' : 'rgba(237,247,255,0.92)'}; padding:20px; margin-bottom:20px; box-shadow:0 12px 24px rgba(15,23,42,0.06);">
-                        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
-                            <div style="min-width:220px; flex:1;">
-                                <div style="font-size:1.05em; font-weight:800; color:#102a43;">Cheat Monitoring Summary</div>
-                                ${cheatSummary.device ? `<div style="margin-top:6px; font-size:0.85em; font-weight:700; color:#334155;" title="Device the attempt was taken on (summary.device, iPad Quiz R9)">📱 ${escapeHtml(cheatSummary.device)}</div>` : ''}
-                                <div style="margin-top:8px; color:#475569; line-height:1.6;">Browser-level events recorded during the quiz session. Use this as a quick risk checkpoint before reviewing answers.</div>
-                            </div>
-                            <span style="display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 16px; border-radius:999px; background:${cheatColor}; color:white; font-weight:800; font-size:0.95em; box-shadow:0 8px 16px rgba(15,23,42,0.12);">${cheatRisk} • ${cheatCount}</span>
-                        </div>
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin-top:18px;">
-                            ${createCheatBadge('Tab Hidden', cheatSummary.tabSwitchCount || 0)}
-                            ${createCheatBadge('Window Blur', cheatSummary.blurCount || 0)}
-                            ${createCheatBadge('Copy/Paste Blocked', cheatSummary.copyPasteBlocked || 0)}
-                            ${createCheatBadge('FullScreen Exits', cheatSummary.fullscreenExitCount || 0)}
-                            ${createCheatBadge('Mouse boundary', cheatSummary.mouseBoundaryCount || 0)}
-                            ${cheatSummary.splitViewCount > 0 ? createCheatBadge('Split Screen', cheatSummary.splitViewCount) : ''}
-                            ${cheatAwayStr !== null ? createCheatBadge('Away', cheatAwayStr) : ''}
-                        </div>
-                        ${cheatEvents.length ? `
-                            <div style="margin-top:18px;">
-                                <div style="font-weight:700; color:#102a43; margin-bottom:10px;">Recent Events</div>
-                                <div style="display:grid; gap:10px;">
-                                    ${cheatEvents.slice(-5).map(evt => {
-                                        const details = evt.details || {};
-                                        const detailText = details.hiddenDurationSec ? `Hidden ${details.hiddenDurationSec}s` : details.width ? `${details.width}px of ${details.screenWidth || '?'}px screen` : details.seconds ? `${details.seconds}s` : details.count ? `Count ${details.count}` : (details.key ? `Key ${details.key}` : '');
-                                        const ts = evt.timestamp ? new Date(evt.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-';
-                                        return `
-                                            <div style="padding:12px; border-radius:12px; background:#ffffff; border:1px solid rgba(15,23,42,0.08); display:flex; justify-content:space-between; gap:12px; align-items:center;">
-                                                <div style="min-width:0; flex:1;">
-                                                    <div style="font-weight:700; color:#1f2937;">${evt.type.replace(/_/g, ' ')}</div>
-                                                    <div style="font-size:0.82em; color:#475569; margin-top:4px;">${detailText}</div>
-                                                </div>
-                                                <div style="font-size:0.8em; color:#64748b; white-space:nowrap;">${ts}</div>
-                                            </div>`;
-                                    }).join('')}
-                                </div>
-                            </div>
-                        ` : '<div style="margin-top:18px; color:#475569;">No suspicious browser activity was recorded for this quiz attempt.</div>'}
+                const riskPts = Number.isFinite(cheatSummary.riskScore) ? ' · ' + cheatSummary.riskScore + ' risk pts' : '';
+                const away = Number.isFinite(cheatSummary.awayTotalSec) ? Math.round(cheatSummary.awayTotalSec) : null;
+                const metrics = [
+                    ['Tab hidden', cheatSummary.tabSwitchCount],
+                    ['Window blur', cheatSummary.blurCount],
+                    ['Copy/paste blocked', cheatSummary.copyPasteBlocked],
+                    ['Fullscreen exits', cheatSummary.fullscreenExitCount],
+                    ['Mouse boundary', cheatSummary.mouseBoundaryCount],
+                    ['Split screen', cheatSummary.splitViewCount],
+                    ['Away', away]
+                ];
+                const metricHtml = ([label, n]) => {
+                    const value = label !== 'Away' ? (n ?? 0) : n === null ? '—' :
+                        (n < 60 ? n + 's' : Math.floor(n / 60) + 'm ' + (n % 60) + 's');
+                    return `<span class="rv-measure">${label} <b>${escapeHtml(String(value))}</b></span>`;
+                };
+                const recent = cheatEvents.slice(-5).map(evt => {
+                    const d = evt.details || {};
+                    const info = d.hiddenDurationSec ? `Hidden ${d.hiddenDurationSec}s` : d.width ? `${d.width}px of ${d.screenWidth || '?'}px screen` :
+                        d.seconds ? `${d.seconds}s` : d.count ? `Count ${d.count}` : d.key ? `Key ${d.key}` : '';
+                    const date = evt.timestamp?.toDate?.() || new Date(evt.timestamp ?? NaN);
+                    const time = Number.isFinite(date.getTime()) ? date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
+                    return `<li><time>${time}</time><span>${escapeHtml(String(evt.type || 'Event').replace(/_/g, ' '))}</span><span>${escapeHtml(info)}</span></li>`;
+                }).join('');
+                const monitoringHtml = `
+                    <button type="button" class="rv-sig rv-monitor lang-no-toggle" aria-expanded="false" aria-controls="rv-sig-cheat"
+                            onclick="toggleReviewSignal('rv-sig-cheat', this)" title="Cheat monitoring">
+                        <svg width="17" height="19" viewBox="0 0 20 22" role="img" aria-label="Cheat monitoring"><path d="M10 2 18 5v6c0 4-4 7-8 9-4-2-8-5-8-9V5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                        <b class="rv-risk" data-level="${escapeHtml(cheatRisk)}">${escapeHtml(cheatRisk)}${riskPts}</b>
+                        <span>${cheatCount} ${cheatCount === 1 ? 'event' : 'events'}</span>
+                        ${metrics.filter(([, n]) => n > 0).map(metricHtml).join('')}
+                        ${cheatSummary.device ? `<span class="rv-measure">${escapeHtml(cheatSummary.device)}</span>` : ''}
+                        <span class="rv-cta">Details <span class="rv-sig-caret" aria-hidden="true">▾</span></span>
+                    </button>
+                    <div id="rv-sig-cheat" class="lang-no-toggle" hidden>
+                        <div class="rv-extra">${metrics.filter(([, n]) => !(n > 0)).map(metricHtml).join('')}</div>
+                        <b>Recent events</b>
+                        ${recent ? `<ul>${recent}</ul>` : '<p>No event records available.</p>'}
+                        <p>Browser signals alone cannot establish cheating. Review the context before drawing a conclusion.</p>
                     </div>`;
 
                 const rawDurations = Array.isArray(att.durations) ? att.durations.map(v => Number(v) || 0) : [];
@@ -33422,9 +33414,7 @@ ${qs}`;
                         </div>
                     </div>` : '';
 
-                // Lean review: the two summary cards are detail panels behind one strip of status chips. A Moderate / High reading
-                // opens its panel on its own — a risk signal is never hidden behind a click.
-                const cheatOpen = cheatRisk === 'Moderate' || cheatRisk === 'High';
+                // Browser monitoring always starts folded. Timing keeps its own rules.
                 // a Moderate reading whose ONLY flag is "Low active ratio" is already on the strip as its own ⚠ chip (below), so its
                 // detail card may stay folded; any other flag, or a High reading, still opens the card by itself.
                 const rvLowActive = telemetryFlags.find(f => /^Low active ratio/.test(f));
@@ -33436,13 +33426,12 @@ ${qs}`;
                 };
                 const signalsHtml = `
                     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:0 0 14px;">
-                        ${sigChip('rv-sig-cheat', '🛡', 'Cheat', cheatCount ? `${cheatRisk} · ${cheatCount}` : 'None', cheatRisk, cheatOpen, 'Cheat monitoring — browser events recorded during the quiz session')}
+                        ${monitoringHtml}
                         ${telemetrySummaryHtml ? sigChip('rv-sig-timing', '⏱', 'Timing', telemetryLevel, telemetryLevel, timingOpen, 'Timing & answer behavior — profile ' + String(timingProfileName || 'exam').toUpperCase()) : ''}
                         ${telemetryQuestionCount ? `<span class="rv-meta" style="font-size:0.8em; color:#64748b; font-weight:700;">${telemetryQuestionCount} questions · ${String(timingProfileName || 'exam').toUpperCase()}</span>` : ''}
                         <span class="lang-no-toggle" title="Points the answers earned out of the quiz total — what the Actual button approves" style="font-size:0.8em; color:#334155; font-weight:800; white-space:nowrap;"><!--rv-pts--></span>
                         ${rvLowActive && telemetrySummaryHtml ? `<button type="button" class="rv-flag lang-no-toggle" onclick="toggleReviewSignal('rv-sig-timing', document.querySelector('[aria-controls=rv-sig-timing]'))" title="Active screen time was low compared with the time spent — open the Timing details">⚠ Low active (${Math.round(activeRatio * 100)}%)</button>` : ''}
                     </div>
-                    <div id="rv-sig-cheat" ${cheatOpen ? '' : 'hidden'}>${cheatSummaryHtml}</div>
                     ${telemetrySummaryHtml ? `<div id="rv-sig-timing" ${timingOpen ? '' : 'hidden'}>${telemetrySummaryHtml}</div>` : ''}`;
                 let cardsHtml = signalsHtml;
                 const rvWrongItems = [];   // V102.506: the wrong / partly-wrong questions as plain text, for the 📰 personal review (no learner id / picture)
@@ -33792,6 +33781,21 @@ ${qs}`;
                     + '#reviewQuizOverlay .rv-bp{color:#475569;font-variant-numeric:tabular-nums;white-space:nowrap}#reviewQuizOverlay .rv-bc{color:#64748b}'
                     + '#reviewQuizOverlay .rv-chip{width:auto;min-height:0;margin:0;padding:4px 11px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:700;font-size:0.8em;cursor:pointer;position:relative;display:inline-flex;gap:5px;align-items:center}'
                     + '#reviewQuizOverlay .rv-chip[aria-pressed="true"]{background:#4361ee;border-color:#4361ee;color:#fff}'
+                    + '#reviewQuizOverlay .rv-monitor,#reviewQuizOverlay #rv-sig-cheat{box-sizing:border-box;width:100%;min-width:0;background:#fff;color:#334155;border:1px solid #dbe2ea;border-radius:10px;padding:7px 12px;font-size:13px;line-height:1.45;overflow-wrap:anywhere;text-align:left}'
+                    + '#reviewQuizOverlay .rv-monitor{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center;min-height:44px;margin:0;cursor:pointer;font-weight:500;white-space:normal;box-shadow:none}'
+                    + '#reviewQuizOverlay .rv-monitor:focus-visible{outline:2px solid #334155;outline-offset:2px}'
+                    + '#reviewQuizOverlay .rv-monitor:hover{border-color:#94a3b8}'
+                    + '#reviewQuizOverlay .rv-risk{border-radius:6px;padding:3px 8px;background:#f1f5f9;color:#334155;font-weight:800}'
+                    + '#reviewQuizOverlay .rv-risk[data-level="High"]{background:#b91c1c;color:white}'
+                    + '#reviewQuizOverlay .rv-risk[data-level="Moderate"]{background:#fef3c7;color:#92400e}'
+                    + '#reviewQuizOverlay .rv-risk[data-level="Low"]{background:#dcfce7;color:#166534}'
+                    + '#reviewQuizOverlay .rv-monitor .rv-measure{border-left:1px solid #cbd5e1;padding-left:10px}'
+                    + '#reviewQuizOverlay .rv-cta{margin-left:auto;font-weight:700;white-space:nowrap}'
+                    + '#reviewQuizOverlay #rv-sig-cheat{padding:10px 14px}'
+                    + '#rv-sig-cheat .rv-extra{display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px}'
+                    + '#rv-sig-cheat ul,#rv-sig-cheat p{margin:5px 0 0;padding:0;color:#475569}'
+                    + '#rv-sig-cheat li{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:baseline;border-top:1px solid #edf0f4;padding:4px 0}'
+                    + '#rv-sig-cheat time{font-variant-numeric:tabular-nums;font-size:12px}'
                     + '#reviewQuizOverlay .rv-flag{width:auto;min-height:0;margin:0;display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-weight:700;font-size:0.8em;cursor:pointer;position:relative}'
                     + '#reviewQuizOverlay .rv-fold{display:inline-block;vertical-align:middle;width:auto;min-height:0;margin:0 8px 0 0;padding:0 8px;height:24px;line-height:22px;border-radius:8px;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.6);cursor:pointer;color:#475569;position:relative;font-size:0.8em}'
                     + '@media (max-width:600px){#reviewQuizOverlay .rv-meta{display:none}}'
