@@ -110,7 +110,7 @@ const FIX_ZINE = [
     const quickDraft = admin.match(/<button [^>]*id="ndv2-create-btn"[\s\S]*?<\/button>/)[0];
     const htmlShell = `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nika Admin (${ver})</title><style>body{margin:0;background:#f1f5f9}</style><style>${css}</style></head><body>${toolbar}<div id="createMenuModal" style="display:none">${quickDraft}</div><div id="tab-sidequest" class="active"><div id="nika-dash-v2" class="lang-no-toggle"></div><div id="upnext-card" hidden></div><div id="gt-admin" hidden></div><div id="pcl-admin" hidden></div><div id="line-usage-pop" hidden><div id="line-usage-panel">LINE POP</div></div></div></body></html>`;
 
-    const setupPage = async (vw, quotaUsed) => {
+    const setupPage = async (vw, quotaUsed, requests = FIX_FEEDBACK) => {
       const page = await browser.newPage({ viewport: vw });
       const errs = [];
       page.on('pageerror', (e) => errs.push(e.message));
@@ -179,7 +179,7 @@ const FIX_ZINE = [
         now: FIXED_NOW,
         users: FIX_USERS,
         quizzes: FIX_QUIZZES.map((q) => Object.assign({}, q, q.lastLiveAt ? { lastLiveAt: { ms: q.lastLiveAt.toMillis() } } : {})),
-        feedback: FIX_FEEDBACK.map((f) => Object.assign({}, f, { timestamp: { ms: f.timestamp.toMillis() } })),
+        feedback: requests.map((f) => Object.assign({}, f, { timestamp: { ms: f.timestamp.toMillis() } })),
         logs: FIX_LOGS.map((l) => Object.assign({}, l, { at: { ms: l.at.toMillis() } })),
         plays: FIX_PLAYS,
         notes: FIX_NOTES,
@@ -260,6 +260,24 @@ const FIX_ZINE = [
     await page.click('#ndv2-create-form button[type="submit"]');
     assert.equal(await page.$eval('#ndv2-dlg-create', (d) => d.open), false, 'create dialog closed after binding draft');
     assert.ok(await page.$eval('#ndv2-queue', (u) => u.textContent.includes('ร่าง (ในเครื่อง)')), 'bound topic now shows draft chip');
+
+    // One requested topic now has a draft. The other still needs creation.
+    const createCard = '#ndv2-metrics .ndv2-metric:has-text("รอสร้าง")';
+    const createFilter = '#ndv2-queue-filters button[data-filter="create"]';
+    const queueActions = '#ndv2-queue .ndv2-q button[data-act]';
+    await page.click(createCard);
+    assert.deepEqual(await page.$$eval(queueActions, bs => bs.map(b => b.dataset.act)), ['draft', 'create'],
+      'รอสร้าง shows only drafts and unmatched topics, most requested first');
+    assert.equal(await page.textContent(createCard + ' .m-val'), '2');
+    assert.equal(await page.textContent(createFilter + ' .n'), '2');
+    assert.equal(await page.getAttribute(createFilter, 'aria-pressed'), 'true');
+    assert.equal(await page.locator('#ndv2-queue-filters [aria-pressed="true"]').count(), 1);
+    await page.click('#ndv2-queue button[data-act="create"]');
+    await page.click('#ndv2-create-form button[type="submit"]');
+    assert.deepEqual(await page.$$eval(queueActions, bs => bs.map(b => b.dataset.act)), ['draft', 'draft'],
+      'saving a draft keeps the selected รอสร้าง filter');
+    await page.click('#ndv2-queue-filters button[data-filter="all"]');
+    assert.equal(await page.locator(queueActions).first().getAttribute('data-act'), 'ready');
 
     // Open quiz confirm calls real toggleQuizStatus
     await page.click('#ndv2-queue .ndv2-q.is-ready button[data-act="ready"]');
@@ -357,6 +375,14 @@ const FIX_ZINE = [
     assert.deepEqual(errs, [], 'zero page errors on desktop');
     await page.close();
 
+    const empty = await setupPage({ width: 390, height: 844 }, 250, []);
+    await empty.page.click(createCard);
+    assert.equal(await empty.page.textContent(createCard + ' .m-val'), '0');
+    assert.match(await empty.page.textContent('#ndv2-queue .ndv2-empty'), /ไม่มี.*รอสร้าง/);
+    assert.equal(await empty.page.locator(queueActions).count(), 0);
+    assert.deepEqual(empty.errs, []);
+    await empty.page.close();
+
     // === 2. Responsive & Touch-target & Overflow checks at 320, 390, 768, 1024, 1440, 1920 ===
     for (const vw of [320, 390, 768, 1024, 1440, 1920]) {
       const r = await setupPage({ width: vw, height: 844 }, 250);
@@ -400,6 +426,20 @@ const FIX_ZINE = [
       assert.equal(await r.page.evaluate(() => document.activeElement.id), 'ndv2-patch-h');
 
       if (vw <= 390) {
+        // 2 unmatched requests + 35 local drafts must all show, even on a small screen.
+        await r.page.evaluate(() => window.nikaDashV2._setTestData({
+          drafts: Array.from({ length: 35 }, (_, i) => ({ id: 'd-' + i, title: 'ร่าง ' + i }))
+        }));
+        await r.page.click(createCard);
+        assert.equal(await r.page.textContent(createCard + ' .m-val'), '37');
+        const actions = await r.page.$$eval(queueActions, bs => bs.map(b => b.dataset.act));
+        assert.equal(actions.filter(a => a === 'draft').length, 35);
+        assert.equal(actions.filter(a => a === 'create').length, 2);
+        assert.equal(actions.length, 37);
+        assert.equal(await r.page.isVisible('#ndv2-queue-more'), false);
+        await r.page.click('#ndv2-queue-filters button[data-filter="all"]');
+        assert.equal(await r.page.getAttribute('#ndv2-queue-more', 'aria-expanded'), 'false');
+        await r.page.evaluate(() => window.nikaDashV2._setTestData({ drafts: [] }));
         // Test expand/collapse persistence across tab switches on mobile!
         if (await r.page.$eval('#ndv2-queue-more', (b) => !b.hidden)) {
           await r.page.click('#ndv2-queue-more');

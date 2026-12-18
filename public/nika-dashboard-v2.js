@@ -288,8 +288,13 @@
     return items;
   }
 
+  function needsCreation(q) {
+    return q.status === 'create' || q.status === 'draft';
+  }
+
   function filterUpNext(items, filterKey) {
     var byReqTitle = function (a, b) { return (b.requests - a.requests) || a.title.localeCompare(b.title, 'th'); };
+    if (filterKey === 'create') return items.filter(needsCreation).sort(byReqTitle);
     if (filterKey === 'asked') {
       return items.filter(function (q) { return q.requests > 0; }).sort(byReqTitle);
     }
@@ -677,6 +682,7 @@
     els.upnextH = el('h2', { id: 'ndv2-upnext-h', tabindex: '-1' }, el('span', { class: 'ndv2-h-ic' }, icon('rocket')), 'Up next');
     els.queueFilters = el('div', { class: 'ndv2-seg', role: 'group', 'aria-label': 'กรองหัวข้อ', id: 'ndv2-queue-filters' },
       el('button', { type: 'button', 'data-filter': 'all', 'aria-pressed': 'true' }, 'ทั้งหมด', el('span', { class: 'n', 'data-count': 'all' })),
+      el('button', { type: 'button', 'data-filter': 'create', 'aria-pressed': 'false' }, 'รอสร้าง', el('span', { class: 'n', 'data-count': 'create' })),
       el('button', { type: 'button', 'data-filter': 'asked', 'aria-pressed': 'false' }, 'มีคนขอ', el('span', { class: 'n', 'data-count': 'asked' })),
       el('button', { type: 'button', 'data-filter': 'new', 'aria-pressed': 'false' }, 'ยังไม่เคยเปิด', el('span', { class: 'n', 'data-count': 'new' }))
     );
@@ -973,7 +979,7 @@
 
     var qItems = getUpNextItems();
     var ready = qItems.filter(function (q) { return q.status === 'ready'; }).length;
-    var toCreate = qItems.filter(function (q) { return q.status === 'create' || q.status === 'draft'; }).length;
+    var toCreate = qItems.filter(needsCreation).length;
     var pendAll = getProfileGroups().filter(isPendingGroup).length;
     var an = getAnalytics();
     var pct = quotaPct();
@@ -992,7 +998,7 @@
       { cls: 't-green', ic: 'play', label: 'พร้อมเปิด', val: String(ready), note: 'ควิซที่กดเปิดได้เลย',
         go: function () { state.queueFilter = 'all'; renderQueue(); scrollFocus(els.upnextH); } },
       { cls: 't-orange', ic: 'plus', label: 'รอสร้าง', val: String(toCreate), note: 'คำขอและร่างในคิว',
-        go: function () { state.queueFilter = 'all'; state.moreOpen = true; renderQueue(); scrollFocus(els.upnextH); } },
+        go: function () { state.queueFilter = 'create'; renderQueue(); scrollFocus(els.upnextH); } },
       { cls: pendAll ? 't-amber' : 't-green', ic: 'alert', label: 'แก้โปรไฟล์รอตรวจ', val: String(pendAll), note: 'ยังไม่ทราบผู้แก้ (ทุกวัน)',
         go: function () { els.period.value = 'all'; onPeriodChange(); scrollFocus(els.reviewH); } },
       { cls: 't-violet', ic: 'clock', label: 'นาทีเล่นวันนี้', val: fmtMin(an.todayMinutes), note: 'ทุกเกมรวมกัน',
@@ -1082,6 +1088,7 @@
 
     var hints = {
       all: 'ควิซพร้อมเปิดอยู่บนสุดเสมอ ตามด้วยหัวข้อที่มีคนขอมากที่สุด',
+      create: 'เฉพาะคำขอที่ยังไม่มีควิซและร่างในเครื่อง เรียงตามจำนวนคนขอ',
       asked: 'เรียงตามจำนวนคนขอ มากไปน้อย',
       new: 'ควิซที่มีแล้วแต่ยังไม่เคยเปิดเลย ไม่ขึ้นกับจำนวนคำขอ'
     };
@@ -1089,7 +1096,7 @@
 
     els.queueList.replaceChildren();
     if (!shown.length) {
-      els.queueList.append(el('li', { class: 'ndv2-empty', text: 'ไม่มีหัวข้อในตัวกรองนี้' }));
+      els.queueList.append(el('li', { class: 'ndv2-empty', text: state.queueFilter === 'create' ? 'ไม่มีหัวข้อรอสร้าง' : 'ไม่มีหัวข้อในตัวกรองนี้' }));
     } else {
       shown.forEach(function (q) {
         var s = ST[q.status] || ST.ready;
@@ -1856,8 +1863,10 @@
       writeLS(LS_DRAFTS, state.drafts);
 
       els.dlgCreate.close();
-      state.queueFilter = 'all';
-      state.moreOpen = true;
+      if (state.queueFilter !== 'create') {
+        state.queueFilter = 'all';
+        state.moreOpen = true;
+      }
       renderMetrics();
       renderQueue();
       flashEl('ndv2-quiz-' + newDraft.id);
