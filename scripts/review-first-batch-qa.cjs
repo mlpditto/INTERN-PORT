@@ -71,7 +71,7 @@ const type = async (p, t) => { await p.fill('#rv-writeup-text', t); };
     assert.match(await q.inputValue('#rv-writeup-text'), /keep this/, 'the draft survives a reopen');
     await q.click('#rv-writeup-send');
     await q.waitForFunction(() => window.__writes.length === 1);
-    assert.deepEqual(await q.evaluate(() => window.__writes[0]), ['adminComment', 'adminCommentAt', 'adminCommentBy'], 'Send writes only the comment');
+    assert.deepEqual(await q.evaluate(() => window.__writes[0]), ['adminComment', 'adminCommentAt', 'adminCommentBy', 'adminCommentByQ'], 'Send writes only the comment (+ adminCommentByQ, V102.771)');
     assert.match(await state(q), /^✓ Sent \d\d:\d\d$/);
     assert.equal(await q.locator('#rv-writeup-send').isDisabled(), true);
     await type(q, 'Line one edited');
