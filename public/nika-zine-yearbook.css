@@ -617,3 +617,37 @@
         flex: 1 1 calc(50% - 4px);
     }
 }
+
+/* V102.773 the builder is the book (owner pick H1) */
+#tab-zine .zyb-bar {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    margin: 0 0 14px; padding: 10px 14px;
+    border: 1px solid #e2e8f0; border-radius: 14px; background: #fff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    font-weight: 700; color: #334155;
+}
+#tab-zine .zyb-bar b { font-size: 1.25em; color: #0f172a; }
+#tab-zine .zyb-bar-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+#tab-zine .zyb-bar .zyb-btn { width: auto; margin: 0; }
+#tab-zine .zyb-btn-out { background: #fff; color: #4f46e5; border: 1.5px solid #c7d2fe; box-shadow: none; }
+#tab-zine .zyb-book-frame { display: block; width: 100%; min-height: 320px; border: 0; border-radius: 14px; background: #faf7f2; }
+#tab-zine .zyb-edit-backdrop {
+    position: fixed; inset: 0; z-index: 10050; padding: 14px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(15, 23, 42, 0.45);
+}
+#tab-zine .zyb-edit-backdrop .zyb-edit-box {
+    width: 100%; max-width: 560px; max-height: 90vh; overflow: auto;
+    border: 0; border-radius: 16px; background: #fff; padding: 16px;
+}
+@media (min-width: 1100px) {
+    #tab-zine .zyb-shell .zn-grid { grid-template-columns: minmax(0, 3fr) minmax(280px, 1fr); }
+    #tab-zine .zyb-settings-card { position: sticky; top: 76px; }
+}
+@media (max-width: 600px) {
+    #tab-zine .zyb-bar-pg, #tab-zine .zyb-bar-x { display: none; }
+    #tab-zine .zyb-bar { gap: 6px; padding: 8px; flex-wrap: nowrap; font-size: 0.9em; white-space: nowrap; }
+    #tab-zine .zyb-bar-actions { gap: 5px; flex-wrap: nowrap; }
+    #tab-zine .zyb-bar .zyb-btn { padding: 8px; min-width: 0; margin: 0; width: auto; }
+}

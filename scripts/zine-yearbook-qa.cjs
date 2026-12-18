@@ -163,66 +163,106 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
         await page.addScriptTag({ path: path.join(ROOT, 'public', 'lang-toggle.js') });
         await page.addScriptTag({ path: jsPath });
         await page.evaluate(() => window.NikaZineYearbook.render(document.getElementById('zyb-mount'), { year: 2026 }));
-        await page.waitForSelector('#zyb-roster-list');
+        // V102.773 the builder is the book (owner pick H1): the real document in a frame, edited on its pages
+        await page.waitForSelector('#zyb-book-frame');
+        const bk = page.frameLocator('#zyb-book-frame');
+        await bk.locator('.yb-card[data-uid]').first().waitFor();
         await page.waitForTimeout(250);
-        const b = await page.evaluate(() => ({
+        const inBook = () => page.evaluate(() => window.NikaZineYearbook.getCurrentModel().stats.includedCount);
+        const fits = () => page.evaluate(() => { const f = document.getElementById('zyb-book-frame'), d = f.contentDocument; return { inner: d.body.scrollHeight - f.clientHeight, side: d.documentElement.scrollWidth - d.documentElement.clientWidth,
+            out: [...d.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > d.documentElement.clientWidth + 0.5).slice(0, 4).map(e => e.tagName + '.' + e.className) }; });
+        const b = await page.evaluate(() => { const d = document.getElementById('zyb-book-frame').contentDocument; return {
             mode: document.querySelector('.zn-mode-btn.active').textContent,
-            rows: document.querySelectorAll('#zyb-roster-list > *').length,
-            sel: document.querySelector('.zyb-selected-text').textContent,
+            tiles: d.querySelectorAll('.yb-card[data-uid]').length, off: d.querySelectorAll('.yb-card.is-off').length,
+            bar: document.getElementById('zyb-bar').innerText, toolbar: !!d.querySelector('.yb-topbar'),
+            gone: ['#zyb-roster-list', '#zyb-btn-preview', '#zyb-headline', '.zyb-book-strip', '.zyb-gchip'].filter(s => document.querySelector(s)),
             privacy: document.querySelector('.zyb-privacy-foot').textContent,
-            body: document.body.innerText,
-        }));
+            body: document.body.innerText + ' ' + d.body.innerText,
+        }; });
         assert.ok(b.mode.includes('ทำเนียบรุ่น'), 'EN-only keeps the Thai mode label: ' + b.mode);
         assert.ok(b.privacy.includes('ไม่แสดงเบอร์โทร'), 'privacy note visible in EN-only');
-        assert.equal(b.rows, 12, 'roster rows');
-        assert.ok(b.sel.includes('0 / 12'), 'V102.769 opt-in: nobody in the book at first: ' + b.sel);
+        assert.equal(b.tiles, 12, 'every member of the year has a tile');
+        assert.equal(b.off, 12, 'V102.769 opt-in: nobody in the book at first (all tiles faded)');
+        assert.ok(/^0\s/.test(b.bar.trim()), 'the bar counts 0 in the book: ' + b.bar);
+        assert.ok(!b.toolbar, 'the embedded book has no toolbar of its own');
+        assert.deepEqual(b.gone, [], 'no member list, Preview button, headline field, book strip or group chips');
         Object.values(FAKE_PII).forEach(v => assert.ok(!b.body.includes(v), 'builder shows nothing of ' + v));
 
         for (const w of [1920, 1440, 390, 320]) {
             await page.setViewportSize({ width: w, height: 900 });
-            await page.waitForTimeout(150);
+            await page.waitForTimeout(250);
             const ov = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
             assert.ok(ov <= 0, 'builder ' + w + 'px: no sideways overflow (' + ov + 'px)');
             const cols = await page.evaluate(() => getComputedStyle(document.querySelector('.zn-grid')).gridTemplateColumns.split(' ').length);
             if (w >= 1440) assert.equal(cols, 2, w + 'px: 2 columns');
             else assert.equal(cols, 1, w + 'px: 1 column');
+            const f = await fits();
+            assert.ok(f.inner <= 1 && f.side <= 0, w + 'px: the frame is as tall as the book and nothing sticks out sideways ' + JSON.stringify(f));
             if (OUT && w === 1440) await page.screenshot({ path: path.join(OUT, '01-admin-builder-desktop-1440.png'), fullPage: true });
             if (OUT && w === 390) await page.screenshot({ path: path.join(OUT, '02-admin-builder-mobile-390.png'), fullPage: true });
         }
+        const barH = await page.evaluate(() => Math.round(document.getElementById('zyb-bar').getBoundingClientRect().height));
+        assert.ok(barH <= 64, '320 px: the bar stays on one line (' + barH + 'px)');
+        const tileW = await bk.locator('.yb-card .yb-avatar').first().evaluate(e => Math.round(e.getBoundingClientRect().width));
+        assert.ok(tileW >= 110, '320 px: a photo is wide enough to tap (' + tileW + 'px)');
 
-        // toggle one member off → count drops; the book follows
         await page.setViewportSize({ width: 1440, height: 900 });
-        // V102.769 privacy defaults: an empty book (opt-in) and the narrowest readers; the bulk button switches everyone on
+        // V102.769 privacy defaults: an empty book (opt-in) and the narrowest readers
         const start = await page.evaluate(() => ({ n: window.NikaZineYearbook.getCurrentModel().stats.includedCount, scope: document.querySelector('.zyb-scope-opt.active').getAttribute('data-zyb-scope'), note: /ยินยอม/.test(document.getElementById('zyb-mount').innerText) }));
         assert.deepEqual(start, { n: 0, scope: 'included_only', note: true }, 'a new yearbook starts with nobody in it, readers = in-book only, and the consent note');
+
+        // tap a photo = in / out; the bar and the chapter heading follow
+        await bk.locator('.yb-card[data-uid="u03"] .yb-avatar').click();
+        assert.equal(await inBook(), 1, 'tap a photo → that member is in the book');
+        assert.ok(/^1\s/.test((await page.locator('#zyb-bar').innerText()).trim()), 'the bar follows');
+        assert.equal(await bk.locator('.yb-card[data-uid="u03"].is-off').count(), 0, 'the tile is no longer faded');
+        assert.ok((await bk.locator('.yb-chapter[data-chapter="EXTERN"] h2 small').innerText()).startsWith('1 '), 'the chapter counts the members who are in');
+        await bk.locator('.yb-card[data-uid="u03"] .yb-tg').press('Enter');
+        assert.equal(await inBook(), 0, 'the ✓ button works from the keyboard too');
         await page.click('#zyb-select-filtered');
-        const model0 = await page.evaluate(() => window.NikaZineYearbook.getCurrentModel().stats.includedCount);
-        assert.equal(model0, 12);
-        // V102.759: 28 members overflow the capped list (max-height) → rows keep full height and the list scrolls (live bug: rows squashed to ~20px)
+        assert.equal(await inBook(), 12, 'the bulk button puts everyone in');
+
+        // the chapter filter of the book survives a change
+        await bk.locator('.yb-fpill[data-group="PHARMACISTS"]').click();
+        await bk.locator('.yb-card[data-uid="u09"] .yb-avatar').click();
+        assert.equal(await inBook(), 11);
+        assert.equal(await bk.locator('.yb-card:visible').count(), 2, 'after a tap the chapter filter is still on (2 pharmacist tiles)');
+        assert.equal(await bk.locator('.yb-fpill.active').getAttribute('data-group'), 'PHARMACISTS', 'the active pill stays');
+        await bk.locator('.yb-card[data-uid="u09"] .yb-avatar').click();
+        await bk.locator('.yb-fpill[data-group="ALL"]').click();
+
+        // text is typed on the cover; ☑ on a number; ✏️ opens the card editor
+        await bk.locator('[data-yb-field="headline"]').fill('รุ่นทดสอบ 2026');
+        await bk.locator('[data-yb-field="subtitle"]').fill('คำนำทดสอบ');
+        await bk.locator('.yb-ck[data-yb-stat="zines"]').click();
+        await bk.locator('.yb-card[data-uid="u04"] [data-yb-edit]').click();
+        await page.fill('.zyb-edit-backdrop .zyb-ed-quote', 'คำโปรยจากหน้าสร้าง');
+        await page.click('[data-zyb-save-ed="u04"]');
+        const ed = await page.evaluate(() => { const N = window.NikaZineYearbook, m = N.getCurrentModel(), d = document.getElementById('zyb-book-frame').contentDocument;
+            return { head: m.headline, sub: m.subtitle, zines: m.showStats.zines, quote: m.entries.find(e => e.userId === 'u04').customQuote, onTile: d.querySelector('.yb-card[data-uid="u04"] .yb-card-quote').textContent,
+                sheet: !!document.querySelector('.zyb-edit-backdrop'), statOff: d.querySelectorAll('.yb-stat.is-off').length, reader: N.buildYearbookDocumentHtml(m, {}) }; });
+        assert.deepEqual([ed.head, ed.sub, ed.zines, ed.quote, ed.sheet, ed.statOff], ['รุ่นทดสอบ 2026', 'คำนำทดสอบ', false, 'คำโปรยจากหน้าสร้าง', false, 1], 'cover text, the number switch and the card editor reach the model');
+        assert.ok(ed.onTile.includes('คำโปรยจากหน้าสร้าง'), 'the tile shows the new quote');
+        assert.ok(ed.reader.includes('รุ่นทดสอบ 2026') && !/contenteditable|data-uid|yb-tg|yb-ck|data-yb-/.test(ed.reader) && (ed.reader.match(/class="yb-stat"/g) || []).length === 3, 'the reader book has the new text, three numbers, and none of the edit controls or user ids');
+
+        // 28 members: every tile is there and the frame still fits
         await page.evaluate(() => {
             const base = window.usersData.filter(u => u.id !== 'u99');
             for (let i = 13; i <= 28; i++) window.usersData.push(Object.assign({}, base[i % base.length], { id: 'u' + i, displayName: 'LINE-u' + i, createdAt: base[0].createdAt + i * 86400000 }));
             window.NikaZineYearbook.render(document.getElementById('zyb-mount'), { year: 2026 });
         });
-        await page.waitForSelector('#zyb-roster-list');
-        await page.waitForTimeout(200);
+        await page.waitForSelector('#zyb-book-frame');
+        await bk.locator('.yb-card[data-uid]').first().waitFor();
         for (const w of [1440, 390]) {
             await page.setViewportSize({ width: w, height: 900 });
-            await page.waitForTimeout(150);
-            const rh = await page.evaluate(() => {
-                const list = document.getElementById('zyb-roster-list');
-                const wraps = [...list.querySelectorAll('.zyb-row-wrap')];
-                return { n: wraps.length, scrolls: list.scrollHeight > list.clientHeight,
-                    squashed: wraps.filter(x => x.getBoundingClientRect().height < 44 || x.scrollHeight > x.clientHeight + 1).length,
-                    minH: Math.min(...wraps.map(x => Math.round(x.getBoundingClientRect().height))) };
-            });
+            await page.waitForTimeout(250);
             if (OUT) await page.screenshot({ path: path.join(OUT, '00-admin-roster-28-' + w + '.png'), fullPage: true });
-            assert.equal(rh.n, 28, '28 rows');
-            assert.equal(rh.squashed, 0, w + 'px: no row is squashed or cut (shortest ' + rh.minH + 'px)');
-            assert.ok(rh.scrolls, w + 'px: the long list scrolls inside its box');
+            assert.equal(await bk.locator('.yb-card[data-uid]').count(), 28, '28 tiles');
+            const f = await fits();
+            assert.ok(f.inner <= 1 && f.side <= 0, w + 'px, 28 members: the frame fits ' + JSON.stringify(f));
         }
         // wording follows the owner's "no real names" rule (15 Dec 2026)
-        const words = await page.evaluate(() => document.querySelector('.zyb-privacy-foot').textContent + ' | ' + document.getElementById('zyb-search').placeholder);
+        const words = await page.evaluate(() => document.querySelector('.zyb-privacy-foot').textContent) + ' | ' + await bk.locator('#yb-search').getAttribute('placeholder');
         assert.ok(!/ชื่อ-สกุล|ชื่อจริงตาม/.test(words), 'no "full name" wording: ' + words);
         assert.ok(/ชื่อที่แสดง/.test(words), 'says display name: ' + words);
         assert.ok(!/ชื่อ-สกุล/.test(js), 'no "ชื่อ-สกุล" anywhere in the yearbook (builder or reader search)');

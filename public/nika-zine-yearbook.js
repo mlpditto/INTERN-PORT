@@ -344,36 +344,42 @@
         const subtitle = String(model.subtitle || defaultSubtitle(year)).trim();
         const showStats = Object.assign({ members: true, groups: true, institutes: true, zines: true }, model.showStats || {});
         const entries = (model.entries || []).filter(e => e.included);
+        const shown = o.edit ? (model.entries || []) : entries;   // V102.773 the builder draws every member, so one who is out can be put in
+        const on = k => !!(o.edit || showStats[k]);                // …and every number, so one that is off can be switched on
         const stats = model.stats || computeYearbookStats(model.entries || [], model.monthlyZineCount || 0);
-        const chapters = orderGroups(entries.map(e => e.group));
+        const chapters = orderGroups(shown.map(e => e.group));
 
         const statCards = [];
-        if (showStats.members) {
+        if (on('members')) {
             statCards.push({
+                key: 'members',
                 num: String(stats.includedCount),
                 color: theme.accent,
                 label: 'สมาชิกในทำเนียบรุ่น',
                 sub: 'จากสมาชิกปี ' + year + ' ทั้งหมด ' + stats.totalYearUsers + ' คน'
             });
         }
-        if (showStats.groups) {
+        if (on('groups')) {
             statCards.push({
+                key: 'groups',
                 num: stats.groupCount + ' กลุ่ม',
                 color: '#ea580c',
                 label: 'บทบาทในคอมมูนิตี',
                 sub: chapters.slice(0, 5).map(g => g === 'CONTENT CREATOR' ? 'CC' : (g === 'PHARMACISTS' ? 'Pharm' : g)).join(' · ') || '—'
             });
         }
-        if (showStats.institutes) {
+        if (on('institutes')) {
             statCards.push({
+                key: 'institutes',
                 num: stats.instituteCount + ' แห่ง',
                 color: '#0f766e',
                 label: 'สถาบันการศึกษา',
                 sub: stats.instituteCount ? 'เครือข่ายนักศึกษาและเภสัชกร' : 'อัปเดตจากโปรไฟล์สมาชิก'
             });
         }
-        if (showStats.zines) {
+        if (on('zines')) {
             statCards.push({
+                key: 'zines',
                 num: stats.monthlyZineCount ? (stats.monthlyZineCount + ' ฉบับ') : ('รุ่น ' + beYear),
                 color: '#364fc7',
                 label: stats.monthlyZineCount ? 'Intern Zine รายเดือน' : 'ฉบับพิเศษประจำปี',
@@ -403,28 +409,30 @@
 
         const chaptersHtml = chapters.length ? chapters.map((g, idx) => {
             const gm = groupMeta(g);
-            const list = entries.filter(e => e.group === g);
+            const list = shown.filter(e => e.group === g);
             // a marker on the first tile of each start month when the chapter has more than one (the roster is already in that order)
             const months = list.map(m => startMonthLabel(m.periodLabel));
             const oneMonth = months.every(x => x === months[0]);
             const cardsHtml = list.map((m, i) => {
                 const pic = safeImageUrl(m.pictureUrl);
+                const tgHtml = o.edit ? '<button type="button" class="yb-tg" aria-pressed="' + !!m.included + '" aria-label="' + esc(m.primaryName) + '">' + (m.included ? '✓' : '＋') + '</button>' : '';
                 const searchKey = [m.primaryName, m.subNickname, m.displayName, m.group, m.institute, m.periodLabel, m.customQuote, (m.badges || []).join(' ')].join(' ').toLowerCase();
                 const avatarHtml = pic
                     ? '<div class="yb-avatar" style="background:' + gm.bg + '; color:' + gm.ink + ';">' +
                           '<img src="' + esc(pic) + '" alt="" referrerpolicy="no-referrer" data-fallback="' + esc(m.initials) + '">' +
-                          '<span class="yb-avatar-init" style="display:none;">' + esc(m.initials) + '</span>' +
+                          '<span class="yb-avatar-init" style="display:none;">' + esc(m.initials) + '</span>' + tgHtml +
                       '</div>'
                     : '<div class="yb-avatar" style="background:' + gm.bg + '; color:' + gm.ink + ';">' +
-                          '<span class="yb-avatar-init">' + esc(m.initials) + '</span>' +
+                          '<span class="yb-avatar-init">' + esc(m.initials) + '</span>' + tgHtml +
                       '</div>';
                 const metaParts = [m.institute, m.periodLabel].filter(Boolean);
                 const badges = Array.isArray(m.badges) ? m.badges.filter(Boolean) : [];
-                return '<article class="yb-card" data-group="' + esc(g) + '" data-search="' + esc(searchKey) + '">' +
+                return '<article class="yb-card' + (o.edit && !m.included ? ' is-off' : '') + '" data-group="' + esc(g) + '" data-search="' + esc(searchKey) + '"' + (o.edit ? ' data-uid="' + esc(m.userId) + '"' : '') + '>' +
                     (oneMonth ? '' : '<div class="yb-mo">' + (months[i] !== months[i - 1] ? esc(months[i] || '—') : '') + '</div>') +
                     avatarHtml +
                     '<div class="yb-card-name">' + esc(m.primaryName) + '</div>' +
                     (m.subNickname ? '<div class="yb-card-nick">(' + esc(m.subNickname) + ')</div>' : '') +
+                    (o.edit ? '<button type="button" class="yb-ed" data-yb-edit="1" aria-label="Edit card" title="Edit card">✏️</button>' : '') +
                     (metaParts.length ? '<div class="yb-card-meta">' + metaParts.map(p => '<span>' + esc(p) + '</span>').join('<span class="yb-sep">·</span>') + '</div>' : '') +
                     (m.customQuote ? '<blockquote class="yb-card-quote">“' + esc(m.customQuote) + '”</blockquote>' : '') +
                     (badges.length ? '<div class="yb-card-chips">' + badges.map(b => '<span class="yb-chip">' + esc(b) + '</span>').join('') + '</div>' : '') +
@@ -436,7 +444,7 @@
                     '<div class="yb-ch-title-wrap">' +
                         '<span class="yb-ch-bar" style="background:' + gm.bar + ';"></span>' +
                         '<div>' +
-                            '<h2>บทที่ ' + (idx + 1) + ' · ' + esc(gm.label) + ' <small>' + list.length + ' คน' + (oneMonth && months[0] ? ' · เริ่ม ' + esc(months[0]) : '') + '</small></h2>' +
+                            '<h2>บทที่ ' + (idx + 1) + ' · ' + esc(gm.label) + ' <small>' + list.filter(m => m.included).length + ' คน' + (oneMonth && months[0] ? ' · เริ่ม ' + esc(months[0]) : '') + '</small></h2>' +
                             '<p class="yb-ch-sub">' + esc(gm.desc) + '</p>' +
                         '</div>' +
                     '</div>' +
@@ -510,7 +518,7 @@
             '.yb-toc{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:0 2px 10px rgba(30,27,46,0.04);}\n' +
             '.yb-toc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--line);}\n' +
             '.yb-toc-head h3{font-size:15px;font-weight:800;}\n' +
-            '.yb-toc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;}\n' +
+            '.yb-toc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px;}\n' +
             '.yb-toc-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#faf9f6;border:1px solid #efe9df;}\n' +
             '.yb-toc-bar{width:4px;height:30px;border-radius:999px;flex:none;}\n' +
             '.yb-toc-info{min-width:0;flex:1;}\n' +
@@ -534,6 +542,7 @@
             '.yb-ch-head h2 small{margin-left:8px;font-size:12.5px;font-weight:700;color:var(--muted);}\n' +
             '.yb-ch-sub{font-size:12.5px;color:var(--muted);margin-top:2px;}\n' +
             '.yb-ch-tag{padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.05em;white-space:nowrap;flex:none;}\n' +
+            '@media(max-width:340px){.yb-ch-tag{display:none;}}\n' +   // V102.773 the book in the builder's frame is ~260 px wide on a 320 px phone
             '.yb-mo{height:22px;border-top:2px solid var(--line);padding-top:2px;font-size:11.5px;font-weight:800;color:var(--muted);text-align:start;white-space:nowrap;}\n' +
             '.yb-mo:not(:empty){border-top-color:var(--accent);color:var(--ink);}\n' +
             '.yb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:16px 12px;align-items:start;}\n' +
@@ -573,8 +582,21 @@
             '  .yb-card{break-inside:avoid!important;page-break-inside:avoid!important;}\n' +
             '  .yb-colophon{break-inside:avoid;page-break-inside:avoid;}\n' +
             '}\n' +
+            (o.edit
+                ? '.yb-avatar{position:relative;cursor:pointer;}\n' +
+                  '.yb-tg{position:absolute;top:6px;right:6px;width:26px;height:26px;padding:0;border:2px solid #fff;border-radius:50%;background:#16a34a;color:#fff;font:800 13px/1 sans-serif;cursor:pointer;}\n' +
+                  '.yb-card.is-off .yb-tg{background:#94a3b8;}\n' +
+                  '.yb-card.is-off .yb-avatar img,.yb-card.is-off .yb-avatar-init{filter:grayscale(1);opacity:0.3;}\n' +
+                  '.yb-card.is-off>:not(.yb-avatar):not(.yb-mo):not(.yb-ed){opacity:0.45;}\n' +
+                  '.yb-ed{align-self:center;min-width:44px;min-height:30px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:13px;cursor:pointer;}\n' +
+                  '[data-yb-field]{outline:2px dashed #a5b4fc;outline-offset:4px;border-radius:6px;cursor:text;}\n' +
+                  '[data-yb-field]:focus{outline-style:solid;}\n' +
+                  '.yb-cover-lead[data-yb-field]{margin-top:18px;min-height:1.6em;}\n' +
+                  '.yb-stat{position:relative;}.yb-stat.is-off>div{opacity:0.35;}\n' +
+                  '.yb-ck{position:absolute;top:6px;right:8px;padding:4px;border:0;background:none;font-size:18px;line-height:1;color:#4f46e5;cursor:pointer;}\n'
+                : '') +
             '</style>\n</head>\n<body>\n' +
-            '<header class="yb-topbar no-print">' +
+            (o.embed ? '' : '<header class="yb-topbar no-print">' +
                 '<div class="yb-brand">' +
                     '<div class="yb-mark">📰</div>' +
                     '<span class="yb-brand-name">INTERN-PORT · Intern Zine</span>' +
@@ -583,15 +605,15 @@
                 '<div class="yb-top-actions">' +
                     '<button type="button" class="yb-tbtn yb-tbtn-primary" id="yb-print-btn">🖨️ พิมพ์ / บันทึกเป็น PDF (A4)</button>' +
                 '</div>' +
-            '</header>\n' +
+            '</header>\n') +
             '<main class="yb-wrap">' +
                 '<div class="yb-cover-page">' +
                     '<section class="yb-cover">' +
                         '<div>' +
                             '<span class="yb-eyebrow">★ SPECIAL EDITION · CLASS OF ' + year + '</span>' +
                             '<div class="yb-yr">' + year + '</div>' +
-                            '<h1>' + esc(headline) + '</h1>' +
-                            (subtitle ? '<p class="yb-cover-lead">' + esc(subtitle) + '</p>' : '') +
+                            '<h1' + (o.edit ? ' contenteditable="plaintext-only" spellcheck="false" data-yb-field="headline"' : '') + '>' + esc(headline) + '</h1>' +
+                            (subtitle || o.edit ? '<p class="yb-cover-lead"' + (o.edit ? ' contenteditable="plaintext-only" spellcheck="false" data-yb-field="subtitle"' : '') + '>' + esc(subtitle) + '</p>' : '') +
                             '<div class="yb-cover-chips">' +
                                 '<span class="yb-meta-chip">📅 ฉบับประจำปี ' + year + ' (พ.ศ. ' + beYear + ')</span>' +
                                 '<span class="yb-meta-chip">👥 ' + stats.includedCount + ' สมาชิก · ' + stats.groupCount + ' กลุ่ม</span>' +
@@ -611,7 +633,8 @@
                     '<h2>ปี ' + year + ' ของเรา</h2>' +
                     '<div class="yb-stats">' +
                         statCards.map(sc =>
-                            '<div class="yb-stat">' +
+                            '<div class="yb-stat' + (o.edit && !showStats[sc.key] ? ' is-off' : '') + '">' +
+                                (o.edit ? '<button type="button" class="yb-ck" data-yb-stat="' + sc.key + '" aria-pressed="' + !!showStats[sc.key] + '" aria-label="' + esc(sc.label) + '">' + (showStats[sc.key] ? '☑' : '☐') + '</button>' : '') +
                                 '<div class="yb-stat-num" style="color:' + sc.color + ';">' + esc(sc.num) + '</div>' +
                                 '<div class="yb-stat-lbl">' + esc(sc.label) + '</div>' +
                                 '<div class="yb-stat-sub">' + esc(sc.sub) + '</div>' +
@@ -631,6 +654,7 @@
             '  var sib=img.nextElementSibling;\n' +
             '  if(sib)sib.style.display="grid";\n' +
             '}\n' +
+            'document.addEventListener("error",function(e){if(e.target&&e.target.tagName==="IMG")fallbackImg(e.target);},true);\n' +   // V102.773 also for photos drawn later (the builder redraws a chapter)
             'var imgs=[].slice.call(document.querySelectorAll(".yb-avatar img"));\n' +
             'var pending=0;\n' +
             'function checkReady(){\n' +
@@ -666,6 +690,7 @@
             '    ch.style.display=vis?"":"none";\n' +
             '  });\n' +
             '}\n' +
+            'window.__ybFilter=applyFilter;\n' +
             'var pills=document.getElementById("yb-fpills");\n' +
             'if(pills)pills.addEventListener("click",function(e){\n' +
             '  var b=e.target.closest(".yb-fpill"); if(!b)return;\n' +
@@ -686,8 +711,6 @@
         savedDoc: null,
         monthlyZineCount: 0,
         entries: [],
-        groupFilter: 'ALL',
-        search: '',
         editingId: null,
         headline: '',
         subtitle: '',
@@ -791,16 +814,6 @@
             published: state.published,
             readers: state.readers.slice()
         };
-    }
-
-    function filteredEntries() {
-        const q = String(state.search || '').trim().toLowerCase();
-        return state.entries.filter(e => {
-            if (state.groupFilter !== 'ALL' && e.group !== state.groupFilter) return false;
-            if (!q) return true;
-            const hay = [e.primaryName, e.subNickname, e.displayName, e.group, e.institute, e.periodLabel, e.customQuote].join(' ').toLowerCase();
-            return hay.includes(q);
-        });
     }
 
     function openPreviewModal() {
@@ -945,7 +958,7 @@
                 toast('กรุณาเลือกสมาชิกอย่างน้อย 1 คนก่อน Publish');
                 return;
             }
-            if (!confirm('▶ Publish ทำเนียบรุ่น ' + state.year + ' (' + stats.includedCount + ' สมาชิก)?\nข้อมูลการ์ดทำเนียบและสิทธิ์ผู้อ่านจะถูกแช่แข็งในฉบับนี้')) return;
+            if (!confirm('▶ Publish ทำเนียบรุ่น ' + state.year + ' (' + stats.includedCount + ' สมาชิก · ~' + stats.estimatedPages + ' หน้า A4 · ผู้อ่าน ' + resolveReaders(getUsers(), state.entries, state.readerScope).length + ' คน)?\nข้อมูลการ์ดทำเนียบและสิทธิ์ผู้อ่านจะถูกแช่แข็งในฉบับนี้')) return;
         }
         try {
             const payload = buildPersistPayload(publish);
@@ -992,241 +1005,159 @@
         }
     }
 
+    // ── V102.773 the builder is the book (owner pick H1) ──
+    // The real yearbook document sits in a frame. The admin works on its pages: tap a photo = in / out of the book,
+    // ✏️ = the card's name / quote / badges, the headline and the lead are typed on the cover, ☑ on a number keeps it.
+    // The bar on top holds the count and the buttons once. No member list, no Preview button: the page is the preview.
+    function bookHtml() {
+        return buildYearbookDocumentHtml(currentModel(), { embed: true, edit: !state.published });
+    }
+
+    function editBoxHtml(m) {
+        return '<div class="zyb-edit-box" data-zyb-edit-for="' + esc(m.userId) + '" role="dialog" aria-modal="true" aria-label="' + esc(m.primaryName) + '">' +
+            '<div class="zyb-edit-grid">' +
+                '<div><label class="zyb-field-label">ชื่อแสดงผลบนการ์ด (เว้นว่าง = ใช้ชื่อในระบบ)</label>' +
+                    '<input type="text" class="zyb-input zyb-ed-name" maxlength="80" value="' + esc(m.customName) + '" placeholder="' + esc(m.displayName) + '"></div>' +
+                '<div><label class="zyb-field-label">ป้ายแท็กสั้น ๆ (คั่นด้วย , สูงสุด 4 ป้าย)</label>' +
+                    '<input type="text" class="zyb-input zyb-ed-badges" maxlength="120" value="' + esc((m.badges || []).join(', ')) + '" placeholder="เช่น ส่งเรื่อง 2 ฉบับ, MVP รอบฝึก"></div>' +
+            '</div>' +
+            '<div><label class="zyb-field-label">คำโปรย / ความทรงจำสั้น ๆ บนการ์ด (ไม่บังคับ)</label>' +
+                '<textarea class="zyb-textarea zyb-ed-quote" maxlength="220" placeholder="ข้อความสั้น ๆ ที่อยากบันทึกในทำเนียบรุ่น...">' + esc(m.customQuote) + '</textarea></div>' +
+            '<div class="zyb-tool-group">' +
+                '<button type="button" class="zyb-btn zyb-btn-primary zyb-btn-sm" data-zyb-save-ed="' + esc(m.userId) + '">💾 บันทึกการ์ดนี้</button>' +
+                '<button type="button" class="zyb-btn zyb-btn-sm" data-zyb-cancel-ed="1">ยกเลิก</button>' +
+            '</div>' +
+        '</div>';
+    }
+
+    function barHtml(stats) {
+        const pub = state.published;
+        return '<span><b>' + stats.includedCount + '</b> ในเล่ม</span>' +
+            '<span class="zyb-bar-pg">~' + stats.estimatedPages + ' หน้า A4</span>' +
+            '<span class="zyb-bar-actions">' +
+                '<button type="button" class="zyb-btn zyb-btn-pdf" id="zyb-btn-pdf" aria-label="Export PDF"><span>📄<span class="zyb-bar-x"> PDF</span></span></button>' +
+                (pub
+                    ? '<button type="button" class="zyb-btn zyb-btn-danger" id="zyb-btn-unpub">⏸ Unpublish</button>' +
+                      '<button type="button" class="zyb-btn zyb-btn-soft" id="zyb-btn-readers"><span>🔄 <span class="zyb-bar-x">อัปเดต</span>ผู้อ่าน (' + state.readers.length + ')</span></button>'
+                    : '<button type="button" class="zyb-btn zyb-btn-primary" id="zyb-btn-draft"><span>💾 บันทึก<span class="zyb-bar-x">ร่าง</span></span></button>' +
+                      '<button type="button" class="zyb-btn zyb-btn-out" id="zyb-btn-publish">▶ Publish…</button>') +
+            '</span>';
+    }
+
+    function settingsHtml(stats) {
+        const pub = state.published;
+        return '<div class="zyb-panel-head">' +
+                '<div class="zyb-panel-title">' +
+                    '<span>🎓 ฉบับทำเนียบรุ่น ' + state.year + ' (พ.ศ. ' + (state.year + 543) + ')</span>' +
+                    (pub ? '<span class="zyb-pill zyb-pill-green">▶ PUBLISHED · แช่แข็ง</span>' : '<span class="zyb-pill zyb-pill-muted">ร่าง</span>') +
+                '</div>' +
+            '</div>' +
+            '<div class="zyb-field">' +
+                '<span class="zyb-field-label">โทนสีหน้าปก</span>' +
+                '<div class="zyb-theme-grid">' +
+                    Object.keys(THEMES).map(tk => {
+                        const th = THEMES[tk];
+                        return '<button type="button" class="zyb-theme-opt' + (state.theme === tk ? ' active' : '') + '" data-zyb-theme="' + tk + '"' + (pub ? ' disabled' : '') + '>' +
+                            '<span class="zyb-dot" style="background:' + th.dot + ';"></span>' + esc(th.label) +
+                        '</button>';
+                    }).join('') +
+                '</div>' +
+            '</div>' +
+            '<div class="zyb-field">' +
+                '<span class="zyb-field-label">🔐 สิทธิ์ผู้เข้าอ่าน (Readers — แช่แข็งเมื่อ Publish)</span>' +
+                '<div class="zyb-scope-grid">' +
+                    '<button type="button" class="zyb-scope-opt' + (state.readerScope === 'year_all' ? ' active' : '') + '" data-zyb-scope="year_all"' + (pub ? ' disabled' : '') + '>สมาชิกปี ' + state.year + ' ทั้งหมด (' + stats.totalYearUsers + ')</button>' +
+                    '<button type="button" class="zyb-scope-opt' + (state.readerScope === 'included_only' ? ' active' : '') + '" data-zyb-scope="included_only"' + (pub ? ' disabled' : '') + '>เฉพาะผู้ที่อยู่ในเล่ม</button>' +
+                    '<button type="button" class="zyb-scope-opt' + (state.readerScope === 'all_users' ? ' active' : '') + '" data-zyb-scope="all_users"' + (pub ? ' disabled' : '') + '>ทุกคนในระบบ</button>' +
+                '</div>' +
+            '</div>';
+    }
+
+    // Bring the open page up to date without loading it again (keeps the scroll, the chapter filter and the search).
+    function syncBook(frame) {
+        const d = frame.contentDocument;
+        const fresh = new DOMParser().parseFromString(bookHtml(), 'text/html');
+        const active = d && d.querySelector('.yb-fpill.active');
+        const same = !!(d && d.querySelector('.yb-wrap')) && ['.yb-cover-page', '#yb-fpills', '#yb-chapters', '.yb-closing'].every(sel => {
+            const a = d.querySelector(sel), b = fresh.querySelector(sel);
+            if (!a !== !b) return false;
+            if (a) a.innerHTML = b.innerHTML;
+            return true;
+        });
+        if (!same) { frame.srcdoc = bookHtml(); return; }   // a part appeared or went, or the page is not there yet: load it again
+        if (active) {
+            const g = active.getAttribute('data-group');
+            d.querySelectorAll('.yb-fpill').forEach(x => x.classList.toggle('active', x.getAttribute('data-group') === g));
+        }
+        if (frame.contentWindow && frame.contentWindow.__ybFilter) frame.contentWindow.__ybFilter();
+    }
+
     function paintBuilder() {
         const box = state.mount;
         if (!box) return;
         const stats = computeYearbookStats(state.entries, state.monthlyZineCount);
-        const allGroups = orderGroups(state.entries.map(e => e.group));
-        const rows = filteredEntries();
         const pub = state.published;
-        const years = availableYears();
-        const beYear = state.year + 543;
-        const readerCountPreview = resolveReaders(getUsers(), state.entries, state.readerScope).length;
+        const key = state.year + '|' + state.theme + '|' + pub;
+        const frame = box.querySelector('#zyb-book-frame');
 
-        box.innerHTML =
-            '<div class="zn-shell zyb-shell">' +
-                // ── Top Subheader (matches Monthly Zine + mode switch) ──
-                '<div class="zn-head">' +
-                    '<div class="zyb-head-left">' +
-                        '<b style="font-size:1.1em;">📰 Intern Zine</b>' +
-                        '<div class="zn-mode-switch" role="tablist" aria-label="โหมด Intern Zine">' +
-                            '<button type="button" class="zn-mode-btn" data-zyb-mode="monthly" role="tab" aria-selected="false">ฉบับรายเดือน</button>' +
-                            '<button type="button" class="zn-mode-btn active" data-zyb-mode="yearbook" role="tab" aria-selected="true">🎓 ทำเนียบรุ่น (รายปี)</button>' +
+        if (frame && frame.getAttribute('data-key') === key) {
+            syncBook(frame);
+        } else {
+            const years = availableYears();
+            box.innerHTML =
+                '<div class="zn-shell zyb-shell">' +
+                    // ── Top Subheader (matches Monthly Zine + mode switch) ──
+                    '<div class="zn-head">' +
+                        '<div class="zyb-head-left">' +
+                            '<b style="font-size:1.1em;">📰 Intern Zine</b>' +
+                            '<div class="zn-mode-switch" role="tablist" aria-label="โหมด Intern Zine">' +
+                                '<button type="button" class="zn-mode-btn" data-zyb-mode="monthly" role="tab" aria-selected="false">ฉบับรายเดือน</button>' +
+                                '<button type="button" class="zn-mode-btn active" data-zyb-mode="yearbook" role="tab" aria-selected="true">🎓 ทำเนียบรุ่น (รายปี)</button>' +
+                            '</div>' +
                         '</div>' +
-                        '<div class="zyb-group-strip">' +
-                            '<button type="button" class="zyb-gchip' + (state.groupFilter === 'ALL' ? ' active' : '') + '" data-zyb-grp="ALL">ทั้งหมด (' + stats.totalYearUsers + ')</button>' +
-                            allGroups.map(g => {
-                                const cnt = state.entries.filter(e => e.group === g).length;
-                                return '<button type="button" class="zyb-gchip' + (state.groupFilter === g ? ' active' : '') + '" data-zyb-grp="' + esc(g) + '">' + esc(g) + ' (' + cnt + ')</button>';
-                            }).join('') +
+                        '<div class="zyb-head-right">' +
+                            '<select id="zyb-year-select" class="zyb-year-select" aria-label="เลือกปีทำเนียบรุ่น">' +
+                                years.map(y => '<option value="' + y + '"' + (y === state.year ? ' selected' : '') + '>📅 ปี ' + y + ' (พ.ศ. ' + (y + 543) + ')</option>').join('') +
+                            '</select>' +
                         '</div>' +
                     '</div>' +
-                    '<div class="zyb-head-right">' +
-                        '<select id="zyb-year-select" class="zyb-year-select" aria-label="เลือกปีทำเนียบรุ่น">' +
-                            years.map(y => '<option value="' + y + '"' + (y === state.year ? ' selected' : '') + '>📅 ปี ' + y + ' (พ.ศ. ' + (y + 543) + ')</option>').join('') +
-                        '</select>' +
+                    '<div class="zyb-bar" id="zyb-bar"></div>' +
+                    '<div class="zn-grid">' +
+                        '<div class="zn-card zyb-book-card">' +
+                            '<div class="zyb-roster-tools">' +
+                                '<div class="zyb-tool-group">' +
+                                    '<button type="button" class="zyb-btn zyb-btn-soft zyb-btn-sm" id="zyb-select-filtered"' + (pub ? ' disabled' : '') + '>✓ ใส่ทุกคน</button>' +
+                                    '<button type="button" class="zyb-btn zyb-btn-sm" id="zyb-clear-filtered"' + (pub ? ' disabled' : '') + '>เอาออกทุกคน</button>' +
+                                '</div>' +
+                                '<button type="button" class="zyb-btn zyb-btn-soft zyb-btn-sm" id="zyb-refresh-roster">🔄 ดึงรายชื่อปี ' + state.year + '</button>' +
+                            '</div>' +
+                            '<iframe id="zyb-book-frame" class="zyb-book-frame" data-key="' + esc(key) + '" title="ทำเนียบรุ่น ' + state.year + '"></iframe>' +
+                            '<div class="zyb-privacy-foot">' +
+                                '🔒 <b>ความเป็นส่วนตัว:</b> แตะรูปเพื่อใส่ในเล่ม เฉพาะคนที่ยินยอมให้ลงทำเนียบแล้ว (รวมไฟล์ PDF ที่ส่งต่อได้) · การ์ดทำเนียบแสดงเฉพาะรูป LINE, ชื่อที่แสดง (ไม่ใช้ชื่อจริง), ชื่อเล่น, กลุ่ม/สถาบัน/ช่วงเดือนที่ฝึก และคำโปรย — ไม่แสดงเบอร์โทร อีเมล วันเกิด ที่อยู่ หรือเลขใบอนุญาต' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="zn-card zyb-settings-card"></div>' +
                     '</div>' +
-                '</div>' +
+                    '<div id="zyb-edit-host"></div>' +
+                '</div>';
+            bindShellEvents(box);
+            box.querySelector('#zyb-book-frame').srcdoc = bookHtml();
+        }
 
-                // ── 2-column Builder Grid (1 col on mobile, 2 col >=1100px) ──
-                '<div class="zn-grid">' +
-                    // ── LEFT PANEL: Roster Management ──
-                    '<div class="zn-card zyb-roster-card">' +
-                        '<div class="zyb-panel-head">' +
-                            '<div class="zyb-panel-title">' +
-                                '<span>👥 รายชื่อสมาชิกปี ' + state.year + '</span>' +
-                                '<span class="zyb-pill zyb-pill-muted">' + stats.totalYearUsers + ' บัญชีจากระบบ</span>' +
-                            '</div>' +
-                            '<button type="button" class="zyb-btn zyb-btn-soft zyb-btn-sm" id="zyb-refresh-roster">🔄 ดึงรายชื่อปี ' + state.year + '</button>' +
-                        '</div>' +
-
-                        '<div class="zyb-roster-tools">' +
-                            '<div class="zyb-tool-group">' +
-                                '<button type="button" class="zyb-btn zyb-btn-soft zyb-btn-sm" id="zyb-select-filtered"' + (pub ? ' disabled' : '') + '>✓ ติ๊กที่กรอง (' + rows.length + ')</button>' +
-                                '<button type="button" class="zyb-btn zyb-btn-sm" id="zyb-clear-filtered"' + (pub ? ' disabled' : '') + '>ปิดที่กรอง</button>' +
-                            '</div>' +
-                            '<input type="search" id="zyb-search" class="zyb-search" value="' + esc(state.search) + '" placeholder="🔍 ค้นหาชื่อที่แสดง, ชื่อเล่น, สถาบัน...">' +
-                        '</div>' +
-
-                        '<div class="zyb-summary-bar">' +
-                            '<div class="zyb-tool-group">' +
-                                '<span class="zyb-pill zyb-pill-green">● Active ' + stats.activeCount + '</span>' +
-                                '<span class="zyb-pill zyb-pill-amber">🎓 จบผลัด ' + stats.finishedCount + '</span>' +
-                            '</div>' +
-                            '<span class="zyb-selected-text">เลือกแสดงในเล่ม: ' + stats.includedCount + ' / ' + stats.totalYearUsers + ' คน</span>' +
-                        '</div>' +
-
-                        '<div class="zyb-roster-list" id="zyb-roster-list">' +
-                            (rows.length ? rows.map(renderRosterRow).join('') : '<div style="text-align:center;color:#94a3b8;padding:28px 12px;">ไม่พบสมาชิกปี ' + state.year + ' ตามเงื่อนไขที่เลือก</div>') +
-                        '</div>' +
-
-                        '<div class="zyb-privacy-foot">' +
-                            '🔒 <b>ความเป็นส่วนตัว:</b> เปิดสวิตช์เฉพาะคนที่ยินยอมให้ลงทำเนียบแล้ว (รวมไฟล์ PDF ที่ส่งต่อได้) · การ์ดทำเนียบแสดงเฉพาะรูป LINE, ชื่อที่แสดง (ไม่ใช้ชื่อจริง), ชื่อเล่น, กลุ่ม/สถาบัน/ช่วงเดือนที่ฝึก และคำโปรย — ไม่แสดงเบอร์โทร อีเมล วันเกิด ที่อยู่ หรือเลขใบอนุญาต' +
-                        '</div>' +
-                    '</div>' +
-
-                    // ── RIGHT PANEL: Cover Settings & Export ──
-                    '<div class="zn-card zyb-settings-card">' +
-                        '<div class="zyb-panel-head">' +
-                            '<div class="zyb-panel-title">' +
-                                '<span>🎓 ฉบับทำเนียบรุ่น ' + state.year + ' (พ.ศ. ' + beYear + ')</span>' +
-                                (pub ? '<span class="zyb-pill zyb-pill-green">▶ PUBLISHED · แช่แข็ง</span>' : '<span class="zyb-pill zyb-pill-muted">ร่าง</span>') +
-                            '</div>' +
-                        '</div>' +
-
-                        '<div class="zyb-field">' +
-                            '<label class="zyb-field-label" for="zyb-headline">พาดหัวปกทำเนียบรุ่น</label>' +
-                            '<input id="zyb-headline" class="zyb-input" type="text" maxlength="90" value="' + esc(state.headline) + '"' + (pub ? ' disabled' : '') + '>' +
-                        '</div>' +
-
-                        '<div class="zyb-field">' +
-                            '<label class="zyb-field-label" for="zyb-subtitle">คำนำ / คำโปรยรุ่น (1–2 บรรทัด)</label>' +
-                            '<textarea id="zyb-subtitle" class="zyb-textarea" maxlength="260"' + (pub ? ' disabled' : '') + '>' + esc(state.subtitle) + '</textarea>' +
-                        '</div>' +
-
-                        '<div class="zyb-field">' +
-                            '<span class="zyb-field-label">โทนสีหน้าปก</span>' +
-                            '<div class="zyb-theme-grid">' +
-                                Object.keys(THEMES).map(tk => {
-                                    const th = THEMES[tk];
-                                    return '<button type="button" class="zyb-theme-opt' + (state.theme === tk ? ' active' : '') + '" data-zyb-theme="' + tk + '"' + (pub ? ' disabled' : '') + '>' +
-                                        '<span class="zyb-dot" style="background:' + th.dot + ';"></span>' + esc(th.label) +
-                                    '</button>';
-                                }).join('') +
-                            '</div>' +
-                        '</div>' +
-
-                        '<div class="zyb-stats-box">' +
-                            '<div style="font-weight:800;font-size:0.84em;color:#334155;">📊 ตัวเลขภาพรวมหน้าปิดเล่ม (คำนวณอัตโนมัติ)</div>' +
-                            '<div class="zyb-stats-checks">' +
-                                '<label class="zyb-check-item"><input type="checkbox" data-zyb-stat="members"' + (state.showStats.members ? ' checked' : '') + (pub ? ' disabled' : '') + '> สมาชิกในเล่ม (' + stats.includedCount + ' คน)</label>' +
-                                '<label class="zyb-check-item"><input type="checkbox" data-zyb-stat="groups"' + (state.showStats.groups ? ' checked' : '') + (pub ? ' disabled' : '') + '> แยกตาม ' + stats.groupCount + ' กลุ่ม</label>' +
-                                '<label class="zyb-check-item"><input type="checkbox" data-zyb-stat="institutes"' + (state.showStats.institutes ? ' checked' : '') + (pub ? ' disabled' : '') + '> สถาบัน (' + stats.instituteCount + ' แห่ง)</label>' +
-                                '<label class="zyb-check-item"><input type="checkbox" data-zyb-stat="zines"' + (state.showStats.zines ? ' checked' : '') + (pub ? ' disabled' : '') + '> Zine รายเดือน (' + stats.monthlyZineCount + ' ฉบับ)</label>' +
-                            '</div>' +
-                        '</div>' +
-
-                        '<div class="zyb-field">' +
-                            '<span class="zyb-field-label">🔐 สิทธิ์ผู้เข้าอ่าน (Readers — แช่แข็งเมื่อ Publish)</span>' +
-                            '<div class="zyb-scope-grid">' +
-                                '<button type="button" class="zyb-scope-opt' + (state.readerScope === 'year_all' ? ' active' : '') + '" data-zyb-scope="year_all"' + (pub ? ' disabled' : '') + '>สมาชิกปี ' + state.year + ' ทั้งหมด (' + stats.totalYearUsers + ')</button>' +
-                                '<button type="button" class="zyb-scope-opt' + (state.readerScope === 'included_only' ? ' active' : '') + '" data-zyb-scope="included_only"' + (pub ? ' disabled' : '') + '>เฉพาะผู้ที่อยู่ในเล่ม (' + stats.includedCount + ')</button>' +
-                                '<button type="button" class="zyb-scope-opt' + (state.readerScope === 'all_users' ? ' active' : '') + '" data-zyb-scope="all_users"' + (pub ? ' disabled' : '') + '>ทุกคนในระบบ</button>' +
-                            '</div>' +
-                        '</div>' +
-
-                        '<div class="zyb-book-strip">' +
-                            '<div>' +
-                                '<div class="zyb-book-title">★ ' + esc(state.headline || defaultHeadline(state.year)) + '</div>' +
-                                '<div class="zyb-book-meta">' + stats.groupCount + ' บท · สิทธิ์อ่าน ' + readerCountPreview + ' คน · พร้อมพิมพ์ A4</div>' +
-                            '</div>' +
-                            '<div class="zyb-tool-group">' +
-                                '<span class="zyb-pill zyb-pill-purple">' + stats.includedCount + ' การ์ด</span>' +
-                                '<span class="zyb-pill zyb-pill-blue">~' + stats.estimatedPages + ' หน้า A4</span>' +
-                            '</div>' +
-                        '</div>' +
-
-                        '<div class="zyb-actions">' +
-                            '<button type="button" class="zyb-btn" id="zyb-btn-preview">👁️ Preview ทำเนียบรุ่น</button>' +
-                            '<button type="button" class="zyb-btn zyb-btn-pdf" id="zyb-btn-pdf">📄 Export PDF (A4)</button>' +
-                            (pub
-                                ? '<button type="button" class="zyb-btn zyb-btn-danger" id="zyb-btn-unpub">⏸ Unpublish</button>' +
-                                  '<button type="button" class="zyb-btn zyb-btn-soft" id="zyb-btn-readers">🔄 อัปเดตผู้อ่าน (' + state.readers.length + ')</button>'
-                                : '<button type="button" class="zyb-btn zyb-btn-soft" id="zyb-btn-draft">💾 บันทึกร่าง</button>' +
-                                  '<button type="button" class="zyb-btn zyb-btn-primary" id="zyb-btn-publish">▶ Publish ทำเนียบรุ่น</button>') +
-                        '</div>' +
-                    '</div>' +
-                '</div>' +
-            '</div>';
-
-        bindBuilderEvents(box);
+        box.querySelector('#zyb-bar').innerHTML = barHtml(stats);
+        box.querySelector('.zyb-settings-card').innerHTML = settingsHtml(stats);
+        const ed = pub ? null : state.entries.find(e => e.userId === state.editingId);
+        box.querySelector('#zyb-edit-host').innerHTML = ed ? '<div class="zyb-edit-backdrop">' + editBoxHtml(ed) + '</div>' : '';
+        bindPanelEvents(box);
     }
 
-    function renderRosterRow(m) {
-        const gm = groupMeta(m.group);
-        const editing = state.editingId === m.userId;
-        const pub = state.published;
-        const pic = safeImageUrl(m.pictureUrl);
-        const subParts = [m.institute, m.periodLabel, m.customQuote ? '💬 มีคำโปรยแล้ว' : ''].filter(Boolean);
-
-        const avatarHtml = pic
-            ? '<div class="zyb-avatar" style="background:' + gm.bg + ';color:' + gm.ink + ';">' +
-                  '<img src="' + esc(pic) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
-                  '<span class="zyb-avatar-fallback" style="display:none;">' + esc(m.initials) + '</span>' +
-              '</div>'
-            : '<div class="zyb-avatar" style="background:' + gm.bg + ';color:' + gm.ink + ';">' +
-                  '<span class="zyb-avatar-fallback">' + esc(m.initials) + '</span>' +
-              '</div>';
-
-        const editBox = editing
-            ? '<div class="zyb-edit-box" data-zyb-edit-for="' + esc(m.userId) + '">' +
-                  '<div class="zyb-edit-grid">' +
-                      '<div><label class="zyb-field-label">ชื่อแสดงผลบนการ์ด (เว้นว่าง = ใช้ชื่อในระบบ)</label>' +
-                          '<input type="text" class="zyb-input zyb-ed-name" maxlength="80" value="' + esc(m.customName) + '" placeholder="' + esc(m.displayName) + '"></div>' +
-                      '<div><label class="zyb-field-label">ป้ายแท็กสั้น ๆ (คั่นด้วย , สูงสุด 4 ป้าย)</label>' +
-                          '<input type="text" class="zyb-input zyb-ed-badges" maxlength="120" value="' + esc((m.badges || []).join(', ')) + '" placeholder="เช่น ส่งเรื่อง 2 ฉบับ, MVP รอบฝึก"></div>' +
-                  '</div>' +
-                  '<div><label class="zyb-field-label">คำโปรย / ความทรงจำสั้น ๆ บนการ์ด (ไม่บังคับ)</label>' +
-                      '<textarea class="zyb-textarea zyb-ed-quote" maxlength="220" placeholder="ข้อความสั้น ๆ ที่อยากบันทึกในทำเนียบรุ่น...">' + esc(m.customQuote) + '</textarea></div>' +
-                  '<div class="zyb-tool-group">' +
-                      '<button type="button" class="zyb-btn zyb-btn-primary zyb-btn-sm" data-zyb-save-ed="' + esc(m.userId) + '">💾 บันทึกการ์ดนี้</button>' +
-                      '<button type="button" class="zyb-btn zyb-btn-sm" data-zyb-cancel-ed="1">ยกเลิก</button>' +
-                  '</div>' +
-              '</div>'
-            : '';
-
-        return '<div class="zyb-row-wrap' + (m.included ? '' : ' is-off') + (editing ? ' is-editing' : '') + '" data-zyb-uid="' + esc(m.userId) + '">' +
-            '<div class="zyb-row">' +
-                '<label class="zyb-switch" title="เปิด/ปิดการแสดงในทำเนียบรุ่น">' +
-                    '<input type="checkbox" class="zyb-inc-cb" data-zyb-inc="' + esc(m.userId) + '"' + (m.included ? ' checked' : '') + (pub ? ' disabled' : '') + '>' +
-                    '<span class="zyb-switch-track"></span>' +
-                '</label>' +
-                avatarHtml +
-                '<div class="zyb-person">' +
-                    '<div class="zyb-name">' + esc(m.primaryName) + (m.subNickname ? '<span class="zyb-nick">(' + esc(m.subNickname) + ')</span>' : '') + '</div>' +
-                    '<div class="zyb-sub">' + esc(subParts.join(' · ') || 'ไม่มีข้อมูลสถาบัน/ช่วงฝึก') + '</div>' +
-                '</div>' +
-                '<div class="zyb-row-meta-cell">' +
-                    '<span class="zyb-grp zyb-grp-' + gm.cls + '">' + esc(gm.label) + '</span>' +
-                '</div>' +
-                '<div>' +
-                    (m.isIgnored
-                        ? '<span class="zyb-pill zyb-pill-amber">จบผลัด</span>'
-                        : '<span class="zyb-pill zyb-pill-green">Active</span>') +
-                '</div>' +
-                '<div>' +
-                    '<button type="button" class="zyb-btn zyb-btn-sm" data-zyb-edit="' + esc(m.userId) + '"' + (pub ? ' disabled' : '') + '>' + (editing ? 'ปิด' : '✏️ แก้') + '</button>' +
-                '</div>' +
-            '</div>' +
-            editBox +
-        '</div>';
-    }
-
-    function bindBuilderEvents(box) {
-        // Avatar error fallback (zero inline onerror)
-        box.querySelectorAll('.zyb-avatar img').forEach(img => {
-            const onErr = () => {
-                img.style.display = 'none';
-                const fb = img.nextElementSibling;
-                if (fb) fb.style.display = 'grid';
-            };
-            img.addEventListener('error', onErr);
-            if (img.complete && !img.naturalWidth) onErr();
-        });
-
+    // Listeners on the parts that stay for as long as the year, the theme and the published state stay.
+    function bindShellEvents(box) {
         // Mode switch
         box.querySelectorAll('[data-zyb-mode]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const m = btn.getAttribute('data-zyb-mode');
                 if (state.ctx && typeof state.ctx.onModeChange === 'function') state.ctx.onModeChange(m);
-            });
-        });
-
-        // Group filter chips
-        box.querySelectorAll('[data-zyb-grp]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                state.groupFilter = btn.getAttribute('data-zyb-grp') || 'ALL';
-                paintBuilder();
             });
         });
 
@@ -1254,54 +1185,59 @@
             });
         }
 
-        // Search input (preserve focus + caret)
-        const sInp = box.querySelector('#zyb-search');
-        if (sInp) {
-            sInp.addEventListener('input', () => {
-                state.search = sInp.value;
-                const pos = sInp.selectionStart;
-                paintBuilder();
-                const nextInp = box.querySelector('#zyb-search');
-                if (nextInp) {
-                    nextInp.focus();
-                    try { nextInp.setSelectionRange(pos, pos); } catch (_) {}
-                }
-            });
-        }
-
         // Bulk toggles
         const selBtn = box.querySelector('#zyb-select-filtered');
         if (selBtn) selBtn.addEventListener('click', () => {
-            filteredEntries().forEach(e => { e.included = true; });
+            state.entries.forEach(e => { e.included = true; });
             paintBuilder();
         });
         const clrBtn = box.querySelector('#zyb-clear-filtered');
         if (clrBtn) clrBtn.addEventListener('click', () => {
-            filteredEntries().forEach(e => { e.included = false; });
+            state.entries.forEach(e => { e.included = false; });
             paintBuilder();
         });
 
-        // Individual include toggle
-        box.querySelectorAll('[data-zyb-inc]').forEach(cb => {
-            cb.addEventListener('change', () => {
-                const id = cb.getAttribute('data-zyb-inc');
-                const target = state.entries.find(e => e.userId === id);
-                if (target) target.included = cb.checked;
+        // The book: its height follows its content; taps and typing on a page change the state
+        const frame = box.querySelector('#zyb-book-frame');
+        frame.addEventListener('load', () => {
+            const d = frame.contentDocument;
+            if (!d || !d.body) return;
+            const fit = () => { frame.style.height = d.body.offsetHeight + 'px'; };
+            if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(d.body);
+            fit();
+            d.addEventListener('click', e => {
+                if (state.published) return;
+                const stat = e.target.closest('[data-yb-stat]');
+                if (stat) {
+                    const k = stat.getAttribute('data-yb-stat');
+                    state.showStats[k] = !state.showStats[k];
+                    paintBuilder();
+                    return;
+                }
+                const card = e.target.closest('.yb-card[data-uid]');
+                const m = card && state.entries.find(x => x.userId === card.getAttribute('data-uid'));
+                if (!m) return;
+                if (e.target.closest('[data-yb-edit]')) state.editingId = m.userId;
+                else if (e.target.closest('.yb-avatar')) m.included = !m.included;
+                else return;
                 paintBuilder();
             });
+            d.addEventListener('input', e => {
+                const f = e.target.closest && e.target.closest('[data-yb-field]');
+                if (!f || state.published) return;
+                if (f.getAttribute('data-yb-field') === 'headline') state.headline = f.textContent.slice(0, 90);
+                else state.subtitle = f.textContent.slice(0, 260);
+            });
         });
+    }
 
-        // Edit member inline toggle
-        box.querySelectorAll('[data-zyb-edit]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const id = btn.getAttribute('data-zyb-edit');
-                state.editingId = state.editingId === id ? null : id;
-                paintBuilder();
-            });
-        });
+    // Listeners on the bar, the settings card and the card editor: these are drawn again on every change.
+    function bindPanelEvents(box) {
         box.querySelectorAll('[data-zyb-cancel-ed]').forEach(btn => {
             btn.addEventListener('click', () => { state.editingId = null; paintBuilder(); });
         });
+        const backdrop = box.querySelector('.zyb-edit-backdrop');
+        if (backdrop) backdrop.addEventListener('click', e => { if (e.target === backdrop) { state.editingId = null; paintBuilder(); } });
         box.querySelectorAll('[data-zyb-save-ed]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const id = btn.getAttribute('data-zyb-save-ed');
@@ -1324,27 +1260,10 @@
             });
         });
 
-        // Right panel form bindings
-        const hInp = box.querySelector('#zyb-headline');
-        if (hInp) hInp.addEventListener('input', () => {
-            state.headline = hInp.value;
-            const titleStrip = box.querySelector('.zyb-book-title');
-            if (titleStrip) titleStrip.textContent = '★ ' + (state.headline.trim() || defaultHeadline(state.year));
-        });
-        const subInp = box.querySelector('#zyb-subtitle');
-        if (subInp) subInp.addEventListener('input', () => { state.subtitle = subInp.value; });
-
         box.querySelectorAll('[data-zyb-theme]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const tk = btn.getAttribute('data-zyb-theme');
                 if (THEMES[tk]) { state.theme = tk; paintBuilder(); }
-            });
-        });
-
-        box.querySelectorAll('[data-zyb-stat]').forEach(cb => {
-            cb.addEventListener('change', () => {
-                const k = cb.getAttribute('data-zyb-stat');
-                state.showStats[k] = cb.checked;
             });
         });
 
@@ -1356,8 +1275,6 @@
         });
 
         // Action buttons
-        const pvBtn = box.querySelector('#zyb-btn-preview');
-        if (pvBtn) pvBtn.addEventListener('click', openPreviewModal);
         const pdfBtn = box.querySelector('#zyb-btn-pdf');
         if (pdfBtn) pdfBtn.addEventListener('click', () => exportYearbookPdf());
         const drBtn = box.querySelector('#zyb-btn-draft');
