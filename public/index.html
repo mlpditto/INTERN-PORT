@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.554)</title>
+    <title>Internship Portfolio (V101.555)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -4087,12 +4087,12 @@
                 #section-games { display: none; margin-top: 20px; }
                 #section-games .gs-key { margin-left: auto; font-size: 12px; font-weight: 700; color: #64748b; white-space: nowrap; }
                 #section-games .gs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 14px 16px 16px; }   /* V101.412: 9 games = 3 × 3 (was 4 a row) */
-                #section-games .gs-tile { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-width: 0; min-height: 68px; margin: 0; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; box-shadow: 0 2px 6px rgba(15, 23, 42, .08); color: #0f172a; font-family: inherit; text-align: left; cursor: pointer; transition: transform .1s, border-color .1s, box-shadow .1s; }
+                #section-games .gs-tile { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-width: 0; min-height: 60px; margin: 0; padding: 6px 12px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; box-shadow: 0 2px 6px rgba(15, 23, 42, .08); color: #0f172a; font-family: inherit; text-align: left; cursor: pointer; transition: transform .1s, border-color .1s, box-shadow .1s; }
                 #section-games .gs-tile .e { font-size: 32px; line-height: 1; flex: none; }
                 #section-games .gs-tile .t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
                 #section-games .gs-tile b { font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
                 #section-games .gs-tile small { font-size: 12px; font-weight: 600; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-                /* V101.463 🕒 "Update 261203" (owner 2026-12-04: a small faint line with the game's last patch day; game-patch.js) — fits the tile's 68 px */
+                /* V101.463 🕒 "Update 261203" (owner 2026-12-04: a small faint line with the game's last patch day; game-patch.js) — fits the tile's 60 px */
                 #section-games .gs-tile .gs-up { align-self: flex-start; max-width: 100%; margin-top: -1px; font-size: 10px; line-height: 11px; font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums; color: #94a3b8; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
                 #section-games .gs-tile .gs-up.gs-up-new { color: #8b5cf6; opacity: .75; }
                 #section-games .gs-tile.gl-lock .gs-up { opacity: .55; }
@@ -4114,11 +4114,22 @@
                 @media (min-width: 768px) { #section-games { display: block; } }
                 @media (min-width: 768px) and (max-width: 1023px) { #section-games .gs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
                 #u-games-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 14px 0 0; }   /* V101.412: 9 games = 3 rows of 3 · V101.402: 8 games = 2 rows of 4 (owner pick A) */   /* V101.368 pick B: the games under History (phones) */
-                #u-games-row .u-game { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 56px; margin: 0; padding: 8px 0; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; box-shadow: 0 2px 6px rgba(15, 23, 42, .08); cursor: pointer; transition: transform .1s; }
+                #u-games-row .u-game { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 50px; margin: 0; padding: 6px 0; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; box-shadow: 0 2px 6px rgba(15, 23, 42, .08); cursor: pointer; transition: transform .1s; }
                 #u-games-row .u-game span { font-size: 22px; line-height: 1.1; } #u-games-row .u-game small { font-size: clamp(8.5px, 2.6vw, 11px); font-weight: 700; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
                 #u-games-row .u-game:active { transform: scale(.96); } #u-games-row .u-game:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
                 @media (prefers-reduced-motion: reduce) { #u-games-row .u-game { transition: none; } }
                 @media (min-width: 768px) { #u-games-wrap { display: inline-flex; } #u-games-row, #u-games-row .u-game { display: none; } }
+                /* V101.555 K43 👀 watch-bots button, top-right corner of the game card (owner pick C, lean: every game card trimmed to 50 px phone / 60 px PC, the 👀 card is no taller; docs/features/watch-bots-card.md) */
+                .gw-wrap { position: relative; display: flex; min-width: 0; }
+                .gw-wrap > .u-game, .gw-wrap > .gs-tile { flex: 1; width: 100%; }
+                #section-games .gw-wrap > .gs-tile .n { right: 34px; }
+                #u-games-row .gw-wrap > .u-game .n, #u-games-row .gw-wrap > .u-game .gl-new { right: auto; left: 3px; }
+                .gw-watch { position: absolute; right: 6px; top: 6px; z-index: 2; display: inline-grid; place-items: center; width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; border: 1px solid #87c5b9; border-radius: 999px; background: #d4eee8; color: #175247; font: 400 12px/1 inherit; cursor: pointer; transition: none; }
+                .gw-watch::before { content: ''; position: absolute; inset: -11px; }   /* 44 × 44 tap area, the card does not grow */
+                .gw-watch:active { transform: scale(.92); }
+                .gw-watch:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
+                #u-games-row .u-game.gl-lock + .gw-watch, #section-games .gs-tile.gl-lock + .gw-watch { display: none; }
+                @media (prefers-reduced-motion: reduce) { .gw-watch:active { transform: none; } }
                 #sch-week .sch-rg-today { width: auto; min-height: 44px; padding: 0 8px; border: none; background: transparent; color: #7c3aed; font-weight: 800; font-size: 0.8em; cursor: pointer; font-family: inherit; }
                 #sch-week .sch-rg-edit { width: 44px; min-height: 44px; padding: 0; flex: 0 0 auto; border: none; background: transparent; color: #7c3aed; font-size: 18px; font-weight: 800; cursor: pointer; font-family: inherit; }
                 #sch-week .sch-wk-row { display: flex; }
@@ -5746,10 +5757,10 @@
                         <button type="button" class="gs-tile" id="gs-house" onclick="houseOpen()" title="House Rule · กฎลับของบ้าน วางไพ่ให้เข้ากฎแล้วทายให้ถูก&#10;하우스 룰 · 숨은 규칙에 맞게 카드를 내고 규칙을 맞혀요&#10;👥 🤖 2–4" aria-label="House Rule game"><span class="e" aria-hidden="true">🎲</span><span class="t"><b>House Rule</b><small>guess the rule</small></span></button>
                         <button type="button" class="gs-tile" id="gs-esc" onclick="escapeOpen()" title="Half-Lit Room · ห้องครึ่งแสง หนีออกจากห้องด้วยกัน แต่ละเครื่องเห็นคำใบ้แค่ครึ่งเดียว&#10;반쯤 밝은 방 · 함께 방을 탈출해요, 휴대폰마다 단서의 절반만 보여요&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 1 · 🌐 2–4" aria-label="Half-Lit Room game · with friends"><span class="e" aria-hidden="true">🔦</span><span class="t"><b>Half-Lit Room</b><small>escape together</small></span></button>
                         <button type="button" class="gs-tile" id="gs-party" onclick="partyOpen()" title="Party Night · ปาร์ตี้มินิเกม ทุกคนเล่นพร้อมกัน&#10;파티 나이트 · 모두 동시에 하는 미니게임&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 3–6 · 🌐 2–6" aria-label="Party Night game · with friends"><span class="e" aria-hidden="true">🎪</span><span class="t"><b>Party Night</b><small>mini-game night</small></span></button>
-                        <button type="button" class="gs-tile" id="gs-signal" onclick="signalOpen()" title="Signal Market · ตลาดหุ้นกฎลับ เผยกฎทีละคำ&#10;시그널 마켓 · 숨은 규칙 주식 시장&#10;👥 🤖 4–10" aria-label="Signal Market game"><span class="e" aria-hidden="true">📈</span><span class="t"><b>Signal Market</b><small>hidden-rule market</small></span></button>
+                        <div class="gw-wrap"><button type="button" class="gs-tile" id="gs-signal" onclick="signalOpen()" title="Signal Market · ตลาดหุ้นกฎลับ เผยกฎทีละคำ&#10;시그널 마켓 · 숨은 규칙 주식 시장&#10;👥 🤖 4–10" aria-label="Signal Market game"><span class="e" aria-hidden="true">📈</span><span class="t"><b>Signal Market</b><small>hidden-rule market</small></span></button><button type="button" class="gw-watch" id="gs-signal-watch" data-game="signal" onclick="event.stopPropagation();signalWatch()" title="Watch bots · ดูบอทเล่น · 봇 관전" aria-label="Watch bots · ดูบอทเล่น · 봇 관전">👀</button></div>
                         <button type="button" class="gs-tile" id="gs-mosaic" onclick="mosaicOpen()" title="Mosaic Auction · โมเสกประมูล ประมูลปิดซองเรียงแผ่นให้ได้เส้น&#10;모자이크 옥션 · 비밀 입찰로 타일을 모아 줄 만들기&#10;👥 🤖 6–8" aria-label="Mosaic Auction game"><span class="e" aria-hidden="true">◈</span><span class="t"><b>Mosaic Auction</b><small>sealed tile auction</small></span></button>
                         <button type="button" class="gs-tile" id="gs-tide" onclick="tideOpen()" title="Tide Vault · ห้องนิรภัยน้ำขึ้น ดำน้ำเก็บไข่มุกก่อนน้ำท่วมถ้ำ&#10;타이드 볼트 · 물이 차기 전에 진주를 모아 나오기&#10;👥 🤖 3–6" aria-label="Tide Vault game"><span class="e" aria-hidden="true">⛵</span><span class="t"><b>Tide Vault</b><small>dive &amp; bank pearls</small></span></button>
-                        <button type="button" class="gs-tile" id="gs-fume" onclick="fumeOpen()" title="Fume Hall · ห้องแล็บแก๊สรั่ว อ่านแถบตรวจ เลือกใส่หน้ากาก เก็บตัวอย่าง&#10;퓸 홀 · 검사지를 읽고 마스크를 고르고 샘플 모으기&#10;👥 🤖 3–6" aria-label="Fume Hall game"><span class="e" aria-hidden="true">🧪</span><span class="t"><b>Fume Hall</b><small>masks &amp; test strips</small></span></button>
+                        <div class="gw-wrap"><button type="button" class="gs-tile" id="gs-fume" onclick="fumeOpen()" title="Fume Hall · ห้องแล็บแก๊สรั่ว อ่านแถบตรวจ เลือกใส่หน้ากาก เก็บตัวอย่าง&#10;퓸 홀 · 검사지를 읽고 마스크를 고르고 샘플 모으기&#10;👥 🤖 3–6" aria-label="Fume Hall game"><span class="e" aria-hidden="true">🧪</span><span class="t"><b>Fume Hall</b><small>masks &amp; test strips</small></span></button><button type="button" class="gw-watch" id="gs-fume-watch" data-game="fume" onclick="event.stopPropagation();fumeWatch()" title="Watch bots · ดูบอทเล่น · 봇 관전" aria-label="Watch bots · ดูบอทเล่น · 봇 관전">👀</button></div>
                         <button type="button" class="gs-tile" id="gs-karaoke" onclick="karaokeOpen()" title="KARA-O · คาราโอเกะยา เติมคำในเพลงให้ทันจังหวะ&#10;KARA-O 노래방 · 박자에 맞춰 빈칸 채우기&#10;👥 1" aria-label="KARA-O game"><span class="e" aria-hidden="true">🎤</span><span class="t"><b>KARA-O</b><small>fill the drug song</small></span></button>
                         <button type="button" class="gs-tile" id="gs-snap" onclick="snapOpen()" title="Label Snap · แยกฉลากไว อ่านชิ้นส่วนฉลาก แตะการ์ดยาให้ไวกว่าบอท&#10;라벨 스냅 · 라벨 조각을 보고 약 카드를 먼저 누르기&#10;👥 🤖 4" aria-label="Label Snap game"><span class="e" aria-hidden="true">💊</span><span class="t"><b>Label Snap</b><small>read the label fast</small></span></button>
                         </div>
@@ -5786,10 +5797,10 @@
                 <button type="button" id="sch-house-btn" class="u-game" onclick="houseOpen()" title="House Rule · กฎลับของบ้าน วางไพ่ให้เข้ากฎแล้วทายให้ถูก&#10;하우스 룰 · 숨은 규칙에 맞게 카드를 내고 규칙을 맞혀요&#10;👥 🤖 2–4" aria-label="House Rule game"><span aria-hidden="true">🎲</span><small>House</small></button>   <!-- V101.453 🎲 the 12th game (after ♟ Blind Grid) -->
                 <button type="button" id="sch-esc-btn" class="u-game" onclick="escapeOpen()" title="Half-Lit Room · ห้องครึ่งแสง หนีออกจากห้องด้วยกัน แต่ละเครื่องเห็นคำใบ้แค่ครึ่งเดียว&#10;반쯤 밝은 방 · 함께 방을 탈출해요, 휴대폰마다 단서의 절반만 보여요&#10;👥 🤖 1 · 🌐 2–4" aria-label="Half-Lit Room game"><span aria-hidden="true">🔦</span><small>Half-Lit</small></button>   <!-- V101.455 🔦 the 13th game (on game-kit.js, after 🎲) -->
                 <button type="button" id="sch-party-btn" class="u-game" onclick="partyOpen()" title="Party Night · ปาร์ตี้มินิเกม ทุกคนเล่นพร้อมกัน&#10;파티 나이트 · 모두 동시에 하는 미니게임&#10;👥 🤖 3–6 · 🌐 2–6" aria-label="Party Night game"><span aria-hidden="true">🎪</span><small>Party</small></button>   <!-- V101.466 🎪 the 14th game (on game-kit.js, after 🔦) -->
-                <button type="button" id="sch-signal-btn" class="u-game" onclick="signalOpen()" title="Signal Market · ตลาดหุ้นกฎลับ เผยกฎทีละคำ&#10;시그널 마켓 · 숨은 규칙 주식 시장&#10;👥 🤖 4–10" aria-label="Signal Market game"><span aria-hidden="true">📈</span><small>Signal</small></button>   <!-- V101.470 📈 the 15th game (on game-kit.js, after 🎪) -->
+                <div class="gw-wrap"><button type="button" id="sch-signal-btn" class="u-game" onclick="signalOpen()" title="Signal Market · ตลาดหุ้นกฎลับ เผยกฎทีละคำ&#10;시그널 마켓 · 숨은 규칙 주식 시장&#10;👥 🤖 4–10" aria-label="Signal Market game"><span aria-hidden="true">📈</span><small>Signal</small></button><button type="button" class="gw-watch" id="sch-signal-watch" data-game="signal" onclick="event.stopPropagation();signalWatch()" title="Watch bots · ดูบอทเล่น · 봇 관전" aria-label="Watch bots · ดูบอทเล่น · 봇 관전">👀</button></div>   <!-- V101.470 📈 the 15th game (on game-kit.js, after 🎪) -->
                 <button type="button" id="sch-mosaic-btn" class="u-game" onclick="mosaicOpen()" title="Mosaic Auction · โมเสกประมูล ประมูลปิดซองเรียงแผ่นให้ได้เส้น&#10;모자이크 옥션 · 비밀 입찰로 타일을 모아 줄 만들기&#10;👥 🤖 6–8" aria-label="Mosaic Auction game"><span aria-hidden="true">◈</span><small>Mosaic</small></button>   <!-- V101.477 ◈ the 16th game (on game-kit.js, after 📈) -->
                 <button type="button" id="sch-tide-btn" class="u-game" onclick="tideOpen()" title="Tide Vault · ห้องนิรภัยน้ำขึ้น ดำน้ำเก็บไข่มุกก่อนน้ำท่วมถ้ำ&#10;타이드 볼트 · 물이 차기 전에 진주를 모아 나오기&#10;👥 🤖 3–6" aria-label="Tide Vault game"><span aria-hidden="true">⛵</span><small>Tide</small></button>   <!-- V101.478 ⛵ the 17th game (on game-kit.js, after ◈) -->
-                <button type="button" id="sch-fume-btn" class="u-game" onclick="fumeOpen()" title="Fume Hall · ห้องแล็บแก๊สรั่ว อ่านแถบตรวจ เลือกใส่หน้ากาก เก็บตัวอย่าง&#10;퓸 홀 · 검사지를 읽고 마스크를 고르고 샘플 모으기&#10;👥 🤖 3–6" aria-label="Fume Hall game"><span aria-hidden="true">🧪</span><small>Fume</small></button>   <!-- V101.496 🧪 the 18th game (on game-kit.js, after ⛵) -->
+                <div class="gw-wrap"><button type="button" id="sch-fume-btn" class="u-game" onclick="fumeOpen()" title="Fume Hall · ห้องแล็บแก๊สรั่ว อ่านแถบตรวจ เลือกใส่หน้ากาก เก็บตัวอย่าง&#10;퓸 홀 · 검사지를 읽고 마스크를 고르고 샘플 모으기&#10;👥 🤖 3–6" aria-label="Fume Hall game"><span aria-hidden="true">🧪</span><small>Fume</small></button><button type="button" class="gw-watch" id="sch-fume-watch" data-game="fume" onclick="event.stopPropagation();fumeWatch()" title="Watch bots · ดูบอทเล่น · 봇 관전" aria-label="Watch bots · ดูบอทเล่น · 봇 관전">👀</button></div>   <!-- V101.496 🧪 the 18th game (on game-kit.js, after ⛵) -->
                 <button type="button" id="sch-karaoke-btn" class="u-game" onclick="karaokeOpen()" title="KARA-O · คาราโอเกะยา เติมคำในเพลงให้ทันจังหวะ&#10;KARA-O 노래방 · 박자에 맞춰 빈칸 채우기&#10;👥 1" aria-label="KARA-O game"><span aria-hidden="true">🎤</span><small>KARA-O</small></button>   <!-- V101.519 🎤 the 19th game (on game-kit.js, after 🧪; LV.2) -->
                 <button type="button" id="sch-snap-btn" class="u-game" onclick="snapOpen()" title="Label Snap · แยกฉลากไว อ่านชิ้นส่วนฉลาก แตะการ์ดยาให้ไวกว่าบอท&#10;라벨 스냅 · 라벨 조각을 보고 약 카드를 먼저 누르기&#10;👥 🤖 4" aria-label="Label Snap game"><span aria-hidden="true">💊</span><small>Snap</small></button>   <!-- V101.534 💊 the 20th game (on game-kit.js, after 🎤; LV.1) -->
             </div>
@@ -28614,7 +28625,7 @@ async function archiveDoneCard(cardId) {
 <script src="liar.js?v=V101.443" defer></script>
 <script src="liar-anim.js?v=V101.460" defer></script>
 <script src="liar-online.js?v=V101.479" defer></script>
-<script src="game-kit.js?v=V101.540" defer></script>
+<script src="game-kit.js?v=V101.550" defer></script>
 <script src="grid-rules.js?v=V101.454" defer></script>
 <script src="grid.js?v=V101.547" defer></script>
 <script src="grid-online.js?v=V101.540" defer></script>
@@ -28632,7 +28643,7 @@ async function archiveDoneCard(cardId) {
 <script src="party-anim.js?v=V101.509" defer></script>
 <script src="signal-rules.js?v=V101.475" defer></script>
 <script src="signal-commentary.js?v=V101.543" defer></script>   <!-- V101.543 D1 every bot trade called live + the why · D3 the recap line · V101.535 M1 the moves line (every bot's net trades at the close) + M19/M20 · V101.531 🔊 the voiced booth: event → clip table · V101.529 👀 Watch bots: the commentary booth (pure, text only) -->
-<script src="signal.js?v=V101.554" defer></script>   <!-- V101.543 L1 the rank bar + L2 compact phone cards · V101.535 one control row (ring = ⏸/▶) + round strip + bot move chips · V101.531 🔊 the voiced booth (Thai clips, watch only) · V101.529 👀 Watch bots + 🎙️ commentary · V101.475: no "night/คืน" wording · the Peek quota shown once in the round head (V101.474: 🎵 BGM toggle · lean end) -->
+<script src="signal.js?v=V101.555" defer></script>   <!-- V101.543 L1 the rank bar + L2 compact phone cards · V101.535 one control row (ring = ⏸/▶) + round strip + bot move chips · V101.531 🔊 the voiced booth (Thai clips, watch only) · V101.529 👀 Watch bots + 🎙️ commentary · V101.475: no "night/คืน" wording · the Peek quota shown once in the round head (V101.474: 🎵 BGM toggle · lean end) -->
 <script src="signal-anim.js?v=V101.521" defer></script>   <!-- V101.471 the step tutorial (on game-tutor.js; V101.472 first-open guide) -->
 <script src="mosaic-rules.js?v=V101.477" defer></script>
 <script src="mosaic.js?v=V101.536" defer></script>   <!-- V101.477 ◈ Mosaic Auction (stage 1: you + bots) · V101.536 the header card -->
@@ -28641,14 +28652,14 @@ async function archiveDoneCard(cardId) {
 <script src="tide.js?v=V101.533" defer></script>   <!-- V101.478 ⛵ Tide Vault (stage 1: you + bots) -->
 <script src="tide-anim.js?v=V101.533" defer></script>   <!-- V101.533 ⛵ step tutorial (docs/features/tide-tutorial.md) -->
 <script src="fume-rules.js?v=V101.502" defer></script>
-<script src="fume.js?v=V101.538" defer></script>   <!-- V101.496 🧪 Fume Hall (stage 1: you + bots) · V101.497 rule 9b + 🔈 tour voice · V101.498 🚪 forks · V101.538 🇹🇭 Thai text + 🎵/🔊 labels -->
+<script src="fume.js?v=V101.550" defer></script>   <!-- V101.496 🧪 Fume Hall (stage 1: you + bots) · V101.497 rule 9b + 🔈 tour voice · V101.498 🚪 forks · V101.538 🇹🇭 Thai text + 🎵/🔊 labels -->
 <script src="karaoke-songs.js?v=V101.519" defer></script>
 <script src="karaoke.js?v=V101.522" defer></script>   <!-- V101.519 🎤 KARA-O (solo, docs/features/karaoke.md) -->
 <script src="karaoke-anim.js?v=V101.522" defer></script>   <!-- V101.522 🎬 KARA-O step tutorial (docs/features/karaoke-tutorial.md) -->
 <script src="snap-cards.js?v=V101.534" defer></script>
 <script src="snap-rules.js?v=V101.537" defer></script>   <!-- V101.537 💊 the board shuffles every card (S4a) -->
 <script src="snap.js?v=V101.534" defer></script>   <!-- V101.534 💊 Label Snap (you + 3 bots, docs/features/label-snap.md) -->
-<script src="game-lock.js?v=V101.534" defer></script>
+<script src="game-lock.js?v=V101.550" defer></script>
 <script src="game-tablet.js?v=V101.540" defer></script>
 <script src="game-patch.js?v=V101.463" defer></script>
 <script src="tester-join.js?v=V101.384" defer></script>

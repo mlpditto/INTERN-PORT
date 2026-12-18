@@ -704,4 +704,6 @@
         }
     };
     window.signalOpen = function () { K.open(); };
+    /** V101.550 K43: 👀 on the game card jumps straight into a watch match (skips the language picker / tutorial) */
+    window.signalWatch = function () { if (window.GameLock && GameLock.locked('signal')) return; if (demo) return; wantWatch = true; vUnlock(); K.watch(); };
 })();
