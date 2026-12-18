@@ -1,6 +1,6 @@
 // V102.98: Review Quiz Attempt, lean — runs the REAL reviewQuiz() from public/admin.html (file://, network blocked, Firebase = self-returning
 // Proxy, fake attempt doc). Checks: one-row header with icon buttons, Full marks / Actual buttons (Manten / Shōjiki only in the tooltip),
-// ONE strip of Cheat / Timing chips whose detail cards open themselves on Moderate / High, the AI-model rail only when the quiz has a
+// collapsed monitoring summary with independent Timing details, the AI-model rail only when the quiz has a
 // free-text question, a PRACTICE badge for practice_done attempts, and the approve buttons disabled once approved.
 const path = require('node:path'), assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
@@ -65,7 +65,7 @@ async function open(browser, { quiz, attempt, cheat }) {
       // the strip: Cheat None + Timing, details folded
       const chips = page.locator('#reviewQuizOverlay .rv-sig');
       assert.equal(await chips.count(), 2, 'Cheat + Timing chips (the timing card exists whenever the quiz has questions)');
-      assert.match(await chips.first().innerText(), /Cheat\s+None/);
+      assert.match(await chips.first().innerText(), /None\s+0 events/);
       assert.match(await chips.nth(1).innerText(), /Timing\s+Normal/);
       assert.equal(await page.locator('#rv-sig-timing').isHidden(), true, 'a normal timing reading stays folded');
       assert.equal(await page.locator('#rv-sig-cheat').isHidden(), true, 'a clean reading stays folded');
@@ -135,14 +135,16 @@ async function open(browser, { quiz, attempt, cheat }) {
       assert(/✔/.test(html) && /✖/.test(html), 'multi-pick keeps ✔ on the right option and ✖ on the wrong one');
       await ctx.close();
     }
-    // ---- 2. Moderate cheat reading opens its own card; High timing too
+    // ---- 2. Moderate monitoring stays folded. High timing still opens.
     {
       const cheat = { summary: { totalEvents: 3, riskLabel: 'Moderate', tabSwitchCount: 2, blurCount: 1 }, events: [{ type: 'tab_hidden', timestamp: Date.now(), details: { hiddenDurationSec: 14 } }] };
       const { page, ctx } = await open(browser, { quiz: baseQuiz(), attempt: baseAttempt(), cheat });
-      assert.equal(await page.locator('#rv-sig-cheat').isVisible(), true, 'Moderate opens by itself');
-      assert.equal(await page.locator('#reviewQuizOverlay .rv-sig').first().getAttribute('aria-expanded'), 'true');
-      assert.match(await page.locator('#reviewQuizOverlay .rv-sig').first().innerText(), /Moderate\s*·\s*3/);
-      assert.match(await page.locator('#rv-sig-cheat').innerText(), /Tab Hidden/i);
+      const bar = page.locator('.rv-monitor');
+      assert.equal(await page.locator('#rv-sig-cheat').isHidden(), true);
+      assert.equal(await bar.getAttribute('aria-expanded'), 'false');
+      assert.match(await bar.innerText(), /Moderate\s+3 events/);
+      assert.match(await bar.innerText(), /Tab hidden\s+2/i);
+      assert.doesNotMatch(await bar.innerText(), /risk pts/);
       await ctx.close();
     }
     {
@@ -199,6 +201,6 @@ async function open(browser, { quiz, attempt, cheat }) {
       assert.equal(await hdr.locator('.rv-pair button').count(), 2, 'not yet approved → the pair is there');
       await ctx.close();
     }
-    console.log('PASS: review modal — one-row header even with a long title (V102.527: 🔍 alone, status pills on the name line, 🍎 100% | 🍇 X pair only until approved, approved = the fruit pill), Full marks / Actual (names on hover), signal chips with auto-open, conditional AI rail, practice badge');
+    console.log('PASS: review modal — one-row header even with a long title (V102.527: 🔍 alone, status pills on the name line, 🍎 100% | 🍇 X pair only until approved, approved = the fruit pill), Full marks / Actual (names on hover), collapsed monitoring and independent Timing, conditional AI rail, practice badge');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
