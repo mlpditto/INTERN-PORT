@@ -32,15 +32,8 @@ jobs:
           fetch-depth: 0   # V101.459: full history — game-patch-gen.cjs dates each game by its last commit
 
       # V101.459 🕒 "Update 261203" on the Games tiles: the last commit (Bangkok day) that touched each game's own files
-      # (before the regex fix below, so its local auto-commit cannot redate a game)
       - name: Generate game patch dates
         run: node scripts/game-patch-gen.cjs
-
-      # 🔥 Fix regex corruption before deploy
-      - name: Fix Regex Corruption
-        run: |
-          python scripts/fix-regex.py || echo "No corruption found or script not available"
-          git diff --quiet || (git config user.name "github-actions" && git config user.email "actions@github.com" && git add -A && git commit -m "ci: Auto-fix regex corruption" || true)
 
       - name: Check generated AI model registry
         run: node scripts/build-ai-model-registry.cjs --check
