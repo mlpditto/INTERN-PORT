@@ -139,6 +139,7 @@
         var row = document.getElementById('u-games-row'), ph = document.getElementById('u-games-lv');
         if (row && !ph) { ph = document.createElement('div'); ph.id = 'u-games-lv'; ph.className = 'gl-line lang-no-toggle'; row.appendChild(ph); }   // inside the row (it spans the 4 columns), so the row stays right above the version line
         [pc, ph].forEach(function (e) { if (!e) return; e.hidden = !l; e.innerHTML = l ? l.text : ''; e.title = l ? l.title : ''; });
+        if (typeof window.hubFoldSum === 'function') window.hubFoldSum();   // V101.557 the folded Games bar: 🔓 open / all · ✨ new
     }
     function close() { var m = document.getElementById('gameLockModal'); if (m) m.style.display = 'none'; }
     /** a locked game was tapped: what it needs, and the way to it */

@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.555)</title>
+    <title>Internship Portfolio (V101.557)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -4119,6 +4119,13 @@
                 #u-games-row .u-game:active { transform: scale(.96); } #u-games-row .u-game:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
                 @media (prefers-reduced-motion: reduce) { #u-games-row .u-game { transition: none; } }
                 @media (min-width: 768px) { #u-games-wrap { display: inline-flex; } #u-games-row, #u-games-row .u-game { display: none; } }
+                /* V101.557 a folded hub bar shows a summary on a PC (owner pick C 2026-12-18); hubFoldSum() fills it from numbers the page already has */
+                .fold-sum { display: none; }
+                @media (min-width: 1024px) {
+                    :has(> #kanban-content[style*="display: none"]) > .gl-minimal-header .fold-sum, :has(> #dd-section-content[style*="display: none"]) > .gl-minimal-header .fold-sum, :has(> #dd-section-content[style*="display:none"]) > .gl-minimal-header .fold-sum, :has(> #games-section-content[style*="display: none"]) > .gl-minimal-header .fold-sum { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; margin-right: 12px; font-size: 13px; font-weight: 700; color: #475569; white-space: nowrap; }
+                    .fold-sum i { font-style: normal; padding: 4px 10px; border: 1px solid #e2e8f0; border-radius: 999px; background: #fff; font-variant-numeric: tabular-nums; }
+                    :has(> #games-section-content[style*="display: none"]) > .gl-minimal-header #gs-lv { margin-left: 0; }
+                }
                 /* V101.555 K43 👀 watch-bots button, top-right corner of the game card (owner pick C, lean: every game card trimmed to 50 px phone / 60 px PC, the 👀 card is no taller; docs/features/watch-bots-card.md) */
                 .gw-wrap { position: relative; display: flex; min-width: 0; }
                 .gw-wrap > .u-game, .gw-wrap > .gs-tile { flex: 1; width: 100%; }
@@ -4569,6 +4576,7 @@
                                 style="display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; min-height:auto; padding:0; border-radius:50%; border:1.5px solid #c7d2fe; background:linear-gradient(135deg,#eff6ff,#e0e7ff); color:#4338ca; cursor:pointer; flex-shrink:0;">
                                 <i class="fa-solid fa-magnifying-glass" style="font-size:0.85em;"></i>
                             </button>
+                            <span id="fold-sum-mission" class="fold-sum lang-no-toggle"></span>
                             <span id="rl-claim-dot" class="rl-claim-dot lang-no-toggle" style="display:none;" title="Bonus waiting in Journal ▸ Feedback"></span>
                             <span id="rl-today-status" style="font-size:0.8em; color:#999;"></span>
                             <span class="gl-minimal-hide"
@@ -4987,6 +4995,7 @@
                         <h4 id="dd-codex-title" style="margin: 0; font-size: 1.1em; color: #1d4ed8;">
                             <i class="fa-solid fa-book-medical"></i> DD Codex
                         </h4>
+                        <span id="fold-sum-dd" class="fold-sum lang-no-toggle"></span>
                         <i id="dd-section-icon" class="fa-solid fa-chevron-down" style="color:#1d4ed8; transition:0.3s; font-size:0.9em;"></i>
                     </div>
                     <div id="dd-section-content" style="display:none; border-top:1px solid #f0f0f0; background:#fff;">
@@ -5739,6 +5748,7 @@
                     <div class="gl-minimal-header" id="games-section-header" onclick="toggleGamesSection()" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleGamesSection(); }" role="button" tabindex="0" aria-expanded="true" aria-controls="games-section-content" title="เกม&#10;게임"
                         style="padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; background: #faf5ff;">
                         <h4 style="margin: 0; font-size: 1.1em; color: #6d28d9;"><i class="fa-solid fa-gamepad"></i> Games</h4>
+                        <span id="fold-sum-games" class="fold-sum lang-no-toggle"></span>
                         <i id="games-section-icon" class="fa-solid fa-chevron-down" style="color: #6d28d9; transition: 0.3s; font-size: 0.9em; transform: rotate(180deg);"></i>
                     </div>
                     <div id="games-section-content" style="border-top: 1px solid #f0f0f0; background: #fff;">
@@ -5768,6 +5778,16 @@
                 </div>
             </div>
             <script>
+                /** V101.557 the folded-bar summaries: only numbers already on the page (tab bubbles, codex badges, game tiles); 0 / unknown shows nothing */
+                function hubFoldSum() {
+                    var txt = function (id) { var e = document.getElementById(id); return e && e.style.display !== 'none' ? (e.textContent || '').trim() : ''; };
+                    var put = function (id, parts) { var e = document.getElementById(id); if (e) e.innerHTML = parts.filter(function (p) { return p[1] && p[1] !== '0'; }).map(function (p) { return '<i title="' + p[2] + '">' + p[0] + ' ' + p[1] + '</i>'; }).join(''); };
+                    put('fold-sum-mission', [['🧠', txt('mtab-quiz-count'), 'Quizzes you scored on&#10;Quiz ที่ทำได้คะแนนแล้ว&#10;점수가 나온 퀴즈'], ['📖', txt('mtab-reflection-count'), 'Logs with an admin bonus&#10;Log ที่ได้โบนัสแล้ว&#10;보너스를 받은 Log']]);
+                    put('fold-sum-dd', [['💊', txt('dc-count-badge'), 'Drugs in the codex&#10;ยาใน Codex&#10;코덱스의 약'], ['🩺', txt('dx-count-badge'), 'Diseases in the codex&#10;โรคใน Codex&#10;코덱스의 질환']]);
+                    var all = document.querySelectorAll('#section-games .gs-tile').length, open = document.querySelectorAll('#section-games .gs-tile:not(.gl-lock)').length;
+                    put('fold-sum-games', [['🔓', all ? open + ' / ' + all : '', 'Games open to you&#10;เกมที่เปิดให้เล่นแล้ว&#10;열린 게임'], ['✨', String(document.querySelectorAll('#section-games .gs-tile .gl-new').length), 'Newly unlocked&#10;เพิ่งปลดล็อก&#10;새로 열림']]);
+                }
+                hubFoldSum();
                 function toggleGamesSection(force) {
                     var c = document.getElementById('games-section-content'), i = document.getElementById('games-section-icon'), h = document.getElementById('games-section-header');
                     if (!c) return;
@@ -16523,6 +16543,7 @@
                 reflectionTabCountEl.textContent = reflectiveCount;
                 reflectionTabCountEl.style.display = reflectiveCount > 0 ? 'inline-block' : 'none';
             }
+            if (typeof hubFoldSum === 'function') hubFoldSum();   // V101.557 the folded Mission bar
             if (totalEl) totalEl.textContent = totalCount;
             
             // V97.52: the "+N today / — Today" chip is gone, and so is the count that fed
@@ -19950,6 +19971,7 @@
         function dxUpdateCountBadge() {
             const badge = document.getElementById('dx-count-badge');
             if (!badge) return;
+            setTimeout(hubFoldSum, 0);   // V101.557 the folded DD Codex bar, after the badge below is set
             const n = dxState.codex.length;
             if (n > 0) { badge.style.display = 'inline-block'; badge.textContent = String(n); }
             else { badge.style.display = 'none'; }
@@ -21224,6 +21246,7 @@
         function dcUpdateCountBadge() {
             const badge = document.getElementById('dc-count-badge');
             if (!badge) return;
+            setTimeout(hubFoldSum, 0);   // V101.557 the folded DD Codex bar, after the badge below is set
             const n = dcState.codex.length;
             if (n > 0) {
                 badge.style.display = 'inline-block';
@@ -28659,7 +28682,7 @@ async function archiveDoneCard(cardId) {
 <script src="snap-cards.js?v=V101.534" defer></script>
 <script src="snap-rules.js?v=V101.537" defer></script>   <!-- V101.537 💊 the board shuffles every card (S4a) -->
 <script src="snap.js?v=V101.534" defer></script>   <!-- V101.534 💊 Label Snap (you + 3 bots, docs/features/label-snap.md) -->
-<script src="game-lock.js?v=V101.550" defer></script>
+<script src="game-lock.js?v=V101.557" defer></script>
 <script src="game-tablet.js?v=V101.540" defer></script>
 <script src="game-patch.js?v=V101.463" defer></script>
 <script src="tester-join.js?v=V101.384" defer></script>
