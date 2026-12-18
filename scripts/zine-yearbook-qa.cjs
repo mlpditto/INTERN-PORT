@@ -122,6 +122,17 @@ assert.ok(/print-color-adjust:exact/.test(doc), 'colours print');
 assert.ok(/@media print\{[^]*\.no-print,\.yb-topbar,\.yb-filterbar\{display:none!important;\}/.test(doc), 'toolbar + filters hidden in print');
 assert.ok(doc.includes('referrerpolicy="no-referrer"'), 'LINE CDN images load as plain <img> (no canvas, no CORS taint)');
 
+// V102.772 book layout (owner pick H2): a divider per start month, the member's quote kept, numbers on the closing page, page numbers in print
+const book = Y.buildYearbookDocumentHtml(Object.assign({}, baseModel, { entries: roster.map(e => e.userId === 'u04' ? Object.assign({}, e, { customQuote: 'คำโปรยทดสอบ' }) : e) }), {});
+assert.deepEqual([...book.matchAll(/<div class="yb-mo">([^<]+)</g)].map(m => m[1]),
+    ['ม.ค. 2026', 'พ.ค. 2026', 'ก.พ. 2026', 'มิ.ย. 2026', 'ส.ค. 2026', 'ต.ค. 2026', 'เม.ย. 2026', 'พ.ย. 2026'], 'a marker on the first tile of each start month; a chapter with one month (or none) has no marker');
+assert.ok(book.includes('1 คน · เริ่ม ก.ค. 2026'), 'a one-month chapter names the month in its heading');
+assert.ok(book.includes('<blockquote class="yb-card-quote">“คำโปรยทดสอบ”'), 'the member quote stays on the tile');
+assert.ok(!book.includes('yb-role-pill'), 'no group pill on a tile: the chapter heading says it');
+assert.ok(book.indexOf('class="yb-stats"') > book.indexOf('id="yb-chapters"'), 'the numbers sit on the closing page, not on the cover');
+assert.ok(book.includes('<div class="yb-yr">2026</div>') && book.includes('class="yb-collage"'), 'cover: the year and the class collage');
+assert.ok(/@bottom-right\{content:counter\(page\)/.test(book), 'print: page numbers');
+
 // admin.html wiring
 assert.ok(html.includes('nika-zine-yearbook.js?v='), 'yearbook script loaded');
 assert.ok(html.includes('nika-zine-yearbook.css?v='), 'yearbook css loaded');
@@ -232,7 +243,7 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
             return { imgHidden: getComputedStyle(img).display === 'none', init: ini.textContent, iniShown: getComputedStyle(ini).display !== 'none' };
         });
         assert.ok(fb.imgHidden && fb.iniShown && fb.init === 'L', 'broken photo → initials fallback ' + JSON.stringify(fb));
-        const okImgs = await rdr.evaluate(() => [...document.querySelectorAll('.yb-avatar img')].filter(i => i.naturalWidth > 0).length);
+        const okImgs = await rdr.evaluate(() => [...document.querySelectorAll('.yb-card .yb-avatar img')].filter(i => i.naturalWidth > 0).length);
         assert.equal(okImgs, 11, '11 photos render');
         assert.equal(await rdr.locator('.yb-card').count(), 12, '12 cards');
         if (OUT) await rdr.screenshot({ path: path.join(OUT, '03-reader-preview-desktop-1440.png'), fullPage: true });
@@ -250,7 +261,7 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
             const ov = await rdr.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
             assert.ok(ov <= 0, 'reader ' + w + 'px: no sideways overflow (' + ov + 'px)');
             const cols = await rdr.evaluate(() => getComputedStyle(document.querySelector('.yb-grid')).gridTemplateColumns.split(' ').length);
-            assert.equal(cols, 1, 'reader ' + w + 'px: 1 card per row');
+            assert.equal(cols, 2, 'reader ' + w + 'px: 2 portrait tiles per row');
             if (OUT && w === 390) await rdr.screenshot({ path: path.join(OUT, '04-reader-preview-mobile-390.png'), fullPage: true });
         }
 

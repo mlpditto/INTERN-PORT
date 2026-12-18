@@ -198,6 +198,14 @@
         return '';
     }
 
+    // V102.772 "มิ.ย.–ส.ค. 2026" / "ธ.ค. 2025–ก.พ. 2026" / "เริ่ม มิ.ย. 2026" → "มิ.ย. 2026"; no start month → ''
+    function startMonthLabel(periodLabel) {
+        const p = String(periodLabel || '');
+        if (!p || p.indexOf('ถึง ') === 0) return '';
+        const first = p.replace(/^เริ่ม /, '').split('–')[0];
+        return /\d{4}/.test(first) ? first : first + ' ' + p.slice(-4);
+    }
+
     // Strictly allowlisted non-PII user projection
     function sanitizeUserForYearbook(u, override) {
         const ov = override || {};
@@ -285,12 +293,12 @@
             if (e.institute) institutes.add(e.institute.trim());
         });
         const activeGroups = orderGroups(Object.keys(groupCounts));
-        // Estimate A4 pages: 1 cover page + ~6-8 cards per page across chapters
+        // Estimate A4 pages: 1 cover page + ~20 portrait tiles per page across chapters
         let memberPages = 0;
         activeGroups.forEach(g => {
-            memberPages += Math.max(1, Math.ceil((groupCounts[g] || 0) / 8));
+            memberPages += Math.max(1, Math.ceil((groupCounts[g] || 0) / 20));
         });
-        const estimatedPages = 1 + (included.length ? Math.max(1, Math.ceil(included.length / 8)) : 0);
+        const estimatedPages = 1 + (included.length ? Math.max(1, Math.ceil(included.length / 20)) : 0);
         return {
             totalYearUsers: all.length,
             includedCount: included.length,
@@ -396,7 +404,10 @@
         const chaptersHtml = chapters.length ? chapters.map((g, idx) => {
             const gm = groupMeta(g);
             const list = entries.filter(e => e.group === g);
-            const cardsHtml = list.map(m => {
+            // a marker on the first tile of each start month when the chapter has more than one (the roster is already in that order)
+            const months = list.map(m => startMonthLabel(m.periodLabel));
+            const oneMonth = months.every(x => x === months[0]);
+            const cardsHtml = list.map((m, i) => {
                 const pic = safeImageUrl(m.pictureUrl);
                 const searchKey = [m.primaryName, m.subNickname, m.displayName, m.group, m.institute, m.periodLabel, m.customQuote, (m.badges || []).join(' ')].join(' ').toLowerCase();
                 const avatarHtml = pic
@@ -410,17 +421,10 @@
                 const metaParts = [m.institute, m.periodLabel].filter(Boolean);
                 const badges = Array.isArray(m.badges) ? m.badges.filter(Boolean) : [];
                 return '<article class="yb-card" data-group="' + esc(g) + '" data-search="' + esc(searchKey) + '">' +
-                    '<div class="yb-card-top">' +
-                        avatarHtml +
-                        '<div class="yb-card-head">' +
-                            '<div class="yb-card-name">' + esc(m.primaryName) + '</div>' +
-                            (m.subNickname ? '<div class="yb-card-nick">(' + esc(m.subNickname) + ')</div>' : '') +
-                            '<div class="yb-card-pills">' +
-                                '<span class="yb-role-pill" style="background:' + gm.bg + '; color:' + gm.ink + ';">' + esc(gm.label) + '</span>' +
-                                (m.isIgnored ? '<span class="yb-status-pill">จบผลัด</span>' : '') +
-                            '</div>' +
-                        '</div>' +
-                    '</div>' +
+                    (oneMonth ? '' : '<div class="yb-mo">' + (months[i] !== months[i - 1] ? esc(months[i] || '—') : '') + '</div>') +
+                    avatarHtml +
+                    '<div class="yb-card-name">' + esc(m.primaryName) + '</div>' +
+                    (m.subNickname ? '<div class="yb-card-nick">(' + esc(m.subNickname) + ')</div>' : '') +
                     (metaParts.length ? '<div class="yb-card-meta">' + metaParts.map(p => '<span>' + esc(p) + '</span>').join('<span class="yb-sep">·</span>') + '</div>' : '') +
                     (m.customQuote ? '<blockquote class="yb-card-quote">“' + esc(m.customQuote) + '”</blockquote>' : '') +
                     (badges.length ? '<div class="yb-card-chips">' + badges.map(b => '<span class="yb-chip">' + esc(b) + '</span>').join('') + '</div>' : '') +
@@ -432,7 +436,7 @@
                     '<div class="yb-ch-title-wrap">' +
                         '<span class="yb-ch-bar" style="background:' + gm.bar + ';"></span>' +
                         '<div>' +
-                            '<h2>บทที่ ' + (idx + 1) + ' · ' + esc(gm.label) + ' <small>' + list.length + ' คน</small></h2>' +
+                            '<h2>บทที่ ' + (idx + 1) + ' · ' + esc(gm.label) + ' <small>' + list.length + ' คน' + (oneMonth && months[0] ? ' · เริ่ม ' + esc(months[0]) : '') + '</small></h2>' +
                             '<p class="yb-ch-sub">' + esc(gm.desc) + '</p>' +
                         '</div>' +
                     '</div>' +
@@ -441,6 +445,22 @@
                 '<div class="yb-grid">' + cardsHtml + '</div>' +
             '</section>';
         }).join('') : '<div class="yb-empty">ยังไม่มีสมาชิกที่เลือกแสดงในทำเนียบรุ่นนี้</div>';
+
+        // shortcut: the cover shows the first 40 photos, raise if a year ever needs more
+        const collageHtml = entries.slice(0, 40).map(m => {
+            const pic = safeImageUrl(m.pictureUrl);
+            const gm = groupMeta(m.group);
+            return '<div class="yb-avatar" style="background:' + gm.bg + '; color:' + gm.ink + ';">' +
+                (pic ? '<img src="' + esc(pic) + '" alt="" referrerpolicy="no-referrer">' : '') +
+                '<span class="yb-avatar-init"' + (pic ? ' style="display:none;"' : '') + '>' + esc(m.initials) + '</span></div>';
+        }).join('');
+        const perMonth = THAI_MONTHS_SHORT.map(lbl => entries.filter(m => startMonthLabel(m.periodLabel) === lbl + ' ' + year).length);
+        const maxMonth = Math.max.apply(null, perMonth);
+        const barsHtml = maxMonth
+            ? '<div class="yb-bars-title">เดือนที่เริ่มฝึก</div>' +
+              '<div class="yb-bars">' + perMonth.map(c => '<div style="height:' + Math.round(c / maxMonth * 100) + '%;">' + (c ? '<b>' + c + '</b>' : '') + '</div>').join('') + '</div>' +
+              '<div class="yb-barl">' + THAI_MONTHS_SHORT.map(l => '<span>' + l + '</span>').join('') + '</div>'
+            : '';
 
         const autoPrintScript = o.autoPrint
             ? 'window.__zybAutoPrint = true;'
@@ -471,7 +491,18 @@
             '.yb-cover-lead{margin-top:10px;font-size:15px;color:var(--muted);max-width:54ch;line-height:1.6;}\n' +
             '.yb-cover-chips{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;}\n' +
             '.yb-meta-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:10px;background:rgba(255,255,255,0.88);border:1px solid #ebe3d7;font-size:12.5px;font-weight:700;color:var(--ink);}\n' +
-            '.yb-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;}\n' +
+            '.yb-yr{margin-top:14px;font-size:112px;font-weight:900;line-height:0.9;letter-spacing:-0.04em;color:var(--accent);}\n' +
+            '.yb-collage{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px;align-content:start;}\n' +
+            '.yb-collage .yb-avatar{aspect-ratio:1;border-radius:50%;font-size:13px;}\n' +
+            '.yb-closing{margin-top:32px;break-inside:avoid;page-break-inside:avoid;}\n' +
+            '.yb-closing h2{font-size:19.5px;font-weight:800;margin-bottom:12px;}\n' +
+            '.yb-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:11px;}\n' +
+            '.yb-bars-title{margin-top:22px;font-size:12.5px;font-weight:800;color:var(--muted);}\n' +
+            '.yb-bars,.yb-barl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;}\n' +
+            '.yb-bars{align-items:end;height:110px;margin-top:22px;border-bottom:1px solid var(--line);}\n' +
+            '.yb-bars div{position:relative;background:var(--accent);opacity:0.8;border-radius:4px 4px 0 0;}\n' +
+            '.yb-bars b{position:absolute;top:-17px;left:0;right:0;text-align:center;font-size:10.5px;color:var(--ink);}\n' +
+            '.yb-barl{margin-top:4px;font-size:10px;color:var(--muted);text-align:center;}\n' +
             '.yb-stat{background:rgba(255,255,255,0.93);border:1px solid #eae2d6;border-radius:16px;padding:14px 16px;box-shadow:0 2px 8px rgba(30,27,46,0.04);}\n' +
             '.yb-stat-num{font-size:26px;font-weight:900;line-height:1.15;}\n' +
             '.yb-stat-lbl{margin-top:4px;font-size:12.5px;font-weight:800;color:var(--ink);}\n' +
@@ -503,34 +534,32 @@
             '.yb-ch-head h2 small{margin-left:8px;font-size:12.5px;font-weight:700;color:var(--muted);}\n' +
             '.yb-ch-sub{font-size:12.5px;color:var(--muted);margin-top:2px;}\n' +
             '.yb-ch-tag{padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.05em;white-space:nowrap;flex:none;}\n' +
-            '.yb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}\n' +
-            '@media(min-width:1200px){.yb-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}\n' +
-            '.yb-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:15px;box-shadow:0 2px 10px rgba(30,27,46,0.04);display:flex;flex-direction:column;gap:9px;break-inside:avoid;page-break-inside:avoid;}\n' +
-            '.yb-card-top{display:flex;align-items:center;gap:11px;}\n' +
-            '.yb-avatar{width:50px;height:50px;border-radius:15px;flex:none;overflow:hidden;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 3px 10px rgba(30,27,46,0.10);font-size:18px;font-weight:900;}\n' +
+            '.yb-mo{height:22px;border-top:2px solid var(--line);padding-top:2px;font-size:11.5px;font-weight:800;color:var(--muted);text-align:start;white-space:nowrap;}\n' +
+            '.yb-mo:not(:empty){border-top-color:var(--accent);color:var(--ink);}\n' +
+            '.yb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:16px 12px;align-items:start;}\n' +
+            '.yb-card{display:flex;flex-direction:column;gap:4px;min-width:0;text-align:center;break-inside:avoid;page-break-inside:avoid;}\n' +
+            '.yb-avatar{width:100%;aspect-ratio:4/5;border-radius:12px;overflow:hidden;display:grid;place-items:center;font-size:30px;font-weight:900;}\n' +
             '.yb-avatar img{width:100%;height:100%;object-fit:cover;display:block;}\n' +
-            '.yb-card-head{min-width:0;flex:1;}\n' +
-            '.yb-card-name{font-size:14.5px;font-weight:800;line-height:1.25;color:var(--ink);word-break:break-word;}\n' +
+            '.yb-card-name{margin-top:3px;font-size:13.5px;font-weight:800;line-height:1.25;color:var(--ink);word-break:break-word;}\n' +
             '.yb-card-nick{font-size:12px;font-weight:700;color:var(--muted);margin-top:1px;}\n' +
-            '.yb-card-pills{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:4px;}\n' +
-            '.yb-role-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;}\n' +
-            '.yb-status-pill{display:inline-block;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;background:#f1f5f9;color:#475569;}\n' +
-            '.yb-card-meta{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:5px;align-items:center;line-height:1.35;}\n' +
+            '.yb-card-meta{font-size:11px;color:var(--muted);display:flex;flex-wrap:wrap;gap:0 5px;align-items:center;justify-content:center;line-height:1.35;}\n' +
             '.yb-sep{opacity:0.5;}\n' +
-            '.yb-card-quote{padding:9px 11px;border-radius:11px;background:#faf8f4;border-inline-start:3px solid #dfd6c7;font-size:12.5px;line-height:1.5;color:#36324a;flex:1;}\n' +
-            '.yb-card-chips{display:flex;flex-wrap:wrap;gap:5px;}\n' +
+            '.yb-card-quote{margin-top:3px;padding:7px 9px;border-radius:10px;background:#faf8f4;border-inline-start:3px solid #dfd6c7;font-size:11.5px;line-height:1.45;color:#36324a;text-align:start;overflow-wrap:anywhere;}\n' +
+            '.yb-card-chips{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:2px;}\n' +
             '.yb-chip{padding:2px 8px;border-radius:999px;background:#f4f2ee;color:#4a465f;font-size:11px;font-weight:700;}\n' +
             '.yb-empty{padding:36px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--line);border-radius:18px;}\n' +
             '.yb-colophon{margin-top:28px;padding-top:14px;border-top:1px dashed var(--line);text-align:center;font-size:12px;color:var(--muted);}\n' +
-            '@media(max-width:960px){.yb-cover{grid-template-columns:1fr;padding:22px;}.yb-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}\n' +
-            '@media(max-width:560px){.yb-wrap{padding:14px 12px 28px;}.yb-cover h1{font-size:26px;}.yb-grid{grid-template-columns:1fr;}.yb-search-inp{width:100%;}}\n' +
-            '@page{size:A4 portrait;margin:12mm 12mm 14mm 12mm;}\n' +
+            '@media(max-width:960px){.yb-cover{grid-template-columns:1fr;padding:22px;}.yb-collage{grid-template-columns:repeat(10,minmax(0,1fr));}}\n' +
+            '@media(max-width:560px){.yb-wrap{padding:14px 12px 28px;}.yb-cover h1{font-size:26px;}.yb-yr{font-size:76px;}.yb-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.yb-search-inp{width:100%;}}\n' +
+            '@page{size:A4 portrait;margin:12mm 12mm 14mm 12mm;@bottom-left{content:"ทำเนียบรุ่น ' + year + '";font-size:8pt;color:#8a8598;}@bottom-right{content:counter(page);font-size:8pt;color:#8a8598;}}\n' +
             '@media print{\n' +
             '  html,body{background:#ffffff!important;font-size:12.5px!important;}\n' +
             '  .no-print,.yb-topbar,.yb-filterbar{display:none!important;}\n' +
             '  .yb-wrap{max-width:none!important;padding:0!important;margin:0!important;}\n' +
             '  .yb-cover-page{break-after:page;page-break-after:always;}\n' +
-            '  .yb-cover{grid-template-columns:1.15fr 1fr!important;padding:24px 26px!important;box-shadow:none!important;border-radius:18px!important;}\n' +
+            '  .yb-cover{display:flex!important;flex-direction:column;align-items:stretch!important;min-height:175mm;padding:30px 32px!important;box-shadow:none!important;border-radius:18px!important;}\n' +
+            '  .yb-collage{margin-top:auto;grid-template-columns:repeat(10,minmax(0,1fr))!important;}\n' +
+            '  .yb-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;}\n' +
             '  .yb-cover h1{font-size:28px!important;}\n' +
             '  .yb-stat{box-shadow:none!important;padding:12px 14px!important;}\n' +
             '  .yb-stat-num{font-size:22px!important;}\n' +
@@ -540,9 +569,8 @@
             '  .yb-chapter{margin-top:18px!important;}\n' +
             '  .yb-chapter:first-child{margin-top:0!important;}\n' +
             '  .yb-ch-head{break-after:avoid!important;page-break-after:avoid!important;margin-bottom:10px!important;}\n' +
-            '  .yb-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;}\n' +
-            '  .yb-card{box-shadow:none!important;border-radius:14px!important;padding:12px!important;break-inside:avoid!important;page-break-inside:avoid!important;}\n' +
-            '  .yb-avatar{width:46px!important;height:46px!important;box-shadow:none!important;}\n' +
+            '  .yb-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px 10px!important;}\n' +
+            '  .yb-card{break-inside:avoid!important;page-break-inside:avoid!important;}\n' +
             '  .yb-colophon{break-inside:avoid;page-break-inside:avoid;}\n' +
             '}\n' +
             '</style>\n</head>\n<body>\n' +
@@ -561,6 +589,7 @@
                     '<section class="yb-cover">' +
                         '<div>' +
                             '<span class="yb-eyebrow">★ SPECIAL EDITION · CLASS OF ' + year + '</span>' +
+                            '<div class="yb-yr">' + year + '</div>' +
                             '<h1>' + esc(headline) + '</h1>' +
                             (subtitle ? '<p class="yb-cover-lead">' + esc(subtitle) + '</p>' : '') +
                             '<div class="yb-cover-chips">' +
@@ -569,15 +598,7 @@
                                 '<span class="yb-meta-chip">🖨️ จัดหน้าพิมพ์ A4 อัตโนมัติ</span>' +
                             '</div>' +
                         '</div>' +
-                        '<div class="yb-stats">' +
-                            statCards.map(sc =>
-                                '<div class="yb-stat">' +
-                                    '<div class="yb-stat-num" style="color:' + sc.color + ';">' + esc(sc.num) + '</div>' +
-                                    '<div class="yb-stat-lbl">' + esc(sc.label) + '</div>' +
-                                    '<div class="yb-stat-sub">' + esc(sc.sub) + '</div>' +
-                                '</div>'
-                            ).join('') +
-                        '</div>' +
+                        '<div class="yb-collage">' + collageHtml + '</div>' +
                     '</section>' +
                     (chapters.length ? '<section class="yb-toc"><div class="yb-toc-head"><h3>สารบัญบททำเนียบรุ่น ' + year + '</h3><span style="font-size:12px;color:var(--muted);font-weight:700;">' + chapters.length + ' บท · ' + entries.length + ' การ์ดสมาชิก</span></div><div class="yb-toc-grid">' + tocHtml + '</div></section>' : '') +
                 '</div>' +
@@ -586,6 +607,18 @@
                     '<input type="search" id="yb-search" class="yb-search-inp" placeholder="🔍 ค้นหาชื่อที่แสดง, ชื่อเล่น, สถาบัน...">' +
                 '</div>' +
                 '<div class="yb-chapters" id="yb-chapters">' + chaptersHtml + '</div>' +
+                (statCards.length || barsHtml ? '<section class="yb-closing">' +
+                    '<h2>ปี ' + year + ' ของเรา</h2>' +
+                    '<div class="yb-stats">' +
+                        statCards.map(sc =>
+                            '<div class="yb-stat">' +
+                                '<div class="yb-stat-num" style="color:' + sc.color + ';">' + esc(sc.num) + '</div>' +
+                                '<div class="yb-stat-lbl">' + esc(sc.label) + '</div>' +
+                                '<div class="yb-stat-sub">' + esc(sc.sub) + '</div>' +
+                            '</div>'
+                        ).join('') +
+                    '</div>' + barsHtml +
+                '</section>' : '') +
                 '<footer class="yb-colophon">INTERN-PORT Intern Zine · ทำเนียบรุ่นประจำปี ' + year + ' (พ.ศ. ' + beYear + ') · แสดงเฉพาะข้อมูลสาธารณะของรุ่น ไม่แสดงข้อมูลติดต่อส่วนบุคคล</footer>' +
             '</main>\n' +
             '<script>\n' +
@@ -1064,7 +1097,7 @@
                         '</div>' +
 
                         '<div class="zyb-stats-box">' +
-                            '<div style="font-weight:800;font-size:0.84em;color:#334155;">📊 ตัวเลขภาพรวมบนหน้าปก (คำนวณอัตโนมัติ)</div>' +
+                            '<div style="font-weight:800;font-size:0.84em;color:#334155;">📊 ตัวเลขภาพรวมหน้าปิดเล่ม (คำนวณอัตโนมัติ)</div>' +
                             '<div class="zyb-stats-checks">' +
                                 '<label class="zyb-check-item"><input type="checkbox" data-zyb-stat="members"' + (state.showStats.members ? ' checked' : '') + (pub ? ' disabled' : '') + '> สมาชิกในเล่ม (' + stats.includedCount + ' คน)</label>' +
                                 '<label class="zyb-check-item"><input type="checkbox" data-zyb-stat="groups"' + (state.showStats.groups ? ' checked' : '') + (pub ? ' disabled' : '') + '> แยกตาม ' + stats.groupCount + ' กลุ่ม</label>' +
