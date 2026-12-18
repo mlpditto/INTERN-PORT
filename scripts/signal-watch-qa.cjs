@@ -182,9 +182,34 @@ async function noOverlap(p, label) {
   await q.evaluate(() => { SG._speed(3); SG.speed(4); });
   await q.waitForFunction(() => SG._ui().phase === 'end', null, { timeout: 90000 });
   await noOverlapEnd(q);
+  const sum = await q.evaluate(() => ['#sg-booth', '#sg-why'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.top)]; }));
+  assert.ok(sum[0][1] <= sum[1][0] && Math.abs(sum[0][2] - sum[1][2]) < 2, 'V101.554: on a PC result the booth and 📊 Match analysis sit side by side (' + JSON.stringify(sum) + ')');
   if (shotsDir) await q.screenshot({ path: path.join(shotsDir, 'pc-2-end.png'), fullPage: true });
   assert.deepEqual([await t2.logs(), await q.evaluate(() => [window.__award, window.__db, localStorage.getItem('sgStats')])], [[], [0, 0, null]], 'N1 + N2 on PC too');
   await t2.done();
+
+  // ---- V101.554 PC 1500 × 900: 📜 docks the sheet as a third column and the match goes on; at 1280 it still takes the page and pauses
+  const t6 = await H.open({ pc: true, viewport: { width: 1500, height: 900 }, local: { sgSound: 'off', sgMusic: 'off', sgAnimSeen: '1', sgTourSeen: '1', sgSeats: '4', sgLevel: '2', sgRounds: '12', sgWatchSpeed: '4' }, script: SPY });
+  const d = t6.page;
+  await d.evaluate(() => { signalOpen(); SG.watch(); });
+  await d.waitForSelector('#sg-booth');
+  await d.click('#sg-whints');
+  assert.equal(await d.getAttribute('#sg-whints', 'aria-pressed'), 'true', 'dock: 📜 shows as pressed');
+  assert.deepEqual(await d.evaluate(() => [SG._ui().sheet, SG._ui().paused]), [false, false], 'dock: nothing pauses');
+  const cols = await d.evaluate(() => ['.sg-wbd', '#sg-booth', '#sg-sheet'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.top)]; }));
+  assert.ok(cols[0][1] <= cols[1][0] && cols[1][1] <= cols[2][0], 'dock: board · booth · sheet are three columns side by side (' + JSON.stringify(cols) + ')');
+  assert.ok(Math.abs(cols[1][2] - cols[2][2]) < 2 && cols[2][1] <= 1500, 'dock: the sheet starts level with the booth and fits the screen');
+  assert.equal(await d.locator('#sg-sheet .sg-hint').count(), 7, 'dock: all 7 shared hints');
+  assert.ok(!(await d.$('[id^="sg-speek"]:not([disabled])')), 'W8: no live 🔍 in the docked sheet');
+  const r0 = await d.evaluate(() => SG._g().r);
+  await d.waitForFunction((r) => SG._g().r > r && !!document.querySelector('.sg-wgrid.dk #sg-sheet'), r0, { timeout: 30000 });   // the match went on, the sheet stayed
+  if (shotsDir) await d.screenshot({ path: path.join(shotsDir, 'pc-3-dock.png') });
+  await d.click('#sg-cont');
+  assert.ok(!(await d.$('#sg-sheet')) && await d.$('#sg-booth'), 'dock: ✕ Close hints takes the column away');
+  await d.setViewportSize({ width: 1280, height: 800 });
+  await d.click('#sg-whints');
+  assert.ok(await d.evaluate(() => SG._ui().sheet === true && !document.querySelector('#sg-booth')), 'under 1400 px the sheet still takes the page (and pauses, as before)');
+  await t6.done();
 
   // ---- V101.531 🔊 the voiced booth with the sound ON (1x) ------------------------------------------------------------------------
   const t3 = await H.open({ local: { sgSound: 'on', sgMusic: 'off', sgAnimSeen: '1', sgTourSeen: '1', sgSeats: '5', sgLevel: '2', sgRounds: '12', sgWatchSpeed: '1' }, script: SPY });

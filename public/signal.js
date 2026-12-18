@@ -61,6 +61,8 @@
     var g = null, ui = null, tick = null, MS = { close: 2400, end: 700 };
     var demo = null;   // V101.471 the step tutorial (signal-anim.js on game-tutor.js) paints the screens from its own state
     var SEC = 25, ROUNDS_KEY = 'sgRounds';
+    var DOCK = '(min-width:1400px) and (pointer:fine)';   // V101.554: room for board + booth + the docked 📜 sheet
+    function wide() { return !!(window.matchMedia && window.matchMedia(DOCK).matches); }
     var CSS = '#sgModal .sg-head{text-align:center;line-height:1.3}#sgModal .sg-head b{display:block;color:#fde68a;font-size:.95em}#sgModal .sg-head small{color:#9fd8c8;font-weight:700;font-size:.78em}'
         + '#sgModal .sg-rh b,#sgModal .sg-rh small{display:inline;white-space:nowrap}#sgModal .sg-rh small{opacity:.85}'   // V101.472 the round head on ONE lean line
         + '#sgModal .sg-rh{display:flex;align-items:center;justify-content:center;gap:8px}#sgModal .sg-rh .rt{min-width:0}'   // V101.473: the ring on the same line, 320 px safe
@@ -176,7 +178,14 @@
         + '@media (min-width:900px) and (pointer:fine){#sgModal .sg-wgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"hd hd" "bd bt";align-items:start;gap:12px}'
         + '#sgModal .sg-whd{grid-area:hd}#sgModal .sg-wbd{grid-area:bd}#sgModal .sg-wgrid>.sg-booth{grid-area:bt;position:sticky;top:0}'
         + '#sgModal .sg-pf{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px}#sgModal .sg-pf .sg-lab{grid-column:1/-1}#sgModal .sg-whd .sg-rank{grid-template-columns:repeat(5,minmax(0,1fr))}}'
-        + '@media (min-width:1200px) and (pointer:fine){@supports selector(:has(a)){:root #sgModal .modal-content:has(.sg-watch){max-width:1180px}}}';
+        + '@media (min-width:1200px) and (pointer:fine){@supports selector(:has(a)){:root #sgModal .modal-content:has(.sg-watch){max-width:1180px}}}'
+        // V101.554 (owner 2026-12-18 "ดูเกมเดินไปพร้อมอ่านคำใบ้"): a wide PC Watch docks the 📜 sheet as a third column and the match goes on.
+        // The docked sheet is redrawn with every bot move, so the new-word glow stays still there (a restarting fade would blink).
+        + '#sgModal #sg-whints.on{border-color:#fbbf24;color:#fbbf24}'
+        // the Watch result on a PC: the booth's closing lines and 📊 Match analysis sit side by side (they were two full-width boxes, half empty)
+        + '#sgModal .sg-wsum{display:flex;flex-direction:column;gap:10px;min-width:0}@media (min-width:900px) and (pointer:fine){#sgModal .sg-wsum{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}}'
+        + '@media ' + DOCK + '{@supports selector(:has(a)){:root #sgModal .modal-content:has(.sg-wgrid.dk){max-width:1500px}}'
+        + '#sgModal .sg-wgrid.dk{grid-template-columns:minmax(0,1fr) 300px 320px;grid-template-areas:"hd hd hd" "bd bt sh"}#sgModal .sg-wgrid.dk>.sg-sheet{grid-area:sh}#sgModal .sg-wgrid.dk>.sg-wbd{position:sticky;top:0}#sgModal .sg-wgrid.dk .sg-new{animation:none}}';
 
     var K = GameKit.create({
         key: 'sg', game: 'signal', name: 'Signal Market', icon: '📈', th: 'ซิกแนล มาร์เก็ต · ตลาดหุ้นกฎลับ', ko: '시그널 마켓 · 숨은 규칙 주식 시장',
@@ -498,7 +507,7 @@
                     + '<button type="button" class="pkb sm" id="sg-speek' + j + '" onclick="SG.peek(' + j + ')"' + (canPeek ? '' : ' disabled') + ' aria-label="Peek ' + st.name + '" title="' + K.tt('See this stock’s next hint early (' + v.peeksLeft + ' of 2 left per game)', 'ดูคำใบ้ถัดไปของหุ้นนี้ก่อนเวลา เหลือ ' + v.peeksLeft + ' จาก 2 ครั้งต่อเกม', '이 종목의 다음 힌트를 먼저 · 게임당 2번') + '">🔍</button>'
                     + '<span class="lv">' + (lv >= 5 ? 'in full' : 'piece ' + lv + '/4') + '</span></b><small>' + txt + '</small>' + (v.hints[j].th ? '<small class="tth">' + esc(v.hints[j].th) + '</small>' : '') + '</div>';   // V101.475: Thai appears only at "in full" (a translation earlier would leak the ▢▢▢ words)
             }).join('')
-            + '<button type="button" class="sg-go" id="sg-cont" onclick="SG.' + (cont ? 'go()' : 'sheetEnd()') + '">' + (cont ? '▸ Round ' + (g.r + 1) : '▸ Back to the market') + '</button></div>';
+            + '<button type="button" class="sg-go" id="sg-cont" onclick="SG.' + (cont ? 'go()' : 'sheetEnd()') + '">' + (cont ? '▸ Round ' + (g.r + 1) : ui.dock ? '✕ Close hints' : '▸ Back to the market') + '</button></div>';
     }
     function closeHtml() {
         var o = ui.out;
@@ -569,7 +578,9 @@
         return '<div class="sg-wbar' + (pz ? ' pz' : '') + '" id="sg-wbar"><button type="button" id="sg-wpause" class="sg-wring' + (pz ? ' on' : '') + '" onclick="SG.pause()" aria-pressed="' + pz + '" aria-label="' + (pz ? 'Resume' : 'Pause') + '" title="' + K.tt(pz ? 'Resume — the match goes on from the same second' : 'Pause — the clock, the bots, the prices and the commentary wait', pz ? 'เล่นต่อจากวินาทีเดิม' : 'พัก นาฬิกา บอท ราคา และผู้บรรยายหยุดรอ', pz ? '계속 · 같은 초부터' : '일시정지 · 시계·봇·가격·해설 정지') + '">' + ringHtml() + '</button>'
             + '<span class="rt"><b id="sg-title"><span class="rw">Round </span>' + Math.min(g.R, g.r + 1) + '/' + g.R + '</b> <small id="sg-wsec">' + wSecTxt() + '</small>' + (pz ? ' <small class="pzt" id="sg-wpz">⏸ Paused</small>' : '') + '</span>'
             + '<div class="sg-spd" role="group" aria-label="Speed">' + [1, 2, 4].map(function (x) { return '<button type="button" id="sg-sp' + x + '" class="' + (ui.speed === x ? 'on' : '') + '" aria-pressed="' + (ui.speed === x) + '" onclick="SG.speed(' + x + ')" title="' + K.tt('Speed ' + x + 'x', 'ความเร็ว ' + x + ' เท่า', x + '배속') + '">' + x + 'x</button>'; }).join('') + '</div>'
-            + '<button type="button" id="sg-whints" onclick="SG.hints()" aria-label="Hint sheet" title="' + K.tt('The shared hint sheet (reading pauses the match)', 'ใบคำใบ้ที่ทุกคนเห็น เปิดอ่านแล้วเกมหยุด', '공유 힌트 시트 · 읽는 동안 멈춤') + '">📜</button></div>';
+            + '<button type="button" id="sg-whints"' + (ui.dock ? ' class="on"' : '') + ' aria-pressed="' + !!ui.dock + '" onclick="SG.hints()" aria-label="Hint sheet" title="' + (wide()
+                ? K.tt('The shared hint sheet — opens beside the board, the match goes on', 'ใบคำใบ้ที่ทุกคนเห็น เปิดข้างกระดาน เกมเดินต่อ', '공유 힌트 시트 · 보드 옆에 열림, 경기 계속')
+                : K.tt('The shared hint sheet (reading pauses the match)', 'ใบคำใบ้ที่ทุกคนเห็น เปิดอ่านแล้วเกมหยุด', '공유 힌트 시트 · 읽는 동안 멈춤')) + '">📜</button></div>';
     }
     /** V101.535 U2 the round strip: R dots — done green · current yellow · 🔔 on the hint rounds (25 / 50 / 75 %) */
     function stripHtml() {
@@ -621,8 +632,8 @@
     function watchHtml() {
         var top = K.top('👀 Watch · Signal Market');
         if (ui.sheet) return '<div class="sg sg-watch">' + top + sheetHtml(false) + '</div>';
-        return '<div class="sg sg-watch">' + top + '<div class="sg-wgrid"><div class="sg-whd">' + wbarHtml() + stripHtml() + rankHtml() + '</div>' + boothHtml()
-            + '<div class="sg-wbd">' + cards() + pfHtml() + '</div></div></div>';
+        return '<div class="sg sg-watch">' + top + '<div class="sg-wgrid' + (ui.dock ? ' dk' : '') + '"><div class="sg-whd">' + wbarHtml() + stripHtml() + rankHtml() + '</div>' + boothHtml()
+            + '<div class="sg-wbd">' + cards() + pfHtml() + '</div>' + (ui.dock ? sheetHtml(false) : '') + '</div></div>';
     }
     /** the watch end: podium · the winner · the booth's closing summary · the 7 rules revealed · ⬅ Lobby · 👀 Watch again
      *  (N1: not K.endHtml — no 🏆 Top 5 board, no ↻ Play again into a scored game) */
@@ -634,7 +645,7 @@
     function wEndHtml(pod, who, reveal) {
         return '<div class="sg sg-end sg-watch">' + K.top('👀 Watch · Result') + pod
             + '<div class="sg-res" id="sg-final"><span class="ln">' + who + ' · ' + R().wealth(g)[g.over.win[0]] + ' 🪙 · <small style="display:inline" title="' + K.tt('', 'โหมดดูบอท ไม่ได้แต้ม ไม่บันทึกอะไร', '관전 모드 · 점수 없음, 저장 없음') + '">👀 watched · no points</small></span></div>'
-            + boothHtml() + whyHtml() + reveal
+            + '<div class="sg-wsum">' + boothHtml() + whyHtml() + '</div>' + reveal
             + '<div class="sg-endrow"><button type="button" class="sg-x sg-back" id="sg-wlobby" onclick="SG.K.lobby()" title="' + K.tt('Back to the lobby', 'กลับไปหน้าเริ่มเกม', '로비로') + '">⬅ Lobby</button>'
             + '<button type="button" class="sg-go" id="sg-wagain" onclick="SG.watch()" title="' + K.tt('Watch another match', 'ดูบอทแข่งอีกรอบ', '다시 관전') + '">👀 Watch again</button></div></div>';
     }
@@ -655,8 +666,8 @@
         sell: function (j) { if (demo) return demo.tap && demo.tap('sell', j); if (!trading()) return; if (R().trade(g, 0, j, -1).ok) { K.cue('trade'); K.render(); } },
         /** 🔍 (rule 11): the use is public at once, what I read is mine; it opens my sheet (which pauses the clock like 📜) */
         peek: function (j) { if (demo) return demo.tap && demo.tap('peek', j); if (!g || g.over || ui.watch || ui.phase !== 'trade' || ui.paused) return; if (R().peek(g, 0, j).ok) { K.cue('bell'); ui.sheet = true; K.render(); } },   // V101.529 W8: nobody peeks on a watch table (ui.watch)
-        hints: function () { if (demo) return demo.tap && demo.tap('hints'); if (!g || (ui.phase !== 'trade' && ui.phase !== 'read' && !(ui.watch && ui.phase === 'close'))) return; ui.sheet = true; K.render(); },   // V101.472: readable in the pause + the read break too
-        sheetEnd: function () { if (demo) return demo.tap && demo.tap('sheetEnd'); if (!ui) return; ui.sheet = false; K.render(); },
+        hints: function () { if (demo) return demo.tap && demo.tap('hints'); if (!g || (ui.phase !== 'trade' && ui.phase !== 'read' && !(ui.watch && ui.phase === 'close'))) return; if (ui.watch && wide()) ui.dock = !ui.dock; else ui.sheet = true; K.render(); },   // V101.472: readable in the pause + the read break too
+        sheetEnd: function () { if (demo) return demo.tap && demo.tap('sheetEnd'); if (!ui) return; ui.sheet = false; ui.dock = false; K.render(); },
         /** ⏸ (rule 46): the one loop stops reading the clock — bots and prices freeze with it; no limit */
         pause: function () { if (demo) return demo.tap && demo.tap('pause'); if (!g || (ui.phase !== 'trade' && !(ui.watch && ui.phase !== 'end'))) return; ui.paused = !ui.paused; if (ui.paused) { ui.pz = Date.now(); pStart(); } else { ui.pz = 0; pStop(); } K.cue('tap'); K.render(); vTick(); },   // V101.531 V6 the clip pauses / goes on with ⏸ / ▶   // V101.473 C4: the bar counts the pause · V101.529 W5: a watch match pauses in the close / break too
         go: function () { if (demo) return demo.tap && demo.tap('go'); if (!g || ui.watch || ui.phase !== 'read' || ui.sheet) return; beginRound(); },   // V101.472 ▶ Next round ends the read break
