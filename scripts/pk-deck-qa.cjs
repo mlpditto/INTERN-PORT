@@ -50,7 +50,7 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; console.log('  ✓
             document.getElementById('dc-search-input').value = '';
             dcRenderList();
         }, withCards);
-        const btn = () => page.evaluate(() => { const b = document.getElementById('dc-pk-deck-btn'), i = document.getElementById('dc-search-input').getBoundingClientRect(), r = b.getBoundingClientRect(); return { shown: b.getClientRects().length > 0, n: b.querySelector('b').textContent, sameRow: Math.abs((r.top + r.bottom) / 2 - (i.top + i.bottom) / 2) < 3, right: r.left >= i.right, h: Math.round(r.height), fits: r.right <= innerWidth, noScroll: document.documentElement.scrollWidth <= innerWidth }; });
+        const btn = () => page.evaluate(() => { const b = document.getElementById('dc-pk-deck-btn'), i = document.getElementById('dc-search-input').getBoundingClientRect(), r = b.getBoundingClientRect(); return { searchW: Math.round(i.width), flaskW: Math.round(document.getElementById('dc-nsaid-map-btn').getBoundingClientRect().width), shown: b.getClientRects().length > 0, n: b.querySelector('b').textContent, sameRow: Math.abs((r.top + r.bottom) / 2 - (i.top + i.bottom) / 2) < 3, right: r.left >= i.right, h: Math.round(r.height), fits: r.right <= innerWidth, noScroll: document.documentElement.scrollWidth <= innerWidth }; });
         const card = () => page.evaluate(() => { const s = document.querySelector('#pkdeck .sheet'); if (!s) return null; const cells = [...s.querySelectorAll('[data-act="k"]')]; const r = s.getBoundingClientRect();
             return { n: s.querySelector('.top .n').textContent, name: (s.querySelector('.name') || {}).firstChild ? s.querySelector('.name').firstChild.textContent : null, pic: !!s.querySelector('.pic'), keys: cells.map(c => c.dataset.k).join(''), text: cells.map(c => c.querySelector('span').textContent), shut: cells.filter(c => c.classList.contains('shut')).length,
                 hint: (s.querySelector('.hint') || {}).textContent, html: s.innerHTML, inView: r.bottom <= innerHeight + 1 && r.top >= 0, minTap: Math.min(...[...s.querySelectorAll('.foot button')].map(b => b.getBoundingClientRect().height)), thaiShown: [...s.querySelectorAll('.foot button')].every(b => b.getClientRects().length > 0),
@@ -68,6 +68,7 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; console.log('  ✓
         b = await btn();
         ok(b.shown && b.n === '4', '🧠 4 — drugs with lines (pkCard, or picture labels); blank lines and no lines do not count: ' + JSON.stringify(b));
         ok(b.sameRow && b.right && b.fits && b.noScroll && b.h >= 36, 'beside the search box on one row, inside 390 px, tappable');
+        ok(b.searchW >= 180 && b.flaskW <= 60, 'V101.559 the search box keeps the row (' + b.searchW + ' px); the 🧪 button is a chip (' + b.flaskW + ' px)');
         await shot(page, 'deck-entry');
         await page.fill('#dc-search-input', 'sal'); await page.waitForTimeout(50);
         ok((await btn()).n === '1', 'follows the search: "sal" → 🧠 1');
@@ -81,7 +82,7 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; console.log('  ✓
         await page.click('#dc-pk-deck-btn');
         let c = await card();
         ok(c && c.n === '1 / 4' && c.name === 'Amoxicillin' && !c.pic && c.keys === 'admet' && c.shut === 5, 'first card: Amoxicillin, five covered slots, 1 / 4');
-        ok(c.text.every(t => t === '?') && !c.html.includes('Tmax'), 'covered lines are not in the DOM');
+        ok(c.text.join() === 'Absorption ?,Distribution ?,Metabolism ?,Excretion ?,Toxicity ?' && !c.html.includes('Tmax'), 'a covered line names what it hides; its text is not in the DOM');
         ok(c.inView && c.minTap >= 44 && c.thaiShown, 'sheet inside the screen, buttons ≥ 44 px');
         await tap('[data-k="m"]'); c = await card();
         ok(c.shut === 4 && c.text[2] === 'Liver · CYP3A4' && /1 \/ 5/.test(c.hint), 'tap M opens only M · hint 1 / 5');
@@ -128,6 +129,14 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; console.log('  ✓
         ok(await page.evaluate(() => /จำได้/.test(document.querySelector('#pkdeck .ok').textContent) && document.querySelector('#pkdeck .ok').getClientRects().length > 0), 'Thai UI on → Thai buttons, visible');
         await page.evaluate(() => { localStorage.setItem = () => { throw new Error('blocked'); }; }); await tap('[data-act="got"]');
         ok((await card()).n === '2 / 4', 'storage blocked → the deck still moves on');
+        console.log('on a PC');
+        await page.evaluate(() => PkDeck.close()); await page.setViewportSize({ width: 1440, height: 900 }); await page.waitForTimeout(150);
+        b = await btn();
+        ok(b.searchW >= 600 && b.flaskW <= 60, '1440 px: the search box fills the row (' + b.searchW + ' px)');
+        await page.click('#dc-pk-deck-btn');
+        const pc = await page.evaluate(() => { const r = document.querySelector('#pkdeck .sheet').getBoundingClientRect(); return { top: r.top, gap: innerHeight - r.bottom, mid: Math.abs((r.left + r.right) / 2 - innerWidth / 2) }; });
+        ok(pc.top > 40 && pc.gap > 40 && Math.abs(pc.top - pc.gap) < 3 && pc.mid < 3, '1440 px: the sheet is a dialog in the middle, not on the bottom edge ' + JSON.stringify(pc));
+        await shot(page, 'deck-pc');
         ok(errors.length === 0, 'no page errors: ' + errors.join(' | '));
         console.log('\npk-deck-qa: ' + pass + ' checks passed (' + ver + ')');
     } finally { await browser.close(); }

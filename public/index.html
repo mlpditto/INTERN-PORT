@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.558)</title>
+    <title>Internship Portfolio (V101.559)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -3439,6 +3439,12 @@
                 }
                 .dc-toolbar input[type="text"]:focus {
                     border-color: #2563eb; outline: none;
+                }
+                /* V101.559 the 🧪 button had no rule of its own: the global button width stretched it across the row and squeezed the search box to 30 px */
+                #dc-nsaid-map-btn {
+                    flex: none; width: auto; margin: 0; min-height: 38px; padding: 0 10px;
+                    border: 1.5px solid #bfdbfe; border-radius: 10px; background: #eff6ff;
+                    color: inherit; font: inherit; font-size: 1em; cursor: pointer;
                 }
                 /* V94.97: defensive explicit row layout — buttons were rendering as a
                    vertical stack (one-letter-per-row) because some inherited rule was
@@ -28596,7 +28602,7 @@ async function archiveDoneCard(cardId) {
 <script src="cert-download.js?v=V101.388" defer></script>
 <script src="nika-think.js?v=V101.307"></script>
 <script src="nika-ask.js?v=V101.308"></script>
-<script src="pk-deck.js?v=V101.312"></script>
+<script src="pk-deck.js?v=V101.559"></script>
 <script src="quiz-watch-first.js?v=V101.326"></script>
 <script src="game-log.js?v=V101.375"></script>
 <script src="pixel-avatar.js?v=V101.540" defer></script>
