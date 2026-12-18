@@ -4,14 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.765)</title>
+    <title>Nika Admin (V102.764)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
     <link rel="stylesheet" href="drug-list-ui.css?v=V102.710">
     <link rel="stylesheet" href="mypath-ui.css?v=V102.143">
-    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.765">
-    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.765">
+    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.764">
+    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.764">
     <!-- Release: 2026-04-28 21:00 UTC+7 (V91.69: Auto-sync version badge from title — prevents drift) -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -9172,14 +9172,14 @@
 <link rel="stylesheet" href="case-jev-system.css?v=V102.565">
 <script src="case-jev-system.js?v=V102.565"></script>
 <script src="case-import.js?v=V102.560"></script>
-<script src="up-next.js?v=V102.765"></script>
+<script src="up-next.js?v=V102.764"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.765"></script>
-<script src="game-admin.js?v=V102.765"></script>
-<script src="profile-log-admin.js?v=V102.765"></script>
-<script src="nika-snap-report.js?v=V102.765"></script>
-<script src="nika-dashboard-v2.js?v=V102.765"></script>
-<script src="nika-zine-yearbook.js?v=V102.765"></script>
+<script src="game-top-rank.js?v=V102.764"></script>
+<script src="game-admin.js?v=V102.764"></script>
+<script src="profile-log-admin.js?v=V102.764"></script>
+<script src="nika-snap-report.js?v=V102.764"></script>
+<script src="nika-dashboard-v2.js?v=V102.764"></script>
+<script src="nika-zine-yearbook.js?v=V102.764"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9226,7 +9226,7 @@
 <link rel="stylesheet" href="audit-toolbar.css?v=V102.590">
 <link rel="stylesheet" href="quiz-curate.css?v=V102.692">
 <script src="quiz-revision.js?v=V100.07"></script>
-<script src="quiz-review-feedback.js?v=V102.765"></script>
+<script src="quiz-review-feedback.js?v=V102.764"></script>
 <script src="ai-usage-overview.js?v=V102.528"></script>
 <link rel="stylesheet" href="ai-usage-overview.css?v=V102.528">
 <script src="quiz-curate-history.js?v=V100.08"></script>
@@ -9248,7 +9248,7 @@
 <script src="image-model-prices.js?v=V102.741"></script>
 <script src="quiz-cover.js?v=V102.741"></script>
 <script src="clip-captions.js?v=V102.366"></script>
-<script src="holidays-admin.js?v=V102.765"></script>
+<script src="holidays-admin.js?v=V102.764"></script>
 <script src="nika-think-admin.js?v=V102.632"></script>
 <script src="articles-admin.js?v=V102.703"></script>
 <link rel="stylesheet" href="quiz-qimage.css?v=V102.523">
@@ -34046,6 +34046,19 @@ ${qs}`;
         // V93.11: render review via html2canvas + jsPDF.addImage so Thai/Japanese
         // glyphs display correctly. The prior jsPDF.text() + helvetica path could
         // not encode characters outside Latin-1 and produced garbled output.
+        // V102.764: the SENT Personal review (quiz_attempts/{id}.adminComment — drafts live in localStorage only, never here) printed
+        // under the Quiz/Student/Date lines, styled like rvWriteupPreview: escaped, line breaks kept, **bold** as the amber key.
+        // One div per line so a long review can break between lines (exportIncorrectToPDF cuts at .pdf-rvpara as well as .pdf-qblock).
+        function pdfPersonalReviewHtml(text, sentStr) {
+            const t = String(text || '').trim();
+            if (!t) return '';
+            const lines = t.split(/\r?\n/).map(l => `<div class="pdf-rvpara" style="white-space:pre-wrap; min-height:1.55em;">${escapeHtml(l).replace(/\*\*([^*\n]{1,200}?)\*\*/g, '<strong style="font-weight:800; background:#fef3c7; color:#92400e; padding:0 3px; border-radius:3px;">$1</strong>')}</div>`).join('');
+            return `<div class="pdf-rv" style="background:#fffbeb; border-left:3px solid #f59e0b; padding:10px 14px; margin:0 0 16px; font-size:12px; line-height:1.55; color:#1a1a1a;">
+                        <div style="font-weight:800; color:#92400e; font-size:13px; margin-bottom:6px;">📰 Personal review${sentStr ? `<span style="font-weight:400; color:#a16207; font-size:11px;"> · ${escapeHtml(sentStr)}</span>` : ''}</div>
+                        ${lines}
+                    </div>`;
+        }
+
         async function exportIncorrectToPDF() {
             const attemptId = document.getElementById('review-attempt-id')?.value;
             if (!attemptId) return alert("Attempt ID missing");
@@ -34138,6 +34151,7 @@ ${qs}`;
                         <div>Student: ${escapeHtml(att.displayName || 'Anonymous')}</div>
                         <div>Date: ${escapeHtml(fmtTs(att.timestamp))}</div>
                     </div>
+                    ${pdfPersonalReviewHtml(att.adminComment, att.adminCommentAt ? fmtTs(att.adminCommentAt) : '')}
                     <hr style="border:none; border-top:1px solid #dcdcdc; margin:0 0 16px;">
                     ${incorrectBlocks.map(b => `
                         <div class="pdf-qblock" style="margin-bottom:18px;">
@@ -34182,7 +34196,7 @@ ${qs}`;
                     // try rather than after it.
                     const cTop = container.getBoundingClientRect().top;
                     const pxToCanvas = canvas.height / container.offsetHeight;
-                    blockTops = Array.from(container.querySelectorAll('.pdf-qblock'))
+                    blockTops = Array.from(container.querySelectorAll('.pdf-rvpara, .pdf-qblock'))   // V102.764: review lines are cut points too
                         .map(el => Math.round((el.getBoundingClientRect().top - cTop) * pxToCanvas));
                 } finally {
                     container.remove();
