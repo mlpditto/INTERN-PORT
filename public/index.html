@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.562)</title>
+    <title>Internship Portfolio (V101.564)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -2650,7 +2650,7 @@
 <link rel="stylesheet" href="case-insight-rail.css?v=V101.59">
 <script src="quiz-cover.js?v=V101.282"></script>
 <script src="activity-rewards.js?v=V101.84"></script><link rel="stylesheet" href="activity-rewards.css?v=V101.299">
-<script src="peds-dosing.js?v=V101.62"></script><script src="ir-calc.js?v=V101.323"></script><script src="nsaid-check.js?v=V101.324"></script><script src="flood-watch.js?v=V101.486"></script><script src="history-news.js?v=V101.137"></script><link rel="stylesheet" href="flood-watch.css?v=V101.486">
+<script src="peds-dosing.js?v=V101.62"></script><script src="ir-calc.js?v=V101.323"></script><script src="nsaid-check.js?v=V101.324"></script><script src="flood-watch.js?v=V101.486"></script><script src="history-news.js?v=V101.137"></script><link rel="stylesheet" href="flood-watch.css?v=V101.486"><link rel="stylesheet" href="icon-motion.css?v=V101.564"><script src="icon-motion.js?v=V101.564" defer></script>
 </head>
 
 <body>
@@ -2744,20 +2744,20 @@
                     </div></span>
                     <button type="button" class="btn-sm" onclick="schOpenFromHeader()" id="u-schedule-chip" title="Open Schedule" data-th-title="เปิดตารางฝึกงาน" data-kr-title="실습 일정표 열기" aria-label="Schedule"
                         style="position: relative; width: 28px; height: 28px; border-radius: 50%; padding: 0; background: #f5f3ff; color: #7c3aed; border: 1px solid #ddd6fe; display: flex; align-items: center; justify-content: center; min-height: auto; font-size: 0.8em;">
-                        <i class="fa-solid fa-calendar-days"></i>
+                        <svg class="lc lc-calendar-days" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path class="lc-dot" style="--d:.00s" d="M8 13h.01"/><path class="lc-dot" style="--d:.06s" d="M12 13h.01"/><path class="lc-dot" style="--d:.12s" d="M16 13h.01"/><path class="lc-dot" style="--d:.18s" d="M8 17h.01"/><path class="lc-dot" style="--d:.24s" d="M12 17h.01"/><path class="lc-dot" style="--d:.30s" d="M16 17h.01"/></svg>
                         <span id="u-schedule-badge"
                             style="display:none; position:absolute; top:-5px; right:-5px; min-width:15px; height:15px; padding:0 3px; box-sizing:border-box; border-radius:999px; background:#7c3aed; color:#fff; font-size:10px; font-weight:800; line-height:15px; text-align:center; pointer-events:none;"></span>
                     </button>
                     <button class="btn-sm" id="u-info-btn" onclick="openPersonalInfoModal()" title="Personal Info" data-th-title="ข้อมูลส่วนตัว" data-kr-title="개인 정보" aria-label="Personal Info"
                         style="position: relative; width: 28px; height: 28px; border-radius: 50%; padding: 0; background: #fef3e7; color: #e67e22; border: 1px solid #fbd9b5; display: flex; align-items: center; justify-content: center; min-height: auto; font-size: 0.8em;">
-                        <i class="fa-solid fa-user-pen"></i><span id="u-info-dot" hidden style="position:absolute; top:-1px; right:-1px; width:11px; height:11px; border-radius:50%; background:#f59e0b; border:2px solid #fff; box-sizing:border-box;"></span>
+                        <svg class="lc lc-user-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle class="lc-head" cx="10" cy="7" r="4"/><path d="M11.5 15H7a4 4 0 0 0-4 4v2"/><path class="lc-pen" d="M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg><span id="u-info-dot" hidden style="position:absolute; top:-1px; right:-1px; width:11px; height:11px; border-radius:50%; background:#f59e0b; border:2px solid #fff; box-sizing:border-box;"></span>
                     </button>
                     <!-- V101.27: KR + TH merged into one button — tap cycles EN → KR → TH → K·T
                          (lang-toggle.js cycleLang; label set by its applyState). -->
                     <button id="lang-toggle-cycle" class="btn-sm lang-toggle-btn" onclick="cycleLang()" title="Language: tap to switch" aria-label="Language (tap to switch)">EN</button>
                     <!-- V101.27: Flood watch (flood-watch.js). Colour = training-site risk, dot = home. -->
                     <button id="fw-btn" class="btn-sm fw-tb" onclick="fwOpen()" title="Flood watch" data-th-title="เฝ้าระวังน้ำท่วม" data-kr-title="홍수 감시" aria-label="Flood watch">
-                        <i class="fa-solid fa-water"></i><span class="fw-home-dot"></span>
+                        <svg class="lc lc-waves" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="lc-wave" d="M2 5q2.5 2 5 0t5 0 5 0 5 0"/><path class="lc-wave" style="--d:.12s" d="M2 12q2.5 2 5 0t5 0 5 0 5 0"/><path class="lc-wave" style="--d:.24s" d="M2 19q2.5 2 5 0t5 0 5 0 5 0"/></svg><span class="fw-home-dot"></span>
                     </button>
                     <!-- V101.147: the ⋯ activity-details toggle sits right of Flood watch (was a round button on the activity row). -->
                     <button type="button" id="activity-more" class="btn-sm activity-more" aria-label="Activity details" data-th-aria-label="รายละเอียดกิจกรรม" data-kr-aria-label="활동 상세" aria-expanded="false" style="position: relative; width: 28px; height: 28px; min-width: 28px; border-radius: 50%; padding: 0; background: #f8f9fa; color: #64748b; border: 1px solid #eee; display: flex; align-items: center; justify-content: center; min-height: auto; font-size: 0.8em;" aria-controls="activity-details" onclick="const panel=document.getElementById('activity-details'); panel.hidden=!panel.hidden; this.setAttribute('aria-expanded', String(!panel.hidden));">⋯</button>
@@ -4595,20 +4595,20 @@
                         <!-- Mission Tabs Bar (V94.50: Quiz is the default tab) -->
                         <div class="mission-tabs-bar">
                             <button class="mission-tab-btn active" id="mtab-quiz" onclick="switchMissionTab('quiz')">
-                                <i class="fa-solid fa-list-check"></i>
+                                <svg class="lc lc-list-checks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="lc-in" style="--d:0s" d="M13 5h8"/><path class="lc-in" style="--d:.1s" d="M13 12h8"/><path class="lc-in" style="--d:.2s" d="M13 19h8"/><path class="lc-draw" style="--d:.2s" pathLength="1" d="m3 17 2 2 4-4"/><path class="lc-draw" pathLength="1" d="m3 7 2 2 4-4"/></svg>
                                 <span>Quiz แบบทดสอบ 퀴즈</span>
                                 <!-- V96.18: scored-quiz counter moved here from the metrics bar's 🧠 item -->
                                 <span id="mtab-quiz-count" class="lang-no-toggle" title="Quizzes you have already scored on" data-th-title="Quiz ที่ทำได้คะแนนแล้ว" data-kr-title="점수가 나온 퀴즈" style="display:none; position:absolute; top:6px; right:10px; font-size:0.68em; font-weight:800; color:#6d28d9; background:#f5f3ff; border:1px solid #ddd6fe; padding:1px 7px; border-radius:999px; line-height:1.4;">0</span>
                             </button>
                             <button class="mission-tab-btn" id="mtab-reflection" onclick="switchMissionTab('reflection')">
-                                <i class="fa-solid fa-book-bookmark"></i>
+                                <svg class="lc lc-notebook-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path class="lc-pen" d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg>
                                 <span>Journal บันทึก 저널</span>
                                 <!-- V96.19: bonused-logs counter moved here from the metrics bar's 📖 item -->
                                 <span id="mtab-reflection-count" class="lang-no-toggle" title="Reflective Logs that already got an admin bonus" data-th-title="Log ที่ได้โบนัสจาก admin แล้ว" data-kr-title="관리자 보너스를 받은 Log" style="display:none; position:absolute; top:6px; right:10px; font-size:0.68em; font-weight:800; color:#b45309; background:#fffbeb; border:1px solid #fde68a; padding:1px 7px; border-radius:999px; line-height:1.4;">0</span>
                             </button>
                             <!-- V96.50: Beri Phase 1 — admin-curated external links (LINE MAN shops, YouTube) -->
                             <button class="mission-tab-btn" id="mtab-explore" onclick="switchMissionTab('explore')">
-                                <i class="fa-solid fa-compass"></i>
+                                <svg class="lc lc-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path class="lc-needle lc-turn" d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/></svg>
                                 <span>Explore สำรวจ 탐색</span>
                             </button>
                         </div>
@@ -5259,11 +5259,11 @@
                                  form is one more than anyone needs. Analytics takes the
                                  first slot it left behind. -->
                             <button class="work-tab-btn active" id="wtab-analytics" onclick="switchWorkTab('analytics')">
-                                <i class="fa-solid fa-chart-line"></i>
+                                <svg class="lc lc-chart-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path class="lc-draw" pathLength="1" style="animation-duration:.7s" d="m19 9-5 5-4-4-3 3"/></svg>
                                 Analytics
                             </button>
                             <button class="work-tab-btn" id="wtab-history" onclick="switchWorkTab('history')">
-                                <i class="fa-solid fa-clock-rotate-left"></i>
+                                <svg class="lc lc-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g class="lc-back lc-turn"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></g><path d="M12 7v5l4 2"/></svg>
                                 History
                             </button>
                         </div>
