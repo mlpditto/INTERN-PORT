@@ -82,7 +82,7 @@ const MP4 = 'data:video/mp4;base64,AAAAIGZ0eXBpc29t';
         // 4. Intent: Image 2 → Series (clip family, default Omni) → Veo Lite → Image (back to Image 2) → Series (back to Veo Lite)
         await page.evaluate(() => selectDesignEngine(document.querySelector('.alabasta-genmage-quick-chip[data-value="or/openai/gpt-5.4-image-2"]')));
         await page.click('#gm-intent button[data-intent="series"]');
-        assert.equal(await page.inputValue('#design-engine'), 'as/gemini-omni-1.1-flash');
+        assert.equal(await page.inputValue('#design-engine'), 'as/gemini-omni-1.2-flash');
         assert.ok((await visibleChips()).every(v => !/nano-banana|image-2/.test(v)) && (await visibleChips()).length >= 5, 'series intent shows clip engines only');
         assert.match(await page.textContent('#btn-generate-design'), /Plan 10 episodes/);
         await page.evaluate(() => selectDesignEngine(document.querySelector('.alabasta-genmage-quick-chip[data-value="or/google/veo-3.1-lite"]')));

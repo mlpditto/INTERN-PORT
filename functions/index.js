@@ -941,7 +941,7 @@ exports.fetchLinkText = onRequest({ cors: true, timeoutSeconds: 60, memory: "256
 // slice and run them without the functions' node_modules. Docs: ai.google.dev/gemini-api/docs/omni
 // (POST /v1beta/interactions, response_format {type:"video", aspect_ratio, resolution, delivery};
 // the MP4 comes back inline as base64 or, with delivery "uri", as a files/{id}:download URL).
-const OMNI_VIDEO_MODEL = "gemini-omni-1.1-flash";
+const OMNI_VIDEO_MODEL = "gemini-omni-1.2-flash";   // admin V102.774: Google shut 1.1 on 2026-12-10 and routes it here
 const OMNI_API_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const OMNI_USD_PER_SECOND = 0.10;   // Clips Phase 5 · documented 720p price; the API reports no cost, so ai_usage books seconds × this as estCostUsd (admin.html's glcUsd uses the same figure)
 function omniVideoBody(prompt, video) {
@@ -1645,7 +1645,7 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
             const textConfig = {
                 ...(isJson ? { responseMimeType: "application/json" } : {}),
                 maxOutputTokens: Math.min(32768, Math.max(1, Number(generationOptions?.maxOutputTokens) || 8192)),
-                ...((asModel === "gemini-3.8-flash" || asModel === "gemini-4-argon" || asModel === "gemini-4-carbon" || asModel === "gemini-4-neon") ? { thinkingConfig: { thinkingLevel: "low" } } : {})   // V102.365: Argon defaults to medium — keep the same low effort · V102.689: + Carbon
+                ...((asModel === "gemini-3.8-flash" || asModel === "gemini-4-argon" || asModel === "gemini-4-carbon" || asModel === "gemini-4-neon" || asModel === "gemini-helium" || asModel === "gemini-4-hydrogen") ? { thinkingConfig: { thinkingLevel: "low" } } : {})   // V102.365: Argon defaults to medium — keep the same low effort · V102.689: + Carbon
             };
             const body = {
                 contents: [{ parts: asParts }],
