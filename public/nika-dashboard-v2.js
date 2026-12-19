@@ -564,6 +564,7 @@
     sortKey: 'minutes',
     selectedGame: 'count',
     gamesMoreOpen: false,
+    gamesOpen: false,   // V102.778 (owner): game stats start folded — the fold button, the metric jump, a sort tap or a search hit opens them
     showLegacyGt: false,
     notesJson: null,
     notesFetched: false,
@@ -755,6 +756,7 @@
       el('button', { type: 'button', 'data-sort': 'rounds', 'aria-pressed': 'false', text: 'จำนวนรอบ' })
     );
     els.gtDetailToggle = el('button', { type: 'button', class: 'ndv2-btn small soft', id: 'ndv2-gt-detail-btn', 'aria-pressed': 'false', text: '⏱ รายคน / 🏆 อันดับ' });
+    els.anFold = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-an-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-an-body' });
     els.gameRows = el('tbody', { id: 'ndv2-game-rows' });
     els.gamesMore = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-games-more', 'aria-expanded': 'false', hidden: true });
     els.tRounds = el('td', { id: 'ndv2-t-rounds', text: '0' });
@@ -779,8 +781,8 @@
       els.chartNote
     );
     var analyticsPanel = el('section', { class: 'ndv2-panel green', id: 'ndv2-analytics', 'aria-labelledby': 'ndv2-an-h' },
-      el('div', { class: 'ndv2-p-head' }, els.anH, el('div', { class: 'ndv2-an-tools' }, els.sortBtns, els.patchJump, els.gtDetailToggle)),
-      el('div', { class: 'ndv2-p-body ndv2-an-grid' },
+      el('div', { class: 'ndv2-p-head' }, els.anH, el('div', { class: 'ndv2-an-tools' }, els.sortBtns, els.patchJump, els.gtDetailToggle, els.anFold)),
+      els.anBody = el('div', { class: 'ndv2-p-body ndv2-an-grid', id: 'ndv2-an-body', hidden: true },
         el('div', { class: 'ndv2-an-table-wrap' },
           el('table', { class: 'ndv2-table' },
             el('caption', { class: 'ndv2-sr', text: 'อันดับเกม กดชื่อเกมเพื่อดูกราฟ' }),
@@ -1005,7 +1007,7 @@
       { cls: pendAll ? 't-amber' : 't-green', ic: 'alert', label: 'แก้โปรไฟล์รอตรวจ', val: String(pendAll), note: 'ยังไม่ทราบผู้แก้ (ทุกวัน)',
         go: function () { els.period.value = 'all'; onPeriodChange(); scrollFocus(els.reviewH); } },
       { cls: 't-violet', ic: 'clock', label: 'นาทีเล่นวันนี้', val: fmtMin(an.todayMinutes), note: 'ทุกเกมรวมกัน',
-        go: function () { scrollFocus(els.anH); } },
+        go: function () { state.gamesOpen = true; renderAnalytics(); scrollFocus(els.anH); } },
       { cls: qt, ic: 'msg', label: 'โควตา LINE', val: (q.loaded ? pct + '%' : '–'), note: (q.loaded ? (q.shown + '/' + q.cap + ' ข้อความ') : 'กำลังโหลด…'),
         go: function () { scrollFocus(els.quotaH); } }
     ];
@@ -1324,6 +1326,9 @@
 
   function renderAnalytics() {
     if (!els.gameRows) return;
+    els.anBody.hidden = !state.gamesOpen;
+    els.anFold.setAttribute('aria-expanded', String(state.gamesOpen));
+    els.anFold.replaceChildren(icon('chev', 'ndv2-chev'), state.gamesOpen ? 'พับ' : 'เปิด', el('span', { class: 'ndv2-sr', text: ' สถิติเกม' }));
     Array.prototype.forEach.call(els.sortBtns.querySelectorAll('button'), function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.sort === state.sortKey));
     });
@@ -1681,6 +1686,7 @@
         go: function () {
           state.selectedGame = g.id;
           state.gamesMoreOpen = true;
+          state.gamesOpen = true;
           renderAnalytics();
           scrollFocus(els.chartCard);
         }
@@ -1908,8 +1914,14 @@
       var b = e.target.closest('button[data-sort]');
       if (!b) return;
       state.sortKey = b.dataset.sort;
+      state.gamesOpen = true;
       renderAnalytics();
       renderPatchFilter();
+    });
+
+    els.anFold.addEventListener('click', function () {
+      state.gamesOpen = !state.gamesOpen;
+      renderAnalytics();
     });
 
     els.gamesMore.addEventListener('click', function () {

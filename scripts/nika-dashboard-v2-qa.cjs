@@ -324,6 +324,13 @@ const FIX_ZINE = [
     assert.equal(await page.$eval('#ndv2-review-notice', (e) => e.hidden), true, 'changing period hides notice bar');
     assert.equal(await page.$eval('#ndv2-pending-chip', (e) => e.textContent), '2', 'all days shows remaining 2 pending (including 45d-old)');
 
+    // V102.778 (owner): game stats start folded — the head (title, sort, Patch notes, per-person) stays, the fold button opens and closes the table + chart
+    const gfold = () => page.evaluate(() => ({ hidden: document.getElementById('ndv2-an-body').hidden, shown: !!document.getElementById('ndv2-game-rows').offsetParent, exp: document.getElementById('ndv2-an-fold').getAttribute('aria-expanded'), head: !!document.getElementById('ndv2-sort-btns').offsetParent }));
+    assert.deepEqual(await gfold(), { hidden: true, shown: false, exp: 'false', head: true }, 'game stats are folded on load');
+    await page.click('#ndv2-an-fold');
+    assert.deepEqual(await gfold(), { hidden: false, shown: true, exp: 'true', head: true }, 'the fold button opens game stats');
+    await page.click('#ndv2-an-fold');
+    assert.equal((await gfold()).hidden, true, 'and folds them again; a sort tap (below) opens them');
     // Game Analytics: sort toggle, unique players total, 0-play game has no NaN
     assert.equal(await page.$eval('#ndv2-t-players', (e) => e.textContent), '3', 'unique players across games = 3 (u1, u2, u3)');
     assert.ok(await page.$eval('#ndv2-game-rows tr:first-child', (r) => r.textContent.includes('Count Fast') || r.textContent.includes('Fume Hall')), 'top game by minutes');
@@ -461,7 +468,8 @@ const FIX_ZINE = [
           assert.equal(await r.page.$eval('#ndv2-queue-more', (b) => b.getAttribute('aria-expanded')), 'true', `vw=${vw}: expand state persists across tab switch`);
         }
 
-        // Test mobile tap on game row focuses chart
+        // Test mobile tap on game row focuses chart (V102.778: the panel starts folded — open it first)
+        await r.page.click('#ndv2-an-fold');
         await r.page.click('#ndv2-game-rows button[data-game="fume"]');
         assert.equal(await r.page.evaluate(() => document.activeElement && document.activeElement.id), 'ndv2-chart', `vw=${vw}: tapping game focuses chart`);
       }

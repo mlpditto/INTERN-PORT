@@ -446,7 +446,7 @@ body.dark-mode .ndv2-hello {
 .ndv2-quizrev { margin-bottom: 16px; border-top-color: #e0524f; }
 .ndv2-quizrev[hidden] { display: none; }
 
-#ndv2-upnext-body[hidden] { display: none; }   /* V102.775: Up next starts folded */
+#ndv2-upnext-body[hidden], #ndv2-an-body[hidden] { display: none; }   /* V102.775: Up next starts folded · V102.778: game stats too */
 .ndv2-p-head {
   display: flex;
   flex-wrap: wrap;
