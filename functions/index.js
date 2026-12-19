@@ -552,6 +552,7 @@ function isAdminToken(decoded) {
 // isAdminToken; use the same rule here so one missing claim cannot take the
 // whole admin surface down again.
 const internAiTasks = require('./intern-ai-tasks');   // 🔒 2026-12-16: the intern page's AI calls as named tasks, prompt written here
+const metaModel = require('./meta-model');   // ♾️ V102.776: Muse Image 2 / Muse Video 2, Meta Model API called directly
 const aiInternCap = require('./ai-intern-cap');   // 🔒 2026-12-16: callAIProxy — registered interns only, a daily count each
 const notifyOnce = require('./notify-once');   // 🔒 2026-12-16: owner check + one notification per doc for the intern-called notify callables
 function requireAdminCallable(request) {
@@ -1026,7 +1027,7 @@ function orVideoUrl(data, id) {
  * 🤖 AI Proxy Function (V89.19)
  * Handles: Gemini, OpenAI, Anthropic, OpenRouter, AI Studio, ThaiLLM, Typhoon, Cloud TTS, iApp Chinda TTS
  */
-exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "TYPHOON_API_KEY", "THAILLM_API_KEY", "JEV_AI_API_KEY", "IAPP_API_KEY", "PAXA_API_KEY", "PII_MASK_KEY"], timeoutSeconds: 540, memory: "512MiB" }, async (req, res) => { // V101.09: 300 -> 540, see postWithRetry
+exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "TYPHOON_API_KEY", "THAILLM_API_KEY", "JEV_AI_API_KEY", "IAPP_API_KEY", "PAXA_API_KEY", "PII_MASK_KEY", "META_MODEL_API_KEY"], timeoutSeconds: 540, memory: "512MiB" }, async (req, res) => { // V101.09: 300 -> 540, see postWithRetry
     try {
         // 1. Auth: Firebase ID token (replaces the public x-mlp-secret gate).
         const decoded = await verifyIdTokenFromHeader(req, res);
@@ -1488,6 +1489,12 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
                 tokens: (response.data.usage.input_tokens + response.data.usage.output_tokens) || 0,
                 model: actualModel
             });
+        }
+
+        // --- ♾️ Meta Model API, direct (admin V102.776): Muse Image 2 · Muse Video 2 — admin-only by the role gate above ---
+        if (provider === "meta") {
+            const out = await metaModel.handle({ axios, apiKey: process.env.META_MODEL_API_KEY, model, prompt, visionData, generationOptions });
+            return out.pending ? _sendJson(out.json) : res.status(out.status).json(out.json);   // a poll tick writes no usage row
         }
 
         // --- 🎬 Grand Line Clips: OpenRouter video (admin V102.306) — Veo 3.1 Lite · Kling 3.0 Std · HeyGen Video 1 · Seedance 2.5 ---
