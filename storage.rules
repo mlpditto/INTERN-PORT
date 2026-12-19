@@ -157,6 +157,15 @@ service firebase.storage {
         && request.resource.contentType.matches('audio/.*');
     }
 
+    // 📰 Ranya Journal posts shown in the PONEGLYPH Gallery (admin V102.779) — one picture per post, content-addressed
+    // by SHA-256 (rj-posts/<sha256>.png). Admin only: uploaded and viewed in admin. 10 MB cap, images only.
+    match /rj-posts/{fileName} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }
