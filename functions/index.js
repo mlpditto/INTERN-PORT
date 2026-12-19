@@ -3059,6 +3059,32 @@ exports.claimTester = onCall({ timeoutSeconds: 30 }, async (request) => {
     return require('./tester-claim').handle(request, { db: admin.firestore(), HttpsError, now: Date.now(), FieldValue: admin.firestore.FieldValue });
 });
 
+// 🐞 Report a bug → GitHub Issue (owner 2026-12-19, docs/features/bug-report.md, functions/bug-report.js). The repo is public:
+// text is scrubbed + piiMasked before posting; screenshot + console errors stay in bug_reports / bug-shots for the team (Nika).
+// GITHUB_ISSUES_TOKEN = the owner's fine-grained token (this repo only, Issues read/write). BUG_ISSUE_DRY_RUN=1 (functions/.env)
+// stores the exact Issue request on the report and sends nothing. All three secrets must exist BEFORE any functions deploy.
+const BUG_SECRETS = ['GITHUB_ISSUES_TOKEN', 'PII_MASK_KEY', 'BUG_HASH_SALT'];
+function bugDeps() {
+    const bug = require('./bug-report');
+    return {
+        db: admin.firestore(), HttpsError, now: Date.now(), FieldValue: admin.firestore.FieldValue, isAdmin: isAdminToken,
+        salt: process.env.BUG_HASH_SALT || '', dryRun: process.env.BUG_ISSUE_DRY_RUN === '1',
+        mask: async (t) => (await piiMask.mask(t, { key: process.env.PII_MASK_KEY, post: axios.post })).text,
+        github: bug.github(process.env.GITHUB_ISSUES_TOKEN || '', axios.post, axios.get),
+        saveImage: (p, buf) => admin.storage().bucket('intern-port-edfa7.firebasestorage.app').file(p).save(buf, { contentType: 'image/jpeg', resumable: false })
+    };
+}
+exports.reportBug = onCall({ secrets: BUG_SECRETS, timeoutSeconds: 60, memory: '256MiB', maxInstances: 5 }, async (request) => {
+    return require('./bug-report').handle(request, bugDeps());
+});
+exports.bugPublish = onCall({ secrets: BUG_SECRETS, timeoutSeconds: 60, memory: '256MiB', maxInstances: 2 }, async (request) => {
+    return require('./bug-report').publish(request, bugDeps());
+});
+exports.bugIssueSync = onSchedule({ schedule: "every 30 minutes", timeZone: "Asia/Bangkok", region: "asia-southeast1", timeoutSeconds: 120, memory: "256MiB", secrets: BUG_SECRETS }, async () => {
+    const out = await require('./bug-report').sync(bugDeps());
+    if (out.closed) console.log('bugIssueSync', out);
+});
+
 // 🔔 Intern notifications on Telegram (owner 2026-12-04, docs/features/telegram-notify.md) — bot @MLPint_bot, its own two secrets.
 // tgLinkCode: a signed-in intern with a users doc gets a one-time code (10 min) for https://t.me/MLPint_bot?start=<code>.
 exports.tgLinkCode = onCall({ timeoutSeconds: 30 }, async (request) => {
