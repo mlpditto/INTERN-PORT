@@ -69,6 +69,7 @@
 #alabastaCaseCardModal .case-studio-settings .cs-seg button:focus-visible{outline:2px solid #e9d5ff;outline-offset:-2px}
 #alabastaCaseCardModal .cs-logo{width:16px;height:16px;flex:none;background:center/contain no-repeat}
 #alabastaCaseCardModal .cs-logo[data-owner=gemini]{background-image:url(assets/logos/gemini-spark-color.svg)}
+#alabastaCaseCardModal .cs-logo[data-owner=meta]{background-image:url(assets/logos/meta-color.svg)}
 #alabastaCaseCardModal .cs-logo[data-owner=openai]{background-image:url(assets/logos/openai-blossom-white.svg)}
 #alabastaCaseCardModal .cs-seg button[aria-checked=true] .cs-logo[data-owner=openai]{background-image:url(assets/logos/openai-blossom-black.svg)}
 #alabastaCaseCardModal .cs-logo[data-owner=grok]{background-image:url(assets/logos/grok-white.svg)}
