@@ -10,17 +10,26 @@
    res = one per round: 'w<bid>' won · 't<bid>' tied at the top · '<bid>' did not win. Opens at LV.5 (game-lock.js).
    V101.439 (owner: "Sealed Bid ควรมีสอนแบบ Liar's Ledger") the first open plays the animated tutorial (sealed-anim.js, sbAnimSeen) on these
    same screens through SB._demo, then ▸ Try it; ❓ replays it and its 📄 Rules is the one-page tour above.
-   window.SB, window.sealedOpen. */
+   V101.562 👀 Watch bots (docs/features/sealed-watch.md W1–W9): every seat a bot (Baron · Duchess · Broker · Collector · Heiress ·
+   Magnate), 3–6 seats at the picked 🥄 level or 🎲 Mixed (sbWatchMix), beat by beat — prize → one seal per bot → one open per
+   envelope (lowest bid first) → result — with a text narrator box above the board (EN lead + TH under + KO hover, no audio at all),
+   ⏸/▶ · 1x 2x 4x (sbWatchSpeed) · ⏭ · ⏩. log()/GameLog.see is skipped and record() is never called — nothing is saved.
+   window.SB, window.sealedOpen, window.sealedWatch. */
 (function () {
     'use strict';
     var NAME = 'Sealed Bid', R = function () { return window.SealedRules; };
     var g = null, ui = null, tour = -1, aud = null, tread = -1, timer = [], clock = null, TICK = 1000, TURN = 20, BOTMS = [600, 2600], cfg = { n: 4, lv: 2 }, multi = false;
     var demo = null;   // V101.439 the tutorial (sealed-anim.js) paints the screens from its own state
-    function net() { return !demo && window.SBOnline && SBOnline.active() ? SBOnline : null; }   // V101.413 a 🌐 room is open
+    var WATCH_BOTS = [], WSPEED_KEY = 'sbWatchSpeed', WMIX_KEY = 'sbWatchMix', BEAT = 2200, wTimer = null;
+    function net() { return !demo && !watchOn() && window.SBOnline && SBOnline.active() ? SBOnline : null; }   // V101.413 a 🌐 room is open
     function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+    function isTh() { var b = document.body; return !!(b && b.classList.contains('lang-th-on')); }   // V101.562 the site switch: body.lang-th-on (lang-toggle.js)
+    function L(en, th) { return isTh() ? th : en; }
+    function tt(en, th, ko) { return esc(en) + ' · ' + esc(th) + ' · ' + esc(ko); }   // hover: English · Thai · Korean
     var a = +get('sbSeats'), b = +get('sbLevel'); if (a >= 3 && a <= 6) cfg.n = a; if (b >= 1 && b <= 3) cfg.lv = b;
     var BOTS = [['Baron', '1320211'], ['Duchess', '0102031'], ['Broker', '3211102'], ['Collector', '1111111'], ['Heiress', '0000000']];   // 🤖 V101.443 character names (owner) + pixel faces
+    WATCH_BOTS = BOTS.concat([['Magnate', '2431205']]);
     var LV = [['🥄', 'Easy'], ['🥄🥄', 'Medium'], ['🥄🥄🥄', 'Hard 🧠']];
     function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function stats() { try { return JSON.parse(get('sbStats') || '{}') || {}; } catch (e) { return {}; } }   // { '4p-l2': { w, n } } on this phone
@@ -29,7 +38,7 @@
     var ac = null;
     function sndOn() { return get('sbSound') !== 'off'; }
     function cue(k) {
-        if (!sndOn()) return;
+        if (watchOn() || !sndOn()) return;
         try {
             ac = ac || new (window.AudioContext || window.webkitAudioContext)();
             var P = { tap: [[620, .04]], seal: [[440, .06], [660, .09]], seat: [[880, .03]], win: [[523, .08], [659, .08], [784, .16]], tie: [[300, .12], [220, .18]], lose: [[392, .1], [330, .14]], tick: [[1000, .03]], no: [[180, .18]] }[k] || [], t = ac.currentTime;
@@ -47,6 +56,7 @@
     var bgm = null, VOL = 0.25, DUCK = 0.08, ducks = 0;
     function shown() { var m = document.getElementById('sbModal'); return !!(m && m.style.display !== 'none'); }
     function music(on) {
+        if (watchOn()) on = false;   // V101.562 W7: watch mode is silent — no bgm, no cues
         if (!on || !sndOn() || !shown() || document.hidden) { if (bgm) { try { bgm.pause(); } catch (e) { } } return; }
         try {
             if (!bgm) { bgm = new Audio('assets/sounds/sealed-bgm.mp3'); bgm.loop = true; bgm.preload = 'auto'; }
@@ -90,14 +100,19 @@
         return '<div class="sb-top"><h3>' + title + '</h3>' + (extra || '') + (on ? '<button type="button" class="sb-x" id="sb-resign" onclick="SBOnline.resign()" aria-label="Leave the game" title="Leave the game · a 🤖 takes your seat">🏳</button>' : '') + SND() + '<button type="button" class="sb-x" id="sb-help" onclick="SB.help()" aria-label="How to play" title="How to play">❓</button>'
             + (N ? '<button type="button" class="sb-x" id="sb-back" onclick="SBOnline.leave()" aria-label="Back to the rooms">✕</button>' : '<button type="button" class="sb-x" onclick="SB.close()" aria-label="Close">✕</button>') + '</div>';
     }
-    function nm(s) { return s === 0 ? 'You' : esc(g.players[s].name); }
+    function nm(s) { if (ui && ui.watch) return esc(g.players[s].name); return s === 0 ? 'You' : esc(g.players[s].name); }
     function av(s, sz) {
         var PA = window.PixelAvatar, f = '', N = net();
+        if (watchOn()) {
+            if (PA) { try { f = PA.face(WATCH_BOTS[s % WATCH_BOTS.length][1], sz, 'sb-av'); } catch (e) { f = ''; } }
+            return f || '<span class="sb-av" style="width:' + sz + 'px;height:' + sz + 'px">' + nm(s).charAt(0) + '</span>';
+        }
         if (N) f = N.face(s, sz);
         else if (PA) { try { f = s === 0 ? (PA.myFace ? PA.myFace(sz, 'sb-av') : PA.face(PA.mine(), sz, 'sb-av')) : PA.face(BOTS[s - 1][1], sz, 'sb-av'); } catch (e) { f = ''; } }
         return f || '<span class="sb-av" style="width:' + sz + 'px;height:' + sz + 'px">' + nm(s).charAt(0) + '</span>';
     }
     function seats() {
+        if (ui && ui.watch) return wSeats();
         return '<div class="sb-seats" id="sb-seats">' + g.players.map(function (p, s) {
             var done = g.phase === 'bid' && g.bids[s] !== null, lg = s > 0 && g.players.length >= 5 && String(p.name || '').length >= 7;   // V101.443 Duchess · Collector · Heiress fit 6 seats
             return '<div class="sb-seat' + (s === 0 ? ' me' : '') + (done ? ' done' : '') + '" id="sb-seat-' + s + '">' + av(s, 22) + '<span class="nm' + (lg ? ' lg' : '') + '">' + nm(s) + '</span>'
@@ -116,6 +131,166 @@
             + '</div>';
     }
 
+    // ---- V101.562 👀 Watch bots (docs/features/sealed-watch.md W1–W9, C1–C4, E1): every seat a bot, one watch beat at a time ----------
+    function watchOn() { return !!(g && ui && ui.watch); }
+    function wSpeed() { var x = +get(WSPEED_KEY); return [1, 2, 4].indexOf(x) >= 0 ? x : 1; }
+    function wMixed() { return get(WMIX_KEY) === '1'; }
+    function wSay(en, th, ko) { var w = ui.watch; w.lines.push({ en: en, th: th, ko: ko }); if (w.lines.length > 80) w.lines.shift(); }
+    function wStartScore() { var w = ui.watch, r = R(); w.pre = g.players.map(function (p) { return { chips: p.chips, stars: p.stars }; }); w.stake = r.stake(g); w.nextPr = r.nextPrize(g); w.potIn = g.pot; w.sealed = 0; w.opened = 0; w.order = null; w.showRes = false; }
+    /** W4 beat 1 (or the next round after a result): snapshot, then the prize line from the engine */
+    function wStartRound() {
+        var w = ui.watch, r = R(), S = r.rounds(g), pot = g.pot, np = r.nextPrize(g), base = r.prize(g);
+        wStartScore(); w.stage = 'seal';
+        wSay('Round ' + g.round + ' of ' + S + ' · prize ⭐ ' + (base + pot) + (pot ? ' (⭐ ' + base + ' + ⭐ ' + pot + ' rolled over)' : '') + ' · ' + (np ? 'next up ⭐ ' + np : 'the last prize'),
+            'รอบ ' + g.round + ' จาก ' + S + ' · รางวัล ⭐ ' + (base + pot) + (pot ? ' (⭐ ' + base + ' + ⭐ ' + pot + ' ทบมา)' : '') + ' · ' + (np ? 'รอบถัดไป ⭐ ' + np : 'รางวัลสุดท้าย'),
+            '라운드 ' + g.round + '/' + S + ' · 상품 ⭐ ' + (base + pot) + (pot ? ' (⭐ ' + base + ' + ⭐ ' + pot + ' 이월)' : '') + ' · ' + (np ? '다음 상품 ⭐ ' + np : '마지막 상품'));
+    }
+    function wEndVals() {
+        var win = R().winners(g), wn = win.map(function (s) { return g.players[s].name; }).join(' & '), f = g.final[win[0]];
+        var most = Math.max.apply(null, g.players.map(function (p) { return p.chips; }));
+        var bp = g.players.map(function (p, s) { return s; }).filter(function (s) { return most > 0 && g.players[s].chips === most; });
+        var bn = bp.map(function (s) { return g.players[s].name; }).join(' & ');
+        return { win: win, wn: wn, f: f, most: most, bn: bn, multi: win.length > 1, many: bp.length > 1, bonus: g.bonusStars };
+    }
+    function wEndLine() {
+        var e = wEndVals(), en, th, ko;
+        en = '🏆 ' + e.wn + (e.multi ? ' share first place with ⭐ ' + e.f : ' wins with ⭐ ' + e.f) + ' · ' + (e.most > 0 ? (e.many ? e.bn + ' share the most 💰 left (' + e.most + ') and each earns ⭐ +' + e.bonus : e.bn + ' has the most 💰 left (' + e.most + ') and earns ⭐ +' + e.bonus) : 'nobody has chips left · no bonus');
+        th = '🏆 ' + e.wn + (e.multi ? ' ได้ที่ 1 ร่วมกันด้วย ⭐ ' + e.f : ' ชนะด้วย ⭐ ' + e.f) + ' · ' + (e.most > 0 ? (e.many ? e.bn + ' เหลือ 💰 มากที่สุดเท่ากัน (' + e.most + ') ต่างได้ ⭐ +' + e.bonus : e.bn + ' เหลือ 💰 มากที่สุด (' + e.most + ') ได้ ⭐ +' + e.bonus) : 'ไม่มีใครเหลือชิป · ไม่มีโบนัส');
+        ko = '🏆 ' + e.wn + (e.multi ? ' 공동 우승 · ⭐ ' + e.f : ' 우승 · ⭐ ' + e.f) + ' · ' + (e.most > 0 ? '💰가 가장 많은 ' + e.bn + '(' + e.most + ')이 ⭐ +' + e.bonus + ' 획득' : '남은 코인 없음 · 보너스 없음');
+        return [en, th, ko];
+    }
+    /** W4: one beat of the watch run; pure state, the caller renders and re-arms */
+    function wBeat() {
+        if (!watchOn() || ui.phase === 'end') return;
+        var w = ui.watch, n = g.n, s, v, r;
+        if (w.stage === 'prize') { wStartRound(); return; }   // first round of the run
+        if (w.stage === 'seal') {
+            if (w.sealed >= n) { w.stage = 'open'; w.opened = 0; if (!w.order) w.order = g.players.map(function (p, k) { return k; }).sort(function (a, b) { return g.res.bids[a] - g.res.bids[b] || a - b; }); }
+            else {
+                s = w.sealed; v = R().botBid(g, s); if (!R().bid(g, s, v)) R().bid(g, s, 0); w.sealed++;
+                if (w.sealed === n) w.order = g.players.map(function (p, k) { return k; }).sort(function (a, b) { return g.res.bids[a] - g.res.bids[b] || a - b; });
+                wSay(g.players[s].name + ' seals an envelope', g.players[s].name + ' ปิดซองลับ', g.players[s].name + ' 봉투를 봉인합니다');
+                return;
+            }
+        }
+        if (w.stage === 'open') {
+            s = w.order[w.opened]; v = g.res.bids[s]; w.opened++;
+            if (w.opened >= n) w.stage = 'result';
+            wSay(g.players[s].name + ' opens: 💰 ' + v, g.players[s].name + ' เปิดซอง: 💰 ' + v, g.players[s].name + ' 봉투 공개: 💰 ' + v);
+            return;
+        }
+        if (w.stage === 'result') {
+            r = g.res; w.showRes = true; w.stage = 'next';
+            if (r.win >= 0) wSay('🏆 ' + g.players[r.win].name + ' takes ⭐ ' + r.stake + ' and pays 💰 ' + r.top, '🏆 ' + g.players[r.win].name + ' รับ ⭐ ' + r.stake + ' และจ่าย 💰 ' + r.top, '🏆 ' + g.players[r.win].name + ' ⭐ ' + r.stake + ' 획득, 💰 ' + r.top + ' 지불');
+            else if (r.tie.length) {
+                var tn = r.tie.map(function (k) { return g.players[k].name; }).join(' & ');
+                wSay('💥 Tie at the top — ' + tn + ' pay 💰 ' + r.top + ' each · ' + (r.lost ? '⭐ ' + r.lost + ' is lost (last prize)' : '⭐ ' + r.stake + ' rolls over'),
+                    '💥 เสมอกันที่ราคาสูงสุด — ' + tn + ' จ่ายคนละ 💰 ' + r.top + ' · ' + (r.lost ? '⭐ ' + r.lost + ' หายไป (รางวัลสุดท้าย)' : '⭐ ' + r.stake + ' ทบไปรอบถัดไป'),
+                    '💥 최고가 동점 — ' + tn + ' 각 💰 ' + r.top + ' 지불 · ' + (r.lost ? '⭐ ' + r.lost + ' 소멸' : '⭐ ' + r.stake + ' 이월'));
+            } else wSay('Nobody bid · ' + (r.lost ? '⭐ ' + r.lost + ' is lost (last prize)' : '⭐ ' + r.stake + ' rolls over to the next prize'),
+                'ไม่มีใครเสนอราคา · ' + (r.lost ? '⭐ ' + r.lost + ' หายไป (รางวัลสุดท้าย)' : '⭐ ' + r.stake + ' ทบไปรางวัลถัดไป'),
+                '아무도 입찰하지 않음 · ⭐ ' + r.stake + (r.lost ? ' 소멸' : ' 이월'));
+            return;
+        }
+        if (w.stage === 'next') {
+            R().next(g);
+            if (g.phase === 'end') { ui.phase = 'end'; w.showRes = true; var el = wEndLine(); wSay(el[0], el[1], el[2]); return; }
+            wStartRound(); return;
+        }
+    }
+    /** W5: one timer; w.t invalidates a stale callback; pause, speed and leave all reset it */
+    function wArm() {
+        var w = ui && ui.watch; if (!w || w.paused || ui.phase === 'end') return;
+        var t = ++w.t;
+        wTimer = setTimeout(function () {
+            wTimer = null;
+            if (!watchOn() || ui.watch !== w || w.t !== t || w.paused || ui.phase === 'end') return;
+            wBeat(); render(); wArm();
+        }, Math.round(BEAT / w.speed));
+    }
+    function wKill() { if (wTimer) { clearTimeout(wTimer); wTimer = null; } if (ui && ui.watch) ui.watch.t++; }
+    function wTop(round, end) {
+        var title = round ? L('👀 Watch · Round ' + round + '/' + R().rounds(g), '👀 ดูบอทเล่น · รอบ ' + round + '/' + R().rounds(g)) : L('👀 Watch · 💰 Sealed Bid', '👀 ดูบอทเล่น · 💰 Sealed Bid');
+        return '<div class="sb-top sb-wtop"><h3 title="' + tt('Watch mode · every seat a bot', 'โหมดดูบอทเล่น · ทุกที่นั่งเป็นบอท', '관전 모드 · 모든 자리가 봇') + '">' + title + '</h3>'
+            + (round ? '<span class="sb-wrnd" id="sb-wrnd" title="' + tt('Round ' + g.round + ' of ' + R().rounds(g), 'รอบ ' + g.round + ' จาก ' + R().rounds(g), '라운드 ' + g.round + '/' + R().rounds(g)) + '">' + L('R ', 'รอบ ') + g.round + '/' + R().rounds(g) + '</span>' : '')
+            + (end ? '' : '<button type="button" class="sb-x" id="sb-wback" onclick="SB.lobby()" aria-label="' + L('Lobby', 'ล็อบบี้') + '" title="' + tt('Lobby', 'กลับล็อบบี้', '로비로') + '">⬅</button>') + '</div>';
+    }
+    /** W5: ⏸/▶ · 1x 2x 4x · ⏭ · ⏩, every button ≥ 44 px */
+    function wCtl() {
+        var w = ui.watch, pl = w.paused;
+        var b = function (id, ic, cap, on, fn, aria) { return '<button type="button" id="sb-' + id + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + !!on + '" aria-label="' + aria + '" title="' + aria + '" onclick="' + fn + '"><b aria-hidden="true">' + ic + '</b>' + (cap ? '<small>' + cap + '</small>' : '') + '</button>'; };
+        return '<div class="sb-wctl" id="sb-wctl" role="group" aria-label="' + L('Watch controls', 'ปุ่มควบคุมการดู') + '">'
+            + b('wpause', pl ? '▶' : '⏸', pl ? L('Resume', 'เล่นต่อ') : L('Pause', 'หยุด'), pl, 'SB.wpause()', pl ? L('Resume watching', 'เล่นต่อ') : L('Pause watching', 'หยุดชั่วคราว'))
+            + [1, 2, 4].map(function (x) { return b('wsp' + x, x + 'x', '', w.speed === x, 'SB.wspeed(' + x + ')', tt(x + 'x speed', 'ความเร็ว ' + x + ' เท่า', x + '배속')); }).join('')
+            + b('wnext', '⏭', L('Next', 'ถัดไป'), false, 'SB.wnext()', L('Next beat now', 'ไปขั้นถัดไปเลย'))
+            + b('wskip', '⏩', L('Result', 'ดูผล'), false, 'SB.wskip()', L('Skip to the result', 'ข้ามไปดูผล')) + '</div>';
+    }
+    /** C1: the text narrator — English lead, Thai underneath, Korean on hover; no audio; the 2 lines before stay under it.
+     *  .lang-no-toggle: lang-toggle.js must not wrap the Thai into hidden .lang-th spans (the app starts in EN mode), so the Thai
+     *  line shows under the English in both modes, like the 📍 sheet (V101.561). */
+    function wBox() {
+        var ls = ui.watch.lines, n = ls.length; if (!n) return '';
+        var cur = ls[n - 1];
+        return '<div class="sb-wbox lang-no-toggle" id="sb-wbox" role="status" aria-live="polite"><span class="sb-wmic" aria-hidden="true">🎙️</span><div class="sb-wtxt">'
+            + '<p class="en" lang="en" id="sb-wsay" title="' + esc(cur.ko) + '">' + esc(cur.en) + '</p>'
+            + '<small class="tth" id="sb-wth" lang="th">' + esc(cur.th) + '</small>'
+            + (n > 1 ? '<div class="sb-wlog" id="sb-wlog">' + ls.slice(Math.max(0, n - 3), n - 1).reverse().map(function (x) { return '<div class="sb-wold" title="' + esc(x.ko) + '"><span class="en" lang="en">' + esc(x.en) + '</span> <span class="tth" lang="th">' + esc(x.th) + '</span></div>'; }).join('') + '</div>' : '')
+            + '</div></div>';
+    }
+    /** W1, W3, C3: the seats show the pre-round snapshot until the result beat; no "me" seat */
+    function wSeats() {
+        var w = ui.watch, st = w.stage;
+        return '<div class="sb-seats sb-wseats" id="sb-seats">' + g.players.map(function (p, s) {
+            var sn = w.pre ? w.pre[s] : p, real = w.showRes && g.res, chips = real ? p.chips : sn.chips, stars = real ? p.stars : sn.stars;
+            var opened = w.order ? w.order.slice(0, w.opened).indexOf(s) >= 0 : false;
+            var sym = (st === 'seal' || st === 'prize') ? (s < w.sealed ? '✅' : '⏳') : (opened ? '🔓' : '🔒');
+            return '<div class="sb-seat" id="sb-seat-' + s + '">' + av(s, 22) + '<span class="nm">' + nm(s) + '</span><em>💰 ' + chips + '</em><i>⭐ ' + stars + '</i><span class="st" aria-hidden="true">' + sym + '</span></div>';
+        }).join('') + '</div>';
+    }
+    function wPrize() {
+        var w = ui.watch;
+        return '<div class="sb-prize sb-wpz" id="sb-prize"><small>PRIZE</small><b>⭐ ' + w.stake + '</b>'
+            + '<span class="sb-wpzsub" id="sb-wnextpr">' + (w.nextPr ? L('Next ⭐ ' + w.nextPr, 'ถัดไป ⭐ ' + w.nextPr) : L('Last prize', 'รางวัลสุดท้าย')) + '</span>'
+            + (w.potIn ? '<span class="sb-wpzroll" id="sb-wroll" title="' + tt('Rolled over from the last round', 'ทบมาจากรอบก่อน', '지난 라운드에서 이월') + '">＋ ' + w.potIn + ' ' + L('rolled over', 'ทบมา') + '</span>' : '') + '</div>';
+    }
+    /** C3: envelopes in opening order (lowest bid first) once all are sealed; 🔒 until opened, then 💰 value */
+    function wEnvelopes() {
+        var w = ui.watch, st = w.stage; if (!w.order) return '';
+        return '<div class="sb-wenvs" id="sb-envs" aria-label="' + L('Bot envelopes', 'ซองของบอท') + '">' + w.order.map(function (s) {
+            var i = w.order.indexOf(s), open = (st === 'open' || st === 'result' || st === 'next') && i < w.opened && g.res;
+            return '<div class="sb-wenv' + (open ? ' opened' : '') + '" data-seat="' + s + '">' + av(s, 20) + '<span class="nm">' + nm(s) + '</span>' + (open ? '<b class="sb-wenvb">💰 ' + g.res.bids[s] + '</b>' : '<span class="sb-wenvl" aria-label="' + L('sealed', 'ปิดซอง') + '">🔒</span>') + '</div>';
+        }).join('') + '</div>';
+    }
+    function wResult() {
+        var r = g.res; if (!r) return '';
+        if (r.win >= 0) return '<div class="sb-res win" id="sb-wres">🏆 ' + nm(r.win) + ' ' + L('takes ⭐ ' + r.stake, 'รับ ⭐ ' + r.stake) + '<small>' + L('pays 💰 ' + r.top + ' · the others keep their chips', 'จ่าย 💰 ' + r.top + ' · คนอื่นไม่เสียชิป') + '</small></div>';
+        if (r.tie.length) return '<div class="sb-res tie" id="sb-wres">💥 ' + L('Tie at the top — nobody wins', 'เสมอกันที่ราคาสูงสุด — ไม่มีใครได้รางวัล') + '<small>' + r.tie.map(nm).join(' · ') + L(' pay 💰 ' + r.top + ' each · ', ' จ่ายคนละ 💰 ' + r.top + ' · ') + (r.lost ? L('⭐ ' + r.lost + ' is lost (last prize)', '⭐ ' + r.lost + ' หายไป (รางวัลสุดท้าย)') : L('⭐ ' + r.stake + ' rolls over', '⭐ ' + r.stake + ' ทบไปรอบถัดไป')) + '</small></div>';
+        return '<div class="sb-res tie" id="sb-wres">' + L('Nobody bid', 'ไม่มีใครเสนอราคา') + '<small>' + (r.lost ? L('⭐ ' + r.lost + ' is lost (last prize)', '⭐ ' + r.lost + ' หายไป (รางวัลสุดท้าย)') : L('⭐ ' + r.stake + ' rolls over to the next prize', '⭐ ' + r.stake + ' ทบไปรางวัลถัดไป')) + '</small></div>';
+    }
+    function watchHtml() {
+        var w = ui.watch;
+        return '<div class="sb sb-watch" id="sb-watchpad">' + wTop(g.round) + wCtl() + wBox() + wSeats() + wPrize() + wEnvelopes() + (w.showRes ? wResult() : '') + '</div>';
+    }
+    /** E1: ranking table + 💰 left + ⭐ final + ⭐ +3 bonus, 👀 Watch again, ▸ Play it yourself, ⬅ Lobby; nothing saved */
+    function watchEndHtml() {
+        var rk = R().ranking(g), win = R().winners(g), medal = ['🥇', '🥈', '🥉'], e = wEndVals();
+        var a = rk[0], b = rk[1];
+        var tie = win.length === 1 && b != null && g.final[a] === g.final[b] ? '<b class="sb-tie" id="sb-wtie">' + L('Tie on ⭐ ' + g.final[a] + ' · ' + nm(a) + ' wins on 💰 left (' + g.players[a].chips + ' vs ' + g.players[b].chips + ')', '⭐ เท่ากันที่ ' + g.final[a] + ' · ' + nm(a) + ' ชนะเพราะ 💰 เหลือมากกว่า (' + g.players[a].chips + ' vs ' + g.players[b].chips + ')') + '</b>' : '';
+        var wnames = win.map(nm).join(' & ');
+        var hero = e.multi ? L('🤝 ' + wnames + ' share 1st with ⭐ ' + e.f, '🤝 ' + wnames + ' ได้ที่ 1 ร่วมกันด้วย ⭐ ' + e.f) : L('🏆 ' + wnames + ' wins with ⭐ ' + e.f, '🏆 ' + wnames + ' ชนะด้วย ⭐ ' + e.f);
+        var rows = rk.map(function (s, i) {
+            var p = g.players[s];
+            return '<tr class="' + (win.indexOf(s) >= 0 ? 'win' : '') + '" id="sb-rank-' + s + '"><td>' + (medal[i] || (i + 1)) + '</td><td class="nm">' + av(s, 18) + '<span>' + nm(s) + '</span></td><td>' + p.chips + '</td><td>' + (p.bonus ? '+' + p.bonus : '–') + '</td><td><b>⭐ ' + g.final[s] + '</b></td></tr>';
+        }).join('');
+        return '<div class="sb sb-end sb-wend" id="sb-watchpad">' + wTop(0, true)
+            + '<div class="sb-whero" id="sb-wfin"><span class="sb-wpill">' + L(g.round + ' / ' + R().rounds(g) + ' prizes', g.round + ' / ' + R().rounds(g) + ' รางวัล') + '</span><b id="sb-whero">' + hero + '</b><small id="sb-wnote">' + L('You watched the bots · nothing saved, no points', 'คุณดูบอทเล่น · ไม่บันทึก ไม่ได้แต้ม') + '</small></div>'
+            + (ui.watch.lines.length ? wBox() : '')
+            + '<div class="sb-wtblwrap"><table class="sb-tbl" id="sb-wrank" aria-label="' + L('Final standings', 'อันดับสุดท้าย') + '"><thead><tr><th style="width:2.3em">#</th><th class="nm">' + L('Bot', 'บอท') + '</th><th style="width:4.2em">💰 ' + L('Left', 'เหลือ') + '</th><th style="width:4.2em">⭐ ' + L('Bonus', 'โบนัส') + '</th><th style="width:4em">⭐ ' + L('Total', 'รวม') + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+            + tie
+            + '<div class="sb-wrowo"><button type="button" class="sb-go sb-wghost" id="sb-wagain" onclick="SB.watch()">' + L('👀 Watch again', '👀 ดูอีกครั้ง') + '</button></div>'
+            + '<div class="sb-endrow"><button type="button" class="sb-x sb-back" id="sb-wlobby" onclick="SB.lobby()">' + L('⬅ Lobby', '⬅ ล็อบบี้') + '</button><button type="button" class="sb-go" id="sb-play" onclick="SB.play()">' + L('▸ Play it yourself', '▸ เล่นเอง') + '</button></div></div>';
+    }
+
     // ---- screens ---------------------------------------------------------------------------------------------------------------
     var RULE = '<div class="sb-rule1" title="ทุกคนมี 💰 25 · รางวัล 8 ใบ · ใส่ราคาลับ · ราคาสูงสุดได้และจ่าย · เสมอ: ทบไปใบถัดไป&#10;모두 💰 25 · 상품 8개 · 비밀 입찰 · 최고가가 낙찰·지불 · 동점: 이월">Everyone has 💰 25 · 8 prizes · bid in secret<br>Top bid wins and pays · tie at the top: prize rolls over</div>';
     function lobbyHtml() {
@@ -123,9 +298,14 @@
         var n = '<div class="sb-lab">Players at the table</div><div class="sb-pick" role="group" aria-label="Players">' + [3, 4, 5, 6].map(function (k) { return '<button type="button" id="sb-n' + k + '" class="' + (cfg.n === k ? 'on' : '') + '" aria-pressed="' + (cfg.n === k) + '" onclick="SB.set(\'n\',' + k + ')">' + k + '<small>you + ' + (k - 1) + ' 🤖</small></button>'; }).join('') + '</div>';
         var lv = '<div class="sb-lab">Bots</div><div class="sb-pick" role="group" aria-label="Bot level">' + LV.map(function (x, i) { var k = i + 1; return '<button type="button" id="sb-lv' + k + '" class="' + (cfg.lv === k ? 'on' : '') + '" aria-pressed="' + (cfg.lv === k) + '" onclick="SB.set(\'lv\',' + k + ')">' + x[0] + '<small>' + x[1] + '</small></button>'; }).join('') + '</div>';
         var mode = window.SBOnline ? '<div class="sb-pick sb-mode" role="group" aria-label="Mode">' + [[0, '🤖 Bots'], [1, '🌐 Friends']].map(function (k) { var on = !!k[0] === multi; return '<button type="button" id="sb-mode-' + k[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" onclick="SB.online(' + k[0] + ')">' + k[1] + '</button>'; }).join('') + '</div>' : '';
+        var mixed = wMixed();
+        var wm = '<div class="sb-lab">' + L('👀 Watch · bot levels', '👀 ดูบอทเล่น · ระดับบอท') + '</div><div class="sb-pick sb-wpick" role="group" aria-label="' + L('Watch bot levels', 'ระดับบอทตอนดูบอทเล่น') + '">'
+            + '<button type="button" id="sb-wm0" class="' + (!mixed ? 'on' : '') + '" aria-pressed="' + !mixed + '" onclick="SB.wMix(0)" title="' + tt('Every bot at the 🥄 level picked above', 'บอททุกตัวใช้ระดับที่เลือกด้านบน', '위에서 고른 🥄 레벨을 모든 봇이 사용') + '">' + L('🥄 As picked', '🥄 ตามที่เลือก') + '<small>' + L('every bot', 'ทุกตัว') + '</small></button>'
+            + '<button type="button" id="sb-wm1" class="' + (mixed ? 'on' : '') + '" aria-pressed="' + mixed + '" onclick="SB.wMix(1)" title="' + tt('Easy, Medium and Hard bots at one table', 'บอทง่าย กลาง ยาก ปนกันที่โต๊ะเดียว', '한 테이블에 쉬움·보통·어려움 봇') + '">' + L('🎲 Mixed', '🎲 ผสม') + '<small>🥄 🥄🥄 🥄🥄🥄</small></button></div>';
+        var wbtn = '<button type="button" class="sb-go sb-wghost" id="sb-watch" onclick="SB.watch()" title="' + tt('Watch bots · every seat a bot, nothing saved', 'ดูบอทเล่น · ทุกที่นั่งเป็นบอท ไม่บันทึก', '봇 관전 · 모든 자리가 봇, 저장 없음') + '">' + L('👀 Watch bots', '👀 ดูบอทเล่น') + '<small>' + L('every seat a bot · no audio, nothing saved', 'ทุกที่นั่งเป็นบอท · ไม่มีเสียง ไม่บันทึก') + '</small></button>';
         var T3 = window.GameTop ? GameTop.line('sealed', true) : '';   // V101.414 🏆 Top 3: wins vs 🧠 Hard or in a room
         if (multi && window.SBOnline) return '<div class="sb">' + top('💰 ' + NAME) + T3 + (PA ? PA.lobbyRow() : '') + RULE + mode + SBOnline.lobbyHtml() + '</div>';   // V101.413 🌐 Friends
-        return '<div class="sb">' + top('💰 ' + NAME) + T3 + (PA ? PA.lobbyRow() : '') + RULE + mode + n + lv
+        return '<div class="sb">' + top('💰 ' + NAME) + T3 + (PA ? PA.lobbyRow() : '') + RULE + mode + n + lv + wm + wbtn
             + (st && st.n ? '<div class="sb-won" id="sb-won">🏆 won ' + st.w + ' of ' + st.n + ' at this table</div>' : '')
             + '<div class="sb-note" id="sb-clock" title="แต่ละรอบมีเวลา ' + TURN + ' วินาที · หมดเวลา = ใส่ 0&#10;라운드마다 ' + TURN + '초 · 시간 초과 = 0">⏱ ' + TURN + ' s a round · out of time = bid 0</div>'
             + '<button type="button" class="sb-go" id="sb-start" onclick="SB.start()">▸ Start</button></div>';
@@ -207,7 +387,19 @@
         + '#sbModal .sb-rule>i{flex:none;width:24px;height:24px;border-radius:50%;background:#b45309;color:#fff;font-style:normal;font-weight:900;font-size:.8em;line-height:24px;text-align:center}#sbModal .sb-rule.now{border-color:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.45)}'
         + '#sbModal .sb-rule>div{min-width:0;flex:1}#sbModal .sb-rule b{display:block;font-weight:700;font-size:.86em;line-height:1.3;color:#fff}#sbModal .sb-rule small{display:block;font-size:.72em;font-weight:600;line-height:1.35;color:#a5b4fc}'
         + '#sbModal .pxa-row{background:#1d1a3d;border-color:#2e2a5a}#sbModal .pxa-row b{color:#fff}#sbModal .pxa-row small{color:#a5b4fc}'
-        + '@media (max-width:359px){#sbModal .sb-seat{font-size:.64em}#sbModal .sb-bid button{width:48px;height:48px}#sbModal .sb-pick button small{font-size:.6em}}'
+        // V101.562 👀 Watch bots (docs/features/sealed-watch.md): control row, narrator box, envelopes, end table
+        + '#sbModal .sb-wtop h3{font-size:.94em}#sbModal .sb-wrnd{flex:none;font-size:.72em;font-weight:900;color:#a5b4fc;background:#1d1a3d;border:1px solid #2e2a5a;border-radius:999px;padding:2px 7px;white-space:nowrap}'
+        + '#sbModal .sb-wctl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}#sbModal .sb-wctl button{min-height:44px;min-width:0;border:1px solid #2e2a5a;border-radius:10px;background:#1d1a3d;color:#e9d5ff;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 1px;line-height:1.1}#sbModal .sb-wctl button b{font-size:1.02em;font-weight:900;line-height:1.1}#sbModal .sb-wctl button small{font-size:.56em;font-weight:700;color:#a5b4fc;white-space:normal;max-width:100%;overflow-wrap:anywhere;text-align:center;line-height:1.1}#sbModal .sb-wctl button.on{background:#b45309;border-color:#f59e0b;color:#fff}#sbModal .sb-wctl button.on small{color:#fde68a}'
+        + '#sbModal .sb-wbox{display:flex;gap:6px;align-items:flex-start;background:#1e293b;border:1px solid #475569;border-radius:12px;padding:7px 9px;min-height:3.2em;position:static}#sbModal .sb-wmic{flex:none;font-size:1em;line-height:1.25}#sbModal .sb-wtxt{flex:1;min-width:0}'
+        + '#sbModal .sb-wbox p.en{margin:0;color:#fef9c3;font-weight:800;font-size:.85em;line-height:1.35;overflow-wrap:anywhere}#sbModal .sb-wbox .tth{display:block;color:#cbd5e1;font-weight:600;font-size:.77em;line-height:1.35;margin-top:2px;overflow-wrap:anywhere}'
+        + '#sbModal .sb-wlog{margin-top:4px;padding-top:3px;border-top:1px solid #334155}#sbModal .sb-wold{color:#94a3b8;font-weight:600;font-size:.7em;line-height:1.35;overflow-wrap:anywhere}#sbModal .sb-wold .en{display:inline;color:#cbd5e1;font-weight:700;font-size:1em;margin:0}#sbModal .sb-wold .tth{display:inline;font-size:1em;margin:0;color:#94a3b8;font-weight:600}'
+        + '#sbModal .sb-wpz{align-self:stretch;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;min-width:0;padding:7px 12px;border-radius:14px;background:linear-gradient(160deg,#78350f,#2b1f63);box-shadow:0 0 0 1px #f59e0b,0 0 14px rgba(245,158,11,.28);color:#fff}'
+        + '#sbModal .sb-wpz small{display:inline;font-size:.68em;letter-spacing:.08em;color:#fde68a}#sbModal .sb-wpz b{display:inline;font-size:1.35em;line-height:1}#sbModal .sb-wpz .sb-wpzsub{font-size:.72em;font-weight:800;color:#c4b5fd;background:rgba(0,0,0,.25);border-radius:999px;padding:2px 8px;white-space:nowrap}#sbModal .sb-wpz .sb-wpzroll{font-size:.68em;font-weight:800;color:#fff;background:#b91c1c;border-radius:999px;padding:2px 8px;white-space:nowrap}'
+        + '#sbModal .sb-wenvs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#sbModal .sb-wenv{display:flex;align-items:center;gap:5px;min-width:0;background:#1d1a3d;border:1px solid #2e2a5a;border-radius:10px;padding:4px 6px;font-size:.76em;font-weight:800;color:#c4b5fd;line-height:1.2}#sbModal .sb-wenv .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e9d5ff}#sbModal .sb-wenv .sb-wenvb{font-size:.92em;color:#fcd34d;white-space:nowrap}#sbModal .sb-wenv .sb-wenvl{font-size:.85em;flex:none}#sbModal .sb-wenv.opened{border-color:#b45309;background:#2a1d1d}'
+        + '#sbModal .sb-wghost{background:#1d1a3d;border:1px solid #4c3fa3;color:#e9d5ff}#sbModal .sb-wghost small{display:block;font-size:.68em;font-weight:700;color:#a5b4fc;margin-top:1px;line-height:1.25}'
+        + '#sbModal .sb-wend{gap:8px}#sbModal .sb-whero{text-align:center;background:#1c3a2a;border:1px solid #22c55e;border-radius:14px;padding:7px 10px;color:#bbf7d0}#sbModal .sb-whero .sb-wpill{display:inline-block;font-size:.64em;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#86efac;background:rgba(0,0,0,.25);border-radius:999px;padding:1px 8px}#sbModal .sb-whero b{display:block;font-size:1.02em;font-weight:900;color:#dcfce7;line-height:1.3}#sbModal .sb-whero small{display:block;font-size:.68em;font-weight:700;color:#a7f3d0;margin-top:1px}'
+        + '#sbModal .sb-tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.78em;font-weight:700}#sbModal .sb-tbl th{font-size:.86em;color:#8b87c9;font-weight:900;text-align:center;padding:3px 2px;border-bottom:1px solid #2e2a5a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sbModal .sb-tbl td{padding:3px 2px;text-align:center;border-bottom:1px solid #241f4f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sbModal .sb-tbl th.nm,#sbModal .sb-tbl td.nm{text-align:left}#sbModal .sb-tbl td.nm .sb-av{vertical-align:middle;margin-right:3px}#sbModal .sb-tbl td.nm span{vertical-align:middle}#sbModal .sb-tbl tr.win td{color:#86efac}#sbModal .sb-tbl td b{color:#fcd34d}#sbModal .sb-wend .sb-tie{display:block;text-align:center;font-size:.74em;color:#fde68a}#sbModal .sb-wrowo{display:flex;gap:8px}#sbModal .sb-wrowo .sb-go{flex:1}'
+        + '@media (max-width:359px){#sbModal .sb-seat{font-size:.64em}#sbModal .sb-bid button{width:48px;height:48px}#sbModal .sb-pick button small{font-size:.6em}#sbModal .sb-wctl button small{font-size:.5em}#sbModal .sb-tbl{font-size:.72em}}'
         + '@media (prefers-reduced-motion:reduce){#sbModal *{transition:none!important;animation:none!important}}';
     function root() {
         var m = document.getElementById('sbModal');
@@ -223,17 +415,18 @@
     function render() {
         var m = root(), N = tour < 0 ? net() : null, v = N ? N.view() : null;
         if (v && !v.html) { g = v.g; ui = v.ui; }
-        document.getElementById('sb-body').innerHTML = tour >= 0 ? tourHtml() : demo ? demo.html() : v && v.html ? v.html : !g ? lobbyHtml() : g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : bidHtml();
+        var body = tour >= 0 ? tourHtml() : demo ? demo.html() : v && v.html ? v.html : !g ? lobbyHtml() : ui && ui.watch ? (g.phase === 'end' ? watchEndHtml() : watchHtml()) : g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : bidHtml();
+        document.getElementById('sb-body').innerHTML = body;
         m.style.display = 'flex';
         if (demo && tour < 0 && demo.after) demo.after();
-        if (g && tour < 0 && !N && !demo && window.GameLog) {
+        if (g && tour < 0 && !N && !demo && !watchOn() && window.GameLog) {
             var end = g.phase === 'end';
             GameLog.see('sealed', { id: ui.id, n: ui.hist.length, done: end, mode: g.n + 'p-l' + cfg.lv, win: end ? (R().winners(g).indexOf(0) >= 0 ? 'w' : 'l') : null, score: end ? String(g.final[0]) : '', res: ui.hist });
         }
     }
 
     // ---- a round: the bots seal one by one at random moments, my clock runs; when all have sealed the bids are shown ----------
-    function stop() { timer.forEach(clearTimeout); timer = []; clearInterval(clock); clock = null; }
+    function stop() { timer.forEach(clearTimeout); timer = []; clearInterval(clock); clock = null; if (wTimer) { clearTimeout(wTimer); wTimer = null; } if (ui && ui.watch) { ui.watch.t++; ui.watch = null; } }   // V101.562 leaving (✕ · Lobby · open · start) ends the watch run
     function round() {   // a new round opens
         stop(); ui.bid = Math.min(ui.bid, g.players[0].chips); ui.left = TURN; ui.shown = {};
         ui.pend = {}; for (var s = 1; s < g.n; s++) ui.pend[s] = R().botBid(g, s);   // the bots decide now, on what everyone can see, and seal a little later
@@ -293,6 +486,44 @@
         sound: function () { put('sbSound', sndOn() ? 'off' : 'on'); music(sndOn()); var x = document.getElementById('sb-snd'); if (x) { x.textContent = sndOn() ? '🔊' : '🔇'; x.setAttribute('aria-pressed', sndOn()); } },
         set: function (k, v) { if (k === 'n' && v >= 3 && v <= 6) { cfg.n = v; put('sbSeats', String(v)); } if (k === 'lv' && v >= 1 && v <= 3) { cfg.lv = v; put('sbLevel', String(v)); } render(); },
         lobby: function () { stop(); g = null; render(); },
+        // ---- V101.562 👀 Watch bots (docs/features/sealed-watch.md) ----
+        watch: function () {
+            if (window.SBAnim) SBAnim.stop(true);
+            demo = null; tour = -1; stop(); hush(); music(false);
+            var ps = [], mixed = wMixed();
+            for (var s = 0; s < cfg.n; s++) ps.push({ id: 'bot' + s, name: WATCH_BOTS[s][0], bot: true, level: mixed ? (s % 3) + 1 : cfg.lv });
+            g = R().create(ps, Math.floor(Math.random() * 2147483647) + 1);
+            ui = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), bid: 0, left: TURN, shown: {}, pend: {}, hist: [], busy: false, auto: -1, seen: 0, phase: 'watch',
+                watch: { levels: ps.map(function (p) { return p.level; }), speed: wSpeed(), paused: false, lines: [], stage: 'prize', t: 0, sealed: 0, opened: 0, order: null, showRes: false, pre: null, stake: 0, nextPr: 0, potIn: 0 } };
+            wBeat(); render(); wArm();
+        },
+        wMix: function (v) { put(WMIX_KEY, v ? '1' : '0'); render(); },
+        wpause: function () {
+            var w = ui && ui.watch; if (!w || !watchOn() || ui.phase === 'end') return;
+            w.paused = !w.paused; w.t++; if (w.paused) { if (wTimer) { clearTimeout(wTimer); wTimer = null; } }
+            render(); if (!w.paused) wArm();
+        },
+        wspeed: function (x) {
+            var w = ui && ui.watch; if (!w || [1, 2, 4].indexOf(x) < 0) return;
+            w.speed = x; put(WSPEED_KEY, String(x)); w.t++; if (wTimer) { clearTimeout(wTimer); wTimer = null; }
+            render(); wArm();
+        },
+        wnext: function () {
+            var w = ui && ui.watch; if (!w || !watchOn() || ui.phase === 'end') return;
+            w.t++; if (wTimer) { clearTimeout(wTimer); wTimer = null; }
+            wBeat(); render(); wArm();
+        },
+        wskip: function () {
+            var w = ui && ui.watch; if (!w || !watchOn()) return;
+            w.t++; if (wTimer) { clearTimeout(wTimer); wTimer = null; }
+            for (var i = 0; i < 400 && ui.phase !== 'end'; i++) wBeat();
+            render(); wArm();
+        },
+        play: function () {   // E1: ▸ Play it yourself — a normal game with me at seat 0
+            if (window.SBAnim) SBAnim.stop(true);
+            demo = null; tour = -1; stop(); ui = null; g = null; SB.start(); music(true);
+        },
+        _w: function () { return ui && ui.watch; },
         start: function (seed) {
             stop();
             var PA = window.PixelAvatar, ps = [{ id: 'me', name: (PA && PA.name && PA.name()) || 'You' }];
@@ -328,4 +559,6 @@
         _g: function () { return g; }, _ui: function () { return ui; }, _bots: function (lo, hi) { BOTMS = [lo, hi]; }, _clock: function (sec, ms) { TURN = sec; if (ms != null) TICK = ms; if (ui) ui.left = sec; }, _render: function () { render(); }
     };
     window.sealedOpen = function () { SB.open(); };
+    window.sealedWatch = function () { if (window.GameLock && GameLock.locked('sb')) return; if (window.SB) SB.watch(); };   // V101.562 W6: card 👀 skips lobby, tour and tutorial
+    document.addEventListener('lang-changed', function () { if (!shown() || demo || tour >= 0) return; if (!g || watchOn()) render(); });   // V101.562 C4
 })();
