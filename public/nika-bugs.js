@@ -87,7 +87,85 @@
         body.append(toggle, msg);
     }
 
+    const settings = () => db.collection('app_settings').doc('bug_report');
+    const isPublic = snap => snap.exists && snap.data()?.public === true;
+    const readMode = async () => isPublic(await settings().get({ source: 'server' }));
+
+    // Never initialize the setting on read. A missing flag is the private trial.
+    async function setupMode(view) {
+        const { mode } = view;
+        const status = note('Checking GitHub setting…');
+        const box = el('div', 'nb-confirm');
+        const question = el('p');
+        const toggle = button('🌐 Post to GitHub · เปิดสาธารณะ', () => {
+            box.hidden = false;
+            toggle.disabled = true;
+            cancel.focus();
+        });
+        toggle.setAttribute('role', 'switch');
+        toggle.setAttribute('aria-checked', 'false');
+        toggle.disabled = true;
+        const cancel = button('Cancel', () => {
+            box.hidden = true;
+            toggle.disabled = false;
+            toggle.focus();
+        });
+        const confirm = button('', async () => {
+            if (session !== view || box.hidden || confirm.disabled || view.public == null) return;
+            confirm.disabled = cancel.disabled = true;
+            status.textContent = 'Saving…';
+            try {
+                const ref = settings();
+                await db.runTransaction(async tx => {
+                    const snap = await tx.get(ref);
+                    if (view !== session || isPublic(snap) !== view.public) throw Error();
+                    tx.set(ref, { public: !view.public }, { merge: true });
+                });
+                if (view === session) open();
+            } catch (_) {
+                if (view !== session) return;
+                box.hidden = true;
+                view.public = null;
+                toggle.setAttribute('aria-checked', 'false');
+                status.textContent = 'Change unconfirmed. Refresh to verify the setting.';
+                view.list.querySelectorAll('.nb-held-controls').forEach(e => e.replaceChildren());
+            }
+        });
+        box.hidden = true;
+        box.append(question, cancel, confirm);
+        mode.append(toggle, status, box);
+        try {
+            const enabled = await readMode();
+            if (session !== view) return;
+            view.public = enabled;
+            toggle.setAttribute('aria-checked', String(enabled));
+            toggle.disabled = false;
+            status.textContent = enabled ? 'On · Public posting allowed unless the server forces test mode.' : 'Off · Test mode · Nika only';
+            question.textContent = enabled ?
+                'Keep new reports in Nika only? Existing GitHub posts will remain public.' :
+                'Enable only with owner approval. New reports will automatically post masked text on public GitHub. Screenshots and errors stay in Nika. Saved previews will not be posted.';
+            confirm.textContent = enabled ? 'Turn off' : 'Turn on public posting';
+        } catch (_) {
+            status.textContent = 'GitHub setting unknown. Refresh to verify before posting.';
+        }
+    }
+
+    function preview(body, draft) {
+        if (!draft || typeof draft.body !== 'string') return;
+        const card = el('section', 'nb-preview');
+        const target = issue(draft.comment) ? 'Comment on #' + draft.comment : 'New Issue';
+        card.append(el('strong', '', 'Would post · ' + target));
+        if (typeof draft.title === 'string') card.append(el('b', 'nb-text', draft.title));
+        card.append(el('div', 'nb-text', draft.body));
+        if (Array.isArray(draft.labels)) card.append(el('div', 'nb-meta', draft.labels.filter(x => typeof x === 'string').join(' · ')));
+        body.append(card);
+    }
+
     function publishControls(view, row, body, id) {
+        if (view.public !== true) {
+            body.append(note(view.public === false ? 'Test mode · No public Issue.' : 'Posting unavailable.'));
+            return;
+        }
         const box = el('div', 'nb-confirm');
         const cancel = button('Cancel', () => { box.hidden = true; start.hidden = false; start.focus(); });
         const start = button('Create Issue now', () => {
@@ -98,13 +176,19 @@
         });
         start.className = 'nb-primary';
         const send = button('Publish to GitHub', async () => {
-            if (pending.has(id) || !row.open || box.hidden || session !== view || !row.isConnected) return;
+            if (send.disabled || pending.has(id) || !row.open || box.hidden || session !== view || !row.isConnected || view.public !== true) return;
             pending.add(id);
             send.disabled = cancel.disabled = true;
             row.setAttribute('aria-busy', 'true');
             send.textContent = 'Publishing…';
             let message;
             try {
+                // A different admin might have switched back to test mode while this row was open.
+                if (!await readMode()) {
+                    if (session === view) open();
+                    return;
+                }
+                if (session !== view || view.public !== true || !row.isConnected) return;
                 const result = await adminApp.functions().httpsCallable('bugPublish')({ id });
                 message = result.data?.dryRun ? 'Test only. No public Issue.' : 'Report processed.';
             } catch (error) {
@@ -139,7 +223,9 @@
         row.addEventListener('toggle', () => {
             if (!row.open && !send.disabled) { box.hidden = true; start.hidden = false; }
         });
-        body.append(start, box);
+        const controls = el('div', 'nb-held-controls');
+        controls.append(start, box);
+        body.append(controls);
     }
 
     function report(view, snap) {
@@ -164,6 +250,7 @@
         if (privateText) field(body, 'Report', d.text);
         field(body, 'Steps', d.steps);
         body.append(el('div', 'nb-meta', meta.join(' · ')));
+        preview(body, d.dryRun);
         const number = issue(d.issue) ? d.issue : d.dupOf;
         if (issue(number) && !d.dryRun) {
             const link = el('a', '', (issue(d.dupOf) ? 'Duplicate · ' : '') + '#' + number + ' ↗');
@@ -226,9 +313,10 @@
         const more = button('Load more', () => load(view));
         more.hidden = true;
         toolbar.append(el('strong', '', 'Bug reports'), el('span', '', 'Newest first · Bangkok time'), refresh);
-        host.append(toolbar, msg, list, more);
-        const view = session = { host, list, refresh, msg, more, photos: new Map() };
-        load(view);
+        const mode = el('div', 'nb-mode');
+        host.append(toolbar, mode, msg, list, more);
+        const view = session = { host, mode, list, refresh, msg, more, photos: new Map(), public: null };
+        setupMode(view).then(() => { if (session === view) load(view); });
     }
     window.nikaBugs = { open, close };
 })();

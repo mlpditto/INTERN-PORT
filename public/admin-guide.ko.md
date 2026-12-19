@@ -89,7 +89,9 @@
 
 ### 🐞 Bugs
 - 신고를 펼치면 재현 단계와 팀 전용 스크린샷 및 오류 기록을 볼 수 있습니다. # 번호를 누르면 GitHub 이슈가 열립니다.
-- **Held**는 게시 보류 상태입니다. 내용과 재현 단계를 검토한 뒤 **Create Issue now**를 누르고 **Publish to GitHub**로 확인하세요. 서버가 개인정보를 다시 확인한 후 GitHub에 공개합니다. 게시 여부가 불확실하면 다시 시도하기 전에 GitHub를 확인하세요.
+- **Test mode**에서는 신고가 Nika에만 저장됩니다. **Would post** 미리보기에서 제목과 본문에 개인정보가 남아 있는지 확인하세요.
+- 소유자가 승인한 뒤에만 **🌐 Post to GitHub · เปิดสาธารณะ**를 켜고 변경을 확인하세요. 일주일이 지나도 자동으로 켜지지 않으며 기존 미리보기는 공개되지 않습니다. 꺼도 이미 게시된 글은 남습니다.
+- 공개 게시가 켜져 있을 때 **Held**는 게시 보류 상태입니다. 내용과 재현 단계를 검토한 뒤 **Create Issue now**를 누르고 **Publish to GitHub**로 확인하세요. 서버가 개인정보를 다시 확인한 후 GitHub에 공개합니다. 게시 여부가 불확실하면 다시 시도하기 전에 GitHub를 확인하세요.
 
 ### 🏝️ Laugh Tale
 - 📓 **Reflections** (성찰 노트)와 🧠 **Quiz** (Quiz 피드백)에는 각각 **Needs a fix · Analysis · Patterns · Comments** 탭이 있습니다

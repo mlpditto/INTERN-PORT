@@ -89,7 +89,9 @@ The **Admin Portal** page has 3 ways in — use any one:
 
 ### 🐞 Bugs
 - Expand a report for steps and team-only screenshots and errors. Select its # to open the GitHub Issue.
-- **Held** means publication is pending. Review the text and steps, select **Create Issue now**, then **Publish to GitHub** to confirm. The server checks for personal information again before posting publicly. If the result is unclear, check GitHub before retrying.
+- **Test mode** keeps reports in Nika. Check the **Would post** preview for personal details in the proposed title and text.
+- Enable **🌐 Post to GitHub · เปิดสาธารณะ** only with owner approval. Confirm the change to allow public posts. The switch stays off until changed manually. Saved previews stay private and turning the switch off leaves existing posts in place.
+- With public posting on, **Held** means publication is pending. Review the text and steps, select **Create Issue now**, then **Publish to GitHub** to confirm. The server checks for personal information again before posting publicly. If the result is unclear, check GitHub before retrying.
 
 ### 🏝️ Laugh Tale
 - 📓 **Reflections** (reflective notes) and 🧠 **Quiz** (feedback on Quizzes) each have the tabs **Needs a fix · Analysis · Patterns · Comments**
