@@ -1,5 +1,5 @@
-// V101.560 — 📍 Find a lost phone sheet (public/lost-phone.js; owner 2026-12-19).
-// Proves: the 📍 button sits right after 📌 in Settings with EN · TH · KO label; lost-phone.js loads at V101.560;
+// V101.560 — 📍 Find a lost phone sheet (public/lost-phone.js; owner 2026-12-19). V101.561 — Thai always shown (.lang-no-toggle) in EN mode.
+// Proves: the 📍 button sits right after 📌 in Settings with EN · TH · KO label; lost-phone.js loads at V101.561;
 // iPhone / iPad (Macintosh + touch) / Android / PC each open on the right steps (PC starts on iPhone); chips switch;
 // 4 steps per system from the article draft v3, matched line for line (EN bold + Thai under + Korean in data-kr-title); Do it now box; 5 source links (4th label "Find My (lost device)");
 // green button label and URL; LINE uses liff.openWindow external; 📋 copies the same finder URL; ✕ / Esc / backdrop close;
@@ -92,12 +92,12 @@ const V3_NOW = [
 
 (async () => {
     // wiring in index.html
-    assert.ok(/<title>[^<]*V101\.560[^<]*<\/title>/.test(HTML), 'title carries V101.560');
+    assert.ok(/<title>[^<]*V101\.561[^<]*<\/title>/.test(HTML), 'title carries V101.561');
     const hi = HTML.indexOf('id="btn-home-tip"'), li = HTML.indexOf('id="btn-lost-phone"');
     assert.ok(hi > 0 && li > hi && li - hi < 1000 && HTML.slice(hi, li).includes('<!-- V101.560'), '📍 sits right after 📌 in Settings');
     const bm = HTML.slice(li, HTML.indexOf('</button>', li) + 9);
     assert.ok(bm.includes('onclick="openLostPhone()"') && bm.includes('title="Find a lost phone · ตามหามือถือหาย · 분실 휴대폰 찾기"') && bm.includes('aria-label="Find a lost phone · ตามหามือถือหาย · 분실 휴대폰 찾기"') && bm.includes('>📍</button>'), '📍 button has EN · TH · KO title and aria-label');
-    assert.ok(/<script src="home-tip\.js\?v=V101\.476" defer><\/script>\s*<script src="lost-phone\.js\?v=V101\.560" defer><\/script>/.test(HTML), 'lost-phone.js loads after home-tip.js at V101.560');
+    assert.ok(/<script src="home-tip\.js\?v=V101\.476" defer><\/script>\s*<script src="lost-phone\.js\?v=V101\.561" defer><\/script>/.test(HTML), 'lost-phone.js loads after home-tip.js at V101.561');
     assert.ok(/@media \(pointer: coarse\) \{ #personalInfoModal \.pi-settings-row button \{ width:44px; height:44px; \} \}/.test(HTML), 'Settings icons stay 44 px on a coarse pointer');
     assert.ok(JS.includes('data-kr-title="분실 휴대폰 찾기"') && JS.includes('data-kr-title="잃어버리기 전에 지금 하기"'), 'panel headings carry Korean in data-kr-title');
 
@@ -283,6 +283,29 @@ const V3_NOW = [
     assert.deepEqual(await p.evaluate(() => window.__wins), [[LINK.ios, '_blank', 'noopener'], [LINK.android, '_blank', 'noopener']], 'browser: window.open Android URL');
     await ctx.close();
 
+    // V101.561 Thai always shown: with the real lang-toggle.js running in EN mode (body has no lang-th-on), the sheet's Thai is not
+    // wrapped into hidden .lang-th spans; every Thai line stays visible under the English. Korean stays out of the visible text.
+    ({ p, errs, extra, ctx } = await page(UA.iphone, 390, 844, true));
+    await p.evaluate(() => { try { localStorage.setItem('uiLangTH', '0'); localStorage.setItem('uiLangKR', '0'); } catch (_) { /* ignore */ } });
+    await p.addScriptTag({ content: fs.readFileSync(path.resolve('public/lang-toggle.js'), 'utf8') });
+    await p.addStyleTag({ content: '.lang-kr, .lang-th { display: none; } body.lang-th-on .lang-th { display: inline; } body.lang-kr-on .lang-kr { display: inline; }' });
+    assert.ok(!(await p.evaluate(() => document.body.classList.contains('lang-th-on'))), 'EN mode: body has no lang-th-on');
+    await p.evaluate(() => window.openLostPhone()); await p.waitForTimeout(400);
+    assert.ok(await p.$eval('#lostPhoneOverlay', (o) => o.classList.contains('lang-no-toggle')), 'overlay carries .lang-no-toggle');
+    assert.equal(await p.$$eval('#lostPhoneOverlay .lang-th, #lostPhoneOverlay .lang-kr', (a) => a.length), 0, 'EN mode: no Thai / Korean wrapped into hidden spans');
+    let vis = await p.evaluate(() => [...document.querySelectorAll('#lostPhoneOverlay #lp-steps li small, #lostPhoneOverlay .lp-now li small, #lostPhoneOverlay .lp-sub, #lostPhoneOverlay .lp-now-th')].map((e) => ({ h: e.getBoundingClientRect().height, t: e.innerText })));
+    assert.ok(vis.length === 9 && vis.every((v) => v.h > 0 && /[\u0E00-\u0E7F]/.test(v.t)), 'EN mode: every Thai line is visible ' + JSON.stringify(vis));
+    let inner = await p.$eval('#lostPhoneOverlay', (o) => o.innerText);
+    assert.ok(inner.includes('Apple Pay หยุดใช้ชั่วคราว') && inner.includes('พออยู่ใกล้เครื่อง กด Play Sound'), 'EN mode: v3 Thai text in the visible sheet');
+    assert.ok(!/[\uAC00-\uD7AF]/.test(inner), 'Korean is not in the visible text (data-kr-* only)');
+    await p.click('.lp-chip[data-k="android"]'); await p.waitForTimeout(200);
+    assert.equal(await p.$$eval('#lostPhoneOverlay .lang-th', (a) => a.length), 0, 'EN mode after the chip re-render: Thai still not wrapped');
+    inner = await p.$eval('#lostPhoneOverlay', (o) => o.innerText);
+    assert.ok(inner.includes('ดังเต็มที่ 5 นาที') && inner.includes('เช็กว่าเปิด Find Hub ไว้'), 'EN mode Android: Thai visible');
+    if (shots) { await p.click('.lp-chip[data-k="ios"]'); await p.waitForTimeout(200); await p.locator('#lostPhoneOverlay .lp-box').screenshot({ path: 'shots/lost-phone-en-mode-390.png' }); }
+    assert.deepEqual(errs, [], 'no console / page errors with lang-toggle'); assert.deepEqual(extra, [], 'no network call with lang-toggle');
+    await ctx.close();
+
     await browser.close();
-    console.log('lost-phone-qa: OK — 📍 after 📌 in Settings, V101.560, EN/TH/KO; exact draft v3 text on every step, Do it now box and 5 sources; iPhone/iPad/Android/PC device; 4+4 steps; LINE liff external; 📋 copies finder URL; ✕/Esc/backdrop; 320/390/768 fit; no console errors or network');
+    console.log('lost-phone-qa: OK — 📍 after 📌 in Settings, V101.561, Thai shown in EN mode (lang-no-toggle), EN/TH/KO; exact draft v3 text on every step, Do it now box and 5 sources; iPhone/iPad/Android/PC device; 4+4 steps; LINE liff external; 📋 copies finder URL; ✕/Esc/backdrop; 320/390/768 fit; no console errors or network');
 })().catch((e) => { console.error(e); process.exit(1); });
