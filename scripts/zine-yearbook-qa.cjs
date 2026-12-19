@@ -222,6 +222,17 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
         await page.click('#zyb-select-filtered');
         assert.equal(await inBook(), 12, 'the bulk button puts everyone in');
 
+        // V102.780: one tap takes out the members the page shows without a photo
+        const noPhoto = people.filter(p => p[8] < 0).map(p => p[0]);
+        assert.ok(noPhoto.length > 0, 'the fixture has members whose picture does not load');
+        await bk.locator('.yb-card[data-uid="' + noPhoto[0] + '"] .yb-avatar-init').waitFor({ state: 'visible' });
+        await page.click('#zyb-clear-nophoto');
+        assert.equal(await inBook(), 12 - noPhoto.length, '🖼️ takes out exactly the members without a photo');
+        for (const id of noPhoto) assert.equal(await bk.locator('.yb-card[data-uid="' + id + '"].is-off').count(), 1, id + ' is out');
+        await page.click('#zyb-clear-nophoto');
+        assert.equal(await inBook(), 12 - noPhoto.length, 'a second tap changes nothing');
+        await page.click('#zyb-select-filtered');
+
         // the chapter filter of the book survives a change
         await bk.locator('.yb-fpill[data-group="PHARMACISTS"]').click();
         await bk.locator('.yb-card[data-uid="u09"] .yb-avatar').click();
@@ -267,6 +278,13 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
         assert.ok(/ชื่อที่แสดง/.test(words), 'says display name: ' + words);
         assert.ok(!/ชื่อ-สกุล/.test(js), 'no "ชื่อ-สกุล" anywhere in the yearbook (builder or reader search)');
         await page.setViewportSize({ width: 1440, height: 900 });
+        // V102.780: the PDF layout is picked in the side panel; the bar says how many sheets
+        assert.equal(await page.locator('[data-zyb-pdf]').count(), 3, 'PDF: whole book + two one-page layouts');
+        assert.equal(await page.locator('[data-zyb-pdf="book"]').getAttribute('aria-pressed'), 'true', 'the whole book is the default');
+        await page.click('[data-zyb-pdf="timeline"]');
+        assert.ok(/1 หน้า A4/.test(await page.locator('#zyb-bar').innerText()), 'one-page layout → the bar says 1 sheet');
+        await page.click('[data-zyb-pdf="book"]');
+        assert.ok(/~\d+ หน้า A4/.test(await page.locator('#zyb-bar').innerText()), 'back to the book estimate');
         assert.deepEqual(errs, [], 'no page errors in builder: ' + errs.join(' | '));
         await page.close();
 
@@ -318,6 +336,28 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
         const box = pdf.toString('latin1').match(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/);
         assert.ok(box && Math.abs(+box[1] - 595.92) < 2 && Math.abs(+box[2] - 842.88) < 2, 'page size is A4 (' + (box && box.slice(1).join('×')) + ')');
         if (OUT) fs.writeFileSync(path.join(OUT, '05-yearbook-2026-A4-sample.pdf'), pdf);
+        // 2d · V102.780 ONE PAGE: both layouts print on exactly one A4 sheet, 12 members and 60
+        const big = [];
+        for (let i = 0; i < 60; i++) big.push(Object.assign({}, roster[i % roster.length], { userId: 'x' + i }));
+        for (const layout of ['wall', 'timeline']) {
+            for (const [n, list] of [[12, roster], [60, big]]) {
+                const one = Y.buildOnePageHtml(Object.assign({}, baseModel, { entries: list, stats: null }), layout, { autoPrint: false });
+                assert.ok(!/data-uid|"u0\d|x\d+"/.test(one), layout + ': no user ids');
+                Object.values(FAKE_PII).forEach(v => assert.ok(!one.includes(v), layout + ': no private field ' + v));
+                await rdr.emulateMedia({ media: 'screen' });
+                await rdr.setContent(one, { waitUntil: 'load' });
+                await rdr.waitForTimeout(200);
+                assert.equal(await rdr.locator('.op-m').count(), n, layout + ': ' + n + ' members on the sheet');
+                assert.equal(await rdr.locator('.op-page').getAttribute('data-layout'), layout);
+                if (n === 12) assert.ok(await rdr.locator('.op-av span:visible').count() >= 1, layout + ': a photo that fails shows initials');
+                if (OUT) await rdr.screenshot({ path: path.join(OUT, '06-onepage-' + layout + '-' + n + '.png'), fullPage: true });
+                await rdr.emulateMedia({ media: 'print' });
+                const p1 = await rdr.pdf({ preferCSSPageSize: true, printBackground: true });
+                assert.equal((p1.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length, 1, layout + ' with ' + n + ' members is one sheet');
+                if (OUT) fs.writeFileSync(path.join(OUT, '07-onepage-' + layout + '-' + n + '.pdf'), p1);
+            }
+        }
+        assert.ok(!Y.buildOnePageHtml(Object.assign({}, baseModel, { entries: roster.map(e => e.userId === 'u12' ? Object.assign({}, e, { included: false }) : e) }), 'wall', {}).includes('LINE-u12'), 'one page: a switched-off member is not printed');
         assert.deepEqual(rErrs, [], 'no page errors in reader: ' + rErrs.join(' | '));
         console.log('zine-yearbook-qa: OK (helpers, privacy, builder 4 widths EN-only, reader 3 widths, A4 PDF ' + pages + ' pages)');
     } finally {
