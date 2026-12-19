@@ -2,7 +2,9 @@
    Opened by the 📍 button in Settings (openLostPhone). Slide-up sheet; iPhone / iPad show 🍎 iPhone, Android shows 🤖 Android,
    a computer starts on 🍎 iPhone and the chips switch by hand. Text is only the owner-approved lost-phone-article-draft.md (v3, 19 Dec 2026):
    English bold on top, Thai grey below, Korean in data-kr-* attributes. The green button opens the finder page (inside LINE through
-   liff.openWindow external, like home-tip.js); 📋 copies the same address. No Firestore, no network call of its own. */
+   liff.openWindow external, like home-tip.js); 📋 copies the same address. No Firestore, no network call of its own.
+   V101.561 (owner 2026-12-19 "ไทยขึ้นตลอด"): the overlay carries .lang-no-toggle, so lang-toggle.js leaves its Thai alone and the
+   Thai line shows under the English in EN mode too (the app starts in EN and hides wrapped .lang-th). Korean stays in data-kr-*. */
 (function () {
     'use strict';
     var LINK = {
@@ -176,7 +178,7 @@
     function open() {
         if (!overlay) {
             var st = document.createElement('style'); st.id = 'lostPhoneStyle'; st.textContent = css; document.head.appendChild(st);
-            overlay = document.createElement('div'); overlay.id = 'lostPhoneOverlay';
+            overlay = document.createElement('div'); overlay.id = 'lostPhoneOverlay'; overlay.className = 'lang-no-toggle';   // V101.561 Thai always shown
             overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-label', 'Find a lost phone');
             overlay.innerHTML = '<div class="lp-box"></div>';
             overlay.addEventListener('click', function (e) {
