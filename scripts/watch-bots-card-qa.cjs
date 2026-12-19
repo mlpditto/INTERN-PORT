@@ -1,5 +1,5 @@
 // V101.555 K43 👀 Watch bots from the game card (docs/features/watch-bots-card.md) on the REAL index.html.
-// Owner pick C (2026-12-17, "lean height"): a small round 👀 button in the TOP-RIGHT corner of the Signal Market and
+// Owner pick C (2026-12-17, "lean height"): a small round 👀 button in the TOP-RIGHT corner of the Sealed Bid (V101.562), Signal Market and
 // Fume Hall game cards (phone row + PC Games section), same spot, size and label on both games. Visible 22 px, 44 x 44
 // tap area from ::before. Tapping 👀 starts watch mode straight away (stopPropagation, no lobby, no picker, no
 // tutorial); tapping the card still opens the normal game. Locked cards hide their 👀. Every game card is trimmed
@@ -88,9 +88,10 @@ const LEAN = (v, cap, where) => {
   // ---------- phone 390 + 320 ----------
   ({ page, errors } = await open(browser, 390, 844, false));
   let a = await page.evaluate(READ, 'phone');
-  assert.deepEqual({ wrapCount: a.wrapCount, mainIds: a.mainIds, watchIds: a.watchIds, nestedBtn: a.nestedBtn }, { wrapCount: 2, mainIds: ['sch-signal-btn', 'sch-fume-btn'], watchIds: ['sch-signal-watch', 'sch-fume-watch'], nestedBtn: 0 }, 'phone: only Signal + Fume are wrapped, 👀 is a sibling button, never nested');
-  assert.deepEqual(await page.evaluate(() => ({ total: document.querySelectorAll('.gw-watch').length, other: [...document.querySelectorAll('.gw-watch')].filter((b) => !/^(sch|gs)-(signal|fume)-watch$/.test(b.id)).map((b) => b.id) })), { total: 4, other: [] }, 'exactly 4 👀 buttons: Signal + Fume on phone + PC');
+  assert.deepEqual({ wrapCount: a.wrapCount, mainIds: a.mainIds, watchIds: a.watchIds, nestedBtn: a.nestedBtn }, { wrapCount: 3, mainIds: ['sch-sb-btn', 'sch-signal-btn', 'sch-fume-btn'], watchIds: ['sch-sb-watch', 'sch-signal-watch', 'sch-fume-watch'], nestedBtn: 0 }, 'phone: only Sealed + Signal + Fume are wrapped, 👀 is a sibling button, never nested');
+  assert.deepEqual(await page.evaluate(() => ({ total: document.querySelectorAll('.gw-watch').length, other: [...document.querySelectorAll('.gw-watch')].filter((b) => !/^(sch|gs)-(sb|signal|fume)-watch$/.test(b.id)).map((b) => b.id) })), { total: 6, other: [] }, 'exactly 6 👀 buttons: Sealed + Signal + Fume on phone + PC');
   assert.deepEqual(a.watch.map((x) => [x.id, x.tag, x.type, x.cls, x.game, x.onclick, x.text]), [
+    ['sch-sb-watch', 'BUTTON', 'button', 'gw-watch', 'sealed', 'event.stopPropagation();sealedWatch()', '👀'],
     ['sch-signal-watch', 'BUTTON', 'button', 'gw-watch', 'signal', 'event.stopPropagation();signalWatch()', '👀'],
     ['sch-fume-watch', 'BUTTON', 'button', 'gw-watch', 'fume', 'event.stopPropagation();fumeWatch()', '👀'],
   ]);
@@ -124,6 +125,15 @@ const LEAN = (v, cap, where) => {
   await page.evaluate(() => FH.K.close());
   assert.equal(await page.$eval('#fhModal', (m) => getComputedStyle(m).display), 'none');
 
+  // V101.562 💰 Sealed Bid: 👀 skips the lobby, the tour and the animated tutorial (sbAnimSeen / sbTourSeen never set here)
+  await page.click('#sch-sb-watch');
+  assert.equal(await page.$eval('#sbModal', (m) => getComputedStyle(m).display), 'flex', 'phone: 👀 opens Sealed Bid');
+  assert.deepEqual(await page.evaluate(() => ({ watch: !!SB._w(), start: !!document.getElementById('sb-start'), pad: !!document.getElementById('sb-watchpad') })), { watch: true, start: false, pad: true }, 'phone: Sealed opens in watch mode, not the lobby or the tutorial');
+  assert.ok(await page.$$eval('#sbModal .sb-seat .nm', (x) => x.length) >= 3, 'phone: Sealed watch seats are drawn');
+  assert.equal(await page.$$eval('#sbModal .sb-seat .nm', (x) => x.filter((e) => /^(You|คุณ)$/.test(e.textContent.trim())).length), 0, 'phone: Sealed watch has no "You" seat');
+  await page.evaluate(() => SB.close());
+  assert.equal(await page.$eval('#sbModal', (m) => getComputedStyle(m).display), 'none');
+
   // the card itself still opens the normal game (not watch mode)
   await page.click('#sch-signal-btn');
   assert.equal(await page.$eval('#sgModal', (m) => getComputedStyle(m).display), 'flex', 'phone: card tap opens Signal');
@@ -133,16 +143,21 @@ const LEAN = (v, cap, where) => {
   assert.equal(await page.$eval('#fhModal', (m) => getComputedStyle(m).display), 'flex', 'phone: card tap opens Fume');
   assert.ok(!(await page.evaluate(() => !!FH._w())), 'phone: card tap does not start watch mode');
   await page.evaluate(() => FH.K.close());
+  await page.click('#sch-sb-btn');
+  assert.equal(await page.$eval('#sbModal', (m) => getComputedStyle(m).display), 'flex', 'phone: card tap opens Sealed');
+  assert.ok(!(await page.evaluate(() => !!SB._w())), 'phone: card tap does not start Sealed watch mode');
+  await page.evaluate(() => SB.close());
 
   // locked games hide their 👀 and the watch entry refuses to open them
   await page.evaluate(() => { window.isPreview = false; window.lvNow = 1; GameLock.refresh(); });
   assert.equal(await page.$eval('#sch-signal-btn', (b) => b.classList.contains('gl-lock')), true, 'LV.1: Signal card is locked');
-  assert.deepEqual(await page.evaluate(() => ['sch-signal-watch', 'sch-fume-watch'].map((id) => getComputedStyle(document.getElementById(id)).display)), ['none', 'none'], 'locked cards hide their 👀 button');
-  await page.evaluate(() => { window.signalWatch(); window.fumeWatch(); });
+  assert.deepEqual(await page.evaluate(() => ['sch-sb-watch', 'sch-signal-watch', 'sch-fume-watch'].map((id) => getComputedStyle(document.getElementById(id)).display)), ['none', 'none', 'none'], 'locked cards hide their 👀 button');
+  await page.evaluate(() => { window.signalWatch(); window.fumeWatch(); window.sealedWatch(); });
+  assert.notEqual(await page.$eval('#sbModal', (m) => getComputedStyle(m).display), 'flex', 'locked: direct sealedWatch() does not open');
   assert.notEqual(await page.$eval('#sgModal', (m) => getComputedStyle(m).display), 'flex', 'locked: direct signalWatch() does not open');
   assert.notEqual(await page.$eval('#fhModal', (m) => getComputedStyle(m).display), 'flex', 'locked: direct fumeWatch() does not open');
   await page.evaluate(() => { window.lvNow = 99; GameLock.refresh(); });
-  assert.deepEqual(await page.evaluate(() => ['sch-signal-watch', 'sch-fume-watch'].map((id) => getComputedStyle(document.getElementById(id)).display)), ['grid', 'grid'], 'unlocked: 👀 is back');
+  assert.deepEqual(await page.evaluate(() => ['sch-sb-watch', 'sch-signal-watch', 'sch-fume-watch'].map((id) => getComputedStyle(document.getElementById(id)).display)), ['grid', 'grid', 'grid'], 'unlocked: 👀 is back');
 
   assert.deepEqual(errors, [], 'phone: no page errors');
   await page.close();
@@ -150,7 +165,7 @@ const LEAN = (v, cap, where) => {
   // ---------- PC 1280 ----------
   ({ page, errors } = await open(browser, 1280, 900, false));
   let p = await page.evaluate(READ, 'pc');
-  assert.deepEqual({ wrapCount: p.wrapCount, mainIds: p.mainIds, watchIds: p.watchIds, nestedBtn: p.nestedBtn }, { wrapCount: 2, mainIds: ['gs-signal', 'gs-fume'], watchIds: ['gs-signal-watch', 'gs-fume-watch'], nestedBtn: 0 }, 'PC: Signal + Fume tiles are wrapped, 👀 is a sibling button');
+  assert.deepEqual({ wrapCount: p.wrapCount, mainIds: p.mainIds, watchIds: p.watchIds, nestedBtn: p.nestedBtn }, { wrapCount: 3, mainIds: ['gs-sb', 'gs-signal', 'gs-fume'], watchIds: ['gs-sb-watch', 'gs-signal-watch', 'gs-fume-watch'], nestedBtn: 0 }, 'PC: Sealed + Signal + Fume tiles are wrapped, 👀 is a sibling button');
   for (const x of p.watch) {
     assert.deepEqual(CORNER(x), CORNER_OK, 'PC 1280 ' + x.id + ': top-right of the tile, inside, clear of icon, name, room count, NEW');
     assert.deepEqual([x.title, x.aria, x.onclick.startsWith('event.stopPropagation();')], [LABEL, LABEL, true], 'PC ' + x.id + ': same label, stops the card tap');
@@ -163,6 +178,9 @@ const LEAN = (v, cap, where) => {
   await page.click('#gs-fume-watch');
   assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('fhModal')).display === 'flex' && !!FH._w()), true, 'PC: 👀 opens Fume in watch mode');
   await page.evaluate(() => FH.K.close());
+  await page.click('#gs-sb-watch');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('sbModal')).display === 'flex' && !!SB._w() && !document.getElementById('sb-start')), true, 'PC: 👀 opens Sealed in watch mode');
+  await page.evaluate(() => SB.close());
   await page.click('#gs-signal');
   assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('sgModal')).display === 'flex' && !(SG._ui() && SG._ui().watch)), true, 'PC: tile tap opens Signal normally');
   await page.evaluate(() => SG.K.close());
@@ -191,5 +209,5 @@ const LEAN = (v, cap, where) => {
   await page.close();
 
   await browser.close();
-  console.log('watch-bots-card-qa: OK — 👀 top-right on Signal + Fume cards (owner pick C, phone 320/390 + PC 768/1024/1280): 22 px, 44 px tap area, clear of icon/name/room count/NEW, lean cards (no taller than the rest), separate tap starts watch mode, card tap keeps normal open, locked hides 👀, one TH/EN/KO label, Tab order card → 👀, focus ring, light skin kept on a dark-mode phone');
+  console.log('watch-bots-card-qa: OK — 👀 top-right on Sealed + Signal + Fume cards (owner pick C, phone 320/390 + PC 768/1024/1280): 22 px, 44 px tap area, clear of icon/name/room count/NEW, lean cards (no taller than the rest), separate tap starts watch mode, card tap keeps normal open, locked hides 👀, one TH/EN/KO label, Tab order card → 👀, focus ring, light skin kept on a dark-mode phone');
 })().catch((e) => { console.error(e); process.exit(1); });
