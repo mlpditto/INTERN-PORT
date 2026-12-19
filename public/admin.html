@@ -4,14 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.778)</title>
+    <title>Nika Admin (V102.779)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
     <link rel="stylesheet" href="drug-list-ui.css?v=V102.710">
     <link rel="stylesheet" href="mypath-ui.css?v=V102.143">
-    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.778">
-    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.778">
+    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.779">
+    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.779">
     <!-- Release: 2026-04-28 21:00 UTC+7 (V91.69: Auto-sync version badge from title — prevents drift) -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -709,7 +709,7 @@
             #hub-view-design .gm-bar .alabasta-genmage-quick-rail { flex:0 1 auto; min-width:0; gap:4px; }
             #hub-view-design .gm-bar .alabasta-genmage-quick-chip { padding:4px 9px; min-height:32px; }
         }
-        @media (min-width: 601px) and (max-width: 1400px) { #hub-view-design .gm-bar .alabasta-genmage-quick-chip { padding:4px 5px; } }   /* V102.778: six clip engines (+ Muse Video) stay on one line at 1340 px */
+        @media (min-width: 601px) and (max-width: 1400px) { #hub-view-design .gm-bar .alabasta-genmage-quick-chip { padding:4px 5px; } }   /* V102.779: six clip engines (+ Muse Video) stay on one line at 1340 px */
         @media (max-width: 1200px) { #hub-view-design .gm-sep { display:none; } }   /* V102.531: the divider would dangle at the end of the first line once the bar wraps */
         /* V102.294: on a phone the composer bar wraps — rails break into lines, the divider goes, Create takes its own full line */
         @media (max-width: 600px) {
@@ -895,9 +895,35 @@
         .glc-confirm button.go { background:#dc2626; color:#fff; border-color:#dc2626; }
         .mgw-clip-tile .glc-confirm { position:absolute; inset:0; justify-content:center; border:none; border-radius:16px; }
         .mgw-gal-chips { display:flex; gap:6px; flex-wrap:wrap; }
-        .mgw-gal-chips button { padding:6px 12px; min-height:34px; border-radius:999px; border:1.5px solid #e2e8f0; background:#fff; color:#475569; font-family:inherit; font-size:0.82em; font-weight:700; cursor:pointer; white-space:nowrap; }
-        .mgw-gal-chips button.on { background:#6d28d9; border-color:#6d28d9; color:#fff; }
-        .mgw-clip-tile { position:relative; border:1px solid #e2e8f0; border-radius:16px; overflow:hidden; background:#fff; box-shadow:0 2px 8px rgba(15,23,42,0.06); }
+        .mgw-gal-chips button { padding:6px 12px; min-height:34px; border-radius:999px; border:2px solid #171733; background:#fff; color:#171733; font-family:inherit; font-size:0.82em; font-weight:700; cursor:pointer; white-space:nowrap; }
+        .mgw-gal-chips button.on { background:#3d6bff; color:#fff; }
+        /* V102.779 (owner pick C, 2026-12-19): Nika's light page + board cards — ink border, hard shadow, a colour mat per kind, mono number pill */
+        .mgw-board { background:#fff; border:2px solid #171733; border-radius:28px; padding:22px 26px; box-shadow:6px 6px 0 #171733; }
+        .mgw-card, .mgw-clip-tile { position:relative; border:2px solid #171733; border-radius:16px; overflow:hidden; background:#fff; box-shadow:4px 4px 0 #171733; }
+        .mgw-clip-tile .pv { border-bottom:2px solid #171733; }
+        .mgw-card .cv { position:relative; display:block; height:150px; padding:8px; border-bottom:2px solid #171733; background:#ffc933; }
+        .mgw-card .cv.disease { background:#1fb37a; } .mgw-card .cv.drug { background:#3d6bff; } .mgw-card .cv.rj { background:#ff6fa8; }
+        .mgw-card .cv img { display:block; width:100%; height:100%; object-fit:cover; border:2px solid #171733; border-radius:8px; background:#f8fafc; }
+        .mgw-card .no { position:absolute; left:12px; top:12px; max-width:calc(100% - 24px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:700 10.5px ui-monospace,Consolas,monospace; background:#171733; color:#fff; padding:2px 7px; border-radius:999px; }
+        .mgw-card .bd { padding:9px 11px; }
+        .mgw-card .nm { font-weight:900; color:#171733; font-size:0.85em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .mgw-card .rw { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:6px; }
+        .mgw-card .bg { font-size:0.7em; font-weight:800; }
+        .mgw-card .bt { display:flex; gap:6px; }
+        .mgw-card .bt button { border:none; background:#f1f5f9; border-radius:8px; padding:3px 9px; cursor:pointer; font-size:0.78em; }
+        .mgw-card .bt button.del { color:#b91c1c; }
+        .mgw-card .meta { font-size:0.66em; color:#64748b; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .mgw-card select.st { font-family:inherit; font-size:0.7em; font-weight:800; color:#171733; background:#fff; border:2px dashed #171733; border-radius:999px; padding:2px 6px; min-width:0; cursor:pointer; }
+        .mgw-card select.st.review, .mgw-card select.st.owner { background:#ffc933; border-style:solid; }
+        .mgw-card select.st.published { background:#1fb37a; border-style:solid; }
+        .mgw-card .glc-confirm { position:absolute; inset:0; justify-content:center; border:none; border-radius:14px; }
+        .mgw-rj-form { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:14px; padding:10px 12px; border:2px dashed #171733; border-radius:16px; background:#fff5f9; }
+        .mgw-rj-form[hidden] { display:none; }
+        .mgw-rj-form input, .mgw-rj-form select { font-family:inherit; font-size:0.85em; padding:6px 10px; border:2px solid #171733; border-radius:10px; background:#fff; min-width:0; }
+        .mgw-rj-form input[type=file] { border:none; padding:0; max-width:230px; }
+        .mgw-rj-form #mgw-rj-title { flex:1 1 180px; }
+        .mgw-rj-form button { font-family:inherit; font-weight:800; font-size:0.85em; padding:7px 14px; border:2px solid #171733; border-radius:999px; background:#ffc933; color:#171733; cursor:pointer; white-space:nowrap; }
+        .mgw-rj-form #mgw-rj-msg { font-size:0.8em; font-weight:700; color:#b91c1c; }
         .mgw-clip-tile .pv { position:relative; display:block; height:150px; background:#0f172a; }
         .mgw-clip-tile .pv video { width:100%; height:100%; object-fit:cover; display:block; pointer-events:none; }
         .mgw-clip-tile .pv .play { position:absolute; inset:0; margin:auto; width:44px; height:44px; border-radius:50%; background:rgba(15,23,42,0.65); color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; }
@@ -9158,7 +9184,7 @@
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
     <!-- V93.08: cache-bust on taxonomy.js for the LP Firestore overlay rollout -->
     <script src="ai-model-registry.js?v=V102.761"></script>
-    <script src="ai-model-ui.js?v=V102.778"></script>
+    <script src="ai-model-ui.js?v=V102.779"></script>
     <script src="pii-mask.js?v=V102.728"></script>
     <script defer src="lnr-ai.js?v=V102.728"></script>
     <script src="ollama-local.js?v=V102.109"></script>
@@ -9173,14 +9199,15 @@
 <link rel="stylesheet" href="case-jev-system.css?v=V102.565">
 <script src="case-jev-system.js?v=V102.565"></script>
 <script src="case-import.js?v=V102.560"></script>
-<script src="up-next.js?v=V102.778"></script>
+<script src="up-next.js?v=V102.779"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.778"></script>
-<script src="game-admin.js?v=V102.778"></script>
-<script src="profile-log-admin.js?v=V102.778"></script>
-<script src="nika-snap-report.js?v=V102.778"></script>
-<script src="nika-dashboard-v2.js?v=V102.778"></script>
-<script src="nika-zine-yearbook.js?v=V102.778"></script>
+<script src="game-top-rank.js?v=V102.779"></script>
+<script src="game-admin.js?v=V102.779"></script>
+<script src="profile-log-admin.js?v=V102.779"></script>
+<script src="nika-snap-report.js?v=V102.779"></script>
+<script src="rj-gallery.js?v=V102.779"></script>
+<script src="nika-dashboard-v2.js?v=V102.779"></script>
+<script src="nika-zine-yearbook.js?v=V102.779"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9189,8 +9216,8 @@
     <link rel="stylesheet" href="text-ai-chips.css?v=V102.687">
     <link rel="stylesheet" href="ai-settings-ui.css?v=V102.589">
     <link rel="stylesheet" href="quiz-resource-cards.css?v=V102.344">
-    <link rel="stylesheet" href="case-split-studio.css?v=V102.778">
-    <script src="case-studio-steps.js?v=V102.778" defer></script>
+    <link rel="stylesheet" href="case-split-studio.css?v=V102.779">
+    <script src="case-studio-steps.js?v=V102.779" defer></script>
     <script src="case-card-ask-next.js?v=V102.728" defer></script>
     <script src="case-studio-tour.js?v=V102.597" defer></script>
     <script src="quiz-term-ai.js?v=V102.405" defer></script>
@@ -9227,8 +9254,8 @@
 <link rel="stylesheet" href="audit-toolbar.css?v=V102.590">
 <link rel="stylesheet" href="quiz-curate.css?v=V102.692">
 <script src="quiz-revision.js?v=V100.07"></script>
-<script src="quiz-review-feedback.js?v=V102.778"></script>
-<script src="ai-usage-overview.js?v=V102.778"></script>
+<script src="quiz-review-feedback.js?v=V102.779"></script>
+<script src="ai-usage-overview.js?v=V102.779"></script>
 <link rel="stylesheet" href="ai-usage-overview.css?v=V102.528">
 <script src="quiz-curate-history.js?v=V100.08"></script>
 <script src="quiz-curate.js?v=V102.692"></script>
@@ -9246,10 +9273,10 @@
      hidden. -->
 <link rel="stylesheet" href="image-model-prices.css?v=V102.488">
 <link rel="stylesheet" href="quiz-cover.css?v=V102.494">
-<script src="image-model-prices.js?v=V102.778"></script>
+<script src="image-model-prices.js?v=V102.779"></script>
 <script src="quiz-cover.js?v=V102.741"></script>
 <script src="clip-captions.js?v=V102.366"></script>
-<script src="holidays-admin.js?v=V102.778"></script>
+<script src="holidays-admin.js?v=V102.779"></script>
 <script src="nika-think-admin.js?v=V102.632"></script>
 <script src="articles-admin.js?v=V102.703"></script>
 <link rel="stylesheet" href="quiz-qimage.css?v=V102.523">
@@ -10575,7 +10602,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                              Canonical state lives in the hidden #design-engine input below this rail. -->
                                         <div class="alabasta-genmage-quick-rail" role="radiogroup" aria-label="Engine quick switch">
                                             <button type="button" class="alabasta-genmage-quick-chip active" data-value="as/gemini-nano-banana-3" onclick="selectDesignEngine(this)" title="Google AI Studio — Gemini Nano Banana 3 · $0.034 per 1K image · default." aria-label="Nano Banana 3 via Google AI Studio">Nano Banana 3<small class="gm-ghost">$0.03</small></button>
-                                            <!-- V102.778: Muse through the Meta Model API (direct, callAIProxy provider "meta") -->
+                                            <!-- V102.779: Muse through the Meta Model API (direct, callAIProxy provider "meta") -->
                                             <button type="button" class="alabasta-genmage-quick-chip" data-value="mm/muse-image-2.0" onclick="selectDesignEngine(this)" title="Meta Model API — Muse Image 2 · $0.01 per image · Thai text untested" aria-label="Muse Image 2 via Meta Model API"><span class="text-ai-logo" data-owner="meta" aria-hidden="true"></span>Muse Image 2<small class="gm-ghost">$0.01</small></button>
                                             <button type="button" class="alabasta-genmage-quick-chip" data-value="or/openai/gpt-5.4-image-2" onclick="selectDesignEngine(this)" title="OpenRouter — OpenAI GPT-5.4 Image 2 · latest GPT image model." aria-label="OpenAI GPT-5.4 Image 2 via OpenRouter"><span class="text-ai-logo" data-owner="openai" aria-hidden="true"></span>Image 2<small class="gm-ghost">$0.04–0.08</small></button>
                                             <!-- V102.315: two image-only models through OpenRouter's Image API (POST /api/v1/images, generationOptions.imageApi — the Quiz cover path) -->
@@ -14668,7 +14695,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                  gallery looked totally blank. The chrome is English-only as of
                                  V98.42; the shield stays because item labels carry Thai drug and
                                  disease names. -->
-                            <div class="lang-no-toggle" style="background:white; border-radius:28px; border:1px solid #e0e6ed; padding:22px 26px; box-shadow:0 10px 30px rgba(0,0,0,0.05);">
+                            <div class="lang-no-toggle mgw-board">
                                 <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
                                     <div style="display:flex; align-items:center; gap:10px;">
                                         <span style="font-size:1.2em;">🖼️</span>
@@ -14679,14 +14706,25 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                         <!-- V102.345: chips, not a dropdown (owner pick); 🎬 Clips = the kept teaching clips (clip_series) -->
                                         <div id="mgw-gallery-filter" class="mgw-gal-chips" role="group" aria-label="Show">
                                             <button type="button" data-filter="all" class="on" aria-pressed="true" onclick="mgwSetGalleryFilter('all')">All</button>
+                                            <button type="button" data-filter="rj" aria-pressed="false" onclick="mgwSetGalleryFilter('rj')" title="Ranya Journal posts (uploaded here with ＋ RJ)">📰 RJ</button>
                                             <button type="button" data-filter="disease" aria-pressed="false" onclick="mgwSetGalleryFilter('disease')" title="Pathophysiology images">🩺 Disease</button>
                                             <button type="button" data-filter="drug" aria-pressed="false" onclick="mgwSetGalleryFilter('drug')" title="ADMET / PK images">💊 Drug</button>
                                             <button type="button" data-filter="case" aria-pressed="false" onclick="mgwSetGalleryFilter('case')" title="Case Cards (saved when generated)">📋 Cases</button>
                                             <button type="button" data-filter="clip" aria-pressed="false" onclick="mgwSetGalleryFilter('clip')" title="Teaching clips (9:16)">🎬 Clips</button>
                                         </div>
+                                        <button type="button" id="mgw-rj-add-btn" onclick="mgwRjToggleForm()" aria-expanded="false" aria-controls="mgw-rj-form" title="Add a Ranya Journal post (one picture)" style="white-space:nowrap; padding:7px 14px; border-radius:999px; border:2px solid #171733; background:#ff6fa8; color:#171733; font-weight:800; cursor:pointer; font-size:0.85em;">＋ RJ</button>
                                         <button id="mgw-gallery-load-btn" onclick="mgwLoadCodexGallery()" style="white-space:nowrap; padding:7px 16px; border-radius:12px; border:none; background:linear-gradient(45deg,#4361ee,#4895ef); color:white; font-weight:800; cursor:pointer; font-size:0.85em;">Load gallery</button>
                                     </div>
                                 </div>
+                                <!-- V102.779: 📰 Ranya Journal upload — one picture per post, kept in Storage rj-posts/ + _meta/rj_gallery (rj-gallery.js) -->
+                                <form id="mgw-rj-form" class="mgw-rj-form" hidden onsubmit="return mgwRjSubmit(event)">
+                                    <input type="file" id="mgw-rj-file" accept="image/png,image/jpeg,image/webp" required aria-label="รูปงาน RJ (PNG · JPG · WebP, ไม่เกิน 10 MB)">
+                                    <input type="text" id="mgw-rj-no" maxlength="24" placeholder="RJ-261214-01" aria-label="เลขงาน" style="width:140px;">
+                                    <input type="text" id="mgw-rj-title" maxlength="80" placeholder="ชื่องาน" required aria-label="ชื่องาน">
+                                    <select id="mgw-rj-status" aria-label="สถานะ"><option value="draft">ร่าง</option><option value="review">รอตรวจข้าม</option><option value="owner">รอเจ้าของ</option><option value="published">เผยแพร่แล้ว</option></select>
+                                    <button type="submit" id="mgw-rj-save">📤 Upload</button>
+                                    <span id="mgw-rj-msg" role="status"></span>
+                                </form>
                                 <div id="mgw-gallery-grid" style="margin-top:18px; display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:16px;">
                                     <div id="mgw-gallery-empty" style="grid-column:1/-1; text-align:center; color:#94a3b8; padding:30px; font-size:0.9em;">🖼 The pathophysiology + PK images and 🎬 clips saved in the codex show here.</div>
                                 </div>
@@ -19433,7 +19471,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                 proxyProvider = "openrouter";
                 modelName = modelName.slice(3);
             } else if (modelName.startsWith('mm/')) {
-                proxyProvider = "meta";   // V102.778: Meta Model API, direct (Muse Image 2 · Muse Video 2)
+                proxyProvider = "meta";   // V102.779: Meta Model API, direct (Muse Image 2 · Muse Video 2)
                 modelName = modelName.slice(3);
             } else if (modelName.startsWith('as/')) {
                 // V92.70: Google AI Studio (Gemini Generative Language API) — Nano Banana image gen + chat
@@ -19512,7 +19550,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                 || (proxyProvider === 'gemini-aistudio' && /^gemini-omni/i.test(modelName)) // V102.291: Omni video (Grand Line Clips) — the server is its only path
                 || (proxyProvider === 'openrouter' && !!(generationOptions && generationOptions.video)) // V102.350: OpenRouter video too — a proxy error fell back to chat/completions and hid it ("cannot be used with the chat/completions endpoint")
                 || (proxyProvider === 'openai' && /^gpt-image-/.test(modelName))
-                || proxyProvider === 'meta'   // V102.778: no local-key fallback for Muse
+                || proxyProvider === 'meta'   // V102.779: no local-key fallback for Muse
                 || piiOn;   // 🔒 PDPA: the server is the only path for a masked call
             // V101.72: the proxy's own error when it DID answer (non-2xx). Without it a definite answer
             // such as OpenRouter's "No endpoints found that support image input" (DeepSeek V4 Pro + an
@@ -23426,7 +23464,7 @@ RULES:
         // $/s: Google pricing page (Omni) · OpenRouter video catalogue 2026-10-15 (the four `or/` ones, 720p with audio).
         window.GLC_ENGINES = {
             'as/gemini-omni-1.2-flash':      { label: 'Omni Flash',       short: 'Clip 9:16', seconds: 8, usd: 0.10,  max: 10, vendor: 'gemini',  note: 'Google AI Studio' },
-            'mm/muse-video-2.0':             { label: 'Muse Video 2',     short: 'Muse', seconds: 8, usd: 0.08, max: 30, vendor: 'meta',    note: 'Meta Model API · 720p + audio · up to 30 s' },   // V102.778: dev.meta.ai pricing page 2026-12-19
+            'mm/muse-video-2.0':             { label: 'Muse Video 2',     short: 'Muse', seconds: 8, usd: 0.08, max: 30, vendor: 'meta',    note: 'Meta Model API · 720p + audio · up to 30 s' },   // V102.779: dev.meta.ai pricing page 2026-12-19
             'or/google/veo-3.1-lite':        { label: 'Veo 3.1 Lite',     short: 'Veo Lite',  seconds: 8, usd: 0.05,  max: 8,  vendor: 'gemini',  note: 'OpenRouter · cheapest' },
             'or/kwaivgi/kling-v3.0-std':     { label: 'Kling 3.0 Std',    short: 'Kling',     seconds: 8, usd: 0.126, max: 15, vendor: 'kling',   note: 'OpenRouter · up to 15 s' },
             'or/heygen/heygen-video-1':      { label: 'HeyGen Video 1',   short: 'HeyGen',    seconds: 8, usd: 0.05,  max: 15, vendor: 'heygen',  note: 'OpenRouter · 768p · avatar presenter' },   // V102.350: $0.01–0.05/s (480p–2K), upper bound
@@ -33207,7 +33245,7 @@ ${JSON.stringify(sourceObj)}`;
             rvWriteupStatus();
             if (text) rvWriteupGuide(3);
         }
-        // V102.778 (owner, B+C): the AI starts each block with a tag line — [Q3] (or [Q2,Q5]), [GENERAL], [REFERENCES] — so the PDF can put
+        // V102.779 (owner, B+C): the AI starts each block with a tag line — [Q3] (or [Q2,Q5]), [GENERAL], [REFERENCES] — so the PDF can put
         // each block under its own question. Untagged text (older reviews, hand-written ones) all lands in .general and prints as before.
         window.rvParseReview = function (text) {
             const out = { byQ: {}, general: '', refs: '', tagged: false };
@@ -33271,7 +33309,7 @@ ${JSON.stringify(sourceObj)}`;
             const langName = { th: 'Thai', en: 'English', ko: 'Korean' }[rvWriteupLang()] || 'Thai';
             const cut = (v, n) => { v = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return v.length > n ? v.slice(0, n) + '…' : v; };
             const qs = src.items.slice(0, 20).map((it, i) => `Q${it.qn || i + 1}. Question: ${cut(it.q, 600)}\n   Picked (wrong): ${cut(it.picked, 300)}\n   Correct: ${cut(it.correct, 300)}${it.explanation ? `\n   Explanation: ${cut(it.explanation, 500)}` : ''}`).join('\n');
-            // V102.778 (owner, B+C): one tagged block per wrong question so the PDF can print each one under its question
+            // V102.779 (owner, B+C): one tagged block per wrong question so the PDF can print each one under its question
             const prompt = `Write a short per-question review in ${langName} (under about 2400 characters) on the quiz "${cut(src.quizTitle, 120)}" for one pharmacy intern, based ONLY on the questions below that were answered wrongly.
 Form: one short block per wrong question, in question order. Each block starts with its tag ALONE on its own line, using the Q numbers given below exactly — e.g. [Q3]. When two or more questions miss the same concept, they share one block tagged with all their numbers, e.g. [Q2,Q5]. Each block: 1–3 short sentences — the tempting thought and why it feels right, then what actually happens in the body or the treatment so the reason is clear; you may open with a one-line scene at a pharmacy counter or on a ward with an unnamed patient, and you may end with one line starting with "🧠 " holding a memory aid (an analogy, a mental picture or a short mnemonic) that fits the reason. With many questions keep each block to 1–2 sentences. Do NOT quote the answer key verbatim, do NOT mention scores or points.
 After the blocks, optionally a line [GENERAL] followed by 1–2 sentences on the pattern behind the mistakes. Then a line [REFERENCES] followed by 2–4 specific sources worth reading on the concepts missed — a guideline, a textbook chapter, a drug-class monograph — one per line starting with "- ", names only, no URLs, no invented sources.
@@ -33322,7 +33360,7 @@ ${qs}`;
             try {
                 await db.collection('quiz_attempts').doc(attemptId).update({
                     adminComment: text,
-                    adminCommentByQ: window.rvParseReview(text).byQ,   // V102.778 (owner, C): { "3": "…" } — {} for an untagged review
+                    adminCommentByQ: window.rvParseReview(text).byQ,   // V102.779 (owner, C): { "3": "…" } — {} for an untagged review
                     adminCommentAt: firebase.firestore.FieldValue.serverTimestamp(),
                     adminCommentBy: ALLOWED_EMAIL || 'admin'
                 });
@@ -33696,7 +33734,7 @@ ${qs}`;
                         const rvColor = { skipped: '#94a3b8', typed: '#94a3b8', correct: '#28a745', partial: '#f59e0b', wrong: '#dc3545', review: '#4361ee' }[rvState];
                         const rvOpen = !(rankSc && (rvState === 'skipped' || rvState === 'typed'));   // a skipped / typed-not-ranked Rank card has nothing to decide: folded to one line
                         rvStates.push({ state: rvState, rank: !!rankSc, open: rvOpen });
-                        if (rvState === 'wrong' || rvState === 'partial') rvWrongItems.push(Object.assign(window.rvWrongItemOf(q, studentAns, isChoice, !!rankSc), { qn: i + 1 }));   // V102.778: the Q number the AI tags its block with
+                        if (rvState === 'wrong' || rvState === 'partial') rvWrongItems.push(Object.assign(window.rvWrongItemOf(q, studentAns, isChoice, !!rankSc), { qn: i + 1 }));   // V102.779: the Q number the AI tags its block with
                         // V102.760: AI "ควรทบทวน" box under wrong answers (flag OFF by default)
                         const rvFbHtml = (window.rvFb && isChoice && (rvState === 'wrong' || rvState === 'partial')) ? window.rvFb.card(att.quizId, q, parseStoredChoiceAnswer(studentAns)) : '';
                         const rvBar = `<div class="rv-bar lang-no-toggle" role="button" tabindex="0" aria-expanded="false" onclick="rvToggleQ(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();rvToggleQ(this)}" style="--rv-c:${rvColor};"><b class="rv-bq">Q${i + 1}</b><span class="rv-bs">${escapeHtml(String(q.q == null ? '' : q.q).replace(/\s+/g, ' ').trim())}</span><span class="rv-bt rv-bt-${rvState}">${window.rvStatusLabel(rvState, partialFrac)}</span><span class="rv-bp">${rvEarned.toFixed(2)} / ${pointsPerQuestion.toFixed(2)}</span><span class="rv-bc" aria-hidden="true">▸</span></div>`;
@@ -34093,7 +34131,7 @@ ${qs}`;
         // V102.769: the SENT Personal review (quiz_attempts/{id}.adminComment — drafts live in localStorage only, never here) printed
         // under the Quiz/Student/Date lines, styled like rvWriteupPreview: escaped, line breaks kept, **bold** as the amber key.
         // One div per line so a long review can break between lines (exportIncorrectToPDF cuts at .pdf-rvpara as well as .pdf-qblock).
-        // V102.778 (owner, B+C): the same box also prints under each wrong question (title '📰 Review', no date).
+        // V102.779 (owner, B+C): the same box also prints under each wrong question (title '📰 Review', no date).
         function pdfPersonalReviewHtml(text, sentStr, title, margin) {
             const t = String(text || '').trim();
             if (!t) return '';
@@ -34186,7 +34224,7 @@ ${qs}`;
                     return;
                 }
 
-                // V102.778 (owner, B+C): a tagged review prints block by block under its own wrong question ([Q2,Q5] prints once, then
+                // V102.779 (owner, B+C): a tagged review prints block by block under its own wrong question ([Q2,Q5] prints once, then
                 // "📰 → Q2"); [GENERAL], [REFERENCES] and any block whose question is not in this list go in one box at the end.
                 const rv = window.rvParseReview(att.adminComment);
                 if (att.adminCommentByQ && Object.keys(att.adminCommentByQ).length) { rv.byQ = att.adminCommentByQ; rv.tagged = true; }
@@ -47668,7 +47706,7 @@ They can connect again from LINE.
                 '',
                 /^or\/x-ai\/grok-imagine/.test(selectedModel)
                     ? { feature: 'casecard_image', imageApi: true, aspectRatio: _CASECARD_WIDE.includes(getCaseCardLayout()) ? '16:9' : '4:3', maxOutputTokens: 1024 }   // V102.409: the Image API, landscape (16:9 for the wide templates)
-                    : { size: '1024x1024', feature: 'casecard_image', ...(/^mm\//.test(selectedModel) ? { aspectRatio: _CASECARD_WIDE.includes(getCaseCardLayout()) ? '16:9' : '4:3' } : {}) }   // V102.778: Muse takes the card's shape
+                    : { size: '1024x1024', feature: 'casecard_image', ...(/^mm\//.test(selectedModel) ? { aspectRatio: _CASECARD_WIDE.includes(getCaseCardLayout()) ? '16:9' : '4:3' } : {}) }   // V102.779: Muse takes the card's shape
             );
             const { model } = imageResponse || {};
             const rawImage = imageResponse?.text
@@ -56773,11 +56811,12 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
             }
             if (btn) { btn.disabled = true; btn.textContent = '⏳ Loading…'; }
             try {
-                const [dxSnap, dcSnap, csSnap, ccSnap] = await Promise.all([
+                const [dxSnap, dcSnap, csSnap, ccSnap, rjItems] = await Promise.all([
                     db.collection('disease_codex').get(),
                     db.collection('drug_codex').get(),
                     db.collection('clip_series').get(),   // V102.345: kept teaching clips
-                    (async function () { return db.collection('cases').orderBy('caseCardImage.savedAt', 'desc').limit(80).get(); })().catch(function () { return { forEach: function () { } }; })   // V102.426: Case Cards (a failed query only hides them)
+                    (async function () { return db.collection('cases').orderBy('caseCardImage.savedAt', 'desc').limit(80).get(); })().catch(function () { return { forEach: function () { } }; }),   // V102.426: Case Cards (a failed query only hides them)
+                    (window.RjGallery ? window.RjGallery.load(db) : Promise.resolve([])).catch(function () { return []; })   // V102.779: 📰 Ranya Journal posts (a failed read only hides them)
                 ]);
                 const items = [];
                 dxSnap.forEach(function (doc) {
@@ -56816,7 +56855,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
                     cards.push({ type: 'case', id: doc.id, name: '#' + (c.caseId || d.caseId || doc.id) + (c.disease || d.disease ? ' · ' + (c.disease || d.disease) : ''),
                         url: c.downloadUrl, style: c.template || '', model: c.model || '', fileBase: 'case-' + String(c.caseId || d.caseId || doc.id).replace(/[^\w.-]+/g, '_') });
                 });
-                window._mgwGallery = clips.concat(cards, items);
+                window._mgwGallery = rjItems.concat(clips, cards, items);
                 mgwRenderCodexGallery();
             } catch (err) {
                 console.error('[miss-goldenweek gallery] load failed:', err);
@@ -56837,25 +56876,27 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
             const nClip = items.filter(function (it) { return it.type === 'clip'; }).length, nImg = items.length - nClip;
             if (countEl) countEl.textContent = [nImg || !nClip ? nImg + ' image' + (nImg === 1 ? '' : 's') : '', nClip ? nClip + ' clip' + (nClip === 1 ? '' : 's') : ''].filter(Boolean).join(' · ');
             if (!items.length) {
-                grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:#94a3b8; padding:30px; font-size:0.88em; line-height:1.6;">No images in this category yet<br>Images land here after you press <strong style="color:#6d28d9;">💾 Save Visual</strong> in the modal (not just Generate / ⬇️ PNG), and only for a drug or disease that is <strong>already published</strong></div>';
+                grid.innerHTML = filter === 'rj' ? '<div style="grid-column:1/-1; text-align:center; color:#94a3b8; padding:30px; font-size:0.88em;">No RJ posts yet — press <strong style="color:#171733;">＋ RJ</strong></div>'
+                    : '<div style="grid-column:1/-1; text-align:center; color:#94a3b8; padding:30px; font-size:0.88em; line-height:1.6;">No images in this category yet<br>Images land here after you press <strong style="color:#6d28d9;">💾 Save Visual</strong> in the modal (not just Generate / ⬇️ PNG), and only for a drug or disease that is <strong>already published</strong></div>';
                 return;
             }
             grid.innerHTML = items.map(function (it, i) {
                 if (it.type === 'clip') return mgwClipTileHtml(it, i);
+                if (it.type === 'rj') return window.RjGallery.tileHtml(it, i, dxaEscapeHtml);
                 const badge = it.type === 'disease' ? '🩺 Disease' : it.type === 'case' ? '📋 Case' : '💊 Drug';
                 const badgeColor = it.type === 'disease' ? '#6d28d9' : it.type === 'case' ? '#0f766e' : '#0369a1';
                 const meta = [it.style, String(it.model || '').replace(/^(as|or)\//, '')].filter(Boolean).join(' · ');
-                return '<div style="border:1px solid #e2e8f0; border-radius:16px; overflow:hidden; background:#fff; box-shadow:0 2px 8px rgba(15,23,42,0.06);">'
-                    + '<a href="' + dxaEscapeHtml(it.url) + '" target="_blank" rel="noopener noreferrer" title="Open full size in a new tab" style="display:block;">'
-                    + '<img src="' + dxaEscapeHtml(it.url) + '" loading="lazy" alt="' + dxaEscapeHtml(it.name) + '" style="display:block; width:100%; height:150px; object-fit:cover; background:#f8fafc;">'
+                return '<div class="mgw-card">'   // V102.779: board card — the kind's colour is the mat behind the picture
+                    + '<a class="cv ' + it.type + '" href="' + dxaEscapeHtml(it.url) + '" target="_blank" rel="noopener noreferrer" title="Open full size in a new tab">'
+                    + '<img src="' + dxaEscapeHtml(it.url) + '" loading="lazy" alt="' + dxaEscapeHtml(it.name) + '">'
                     + '</a>'
-                    + '<div style="padding:9px 11px;">'
-                    + '<div style="font-weight:800; color:#334155; font-size:0.85em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="' + dxaEscapeHtml(it.name) + '">' + dxaEscapeHtml(it.name) + '</div>'
-                    + '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:5px;">'
-                    + '<span style="font-size:0.7em; font-weight:800; color:' + badgeColor + ';">' + badge + '</span>'
-                    + '<button onclick="mgwDownloadGalleryItem(' + i + ')" title="Download PNG" style="border:none; background:#f1f5f9; border-radius:8px; padding:3px 9px; cursor:pointer; font-size:0.78em;">⬇</button>'
+                    + '<div class="bd">'
+                    + '<div class="nm" title="' + dxaEscapeHtml(it.name) + '">' + dxaEscapeHtml(it.name) + '</div>'
+                    + '<div class="rw">'
+                    + '<span class="bg" style="color:' + badgeColor + ';">' + badge + '</span>'
+                    + '<span class="bt"><button type="button" onclick="mgwDownloadGalleryItem(' + i + ')" title="Download PNG">⬇</button></span>'
                     + '</div>'
-                    + (meta ? ('<div style="font-size:0.66em; color:#94a3b8; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + dxaEscapeHtml(meta) + '</div>') : '')
+                    + (meta ? ('<div class="meta">' + dxaEscapeHtml(meta) + '</div>') : '')
                     + '</div></div>';
             }).join('');
         }
@@ -56865,6 +56906,49 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
             window._mgwGalleryFilter = v;
             document.querySelectorAll('#mgw-gallery-filter [data-filter]').forEach(function (b) { const on = b.dataset.filter === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
             mgwRenderCodexGallery();
+        }
+        // V102.779: 📰 Ranya Journal — ＋ RJ opens the one-row form; the status pill on a tile saves on change; 🗑 asks inside the tile
+        function mgwRjToggleForm() {
+            const f = document.getElementById('mgw-rj-form'), b = document.getElementById('mgw-rj-add-btn');
+            f.hidden = !f.hidden; b.setAttribute('aria-expanded', String(!f.hidden));
+            if (!f.hidden) document.getElementById('mgw-rj-file').focus();
+        }
+        function mgwRjSubmit(ev) {
+            ev.preventDefault();
+            const form = document.getElementById('mgw-rj-form'), msg = document.getElementById('mgw-rj-msg'), btn = document.getElementById('mgw-rj-save');
+            const val = function (id) { return document.getElementById(id).value; };
+            btn.disabled = true; msg.textContent = '⏳';
+            window.RjGallery.add(db, adminApp.storage(), document.getElementById('mgw-rj-file').files[0], { no: val('mgw-rj-no'), title: val('mgw-rj-title'), status: val('mgw-rj-status') }).then(function (e) {
+                form.reset(); msg.textContent = ''; mgwRjToggleForm();
+                if (typeof showToast === 'function') showToast('📰 ' + e.title);
+                return mgwLoadCodexGallery();
+            }).catch(function (err) {
+                const m = err && err.message ? err.message : 'unknown error';
+                msg.textContent = /unauthorized|permission/i.test((err && err.code) || m) ? 'ยังอัปโหลดไม่ได้: storage rules ยังไม่ได้ deploy' : m;
+            }).then(function () { btn.disabled = false; });
+            return false;
+        }
+        function mgwRjStatus(i, v) {
+            const it = (window._mgwGalleryRendered || [])[i];
+            if (!it) return;
+            window.RjGallery.setStatus(db, it.id, v).then(function () { it.status = v; }).catch(function (err) {
+                if (typeof showToast === 'function') showToast('📰 Not saved: ' + (err && err.message ? err.message : 'unknown error'));
+            }).then(mgwRenderCodexGallery);
+        }
+        function mgwRjAskDelete(i) {
+            const it = (window._mgwGalleryRendered || [])[i];
+            const tile = it && document.querySelector('#mgw-gallery-grid [data-rj="' + CSS.escape(it.id) + '"]');
+            if (!tile || tile.querySelector('.glc-confirm')) return;
+            tile.insertAdjacentHTML('beforeend', '<div class="glc-confirm"><b>Delete this post for good?</b><small>The picture and its gallery entry are removed. This cannot be undone.</small>'
+                + '<span><button type="button" class="btn-sm" data-cancel>Cancel</button><button type="button" class="btn-sm go" data-go>🗑 Delete</button></span></div>');
+            const box = tile.querySelector('.glc-confirm');
+            box.querySelector('[data-cancel]').onclick = function () { box.remove(); };
+            box.querySelector('[data-go]').onclick = function () {
+                this.disabled = true;
+                window.RjGallery.remove(db, adminApp.storage(), it.id, it.path).catch(function (err) {
+                    if (typeof showToast === 'function') showToast('📰 Not deleted: ' + (err && err.message ? err.message : 'unknown error'));
+                }).then(mgwLoadCodexGallery);
+            };
         }
         // V102.345: a kept clip — first frame (#t=0.1) + ▶ opens the MP4 in a new tab · 9:16 · duration · EPnn · title · Thai caption · ⬇ · 🗑
         function mgwClipTileHtml(it, i) {
