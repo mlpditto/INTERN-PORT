@@ -475,7 +475,7 @@
             : 'window.__zybAutoPrint = false;';
 
         return '<!doctype html>\n<html lang="th">\n<head>\n' +
-            '<meta charset="utf-8">\n' +
+            '<meta charset="utf-8">\n<meta name="color-scheme" content="light only">\n<meta name="darkreader-lock">\n' +   // V102.781 a dark-mode extension must not repaint the print page (pale text on white paper)
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
             '<title>' + esc(headline) + ' · Intern Zine Yearbook</title>\n' +
             '<style>\n' +
@@ -747,7 +747,7 @@
             css = '.op-wall{display:grid;gap:3mm;align-content:start;flex:1;}.op-av{width:100%;font-size:' + Math.round(90 / c) + 'pt;}.op-m b{font-size:' + (c > 9 ? 6.5 : 8.5) + 'pt;}';
         }
         const groups = orderGroups(entries.map(e => e.group));
-        return '<!doctype html>\n<html lang="th">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+        return '<!doctype html>\n<html lang="th">\n<head>\n<meta charset="utf-8">\n<meta name="color-scheme" content="light only">\n<meta name="darkreader-lock">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
             '<title>' + esc(headline) + ' · ONE PAGE</title>\n<style>\n' +
             ':root{--accent:' + theme.accent + ';}\n' +
             '*,*::before,*::after{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}\n' +

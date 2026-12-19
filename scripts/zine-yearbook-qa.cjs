@@ -289,6 +289,7 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
         await page.close();
 
         // 2b · reader document: desktop + 390px, fallback, filter, search
+        assert.ok(doc.includes('name="darkreader-lock"') && doc.includes('content="light only"'), 'V102.781 the book page is locked to light too');
         const rdr = await browser.newPage({ viewport: { width: 1440, height: 900 } });
         const rErrs = [];
         rdr.on('pageerror', e => rErrs.push(e.message));
@@ -343,6 +344,7 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
             for (const [n, list] of [[12, roster], [60, big]]) {
                 const one = Y.buildOnePageHtml(Object.assign({}, baseModel, { entries: list, stats: null }), layout, { autoPrint: false });
                 assert.ok(!/data-uid|"u0\d|x\d+"/.test(one), layout + ': no user ids');
+                assert.ok(one.includes('name="darkreader-lock"') && one.includes('content="light only"'), layout + ': V102.781 a dark-mode extension leaves the print page alone');
                 Object.values(FAKE_PII).forEach(v => assert.ok(!one.includes(v), layout + ': no private field ' + v));
                 await rdr.emulateMedia({ media: 'screen' });
                 await rdr.setContent(one, { waitUntil: 'load' });
