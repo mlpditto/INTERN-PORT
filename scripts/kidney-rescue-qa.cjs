@@ -1,0 +1,129 @@
+// V101.566 🫘 Kidney Rescue · ไตกู้ภัย · 신장 구조대 (K64, docs/features/kidney-rescue.md) on the REAL index.html + public/kidney-rescue.html.
+// Proves: K1 the content lock (the page = the reviewed prototype v2 word for word, only <title> differs), K2 the 21st door on the phone
+// row, the PC section and the PC 🎮 menu (hover EN · TH · KO + 👥 1, the grey 👤 1 badge, LV.1), K3 the sheet (✕ Back bar, the page in
+// an iframe in the site language EN / TH / KO, Esc and ✕ close and give focus back, the page scroll locked while open), K4 the game data
+// (14 fictional cases, 4 choices, every case with a TH · EN · KO event and answer note and at least one source, 6 sources with links,
+// 8 random cases a game), K5 a whole game played (right / wrong / time-up feedback with the source line, the result page with the
+// sources box), K6 fit at 320 / 390 / 768 / 1024 with nothing sideways and every button ≥ 44 px, K7 no network request and no page
+// error. KIDNEY_SHOTS=<dir> saves screens.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const SHOTS = process.env.KIDNEY_SHOTS || '';
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+const ROOT = path.resolve(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+
+// ---- K1 the content lock: any change to the drug text, answers, sources or numbers must go back to the reviewer first -----------------
+const LOCK = '9693fcaf0e825f1b25deab175e11f60693da8e009e27440449cb66e0a7563fdb';   // sha256 of prototype v2 (Shared/k64-kidney-rescue) without <title>, LF
+const page0 = read('public/kidney-rescue.html');
+assert.equal(crypto.createHash('sha256').update(page0.replace(/\r\n/g, '\n').replace(/<title>[^<]*<\/title>/, '')).digest('hex'), LOCK,
+  'K1: kidney-rescue.html is the reviewed prototype v2 word for word — a change to the content needs the source check again (docs/features/kidney-rescue-sources.md)');
+const idx = read('public/index.html'), ver = /<title>Internship Portfolio \((V\d+\.\d+)\)/.exec(idx)[1];
+assert.ok(new RegExp('<title>Kidney Rescue / ไตกู้ภัย / 신장 구조대 \\(V101\\.\\d+\\)</title>').test(page0), 'K1: the page title carries a version');
+assert.ok(/<script src="kidney-rescue-open\.js\?v=V101\.\d+" defer><\/script>/.test(idx), 'K3: the opener is loaded');
+assert.ok(!/fetch\(|XMLHttpRequest|localStorage|sessionStorage|firebase|<script src=|<link [^>]*href="http/.test(page0), 'K7: the game page loads nothing and saves nothing');
+assert.ok(fs.existsSync(path.join(ROOT, 'docs/features/kidney-rescue-sources.md')), 'K1: the source check ships with it');
+
+const TIP = 'Kidney Rescue · ไตกู้ภัย เลือกทางของยาเมทฟอร์มินจากค่า eGFR\n신장 구조대 · eGFR 보고 메트포르민 결정하기\n👥 1';
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--allow-file-access-from-files'] });   // file:// frames count as one origin, like the real https site (Esc inside the game reaches the sheet)
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  const errors = [], net = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    if (window.top !== window) return;   // the game page in the iframe runs as it is
+    window.firebase = { auth: () => ({ currentUser: { uid: 'u1' }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }), functions: () => ({ httpsCallable: () => () => Promise.resolve({ data: {} }) }), firestore: Object.assign(() => ({}), { FieldValue: { serverTimestamp: () => 0 } }), initializeApp: () => ({}), apps: [] };
+    const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 15000) return 0; return st.call(this, fn, ms, ...a); };
+  });
+  await page.route('**/*', (r) => { const u = r.request().url(); if (u.startsWith('file:') || u.startsWith('data:')) return r.continue(); return r.abort(); });
+  await page.goto(pathToFileURL(path.join(ROOT, 'public/index.html')).href, { waitUntil: 'load' });
+  await page.evaluate(() => { document.getElementById('main-app').style.setProperty('display', 'block', 'important'); const ov = document.getElementById('loading-overlay'); if (ov) ov.style.setProperty('display', 'none', 'important'); });
+  page.on('request', (rq) => { const u = rq.url(); if (/kidney/.test(u) && !u.startsWith('file:')) net.push(u); });
+
+  // ---- K2 the doors -----------------------------------------------------------------------------------------------------------------
+  const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, on: x.getAttribute('onclick') })));
+  assert.equal(tiles.length, 21); const last = tiles[20];
+  assert.deepEqual([last.id, last.t, last.title, last.on, tiles[19].id], ['sch-kidney-btn', '🫘Kidney', TIP, 'kidneyOpen()', 'sch-snap-btn'], 'K2: phone row ▸ 🫘 Kidney, the 21st tile after 💊, hover EN · TH · KO + 👥 1, the 👤 1 badge');
+  assert.deepEqual(await page.$eval('#sch-kidney-btn .solo-n', (e) => [e.dataset.seats, !!e.closest('.u-game')]), ['1', true], 'K2: the grey solo badge');
+  assert.deepEqual(await page.$eval('#gs-kidney', (e) => [e.title, e.getAttribute('onclick'), e.querySelector('b').textContent, e.querySelector('small').textContent]), [TIP, 'kidneyOpen()', 'Kidney Rescue', 'metformin & eGFR'], 'K2: the PC section tile');
+  assert.deepEqual(await page.$eval('#u-kidney-chip', (e) => [e.title, e.getAttribute('onclick'), e.getAttribute('role')]), [TIP, 'kidneyOpen()', 'menuitem'], 'K2: the PC 🎮 menu item');
+  assert.ok(/kidney: 1, kidney|kidney: 1 \}/.test(read('public/game-lock.js')) && /'snap', 'kidney'/.test(read('public/game-lock.js')), 'K2: LV.1, after 💊 in the doors order');
+
+  // ---- K3 the sheet, EN (the site default) -----------------------------------------------------------------------------------------
+  await page.focus('#sch-kidney-btn');
+  await page.click('#sch-kidney-btn');
+  await page.waitForSelector('#kidneyModal iframe');
+  const fr = async () => { const h = await page.$('#kidney-frame'); const f = await h.contentFrame(); await f.waitForSelector('#b_start'); await f.waitForFunction(() => document.getElementById('b_start').textContent.length > 0); return f; };
+  let f = await fr();
+  const sheet = await page.evaluate(() => { const m = document.getElementById('kidneyModal'), r = m.getBoundingClientRect(), x = document.getElementById('kidney-close').getBoundingClientRect(); return { role: m.getAttribute('role'), modal: m.getAttribute('aria-modal'), full: r.width === innerWidth && r.height === innerHeight, z: getComputedStyle(m).zIndex, x: [Math.round(x.width) >= 44, Math.round(x.height) >= 44], back: document.getElementById('kidney-close').textContent.trim(), lock: document.body.style.overflow, src: document.getElementById('kidney-frame').getAttribute('src') }; });
+  assert.deepEqual(sheet, { role: 'dialog', modal: 'true', full: true, z: '10000', x: [true, true], back: '✕ Back', lock: 'hidden', src: 'kidney-rescue.html?v=V101.566&lang=en' }, 'K3: a full-screen sheet, ✕ Back ≥ 44 px, page scroll locked, the game in EN');
+  assert.equal(await f.evaluate(() => [document.documentElement.lang, document.getElementById('t_title').textContent, document.querySelector('#lang .on').textContent].join()), 'en,Kidney Rescue,EN', 'K3: the game opens in the site language');
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'kidney-390-en-start.png') });
+
+  // ---- K4 the data -------------------------------------------------------------------------------------------------------------------
+  const data = await f.evaluate(() => ({ n: S.length, acts: A.slice(), refs: REFS.map((r) => r.k + ':' + /^https:\/\//.test(r.u)), ok: S.every((s) => ['th', 'en', 'ko'].every((l) => s.ev[l] && s.why[l]) && (Array.isArray(s.src) ? s.src.length > 0 : !!s.src)) && S.every((s) => A.includes(s.a) && typeof s.e === 'number' && (s.c === 'new' || s.c === 'on')), ids: S.map((s) => s.id).join(), answers: A.map((a) => S.filter((s) => s.a === a).length) }));
+  assert.deepEqual([data.n, data.acts, data.refs, data.ok, data.ids], [14, ['go', 'reduce', 'hold', 'stop'], ['L:true', 'K:true', 'C:true', 'A9:true', 'A11:true', 'A16:true'], true, '1,2,3,4,5,6,7,8,9,10,11,12,13,14'], 'K4: 14 cases, 4 choices, every case TH · EN · KO + a source, 6 sources with links');
+  assert.ok(data.answers.every((n) => n > 0), 'K4: every choice is the right answer somewhere ' + data.answers);
+  assert.equal(await f.$$eval('#refs1 li a', (a) => a.filter((x) => x.target === '_blank' && x.rel === 'noopener').length), 6, 'K4: the start page sources box, 6 links that open outside');
+
+  // ---- K5 a whole game: right, wrong, time-up, result -------------------------------------------------------------------------------
+  await f.click('#b_start');
+  assert.deepEqual(await f.evaluate(() => [document.getElementById('total').textContent, document.querySelectorAll('#choices .btn').length, new Set(order.map((s) => s.id)).size]), ['8', 4, 8], 'K4: 8 different random cases, 4 choices each');
+  for (let k = 0; k < 8; k++) {
+    const want = await f.evaluate(() => st.cur.a);
+    if (k === 1) await f.evaluate(() => answer(null));   // ⏱ time up
+    else if (k === 2) await f.click('#choices .btn[data-a="' + (want === 'go' ? 'stop' : 'go') + '"]');
+    else await f.click('#choices .btn[data-a="' + want + '"]');
+    const fb = await f.evaluate(() => ({ shown: !document.getElementById('fbcard').classList.contains('hide'), head: document.querySelector('#fbhead b').textContent, why: document.getElementById('fbtxt').textContent === st.cur.why.en, src: /\S/.test(document.getElementById('fbsrc').textContent), right: document.querySelectorAll('#choices .btn.right').length, off: [...document.querySelectorAll('#choices .btn')].every((b) => b.disabled) }));
+    assert.ok(fb.shown && fb.why && fb.src && fb.right === 1 && fb.off, 'K5: case ' + (k + 1) + ' feedback with the answer note and its source ' + JSON.stringify(fb));
+    if (k === 2 && SHOTS) await page.screenshot({ path: path.join(SHOTS, 'kidney-390-en-feedback.png') });
+    await f.click('#b_next');
+  }
+  const res = await f.evaluate(() => ({ shown: !document.getElementById('s_result').classList.contains('hide'), score: +document.getElementById('r_score').textContent, refs: document.querySelectorAll('#refs2 li a').length, ok: st.ok }));
+  assert.deepEqual([res.shown, res.ok, res.refs, res.score > 0], [true, 6, 6, true], 'K5: the result page (6 of 8 right) with the sources box');
+
+  // ---- K3 close: ✕ and Esc, focus back ------------------------------------------------------------------------------------------------
+  await page.click('#kidney-close');
+  assert.deepEqual(await page.evaluate(() => [!!document.getElementById('kidneyModal'), document.body.style.overflow, document.activeElement && document.activeElement.id]), [false, '', 'sch-kidney-btn'], 'K3: ✕ closes, scroll back, focus back on the door');
+  for (const [cls, want] of [['lang-th-on', 'th'], ['lang-kr-on', 'ko']]) {
+    await page.evaluate((c) => { document.body.classList.remove('lang-th-on', 'lang-kr-on'); document.body.classList.add(c); }, cls);
+    await page.evaluate(() => kidneyOpen()); f = await fr();
+    assert.deepEqual(await f.evaluate(() => [document.documentElement.lang, document.querySelector('#lang .on').textContent]), [want, want.toUpperCase()], 'K3: site ' + cls + ' → the game in ' + want);
+    assert.equal(await page.$eval('#kidney-close', (b) => b.textContent.trim()), want === 'th' ? '✕ กลับ' : '✕ 뒤로');
+    if (want === 'ko') assert.ok(await f.evaluate(() => !document.getElementById('t_ko1').classList.contains('hide') && /\S/.test(document.getElementById('t_ko1').textContent)), 'K3: the Korean "not yet checked by a native speaker" note stays');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => !!document.getElementById('kidneyModal')), false, 'K3: Esc closes');
+  }
+  await page.evaluate(() => document.body.classList.remove('lang-th-on', 'lang-kr-on'));
+
+  // ---- K6 fit: 320 / 390 / 768 / 1024, start + play + feedback -------------------------------------------------------------------------
+  for (const w of [320, 390, 768, 1024]) {
+    await page.setViewportSize({ width: w, height: w >= 768 ? 900 : 700 });
+    for (const L of ['th', 'en', 'ko']) {
+      await page.evaluate((c) => { document.body.classList.remove('lang-th-on', 'lang-kr-on'); if (c) document.body.classList.add(c); }, L === 'th' ? 'lang-th-on' : L === 'ko' ? 'lang-kr-on' : '');
+      await page.evaluate(() => kidneyOpen()); f = await fr();
+      const fit = async (where) => {
+        const r = await f.evaluate(() => ({ side: document.documentElement.scrollWidth > innerWidth + 1, small: [...document.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).map((b) => b.id || b.textContent) }));
+        const bar = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1 || document.querySelector('#kidneyModal .kr-bar').scrollWidth > innerWidth + 1);
+        assert.deepEqual([r.side, r.small, bar], [false, [], false], 'K6: ' + w + ' px ' + L + ' ' + where + ': nothing sideways, every button ≥ 44 px');
+      };
+      await fit('start');
+      await f.click('#b_start'); await f.evaluate(() => { clearInterval(timer); });
+      await fit('play');
+      await f.click('#choices .btn'); await fit('feedback');
+      if (SHOTS && L !== 'en') await page.screenshot({ path: path.join(SHOTS, 'kidney-' + w + '-' + L + '-feedback.png') });
+      await page.keyboard.press('Escape');
+    }
+  }
+
+  // ---- K7 -----------------------------------------------------------------------------------------------------------------------------
+  assert.deepEqual(net, [], 'K7: no network request from the game');
+  assert.deepEqual(errors, [], 'K7: no page error');
+  await browser.close();
+  console.log('kidney-rescue-qa: OK — content = prototype v2 (lock), 21st door (phone row / PC section / PC menu, 👥 1, LV.1), sheet in EN / TH / KO with ✕ and Esc and focus back, 14 cases × 4 choices each with a source, a whole game (right / wrong / time-up / result + sources), 320 / 390 / 768 / 1024 × TH / EN / KO fit, no network, no page error · ' + ver);
+})().catch((e) => { console.error(e); process.exit(1); });

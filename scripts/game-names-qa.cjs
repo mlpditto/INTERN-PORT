@@ -28,6 +28,7 @@ const TIPS = [
   'Fume Hall · ห้องแล็บแก๊สรั่ว อ่านแถบตรวจ เลือกใส่หน้ากาก เก็บตัวอย่าง\n퓸 홀 · 검사지를 읽고 마스크를 고르고 샘플 모으기\n👥 🤖 3–6',   // V101.496 🧪 (stage 1: you + bots)
   'KARA-O · คาราโอเกะยา เติมคำในเพลงให้ทันจังหวะ\nKARA-O 노래방 · 박자에 맞춰 빈칸 채우기\n👥 1',   // V101.519 🎤 solo
   'Label Snap · แยกฉลากไว อ่านชิ้นส่วนฉลาก แตะการ์ดยาให้ไวกว่าบอท\n라벨 스냅 · 라벨 조각을 보고 약 카드를 먼저 누르기\n👥 🤖 4',   // V101.534 💊 you + 3 bots
+  'Kidney Rescue · ไตกู้ภัย เลือกทางของยาเมทฟอร์มินจากค่า eGFR\n신장 구조대 · eGFR 보고 메트포르민 결정하기\n👥 1',   // V101.566 🫘 solo
 ];
 
 (async () => {
@@ -50,9 +51,9 @@ const TIPS = [
 
   // phone row: short English names, Thai + Korean on hover
   let r = await read('#u-games-row .u-game');
-  assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed', '🃏 Liar', '♟ Grid', '🎲 House', '🔦 Half-Lit', '🎪 Party', '📈 Signal', '◈ Mosaic', '⛵ Tide', '🧪 Fume', '🎤 KARA-O', '💊 Snap'], 'phone row: English names');
+  assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed', '🃏 Liar', '♟ Grid', '🎲 House', '🔦 Half-Lit', '🎪 Party', '📈 Signal', '◈ Mosaic', '⛵ Tide', '🧪 Fume', '🎤 KARA-O', '💊 Snap', '🫘 Kidney'], 'phone row: English names');
   assert.deepEqual(r.map((x) => x.tip), TIPS, 'phone row: hover = a Thai line + a Korean line + 👥 players');
-  assert.deepEqual(r.map((x) => x.aria), ['Count Fast game · with friends', 'Secret number game · with friends', 'Shadow tiles game · with friends', 'Carry 13 game · with friends', 'Cereal Killer game · with friends', 'Memory Fracture game · with friends', 'Werewolf game · with friends', 'Midnight Market game · with friends', 'Sealed Bid game · with friends', "Liar's Ledger game · with friends", 'Blind Grid game · with friends', 'House Rule game', 'Half-Lit Room game · with friends', 'Party Night game · with friends', 'Signal Market game', 'Mosaic Auction game', 'Tide Vault game', 'Fume Hall game', 'KARA-O game', 'Label Snap game'], 'the English name stays for screen readers');
+  assert.deepEqual(r.map((x) => x.aria), ['Count Fast game · with friends', 'Secret number game · with friends', 'Shadow tiles game · with friends', 'Carry 13 game · with friends', 'Cereal Killer game · with friends', 'Memory Fracture game · with friends', 'Werewolf game · with friends', 'Midnight Market game · with friends', 'Sealed Bid game · with friends', "Liar's Ledger game · with friends", 'Blind Grid game · with friends', 'House Rule game', 'Half-Lit Room game · with friends', 'Party Night game · with friends', 'Signal Market game', 'Mosaic Auction game', 'Tide Vault game', 'Fume Hall game', 'KARA-O game', 'Label Snap game', 'Kidney Rescue game'], 'the English name stays for screen readers');
   assert.ok(r.every((x) => !x.swap), 'no data-th-title / data-kr-title: the language button cannot rewrite the hover');
   for (const w of [390, 360, 320]) {
     await page.setViewportSize({ width: w, height: 800 });
@@ -65,7 +66,7 @@ const TIPS = [
     await page.evaluate(() => window.cycleLang());
     r = await read('#u-games-row .u-game');
     assert.deepEqual(r.map((x) => x.tip), TIPS, 'language state ' + (i + 1) + ': the hover is the same');
-    assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed', '🃏 Liar', '♟ Grid', '🎲 House', '🔦 Half-Lit', '🎪 Party', '📈 Signal', '◈ Mosaic', '⛵ Tide', '🧪 Fume', '🎤 KARA-O', '💊 Snap']);
+    assert.deepEqual(r.map((x) => x.name), ['🧊 Count', '🔢 Secret', '⚫ Shadow', '🪨 Carry 13', '🥣 Cereal', '🪞 Memory', '🐺 Wolf', '🌙 Midnight', '💰 Sealed', '🃏 Liar', '♟ Grid', '🎲 House', '🔦 Half-Lit', '🎪 Party', '📈 Signal', '◈ Mosaic', '⛵ Tide', '🧪 Fume', '🎤 KARA-O', '💊 Snap', '🫘 Kidney']);
   }
   await page.evaluate(() => window.cycleLang());   // back to EN
 
@@ -81,7 +82,7 @@ const TIPS = [
   await page.setViewportSize({ width: 1024, height: 800 });
   await page.click('#u-games-chip');
   r = await read('#u-games-menu button');
-  assert.deepEqual(r.map((x) => x.name), ['🧊 Count Fast count shapes', '🔢 Secret number guess 1–100', '⚫ Shadow tiles number duel', '🪨 Carry 13 stay under 13', '🥣 Cereal 2–3 player detective', '🪞 Memory Fracture spot changes', '🐺 Werewolf hidden roles', '🌙 Midnight Market swap & match', '💰 Sealed Bid bid in secret', "🃏 Liar's Ledger bluff the total", '♟ Blind Grid secret squares', '🎲 House Rule guess the rule', '🔦 Half-Lit Room escape together', '🎪 Party Night mini-game night', '📈 Signal Market hidden-rule market', '◈ Mosaic Auction sealed tile auction', '⛵ Tide Vault dive & bank pearls', '🧪 Fume Hall masks & test strips', '🎤 KARA-O fill the drug song', '💊 Label Snap read the label fast'], 'PC menu: English names and English subtitles (V101.394)');
+  assert.deepEqual(r.map((x) => x.name), ['🧊 Count Fast count shapes', '🔢 Secret number guess 1–100', '⚫ Shadow tiles number duel', '🪨 Carry 13 stay under 13', '🥣 Cereal 2–3 player detective', '🪞 Memory Fracture spot changes', '🐺 Werewolf hidden roles', '🌙 Midnight Market swap & match', '💰 Sealed Bid bid in secret', "🃏 Liar's Ledger bluff the total", '♟ Blind Grid secret squares', '🎲 House Rule guess the rule', '🔦 Half-Lit Room escape together', '🎪 Party Night mini-game night', '📈 Signal Market hidden-rule market', '◈ Mosaic Auction sealed tile auction', '⛵ Tide Vault dive & bank pearls', '🧪 Fume Hall masks & test strips', '🎤 KARA-O fill the drug song', '💊 Label Snap read the label fast', '🫘 Kidney Rescue metformin & eGFR'], 'PC menu: English names and English subtitles (V101.394)');
   assert.deepEqual(r.map((x) => x.tip), TIPS, 'PC menu: hover = a Thai line + a Korean line + 👥 players');
   assert.ok(r.every((x) => x.h <= 44 && x.h === r[0].h && !x.swap), 'PC menu: every row stays one line (40 px, 44 px on a touch screen) ' + JSON.stringify(r.map((x) => x.h)));
 
