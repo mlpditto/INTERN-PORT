@@ -201,15 +201,17 @@
                 var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud = null; duck(false); mark(-1); } });
             } catch (e) { aud = null; mark(-1); }
         }
+        // V101.563 🐞 Report a bug under the rules (bug-report.js): signed-in only; the game key goes with it ('' when the sheet is not loaded)
+        function bugBtn() { return window.bugReport && bugReport.tourButton ? bugReport.tourButton(spec.game || P, LANGS ? (isTh() ? 'th' : 'en') : null) : ''; }
         function tourHtml() {
             if (LANGS) return '<div class="' + P + ' ' + P + '-tour" id="' + id('tour') + '"><div class="' + P + '-top"><h3>' + esc(spec.icon || '') + ' ' + esc(spec.name) + '</h3>' + ear(tread >= 0)   // V101.540 one line a rule, one language
                 + '<button type="button" class="' + P + '-x" onclick="' + ME + '.tourEnd()" aria-label="' + L('Close the tour', 'ปิดหน้ากติกา') + '">✕</button></div>'
                 + '<ol class="' + P + '-rules">' + TOUR.map(function (s, i) { return '<li class="' + P + '-rule' + (i === tread ? ' now' : '') + '"><i aria-hidden="true">' + (i + 1) + '</i><div><b>' + (isTh() ? s[0] : s[1]) + '</b></div></li>'; }).join('') + '</ol>'
-                + '<button type="button" class="' + P + '-go" id="' + id('tnext') + '" onclick="' + ME + '.tourEnd()">' + L('▸ Start', '▸ เริ่ม') + '</button></div>';
+                + '<button type="button" class="' + P + '-go" id="' + id('tnext') + '" onclick="' + ME + '.tourEnd()">' + L('▸ Start', '▸ เริ่ม') + '</button>' + bugBtn() + '</div>';
             return '<div class="' + P + ' ' + P + '-tour" id="' + id('tour') + '"><div class="' + P + '-top"><h3 title="How to play · วิธีเล่น · 게임 방법">' + esc(spec.icon || '') + ' ' + esc(spec.name) + '</h3>' + ear(tread >= 0)
                 + '<button type="button" class="' + P + '-x" onclick="' + ME + '.tourEnd()" aria-label="Close the tour">✕</button></div>'
                 + '<ol class="' + P + '-rules">' + TOUR.map(function (s, i) { return '<li class="' + P + '-rule' + (i === tread ? ' now' : '') + '"' + (s[2] ? ' title="' + esc(s[2]) + '"' : '') + '><i aria-hidden="true">' + (i + 1) + '</i><div><b>' + s[1] + '</b><small>' + s[0] + '</small></div></li>'; }).join('') + '</ol>'
-                + '<button type="button" class="' + P + '-go" id="' + id('tnext') + '" onclick="' + ME + '.tourEnd()">▸ Start</button></div>';
+                + '<button type="button" class="' + P + '-go" id="' + id('tnext') + '" onclick="' + ME + '.tourEnd()">▸ Start</button>' + bugBtn() + '</div>';
         }
 
         // ---- the header -------------------------------------------------------------------------------------------------------

@@ -174,6 +174,21 @@ service cloud.firestore {
     match /tester_codes/{code} {
       allow read, write: if isAdmin();
     }
+    // 🐞 Report a bug (V101.563, docs/features/bug-report.md): the reportBug callable (admin SDK) is the only writer.
+    // bug_reports = the team's copy (masked text, console errors, screenshot path, uid) — admins read it in Nika, no client writes.
+    // bug_status  = what the reporter sees in History (page, Issue number, status) — they read only their own.
+    // bug_limits  = the 3-a-day counter — no client access at all.
+    match /bug_reports/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /bug_status/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.authUid == request.auth.uid);
+      allow write: if false;
+    }
+    match /bug_limits/{id} {
+      allow read, write: if false;
+    }
     // 🌐 rooms for 2-player games (2026-11-26, ไพ่เงา B/C): the roomAct callable is the only writer. Players read their own
     // room; the hands and the face-down tile sit in secret/hands, which no client may read.
     match /rooms/{roomId} {
