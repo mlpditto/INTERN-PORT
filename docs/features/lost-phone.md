@@ -1,0 +1,26 @@
+# Lost phone guide (📍 Settings sheet)
+
+Owner ask 2026-12-19: the 📍 button beside 📌 in Settings opens a slide-up sheet that tells an intern how to find a lost iPhone or Android phone, ring it even when silent, and open the right finder page.
+
+## How to get to it (user POV)
+
+Intern: Settings ▸ **📍** (right after 📌 Add to Home Screen). The sheet opens on the device's own steps: iPhone / iPad shows 🍎 iPhone, Android shows 🤖 Android, a computer starts on 🍎 iPhone. The chips switch to the other system by hand.
+
+## Rules
+
+- Button: `#btn-lost-phone` in `.pi-settings-row`, right after `#btn-home-tip`; 44 × 44 px on a coarse pointer through the existing Settings-row rule. `title` and `aria-label` carry EN · TH · KO.
+- Sheet (`public/lost-phone.js`): bottom slide-up overlay (`#lostPhoneOverlay`, z-index 150000), max width 520 px; centred at ≥ 768 px. Close: ✕, backdrop, Esc.
+- Text comes only from the owner's `lost-phone-article-draft.md` (19 Dec): heading `📍 Find a lost phone`, Thai title line underneath, 4 steps for iPhone (Find My) and 4 for Android (Find Hub), the `✅ Do it now, before you lose it` box, and 5 source links. English is bold on top, Thai grey below; Korean rides in `data-kr-title` attributes (DESIGN.md §2.5). No game, admin, or other page text changes.
+- Each step and the device-specific button uses the article's wording. iPhone opens `https://www.icloud.com/find`; Android opens `https://www.google.com/android/find`. In LINE the green button calls `liff.openWindow({ url, external: true })` (same as home-tip); elsewhere `window.open`. The 📋 button beside it copies that same finder URL.
+- No Firestore reads or writes, no network call of its own, no login. Only tapping the green button or a source link opens a browser page. Mock data only in QA and screenshots.
+
+## Scripts that drive it
+
+- `lost-phone-qa` — wiring and version in `public/index.html` (bracket after 📌, 44 px coarse rule, `lost-phone.js?v=V101.560`), iPhone / iPad (Macintosh + touch) / Android / PC opening device, chips switching, exact 4 + 4 steps, Do it now box, 5 source links, copy URL, line open via `liff.openWindow` external, close paths, no console errors, fits at 320 / 390 / 768 px. `SHOTS=1` writes `shots/lost-phone-*.png`.
+- `home-tip-qa`, `update-version-qa`, `inline-script-syntax-check` — neighbours and release title.
+
+## What usually lies
+
+- Playwright's `hasTouch` does not change `navigator.maxTouchPoints` on an iPad UA: set it in an init script like `home-tip-qa` does.
+- The global intern `button { min-height:48px }` wins over small sheet controls: keep explicit `min-height` / flex sizing in the sheet CSS and measure at 320 px.
+- Opening the overlay before `document.body` exists leaves it unparented; open it from the Settings button or after DOMContentLoaded only.

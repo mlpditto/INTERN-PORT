@@ -18,6 +18,7 @@ Intern: open the LIFF app (new-version banner, toasts). Admin: any modal that op
 - `divisions-modal-over-userhub-qa` — Divisions & Groups paints above the User Hub, Visibility above that
 - `liff-preview-over-userhub-qa` — the LIFF Preview phone frame paints above the User Hub
 - `home-tip-qa` — 📌 Add to Home Screen guide (public/home-tip.js)
+- `lost-phone-qa` — 📍 Find a lost phone sheet (public/lost-phone.js): iPhone / Android steps, Do it now box, 5 sources, LINE open, copy link
 - `halloween-header-qa` — admin header wears the season 20 Oct – 2 Nov (Bangkok), then goes back on its own
 - `halloween-create-menu-qa` — admin Create menu in the Halloween look, same dates
 
