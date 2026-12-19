@@ -704,6 +704,87 @@
             '</script>\n</body>\n</html>';
     }
 
+    // V102.780 ONE PAGE (owner pick A + C): the members who are in, on one A4 sheet.
+    // 'wall' = photo grid, 'timeline' = one column per start month of the year. No quotes, no badges, no user ids.
+    // shortcut: sizes shrink with the head count (wall ~150 members, timeline ~20 in one month); past that it runs onto a second sheet — print the full book.
+    const ONE_PAGE = { wall: '🖼️ หน้าเดียว · รูปรุ่น', timeline: '🗓️ หน้าเดียว · เส้นเวลา' };
+    function buildOnePageHtml(model, layout, opts) {
+        const o = opts || {};
+        const year = Number(model.year || 2026);
+        const theme = THEMES[model.theme] || THEMES.nika;
+        const headline = String(model.headline || defaultHeadline(year)).trim() || defaultHeadline(year);
+        const entries = (model.entries || []).filter(e => e.included);
+        const stats = model.stats || computeYearbookStats(model.entries || [], model.monthlyZineCount || 0);
+        const show = Object.assign({ members: true, groups: true, institutes: true }, model.showStats || {});
+        const line = [
+            show.members ? stats.includedCount + ' สมาชิก' : '',
+            show.groups ? stats.groupCount + ' กลุ่ม' : '',
+            show.institutes && stats.instituteCount ? stats.instituteCount + ' สถาบัน' : ''
+        ].filter(Boolean).join(' · ');
+        const person = (m, sub) => {
+            const pic = safeImageUrl(m.pictureUrl);
+            const gm = groupMeta(m.group);
+            return '<div class="op-m"><div class="op-av" style="background:' + gm.bg + ';color:' + gm.ink + ';border-color:' + gm.bar + ';">' +
+                (pic ? '<img src="' + esc(pic) + '" alt="" referrerpolicy="no-referrer">' : '') +
+                '<span' + (pic ? ' style="display:none;"' : '') + '>' + esc(m.initials) + '</span></div>' +
+                '<b>' + esc(m.subNickname || m.primaryName) + '</b>' + (sub && m.institute ? '<i>' + esc(m.institute) + '</i>' : '') + '</div>';
+        };
+        let body, css;
+        if (layout === 'timeline') {
+            const cols = THAI_MONTHS_SHORT.map(lbl => ({ lbl: lbl, list: entries.filter(m => startMonthLabel(m.periodLabel) === lbl + ' ' + year) }));
+            const rest = entries.filter(m => !cols.some(c => c.list.indexOf(m) !== -1));
+            if (rest.length) cols.push({ lbl: 'อื่น ๆ', list: rest });
+            const most = Math.max.apply(null, cols.map(c => c.list.length).concat(1));
+            const av = Math.max(3, Math.min(12, Math.floor(205 / most - 6)));   // mm: 205 of column height, 6 for the name under each photo
+            body = '<div class="op-tl" style="grid-template-columns:repeat(' + cols.length + ',minmax(0,1fr));">' +
+                cols.map(c => '<div class="op-mo"><h3>' + esc(c.lbl) + '</h3>' + c.list.map(m => person(m, false)).join('') + '</div>').join('') + '</div>';
+            css = '.op-tl{display:grid;gap:1.2mm;flex:1;}.op-mo{background:rgba(255,255,255,0.7);border-radius:2.5mm;padding:2mm 0.6mm;display:flex;flex-direction:column;align-items:center;gap:1.4mm;}' +
+                '.op-mo h3{margin:0;font-size:8.5pt;color:var(--accent);}.op-av{width:' + av + 'mm;font-size:' + Math.max(5, av * 0.9) + 'pt;}.op-m b{font-size:6.5pt;}';
+        } else {
+            let c = 5;   // the fewest columns whose rows still fit the sheet (3 mm gap, 11 mm of text under a photo)
+            while (c < 14 && Math.ceil(entries.length / c) * ((190 - (c - 1) * 3) / c + 11) > 205) c++;
+            body = '<div class="op-wall" style="grid-template-columns:repeat(' + c + ',minmax(0,1fr));">' + entries.map(m => person(m, true)).join('') + '</div>';
+            css = '.op-wall{display:grid;gap:3mm;align-content:start;flex:1;}.op-av{width:100%;font-size:' + Math.round(90 / c) + 'pt;}.op-m b{font-size:' + (c > 9 ? 6.5 : 8.5) + 'pt;}';
+        }
+        const groups = orderGroups(entries.map(e => e.group));
+        return '<!doctype html>\n<html lang="th">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+            '<title>' + esc(headline) + ' · ONE PAGE</title>\n<style>\n' +
+            ':root{--accent:' + theme.accent + ';}\n' +
+            '*,*::before,*::after{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}\n' +
+            '@page{size:A4 portrait;margin:10mm;}\n' +
+            'html,body{margin:0;padding:0;background:#e9e7f2;color:#1e1b2e;font:10pt/1.3 "Noto Sans Thai","Sarabun","Leelawadee UI","Segoe UI",Tahoma,system-ui,sans-serif;}\n' +
+            '.op-page{width:210mm;min-height:297mm;margin:6mm auto;padding:10mm;background:' + theme.coverBg + ';display:flex;flex-direction:column;gap:4mm;}\n' +
+            '.op-eye{font-size:7.5pt;font-weight:800;letter-spacing:0.1em;color:' + theme.eyebrowInk + ';}\n' +
+            '.op-yr{font-size:58pt;font-weight:900;line-height:0.9;letter-spacing:-0.04em;color:var(--accent);}\n' +
+            '.op-page h1{margin:0;font-size:17pt;line-height:1.2;}\n' +
+            '.op-sub{font-size:8.5pt;color:#64607a;}\n' +
+            '.op-m{display:flex;flex-direction:column;align-items:center;gap:0.8mm;min-width:0;max-width:100%;text-align:center;break-inside:avoid;}\n' +
+            '.op-av{aspect-ratio:1;border-radius:50%;border:0.6mm solid;overflow:hidden;display:grid;place-items:center;font-weight:800;flex:none;}\n' +
+            '.op-av img{width:100%;height:100%;object-fit:cover;display:block;}\n' +
+            '.op-m b{max-width:100%;line-height:1.15;overflow-wrap:anywhere;}\n' +
+            '.op-m i{font-style:normal;font-size:6.5pt;color:#64607a;}\n' +
+            '.op-foot{display:flex;justify-content:space-between;gap:4mm;flex-wrap:wrap;font-size:7pt;color:#64607a;border-top:0.3mm solid #e5e1f5;padding-top:2mm;}\n' +
+            '.op-key{display:inline-flex;align-items:center;gap:1mm;margin-right:3mm;}.op-key::before{content:"";width:2.4mm;height:2.4mm;border-radius:50%;background:var(--k);}\n' +
+            css + '\n' +
+            '@media print{html,body{background:none;}.op-page{width:auto;min-height:0;height:276mm;margin:0;padding:0;background:none;}}\n' +
+            '</style>\n</head>\n<body>\n<main class="op-page" data-layout="' + (layout === 'timeline' ? 'timeline' : 'wall') + '">' +
+                '<header><div class="op-eye">★ CLASS OF ' + year + '</div><div class="op-yr">' + year + '</div><h1>' + esc(headline) + '</h1>' +
+                (line ? '<div class="op-sub">' + esc(line) + '</div>' : '') + '</header>' +
+                (entries.length ? body : '<div class="op-sub" style="flex:1;">ยังไม่มีสมาชิกที่เลือกแสดงในทำเนียบรุ่นนี้</div>') +
+                '<footer class="op-foot"><span>' + groups.map(g => '<span class="op-key" style="--k:' + groupMeta(g).bar + ';">' + esc(groupMeta(g).label) + '</span>').join('') + '</span>' +
+                '<span>INTERN-PORT Intern Zine · ทำเนียบรุ่น ' + year + ' (พ.ศ. ' + (year + 543) + ')</span></footer>' +
+            '</main>\n<script>\n(function(){\n' +
+            'var auto=' + (o.autoPrint ? 'true' : 'false') + ',left=0,done=false;\n' +
+            'function bad(i){i.style.display="none";if(i.nextElementSibling)i.nextElementSibling.style.display="";}\n' +
+            'function go(){if(auto&&left<=0&&!done){done=true;setTimeout(function(){try{window.focus();window.print();}catch(_){}},180);}}\n' +
+            '[].slice.call(document.querySelectorAll(".op-av img")).forEach(function(i){\n' +
+            '  if(i.complete){if(!i.naturalWidth)bad(i);return;}\n' +
+            '  left++;i.addEventListener("load",function(){left--;go();});i.addEventListener("error",function(){bad(i);left--;go();});\n' +
+            '});\n' +
+            'if(auto){setTimeout(function(){left=0;go();},3500);go();}\n' +
+            '})();\n</script>\n</body>\n</html>';
+    }
+
     // ── Stateful Admin Builder Controller ──
     const state = {
         year: 2026,
@@ -717,6 +798,7 @@
         theme: 'nika',
         showStats: { members: true, groups: true, institutes: true, zines: true },
         readerScope: 'included_only',   // V102.769 the narrowest readers by default
+        pdfLayout: 'book',              // V102.780 'book' | 'wall' | 'timeline' — what 📄 PDF prints; not saved with the yearbook
         published: false,
         readers: [],
         mount: null,
@@ -872,7 +954,9 @@
             toast('กรุณาเลือกสมาชิกอย่างน้อย 1 คนก่อนส่งออก PDF');
             return false;
         }
-        const docHtml = buildYearbookDocumentHtml(model, { autoPrint: true });
+        const docHtml = ONE_PAGE[state.pdfLayout]
+            ? buildOnePageHtml(model, state.pdfLayout, { autoPrint: true })
+            : buildYearbookDocumentHtml(model, { autoPrint: true });
         let win = null;
         try { win = window.open('', '_blank', 'width=1024,height=900'); } catch (_) { win = null; }
         if (win && win.document) {
@@ -1033,7 +1117,7 @@
     function barHtml(stats) {
         const pub = state.published;
         return '<span><b>' + stats.includedCount + '</b> ในเล่ม</span>' +
-            '<span class="zyb-bar-pg">~' + stats.estimatedPages + ' หน้า A4</span>' +
+            '<span class="zyb-bar-pg">' + (ONE_PAGE[state.pdfLayout] ? '1' : '~' + stats.estimatedPages) + ' หน้า A4</span>' +
             '<span class="zyb-bar-actions">' +
                 '<button type="button" class="zyb-btn zyb-btn-pdf" id="zyb-btn-pdf" aria-label="Export PDF"><span>📄<span class="zyb-bar-x"> PDF</span></span></button>' +
                 (pub
@@ -1069,6 +1153,14 @@
                     '<button type="button" class="zyb-scope-opt' + (state.readerScope === 'year_all' ? ' active' : '') + '" data-zyb-scope="year_all"' + (pub ? ' disabled' : '') + '>สมาชิกปี ' + state.year + ' ทั้งหมด (' + stats.totalYearUsers + ')</button>' +
                     '<button type="button" class="zyb-scope-opt' + (state.readerScope === 'included_only' ? ' active' : '') + '" data-zyb-scope="included_only"' + (pub ? ' disabled' : '') + '>เฉพาะผู้ที่อยู่ในเล่ม</button>' +
                     '<button type="button" class="zyb-scope-opt' + (state.readerScope === 'all_users' ? ' active' : '') + '" data-zyb-scope="all_users"' + (pub ? ' disabled' : '') + '>ทุกคนในระบบ</button>' +
+                '</div>' +
+            '</div>' +
+            '<div class="zyb-field">' +
+                '<span class="zyb-field-label">📄 PDF</span>' +
+                '<div class="zyb-scope-grid">' +
+                    [['book', '📖 ทั้งเล่ม']].concat(Object.keys(ONE_PAGE).map(k => [k, ONE_PAGE[k]])).map(x =>
+                        '<button type="button" class="zyb-scope-opt' + (state.pdfLayout === x[0] ? ' active' : '') + '" data-zyb-pdf="' + x[0] + '" aria-pressed="' + (state.pdfLayout === x[0]) + '">' + x[1] + '</button>'
+                    ).join('') +
                 '</div>' +
             '</div>';
     }
@@ -1128,6 +1220,7 @@
                                 '<div class="zyb-tool-group">' +
                                     '<button type="button" class="zyb-btn zyb-btn-soft zyb-btn-sm" id="zyb-select-filtered"' + (pub ? ' disabled' : '') + '>✓ ใส่ทุกคน</button>' +
                                     '<button type="button" class="zyb-btn zyb-btn-sm" id="zyb-clear-filtered"' + (pub ? ' disabled' : '') + '>เอาออกทุกคน</button>' +
+                                    '<button type="button" class="zyb-btn zyb-btn-sm" id="zyb-clear-nophoto"' + (pub ? ' disabled' : '') + '>🖼️ ไม่มีรูปออก</button>' +
                                 '</div>' +
                                 '<button type="button" class="zyb-btn zyb-btn-soft zyb-btn-sm" id="zyb-refresh-roster">🔄 ดึงรายชื่อปี ' + state.year + '</button>' +
                             '</div>' +
@@ -1195,6 +1288,22 @@
         if (clrBtn) clrBtn.addEventListener('click', () => {
             state.entries.forEach(e => { e.included = false; });
             paintBuilder();
+        });
+        // V102.780: "no photo" = what the page shows (no picture, or one that failed to load);
+        // a picture still loading counts as a photo, so nobody is dropped by a slow network.
+        const npBtn = box.querySelector('#zyb-clear-nophoto');
+        if (npBtn) npBtn.addEventListener('click', () => {
+            const d = box.querySelector('#zyb-book-frame').contentDocument;
+            if (!d) return;
+            let n = 0;
+            d.querySelectorAll('.yb-card[data-uid]').forEach(card => {
+                const img = card.querySelector('.yb-avatar img');
+                if (img && !(img.complete && !img.naturalWidth)) return;
+                const m = state.entries.find(x => x.userId === card.getAttribute('data-uid'));
+                if (m && m.included) { m.included = false; n++; }
+            });
+            toast(n ? '🖼️ เอาคนไม่มีรูปออก ' + n + ' คน' : 'ทุกคนในเล่มมีรูปแล้ว');
+            if (n) paintBuilder();
         });
 
         // The book: its height follows its content; taps and typing on a page change the state
@@ -1267,6 +1376,10 @@
             });
         });
 
+        box.querySelectorAll('[data-zyb-pdf]').forEach(btn => {
+            btn.addEventListener('click', () => { state.pdfLayout = btn.getAttribute('data-zyb-pdf'); paintBuilder(); });
+        });
+
         box.querySelectorAll('[data-zyb-scope]').forEach(btn => {
             btn.addEventListener('click', () => {
                 state.readerScope = btn.getAttribute('data-zyb-scope') || 'included_only';
@@ -1316,6 +1429,7 @@
         computeYearbookStats: computeYearbookStats,
         resolveReaders: resolveReaders,
         buildYearbookDocumentHtml: buildYearbookDocumentHtml,
+        buildOnePageHtml: buildOnePageHtml,
         getCurrentModel: currentModel,
         openPreviewModal: openPreviewModal,
         exportYearbookPdf: exportYearbookPdf,
