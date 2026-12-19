@@ -22,7 +22,7 @@ Admin: Dashboard (first screen after login).
 - `kanban-done-fold-qa` — Kanban ✅ Done folded to one line
 - `quiz-matrix-qa` — 🎯 Live quizzes: every live quiz on an urgency grid (public/quiz-matrix.js)
 - `up-next-qa` — 🚀 Up next: five quizzes that could go live next, with a chip rail (public/up-next.js)
-- `nika-dashboard-v2-qa` — Nika Dashboard Hybrid V2: static wiring, no innerHTML / inline onclick, the pure data builders; Up next starts folded (V102.775) — head counts stay, the fold button / a filter / a metric jump opens it
+- `nika-dashboard-v2-qa` — Nika Dashboard Hybrid V2: static wiring, no innerHTML / inline onclick, the pure data builders; Up next starts folded (V102.775) — head counts stay, the fold button / a filter / a metric jump opens it; game stats start folded too (V102.777) — the fold button / a sort tap / the metric jump / a search hit opens them
 - `csv-formula-guard-admin-qa` — the admin CSV exports neutralise formula-looking cells
 
 ## What usually lies
