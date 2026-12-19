@@ -10,6 +10,7 @@ Admin: AI API Settings (keys, usage); every ✨ button's model chip. Server: cal
 
 ## Scripts that drive it
 
+- `model-bench` — the fixed Thai set for a model about to join the rails: Thai instruction, Thai quiz JSON, Thai text in a picture (`docs/ai-models/bench-thai-image.json`). `--self-test` runs in CI with no network; live = `node scripts/model-bench.cjs as/… or/…` on the owner's machine (keys read by the firebase CLI, results in `docs/ai-models/bench-<date>.json`). Run it before adding a model to `ai-model-ui.js`; only a picture pass earns `THAI_IMAGE_OK`
 - `modern-ai-check` — runModernAI with a fake post: JSON tolerance, key redaction
 - `modern-ai-qa` — all modern ids, vision payloads, truncation, secrets missing
 - `gemini-38-qa` — Gemini 3.8 auth, routing, usage, JSON, truncation
