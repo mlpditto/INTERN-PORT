@@ -37,7 +37,7 @@ onSchedule bugIssueSync (every 30 min, Asia/Bangkok) ── Issue state ──�
 1. Check the week's reports in Nika ▸ 🐞 Bugs: masked text clean, the stored Issue request (`dryRun`) looks right.
 2. Set `app_settings/bug_report` → `{ public: true }` (the Nika switch from HP-Claude-INT-ADMIN, or Firebase console ▸ Firestore). The next report opens a real Issue. Only an admin can write `app_settings` (rules-bug-report.emu checks an intern cannot).
 3. Back to test mode at any time: set `public: false` (or delete the doc).
-4. Reports sent during the dry run stay in Nika only; to post one, an admin uses **Create Issue now** (`bugPublish`) after the switch is on.
+4. Reports sent during the dry run stay in Nika only and are **not** posted later: `bugPublish` accepts only `held` reports (piiMask was down), and a dry-run report is `open` with `issue: null`. If one matters, the team opens that Issue by hand from the Nika preview, or the intern reports it again after the switch is on.
 
 ## Rules (กติกา) — each line is checked by a script
 
