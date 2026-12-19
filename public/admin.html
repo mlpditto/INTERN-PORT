@@ -39651,8 +39651,8 @@ RULES:
             if (btn) btn.classList.add('active');
             document.querySelector('.tab-nav .deck-modes')?.toggleAttribute('hidden', id !== 'tab-ai-hub');   // V102.337
 
-            if (id === 'tab-bugs') window.nikaBugs?.open();
-            else window.nikaBugs?.close();
+            if (id === 'tab-bugs') globalThis.nikaBugs?.open();
+            else globalThis.nikaBugs?.close();
 
             // Reload data for specific tabs if needed
             if (id === 'tab-users') {
