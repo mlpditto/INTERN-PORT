@@ -548,6 +548,7 @@
     nowMs: function () { return Date.now(); },
     queueFilter: 'all',
     moreOpen: false,
+    upnextOpen: false,   // V102.775 (owner): Up next starts folded — the head keeps the four counts; a filter, a metric jump or the fold button opens it
     drafts: readLS(LS_DRAFTS, []),
     reviewedMap: readLS(LS_REVIEWS, {}),
     rawProfileLogs: [],
@@ -689,9 +690,11 @@
     els.queueHint = el('p', { class: 'ndv2-hint', id: 'ndv2-queue-hint' });
     els.queueList = el('ul', { class: 'ndv2-queue', id: 'ndv2-queue' });
     els.queueMore = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-queue-more', 'aria-expanded': 'false', hidden: true });
+    els.upnextFold = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-upnext-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-upnext-body' });
+    els.upnextBody = el('div', { class: 'ndv2-p-body', id: 'ndv2-upnext-body', hidden: true }, els.queueHint, els.queueList, el('div', { class: 'ndv2-more-row' }, els.queueMore));
     var upnextPanel = el('section', { class: 'ndv2-panel orange', id: 'ndv2-upnext', 'aria-labelledby': 'ndv2-upnext-h' },
-      el('div', { class: 'ndv2-p-head' }, els.upnextH, els.queueFilters),
-      el('div', { class: 'ndv2-p-body' }, els.queueHint, els.queueList, el('div', { class: 'ndv2-more-row' }, els.queueMore))
+      el('div', { class: 'ndv2-p-head' }, els.upnextH, els.queueFilters, els.upnextFold),
+      els.upnextBody
     );
 
     // Panel 0: quizzes interns sent for grading (quiz_attempts pending / requesting) — shown above the board
@@ -996,9 +999,9 @@
       { cls: quizPend ? 't-red' : 't-green', ic: 'check', label: 'ควิซรอตรวจ', val: String(quizPend), note: 'ที่ผู้ใช้ส่งมาให้ตรวจ',
         go: function () { if (quizPend) scrollFocus(els.quizH); else goQuizTable(); } },
       { cls: 't-green', ic: 'play', label: 'พร้อมเปิด', val: String(ready), note: 'ควิซที่กดเปิดได้เลย',
-        go: function () { state.queueFilter = 'all'; renderQueue(); scrollFocus(els.upnextH); } },
+        go: function () { state.queueFilter = 'all'; state.upnextOpen = true; renderQueue(); scrollFocus(els.upnextH); } },
       { cls: 't-orange', ic: 'plus', label: 'รอสร้าง', val: String(toCreate), note: 'คำขอและร่างในคิว',
-        go: function () { state.queueFilter = 'create'; renderQueue(); scrollFocus(els.upnextH); } },
+        go: function () { state.queueFilter = 'create'; state.upnextOpen = true; renderQueue(); scrollFocus(els.upnextH); } },
       { cls: pendAll ? 't-amber' : 't-green', ic: 'alert', label: 'แก้โปรไฟล์รอตรวจ', val: String(pendAll), note: 'ยังไม่ทราบผู้แก้ (ทุกวัน)',
         go: function () { els.period.value = 'all'; onPeriodChange(); scrollFocus(els.reviewH); } },
       { cls: 't-violet', ic: 'clock', label: 'นาทีเล่นวันนี้', val: fmtMin(an.todayMinutes), note: 'ทุกเกมรวมกัน',
@@ -1061,6 +1064,9 @@
   function renderQueue() {
     if (!els.queueList) return;
     var allItems = getUpNextItems();
+    els.upnextBody.hidden = !state.upnextOpen;
+    els.upnextFold.setAttribute('aria-expanded', String(state.upnextOpen));
+    els.upnextFold.replaceChildren(icon('chev', 'ndv2-chev'), state.upnextOpen ? 'พับ' : 'เปิด', el('span', { class: 'ndv2-sr', text: ' Up next' }));
 
     Array.prototype.forEach.call(els.queueFilters.querySelectorAll('button'), function (b) {
       var fk = b.dataset.filter;
@@ -1600,6 +1606,7 @@
         text: [q.title, q.group, q.cap, st.label, q.status === 'draft' ? 'ร่าง draft' : '', 'up next ควิซ quiz'].join(' '),
         go: function () {
           state.queueFilter = 'all';
+          state.upnextOpen = true;
           state.moreOpen = true;
           renderQueue();
           flashEl('ndv2-quiz-' + q.id);
@@ -1780,6 +1787,12 @@
       var b = e.target.closest('button[data-filter]');
       if (!b) return;
       state.queueFilter = b.dataset.filter;
+      state.upnextOpen = true;
+      renderQueue();
+    });
+
+    els.upnextFold.addEventListener('click', function () {
+      state.upnextOpen = !state.upnextOpen;
       renderQueue();
     });
 
@@ -1865,6 +1878,7 @@
       els.dlgCreate.close();
       if (state.queueFilter !== 'create') {
         state.queueFilter = 'all';
+        state.upnextOpen = true;
         state.moreOpen = true;
       }
       renderMetrics();

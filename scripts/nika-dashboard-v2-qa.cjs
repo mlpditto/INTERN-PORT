@@ -234,6 +234,18 @@ const FIX_ZINE = [
     assert.equal(await page.$eval('#ndv2-menu-badge', (e) => e.hidden), false, 'mobile menu warning badge visible at 82%');
     assert.ok(await page.$eval('#ndv2-quota-breakdown', (e) => e.textContent.includes('ส่งนอกระบบ / OA Manager')), 'OA Manager drift row shown');
 
+    // V102.775 (owner): Up next starts folded — the head keeps the counts, the fold button opens and closes the list, a filter tap opens it
+    const fold = () => page.evaluate(() => ({ hidden: document.getElementById('ndv2-upnext-body').hidden, shown: !!document.getElementById('ndv2-queue').offsetParent, exp: document.getElementById('ndv2-upnext-fold').getAttribute('aria-expanded'), count: document.querySelector('#ndv2-queue-filters [data-count="all"]').textContent }));
+    let fd = await fold();
+    assert.deepEqual([fd.hidden, fd.shown, fd.exp], [true, false, 'false'], 'Up next is folded on load');
+    assert.ok(Number(fd.count) > 0, 'the folded head still shows the count');
+    await page.click('#ndv2-upnext-fold'); fd = await fold();
+    assert.deepEqual([fd.hidden, fd.shown, fd.exp], [false, true, 'true'], 'the fold button opens it');
+    await page.click('#ndv2-upnext-fold'); fd = await fold();
+    assert.deepEqual([fd.hidden, fd.exp], [true, 'false'], 'and folds it again');
+    await page.click('#ndv2-queue-filters button[data-filter="all"]'); fd = await fold();
+    assert.deepEqual([fd.hidden, fd.shown], [false, true], 'a filter tap opens the list');
+
     // Up next: ready quizzes first, New tab includes never-opened WITH requests!
     const upAll = await page.$$eval('#ndv2-queue .ndv2-q', (lis) => lis.map((li) => ({
       title: li.querySelector('.ndv2-q-title').textContent,
