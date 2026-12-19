@@ -92,7 +92,7 @@ const V3_NOW = [
 
 (async () => {
     // wiring in index.html
-    assert.ok(/<title>[^<]*V101\.561[^<]*<\/title>/.test(HTML), 'title carries V101.561');
+    const tv = +((/<title>[^<]*V101\.(\d+)[^<]*<\/title>/.exec(HTML) || [])[1] || 0); assert.ok(tv >= 560, 'title carries V101.560 or later (saw ' + tv + ')');
     const hi = HTML.indexOf('id="btn-home-tip"'), li = HTML.indexOf('id="btn-lost-phone"');
     assert.ok(hi > 0 && li > hi && li - hi < 1000 && HTML.slice(hi, li).includes('<!-- V101.560'), '📍 sits right after 📌 in Settings');
     const bm = HTML.slice(li, HTML.indexOf('</button>', li) + 9);
