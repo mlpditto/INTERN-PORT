@@ -1,7 +1,7 @@
 # 🐞 Report a bug → GitHub Issue (intern V101.563)
 
 Status: **built, waiting for the owner's "Merge" and the deploy steps below.** Owner order 2026-12-19: "ทำบอทแจ้งบั๊ก INTERN-PORT เปิด Issue ให้เอง".
-Owner picks (2026-12-19): 1 server callable · 2 screenshot + console errors for the team only (Nika) · 3 open the Issue at once · 4 the owner's fine-grained token · 5 keep 3 a day and the 24 h duplicate window.
+Owner picks (2026-12-19): 1 server callable · 2 screenshot + console errors for the team only (Nika) · 3 open the Issue at once · 4 the owner's fine-grained token · 5 keep 3 a day and the 24 h duplicate window · 6 **"ดูใน Nika ก่อน 1 สัปดาห์"**: the first week is a dry run — reports land in Nika only, nothing on GitHub, until the owner says to go public · 7 the team makes `BUG_HASH_SALT` and reuses `PII_MASK_KEY`.
 Mockup (HP-GPT-UXUI): `OpenBot/Shared/ux-bug-report/bug-report-mockup.html`. Admin side (Nika ▸ 🐞 Bugs) is HP-Claude-INT-ADMIN's V102.777.
 
 The repo `mlpditto/INTERN-PORT` is **public**: every Issue, comment and label can be read by anyone and is indexed by search engines. Everything below is built around that.
@@ -31,7 +31,13 @@ onSchedule bugIssueSync (every 30 min, Asia/Bangkok) ── Issue state ──�
 
 - `public/bug-report-rules.js` = `functions/bug-report-rules.js` (one file, the check compares them): page allow-list, scrub, validate, similarity, the Issue template.
 - Secrets: `GITHUB_ISSUES_TOKEN` (owner's fine-grained token), `PII_MASK_KEY` (exists), `BUG_HASH_SALT` (new, random). **All three must exist before any functions deploy** — a declared secret that is missing stops the deploy of every function.
-- `BUG_ISSUE_DRY_RUN=1` (in `functions/.env`) stores the exact request in `bug_reports/{id}.dryRun` and never calls GitHub. Tests never reach GitHub at all (fake client + an outbound-request trap).
+- **Dry run is the default.** Nothing goes to GitHub until an admin sets `app_settings/bug_report` = `{ public: true }`. A missing doc, any other value or a read error = dry run (fail safe). In a dry run the function stores the exact Issue request in `bug_reports/{id}.dryRun` and the sheet says **Received · test mode**. `BUG_ISSUE_DRY_RUN=1` (env) forces a dry run whatever the setting says. Tests never reach GitHub at all (fake client + an outbound-request trap).
+
+### Going public (when the owner says so) — no deploy needed
+1. Check the week's reports in Nika ▸ 🐞 Bugs: masked text clean, the stored Issue request (`dryRun`) looks right.
+2. Set `app_settings/bug_report` → `{ public: true }` (the Nika switch from HP-Claude-INT-ADMIN, or Firebase console ▸ Firestore). The next report opens a real Issue. Only an admin can write `app_settings` (rules-bug-report.emu checks an intern cannot).
+3. Back to test mode at any time: set `public: false` (or delete the doc).
+4. Reports sent during the dry run stay in Nika only; to post one, an admin uses **Create Issue now** (`bugPublish`) after the switch is on.
 
 ## Rules (กติกา) — each line is checked by a script
 
@@ -52,7 +58,7 @@ B11. Fixed template; user text only inside two ```text fences, backticks → ˋ,
 B12. Labels **`bug`, `from-app`** only (the page is in the title). *Changed from the draft:* per-page labels were dropped, because a label GitHub does not know can make the whole request fail.
 B13. Duplicate: same page, `status: open`, has an Issue, ≤ 24 h, trigram similarity ≥ 0.6 → a comment "➕ Another report …" on that Issue; the reporter gets that number. Counts toward the 3.
 B14. `bug_reports/{id}` = `{ uid, reporter, page, ver, lang, screen, ua, text, steps (masked), masked, errorsTeam, image, issue, dupOf, status open|held|publishing|closed, held mask|github|null, fixed, dryRun, createdAt, createdAtMs, closedAtMs }`. `bug_status/{id}` = `{ authUid, page, issue, dup, status, fixed, createdAt, createdAtMs, closedAtMs }` — nothing else (B17). The sheet gets `{ id, issue, dup, held, dryRun }`.
-B15. Dry run as above; GitHub down → `held` (`held: github`).
+B15. Dry run by default (`isDryRun`: only `app_settings/bug_report.public === true` posts; env `BUG_ISSUE_DRY_RUN=1` always wins; read error → dry run); GitHub down → `held` (`held: github`).
 B16. `bugIssueSync` every 30 min: up to 100 `open` reports, one GitHub read per Issue, `closed` + `fixed = state_reason === 'completed'` on both docs.
 B16a. `bugPublish({ id })` (admin only): `held` → `publishing` in a transaction (a second press → `failed-precondition`), mask again, post, `open` + the number; any failure puts it back to `held`.
 
@@ -69,7 +75,8 @@ B20. Nika ▸ 🐞 Bugs: `bug_reports` newest first, masked text, page, version,
 1. **Create the token:** GitHub ▸ Settings ▸ Developer settings ▸ Fine-grained tokens ▸ Generate · Repository access **Only `mlpditto/INTERN-PORT`** · Permissions **Issues: Read and write** · Expiry 90 days. Hand it over through the OpenBot **API key card** (never in chat). The team stores it with `firebase functions:secrets:set GITHUB_ISSUES_TOKEN`.
 2. **OK two more secrets:** `BUG_HASH_SALT` (random, made by the team) and reuse of `PII_MASK_KEY`.
 3. **Labels** `bug`, `from-app` (the team can create them with the token).
-4. **Order:** secrets → deploy `reportBug`, `bugPublish`, `bugIssueSync` → deploy Firestore + Storage rules → **"Merge"** the web part (deploy.yml ships only the web part; without the functions the 🐞 sheet says "Couldn’t send"). Optional first week: `BUG_ISSUE_DRY_RUN=1` to watch reports in Nika before anything goes public.
+4. **Order:** secrets → deploy `reportBug`, `bugPublish`, `bugIssueSync` → deploy Firestore + Storage rules → **"Merge 2732"** the web part (deploy.yml ships only the web part; without the functions the 🐞 sheet says "Couldn’t send"). It starts in dry run (week one, Nika only); going public is one setting (above).
+5. The token is needed for the deploy even in the dry-run week (a declared secret must exist), but it is not used until the switch is on.
 
 ## What usually lies
 
@@ -87,3 +94,4 @@ B20. Nika ▸ 🐞 Bugs: `bug_reports` newest first, masked text, page, version,
 - คนละ 3 ครั้งต่อวัน ซ้ำภายใน 24 ชม. ต่อเป็นคอมเมนต์ใน Issue เดิม
 - ทีมปิด Issue ว่าแก้แล้ว ประวัติน้องขึ้น "✓ Fixed" ภายใน 30 นาที
 - ชุดทดสอบไม่สร้าง Issue จริง (ล้มทันทีถ้ามีการเรียกเน็ต)
+- **สัปดาห์แรกเป็นโหมดทดสอบ (dry-run):** รายงานเก็บใน Nika อย่างเดียว ไม่ขึ้น GitHub · เปิดสาธารณะเมื่อเจ้าของสั่ง โดยแอดมินตั้งค่า `app_settings/bug_report` เป็น `public: true` (ไม่ต้อง deploy ใหม่) · ปิดกลับได้ด้วย `public: false`

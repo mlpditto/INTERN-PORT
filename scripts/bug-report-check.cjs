@@ -187,12 +187,22 @@ const textOf = (o) => JSON.stringify(o);
   assert.deepEqual(sent.map((x) => x[0]), ['https://api.github.com/repos/mlpditto/INTERN-PORT/issues', 'https://api.github.com/repos/mlpditto/INTERN-PORT/issues/7/comments', 'https://api.github.com/repos/mlpditto/INTERN-PORT/issues/7']);
   assert.equal(sent[0][2].headers.Authorization, 'Bearer TKN'); assert.ok(!JSON.stringify(sent.map((x) => x[1])).includes('TKN'), 'token never in a body');
 
+  // 9b. dry run is the default (owner 2026-12-19: Nika first for a week): only app_settings/bug_report { public: true } turns GitHub on
+  const sw = (v) => fakeDb(new Map(v === undefined ? [] : [['app_settings/bug_report', v]]));
+  assert.equal(await B.isDryRun(sw(undefined), {}), true, 'no setting → dry run');
+  assert.equal(await B.isDryRun(sw({ public: false }), {}), true, 'public false → dry run');
+  assert.equal(await B.isDryRun(sw({ public: 'true' }), {}), true, 'only the boolean true counts');
+  assert.equal(await B.isDryRun(sw({ public: true }), {}), false, 'public true → posts to GitHub');
+  assert.equal(await B.isDryRun(sw({ public: true }), { BUG_ISSUE_DRY_RUN: '1' }), true, 'BUG_ISSUE_DRY_RUN=1 always wins');
+  assert.equal(await B.isDryRun({ collection: () => ({ doc: () => ({ get: async () => { throw new Error('offline'); } }) }) }, {}), true, 'a read error → dry run (fail safe)');
+
   // 10. wiring in functions/index.js
   const idx = fs.readFileSync('functions/index.js', 'utf8');
-  ['exports.reportBug = onCall', 'exports.bugPublish = onCall', 'exports.bugIssueSync = onSchedule', "BUG_ISSUE_DRY_RUN === '1'", "'GITHUB_ISSUES_TOKEN', 'PII_MASK_KEY', 'BUG_HASH_SALT'", 'isAdmin: isAdminToken']
+  ['exports.reportBug = onCall', 'exports.bugPublish = onCall', 'exports.bugIssueSync = onSchedule', 'dryRun: await bug.isDryRun(db, process.env)', "'GITHUB_ISSUES_TOKEN', 'PII_MASK_KEY', 'BUG_HASH_SALT'", 'isAdmin: isAdminToken',
+    'handle(request, await bugDeps())', 'publish(request, await bugDeps())', 'sync(await bugDeps())']
     .forEach((x) => assert.ok(idx.includes(x), 'functions/index.js has ' + x));
   assert.ok(!/GITHUB_ISSUES_TOKEN[^\n]*console\./.test(idx), 'the token is never logged');
 
   assert.deepEqual(outbound, [], 'no outbound request was attempted');
-  console.log('bug-report-check: OK — one rules file; scrub; login / short / long / JPEG only; dry run stores the request and sends nothing; public Issue has no name / HN / phone / email / LINE id / token, @ and links broken, two labels, salted hash; status doc minimal; 3 a Bangkok day per person; duplicate 24 h → comment; held on mask / GitHub failure; bugPublish admin + once; bugIssueSync closed / fixed; client URLs; no outbound request');
+  console.log('bug-report-check: OK — one rules file; scrub; login / short / long / JPEG only; dry run stores the request and sends nothing (default until app_settings/bug_report.public === true); public Issue has no name / HN / phone / email / LINE id / token, @ and links broken, two labels, salted hash; status doc minimal; 3 a Bangkok day per person; duplicate 24 h → comment; held on mask / GitHub failure; bugPublish admin + once; bugIssueSync closed / fixed; client URLs; no outbound request');
 })().catch((e) => { console.error(e); process.exit(1); });

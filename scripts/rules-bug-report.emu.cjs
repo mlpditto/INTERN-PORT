@@ -53,5 +53,8 @@ const ok = r => r.status === 200, denied = r => r.status === 403;
     t('the reporter cannot reset the counter', denied, await put(a, 'bug_limits/' + a.uid + '_2026-12-19', { n: 0 }));
     t('the reporter cannot delete the counter', denied, await del(a, 'bug_limits/' + a.uid + '_2026-12-19'));
     t('even the admin page does not touch it', denied, await get(adm, 'bug_limits/' + a.uid + '_2026-12-19'));
+    // the public switch (dry run until an admin sets it): an intern cannot turn GitHub on
+    t('an intern cannot switch reports to public', denied, await put(a, 'app_settings/bug_report', { public: true }));
+    t('the admin can (Nika)', ok, await put(adm, 'app_settings/bug_report', { public: false }));
     console.log('rules-bug-report: OK — bug_reports admin read only; bug_status own read only (+ History query); bug_limits no client access; no client writes anywhere');
 })().catch(e => { console.error(e); process.exit(1); });

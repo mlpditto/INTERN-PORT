@@ -130,6 +130,14 @@ async function sync(deps) {
     return { checked: q.docs.length, closed: closed };
 }
 
+/** dry run unless an admin switched it on: app_settings/bug_report { public: true } (owner 2026-12-19: Nika first for a week).
+ *  BUG_ISSUE_DRY_RUN=1 always wins; a missing doc, any other value or a read error = dry run (fail safe: nothing public). */
+async function isDryRun(db, env) {
+    if (env && env.BUG_ISSUE_DRY_RUN === '1') return true;
+    try { const s = await db.collection('app_settings').doc('bug_report').get(); return !(s.exists && s.data() && s.data().public === true); }
+    catch (e) { return true; }
+}
+
 /** the GitHub REST client (only the three calls this needs); token from Secret Manager, never logged */
 function github(token, httpPost, httpGet, repo) {
     repo = repo || 'mlpditto/INTERN-PORT';
@@ -142,4 +150,4 @@ function github(token, httpPost, httpGet, repo) {
     };
 }
 
-module.exports = { handle, publish, sync, github, reporterOf, IMG_MAX };
+module.exports = { handle, publish, sync, github, isDryRun, reporterOf, IMG_MAX };

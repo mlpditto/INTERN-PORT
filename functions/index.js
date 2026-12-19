@@ -3061,27 +3061,28 @@ exports.claimTester = onCall({ timeoutSeconds: 30 }, async (request) => {
 
 // 🐞 Report a bug → GitHub Issue (owner 2026-12-19, docs/features/bug-report.md, functions/bug-report.js). The repo is public:
 // text is scrubbed + piiMasked before posting; screenshot + console errors stay in bug_reports / bug-shots for the team (Nika).
-// GITHUB_ISSUES_TOKEN = the owner's fine-grained token (this repo only, Issues read/write). BUG_ISSUE_DRY_RUN=1 (functions/.env)
-// stores the exact Issue request on the report and sends nothing. All three secrets must exist BEFORE any functions deploy.
+// GITHUB_ISSUES_TOKEN = the owner's fine-grained token (this repo only, Issues read/write). All three secrets must exist BEFORE any
+// functions deploy. DRY RUN IS THE DEFAULT (owner 2026-12-19 "ดูใน Nika ก่อน 1 สัปดาห์"): nothing goes to GitHub until an admin sets
+// app_settings/bug_report { public: true } (no redeploy); BUG_ISSUE_DRY_RUN=1 forces dry run whatever the setting says.
 const BUG_SECRETS = ['GITHUB_ISSUES_TOKEN', 'PII_MASK_KEY', 'BUG_HASH_SALT'];
-function bugDeps() {
-    const bug = require('./bug-report');
+async function bugDeps() {
+    const bug = require('./bug-report'), db = admin.firestore();
     return {
-        db: admin.firestore(), HttpsError, now: Date.now(), FieldValue: admin.firestore.FieldValue, isAdmin: isAdminToken,
-        salt: process.env.BUG_HASH_SALT || '', dryRun: process.env.BUG_ISSUE_DRY_RUN === '1',
+        db, HttpsError, now: Date.now(), FieldValue: admin.firestore.FieldValue, isAdmin: isAdminToken,
+        salt: process.env.BUG_HASH_SALT || '', dryRun: await bug.isDryRun(db, process.env),
         mask: async (t) => (await piiMask.mask(t, { key: process.env.PII_MASK_KEY, post: axios.post })).text,
         github: bug.github(process.env.GITHUB_ISSUES_TOKEN || '', axios.post, axios.get),
         saveImage: (p, buf) => admin.storage().bucket('intern-port-edfa7.firebasestorage.app').file(p).save(buf, { contentType: 'image/jpeg', resumable: false })
     };
 }
 exports.reportBug = onCall({ secrets: BUG_SECRETS, timeoutSeconds: 60, memory: '256MiB', maxInstances: 5 }, async (request) => {
-    return require('./bug-report').handle(request, bugDeps());
+    return require('./bug-report').handle(request, await bugDeps());
 });
 exports.bugPublish = onCall({ secrets: BUG_SECRETS, timeoutSeconds: 60, memory: '256MiB', maxInstances: 2 }, async (request) => {
-    return require('./bug-report').publish(request, bugDeps());
+    return require('./bug-report').publish(request, await bugDeps());
 });
 exports.bugIssueSync = onSchedule({ schedule: "every 30 minutes", timeZone: "Asia/Bangkok", region: "asia-southeast1", timeoutSeconds: 120, memory: "256MiB", secrets: BUG_SECRETS }, async () => {
-    const out = await require('./bug-report').sync(bugDeps());
+    const out = await require('./bug-report').sync(await bugDeps());
     if (out.closed) console.log('bugIssueSync', out);
 });
 
