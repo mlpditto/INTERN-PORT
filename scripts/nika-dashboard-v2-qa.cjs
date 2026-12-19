@@ -437,7 +437,7 @@ const FIX_ZINE = [
       assert.equal(geo.wrappedX, 0, `vw=${vw}: x-axis labels do not wrap`);
 
       assert.equal(await r.page.locator('.ndv2-top').count(), 0);
-      assert.equal(await r.page.locator('.tab-nav .tab-btn').count(), 8);
+      assert.equal(await r.page.locator('.tab-nav .tab-btn').count(), 9);
       await r.page.click('#nika-tools summary');
       assert.ok(await r.page.isVisible('#btn-logout'));
       await r.page.keyboard.press('Escape');
