@@ -47,6 +47,7 @@ const GAMES = {
     fume: ['public/fume*'],
     karaoke: ['public/karaoke*'],   // V101.519 🎤 (the songs' backing tracks live in public/karaoke/)   // V101.496 🧪 (its BGM joins the list when the owner picks one)
     snap: ['public/snap*'],   // V101.534 💊 (no BGM yet)
+    kidney: ['public/kidney-rescue*'],   // V101.566 🫘 (the game page + its sheet; no BGM)
 };
 
 /** the only manual part: a new major for a game from a Bangkok day on (its patch counts again from 1), e.g.
