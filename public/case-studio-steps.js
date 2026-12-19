@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
     settings.innerHTML = '<h4>Image</h4><div class="cs-grp"><span class="cs-lbl" id="cs-layout-lbl">Template</span><div class="cs-seg" role="radiogroup" aria-labelledby="cs-layout-lbl"></div></div><div class="cs-grp"><span class="cs-lbl" id="cs-mode-lbl">Mode</span><div class="cs-seg" role="radiogroup" aria-labelledby="cs-mode-lbl"></div></div><div class="cs-grp"><span class="cs-lbl" id="cs-model-lbl" title="Image model">Model</span><div class="cs-seg" role="radiogroup" aria-labelledby="cs-model-lbl"></div></div>';
     settings.append(layout, mode, model);
     const [layoutRail, modeRail, modelRail] = settings.querySelectorAll('.cs-seg');
-    const ownerOf = id => (/gemini|nano/i.test(id) ? 'gemini' : /gpt|openai/i.test(id) ? 'openai' : /grok/i.test(id) ? 'grok' : '');
+    const ownerOf = id => (/gemini|nano/i.test(id) ? 'gemini' : /muse/i.test(id) ? 'meta' : /gpt|openai/i.test(id) ? 'openai' : /grok/i.test(id) ? 'grok' : '');
     const seg = (rail, items, pick) => items.forEach(([value, label, title]) => {
         const b = document.createElement('button');
         b.type = 'button'; b.dataset.value = value; b.title = title || label; b.setAttribute('role', 'radio');
@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
     seg(modeRail, [['ai', 'AI image', 'AI image — AI draws the whole image'], ['html-overlay', 'HTML', 'Illustration + HTML — AI draws the illustration; the title and tags are real HTML text']], { sel: mode });
     // V102.417 lean: one single line of short names (the logo says the family — Gemini ◆ 3 · 2 Lite · Pro, OpenAI Flare · Sunburst, Grok; the full name is the tooltip)
     const fullName = Object.fromEntries(chips.map(chip => [chip.dataset.value, chip.textContent.trim()]));
-    const SHORT = { 'as/gemini-nano-banana-3': '3', 'as/gemini-3.1-flash-lite-image': '2 Lite', 'as/gemini-3-pro-image': 'Pro', 'gpt-image-2.6-flare': 'Flare', 'gpt-image-2.6-sunburst': 'Sunburst', 'or/x-ai/grok-imagine-image-2.0': 'Grok 2.0' };
+    const SHORT = { 'as/gemini-nano-banana-3': '3', 'as/gemini-3.1-flash-lite-image': '2 Lite', 'as/gemini-3-pro-image': 'Pro', 'mm/muse-image-2.0': 'Image 2', 'gpt-image-2.6-flare': 'Flare', 'gpt-image-2.6-sunburst': 'Sunburst', 'or/x-ai/grok-imagine-image-2.0': 'Grok 2.0' };
     seg(modelRail, chips.map(chip => [chip.dataset.value, SHORT[chip.dataset.value] || chip.textContent.trim(), chip.textContent.trim() + ' (' + chip.dataset.value + ')']), { sel: model, logos: true });
     // V102.429 (style 5, mockup pick 2026-10-26): one logo per maker, that maker's models as plain chips beside it (Gemini · OpenAI · Grok)
     [...modelRail.querySelectorAll('button')].forEach(b => {
@@ -83,7 +83,8 @@ document.addEventListener('DOMContentLoaded', () => {
         'as/gemini-3-pro-image': 'High quality · slower and pricier',
         'as/gemini-nano-banana-3': 'Good all-round · fast enough',
         'as/gemini-3.1-flash-lite-image': 'Fastest of the Google models · lower quality',
-        'or/x-ai/grok-imagine-image-2.0': 'About 1 minute · needs OpenRouter credit'
+        'or/x-ai/grok-imagine-image-2.0': 'About 1 minute · needs OpenRouter credit',
+        'mm/muse-image-2.0': 'New · cheapest · Thai text untested'   // V102.776
     };
     const SUGGEST = { infographic: 'gpt-image-2.6-sunburst', lifestyle: 'as/gemini-nano-banana-3', symptoms: 'as/gemini-3-pro-image', selfcare: 'gpt-image-2.6-flare', minimal: 'as/gemini-nano-banana-3' };
     const hintEl = document.createElement('div');

@@ -58,7 +58,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAJCAIAAAC0SDtlA
         assert.equal(open.shown, 'flex');
         assert.equal(open.dots, 'A●D○M○E○T○'); assert.equal(open.fill, '🤖 4', 'one short chip offers to fill the 4 empty fields (V102.675: was "4 empty" + "🤖 Fill")');
         assert.ok(open.gen, 'Generate sits in the middle of the empty picture'); assert.deepEqual(open.foot, [true, true, true], '🔁 ⬇ 💾 wait for a picture');
-        assert.equal(open.model, '🍌 Nano Banana ▾'); assert.equal(open.menu, true); assert.equal(open.extra, true); assert.equal(open.overlay, true, '🔤 on by default');
+        assert.equal(open.model, '🍌 Nano Banana 3 ▾'); assert.equal(open.menu, true); assert.equal(open.extra, true); assert.equal(open.overlay, true, '🔤 on by default');
         assert.equal(open.meta, '~15 s'); assert.equal(open.oldText, false, 'no developer badge / 3-line description');
 
         // model ▾ → GPT Image 2.6
