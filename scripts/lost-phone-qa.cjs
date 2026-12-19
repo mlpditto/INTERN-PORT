@@ -1,7 +1,7 @@
 // V101.560 — 📍 Find a lost phone sheet (public/lost-phone.js; owner 2026-12-19).
 // Proves: the 📍 button sits right after 📌 in Settings with EN · TH · KO label; lost-phone.js loads at V101.560;
 // iPhone / iPad (Macintosh + touch) / Android / PC each open on the right steps (PC starts on iPhone); chips switch;
-// 4 steps per system from the article (EN bold + Thai under + Korean in data-kr-title); Do it now box; 5 source links;
+// 4 steps per system from the article draft v3, matched line for line (EN bold + Thai under + Korean in data-kr-title); Do it now box; 5 source links (4th label "Find My (lost device)");
 // green button label and URL; LINE uses liff.openWindow external; 📋 copies the same finder URL; ✕ / Esc / backdrop close;
 // no console errors, no network call; fits at 320 / 390 / 768 px. SHOTS=1 writes shots/lost-phone-*.png.
 const assert = require('node:assert');
@@ -26,6 +26,68 @@ const SOURCE_HREFS = [
     'https://support.apple.com/guide/icloud/locate-a-device-mmfc0f2442/icloud',
     'https://support.apple.com/en-us/104978',
     'https://support.google.com/android/answer/6160491'
+];
+
+const SOURCE_TITLES = [
+    'Apple — Play a sound on a device (iCloud.com)',
+    'Apple — Use Lost Mode (iCloud.com)',
+    'Apple — Locate a device (iCloud.com)',
+    'Apple — Use Find My to locate your lost Apple device or AirTag',
+    'Google — Find, secure, or erase a lost Android device'
+];
+const SOURCE_LABELS = ['Apple Support', 'Lost Mode', 'Locate a device', 'Find My (lost device)', 'Google Android Help'];
+const SOURCE_LINE = 'Sources: Apple Support (Play a sound · Lost Mode · Locate a device · Find My (lost device)) · Google Android Help';
+// Draft v3 (owner-approved 19 Dec 2026), every line of the sheet in EN / TH / KO.
+const V3_STEPS = {
+    ios: [
+        {
+            en: "On another device, go to icloud.com/find. Sign in with the lost phone's Apple Account. Tap Find Devices to skip the 2-step code.",
+            th: 'ใช้เครื่องอื่นเข้า icloud.com/find ล็อกอิน Apple Account เครื่องที่หาย กด Find Devices เพื่อข้ามรหัส 2 ชั้น',
+            ko: '다른 기기에서 icloud.com/find 접속. 분실한 폰의 Apple 계정으로 로그인. Find Devices를 누르면 2단계 인증 코드를 건너뛸 수 있음'
+        },
+        {
+            en: 'Pick the phone and see where it is on the map.',
+            th: 'เลือกเครื่อง ดูพิกัดบนแผนที่',
+            ko: '기기를 골라 지도에서 위치 확인'
+        },
+        {
+            en: 'Tap Mark As Lost. It locks with the passcode. Your message and number show on the Lock Screen. Apple Pay is paused.',
+            th: 'กด Mark As Lost เครื่องล็อกด้วยรหัสผ่าน ข้อความ + เบอร์ขึ้นบนจอล็อก Apple Pay หยุดใช้ชั่วคราว',
+            ko: 'Mark As Lost 누르기. 암호로 잠기고, 메시지와 전화번호가 잠금 화면에 표시. Apple Pay 사용 일시 중지'
+        },
+        {
+            en: 'When you are close, tap Play Sound. It rings for about 2 minutes, even on silent. If the phone is offline, it rings when it reconnects.',
+            th: 'พออยู่ใกล้เครื่อง กด Play Sound ดังราว 2 นาที แม้ปิดเสียงไว้ ถ้าออฟไลน์ จะดังเมื่อกลับมาต่อเน็ต',
+            ko: '가까이 가면 Play Sound 누르기. 무음이어도 약 2분간 울림. 오프라인이면 다시 연결될 때 울림'
+        }
+    ],
+    android: [
+        {
+            en: "Go to google.com/android/find. Sign in with the lost phone's Google Account.",
+            th: 'เข้า google.com/android/find ล็อกอินบัญชี Google ของเครื่องที่หาย',
+            ko: 'google.com/android/find 접속. 분실한 폰의 Google 계정으로 로그인'
+        },
+        {
+            en: 'See where it is (or its last known place).',
+            th: 'ดูพิกัด (หรือตำแหน่งล่าสุด)',
+            ko: '위치(또는 마지막 위치) 확인'
+        },
+        {
+            en: 'Tap Mark as lost. It locks with your PIN.',
+            th: 'กด Mark as lost เครื่องจะล็อกด้วย PIN',
+            ko: 'Mark as lost 누르기 — PIN으로 잠김'
+        },
+        {
+            en: 'Tap Play sound. It rings at full volume for 5 minutes, even on silent. The phone must be on and online.',
+            th: 'กด Play sound ดังเต็มที่ 5 นาที แม้ตั้งเงียบหรือสั่น เครื่องต้องเปิดอยู่และต่อเน็ต',
+            ko: 'Play sound 누르기. 무음·진동 모드여도 5분간 최대 음량으로 울림. 폰이 켜져 있고 인터넷에 연결돼야 함'
+        }
+    ]
+};
+const V3_NOW = [
+    { en: 'iPhone: turn on Find My and Send Last Location.', th: 'iPhone: เปิด Find My + Send Last Location', ko: 'iPhone: 나의 찾기와 Send Last Location 켜기' },
+    { en: 'Android: check that Find Hub is on.', th: 'Android: เช็กว่าเปิด Find Hub ไว้', ko: 'Android: Find Hub가 켜져 있는지 확인' },
+    { en: 'Remember your Apple / Google password.', th: 'จำรหัสผ่าน Apple / Google ให้ได้', ko: 'Apple / Google 비밀번호 기억해 두기' }
 ];
 
 (async () => {
@@ -86,27 +148,27 @@ const SOURCE_HREFS = [
     });
     assert.equal(meta.role, 'dialog'); assert.equal(meta.modal, 'true'); assert.equal(meta.label, 'Find a lost phone'); assert.equal(meta.display, 'flex');
     assert.equal(meta.head, '📍 Find a lost phone', 'heading is 📍 Find a lost phone'); assert.ok(/분실/.test(meta.headKo), 'heading has Korean in data-kr-title');
-    assert.equal(meta.sub, 'มือถือหาย? สั่งดังได้แม้ปิดเสียง', 'Thai title line under heading');
-    assert.equal(meta.subTitle, 'Lost your phone? Make it ring, even on silent', 'English title kept in title');
-    assert.ok(/휴대폰 분실/.test(meta.subKo), 'sub line has Korean in data-kr-title');
+    assert.equal(meta.sub, 'มือถือหาย? สั่งดังได้แม้ปิดเสียง', 'v3 Thai title line under heading');
+    assert.equal(meta.subTitle, 'Lost your phone? Make it ring, even on silent', 'v3 English title kept in title');
+    assert.equal(meta.subKo, '휴대폰 분실? 무음이어도 울리게', 'v3 Korean title in data-kr-title');
     assert.equal(meta.bg, 'rgb(255, 255, 255)', 'sheet has a solid card background');
     let st = await steps(p);
     assert.equal(st.length, 4, 'iPhone: 4 steps');
-    assert.ok(st[0].en.includes('On another device, go to icloud.com/find.') && st[0].en.includes("lost phone's Apple Account") && st[0].en.includes('Find Devices') && st[0].th.includes('Find Devices'), 'iPhone step 1 = iCloud find + Find Devices');
-    assert.ok(st[1].en.includes('Pick the phone and see where it is on the map.') && st[1].th.includes('แผนที่'), 'iPhone step 2 = map');
-    assert.ok(st[2].en.includes('Mark As Lost') && st[2].en.includes('Lock Screen') && st[2].en.includes('Apple Pay is paused') && st[2].th.includes('Apple Pay'), 'iPhone step 3 = Mark As Lost');
-    assert.ok(st[3].en.includes('Play Sound') && st[3].en.includes('2 minutes') && st[3].en.includes('offline') && st[3].th.includes('2 นาที'), 'iPhone step 4 = Play Sound');
-    assert.ok(st.every((s) => s.en && s.th && s.ko && s.title) && st.some((s) => s.bold >= 1), 'each step: EN bold, Thai under, KO in data-kr-title, EN baseline title');
-    assert.ok(/다른 기기에서/.test(st[0].ko) && /Play Sound/.test(st[3].ko), 'Korean step text from the draft');
+    assert.deepEqual(st.map((s) => ({ en: s.en, th: s.th, ko: s.ko })), V3_STEPS.ios, 'iPhone steps match draft v3 exactly (EN / TH / KO)');
+    assert.ok(st.every((s) => s.en && s.th && s.ko && s.title) && st[0].bold === 2 && st[2].bold === 1 && st[3].bold === 1, 'each step: EN bold, Thai under, KO in data-kr-title, EN baseline title');
     let now = await nowBox(p);
     assert.equal(now.length, 3, 'Do it now: 3 lines');
-    assert.ok(now[0].en.includes('Find My') && now[0].en.includes('Send Last Location') && now[0].th.includes('Send Last Location'), 'Do it now: iPhone Find My + Send Last Location');
-    assert.ok(now[1].en.includes('Android: turn on Find Hub.') && now[2].en.includes('Remember your Apple / Google password.'), 'Do it now: Android Find Hub + password');
-    assert.ok(now.every((x) => x.th && x.ko), 'Do it now: Thai and Korean present');
-    assert.ok(await p.$eval('.lp-now-h', (e) => e.textContent.trim() === '✅ Do it now, before you lose it'), 'Do it now heading');
-    assert.ok((await p.textContent('.lp-src')).includes('Sources:') && (await p.textContent('.lp-src')).includes('Apple Support') && (await p.textContent('.lp-src')).includes('Google Android Help'), 'Sources line names both supports');
-    const srcs = await p.$$eval('.lp-src a', (as) => as.map((a) => ({ href: a.href, target: a.target, rel: a.rel, title: a.title })));
-    assert.deepEqual(srcs.map((a) => a.href), SOURCE_HREFS, '5 source links, exact URLs');
+    assert.deepEqual(now.map((x) => ({ en: x.en, th: x.th, ko: x.ko })), V3_NOW, 'Do it now matches draft v3 exactly (EN / TH / KO)');
+    assert.ok(await p.$eval('.lp-now-h', (e) => e.textContent.trim() === '✅ Do it now, before you lose it' && e.parentElement.getAttribute('title') === 'Do it now, before you lose it' && e.parentElement.getAttribute('data-th-title') === 'ทำไว้ตอนนี้ ก่อนเครื่องหาย' && e.parentElement.getAttribute('data-kr-title') === '잃어버리기 전에 지금 하기'), 'Do it now heading in EN (visible) + TH / KO attrs');
+    assert.equal(await p.$eval('.lp-now-th', (e) => e.textContent.trim()), 'ทำไว้ตอนนี้ ก่อนเครื่องหาย', 'Do it now Thai line under heading');
+    const srcP = await p.$eval('.lp-src', (e) => ({ text: e.textContent.replace(/\s+/g, ' ').trim(), title: e.getAttribute('title'), kr: e.getAttribute('data-kr-title') }));
+    assert.equal(srcP.text, SOURCE_LINE, 'Sources line matches draft v3 exactly');
+    assert.equal(srcP.title, 'Sources: Apple Support · Google Android Help', 'Sources title');
+    assert.equal(srcP.kr, '출처: Apple Support · Google Android Help', 'Sources Korean in data-kr-title');
+    const srcs = await p.$$eval('.lp-src a', (as) => as.map((a) => ({ text: a.textContent.trim(), href: a.href, target: a.target, rel: a.rel, title: a.title })));
+    assert.deepEqual(srcs.map((a) => a.href), SOURCE_HREFS, '5 source links, exact URLs (4th = Find My lost device 104978)');
+    assert.deepEqual(srcs.map((a) => a.title), SOURCE_TITLES, '5 source titles match draft v3');
+    assert.deepEqual(srcs.map((a) => a.text), SOURCE_LABELS, 'source link labels: 4th is "Find My (lost device)"');
     assert.ok(srcs.every((a) => a.target === '_blank' && /noopener/.test(a.rel) && a.title), 'source links open safely with a title');
     assert.equal(await openText(p), LABEL.ios, 'iPhone green button label');
     assert.ok(/icloud\.com\/find/.test(await p.$eval('#lp-open', (b) => b.getAttribute('data-kr-title'))), 'green button has Korean in data-kr-title');
@@ -128,11 +190,10 @@ const SOURCE_HREFS = [
     assert.equal(await pressed(p), 'android', 'chip switches to Android');
     st = await steps(p);
     assert.equal(st.length, 4, 'Android: 4 steps');
-    assert.ok(st[0].en.includes('google.com/android/find') && st[0].en.includes("lost phone's Google Account") && st[0].th.includes('Google'), 'Android step 1 = Google find');
-    assert.ok(st[1].en.includes('last known place'), 'Android step 2 = location');
-    assert.ok(st[2].en.includes('Mark as lost') && st[2].en.includes('PIN') && st[2].ko.includes('PIN'), 'Android step 3 = Mark as lost PIN');
-    assert.ok(st[3].en.includes('Play sound') && st[3].en.includes('5 minutes') && st[3].en.includes('online') && st[3].th.includes('5 นาที'), 'Android step 4 = Play sound 5 min');
-    assert.ok(st.every((s) => s.en && s.th && s.ko && s.title) && st.some((s) => s.bold >= 1), 'Android steps: EN bold, Thai, Korean attrs');
+    assert.deepEqual(st.map((s) => ({ en: s.en, th: s.th, ko: s.ko })), V3_STEPS.android, 'Android steps match draft v3 exactly (EN / TH / KO)');
+    assert.ok(st.every((s) => s.en && s.th && s.ko && s.title) && st[0].bold === 1 && st[2].bold === 1 && st[3].bold === 1, 'Android steps: EN bold, Thai, Korean attrs');
+    now = await nowBox(p);
+    assert.deepEqual(now.map((x) => ({ en: x.en, th: x.th, ko: x.ko })), V3_NOW, 'Android tab: Do it now matches draft v3 exactly');
     assert.equal(await openText(p), LABEL.android, 'Android green button label');
     await p.click('#lp-copy');
     await p.waitForFunction(() => document.querySelector('#lp-copy').textContent.trim() === '✓');
@@ -223,5 +284,5 @@ const SOURCE_HREFS = [
     await ctx.close();
 
     await browser.close();
-    console.log('lost-phone-qa: OK — 📍 after 📌 in Settings, V101.560, EN/TH/KO; iPhone/iPad/Android/PC device; 4+4 steps; Do it now; 5 sources; LINE liff external; 📋 copies finder URL; ✕/Esc/backdrop; 320/390/768 fit; no console errors or network');
+    console.log('lost-phone-qa: OK — 📍 after 📌 in Settings, V101.560, EN/TH/KO; exact draft v3 text on every step, Do it now box and 5 sources; iPhone/iPad/Android/PC device; 4+4 steps; LINE liff external; 📋 copies finder URL; ✕/Esc/backdrop; 320/390/768 fit; no console errors or network');
 })().catch((e) => { console.error(e); process.exit(1); });

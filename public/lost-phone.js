@@ -1,6 +1,6 @@
 /* 📍 Find a lost phone guide — V101.560 (owner 2026-12-19 "Find a lost phone" in Settings next to 📌).
    Opened by the 📍 button in Settings (openLostPhone). Slide-up sheet; iPhone / iPad show 🍎 iPhone, Android shows 🤖 Android,
-   a computer starts on 🍎 iPhone and the chips switch by hand. Text is only the owner's lost-phone-article-draft.md (19 Dec 2026):
+   a computer starts on 🍎 iPhone and the chips switch by hand. Text is only the owner-approved lost-phone-article-draft.md (v3, 19 Dec 2026):
    English bold on top, Thai grey below, Korean in data-kr-* attributes. The green button opens the finder page (inside LINE through
    liff.openWindow external, like home-tip.js); 📋 copies the same address. No Firestore, no network call of its own. */
 (function () {
@@ -18,8 +18,8 @@
         ios: [
             {
                 en: "On another device, go to <b>icloud.com/find</b>. Sign in with the lost phone's Apple Account. Tap <b>Find Devices</b> to skip the 2-step code.",
-                th: 'ใช้เครื่องอื่นเข้า <b>icloud.com/find</b> ล็อกอิน Apple Account ของเครื่องที่หาย กด <b>Find Devices</b> จะไม่ต้องใส่รหัส 2 ชั้น',
-                ko: '다른 기기에서 icloud.com/find 접속. 분실한 폰의 Apple 계정으로 로그인. Find Devices를 누르면 2단계 코드 없이 로그인'
+                th: 'ใช้เครื่องอื่นเข้า <b>icloud.com/find</b> ล็อกอิน Apple Account เครื่องที่หาย กด <b>Find Devices</b> เพื่อข้ามรหัส 2 ชั้น',
+                ko: '다른 기기에서 icloud.com/find 접속. 분실한 폰의 Apple 계정으로 로그인. Find Devices를 누르면 2단계 인증 코드를 건너뛸 수 있음'
             },
             {
                 en: 'Pick the phone and see where it is on the map.',
@@ -28,12 +28,12 @@
             },
             {
                 en: 'Tap <b>Mark As Lost</b>. It locks with the passcode. Your message and number show on the Lock Screen. Apple Pay is paused.',
-                th: 'กด <b>Mark As Lost</b> เครื่องล็อกด้วยรหัสผ่าน ข้อความและเบอร์ติดต่อขึ้นบนจอล็อก Apple Pay ถูกระงับ',
-                ko: 'Mark As Lost 누르기. 암호로 잠기고, 메시지와 번호가 잠금 화면에 표시. Apple Pay 일시 정지'
+                th: 'กด <b>Mark As Lost</b> เครื่องล็อกด้วยรหัสผ่าน ข้อความ + เบอร์ขึ้นบนจอล็อก Apple Pay หยุดใช้ชั่วคราว',
+                ko: 'Mark As Lost 누르기. 암호로 잠기고, 메시지와 전화번호가 잠금 화면에 표시. Apple Pay 사용 일시 중지'
             },
             {
                 en: 'When you are close, tap <b>Play Sound</b>. It rings for about 2 minutes, even on silent. If the phone is offline, it rings when it reconnects.',
-                th: 'ตามไปใกล้แล้วกด <b>Play Sound</b> ดังราว 2 นาที แม้ปิดเสียงไว้ ถ้าเครื่องออฟไลน์ จะดังเมื่อกลับมาต่อเน็ต',
+                th: 'พออยู่ใกล้เครื่อง กด <b>Play Sound</b> ดังราว 2 นาที แม้ปิดเสียงไว้ ถ้าออฟไลน์ จะดังเมื่อกลับมาต่อเน็ต',
                 ko: '가까이 가면 Play Sound 누르기. 무음이어도 약 2분간 울림. 오프라인이면 다시 연결될 때 울림'
             }
         ],
@@ -50,33 +50,33 @@
             },
             {
                 en: 'Tap <b>Mark as lost</b>. It locks with your PIN.',
-                th: 'กด <b>Mark as lost</b> เครื่องล็อกด้วย PIN',
+                th: 'กด <b>Mark as lost</b> เครื่องจะล็อกด้วย PIN',
                 ko: 'Mark as lost 누르기 — PIN으로 잠김'
             },
             {
                 en: 'Tap <b>Play sound</b>. It rings at full volume for 5 minutes, even on silent. The phone must be on and online.',
-                th: 'กด <b>Play sound</b> ดังสุด 5 นาที แม้ตั้งเงียบหรือสั่น เครื่องต้องเปิดอยู่และต่อเน็ต',
-                ko: 'Play sound 누르기. 무음·진동이어도 5분간 최대 음량. 폰이 켜져 있고 인터넷에 연결돼야 함'
+                th: 'กด <b>Play sound</b> ดังเต็มที่ 5 นาที แม้ตั้งเงียบหรือสั่น เครื่องต้องเปิดอยู่และต่อเน็ต',
+                ko: 'Play sound 누르기. 무음·진동 모드여도 5분간 최대 음량으로 울림. 폰이 켜져 있고 인터넷에 연결돼야 함'
             }
         ]
     };
     var NOW = {
         ios: [
-            { en: 'iPhone: turn on Find My and <b>Send Last Location</b>.', th: 'iPhone: เปิด Find My และ <b>Send Last Location</b>', ko: 'iPhone: 나의 찾기와 Send Last Location 켜기' },
-            { en: 'Android: turn on Find Hub.', th: 'Android: เปิด Find Hub', ko: 'Android: Find Hub 켜기' },
-            { en: 'Remember your Apple / Google password.', th: 'จำรหัสผ่าน Apple / Google ให้ได้', ko: 'Apple / Google 비밀번호 기억하기' }
+            { en: 'iPhone: turn on Find My and <b>Send Last Location</b>.', th: 'iPhone: เปิด Find My + <b>Send Last Location</b>', ko: 'iPhone: 나의 찾기와 Send Last Location 켜기' },
+            { en: 'Android: check that Find Hub is on.', th: 'Android: เช็กว่าเปิด Find Hub ไว้', ko: 'Android: Find Hub가 켜져 있는지 확인' },
+            { en: 'Remember your Apple / Google password.', th: 'จำรหัสผ่าน Apple / Google ให้ได้', ko: 'Apple / Google 비밀번호 기억해 두기' }
         ],
         android: [
-            { en: 'iPhone: turn on Find My and <b>Send Last Location</b>.', th: 'iPhone: เปิด Find My และ <b>Send Last Location</b>', ko: 'iPhone: 나의 찾기와 Send Last Location 켜기' },
-            { en: 'Android: turn on Find Hub.', th: 'Android: เปิด Find Hub', ko: 'Android: Find Hub 켜기' },
-            { en: 'Remember your Apple / Google password.', th: 'จำรหัสผ่าน Apple / Google ให้ได้', ko: 'Apple / Google 비밀번호 기억하기' }
+            { en: 'iPhone: turn on Find My and <b>Send Last Location</b>.', th: 'iPhone: เปิด Find My + <b>Send Last Location</b>', ko: 'iPhone: 나의 찾기와 Send Last Location 켜기' },
+            { en: 'Android: check that Find Hub is on.', th: 'Android: เช็กว่าเปิด Find Hub ไว้', ko: 'Android: Find Hub가 켜져 있는지 확인' },
+            { en: 'Remember your Apple / Google password.', th: 'จำรหัสผ่าน Apple / Google ให้ได้', ko: 'Apple / Google 비밀번호 기억해 두기' }
         ]
     };
     var SOURCES = [
         ['https://support.apple.com/guide/icloud/play-a-sound-on-a-device-mmfc0f19b5/icloud', 'Apple — Play a sound on a device (iCloud.com)'],
         ['https://support.apple.com/guide/icloud/use-lost-mode-mmfc0f0165/icloud', 'Apple — Use Lost Mode (iCloud.com)'],
         ['https://support.apple.com/guide/icloud/locate-a-device-mmfc0f2442/icloud', 'Apple — Locate a device (iCloud.com)'],
-        ['https://support.apple.com/en-us/104978', 'Apple — If your iPhone is lost or stolen'],
+        ['https://support.apple.com/en-us/104978', 'Apple — Use Find My to locate your lost Apple device or AirTag'],
         ['https://support.google.com/android/answer/6160491', 'Google — Find, secure, or erase a lost Android device']
     ];
 
@@ -144,7 +144,7 @@
             '<a href="' + SOURCES[0][0] + '" target="_blank" rel="noopener noreferrer" title="' + SOURCES[0][1] + '">Apple Support</a> (Play a sound · ' +
             '<a href="' + SOURCES[1][0] + '" target="_blank" rel="noopener noreferrer" title="' + SOURCES[1][1] + '">Lost Mode</a> · ' +
             '<a href="' + SOURCES[2][0] + '" target="_blank" rel="noopener noreferrer" title="' + SOURCES[2][1] + '">Locate a device</a> · ' +
-            '<a href="' + SOURCES[3][0] + '" target="_blank" rel="noopener noreferrer" title="' + SOURCES[3][1] + '">If your iPhone is lost</a>) · ' +
+            '<a href="' + SOURCES[3][0] + '" target="_blank" rel="noopener noreferrer" title="' + SOURCES[3][1] + '">Find My (lost device)</a>) · ' +
             '<a href="' + SOURCES[4][0] + '" target="_blank" rel="noopener noreferrer" title="' + SOURCES[4][1] + '">Google Android Help</a></p>';
         box.innerHTML = h;
     }
