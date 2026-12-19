@@ -10,7 +10,7 @@ The top card is **you**: photo, name, points (**pts**), 🪙 Beri, level, and a 
 |---|---|
 | 🎮 **Games** | PC (wide window) only: the games menu. On a phone the games are a row under **History** |
 | 📅 **Schedule** | Your training calendar and goals (💰 **FIN** money plan inside). The number on the corner = items due **today** |
-| ✏️ **Personal Info** | Your profile, internship dates, social handles · ⚙️ **Settings** top-right = privacy, 🔔 Telegram alerts, **📖 Guide** (this page), 📌 **Add to Home Screen**, reload |
+| ✏️ **Personal Info** | Your profile, internship dates, social handles · ⚙️ **Settings** top-right = privacy, 🔔 Telegram alerts, **📖 Guide** (this page), 📌 **Add to Home Screen**, 📍 **Find a lost phone** (iPhone / Android steps), reload |
 | 🇺🇸 **Flag** | Language — each tap cycles 🇺🇸 EN → 🇰🇷 KR → 🇹🇭 TH → 🇰🇷🇹🇭 both |
 | 🌊 **Flood watch** | Button colour = flood risk at your training site; dot top-right = home, dot bottom-right = site. It opens by itself when the app opens and the risk is not calm |
 | ⋯ **Activity details** | Opens a panel under the check-in card: monthly progress, 🏅 certificate, ✨ next level + 🏆 **Leaderboard**, 🔥 Streak |
