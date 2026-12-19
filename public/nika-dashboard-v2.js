@@ -564,7 +564,7 @@
     sortKey: 'minutes',
     selectedGame: 'count',
     gamesMoreOpen: false,
-    gamesOpen: false,   // V102.777 (owner): game stats start folded — the fold button, the metric jump, a sort tap or a search hit opens them
+    gamesOpen: false,   // V102.778 (owner): game stats start folded — the fold button, the metric jump, a sort tap or a search hit opens them
     showLegacyGt: false,
     notesJson: null,
     notesFetched: false,

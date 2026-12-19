@@ -324,7 +324,7 @@ const FIX_ZINE = [
     assert.equal(await page.$eval('#ndv2-review-notice', (e) => e.hidden), true, 'changing period hides notice bar');
     assert.equal(await page.$eval('#ndv2-pending-chip', (e) => e.textContent), '2', 'all days shows remaining 2 pending (including 45d-old)');
 
-    // V102.777 (owner): game stats start folded — the head (title, sort, Patch notes, per-person) stays, the fold button opens and closes the table + chart
+    // V102.778 (owner): game stats start folded — the head (title, sort, Patch notes, per-person) stays, the fold button opens and closes the table + chart
     const gfold = () => page.evaluate(() => ({ hidden: document.getElementById('ndv2-an-body').hidden, shown: !!document.getElementById('ndv2-game-rows').offsetParent, exp: document.getElementById('ndv2-an-fold').getAttribute('aria-expanded'), head: !!document.getElementById('ndv2-sort-btns').offsetParent }));
     assert.deepEqual(await gfold(), { hidden: true, shown: false, exp: 'false', head: true }, 'game stats are folded on load');
     await page.click('#ndv2-an-fold');
@@ -468,7 +468,7 @@ const FIX_ZINE = [
           assert.equal(await r.page.$eval('#ndv2-queue-more', (b) => b.getAttribute('aria-expanded')), 'true', `vw=${vw}: expand state persists across tab switch`);
         }
 
-        // Test mobile tap on game row focuses chart (V102.777: the panel starts folded — open it first)
+        // Test mobile tap on game row focuses chart (V102.778: the panel starts folded — open it first)
         await r.page.click('#ndv2-an-fold');
         await r.page.click('#ndv2-game-rows button[data-game="fume"]');
         assert.equal(await r.page.evaluate(() => document.activeElement && document.activeElement.id), 'ndv2-chart', `vw=${vw}: tapping game focuses chart`);
