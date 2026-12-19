@@ -18,7 +18,7 @@ async function open(browser, { width = 1100, history = true, quizId = 'source-qu
     await page.route(/assets\/logos\//, r => { const f = path.join('public', new URL(r.request().url()).pathname); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: 'image/svg+xml' }) : r.abort(); });
     await page.goto('https://curate.test/');
     const html = fs.readFileSync('public/admin.html', 'utf8');
-    await page.setContent('<meta charset="utf-8">' + [...html.matchAll(/<style\b[^>]*>[\s\S]*?<\/style>/gi)].map(m => m[0]).join('\n') + '<input id="edit-quiz-id" value="' + quizId + '"><input id="ai-analyzer-model-val" value="gemini-3.8-flash">');
+    await page.setContent('<meta charset="utf-8">' + [...html.matchAll(/<style\b[^>]*>[\s\S]*?<\/style>/gi)].map(m => m[0]).join('\n') + '<input id="edit-quiz-id" value="' + quizId + '"><input id="ai-analyzer-model-val" value="as/gemini-helium">');
     for (const f of ['quiz-curate.css', 'text-ai-chips.css', 'audit-toolbar.css']) await page.addStyleTag({ path: path.join('public', f) });
     await page.addScriptTag({ path: 'public/ai-model-ui.js' });
     const a = html.indexOf('window.browseAuditProvider = function'), b = html.indexOf('window.auditModelControlsHtml = function');
@@ -33,7 +33,7 @@ async function open(browser, { width = 1100, history = true, quizId = 'source-qu
         window.firebase = { firestore: { FieldValue: { serverTimestamp: () => 'TS' } } }; window.auth = { currentUser: { email: 'qa-admin@example.com' } };
         window.writes = []; let n = 0;
         window.db = { collection: () => ({ doc: id => ({ id: id || 'copy-' + ++n, get: async () => ({ exists: true, data: () => structuredClone(fixture) }), set: async data => { writes.push({ id: id || 'copy-' + n, q: (data.questions || []).length }); } }) }) };
-        const run = { id: 'r1', key: 'K10', model: 'gemini-3.8-flash', createdAt: Date.now() - 600000, elapsedMs: 144000, count: N, target: 10, mode: 'balanced', pins: [], instructions: '', proposal: PROPOSAL };
+        const run = { id: 'r1', key: 'K10', model: 'as/gemini-helium', createdAt: Date.now() - 600000, elapsedMs: 144000, count: N, target: 10, mode: 'balanced', pins: [], instructions: '', proposal: PROPOSAL };
         window.curateHistory = { key: async v => 'K' + v.target, load: async () => history ? [run] : [], save: async () => {} };
         try { localStorage.setItem('quizCurateRailFolded', '0'); } catch (_) {}
     }, [N, PROPOSAL, history, Array.from({ length: N }, (_, i) => stem(i + 1))]);
@@ -71,7 +71,7 @@ const click = (page, sel) => page.locator('#quiz-curate-dialog ' + sel).first().
         v = await view(page);
         ok(v.step === 'review' && v.steps[1].cur && v.steps[0].done && v.steps[0].n === '✓', 'a saved result opens on ② Review; ① is ticked');
         ok(!v.card && v.review && !v.panel, 'the tools card is folded away, the list stays');
-        ok(/Flash 3\.8 · 20 → 10 · ⚖/.test(v.steps[0].small) && v.steps[1].small === '10 to remove', 'the ① chip carries the settings, ② the count: ' + v.steps[0].small + ' | ' + v.steps[1].small);
+        ok(/Helium · 20 → 10 · ⚖/.test(v.steps[0].small) && v.steps[1].small === '10 to remove', 'the ① chip carries the settings, ② the count: ' + v.steps[0].small + ' | ' + v.steps[1].small);
         ok(v.btn === '#curate-prev #curate-next' && v.next === 'Save ▸' && !v.nextOff && v.prev === '◂ Set', 'footer = ◂ Set · status · Save ▸ (the three save buttons are not here)');
         ok(await page.evaluate(() => calls) === 0, 'no AI call');
         const hReview = v.h;

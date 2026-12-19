@@ -19,7 +19,7 @@ async function open(browser, width, titles = true) {
     await page.route(/assets\/logos\//, r => { const f = path.join('public', new URL(r.request().url()).pathname); return fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: /.svg$/.test(f) ? 'image/svg+xml' : 'image/png' }) : r.abort(); });
     await page.goto('http://toolbar.test/');
     const styles = [...html.matchAll(/<style\b[^>]*>[\s\S]*?<\/style>/gi)].map(m => m[0]).join('\n');
-    await page.setContent('<meta charset="utf-8">' + styles + '<style>body{margin:0;background:#e9eef5}</style><input id="ai-analyzer-model-val" type="hidden" value="gemini-3.8-flash"><input id="quiz-title"><input id="quiz-short-title"><div id="quiz-questions-container"></div>'
+    await page.setContent('<meta charset="utf-8">' + styles + '<style>body{margin:0;background:#e9eef5}</style><input id="ai-analyzer-model-val" type="hidden" value="as/gemini-helium"><input id="quiz-title"><input id="quiz-short-title"><div id="quiz-questions-container"></div>'
         + '<div id="ai-analysis-popup" class="lang-no-toggle" style="width:92%;max-width:1060px;margin:14px auto;padding:16px;background:#fff;border-radius:18px;box-sizing:border-box"></div><div id="ai-audit-popup" style="width:92%;max-width:780px;margin:14px auto;padding:16px;background:#fff"></div>');
     await page.addStyleTag({ path: 'public/text-ai-chips.css' }); await page.addStyleTag({ path: 'public/audit-toolbar.css' });
     await page.addScriptTag({ path: 'public/ai-model-ui.js' });
@@ -62,7 +62,7 @@ const shot = async (page, name) => { if (SHOT) { fs.mkdirSync(SHOT, { recursive:
         let { page, errors } = await open(browser, 1120);
         let v = await view(page);
         ok(/\brw-lean\b/.test(v.cls) && /\bfolded\b/.test(v.cls) && !v.rail && v.chips.length === 0, 'the model row starts folded');
-        ok(v.chip === 'Flash 3.8' && v.logo === 'gemini' && v.exp === 'false' && /Gemini 3\.8 Flash/.test(v.chipLabel), 'one chip names the model for the next run: ' + v.chip);
+        ok(v.chip === 'Helium' && v.logo === 'gemini' && v.exp === 'false' && /Gemini Helium/.test(v.chipLabel), 'one chip names the model for the next run: ' + v.chip);
         ok(v.actions.join(' ') === 'audit-magic clinical-angle audit-model-chip audit-run audit-export audit-close', 'order: ✨ 🩺 [model] ↻ Rewrite ⤓ ✕');
         ok(v.quiet.every(c => c === 'rgba(0, 0, 0, 0)') && v.run !== 'rgba(0, 0, 0, 0)', '✨ 🩺 ⤓ have no box; ↻ Rewrite does');
         ok(!v.topPill && v.infoPill === 'Opus 5.5 · 8.4k', 'the result pill left row 1 and sits on row 2');
@@ -82,7 +82,7 @@ const shot = async (page, name) => { if (SHOT) { fs.mkdirSync(SHOT, { recursive:
 
         console.log('the model chip');
         await page.click('.audit-model-chip'); v = await view(page);
-        ok(v.rail && v.exp === 'true' && v.stored === '0' && v.chips.join(' ') === 'Lite 3.5 Flash 3.8* Neon 4 Carbon 4 Gemma 4 26B', 'tap → the row of chips opens (remembered): ' + v.chips.join(' '));
+        ok(v.rail && v.exp === 'true' && v.stored === '0' && v.chips.join(' ') === 'Helium* Hydrogen 4 Gemma 4 26B', 'tap → the row of chips opens (remembered): ' + v.chips.join(' '));
         await shot(page, 'head-built-open');
         await page.click('.audit-provider[data-provider="Claude"]'); await page.locator('.text-ai-chips > button:visible', { hasText: 'Sonnet 5.5' }).click(); v = await view(page);
         ok(v.chip === 'Sonnet 5.5' && v.logo === 'claude' && v.model === 'claude-sonnet-5-5' && v.rail, 'a pick renames the chip (logo too) and sets the run model; the row stays open');

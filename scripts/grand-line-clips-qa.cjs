@@ -14,7 +14,7 @@ const firestoreRules = fs.readFileSync('firestore.rules', 'utf8');
 
 // ---- static: markup, guards, rules ----
 assert.ok(/<title>Nika Admin \(V102\.\d+\)<\/title>/.test(html));
-assert.ok(html.includes('data-value="as/gemini-omni-1.1-flash" onclick="selectDesignEngine(this)"'), 'Clip chip in the engine rail');
+assert.ok(html.includes('data-value="as/gemini-omni-1.2-flash" onclick="selectDesignEngine(this)"'), 'Clip chip in the engine rail');
 assert.ok(/\|\| \(proxyProvider === 'gemini-aistudio' && \/\^gemini-omni\/i\.test\(modelName\)\)/.test(html), 'Omni is proxy-only (no local text fallback)');
 // V102.303: the Plan / Refine / Manifest buttons count the seconds they wait (gmBusy), the counter is stopped before the label is restored
 assert.ok(html.includes("const stopBusy = window.gmBusy(btn, 'Planning…');") && html.includes("stopBusy = window.gmBusy(btn, skipEnhance ? 'Sending…' : 'Refining…');") && html.includes('let stopBusy = function() {};') && html.includes("stopBusy = window.gmBusy(btn, 'Manifesting…');"), 'all three busy labels go through gmBusy');
@@ -46,7 +46,7 @@ assert.equal(h.orVideoStatus({ status: 'Completed' }), 'completed'); assert.equa
 assert.equal(h.orVideoUrl({ unsigned_urls: ['https://cdn.test/v.mp4'] }, 'id1'), 'https://cdn.test/v.mp4', 'unsigned url first');
 assert.equal(h.orVideoUrl({}, 'id 1'), 'https://openrouter.ai/api/v1/videos/id%201/content?index=0', 'else the content endpoint');
 const body = h.omniVideoBody('Scene: a pill', { aspectRatio: '9:16', resolution: '720p', seconds: 8, background: true });
-assert.equal(body.model, 'gemini-omni-1.1-flash');
+assert.equal(body.model, 'gemini-omni-1.2-flash');
 assert.deepEqual(body.response_format, { type: 'video', aspect_ratio: '9:16', resolution: '720p', delivery: 'uri' });
 assert.deepEqual([body.background, body.store, body.generation_config.video_config.task], [true, true, 'text_to_video']);
 assert.match(body.input, /^Scene: a pill\n\nLength: about 8 seconds\. Vertical 9:16 video/);
@@ -108,12 +108,12 @@ assert.ok(fn.indexOf('callerIsAdmin && provider !== "typhoon"') < branchAt, 'the
             const chips = [...document.querySelectorAll('.alabasta-genmage-quick-rail[aria-label="Engine quick switch"] .alabasta-genmage-quick-chip')];
             out.chips = chips.map(c => c.dataset.value);
             out.ghosts = chips.map(c => txt(c.querySelector('.gm-ghost')));   // V102.306: price · time beside every engine chip
-            out.clipChipLabel = txt(chips.find(c => c.dataset.value === 'as/gemini-omni-1.1-flash')); out.clipChipTitle = chips.find(c => c.dataset.value === 'as/gemini-omni-1.1-flash').title;
+            out.clipChipLabel = txt(chips.find(c => c.dataset.value === 'as/gemini-omni-1.2-flash')); out.clipChipTitle = chips.find(c => c.dataset.value === 'as/gemini-omni-1.2-flash').title;
             out.valid = window.DESIGN_ENGINE_VALID.slice();
             out.btnBefore = txt($('#btn-generate-design'));
             out.cardBefore = $('#glc-episodes-card').style.display;
             // 1. pick the Clip chip → labels follow, nothing else changes
-            selectDesignEngine(chips.find(c => c.dataset.value === 'as/gemini-omni-1.1-flash'));
+            selectDesignEngine(chips.find(c => c.dataset.value === 'as/gemini-omni-1.2-flash'));
             out.engine = $('#design-engine').value; out.clipMode = glcIsClipMode();
             out.btnClip = txt($('#btn-generate-design')); out.btnTitle = $('#btn-generate-design').title;
             out.placeholderClip = $('#design-prompt').placeholder; out.cardClipNoPlan = $('#glc-episodes-card').style.display;
@@ -126,7 +126,7 @@ assert.ok(fn.indexOf('callerIsAdmin && provider !== "typhoon"') < branchAt, 'the
                 if (opts.feature === 'clip_plan') return { text: '```json\n' + JSON.stringify({ episodes }) + '\n```', model: 'gemini-3.6-flash' };
                 if (opts.feature === 'clip_render' && opts.video.state === 'submit') return { text: '', raw: { pending: true, interactionId: 'int-1', status: 'in_progress' } };
                 if (opts.feature === 'clip_render' && opts.video.state === 'poll' && /veo/.test(model)) return { text: '', raw: { videoDataUrl: 'data:video/mp4;base64,AAAAIGZ0eXBpc29t', seconds: 8, model: 'google/veo-3.1-lite', costUsd: 0.37, interactionId: 'int-1' } };
-                if (opts.feature === 'clip_render' && opts.video.state === 'poll') return { text: '', raw: { videoDataUrl: 'data:video/mp4;base64,AAAAIGZ0eXBpc29t', seconds: 8, model: 'gemini-omni-1.1-flash', tokens: 46336 } };
+                if (opts.feature === 'clip_render' && opts.video.state === 'poll') return { text: '', raw: { videoDataUrl: 'data:video/mp4;base64,AAAAIGZ0eXBpc29t', seconds: 8, model: 'gemini-omni-1.2-flash', tokens: 46336 } };
                 throw new Error('unexpected call ' + JSON.stringify(opts));
             };
             window._glcPollMs = 5;
@@ -229,12 +229,12 @@ assert.ok(fn.indexOf('callerIsAdmin && provider !== "typhoon"') < branchAt, 'the
             selectDesignEngine(chips[0]);
             return out;
         });
-        assert.deepEqual(r.chips, ['as/gemini-nano-banana-3', 'or/openai/gpt-5.4-image-2', 'or/bytedance-seed/seedream-5-0-flash', 'or/openai/gpt-image-2.6-sunburst', 'as/gemini-omni-1.1-flash', 'or/google/veo-3.1-lite', 'or/kwaivgi/kling-v3.0-std', 'or/heygen/heygen-video-1', 'or/bytedance/seedance-2.5'], 'V102.306: seven engine chips · V102.315: + Seedream 5 · Sunburst');
+        assert.deepEqual(r.chips, ['as/gemini-nano-banana-3', 'or/openai/gpt-5.4-image-2', 'or/bytedance-seed/seedream-5-0-flash', 'or/openai/gpt-image-2.6-sunburst', 'as/gemini-omni-1.2-flash', 'or/google/veo-3.1-lite', 'or/kwaivgi/kling-v3.0-std', 'or/heygen/heygen-video-1', 'or/bytedance/seedance-2.5'], 'V102.306: seven engine chips · V102.315: + Seedream 5 · Sunburst');
         assert.deepEqual(r.ghosts, ['$0.03', '$0.04–0.08', '$0.02', '≈ $0.04–0.08', '8 s · $0.80', '8 s · $0.40', '8 s · $1.01', '8 s · $0.40', '8 s · $1.84'], 'ghost price · time beside every chip (V102.350: HeyGen $0.05/s upper bound · V102.516: Seedance 2.5 ≈ $0.23/s est.)');
         assert.equal(r.clipChipLabel, 'Clip 9:168 s · $0.80', 'V102.348: Gemini spark logo instead of 🎬'); assert.match(r.clipChipTitle, /9:16 vertical clip with audio · about \$0\.10 per second/);
         assert.deepEqual(r.valid, r.chips, 'pref restore accepts every chip, nothing else');
         assert.deepEqual([r.btnBefore, r.cardBefore], ['Create', 'none'], 'image mode untouched before the pick');
-        assert.deepEqual([r.engine, r.clipMode, r.btnClip, r.cardClipNoPlan], ['as/gemini-omni-1.1-flash', true, 'Plan 10 episodes', 'none'], 'Clip mode: button relabelled, no card until a plan exists');
+        assert.deepEqual([r.engine, r.clipMode, r.btnClip, r.cardClipNoPlan], ['as/gemini-omni-1.2-flash', true, 'Plan 10 episodes', 'none'], 'Clip mode: button relabelled, no card until a plan exists');
         assert.match(r.btnTitle, /nothing is rendered or paid yet/); assert.match(r.placeholderClip, /10-episode 9:16 series/);
         assert.deepEqual(r.planCall, { model: r.enhancer, isJson: true, feature: 'clip_plan', asksObject: true, tenAsked: true, hasTopic: true }, 'the Enhancer plans as a JSON object');
         assert.deepEqual([r.rows, r.cardAfterPlan, r.btnAfterPlan], [10, 'block', 'Plan 10 episodes'], '10 rows in the Episodes card');
@@ -271,8 +271,8 @@ assert.ok(fn.indexOf('callerIsAdmin && provider !== "typhoon"') < branchAt, 'the
         assert.equal(r.ask, '≈ $0.80 · 8 sRender✕', 'inline cost ask, no native dialog'); assert.ok(r.askHasRender);
         assert.equal(r.duringStatus, 'rendering'); assert.match(r.duringPreview, /Rendering EP01…Omni Flash · 9:16 · 8 s/);
         assert.deepEqual(r.renderCalls, [
-            { model: 'as/gemini-omni-1.1-flash', video: { aspectRatio: '9:16', resolution: '720p', seconds: 8, state: 'submit' } },
-            { model: 'as/gemini-omni-1.1-flash', video: { state: 'poll', interactionId: 'int-1' } }
+            { model: 'as/gemini-omni-1.2-flash', video: { aspectRatio: '9:16', resolution: '720p', seconds: 8, state: 'submit' } },
+            { model: 'as/gemini-omni-1.2-flash', video: { state: 'poll', interactionId: 'int-1' } }
         ], 'submit then poll with the interaction id');
         assert.deepEqual(r.renderPrompt, { narration: true, visual: true, noText: true, vertical: true }, 'the clip prompt carries narration + visual, forbids on-screen text');
         assert.deepEqual(r.ep1, { status: 'done', dotTitle: 'Rendered · 8 s · ≈ $0.80', btn: '🔁' }, 'EP01 done, re-render offered (V102.453: Omni reports no cost, so an estimate wears ≈)');
@@ -280,7 +280,7 @@ assert.ok(fn.indexOf('callerIsAdmin && provider !== "typhoon"') < branchAt, 'the
         assert.deepEqual(r.video, { tag: 'VIDEO', src: 'data:video/mp4;base6', controls: true, playsinline: true }, 'portrait <video> in the preview');
         assert.deepEqual(r.clipActions, ['Thai captions on / off', 'Download MP4', "Thai voice (Gemini TTS) instead of the clip's own audio", 'Kore · เล่าเรื่อง', 'Charon · สงบ', 'Achird · เป็นกันเอง', 'Download the MP4 with the Thai captions burned in (for LINE / TikTok)', 'Delete this clip — MP4 + gallery entry (asks first)'], 'V102.354: CC ไทย · MP4 · 🔊 เสียงไทย · V102.366: 3 voice chips · ⬇ MP4 + ซับ · ✓ In gallery (a chip) · 🗑 = delete');
         assert.equal(r.designActionsHidden, 'none', 'the image pill stays hidden for a clip');
-        assert.match(r.previewText, /EP01 · Episode 1 title8 s · 720p · 9:16 · audio ongemini-omni-1\.1-flash · \d+ s · ≈ \$0\.80คำบรรยาย 1/, 'preview meta + Thai caption');
+        assert.match(r.previewText, /EP01 · Episode 1 title8 s · 720p · 9:16 · audio ongemini-omni-1\.2-flash · \d+ s · ≈ \$0\.80คำบรรยาย 1/, 'preview meta + Thai caption');
         assert.deepEqual(r.put, { path: 'teach-clips/S1/EP01.mp4', type: 'video/mp4', size: 12, meta: { contentType: 'video/mp4' } }, 'MP4 lands in teach-clips/{seriesId}/EP01.mp4');
         assert.equal(r.set.name, 'clip_series'); assert.equal(r.set.id, 'S1'); assert.equal(r.set.merge, true); assert.equal(r.set.n, 10); assert.equal(r.set.aspect, '9:16');
         assert.equal(r.set.topic, 'warfarin counselling for new patients'); assert.equal(r.set.ep3Title, 'Missed dose rule', 'the edited row is what gets saved');
