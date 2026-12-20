@@ -138,10 +138,17 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   assert.ok(await p.$eval('#snap-s0', (e) => e.classList.contains('got')), 'my seat lights up');
   assert.match(await txt('#snap-tp'), /^บอกคนไข้: /, 'S7 + S18h + user POV 5: the back says "บอกคนไข้:"');
   assert.ok(H.TH.test(await txt('#snap-tp')), 'S16: the card back is Thai');
-  assert.ok((await txt('#snap-bnote')).includes('ยังไม่ผ่านการตรวจโดยเภสัชกร'), 'S14: every card back ends with the badge row and "ยังไม่ผ่านการตรวจโดยเภสัชกร"');
+  const rv1 = await p.evaluate(() => !!SnapCards.get(SNAP._g().round.card).reviewed);
+  assert.equal((await txt('#snap-bnote')).includes('ยังไม่ผ่านการตรวจโดยเภสัชกร'), !rv1, 'S14: every card back ends with the badge row, and "ยังไม่ผ่านการตรวจโดยเภสัชกร" unless a pharmacist read the card');
   const want1 = await p.evaluate(() => SnapCards.get(SNAP._g().round.card).checked.join(' '));
-  const bdg = await p.$eval('#snap-bnote-ic', (e) => ({ by: e.dataset.by, svg: e.querySelectorAll('svg').length, txt: e.textContent.trim(), col: getComputedStyle(e).color, w: e.querySelector('svg').getBoundingClientRect().width }));
-  assert.ok(bdg.by === want1 && bdg.svg === want1.split(' ').length && bdg.txt === '✓', 'S14: the badge = ✓ + rocket + three dots (+ cloud on a Claude-ruled card), in check order, no text but ✓ ' + bdg.by);
+  const bdg = await p.$eval('#snap-bnote-ic', (e) => ({ by: e.dataset.by, rv: e.dataset.rv, svg: e.querySelectorAll('svg').length, txt: e.textContent.trim(), col: getComputedStyle(e).color, w: e.querySelector('svg').getBoundingClientRect().width }));
+  assert.ok(bdg.by === want1 && bdg.rv === (rv1 ? '1' : '0') && bdg.svg === want1.split(' ').length + (rv1 ? 1 : 0) && bdg.txt === '✓', 'S14: the badge = ✓ + rocket + three dots (+ cloud on a Claude-ruled card) (+ person once a pharmacist read it), in check order, no text but ✓ ' + bdg.by);
+  // V101.570 S14: one card a pharmacist read (cala) and one not yet (para-tab), straight from the badge maker
+  const two = await p.evaluate(() => ['cala', 'para-tab'].map((id) => { const d = document.createElement('div'); d.innerHTML = SNAP._chk(SnapCards.get(id), 'x-' + id); const ic = d.querySelector('.ic');
+    return { svg: ic.querySelectorAll('svg').length, rv: ic.dataset.rv, warn: !!d.querySelector('.snap-warn'), text: d.textContent, tip: ic.title }; }));
+  assert.ok(two[0].rv === '1' && two[0].svg === 3 && !two[0].warn && !two[0].text.includes('ยังไม่ผ่าน'), 'S14: a pharmacist-read card (cala) = ✓ rocket · dots · person, no "ยังไม่ผ่านการตรวจโดยเภสัชกร" ' + JSON.stringify(two[0]));
+  assert.ok(two[1].rv === '0' && two[1].svg === 3 && two[1].warn && two[1].text.includes('ยังไม่ผ่านการตรวจโดยเภสัชกร'), 'S14: a card not read yet (para-tab, Claude ruled) = ✓ rocket · dots · cloud + "ยังไม่ผ่านการตรวจโดยเภสัชกร" ' + JSON.stringify(two[1]));
+  assert.ok(!/grok|gpt|openai|xai|claude|duet/i.test(two[0].text + two[1].text), 'S14: no model name on either badge');
   assert.ok(bdg.col === 'rgb(154, 163, 184)' && Math.round(bdg.w) === 15, 'S14: badge icons 15 px, colour #9aa3b8');
   assert.ok(!/grok|gpt|openai|xai|claude/i.test(await txt('#snap-back')), 'S14: never a model or company name as text on the card back');
   assert.equal(g.board[s0] !== g.round.card && !!g.board[s0], true, 'S3: the taken card is replaced from the deck');
@@ -214,7 +221,7 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   assert.ok(end.banner2, 'S14: the sample-data banner on the end too');
   await p.click('#snap-p0');
   assert.ok(await p.$('#snap-pback'), 'user POV 6: tap a pile card to re-read its back');
-  assert.ok((await txt('#snap-pback')).includes('ยังไม่ผ่านการตรวจโดยเภสัชกร') && (await p.$eval('#snap-pchk-ic', (e) => e.dataset.by)) === cards.get(g.pile[0]).checked.join(' '), 'S14: the re-read back carries the badge and the pharmacist line too');
+  assert.ok((await txt('#snap-pback')).includes('ยังไม่ผ่านการตรวจโดยเภสัชกร') === !cards.get(g.pile[0]).reviewed && (await p.$eval('#snap-pchk-ic', (e) => e.dataset.by + '/' + e.dataset.rv)) === cards.get(g.pile[0]).checked.join(' ') + '/' + (cards.get(g.pile[0]).reviewed ? 1 : 0), 'S14: the re-read back carries the badge and the pharmacist line too (person icon instead once a pharmacist read it)');
 
   // ---- S18 report a wrong card: the end-screen form -------------------------------------------------------------------------------
   assert.ok((await txt('#snap-pback')).includes('บอกคนไข้: '), 'S18h: the re-read back says "บอกคนไข้:"');
@@ -337,8 +344,9 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
     return null;
   });
   assert.equal(ins, 'insulin', 'S2: card 23 insulin (Claude ruled) is dealt');
-  const ib = await p.$eval('#snap-bnote-ic', (e) => ({ by: e.dataset.by, svg: e.querySelectorAll('svg').length, title: e.title }));
-  assert.ok(ib.by === 'grok gpt claude' && ib.svg === 3, 'S14: a Claude-ruled card = ✓ + rocket + three dots + cloud ✓ ' + JSON.stringify(ib));
+  const ib = await p.$eval('#snap-bnote-ic', (e) => ({ by: e.dataset.by, rv: e.dataset.rv, svg: e.querySelectorAll('svg').length, title: e.title }));
+  assert.ok(ib.by === 'grok gpt claude' && ib.rv === '1' && ib.svg === 4, 'S14: a Claude-ruled card the pharmacist read (insulin, V101.570) = ✓ + rocket + three dots + cloud + person ' + JSON.stringify(ib));
+  assert.ok(!(await txt('#snap-bnote')).includes('ยังไม่ผ่านการตรวจโดยเภสัชกร'), 'S14: insulin (pharmacist read) drops "ยังไม่ผ่านการตรวจโดยเภสัชกร"');
   assert.ok(ib.title.includes('3'), 'S14: the hover counts 3 AI models');
   assert.ok(!/grok|gpt|openai|xai|claude|anthropic/i.test(await txt('#snap-back')), 'S14: still no model name as text');
   await p.$eval('#snap-frame', (e) => e.scrollIntoView({ block: 'center' }));
