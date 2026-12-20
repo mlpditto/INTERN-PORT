@@ -71,9 +71,10 @@ function mk(store, over) {
     mask: fakeMask, github: fakeGithub(), saveImage: async (p, buf) => { saved[p] = buf.length; }, isAdmin: (t) => !!(t && t.admin === true) }, over || {});
   d.saved = saved; return d;
 }
-const req = (uid, data, token) => ({ auth: uid ? { uid, token: token || {} } : null, data });
+const GOOGLE = { firebase: { sign_in_provider: 'google.com' } }, ANON = { firebase: { sign_in_provider: 'anonymous' } };
+const req = (uid, data, token) => ({ auth: uid ? { uid, token: token || GOOGLE } : null, data });
 const code = async (p) => { try { await p; } catch (e) { return (e.details && e.details.code) || e.code; } return 'ok'; };
-const META = { ver: 'V101.563', lang: 'th', screen: '390×844 @3x', ua: 'iPhone iOS 18 · LINE 14.19', errors: ['TypeError: x is undefined at https://www.mlp-int.work/sealed.js?v=V101.563#L3 token eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0NTY3 end'] };
+const META = { ver: 'V101.563', lang: 'th', screen: '390×844 @3x', ua: 'LINE 14.19 · iOS 18', errors: ['TypeError: x is undefined at https://www.mlp-int.work/sealed.js?v=V101.563#L3 token eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0NTY3 end'] };
 const PRIVATE = ['สมชาย', 'Somchai', 'HN 1234567', '1234567', '081-234-5678', '0812345678', 'nurse.a@example.com', 'U4af4980629e1a2b3c4d5e6f7a8b9c0d1', 'ghp_', 'eyJ', 'uid-intern-1', 'test-salt'];
 const textOf = (o) => JSON.stringify(o);
 
@@ -85,6 +86,16 @@ const textOf = (o) => JSON.stringify(o);
   const s = R.scrub('see https://www.mlp-int.work/?uid=abc#tok mail nurse.a@example.com call 081-234-5678 or +66 81 234 5678 line U4af4980629e1a2b3c4d5e6f7a8b9c0d1 tok ghp_abcdefghijklmnopqrstuvwxyz1234 jwt eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0NTY3 card 1-2345-67890-12-3');
   ['?uid', '#tok', 'nurse.a@', '081-234', '+66 81', 'U4af49', 'ghp_', 'eyJ', '67890'].forEach((x) => assert.ok(!s.includes(x), 'scrub removes ' + x + ' → ' + s));
   ['[email]', '[phone]', '[line-id]', '[token]', '[number]', 'https://www.mlp-int.work/'].forEach((x) => assert.ok(s.includes(x), 'scrub leaves ' + x));
+  // the review of 2026-12-20: the same numbers in other spellings
+  const s2 = R.scrub('โทร ๐๘๑-๒๓๔-๕๖๗๘ | ０８１２３４５６７８ | 08\u200b1-234-5678 | (081) 234.5678 | 02/123/4567 | id 1 2345 67890 12 3 | HN: 12-34567 | HN9876543 | acct 12345678');
+  ['๐๘๑', '０８', '234-5678', '234.5678', '123/4567', '67890', '34567', '9876543', '12345678'].forEach((x) => assert.ok(!s2.includes(x), 'scrub removes ' + x + ' → ' + s2));
+  assert.equal(s2.split('[phone]').length - 1, 5, 'five phones in five spellings → ' + s2);
+  const keep = 'V101.563 round 3 at 12:30, score 9,500 in 2026, code 12345, sealed.js:12345:67 ทำให้น้ำค้าง';
+  assert.equal(R.scrub(keep), keep, 'ordinary words and short numbers stay (and Thai ำ is not split)');
+  assert.equal(R.validate({ text: 'the screen froze after round 3', meta: { ua: 'Somchai iPhone 0812345678' } }).meta.ua, '?', 'ua: only what uaShort() makes');
+  assert.equal(R.validate({ text: 'the screen froze after round 3', meta: { ua: 'Chrome 131 · Android 14' } }).meta.ua, 'Chrome 131 · Android 14');
+  assert.equal(R.safe('<img src=x onerror=1>'), '‹img src=x onerror=1›', '< > cannot make HTML in the Issue');
+  assert.ok(!/\(\?<[=!]/.test(fs.readFileSync('public/bug-report-rules.js', 'utf8')), 'no regex look-behind (iOS Safari < 16.4 could not load the page file)');
   assert.equal(R.page('game:sb'), 'game:sb'); assert.equal(R.page('game:zzz'), 'game:other'); assert.equal(R.page('<script>'), 'other'); assert.equal(R.page('History'), 'history');
 
   // 2. login + validation + image
@@ -128,6 +139,24 @@ const textOf = (o) => JSON.stringify(o);
   assert.equal(await code(B.handle(req('uid-intern-2', { text: 'another intern can still report', page: 'hub', meta: META }), D)), 'ok', 'the limit is per person');
   const D2 = mk(store, { dryRun: true, now: Date.UTC(2026, 11, 19, 17, 1) });   // 00:01 Bangkok next day
   assert.equal(await code(B.handle(req('uid-intern-1', { text: 'a new Bangkok day, new reports', page: 'hub', meta: META }), D2)), 'ok', 'a new Bangkok day resets the count');
+
+  // 4b. who may report (review 2026-12-20): a known intern / admin only; the limit counts people; a cap for the whole app; no salt → no report
+  {
+    const st4 = new Map(), D4 = mk(st4, { dryRun: true }), T4 = { text: 'the screen froze after round 3', page: 'hub', meta: META };
+    assert.equal(await code(B.handle(req('anon-1', T4, ANON), D4)), 'unlinked', 'an anonymous sign-in with no link cannot report');
+    st4.set('user_auth_links/anon-2', { effectiveUserId: 'Uperson', verified: false });
+    assert.equal(await code(B.handle(req('anon-2', T4, ANON), D4)), 'unlinked', 'an unverified LINE link cannot report');
+    st4.set('user_auth_links/anon-3', { effectiveUserId: 'Uperson', verifiedUserId: 'Uperson', verified: true });
+    st4.set('user_auth_links/anon-4', { effectiveUserId: 'Uperson', verifiedUserId: 'Uperson', verified: true });
+    assert.equal(await code(B.handle(req('anon-3', T4, ANON), D4)), 'ok', 'a verified LINE link can report');
+    await B.handle(req('anon-4', T4, ANON), D4); await B.handle(req('anon-3', T4, ANON), D4);
+    assert.equal(await code(B.handle(req('anon-4', T4, ANON), D4)), 'limit', 'new sign-ins of the same person share the 3 a day');
+    assert.ok([...st4.keys()].filter((k) => k.startsWith('bug_limits/')).every((k) => !k.includes('Uperson') && !k.includes('anon-')), 'bug_limits ids carry no LINE id / uid');
+    st4.set('bug_limits/all_' + R.day(NOW), { n: B.ALL_PER_DAY });
+    assert.equal(await code(B.handle(req('g-admin', T4), D4)), 'busy', 'the whole app stops at ' + B.ALL_PER_DAY + ' a day');
+    for (const salt of ['', undefined, 'short']) assert.equal(await code(B.handle(req('g-admin', T4), mk(new Map(), { salt }))), 'setup', 'no BUG_HASH_SALT → refused (' + salt + ')');
+    assert.equal(B.reporterOf('u', 'k'), 'r-' + require('crypto').createHmac('sha256', 'k').update('u').digest('hex').slice(0, 8), 'the reporter hash is an HMAC');
+  }
 
   // 5. live (no dry run): Issue, duplicate within 24 h → comment, different text → new Issue, older than 24 h → new Issue
   store = new Map(); D = mk(store);

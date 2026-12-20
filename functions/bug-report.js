@@ -10,7 +10,22 @@ const R = require('./bug-report-rules');
 
 const IMG_MAX = 1500000;   // bytes after base64 decode (the page sends a ≤ 1280 px JPEG)
 
-function reporterOf(uid, salt) { return 'r-' + crypto.createHash('sha256').update(String(uid) + '|' + String(salt || '')).digest('hex').slice(0, 8); }
+const ALL_PER_DAY = 40;    // the whole app, a Bangkok day: a flood of new sign-ins cannot open more Issues than this
+const SALT_MIN = 8;        // BUG_HASH_SALT must be set (fail closed: no salt → no report)
+
+/** the reporter's short public hash: HMAC-SHA256(salt, uid), 8 hex */
+function reporterOf(uid, salt) { return 'r-' + crypto.createHmac('sha256', String(salt || '')).update(String(uid)).digest('hex').slice(0, 8); }
+/** who the signed-in account is, the way firestore.rules linkTrusted() decides: a Google sign-in, or a LINE link the server
+ *  verified (verified + verifiedUserId == effectiveUserId). Returns the person key (the daily limit counts people, not
+ *  anonymous sign-ins), or null when the account is not a known intern / admin. */
+async function personOf(request, db) {
+    const tok = request.auth.token || {}, prov = tok.firebase && tok.firebase.sign_in_provider;
+    if (prov === 'google.com') return 'g:' + request.auth.uid;
+    const s = await db.collection('user_auth_links').doc(request.auth.uid).get();
+    const L = s.exists ? s.data() : null;
+    if (L && L.verified === true && L.verifiedUserId && L.verifiedUserId === L.effectiveUserId) return 'l:' + L.effectiveUserId;
+    return null;
+}
 function newId(now) { return Number(now).toString(36) + crypto.randomBytes(5).toString('hex'); }
 
 /** piiMask the text (throws when the service is down → the report is held), then scrub again (the mask keeps emails / tokens) */
@@ -39,6 +54,7 @@ async function post(m, reporter, hit, deps) {
 async function handle(request, deps) {
     const { db, HttpsError, FieldValue } = deps, now = deps.now;
     if (!request || !request.auth) throw new HttpsError('unauthenticated', 'Login required');
+    if (String(deps.salt || '').length < SALT_MIN) { console.error('reportBug: BUG_HASH_SALT is not set'); throw new HttpsError('failed-precondition', 'Not set up', { code: 'setup' }); }
     const uid = request.auth.uid, data = request.data || {};
     const r = R.validate(data);
     if (r.error) throw new HttpsError('invalid-argument', r.error === 'short' ? 'Please write at least ' + R.MIN + ' characters' : 'Too long', { code: r.error });
@@ -48,15 +64,23 @@ async function handle(request, deps) {
         img = Buffer.from(data.image, 'base64');
         if (img.length > IMG_MAX || img[0] !== 0xFF || img[1] !== 0xD8 || img[2] !== 0xFF) throw new HttpsError('invalid-argument', 'JPEG only', { code: 'image' });
     }
-    // 3 a Bangkok day, counted in a transaction before anything is stored or sent
-    const dayKey = R.day(now), limRef = db.collection('bug_limits').doc(uid + '_' + dayKey);
+    // only a known intern / admin (an anonymous sign-in alone is not enough: anyone can make new ones)
+    const person = await personOf(request, db);
+    if (!person) throw new HttpsError('permission-denied', 'Sign in with LINE or Google first', { code: 'unlinked' });
+    // 3 a Bangkok day per PERSON + ALL_PER_DAY for the whole app, counted in one transaction before anything is stored or sent
+    const dayKey = R.day(now), pkey = reporterOf(person, deps.salt).slice(2);
+    const limRef = db.collection('bug_limits').doc(pkey + '_' + dayKey), allRef = db.collection('bug_limits').doc('all_' + dayKey);
     const fits = await db.runTransaction(async (tx) => {
-        const s = await tx.get(limRef), n = s.exists ? (s.data().n || 0) : 0;
-        if (n >= R.PER_DAY) return false;
-        tx.set(limRef, { uid: uid, day: dayKey, n: n + 1 }, { merge: true });
-        return true;
+        const s = await tx.get(limRef), a = await tx.get(allRef);
+        const n = s.exists ? (s.data().n || 0) : 0, na = a.exists ? (a.data().n || 0) : 0;
+        if (n >= R.PER_DAY) return 'limit';
+        if (na >= ALL_PER_DAY) return 'busy';
+        tx.set(limRef, { day: dayKey, n: n + 1 }, { merge: true });
+        tx.set(allRef, { day: dayKey, n: na + 1 }, { merge: true });
+        return 'ok';
     });
-    if (!fits) throw new HttpsError('resource-exhausted', R.PER_DAY + ' reports a day', { code: 'limit' });
+    if (fits === 'limit') throw new HttpsError('resource-exhausted', R.PER_DAY + ' reports a day', { code: 'limit' });
+    if (fits === 'busy') throw new HttpsError('unavailable', 'Too many reports today · try tomorrow', { code: 'busy' });
 
     const id = newId(now), reporter = reporterOf(uid, deps.salt);
     let m = r, held = null, out = { issue: null, dup: null, dryRun: null };
@@ -150,4 +174,4 @@ function github(token, httpPost, httpGet, repo) {
     };
 }
 
-module.exports = { handle, publish, sync, github, isDryRun, reporterOf, IMG_MAX };
+module.exports = { handle, publish, sync, github, isDryRun, reporterOf, personOf, IMG_MAX, ALL_PER_DAY };

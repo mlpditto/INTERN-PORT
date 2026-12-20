@@ -120,7 +120,7 @@
 
     var overlay = null, S = null;
     function fresh(page) { return { page: norm(page), from: page, text: '', steps: '', img: null, imgUrl: '', imgName: '', imgErr: false, state: 'ready', res: null, short: false }; }
-    function saveDraft() { try { sessionStorage.setItem(DRAFT, JSON.stringify({ text: S.text, steps: S.steps, page: S.page })); } catch (_) { /* private mode */ } }
+    function saveDraft() { try { sessionStorage.setItem(DRAFT, JSON.stringify({ text: R.scrub(S.text), steps: R.scrub(S.steps), page: S.page })); } catch (_) { /* private mode */ } }   // scrubbed: a shared phone never keeps a phone number / id in the draft
     function dropDraft() { try { sessionStorage.removeItem(DRAFT); } catch (_) { } }
     function loadDraft() { try { return JSON.parse(sessionStorage.getItem(DRAFT) || 'null'); } catch (_) { return null; } }
 
