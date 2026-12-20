@@ -7,7 +7,7 @@
 |---|---|---|---|
 | L | ฉลาก US metformin HCl tablets, DailyMed setid 5ba1c159-5e1d-68ab-e063-6294a90a9139 (มีผล 10 ธ.ค. 2026) | 2.3, 2.4, 4, 5.1, Medication Guide | https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=5ba1c159-5e1d-68ab-e063-6294a90a9139 |
 | K | KDIGO 2022 Diabetes Management in CKD, Kidney Int 2022;102(5S):S1–S127 (ไม่พบฉบับใหม่กว่า) | 4.1: Rec 4.1.1, PP 4.1.2–4.1.3, Fig 27 (S80–S81; สรุปที่ S26) | https://kdigo.org/wp-content/uploads/2023/12/KDIGO-2022-Diabetes-Guideline.pdf |
-| C | ADA/KDIGO consensus, de Boer IH et al. Kidney Int 2022;102:974–989 = Diabetes Care 2022;45:3075–3090 | หน้า 981–982, Table 3 (983), Table 4 (984) | https://doi.org/10.1016/j.kint.2022.08.012 |
+| C | ADA/KDIGO consensus, de Boer IH et al. Kidney Int 2022;102:974–989 = Diabetes Care 2022;45:3075–3090 | หน้า 981–982, Table 3 (983), Table 4 (984) | https://doi.org/10.1016/j.kint.2022.08.012 (DOI for the citation) · the game's [C] link is the free full text of the same paper on kdigo.org: https://kdigo.org/wp-content/uploads/2023/04/Diabetes-Management-in-Chronic-Kidney-Disease-Consensus-Report-by-the-ADA-and-KDIGO.pdf (note added 2026-12-20 after review) |
 | A9 | ADA Standards of Care 2026 ส่วน 9, Diabetes Care 2026;49(Suppl 1):S183–S215 | "Choice of Glucose-Lowering Therapy", Table 9.2, "Glucose-Lowering Therapy for People With CKD" | https://doi.org/10.2337/dc26-S009 |
 | A11 | ADA SoC 2026 ส่วน 11, S246–S260 | "Selection of Glucose-Lowering Medications for People With CKD" | https://doi.org/10.2337/dc26-S011 |
 | A16 | ADA SoC 2026 ส่วน 16, S339–S355 | "Perioperative Care" | https://doi.org/10.2337/dc26-S016 |

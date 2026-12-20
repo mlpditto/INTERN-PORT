@@ -18,7 +18,7 @@ const ROOT = path.resolve(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 // ---- K1 the content lock: any change to the drug text, answers, sources or numbers must go back to the reviewer first -----------------
-const LOCK = '9693fcaf0e825f1b25deab175e11f60693da8e009e27440449cb66e0a7563fdb';   // sha256 of prototype v2 (Shared/k64-kidney-rescue) without <title>, LF
+const LOCK = 'b7ed6507f62f967db170cc25c9a1fbef39745063ee499ce94facb448371aef4b';   // sha256 without <title>, LF: prototype v2 (Shared/k64-kidney-rescue) + the 2026-12-20 review fixes (document.title keeps the version instead of "(prototype v2)"; case 4 why.ko "eGFR가" → "eGFR이" like its ev.ko) — no drug text, answer, number or source changed
 const page0 = read('public/kidney-rescue.html');
 assert.equal(crypto.createHash('sha256').update(page0.replace(/\r\n/g, '\n').replace(/<title>[^<]*<\/title>/, '')).digest('hex'), LOCK,
   'K1: kidney-rescue.html is the reviewed prototype v2 word for word — a change to the content needs the source check again (docs/features/kidney-rescue-sources.md)');
@@ -63,6 +63,7 @@ const TIP = 'Kidney Rescue · ไตกู้ภัย เลือกทาง�
   const sheet = await page.evaluate(() => { const m = document.getElementById('kidneyModal'), r = m.getBoundingClientRect(), x = document.getElementById('kidney-close').getBoundingClientRect(); return { role: m.getAttribute('role'), modal: m.getAttribute('aria-modal'), full: r.width === innerWidth && r.height === innerHeight, z: getComputedStyle(m).zIndex, x: [Math.round(x.width) >= 44, Math.round(x.height) >= 44], back: document.getElementById('kidney-close').textContent.trim(), lock: document.body.style.overflow, src: document.getElementById('kidney-frame').getAttribute('src') }; });
   assert.deepEqual(sheet, { role: 'dialog', modal: 'true', full: true, z: '10000', x: [true, true], back: '✕ Back', lock: 'hidden', src: 'kidney-rescue.html?v=V101.566&lang=en' }, 'K3: a full-screen sheet, ✕ Back ≥ 44 px, page scroll locked, the game in EN');
   assert.equal(await f.evaluate(() => [document.documentElement.lang, document.getElementById('t_title').textContent, document.querySelector('#lang .on').textContent].join()), 'en,Kidney Rescue,EN', 'K3: the game opens in the site language');
+  assert.ok(/^Kidney Rescue \(V101\.\d+\)$/.test(await f.evaluate(() => document.title)), 'K1: after the game draws, its title keeps the version (not "(prototype v2)")');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'kidney-390-en-start.png') });
 
   // ---- K4 the data -------------------------------------------------------------------------------------------------------------------
