@@ -65,6 +65,18 @@
         } catch (e) { }
     }
     function duck(on) { ducks = Math.max(0, ducks + (on ? 1 : -1)); if (bgm) bgm.volume = ducks > 0 ? DUCK : VOL; }
+    // V101.568 🎧 the game's podcast in the lobby (owner 2026-12-20, as 🎲 House Rule V101.567; a NotebookLM Audio Overview, Thai, 5:56):
+    // one tap plays, the next pauses; the music ducks under it; stop() (▸ Start, ❓, 👀, ✕) ends it. shortcut: no seek bar, add one if a longer episode ships.
+    var pod = null;
+    function podOn() { return !!(pod && !pod.paused && !pod.ended); }
+    function podLabel() { return podOn() ? '⏸' : '🎧'; }
+    function podPaint() { var b = document.getElementById('sb-pod'); if (b) b.textContent = podLabel(); }
+    function podStop() { if (podOn()) { pod.pause(); duck(false); } podPaint(); }
+    function podTap() {
+        if (podOn()) return podStop();
+        if (!pod) { pod = new Audio('sealed-voice/podcast.mp3'); pod.onended = function () { duck(false); podPaint(); }; }
+        duck(true); var p = pod.play(); if (p && p.catch) p.catch(function () { duck(false); podPaint(); }); podPaint();
+    }
     document.addEventListener('visibilitychange', function () { music(!document.hidden); });
 
     // ---- ❓ the tour: the rules only, one page, silent until 🔈 Listen (V101.411); the voice reads line after line --------------
@@ -303,7 +315,8 @@
         var wm = '', wbtn = '<div class="sb-wrow"><button type="button" class="sb-go sb-wghost" id="sb-watch" onclick="SB.watch()" title="' + tt('Watch bots · every seat a bot, no audio, nothing saved', 'ดูบอทเล่น · ทุกที่นั่งเป็นบอท ไม่มีเสียง ไม่บันทึก', '봇 관전 · 모든 자리가 봇, 소리 없음, 저장 없음') + '">' + L('👀 Watch bots', '👀 ดูบอทเล่น') + '</button>'
             + '<div class="sb-pick sb-wpick" role="group" aria-label="' + L('Watch bot levels', 'ระดับบอทตอนดูบอทเล่น') + '">'
             + '<button type="button" id="sb-wm0" class="' + (!mixed ? 'on' : '') + '" aria-pressed="' + !mixed + '" onclick="SB.wMix(0)" title="' + tt('As picked · every bot at the 🥄 level above', 'ตามที่เลือก · บอททุกตัวใช้ระดับด้านบน', '선택대로 · 모든 봇이 위의 🥄 레벨') + '" aria-label="' + L('As picked', 'ตามที่เลือก') + '">🥄</button>'
-            + '<button type="button" id="sb-wm1" class="' + (mixed ? 'on' : '') + '" aria-pressed="' + mixed + '" onclick="SB.wMix(1)" title="' + tt('Mixed · Easy, Medium and Hard bots at one table', 'ผสม · บอทง่าย กลาง ยาก ปนกันที่โต๊ะเดียว', '혼합 · 쉬움·보통·어려움 봇') + '" aria-label="' + L('Mixed levels', 'ระดับผสม') + '">🎲</button></div></div>';
+            + '<button type="button" id="sb-wm1" class="' + (mixed ? 'on' : '') + '" aria-pressed="' + mixed + '" onclick="SB.wMix(1)" title="' + tt('Mixed · Easy, Medium and Hard bots at one table', 'ผสม · บอทง่าย กลาง ยาก ปนกันที่โต๊ะเดียว', '혼합 · 쉬움·보통·어려움 봇') + '" aria-label="' + L('Mixed levels', 'ระดับผสม') + '">🎲</button></div>'
+            + '<button type="button" class="sb-go sb-wghost" id="sb-pod" style="flex:none;width:48px" onclick="SB.pod()" aria-label="Podcast 5:56" title="' + tt('Podcast · 5:56 · about this game (Thai)', 'ฟังพอดแคสต์ของเกมนี้ 6 นาที', '이 게임의 6분 팟캐스트 듣기 (태국어)') + '">' + podLabel() + '</button></div>';   // V101.568 in the 👀 row: the iPad lobby has no room for one more row
         var T3 = window.GameTop ? GameTop.line('sealed', true) : '';   // V101.414 🏆 Top 3: wins vs 🧠 Hard or in a room
         if (multi && window.SBOnline) return '<div class="sb">' + top('💰 ' + NAME) + T3 + (PA ? PA.lobbyRow() : '') + RULE + mode + SBOnline.lobbyHtml() + '</div>';   // V101.413 🌐 Friends
         return '<div class="sb">' + top('💰 ' + NAME) + T3 + (PA ? PA.lobbyRow() : '') + RULE + mode + n + lv + wm + wbtn
@@ -397,7 +410,7 @@
         + '#sbModal .sb-wpz{align-self:stretch;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;min-width:0;padding:7px 12px;border-radius:14px;background:linear-gradient(160deg,#78350f,#2b1f63);box-shadow:0 0 0 1px #f59e0b,0 0 14px rgba(245,158,11,.28);color:#fff}'
         + '#sbModal .sb-wpz small{display:inline;font-size:.68em;letter-spacing:.08em;color:#fde68a}#sbModal .sb-wpz b{display:inline;font-size:1.35em;line-height:1}#sbModal .sb-wpz .sb-wpzsub{font-size:.72em;font-weight:800;color:#c4b5fd;background:rgba(0,0,0,.25);border-radius:999px;padding:2px 8px;white-space:nowrap}#sbModal .sb-wpz .sb-wpzroll{font-size:.68em;font-weight:800;color:#fff;background:#b91c1c;border-radius:999px;padding:2px 8px;white-space:nowrap}'
         + '#sbModal .sb-wenvs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#sbModal .sb-wenv{display:flex;align-items:center;gap:5px;min-width:0;background:#1d1a3d;border:1px solid #2e2a5a;border-radius:10px;padding:4px 6px;font-size:.76em;font-weight:800;color:#c4b5fd;line-height:1.2}#sbModal .sb-wenv .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e9d5ff}#sbModal .sb-wenv .sb-wenvb{font-size:.92em;color:#fcd34d;white-space:nowrap}#sbModal .sb-wenv .sb-wenvl{font-size:.85em;flex:none}#sbModal .sb-wenv.opened{border-color:#b45309;background:#2a1d1d}'
-        + '#sbModal .sb-wrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}#sbModal .sb-wrow .sb-go{min-height:44px;padding:8px}#sbModal .sb-wpick{grid-auto-columns:48px}#sbModal .sb-wpick button{min-height:44px;padding:4px 2px;font-size:1.1em}'
+        + '#sbModal .sb-wrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:stretch}#sbModal .sb-wrow .sb-go{min-height:44px;padding:8px}#sbModal .sb-wpick{grid-auto-columns:48px}#sbModal .sb-wpick button{min-height:44px;padding:4px 2px;font-size:1.1em}'
         + '#sbModal .sb-wghost{background:#1d1a3d;border:1px solid #4c3fa3;color:#e9d5ff}#sbModal .sb-wghost small{display:block;font-size:.68em;font-weight:700;color:#a5b4fc;margin-top:1px;line-height:1.25}'
         + '#sbModal .sb-wend{gap:8px}#sbModal .sb-whero{text-align:center;background:#1c3a2a;border:1px solid #22c55e;border-radius:14px;padding:7px 10px;color:#bbf7d0}#sbModal .sb-whero .sb-wpill{display:inline-block;font-size:.64em;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#86efac;background:rgba(0,0,0,.25);border-radius:999px;padding:1px 8px}#sbModal .sb-whero b{display:block;font-size:1.02em;font-weight:900;color:#dcfce7;line-height:1.3}#sbModal .sb-whero small{display:block;font-size:.68em;font-weight:700;color:#a7f3d0;margin-top:1px}'
         + '#sbModal .sb-tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.78em;font-weight:700}#sbModal .sb-tbl th{font-size:.86em;color:#8b87c9;font-weight:900;text-align:center;padding:3px 2px;border-bottom:1px solid #2e2a5a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sbModal .sb-tbl td{padding:3px 2px;text-align:center;border-bottom:1px solid #241f4f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sbModal .sb-tbl th.nm,#sbModal .sb-tbl td.nm{text-align:left}#sbModal .sb-tbl td.nm .sb-av{vertical-align:middle;margin-right:3px}#sbModal .sb-tbl td.nm span{vertical-align:middle}#sbModal .sb-tbl tr.win td{color:#86efac}#sbModal .sb-tbl td b{color:#fcd34d}#sbModal .sb-wend .sb-tie{display:block;text-align:center;font-size:.74em;color:#fde68a}#sbModal .sb-wrowo{display:flex;gap:8px}#sbModal .sb-wrowo .sb-go{flex:1}'
@@ -428,7 +441,7 @@
     }
 
     // ---- a round: the bots seal one by one at random moments, my clock runs; when all have sealed the bids are shown ----------
-    function stop() { timer.forEach(clearTimeout); timer = []; clearInterval(clock); clock = null; if (wTimer) { clearTimeout(wTimer); wTimer = null; } if (ui && ui.watch) { ui.watch.t++; ui.watch = null; } }   // V101.562 leaving (✕ · Lobby · open · start) ends the watch run
+    function stop() { podStop(); timer.forEach(clearTimeout); timer = []; clearInterval(clock); clock = null; if (wTimer) { clearTimeout(wTimer); wTimer = null; } if (ui && ui.watch) { ui.watch.t++; ui.watch = null; } }   // V101.562 leaving (✕ · Lobby · open · start) ends the watch run
     function round() {   // a new round opens
         stop(); ui.bid = Math.min(ui.bid, g.players[0].chips); ui.left = TURN; ui.shown = {};
         ui.pend = {}; for (var s = 1; s < g.n; s++) ui.pend[s] = R().botBid(g, s);   // the bots decide now, on what everyone can see, and seal a little later
@@ -488,6 +501,7 @@
         sound: function () { put('sbSound', sndOn() ? 'off' : 'on'); music(sndOn()); var x = document.getElementById('sb-snd'); if (x) { x.textContent = sndOn() ? '🔊' : '🔇'; x.setAttribute('aria-pressed', sndOn()); } },
         set: function (k, v) { if (k === 'n' && v >= 3 && v <= 6) { cfg.n = v; put('sbSeats', String(v)); } if (k === 'lv' && v >= 1 && v <= 3) { cfg.lv = v; put('sbLevel', String(v)); } render(); },
         lobby: function () { stop(); g = null; render(); },
+        pod: podTap,
         // ---- V101.562 👀 Watch bots (docs/features/sealed-watch.md) ----
         watch: function () {
             if (window.SBAnim) SBAnim.stop(true);

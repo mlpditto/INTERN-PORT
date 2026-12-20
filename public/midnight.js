@@ -62,6 +62,18 @@
         } catch (e) { }
     }
     function duck(on) { ducks = Math.max(0, ducks + (on ? 1 : -1)); if (bgm) bgm.volume = ducks > 0 ? DUCK : VOL; }
+    // V101.568 🎧 the game's podcast in the lobby (owner 2026-12-20, as 🎲 House Rule V101.567; a NotebookLM Audio Overview, Thai, 5:15):
+    // one tap plays, the next pauses; the music ducks under it; stop() (▸ Start, ❓, ✕) ends it. shortcut: no seek bar, add one if a longer episode ships.
+    var pod = null;
+    function podOn() { return !!(pod && !pod.paused && !pod.ended); }
+    function podLabel() { return podOn() ? '⏸ Podcast' : '🎧 Podcast · 5:15'; }
+    function podPaint() { var b = document.getElementById('mm-pod'); if (b) b.textContent = podLabel(); }
+    function podStop() { if (podOn()) { pod.pause(); duck(false); } podPaint(); }
+    function podTap() {
+        if (podOn()) return podStop();
+        if (!pod) { pod = new Audio('midnight-voice/podcast.mp3'); pod.onended = function () { duck(false); podPaint(); }; }
+        duck(true); var p = pod.play(); if (p && p.catch) p.catch(function () { duck(false); podPaint(); }); podPaint();
+    }
     document.addEventListener('visibilitychange', function () { music(!document.hidden); });
 
     // ---- ❓ the tour: the rules only, one page; the voice reads the 5 lines one after another and frames the one it is on -------
@@ -169,6 +181,7 @@
             + mode;
         if (multi && window.MMOnline) return head + '<div class="mm-note" id="mm-key" title="3–7 คน · ไม่ครบ 4 เติม 🤖 · สลับแต่ละครั้งมีเวลา ' + TURN + ' วินาที&#10;3–7명 · 4명이 안 되면 🤖 · 교환마다 ' + TURN + '초">👥 3–7 · 🤖 fill to 4 · ⏱ ' + TURN + ' s a swap</div>' + MMOnline.lobbyHtml() + '</div>';
         return head + '<div class="mm-rail">' + seats + lv + '</div>'
+            + '<button type="button" class="mm-go" id="mm-pod" style="background:#fff;color:#0f172a;border:2px solid #e2e8f0;font-size:.9em" onclick="MM.pod()" title="ฟังพอดแคสต์ของเกมนี้ 5 นาที&#10;이 게임의 5분 팟캐스트 듣기 (태국어)">' + podLabel() + '</button>'
             + '<div class="mm-note" id="mm-clock" title="สลับแต่ละครั้งมีเวลา ' + TURN + ' วินาที · หมดเวลาระบบสลับให้: ไพ่ที่แตะไว้ ถ้ายังไม่ได้แตะคือถัง&#10;교환마다 ' + TURN + '초 · 시간이 끝나면 자동 교환: 고른 카드, 없으면 휴지통">⏱ ' + TURN + ' s a swap · time out = auto swap</div>'
             + '<button type="button" class="mm-go" id="mm-start" onclick="MM.start()">▸ Start</button></div>';
     }
@@ -323,7 +336,7 @@
     }
 
     // ---- the table: bots swap one by one with a short pause, then it is your turn ----------------------------------------------
-    function stop() { clearTimeout(timer); timer = null; clearInterval(clock); clock = null; }
+    function stop() { podStop(); clearTimeout(timer); timer = null; clearInterval(clock); clock = null; }
     function after() {   // a swap was made
         var l = g.log[g.log.length - 1]; if (l) ui.hit = ['p' + l.by, l.to];
         if (g.phase === 'show') { ui.hist.push(String(g.res[0].sum)); ui.hit = null; cue('show'); }
@@ -365,6 +378,7 @@
         sound: function () { put('mmSound', sndOn() ? 'off' : 'on'); music(sndOn()); var x = document.getElementById('mm-snd'); if (x) { x.textContent = sndOn() ? '🔊' : '🔇'; x.setAttribute('aria-pressed', sndOn()); } },
         set: function (k, v) { if (k === 'n' && v >= 4 && v <= 7) { cfg.n = v; put('mmSeats', String(v)); } if (k === 'lv' && v >= 1 && v <= 3) { cfg.lv = v; put('mmLevel', String(v)); } render(); },
         lobby: function () { stop(); g = null; render(); },
+        pod: podTap,
         start: function (seed) {
             stop();
             var PA = window.PixelAvatar, ps = [{ id: 'me', name: (PA && PA.nameOf && PA.nameOf()) || 'You' }];

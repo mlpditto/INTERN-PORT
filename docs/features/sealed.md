@@ -64,6 +64,8 @@ Owner 2026-11-30. The 🏆 line in the lobby (both 🤖 and 🌐): **games won a
 
 `scripts/sealed-rules-check.cjs` (rules, 3000 bot games, level order) · `scripts/sealed-qa.cjs` (the real page: tile, tour, lobby, a round, reveal, time out, result, game_plays, 320 / 360 px). Lists of games updated in `game-lock-qa`, `game-names-qa`, `games-row-qa`, `games-section-qa`, `cereal-header-qa`, `settings-in-info-qa`.
 
+**🎧 Podcast (V101.568, owner 2026-12-20, as 🎲 House Rule):** a 48 px `🎧` button `#sb-pod` at the end of the 👀 Watch bots row (the iPad lobby has no room for one more row) plays `public/sealed-voice/podcast.mp3` (a NotebookLM Audio Overview, Thai, 5:56, 48 kbps mono); the next tap pauses (`⏸`); the music ducks under it; ▸ Start, ❓, 👀 and ✕ stop it. No seek bar. `sealed-qa` checks it with the fake `Audio` (not by ear); `ipad-layout-qa` keeps the lobby on one screen.
+
 ## Scripts that drive it
 
 - `room-sealed-check` — functions/room-sealed.js through the roomAct callable on an in-memory Firestore
