@@ -223,12 +223,14 @@ async function noOverlap(p, label) {
   await v.click('#sg-watch');
   await v.waitForFunction(() => SG._voice().log.length >= 1, null, { timeout: 10000 });
   let vs = await v.evaluate(() => SG._voice());
-  assert.ok(/^M0[12]$/.test(vs.log[0]) && vs.src === vs.log[0] + '.mp3', 'V3 / V8: the 👀 tap starts Max\'s opening clip (' + vs.log[0] + ')');
-  // the page runs from file:// (the harness): the clip paths the page plays resolve to real files next to index.html
-  const ids = await v.evaluate(() => SignalCommentary.voiceIds().map((id) => SignalCommentary.VOICE_DIR + id + '.mp3'));
-  assert.equal(ids.length, 36, 'V3: 36 clips (M19 · M20 the moves line)');
-  for (const f of ids) assert.ok(fs.existsSync(path.resolve('public', f)) && fs.statSync(path.resolve('public', f)).size > 2000, 'V3: the clip is there — public/' + f);
-  assert.ok((await v.evaluate(() => window.__played.slice())).some((x) => /^signal-booth-voice\/M0[12]\.mp3$/.test(x)), 'V3: the page plays the clip by its public path');
+  assert.ok(vs.log[0] === 'start.pbp' && /^M\/[0-9a-f]{8}\.mp3$/.test(vs.src) && vs.cur.length >= 4, 'V3 / V8: the 👀 tap starts Max reading the opening line (' + vs.cur.join(' | ') + ')');
+  // V101.569 the page runs from file:// (the harness): every piece path the page plays resolves to a real file next to index.html
+  // the harness <audio> never ends by itself: end the pieces one by one until Mai's line starts
+  await v.evaluate(() => { const a = window.__auds.find((x) => x.src.indexOf('signal-booth-voice/') === 0); for (let i = 0; i < 60 && SG._voice().log.length < 2; i++) if (a && a.onended) a.onended(); });
+  const played = await v.evaluate(() => window.__played.filter((x) => x.indexOf('signal-booth-voice/') === 0));
+  assert.ok(played.length >= 3, 'V3: the page plays the line piece by piece (' + played.length + ' pieces so far)');
+  for (const f of played) assert.ok(fs.existsSync(path.resolve('public', f)) && fs.statSync(path.resolve('public', f)).size > 600, 'V3: the piece is there — public/' + f);
+  assert.ok((await v.evaluate(() => SG._voice().log)).length >= 2, 'V4: Max ends, then Mai reads her opening line');
   await v.click('#sg-wpause');
   await v.waitForTimeout(600);
   vs = await v.evaluate(() => SG._voice());
@@ -245,7 +247,7 @@ async function noOverlap(p, label) {
 
   // ---- a short clip for the owner (phone, 4x) -------------------------------------------------------------------------------------
   if (shotsDir) await clip(shotsDir);
-  console.log('signal-watch-qa: OK — 👀 Watch bots + 🎲 Mixed in the lobby (W1, W2); 10 bots at 4x run by themselves (W4); ⏸ freezes clock/bots/prices/booth (W5); 1x/2x/4x kept, live while paused (W6); every portfolio (W7); no trade/peek controls (W8); 🎙️ Max + 📊 Mai EN/TH/KO (C1); booth never covers the board on 390 phone + 1280 PC (C7); end page; no GameLog, awardAct, db, sgStats (N1, N2); 🔊 voiced booth: watch only, opening clip on the tap, 36 clips load, ⏸ holds, ⬅ Lobby stops, 🔇 silent (V1, V3, V6, V7, V8); V101.535 one control row + round strip + bot chips (U1–U3, M1, M3); V101.543 rank bar + compact phone cards, 7 stocks + 4 bots on one screen (L1–L3)');
+  console.log('signal-watch-qa: OK — 👀 Watch bots + 🎲 Mixed in the lobby (W1, W2); 10 bots at 4x run by themselves (W4); ⏸ freezes clock/bots/prices/booth (W5); 1x/2x/4x kept, live while paused (W6); every portfolio (W7); no trade/peek controls (W8); 🎙️ Max + 📊 Mai EN/TH/KO (C1); booth never covers the board on 390 phone + 1280 PC (C7); end page; no GameLog, awardAct, db, sgStats (N1, N2); 🔊 voiced booth: watch only, Max reads the opening on the tap, every piece played is on disk, ⏸ holds, ⬅ Lobby stops, 🔇 silent (V1, V3, V6, V7, V8); V101.535 one control row + round strip + bot chips (U1–U3, M1, M3); V101.543 rank bar + compact phone cards, 7 stocks + 4 bots on one screen (L1–L3)');
 })().catch((e) => { console.error(e); process.exit(1); });
 
 async function noOverlapEnd(q) {

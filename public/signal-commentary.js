@@ -1,6 +1,6 @@
 /* V101.529 📈 Signal Market · 👀 Watch bots + 🎙️ the commentary team (owner 2026-12-12 "เพิ่ม Version ดูบอต แข่งแล้วมีทีมบรรยายให้ฟัง",
    docs/features/signal-watch.md). Pure — no DOM, no Firestore, no awardAct: event detection + line picking for the booth, so
-   scripts/signal-commentary-check.cjs can run whole watch nights in node. The text never waits for a voice (V101.531 the voiced booth: clipFor / voiceQueue below).
+   scripts/signal-commentary-check.cjs can run whole watch nights in node. V101.569 every line is read aloud (speech / clipFor below).
    Two voices: 🎙️ Max (pbp, play-by-play) · 📊 Mai (ana, analyst). Each line = { who, key, i, en, th, ko } — English first, the Thai
    line under it, Korean on hover (signal.js draws it).
    Doc rule → code: C2 events (startLines · botAct big trade · closeLines move/calm · hint · lead · read · endLines) · C3 the
@@ -26,7 +26,7 @@
         start: {
             pbp: [
                 ['{b} step onto the floor: {R} rounds, 500 🪙 each!', '{b} ลงสนามแล้วครับ {R} รอบ ทุนคนละ 500 🪙!', '{b} 입장! {R}라운드, 각자 500 🪙!'],
-                ['Tonight it is {b}. {k} bots, {R} rounds!', 'คืนนี้พบกับ {b} ครับ {k} บอท {R} รอบ!', '오늘의 선수: {b}. 봇 {k}명, {R}라운드!'],
+                ['This game it is {b}. {k} bots, {R} rounds!', 'เกมนี้พบกับ {b} ครับ {k} บอท {R} รอบ!', '이번 게임 선수: {b}. 봇 {k}명, {R}라운드!'],
                 ['The bell rings for {b}!', 'ระฆังดังแล้วครับ สำหรับ {b}!', '개장 종이 울립니다: {b}!']
             ],
             ana: [
@@ -424,41 +424,86 @@
         return [pick(booth, 'end', 'pbp', d), pick(booth, 'end', 'ana', d)];
     }
 
-    // ---- V101.531 🔊 the voiced booth (docs/features/signal-watch.md V2–V5): a booth line → one short fixed Thai clip ----------
-    // V2 a clip is a reaction, not the line read aloud (no number, no bot name); the files live in public/signal-booth-voice/.
-    // V3 the event → clips table (🎙️ Max = M01–M18, 📊 Mai = F01–F16); read: M14 a buy read · M15 a sell read, F14 a cracked rule ·
-    // F15 good read or luck; first leader = M13 only ("เรามีผู้นำคนใหม่แล้วครับ!").
-    var VOICE_DIR = 'signal-booth-voice/';
-    var VOICE = {
-        start: { pbp: ['M01', 'M02'], ana: ['F01', 'F02'] }, up: { pbp: ['M03', 'M04'], ana: ['F03', 'F04'] },
-        down: { pbp: ['M05', 'M06'], ana: ['F05', 'F06'] }, calm: { pbp: ['M07'], ana: ['F07', 'F08'] },
-        hint: { pbp: ['M08'], ana: ['F09'] }, buy: { pbp: ['M09', 'M10'], ana: ['F10', 'F11'] }, sell: { pbp: ['M11'], ana: ['F12'] },
-        lead: { pbp: ['M12', 'M13'], ana: ['F13'] }, leadNew: { pbp: ['M13'], ana: ['F13'] },
-        readUp: { pbp: ['M14'] }, readDn: { pbp: ['M15'] }, readKnow: { ana: ['F14'] }, readLuck: { ana: ['F15'] },
-        end: { pbp: ['M16', 'M17'], ana: ['F16'] }, endTie: { pbp: ['M18'], ana: ['F16'] },
-        moves: { pbp: ['M19', 'M20'] }   // V101.535 M2 the moves line, only with ≥ 3 bots trading, 1x only
-    };
-    var VOICE_END = { end: 1, endTie: 1 }, VOICE_4X = { start: 1, lead: 1, leadNew: 1, end: 1, endTie: 1 }, VOICE_Q = 2;
-    /** every clip id of the table (the 36 files) */
-    function voiceIds() { var a = []; for (var i = 1; i <= 20; i++) a.push('M' + (i < 10 ? '0' : '') + i); for (var k = 1; k <= 16; k++) a.push('F' + (k < 10 ? '0' : '') + k); return a; }
-    /** V5 is this event voiced at this speed? 1x all · 2x no big buy / sell / moves · 4x only the opening, lead changes and the end */
-    function voiced(key, speed) { return speed >= 4 ? !!VOICE_4X[key] : speed >= 2 ? key !== 'buy' && key !== 'sell' && key !== 'moves' : true; }
-    /** V3 the clip for a booth line → { id, who, key, end } or null (not voiced at this speed / no clip / the only clip = the
-     *  voice's last one). last = { pbp, ana } the last clip of each voice (updated); rnd = any () → [0, 1) */
+    // ---- V101.569 🔊 the whole booth read aloud (owner 2026-12-20 "ยังพากย์ไม่เต็มระบบ", docs/features/signal-watch.md V2–V5) ----
+    // Every booth line is spoken as it reads: names, stocks and numbers too. The Thai line is cut into short pieces — a phrase of
+    // fixed words, a bot name, a stock word, a number (หมื่น · พัน · ร้อย · 1–99) — and the pieces play back to back in the one
+    // reused <audio> (the owner picked "ต่อเป็นวลี", 2026-12-12). Same two Microsoft voices as before (no other system mixed in):
+    // 🎙️ Max = Niwat (+10 %) → public/signal-booth-voice/M/<id>.mp3 · 📊 Mai = Premwadee → …/F/<id>.mp3, <id> = pieceId(text).
+    // scripts/signal-booth-voice-build.cjs records the pieces; pieces.json lists them (the checks prove every line can be spoken).
+    var VOICE_DIR = 'signal-booth-voice/', VOICE_OF = { pbp: 'M', ana: 'F' };
+    // the bot names as a Thai voice says them (signal.js bots); any other name is read as "บอท"
+    var NAME_TH = { Fox: 'ฟ็อกซ์', Owl: 'อาวล์', Cat: 'แคท', Bear: 'แบร์', Duck: 'ดั๊ก', Hen: 'เฮน', Frog: 'ฟร็อก', Mole: 'โมล', Swan: 'สวอน' };
+    var ICONS = ['⚡', '💻', '💊', '🛒', '🍜', '✈️', '🎬'], STOCK_TH = ['พลังงาน', 'เทคโนโลยี', 'สุขภาพ', 'ค้าปลีก', 'อาหาร', 'ท่องเที่ยว', 'สื่อบันเทิง'];
+    var CLUE = 'ดูคำใบ้กฎบนจอค่ะ';
+    /** the file id of a piece: FNV-1a 32-bit of its Thai text, 8 hex digits */
+    function pieceId(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
+    var DIG = ['', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+    /** 1–99 in Thai words (21 = ยี่สิบเอ็ด); one = เอ็ด after tens or a higher place (101 = หนึ่งร้อยเอ็ด) */
+    function upto99(n, after) {
+        var t = Math.floor(n / 10), u = n % 10, s = t === 0 ? '' : t === 1 ? 'สิบ' : t === 2 ? 'ยี่สิบ' : DIG[t] + 'สิบ';
+        return s + (u === 1 && (t > 0 || after) ? 'เอ็ด' : DIG[u]);
+    }
+    /** a whole number → its spoken pieces: [แสน] [หมื่น] [พัน] [ร้อย] [1–99] (each piece one file) */
+    function thaiNum(n) {
+        n = Math.abs(Math.round(n)); if (!n) return ['ศูนย์'];
+        var out = [], places = [[100000, 'แสน'], [10000, 'หมื่น'], [1000, 'พัน'], [100, 'ร้อย']];
+        if (n >= 1000000) { out = out.concat(thaiNum(Math.floor(n / 1000000)), ['ล้าน']); n %= 1000000; }
+        places.forEach(function (p) { var d = Math.floor(n / p[0]); if (d) { out.push(DIG[d] + p[1]); n %= p[0]; } });
+        if (n) out.push(upto99(n, out.length > 0));
+        return out;
+    }
+    /** C3 + V2 a Thai booth line → the Thai texts of its pieces, in order. Stock words, names, numbers and signs are pieces of
+     *  their own; the Thai words between them stay one phrase. A moves chip (+2✈️) reads "ซื้อ ท่องเที่ยว สอง". The English rule
+     *  clue of the 📍 check line is not read (a Thai voice) — Mai says "ดูคำใบ้กฎบนจอค่ะ" instead. */
+    function speech(th, who) {
+        var s = String(th || '').replace(/\s*·?\s*คำใบ้กฎ \(อังกฤษ\):\s*“[^”]*”/g, ' \u0001 ').replace(/“[^”]*”/g, ' \u0001 '), out = [], buf = '', i = 0;
+        var flush = function () { var t = buf.replace(/\s+/g, ' ').trim(); if (t) out.push(t); buf = ''; };
+        var put = function (a) { flush(); out = out.concat(a); };
+        var stockAt = function (k) {
+            for (var j = 0; j < ICONS.length; j++) {
+                if (s.substr(k, ICONS[j].length + 1 + STOCK_TH[j].length) === ICONS[j] + ' ' + STOCK_TH[j]) return { j: j, n: ICONS[j].length + 1 + STOCK_TH[j].length };
+                if (s.substr(k, ICONS[j].length) === ICONS[j]) return { j: j, n: ICONS[j].length };
+                if (s.substr(k, ICONS[j].length - 1) === ICONS[j].replace('\uFE0F', '') && ICONS[j].indexOf('\uFE0F') > 0) return { j: j, n: ICONS[j].length - 1 };
+            }
+            return null;
+        };
+        while (i < s.length) {
+            var ch = s.charAt(i), rest = s.slice(i), m, st = stockAt(i);
+            if (st) { put([STOCK_TH[st.j]]); i += st.n; continue; }
+            if (ch === '\u0001') { put([CLUE]); i++; continue; }
+            if ((m = /^([+\u2212\-±]?)(\d[\d,]*)/.exec(rest)) && !(m[1] === '' && /[A-Za-z]/.test(s.charAt(i - 1) || ''))) {
+                var n = +m[2].replace(/,/g, ''), st2 = stockAt(i + m[0].length);
+                if (st2 && m[1]) { put([m[1] === '+' ? 'ซื้อ' : 'ขาย', STOCK_TH[st2.j]].concat(thaiNum(n))); i += m[0].length + st2.n; continue; }
+                if (m[1] === '±' || (m[1] && !n)) put(['ทรงตัว']); else put((m[1] === '+' ? ['บวก'] : m[1] ? ['ลบ'] : []).concat(thaiNum(n)));
+                i += m[0].length;
+                if (s.charAt(i) === '%') { if (n || !m[1]) put(['เปอร์เซ็นต์']); i++; }
+                continue;
+            }
+            if ((m = /^[A-Za-z]+/.exec(rest))) { put([NAME_TH[m[0]] || 'บอท']); i += m[0].length; continue; }
+            if (rest.indexOf('🪙') === 0) { put(['เหรียญ']); i += 2; continue; }
+            if (ch === '▲' || ch === '▼') { put([ch === '▲' ? 'ขึ้น' : 'ลง']); i++; continue; }
+            if (/[\u0E00-\u0E7F ]/.test(ch)) { buf += ch; i++; continue; }
+            flush(); i += (ch.charCodeAt(0) >= 0xD800 && ch.charCodeAt(0) < 0xDC00) ? 2 : 1;   // punctuation / other emoji = a phrase break
+        }
+        flush();
+        // the polite ending once a line: Max ครับ, Mai ค่ะ — unless the line already has one
+        var all = out.join(' ');
+        if (who === 'pbp' && !/ครับ/.test(all)) out.push('ครับ');
+        if (who === 'ana' && !/(ค่ะ|คะ)/.test(all)) out.push('ค่ะ');
+        return out;
+    }
+    var VOICE_END = { end: 1, endTie: 1 }, VOICE_4X = { start: 1, lead: 1, leadNew: 1, end: 1, endTie: 1 }, VOICE_2X_OFF = { buy: 1, sell: 1, moves: 1, trade: 1, recap: 1, check: 1 }, VOICE_Q = 2;
+    /** V5 is this line voiced at this speed? 1x every line · 2x not the trade lines (big buy / sell, trade, moves) nor the recap /
+     *  check · 4x only the opening, lead changes and the end */
+    function voiced(key, speed) { return speed >= 4 ? !!VOICE_4X[key] : speed >= 2 ? !VOICE_2X_OFF[key] : true; }
+    /** V3 the clip of a booth line → { id: 'key.who', who, key, v: 'M' | 'F', parts: [file ids], say: [Thai pieces], end } or
+     *  null when the line is not voiced at this speed. (last / rnd / heard: kept for the callers, unused — every line is read.) */
     function clipFor(last, line, speed, rnd, heard) {
-        var key = line && (line.vkey || line.key);   // V101.543 D4 a big trade's D1 line borrows the big buy / sell clip; trade + recap lines have none
-        if (!line || !voiced(key, speed || 1)) return null;
-        if (key === 'moves' && !(line.k >= 3)) return null;   // M2 the moves clip needs ≥ 3 bots trading
-        var pool = VOICE[key] && VOICE[key][line.who];
-        if (!pool || !pool.length) return null;
-        var ok = pool.filter(function (c) { return c !== last[line.who]; });
-        // heard (one per match): a fixed clip is never replayed, the line stays on screen silently
-        if (heard) ok = ok.filter(function (c) { return !heard[c]; });
-        if (!ok.length) { if (!VOICE_END[key]) return null; ok = pool; }   // the end never goes silent
-        var id = ok[Math.floor((rnd || Math.random)() * ok.length)];
-        last[line.who] = id;
-        if (heard) heard[id] = 1;
-        return { id: id, who: line.who, key: key, end: !!VOICE_END[key] };
+        var key = line && line.key;
+        if (!line || !line.th || !VOICE_OF[line.who] || !voiced(key, speed || 1)) return null;
+        var say = speech(line.th, line.who);
+        if (!say.length) return null;
+        return { id: key + '.' + line.who, who: line.who, key: key, v: VOICE_OF[line.who], say: say, parts: say.map(pieceId), end: !!VOICE_END[key] };
     }
     /** V101.543 C5 the booth's waiting lines: ≤ QCAP; when more arrive the oldest D1 trade line drops first, then the oldest line */
     function sayQueue(q, lines) {
@@ -490,6 +535,7 @@
     return { create: create, pick: pick, fill: fill, startLines: startLines, botAct: botAct, closeEvents: closeEvents, closeLines: closeLines, movesLine: movesLine, moveBits: moveBits,
         recapLine: recapLine, whyOf: whyOf, tradeLine: tradeLine, sayQueue: sayQueue, WHY: WHY, QCAP: QCAP,
         endLines: endLines, analysis: analysis, mixLevels: mixLevels, soleLeader: soleLeader, mulberry: mulberry, stockLabel: stockLabel,
-        VOICE: VOICE, VOICE_DIR: VOICE_DIR, VOICE_Q: VOICE_Q, voiceIds: voiceIds, voiced: voiced, clipFor: clipFor, voiceQueue: voiceQueue,
+        VOICE_DIR: VOICE_DIR, VOICE_OF: VOICE_OF, VOICE_Q: VOICE_Q, NAME_TH: NAME_TH, STOCK_TH: STOCK_TH, voiced: voiced, clipFor: clipFor, voiceQueue: voiceQueue,
+        speech: speech, thaiNum: thaiNum, pieceId: pieceId,
         T: T, CAST: CAST, KO: KO, BIG: BIG, MOVE: MOVE, READ_Q: READ_Q, READ_P: READ_P, MAX_CLOSE: MAX_CLOSE };
 });
