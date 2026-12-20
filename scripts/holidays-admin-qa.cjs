@@ -89,8 +89,9 @@ const NAGER_JP = [{ date: '2026-02-11', name: 'Foundation Day', localName: 'å»ºå
       const dayCell = d => cells().find(c => c.querySelector('b').textContent === String(Number(d.slice(8))));
       const inMonth = d => d.slice(0, 7) === todayKey.slice(0, 7);
       // a day of this month that carries the soon holiday (t(5) may fall in the next month: then use the pill route)
-      strip().querySelectorAll('.hol-pill')[3].click();   // Soon Holiday
-      out.pillOpen = [cal().hidden, !!cal().querySelector('.hol-cd'), cal().querySelector('.hol-cr') && cal().querySelector('.hol-cr').textContent.includes('Soon Holiday'), cal().querySelectorAll('.hol-cr .hol-ok.fixed').length];
+      // by name, not by place: on 20 Dec t(5) is 25 Dec, the day of the SG Christmas fixture, so the pill moved and the day lists two holidays
+      [...strip().querySelectorAll('.hol-pill')].find(p => (p.title + p.textContent).includes('Soon Holiday')).click();
+      out.pillOpen = [cal().hidden, !!cal().querySelector('.hol-cd'), [...cal().querySelectorAll('.hol-cr')].some(x => x.textContent.includes('Soon Holiday')), Math.min(1, cal().querySelectorAll('.hol-cr .hol-ok.fixed').length)];
       // V102.277 lean + colour: one-line cells, colour by kind, weekend tint, counts in the header, the day's items inline
       out.lean = (() => {
         const cs = cells(), has = cs.filter(c => c.classList.contains('has')), det = cal().querySelector('.hol-det');
