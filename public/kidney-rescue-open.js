@@ -6,7 +6,7 @@
    window.kidneyOpen / window.kidneyClose. */
 (function () {
     'use strict';
-    var VER = 'V101.566', ID = 'kidneyModal', back = null, prevOverflow = '';
+    var VER = 'V101.566', ID = 'kidneyModal', back = null, prevOverflow = '', inerted = [];
     function lang() {
         var b = document.body || { classList: { contains: function () { return false; } } };
         return b.classList.contains('lang-kr-on') ? 'ko' : b.classList.contains('lang-th-on') ? 'th' : 'en';
@@ -33,6 +33,9 @@
             + '<span class="kr-t" title="Kidney Rescue · ไตกู้ภัย · 신장 구조대"><span aria-hidden="true">🫘</span> Kidney Rescue</span></div>'
             + '<iframe id="kidney-frame" title="Kidney Rescue" src="kidney-rescue.html?v=' + VER + '&lang=' + L + '"></iframe>';
         document.body.appendChild(m);
+        // aria-modal: the page behind is inert while the sheet is open, so Tab and screen readers stay inside it
+        inerted = Array.prototype.filter.call(document.body.children, function (el) { return el !== m && !el.inert && el.tagName !== 'SCRIPT'; });
+        inerted.forEach(function (el) { el.inert = true; });
         prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
         document.getElementById('kidney-close').onclick = close;
         document.addEventListener('keydown', onKey, true);
@@ -42,6 +45,7 @@
     function close() {
         var m = document.getElementById(ID); if (!m) return;
         m.remove(); document.body.style.overflow = prevOverflow;
+        inerted.forEach(function (el) { el.inert = false; }); inerted = [];
         document.removeEventListener('keydown', onKey, true);
         if (back && back.focus) try { back.focus(); } catch (e) { /* gone */ }
         back = null;

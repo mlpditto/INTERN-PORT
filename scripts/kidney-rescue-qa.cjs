@@ -18,7 +18,7 @@ const ROOT = path.resolve(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 // ---- K1 the content lock: any change to the drug text, answers, sources or numbers must go back to the reviewer first -----------------
-const LOCK = 'b7ed6507f62f967db170cc25c9a1fbef39745063ee499ce94facb448371aef4b';   // sha256 without <title>, LF: prototype v2 (Shared/k64-kidney-rescue) + the 2026-12-20 review fixes (document.title keeps the version instead of "(prototype v2)"; case 4 why.ko "eGFR가" → "eGFR이" like its ev.ko) — no drug text, answer, number or source changed
+const LOCK = '1ed0b93fed458637362a1f3885692584907c93ac1d3190c1f25721533c0364e1';   // sha256 without <title>, LF: prototype v2 (Shared/k64-kidney-rescue) + the 2026-12-20 review fixes (document.title keeps the version instead of "(prototype v2)"; case 4 why.ko "eGFR가" → "eGFR이" like its ev.ko; Gemini review: ✓ / ✗ beside the colour, the source links named per language, ▶ Play again clears the score bar) — no drug text, answer, number or source changed
 const page0 = read('public/kidney-rescue.html');
 assert.equal(crypto.createHash('sha256').update(page0.replace(/\r\n/g, '\n').replace(/<title>[^<]*<\/title>/, '')).digest('hex'), LOCK,
   'K1: kidney-rescue.html is the reviewed prototype v2 word for word — a change to the content needs the source check again (docs/features/kidney-rescue-sources.md)');
@@ -62,6 +62,7 @@ const TIP = 'Kidney Rescue · ไตกู้ภัย เลือกทาง�
   let f = await fr();
   const sheet = await page.evaluate(() => { const m = document.getElementById('kidneyModal'), r = m.getBoundingClientRect(), x = document.getElementById('kidney-close').getBoundingClientRect(); return { role: m.getAttribute('role'), modal: m.getAttribute('aria-modal'), full: r.width === innerWidth && r.height === innerHeight, z: getComputedStyle(m).zIndex, x: [Math.round(x.width) >= 44, Math.round(x.height) >= 44], back: document.getElementById('kidney-close').textContent.trim(), lock: document.body.style.overflow, src: document.getElementById('kidney-frame').getAttribute('src') }; });
   assert.deepEqual(sheet, { role: 'dialog', modal: 'true', full: true, z: '10000', x: [true, true], back: '✕ Back', lock: 'hidden', src: 'kidney-rescue.html?v=V101.566&lang=en' }, 'K3: a full-screen sheet, ✕ Back ≥ 44 px, page scroll locked, the game in EN');
+  assert.ok(await page.evaluate(() => [...document.body.children].filter((el) => el.id !== 'kidneyModal' && el.tagName !== 'SCRIPT').every((el) => el.inert) && !document.getElementById('kidneyModal').inert), 'K3: aria-modal — the page behind the sheet is inert (Tab stays in the sheet)');
   assert.equal(await f.evaluate(() => [document.documentElement.lang, document.getElementById('t_title').textContent, document.querySelector('#lang .on').textContent].join()), 'en,Kidney Rescue,EN', 'K3: the game opens in the site language');
   assert.ok(/^Kidney Rescue \(V101\.\d+\)$/.test(await f.evaluate(() => document.title)), 'K1: after the game draws, its title keeps the version (not "(prototype v2)")');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'kidney-390-en-start.png') });
@@ -80,17 +81,21 @@ const TIP = 'Kidney Rescue · ไตกู้ภัย เลือกทาง�
     if (k === 1) await f.evaluate(() => answer(null));   // ⏱ time up
     else if (k === 2) await f.click('#choices .btn[data-a="' + (want === 'go' ? 'stop' : 'go') + '"]');
     else await f.click('#choices .btn[data-a="' + want + '"]');
-    const fb = await f.evaluate(() => ({ shown: !document.getElementById('fbcard').classList.contains('hide'), head: document.querySelector('#fbhead b').textContent, why: document.getElementById('fbtxt').textContent === st.cur.why.en, src: /\S/.test(document.getElementById('fbsrc').textContent), right: document.querySelectorAll('#choices .btn.right').length, off: [...document.querySelectorAll('#choices .btn')].every((b) => b.disabled) }));
-    assert.ok(fb.shown && fb.why && fb.src && fb.right === 1 && fb.off, 'K5: case ' + (k + 1) + ' feedback with the answer note and its source ' + JSON.stringify(fb));
+    const fb = await f.evaluate(() => ({ shown: !document.getElementById('fbcard').classList.contains('hide'), head: document.querySelector('#fbhead b').textContent, why: document.getElementById('fbtxt').textContent === st.cur.why.en, src: /\S/.test(document.getElementById('fbsrc').textContent), right: document.querySelectorAll('#choices .btn.right').length, mark: document.querySelector('#choices .btn.right').textContent.startsWith('✓ ') && [...document.querySelectorAll('#choices .btn.wrong')].every((b) => b.textContent.startsWith('✗ ')), off: [...document.querySelectorAll('#choices .btn')].every((b) => b.disabled) }));
+    assert.ok(fb.shown && fb.why && fb.src && fb.right === 1 && fb.mark && fb.off, 'K5: case ' + (k + 1) + ' feedback with the answer note and its source ' + JSON.stringify(fb));
     if (k === 2 && SHOTS) await page.screenshot({ path: path.join(SHOTS, 'kidney-390-en-feedback.png') });
     await f.click('#b_next');
   }
   const res = await f.evaluate(() => ({ shown: !document.getElementById('s_result').classList.contains('hide'), score: +document.getElementById('r_score').textContent, refs: document.querySelectorAll('#refs2 li a').length, ok: st.ok }));
   assert.deepEqual([res.shown, res.ok, res.refs, res.score > 0], [true, 6, 6, true], 'K5: the result page (6 of 8 right) with the sources box');
+  assert.ok(await f.evaluate(() => [...document.querySelectorAll('#refs2 li a')].every((a) => a.textContent === 'open ↗' && /^\[[A-Z0-9]+\] .+ \(open\)$/.test(a.getAttribute('aria-label')))), 'K5: each source link says what it opens (not a bare "link")');
+  await f.click('#b_again');
+  assert.deepEqual(await f.evaluate(() => [document.getElementById('score').textContent, document.getElementById('round').textContent, !document.getElementById('s_start').classList.contains('hide'), (next(), st.view)]), ['0', '0', true, 'start'], 'K5: ▶ Play again clears the score bar, and nothing moves on before Start');
 
   // ---- K3 close: ✕ and Esc, focus back ------------------------------------------------------------------------------------------------
   await page.click('#kidney-close');
   assert.deepEqual(await page.evaluate(() => [!!document.getElementById('kidneyModal'), document.body.style.overflow, document.activeElement && document.activeElement.id]), [false, '', 'sch-kidney-btn'], 'K3: ✕ closes, scroll back, focus back on the door');
+  assert.ok(await page.evaluate(() => ![...document.body.children].some((el) => el.inert)), 'K3: closing gives the page back (nothing left inert)');
   for (const [cls, want] of [['lang-th-on', 'th'], ['lang-kr-on', 'ko']]) {
     await page.evaluate((c) => { document.body.classList.remove('lang-th-on', 'lang-kr-on'); document.body.classList.add(c); }, cls);
     await page.evaluate(() => kidneyOpen()); f = await fr();
