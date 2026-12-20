@@ -432,7 +432,7 @@
     // scripts/signal-booth-voice-build.cjs records the pieces; pieces.json lists them (the checks prove every line can be spoken).
     var VOICE_DIR = 'signal-booth-voice/', VOICE_OF = { pbp: 'M', ana: 'F' };
     // the bot names as a Thai voice says them (signal.js bots); any other name is read as "บอท"
-    var NAME_TH = { Fox: 'ฟ็อกซ์', Owl: 'อาวล์', Cat: 'แคท', Bear: 'แบร์', Duck: 'ดั๊ก', Hen: 'เฮน', Frog: 'ฟร็อก', Mole: 'โมล', Swan: 'สวอน' };
+    var NAME_TH = { Fox: 'ฟ็อกซ์', Owl: 'อาวล์', Cat: 'แคท', Bear: 'แบร์', Duck: 'ดั๊ก', Hen: 'เฮน', Frog: 'ฟร็อก', Mole: 'โมล', Swan: 'สวอน', Yak: 'แยค' };   // Yak = the 10th seat (signal.js WATCH_BOTS)
     var ICONS = ['⚡', '💻', '💊', '🛒', '🍜', '✈️', '🎬'], STOCK_TH = ['พลังงาน', 'เทคโนโลยี', 'สุขภาพ', 'ค้าปลีก', 'อาหาร', 'ท่องเที่ยว', 'สื่อบันเทิง'];
     var CLUE = { pbp: 'ดูคำใบ้กฎบนจอครับ', ana: 'ดูคำใบ้กฎบนจอค่ะ' };   // a quoted rule clue → this line (Max and Mai each have one)
     /** the file id of a piece: FNV-1a 32-bit of its Thai text, 8 hex digits */

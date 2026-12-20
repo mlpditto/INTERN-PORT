@@ -235,11 +235,13 @@ const AUDIOS = [];
 class FakeAudio { constructor() { this.paused = true; this.src = ''; this.muted = false; this.plays = []; AUDIOS.push(this); }
   play() { this.paused = false; this.plays.push(this.src.replace(/^.*\//, '')); return { then: (a) => { a && a(); return this; }, catch: () => this }; }
   pause() { this.paused = true; } end() { this.paused = true; if (this.onended) this.onended(); } }
+const CLOCK = { off: 0 };   // moves Date.now() inside signal.js (a stuck <audio>, V8)
+class FDate extends Date {} FDate.now = () => Date.now() + CLOCK.off;
 function boot(store) {
   const spies = { record: 0, endHtml: 0, award: 0, db: 0, logs: [], views: [], duck: 0 };
   const timers = new Map(); let tid = 0;
   const ctx = {
-    console, Math, Date, JSON, String, Number, Object, Array, Boolean, Error, RegExp,
+    console, Math, Date: FDate, JSON, String, Number, Object, Array, Boolean, Error, RegExp,
     setInterval: (fn, ms) => { timers.set(++tid, { fn, ms }); return tid; },
     clearInterval: (id) => timers.delete(id), setTimeout: () => 0, clearTimeout: () => {},
     document: { getElementById: () => null, querySelectorAll: () => [], addEventListener: () => {} }, navigator: {},
@@ -364,7 +366,8 @@ function boot(store) {
   assert.deepEqual(C.speech('รอบนี้: Fox +1✈️ −2⚡ · Owl ถือรอ', 'pbp'), ['รอบนี้', 'ฟ็อกซ์', 'ซื้อ', 'ท่องเที่ยว', 'หนึ่ง', 'ขาย', 'พลังงาน', 'สอง', 'อาวล์', 'ถือรอ', 'ครับ'], 'V2: a moves chip +1✈️ reads "ซื้อ ท่องเที่ยว หนึ่ง"; Max ends with ครับ when the line has none');
   assert.deepEqual(C.speech('📍 วิเคราะห์ช่วง 50%: 💻 เทคโนโลยี +18% จากตอนเปิด · 🍜 อาหาร −7% · คำใบ้กฎ (อังกฤษ): “Rises after a fall”', 'ana'),
     ['วิเคราะห์ช่วง', 'ห้าสิบ', 'เปอร์เซ็นต์', 'เทคโนโลยี', 'บวก', 'สิบแปด', 'เปอร์เซ็นต์', 'จากตอนเปิด', 'อาหาร', 'ลบ', 'เจ็ด', 'เปอร์เซ็นต์', 'ดูคำใบ้กฎบนจอค่ะ'], 'V2: the 📍 check is read; the English rule clue is not (Mai points to the screen)');
-  assert.deepEqual(C.speech('Yak ขึ้นนำ', 'pbp'), ['บอท', 'ขึ้นนำ', 'ครับ'], 'V2: a name the voice does not know is read as "บอท"');
+  assert.deepEqual(C.speech('Zed ขึ้นนำ', 'pbp'), ['บอท', 'ขึ้นนำ', 'ครับ'], 'V2: a name the voice does not know is read as "บอท"');
+  assert.deepEqual(C.speech('Yak ขึ้นนำ', 'pbp'), ['แยค', 'ขึ้นนำ', 'ครับ'], 'V2: Yak, the 10th seat of a full table, is read by name');
   assert.deepEqual(C.speech('ขึ้น 12.5% ครับ', 'pbp'), ['ขึ้น', 'สิบสอง', 'จุด', 'ห้า', 'เปอร์เซ็นต์', 'ครับ'], 'V2: a decimal reads สิบสอง · จุด · ห้า');
   assert.deepEqual(C.speech('Fox “x”', 'pbp'), ['ฟ็อกซ์', 'ดูคำใบ้กฎบนจอครับ'], 'V2: quoted text in a Max line → his own clue piece (M), never Mai\'s');
   { const PJ0 = JSON.parse(fs.readFileSync(path.resolve('public/signal-booth-voice/pieces.json'), 'utf8')), TT = [];
@@ -448,6 +451,21 @@ function boot(store) {
   assert.ok(el.paused && SG._voice().on && SG._voice().log.length === 2, 'V6: while paused nothing new starts');
   SG.pause(); B.vTick();
   assert.ok(SG._voice().on && !el.paused, 'V6: ▶ Resume goes on with the same line');
+  { // V6 ⏸ while a piece is still loading: play() is refused (AbortError) — the line stays and goes on after ▶
+    const id0 = SG._voice().log.at(-1), play0 = el.play;
+    el.play = function () { this.paused = true; return { then: () => this, catch: (f) => { f({ name: 'AbortError' }); return this; } }; };
+    if (SG._voice().cur.length > SG._voice().piece + 1) el.end();
+    el.play = play0;
+    assert.ok(SG._voice().on && SG._voice().log.at(-1) === id0, 'V6: a piece refused with AbortError (⏸ while loading) keeps the line');
+    B.vTick(); assert.ok(SG._voice().on && !el.paused, 'V6: the watcher plays the refused piece again');
+  }
+  { // V8 a stuck <audio> (no ended, no error) ends its line after VOICE_HOLD; the voice does not die for the match
+    const id0 = SG._voice().log.at(-1), n0 = SG._voice().log.length;
+    CLOCK.off += 31000; B.vTick();
+    assert.ok(SG._voice().log.length > n0 || !SG._voice().on, 'V8: a line stuck > 30 s ends (' + id0 + ')');
+    for (let i = 0; i < 90 && SG._voice().log.length === n0; i++) { B.tick(1); B.vTick(); }
+    assert.ok(SG._voice().log.length > n0, 'V8: after a stuck line the next lines still play');
+  }
   endLine(); B.vTick();
   store.sgSound = 'off';
   for (let i = 0; i < 40; i++) { B.tick(1); B.vTick(); }
@@ -475,7 +493,17 @@ function boot(store) {
   assert.ok(!SG._voice().on && SG._voice().q.length === 0 && el.paused, 'V6: ✕ stops the voice and clears the queue');
   // V10 at 2x the clock never waits for the voice
   store.sgWatchSpeed = '2'; SG.watch();
-  { const l0 = SG._ui().left; assert.ok(SG._voice().on, 'the 2x opening is read'); B.tick(3); assert.ok(SG._ui().left < l0, 'V10: at 2x the clock goes on while a line is read'); }
+  { const l0 = SG._ui().left; assert.ok(SG._voice().on, 'the 2x opening is read'); B.tick(1);
+    assert.ok(SG._voice().log.length === 1 && SG._ui().say.ana && SG._ui().say.ana.key === 'start', 'V4: at 2x the text never waits for the voice — Mai\'s line shows while Max still reads');
+    B.tick(2); assert.ok(SG._ui().left < l0, 'V10: at 2x the clock goes on while a line is read'); }
+  B.K().lobby();
+  // V4 1x → 4x mid-line: the line and the waiting clips the new speed does not read drop
+  store.sgWatchSpeed = '1'; SG.watch();
+  const k1 = () => SG._voice().log.at(-1).split('.')[0];
+  for (let i = 0; i < 400 && !(SG._voice().on && !C.voiced(k1(), 4)); i++) { if (SG._voice().on) endLine(); B.tick(1); B.vTick(); }
+  { const k = SG._voice().log.at(-1); assert.ok(SG._voice().on && !C.voiced(k1(), 4), 'a 1x-only line is being read (' + k + ')');
+    SG.speed(4); const v4 = SG._voice();
+    assert.ok((!v4.on || v4.log.at(-1) !== k) && v4.q.every((id) => C.voiced(id.split('.')[0], 4)), 'V4: switching to 4x stops the 1x-only line and drops the waiting clips 4x does not read (' + k + ' → ' + v4.q.join(' ') + ')'); }
   B.K().lobby();
   // V5 at 4x: only the opening, lead changes and the end
   store.sgWatchSpeed = '4'; SG.watch();

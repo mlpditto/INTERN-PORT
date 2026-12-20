@@ -289,11 +289,11 @@
         ui.q = C().sayQueue(ui.q, lines);
         if (!ui.say.pbp && !ui.say.ana) wShow();
     }
-    /** one line onto the booth — held while paused / the sheet is open / ❓ (W5). V101.569 V4: a voiced line waits until the
-     *  line being read has finished (≤ VOICE_HOLD), so the text on screen and the voice stay together */
+    /** one line onto the booth — held while paused / the sheet is open / ❓ (W5). V101.569 V4: at 1x a voiced line waits until the
+     *  line being read has finished (≤ VOICE_HOLD), so the text on screen and the voice stay together; 2x / 4x never wait */
     function wShow() {
         if (!ui || !ui.watch || demo || frozen() || !ui.q.length) return;
-        if ((vc.on || vc.q.length) && sndOk() && C().voiced(ui.q[0].key, ui.speed || 1) && Date.now() - vc.since < VOICE_HOLD) return;
+        if ((ui.speed || 1) < 2 && (vc.on || vc.q.length) && sndOk() && C().voiced(ui.q[0].key, 1) && Date.now() - vc.since < VOICE_HOLD) return;   // V101.569 V4 only 1x waits; 2x / 4x never hold the text
         var ln = ui.q.shift();
         ui.say[ln.who] = ln; ui.last = ln.who; ui.log.push(ln); if (ui.log.length > 240) ui.log.shift();   // V101.543 the D1 trade lines make the log longer
         vSay(ln);   // V101.531 V2 / V3 the line's clip joins the voice queue as the line shows (V4: the text never waits for it)
@@ -320,15 +320,17 @@
         var u = vc.unlock = {};
         try { el.muted = true; el.src = C().VOICE_DIR + 'M/' + C().pieceId('ครับ') + '.mp3'; var p = el.play(); var fin = function () { if (vc.unlock === u) { vc.unlock = null; try { el.pause(); } catch (e) { } } el.muted = false; }; if (p && p.then) p.then(fin, fin); else fin(); } catch (e) { el.muted = false; }
     }
-    function vDone() { if (!vc.on) return; vc.on = false; vc.cur = null; K.duck(false); if (ui && ui.watch) wShow(); vNext(); }
+    function vDone() { if (!vc.on) return; vc.on = false; vc.cur = null; K.duck(false); vNext(); if (ui && ui.watch) wShow(); }   // the queued clip starts first (fresh vc.since), then the next text may show
     /** the next piece of the line being read; after its last piece the line is done */
     function vPiece() {
         var el = vc.el, c = vc.cur; if (!el || !c) return vDone();
         if (vc.pi >= c.parts.length) return vDone();
         var url = vUrl(c, vc.pi);
-        try { el.src = url; var p = el.play(); if (p && p.catch) p.catch(function () { if (vc.cur === c && el.src.indexOf(c.parts[vc.pi]) >= 0) vDone(); }); } catch (e) { vDone(); }
+        try { el.src = url; var p = el.play(); if (p && p.catch) p.catch(function (e) { if (vPaused(e)) return; if (vc.cur === c && el.src.indexOf(c.parts[vc.pi]) >= 0) vDone(); }); } catch (e) { vDone(); }
         if (vc.pi + 1 < c.parts.length) vWarm(vUrl(c, vc.pi + 1));
     }
+    /** a play() refused because ⏸ / 📜 / ❓ paused it while loading: the line stays, the watcher plays it again on ▶ */
+    function vPaused(e) { return frozen() || !!(e && e.name === 'AbortError'); }
     /** fetch a piece ahead so it starts without a gap (the browser cache serves the <audio>) */
     function vWarm(url) { try { if (window.fetch && location.protocol !== 'file:') fetch(url).catch(function () { }); } catch (e) { } }
     function vNext() {
@@ -345,7 +347,11 @@
     function vTick() {
         if (!sndOk()) return vStop();
         var el = vc.el;
-        if (vc.on && el) { if (frozen()) { if (!el.paused) try { el.pause(); } catch (e) { } vc.since = Date.now(); } else if (el.paused) { try { var p = el.play(); if (p && p.catch) p.catch(vDone); } catch (e) { vDone(); } } }
+        if (vc.on && el) {
+            if (frozen()) { if (!el.paused) try { el.pause(); } catch (e) { } vc.since = Date.now(); }
+            else if (Date.now() - vc.since >= VOICE_HOLD) { try { el.pause(); } catch (e) { } vDone(); }   // V8 a stuck <audio> (no ended / error) ends its line, the next lines still play
+            else if (el.paused) { try { var p = el.play(); if (p && p.catch) p.catch(function (e) { if (!vPaused(e)) vDone(); }); } catch (e) { vDone(); } }
+        }
         if (!vc.on) vNext();
         if (!vc.on && !vc.q.length && vc.timer) { clearInterval(vc.timer); vc.timer = null; }
     }
@@ -712,6 +718,8 @@
             K.put(WSPEED_KEY, String(x));
             if (!ui || !ui.watch || ui.phase === 'end') return;
             ui.speed = x; ui.tickMs = 1000 / x;
+            vc.q = vc.q.filter(function (c) { return C().voiced(c.key, x); });   // V101.569 V4 the clips the new speed does not read drop
+            if (vc.cur && !C().voiced(vc.cur.key, x)) { if (vc.el) try { vc.el.pause(); } catch (e) { } vDone(); }
             if (tick) { stopTick(); tick = setInterval(step, ui.tickMs); }
             wPump(); K.render();
         },
