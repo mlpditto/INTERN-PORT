@@ -564,6 +564,7 @@
     sortKey: 'minutes',
     selectedGame: 'count',
     gamesMoreOpen: false,
+    reviewOpen: false,   // V102.782 (owner): profile edits start folded — the fold button, the period select, the metric jump or a search hit opens them
     gamesOpen: false,   // V102.778 (owner): game stats start folded — the fold button, the metric jump, a sort tap or a search hit opens them
     showLegacyGt: false,
     notesJson: null,
@@ -732,12 +733,13 @@
       el('summary', null, icon('chev', 'ndv2-chev'), els.verifiedLabel),
       els.listVerified
     );
+    els.reviewFold = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-review-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-review-body' });
     els.reviewPanel = el('section', { class: 'ndv2-panel', id: 'ndv2-review', 'aria-labelledby': 'ndv2-review-h' },
       el('div', { class: 'ndv2-p-head' },
         els.reviewH,
-        el('div', { class: 'ndv2-review-tools' }, el('label', { class: 'ndv2-sr', for: 'ndv2-period', text: 'ช่วงเวลา' }), els.period)
+        el('div', { class: 'ndv2-review-tools' }, el('label', { class: 'ndv2-sr', for: 'ndv2-period', text: 'ช่วงเวลา' }), els.period, els.reviewFold)
       ),
-      el('div', { class: 'ndv2-p-body' },
+      els.reviewBody = el('div', { class: 'ndv2-p-body', id: 'ndv2-review-body', hidden: true },
         els.countBox,
         els.reviewNotice,
         el('h3', { class: 'ndv2-sub-h' }, 'รอตรวจ ', els.pendingChip),
@@ -1217,6 +1219,9 @@
 
   function renderReview() {
     if (!els.countBox) return;
+    els.reviewBody.hidden = !state.reviewOpen;
+    els.reviewFold.setAttribute('aria-expanded', String(state.reviewOpen));
+    els.reviewFold.replaceChildren(icon('chev', 'ndv2-chev'), state.reviewOpen ? 'พับ' : 'เปิด', el('span', { class: 'ndv2-sr', text: ' ตรวจการแก้โปรไฟล์' }));
     if (state.profileError) {
       els.countBox.classList.remove('ok');
       els.countBox.replaceChildren(el('span', { text: 'อ่าน profile_change_logs ไม่สำเร็จ: ' + state.profileError }));
@@ -1321,6 +1326,7 @@
 
   function onPeriodChange() {
     state.noticeHidden = true;
+    state.reviewOpen = true;
     renderReview();
   }
 
@@ -1633,6 +1639,7 @@
           els.period.value = 'all';
           state.noticeHidden = true;
           state.expanded.add(g.id);
+          state.reviewOpen = true;
           if (g.actorType !== 'unknown') els.verifiedBox.open = true;
           renderReview();
           var s = document.querySelector('#ndv2-chg-' + g.id + ' > summary');
@@ -1909,6 +1916,10 @@
       els.countBox.focus();
     });
     els.period.addEventListener('change', onPeriodChange);
+    els.reviewFold.addEventListener('click', function () {
+      state.reviewOpen = !state.reviewOpen;
+      renderReview();
+    });
 
     els.sortBtns.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-sort]');

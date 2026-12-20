@@ -298,6 +298,15 @@ const FIX_ZINE = [
     assert.deepEqual(await page.evaluate(() => window.__calls.filter((c) => c[0] === 'toggleQuizStatus')), [['toggleQuizStatus', 'q-r1', false]], 'confirm calls toggleQuizStatus(id, false)');
 
     // Profile edits: grouped repeated edits, 3+ actor categories, all-days count + shortcut, review + auto-collapse + undo + period hides notice
+    // V102.782 (owner): the panel starts folded — the head (title, period) stays; the fold button opens and closes the body
+    const rfold = () => page.evaluate(() => ({ hidden: document.getElementById('ndv2-review-body').hidden, shown: !!document.getElementById('ndv2-count-box').offsetParent, exp: document.getElementById('ndv2-review-fold').getAttribute('aria-expanded'), head: !!document.getElementById('ndv2-period').offsetParent }));
+    assert.deepEqual(await rfold(), { hidden: true, shown: false, exp: 'false', head: true }, 'profile edits are folded on load');
+    await page.click('#ndv2-review-fold');
+    assert.deepEqual(await rfold(), { hidden: false, shown: true, exp: 'true', head: true }, 'the fold button opens profile edits');
+    await page.click('#ndv2-review-fold');
+    assert.equal((await rfold()).hidden, true, 'and folds them again');
+    await page.selectOption('#ndv2-period', '30'); assert.equal((await rfold()).hidden, false, 'a period pick opens them');
+    await page.selectOption('#ndv2-period', '7');
     const countBoxText = await page.$eval('#ndv2-count-box', (e) => e.textContent);
     assert.ok(countBoxText.includes('2 รายการ') && countBoxText.includes('3 รายการ') && countBoxText.includes('ดูทุกวัน'), 'shows 7d pending (2) AND all-days pending (3) + shortcut: ' + countBoxText);
     const pendingCards = await page.$$eval('#ndv2-list-pending details.ndv2-change', (ds) => ds.map((d) => d.querySelector('summary').textContent));
