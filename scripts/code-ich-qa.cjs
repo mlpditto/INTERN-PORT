@@ -3,9 +3,11 @@
 // is the draft word for word; the AHA/ASA SBP line, Mayo's >150 only as Mayo's pilot, the Smart Card placeholders, no andexanet, the
 // not-yet-reviewed banner), I2 the 21st door on the phone row, the PC section and the PC 🎮 menu (hover EN · TH · KO + 👥 1, the grey
 // 👤 1 badge, LV.1 after 💊), I3 the sheet (✕ Back bar, the page in an iframe in the site language EN / TH / KO, Esc and ✕ close and give
-// focus back, the page behind inert), I4 whole games (right / wrong / time-up / the multi-select trap, each of the 3 sub-cases) and the
-// debrief, I5 the 📋 Smart Card (9 rows, Esc closes the card before the sheet), I6 fit at 320 / 390 / 768 / 1024 × TH / EN / KO with
-// nothing sideways and every button ≥ 44 px, I7 no network request and no page error. ICH_SHOTS=<dir> saves screens.
+// focus back, the page behind inert; UI rev 2: only TH · EN buttons, a Korean site opens the game in EN), I4 whole games (right / wrong /
+// time-up / the multi-select trap, each of the 3 sub-cases) and the debrief, I5 the 📋 Smart Card (9 rows, Esc closes the card before the
+// sheet), I6 fit at 320 / 390 / 768 / 1024 × TH / EN with nothing sideways and every button ≥ 44 px, I7 no network request and no page
+// error, I8 UI rev 2 (docs/features/code-ich-ui.md): the Lobby kit picture is a small local WebP, the station 1 BP graphs are neutral
+// before answering, the prep tray is 2 columns on phones. ICH_SHOTS=<dir> saves screens.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -151,21 +153,43 @@ const WARN_TH = 'ร่างเพื่อการเรียนรู้ ·
   await page.click('#ich-close');
   assert.deepEqual(await page.evaluate(() => [!!document.getElementById('ichModal'), document.body.style.overflow, document.activeElement && document.activeElement.id]), [false, '', 'sch-ich-btn'], 'I3: ✕ closes, scroll back, focus back on the door');
   assert.ok(await page.evaluate(() => ![...document.body.children].some((el) => el.inert)), 'I3: closing gives the page back');
-  for (const [cls, want] of [['lang-th-on', 'th'], ['lang-kr-on', 'ko']]) {
+  for (const [cls, want, back] of [['lang-th-on', 'th', '✕ กลับ'], ['lang-kr-on', 'en', '✕ 뒤로']]) {   // UI rev 2: KO hidden this round, a Korean site gets EN
     await page.evaluate((c) => { document.body.classList.remove('lang-th-on', 'lang-kr-on'); document.body.classList.add(c); }, cls);
     await page.evaluate(() => ichOpen()); f = await fr();
-    assert.deepEqual(await f.evaluate(() => [document.documentElement.lang, document.querySelector('#lang .on').textContent, document.getElementById('t_warn').textContent]), [want, want.toUpperCase(), want === 'th' ? WARN_TH : '학습용 초안 · 약사 검수 전 · 실제 환자 적용 금지'], 'I3: site ' + cls + ' → the game in ' + want + ' with its banner');
-    assert.equal(await page.$eval('#ich-close', (b) => b.textContent.trim()), want === 'th' ? '✕ กลับ' : '✕ 뒤로');
-    if (want === 'ko') assert.ok(await f.evaluate(() => !document.getElementById('t_ko1').classList.contains('hide') && /\S/.test(document.getElementById('t_ko1').textContent)), 'I3: the Korean "not yet checked by a native speaker" note');
+    assert.deepEqual(await f.evaluate(() => [document.documentElement.lang, document.querySelector('#lang .on').textContent, document.getElementById('t_warn').textContent, [...document.querySelectorAll('#lang button')].map((b) => b.textContent).join()]), [want, want.toUpperCase(), want === 'th' ? WARN_TH : WARN_EN, 'TH,EN'], 'I3: site ' + cls + ' → the game in ' + want + ' with its banner, only TH · EN buttons');
+    assert.equal(await page.$eval('#ich-close', (b) => b.textContent.trim()), back);
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(() => !!document.getElementById('ichModal')), false, 'I3: Esc closes');
   }
 
-  // ---- I6 fit: 320 / 390 / 768 / 1024 × TH / EN / KO: start, play, feedback, the multi station, the Smart Card, the debrief ----------------
+  // ---- I8 UI rev 2: the Lobby picture, neutral BP graphs before answering, the 2-column prep tray on phones --------------------------
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => { document.body.classList.remove('lang-th-on', 'lang-kr-on'); document.body.classList.add('lang-th-on'); });
+  await page.evaluate(() => ichOpen()); f = await fr();
+  const kit = await f.evaluate(async () => { const i = document.getElementById('t_kit'); if (!i.complete) await new Promise((r) => { i.onload = r; i.onerror = r; }); return { src: i.getAttribute('src'), w: i.naturalWidth, alt: i.alt.length > 10, shown: i.getBoundingClientRect().width > 200 }; });
+  assert.deepEqual(kit, { src: 'code-ich-kit.webp', w: 840, alt: true, shown: true }, 'I8: the Lobby kit picture, a local WebP with alt text');
+  const kitKB = fs.statSync(path.join(ROOT, 'public/code-ich-kit.webp')).size / 1024;
+  assert.ok(kitKB < 40, 'I8: the picture stays small for LINE (' + kitKB.toFixed(1) + ' KB)');
+  await f.evaluate(() => { window.__noTimer = true; start('3A'); });
+  const sp = await f.evaluate(() => [...document.querySelectorAll('#choices .btn')].map((b) => getComputedStyle(b.querySelector('.spark')).color));
+  assert.deepEqual([sp.length, new Set(sp).size], [3, 1], 'I8: station 1, three BP graphs, all the same neutral colour before answering');
+  await f.click('#choices .btn[data-a="d125"]');
+  const sp2 = await f.evaluate(() => Object.fromEntries([...document.querySelectorAll('#choices .btn')].map((b) => [b.dataset.a, getComputedStyle(b.querySelector('.spark')).color])));
+  assert.ok(sp2.ok !== sp2.d125 && sp2.d125 === sp2.d2h, 'I8: after answering, the right graph turns green and the others red ' + JSON.stringify(sp2));
+  await f.click('#b_next'); await f.evaluate(() => { for (let i = 0; i < 2; i++) { if (!st.answered) answer(null); next(); } });
+  assert.equal(await f.evaluate(() => st.cur.id), 'c1-prep');
+  for (const w of [320, 390]) {
+    await page.setViewportSize({ width: w, height: 700 });
+    const tray = await f.evaluate(() => ({ cols: getComputedStyle(document.getElementById('choices')).gridTemplateColumns.split(' ').length, tiles: document.querySelectorAll('#choices .btn.tile').length, marked: document.querySelectorAll('#choices .btn.right, #choices .btn.wrong, #choices .btn.miss, #choices .btn.no').length, tray: document.getElementById('trayw').classList.contains('tray') }));
+    assert.deepEqual(tray, { cols: 2, tiles: 6, marked: 0, tray: true }, 'I8: ' + w + ' px, the prep tray is 2 × 3 and every tile is neutral before ✓ Check');
+  }
+  await page.keyboard.press('Escape');
+
+  // ---- I6 fit: 320 / 390 / 768 / 1024 × TH / EN: start, play, feedback, the multi station, the Smart Card, the debrief -------------------
   for (const w of [320, 390, 768, 1024]) {
     await page.setViewportSize({ width: w, height: w >= 768 ? 900 : 700 });
-    for (const L of ['th', 'en', 'ko']) {
-      await page.evaluate((c) => { document.body.classList.remove('lang-th-on', 'lang-kr-on'); if (c) document.body.classList.add(c); }, L === 'th' ? 'lang-th-on' : L === 'ko' ? 'lang-kr-on' : '');
+    for (const L of ['th', 'en']) {
+      await page.evaluate((c) => { document.body.classList.remove('lang-th-on', 'lang-kr-on'); if (c) document.body.classList.add(c); }, L === 'th' ? 'lang-th-on' : '');
       await page.evaluate(() => ichOpen()); f = await fr();
       const fit = async (where) => {
         const r = await f.evaluate(() => ({ side: document.documentElement.scrollWidth > innerWidth + 1, small: [...document.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).map((b) => b.id || b.textContent), over: [...document.querySelectorAll('.card,.sheet .in')].filter((c) => c.offsetParent && c.scrollWidth > c.clientWidth + 1).length }));
@@ -193,5 +217,5 @@ const WARN_TH = 'ร่างเพื่อการเรียนรู้ ·
   assert.deepEqual(net, [], 'I7: no network request from the game');
   assert.deepEqual(errors, [], 'I7: no page error');
   await browser.close();
-  console.log('code-ich-qa: OK — content lock ' + hash.slice(0, 12) + ' (numbers only from the draft / sources, Thai = draft, AHA/ASA SBP line, placeholders, banner), 21st door (phone row / PC section / PC menu, 👤 1, LV.1), sheet in EN / TH / KO with ✕ and Esc and focus back, 3 games (time-up / wrong / trap / 3A · 3B · 3C) + debrief, Smart Card 9 rows, 320 / 390 / 768 / 1024 × TH / EN / KO fit, no network, no page error · ' + ver);
+  console.log('code-ich-qa: OK — content lock ' + hash.slice(0, 12) + ' (numbers only from the draft / sources, Thai = draft, AHA/ASA SBP line, placeholders, banner), 21st door (phone row / PC section / PC menu, 👤 1, LV.1), sheet in EN / TH (Korean site → EN) with ✕ and Esc and focus back, 3 games (time-up / wrong / trap / 3A · 3B · 3C) + debrief, Smart Card 9 rows, 320 / 390 / 768 / 1024 × TH / EN fit, no network, no page error, UI rev 2 (kit WebP ' + kitKB.toFixed(1) + ' KB, neutral BP graphs, 2 × 3 tray) · ' + ver);
 })().catch((e) => { console.error(e); process.exit(1); });

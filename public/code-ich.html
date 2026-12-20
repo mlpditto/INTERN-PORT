@@ -2,96 +2,238 @@
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CODE ICH / กล่องฉุกเฉิน CODE ICH / 코드 ICH (V101.572)</title>
 <style>
-:root{--bg:#1a1626;--card:#262036;--ink:#f5f2fa;--mut:#c3b8d6;--ok:#3ddc97;--bad:#ff6b6b;--acc:#ffc857;--line:#4a3d5e;--warn:#7a1f2b}
+:root{--bg:#0d1320;--card:#161e2e;--card2:#1c2638;--ink:#eef2f8;--mut:#9fb0c8;--ok:#2ed3a0;--bad:#ff6b6b;--acc:#ffc857;--blue:#6fb6ff;--line:#2a3652;--warn:#7a1f2b;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai","Noto Sans KR",-apple-system,"Helvetica Neue",sans-serif;line-height:1.5;overflow-wrap:anywhere}
-.app{max-width:760px;margin:0 auto;padding:0 16px 24px}
-.warn{position:sticky;top:0;z-index:5;margin:0 -16px 10px;padding:6px 16px;background:var(--warn);color:#fff;font-size:13px;font-weight:700;text-align:center;border-bottom:1px solid #b23a48}
-.top{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap}
-.lang{display:flex;gap:6px}
-.lang button,.sc-open,.sc-x{background:transparent;border:1px solid var(--line);color:var(--mut);padding:0 12px;min-height:44px;min-width:44px;border-radius:999px;cursor:pointer;font-size:14px}
-.lang button.on{background:var(--acc);color:#222;border-color:var(--acc);font-weight:700}
-.sc-open{color:var(--ink);border-color:var(--acc)}
-h1{font-size:26px;margin:4px 0}
-h2{font-size:17px;margin:0 0 6px}
-.tag{color:var(--acc);margin:0 0 10px;font-weight:700}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
-.btn{display:block;width:100%;text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;margin:8px 0;cursor:pointer;min-height:48px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai","Noto Sans KR",-apple-system,"Helvetica Neue",sans-serif;line-height:1.45;overflow-wrap:anywhere}
+.app{max-width:760px;margin:0 auto;padding:0 14px 24px}
+.warn{position:sticky;top:0;z-index:5;margin:0 -14px 8px;padding:5px 14px;background:var(--warn);color:#fff;font-size:12px;font-weight:700;text-align:center;border-bottom:1px solid #b23a48}
+.top{display:flex;gap:6px;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap}
+.lang{display:flex;gap:2px;background:#0a0f19;border:1px solid var(--line);border-radius:999px;padding:2px}
+.lang button{background:transparent;border:0;color:var(--mut);padding:0 8px;min-height:44px;min-width:40px;border-radius:999px;cursor:pointer;font-size:13px;font-weight:700}
+.lang button.on{background:var(--acc);color:#1a1a1a}
+.sc-open,.sc-x{background:#1a2234;border:1.5px solid var(--acc);color:var(--ink);padding:0 12px;min-height:44px;min-width:44px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:700}
+.stats{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--acc);font-weight:700;background:#0a0f19;border:1px solid var(--line);border-radius:999px;padding:0 10px;min-height:36px}
+.stats b{color:var(--acc)}
+body[data-view=start] .stats .rd{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+h1{font-size:22px;margin:0;line-height:1.25}
+h2{font-size:15px;margin:0}
+h3{font-size:14px;margin:12px 0 4px;color:var(--ink)}
+.tag{color:var(--acc);margin:2px 0 0;font-weight:700;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.ph-hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.ph-hd small{color:var(--mut);font-size:11px}
+.btn{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;margin:8px 0;cursor:pointer;min-height:48px;font-family:inherit;line-height:1.4}
 .btn:hover:not([disabled]){border-color:var(--acc)}
 .btn:focus-visible,.lang button:focus-visible,.sc-open:focus-visible,.sc-x:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.btn.go{background:var(--acc);color:#222;text-align:center;font-weight:700;border-color:var(--acc)}
-.btn.pick[aria-pressed="true"]{border-color:var(--acc);background:#3a3050}
-.btn.right{border-color:var(--ok);background:#12423a}
-.btn.wrong{border-color:var(--bad);background:#4a2530}
-.btn.miss{border-color:var(--ok);border-style:dashed}
-.stats{display:flex;gap:12px;font-size:14px;color:var(--mut);flex-wrap:wrap}
-.stats b{color:var(--ink)}
-.bar{height:8px;background:#110e1a;border-radius:99px;overflow:hidden;margin:8px 0}
-.bar i{display:block;height:100%;background:var(--acc);width:100%}
-.case{color:var(--acc);font-size:14px;font-weight:700}
-.hud{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-.hud span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--mut)}
-.scn{font-size:15px}
-.q{font-weight:700;font-size:17px;margin:8px 0 0}
-.fb{border-left:4px solid var(--acc);padding-left:12px;margin-top:10px;font-size:15px}
-.trap{color:var(--bad);font-size:14px;margin-top:6px}
-.src{color:var(--mut);font-size:13px;margin-top:8px}
-.note{color:var(--mut);font-size:13px}
-.ko-note{color:var(--acc);font-size:13px}
-ul.disc,ul.hudl,ul.ev,ol.rl{padding-left:20px;margin:4px 0}
-ul.disc li,ul.hudl li,ul.ev li,ol.rl li{margin:4px 0;font-size:14px}
-.hudl small,.ev small{color:var(--mut)}
-.big{font-size:40px;font-weight:800;color:var(--acc)}
-details{margin-top:10px;font-size:13px;color:var(--mut)}
-summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink)}
-details ol{padding-left:22px;margin:4px 0}
+.btn.go{background:linear-gradient(#ffd36e,#f5b52e);color:#1a1a1a;text-align:center;font-weight:800;border-color:#f5b52e;font-size:16px;min-height:52px}
+.btn[disabled]{cursor:default}
+/* lobby */
+.hero{background:radial-gradient(120% 80% at 50% 0,#26324d 0,var(--card) 60%);padding:12px}
+.hero-hd{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.lv{flex:none;font-size:12px;font-weight:700;color:var(--ok);border:1px solid #1f6b55;background:#0f2a24;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.kitw{position:relative;margin:10px 0 2px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#1a2232;aspect-ratio:840/472}
+.kitw img{display:block;width:100%;height:100%;object-fit:cover}
+.kitb{position:absolute;left:8px;top:8px;white-space:nowrap;display:flex;gap:6px;align-items:center;background:rgba(150,22,36,.92);color:#fff;font-size:11px;font-weight:800;letter-spacing:.3px;border-radius:8px;padding:3px 8px}
+.kitb em{font-style:normal;background:var(--acc);color:#1a1a1a;border-radius:999px;padding:0 6px;font-size:10px}
+.r4{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0;margin:0 0 6px}
+.r4 li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}
+.r4 b{display:block;font-size:17px;color:var(--ok);font-family:var(--mono)}
+.r4 li:nth-child(3) b{color:var(--blue)}
+.r4 span{display:block;font-size:11px;color:var(--mut);line-height:1.3}
+.r5{font-size:12px;color:var(--mut);margin:0 0 10px;text-align:center}
+.t4{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0;margin:0 0 8px}
+.t4 li{background:#0b111c;border:1px solid var(--line);border-radius:10px;padding:6px 3px;text-align:center}
+.t4 b{display:block;color:var(--blue);font-family:var(--mono);font-size:13px}
+.t4 span{display:block;font-size:10.5px;color:var(--mut);line-height:1.25}
+.bpbox{background:#0f2a24;border:1px solid #1f6b55;border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.bpbox .k,.sysbox .k{font-size:12px;color:var(--mut);font-weight:700}
+.bpbox .v{font-size:14px;font-weight:800;color:var(--ok)}
+.bpbox small,.sysbox small{display:block;font-size:11.5px;color:var(--mut)}
+.sysbox{background:#0b111c;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.sysbox .v{font-size:14px;font-weight:800;color:var(--acc)}
+.sysbox details,.disc-s details{margin-top:2px}
+.disc-s p{margin:0;font-size:12.5px;color:var(--mut)}
+.disc-s p b{color:#ff8f8f}
+details{font-size:13px;color:var(--mut)}
+details.card{padding:0 12px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink);font-weight:700;font-size:13px}
+details ol,details ul{padding-left:20px;margin:4px 0 10px}
 details li{margin:4px 0}
-a{color:#c9b6ff}
+ul.disc li,ul.hudl li,ul.ev li{font-size:13px;margin:4px 0}
+.hudl small{color:var(--mut)}
+a{color:#9cc8ff}
 .hide{display:none!important}
-.sheet{position:fixed;inset:0;z-index:20;background:rgba(10,8,16,.92);overflow:auto;padding:12px}
-.sheet .in{max-width:760px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.ko-note{color:var(--acc);font-size:12px}
+/* station */
+.prow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.case{font-size:12.5px;font-weight:700;color:var(--acc);border:1px solid #7a5a1a;background:#2a2110;border-radius:999px;padding:3px 10px;min-width:0}
+.dots{display:flex;gap:4px;flex:none}
+.dots i{width:8px;height:8px;border-radius:99px;background:#3a4660}
+.dots i.cur{width:18px;background:var(--acc)}
+.dots i.ok{background:var(--ok)}.dots i.no{background:var(--bad)}
+.mon{background:#05080f;border:2px solid #24304a;padding:8px 10px 10px}
+.mon-hd{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-family:var(--mono);font-size:10.5px;color:var(--mut);letter-spacing:.4px}
+.hud{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.hud span{color:var(--ok);font-size:10.5px}
+.ecg{display:block;width:100%;height:58px;margin:4px 0 6px}
+.ecg .w{animation:sweep 4s linear infinite}
+@keyframes sweep{to{transform:translateX(-100px)}}
+@media (prefers-reduced-motion:reduce){.ecg .w{animation:none}}
+.vit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.vt{background:#0f1626;border:1px solid var(--line);border-radius:10px;padding:5px 3px;text-align:center;min-width:0}
+.vt small{display:block;font-size:10px;color:var(--mut);line-height:1.25}
+.vt b{display:block;font-family:var(--mono);font-size:13.5px;color:var(--ink);line-height:1.3}
+.vt.red{border-color:#a8323f;background:#2a0f16}.vt.red b{color:#ff8a8a}
+.vt.amb{border-color:#a8801f;background:#251c08}.vt.amb b{color:var(--acc)}
+.vt.w2{grid-column:span 2}
+.scnd{margin:-2px 0 8px}
+.scnd summary{min-height:40px;font-size:12.5px;color:var(--mut)}
+.scn{font-size:14px;margin:0 0 6px;color:var(--ink)}
+.qcard{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.q{font-weight:800;font-size:16px;margin:0}
+.ring{--p:100;flex:none;width:52px;height:52px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p)*1%),#2a3652 0);display:grid;place-items:center}
+.ring b{width:42px;height:42px;border-radius:50%;background:#0a0f19;display:grid;place-items:center;font-family:var(--mono);font-size:17px;color:var(--ink)}
+.ring.low{background:conic-gradient(var(--bad) calc(var(--p)*1%),#2a3652 0)}
+.btn.opt{display:flex;align-items:center;gap:10px}
+.ab{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--mut)}
+.ot{flex:1;min-width:0}
+.oh{font-size:15.5px;font-weight:800;margin-right:6px}
+.chip{display:inline-block;font-size:11px;font-weight:700;color:var(--mut);background:#0b111c;border:1px solid var(--line);border-radius:999px;padding:0 7px;vertical-align:2px}
+.os{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}
+.spark{flex:none;width:84px;height:46px;background:#0a0f19;border:1px solid var(--line);border-radius:8px;color:var(--blue);display:block}
+.spark svg{display:block;width:100%;height:100%}
+.mk{flex:none;width:0;font-weight:800}
+.btn.right{border-color:var(--ok);background:#0f2f28}
+.btn.wrong{border-color:var(--bad);background:#341820}
+.btn.miss{border-color:var(--ok);border-style:dashed}
+.btn.right .spark{color:var(--ok)}.btn.wrong .spark,.btn.no .spark{color:var(--bad)}
+.btn.right .mk,.btn.miss .mk{width:auto;color:var(--ok)}.btn.right .mk::after,.btn.miss .mk::after{content:'✓'}
+.btn.wrong .mk{width:auto;color:var(--bad)}.btn.wrong .mk::after{content:'✗'}
+.btn.right .ab{border-color:var(--ok);color:var(--ok)}.btn.wrong .ab{border-color:var(--bad);color:var(--bad)}
+/* tray (station 4) */
+.tray{background:linear-gradient(#aeb9cc,#7d8aa3);border-radius:16px;padding:8px;margin-bottom:8px}
+.tray-hd{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:#1d2433;font-weight:700;letter-spacing:.4px;padding:0 4px 6px}
+.tray #choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:#1a2232;border-radius:12px;padding:8px}
+@media(min-width:600px){.tray #choices{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.btn.tile{margin:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:4px;min-height:104px;padding:10px 6px 8px;background:#121a29}
+.tile .ico{width:42px;height:42px;color:#9fc4ff}
+.tile .ico svg{display:block;width:100%;height:100%}
+.tile .tl{font-size:12.5px;font-weight:700;line-height:1.3}
+.tile .mk{position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;font-size:12px;display:grid;place-items:center}
+.btn.tile[aria-pressed="true"]{border-color:var(--acc);background:#2a2412}
+.btn.tile[aria-pressed="true"] .mk{background:var(--acc);color:#1a1a1a}.btn.tile[aria-pressed="true"] .mk::after{content:'●';font-size:9px}
+.btn.tile .mk{width:20px!important}
+.btn.tile.right{border-color:var(--ok);background:#0f2f28}.btn.tile.miss{border-color:var(--ok);border-style:dashed;background:#121a29}.btn.tile.wrong{border-color:var(--bad);background:#341820}
+.btn.tile.right .mk,.btn.tile.miss .mk{background:var(--ok);color:#06231b}.btn.tile.right .mk::after,.btn.tile.miss .mk::after{content:'✓';font-size:12px}
+.btn.tile.wrong .mk{background:var(--bad);color:#2a0a0f}.btn.tile.wrong .mk::after{content:'✗';font-size:12px}
+.btn.tile.no{border-color:var(--bad);border-style:dashed;opacity:.85}
+.btn.tile.no .mk{color:var(--bad)}.btn.tile.no .mk::after{content:'✗'}
+.hint{font-size:12px;color:var(--mut);text-align:center;border:1px dashed var(--line);border-radius:10px;padding:6px 8px;margin:6px 0}
+.hint b{color:var(--acc)}
+.fbh{font-size:16px}
+.fb{border-left:4px solid var(--acc);padding-left:10px;margin-top:8px;font-size:14px}
+.trap{color:#ffb3b3;background:#2a0f16;border:1px solid #a8323f;border-radius:10px;padding:6px 8px;font-size:13px;margin-top:6px}
+.src{color:var(--mut);font-size:12px;margin-top:6px}
+.note{color:var(--mut);font-size:12px}
+/* debrief */
+.rhd{display:flex;gap:12px;align-items:center}
+.sring{--p:0;flex:none;width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--ok) calc(var(--p)*1%),#2a3652 0);display:grid;place-items:center}
+.sring>div{width:70px;height:70px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.sring b{font-family:var(--mono);font-size:22px;color:var(--acc);line-height:1.1}
+.sring small{font-family:var(--mono);font-size:11px;color:var(--ok)}
+.rmsg{color:var(--ok);font-weight:700;font-size:13px;margin:2px 0}
+.rst{font-size:12px;color:var(--mut);margin:0 0 6px}
+ol.chips{list-style:none;display:flex;flex-wrap:wrap;gap:4px;padding:0;margin:0}
+ol.chips li{font-size:11px;font-weight:700;border-radius:999px;padding:2px 7px;border:1px solid #1f6b55;background:#0f2a24;color:#bff3df}
+ol.chips li.no{border-color:#a8323f;background:#2a0f16;color:#ffc2c2}
+.pend{font-size:11px;font-weight:700;color:var(--acc)}
+.evb{margin:6px 0 10px}
+.evh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;font-size:12.5px}
+.evh span{color:var(--mut);font-size:11.5px;flex:1}
+.evh em{font-style:normal;color:var(--ok);font-weight:800;font-family:var(--mono);font-size:12px}
+.evr{display:grid;grid-template-columns:34px 1fr auto;gap:6px;align-items:center;font-size:11px;color:var(--mut);margin-top:3px}
+.evr i{display:block;height:9px;border-radius:99px;background:#5a6680;width:var(--w)}
+.evr.aft i{background:var(--ok)}
+.evr span{font-family:var(--mono);color:var(--ink)}
+.mini{display:flex;flex-wrap:wrap;gap:5px}
+.mini span{font-size:11px;font-weight:700;border:1px solid var(--line);background:#0b111c;border-radius:999px;padding:2px 8px}
+.c2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.c2>div{background:#0b111c;border:1px solid var(--line);border-radius:10px;padding:8px}
+.c2 b{display:block;font-size:12.5px;color:var(--blue)}
+.c2>div+div b{color:#ffb35c}
+.c2 span{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+/* Smart Card sheet */
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(5,8,14,.94);overflow:auto;padding:10px}
+.sheet .in{max-width:760px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .sheet .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
-.sheet dl{margin:0}
-.sheet dt{font-weight:700;margin-top:10px;font-size:15px}
-.sheet dd{margin:2px 0 0;font-size:14px}
-.sheet dd.st{color:var(--mut);font-size:12px}
+.sc-w{margin:0 0 8px;padding:4px 8px;border-radius:8px;background:var(--warn);color:#fff;font-size:12px;font-weight:700}
+.clip{position:relative;background:#1f293d;border:2px solid #3a4866;border-radius:14px;padding:16px 10px 10px}
+.clipk{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:linear-gradient(#cfd6e2,#8e9ab0);color:#1d2433;font-family:var(--mono);font-size:9.5px;font-weight:800;letter-spacing:.6px;border-radius:0 0 8px 8px;padding:2px 14px}
+.clip dl{margin:0}
+.clip dt{font-weight:800;font-size:13px}
+.clip dd{margin:2px 0 0;font-size:12.5px}
+.clip dd.st{color:var(--mut);font-size:11px}
+.sc-algo{background:#131b2b;border:1px solid var(--line);border-radius:12px;padding:8px}
+ul.algo{list-style:none;padding:0;margin:6px 0 4px}
+ul.algo li{display:flex;align-items:center;gap:8px;background:#0a0f19;border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin:4px 0}
+ul.algo li b{flex:none;font-size:12.5px}
+ul.algo li span{flex:1;text-align:right;color:var(--ok);font-weight:700;font-size:12.5px}
+ul.algo li i{flex:none;display:flex;gap:2px;color:#9fc4ff}
+ul.algo svg{width:14px;height:20px}
+.sc-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+.sc-key{background:#131b2b;border:1px solid var(--line);border-radius:12px;padding:8px}
+.sc-tagh{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;font-weight:800;margin:4px 0 6px}
+.sc-tagh em{font-style:normal;font-size:10.5px;color:var(--acc);border:1px solid #7a5a1a;border-radius:999px;padding:1px 7px}
+.sc-tags{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px}
+.tagy{background:#fff3c4;color:#2b2310;border-radius:6px 6px 10px 10px;border-top:5px solid #f59e0b;padding:6px 8px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.tagy dt{font-size:12px}
+.tagy dd{font-size:11.5px}
+.tagy dd.st{color:#6b5a2a}
 .ph{color:var(--acc)}
-.sc-w{margin:0 0 6px;padding:4px 8px;border-radius:8px;background:var(--warn);color:#fff;font-size:13px;font-weight:700}
+.tagy .ph{color:#b45309;font-weight:700}
+.scn-note{margin:8px 0 0;font-size:11.5px;color:var(--mut);background:#0b111c;border:1px solid var(--line);border-radius:10px;padding:6px 8px}
 html:lang(ko) body{word-break:keep-all}
-@media(max-width:520px){h1{font-size:22px}.big{font-size:34px}}
+@media(max-width:360px){.kitb{font-size:9.5px;left:6px;top:6px;padding:2px 6px}.top{gap:4px}.lang button{min-width:34px;padding:0 6px;font-size:12px}.sc-open{padding:0 9px;font-size:12.5px}.stats{padding:0 7px;font-size:12px;gap:4px}.app{padding:0 10px 20px}.warn{margin:0 -10px 8px}.r4 b{font-size:15px}.vt b{font-size:12px}h1{font-size:20px}.spark{width:72px}}
 </style></head><body><main class="app">
 <div class="warn" id="t_warn" role="note"></div>
-<div class="top"><div class="lang" id="lang" role="group" aria-label="Language"></div><button type="button" class="sc-open" id="b_card" aria-haspopup="dialog"></button><div class="stats"><span><span id="l_score"></span> <b id="score">0</b></span><span><span id="l_round"></span> <b id="round">0</b>/<b id="total">7</b></span></div></div>
+<div class="top"><div class="lang" id="lang" role="group" aria-label="Language"></div><button type="button" class="sc-open" id="b_card" aria-haspopup="dialog"></button><div class="stats"><span class="rd"><span class="sr" id="l_round"></span>#<b id="round">0</b>/<b id="total">7</b> ·</span><span><span class="sr" id="l_score"></span>★ <b id="score">0</b></span></div></div>
 
-<section id="s_start"><h1 id="t_title"></h1><p class="tag" id="t_tag"></p>
-<div class="card"><p id="t_intro"></p><ol id="t_rules"></ol><button class="btn go" id="b_start"></button><p class="ko-note hide" id="t_ko1"></p></div>
-<div class="card"><h2 id="t_disch"></h2><ul class="disc" id="t_disc"></ul></div>
-<div class="card"><h2 id="t_hudh"></h2><ul class="hudl" id="t_hud"></ul></div>
-<details id="refs1"></details></section>
+<section id="s_start">
+<div class="card hero"><div class="hero-hd"><div><h1 id="t_title"></h1><p class="tag" id="t_tag"></p></div><span class="lv" id="t_lv"></span></div>
+<div class="kitw"><img id="t_kit" src="code-ich-kit.webp" width="840" height="472" alt="" decoding="async"><span class="kitb" aria-hidden="true">✚ CODE ICH · FAST TRACK KIT <em>SEALED</em></span></div>
+<button class="btn go" id="b_start"></button><p class="ko-note hide" id="t_ko1"></p></div>
+<ul class="r4" id="t_r4"></ul><p class="r5" id="t_r5"></p>
+<div class="card"><div class="ph-hd"><h2 id="t_hudh"></h2><small>[1] AHA/ASA 2026</small></div><ul class="t4" id="t_hudt"></ul><div class="bpbox" id="t_bp"></div><div class="sysbox" id="t_sys"></div></div>
+<div class="card disc-s"><p id="t_discs"></p><details id="t_discd"><summary id="t_disch"></summary><ul class="disc" id="t_disc"></ul></details></div>
+<details class="card" id="refs1"></details></section>
 
-<section id="s_play" class="hide"><div class="card"><div class="case" id="p_case"></div><div class="hud" id="p_hud"></div><div class="stats"><span><span id="l_time"></span> <b id="time">40</b></span></div><div class="bar" aria-hidden="true"><i id="tbar"></i></div>
-<p class="scn" id="p_scn"></p><p class="q" id="p_q"></p></div>
-<div id="choices" role="group"></div><button class="btn go hide" id="b_check"></button>
-<div class="card hide" id="fbcard" aria-live="polite"><div id="fbhead"><b></b></div><div class="trap hide" id="fbtrap"></div><div class="fb" id="fbtxt"></div><div class="src" id="fbsrc"></div><button class="btn go" id="b_next"></button></div></section>
+<section id="s_play" class="hide"><div class="prow"><div class="case" id="p_case"></div><div class="dots" id="p_dots" aria-hidden="true"></div></div>
+<div class="card mon"><div class="mon-hd"><span>ER BED · FICTIONAL CASE <span id="p_cn"></span></span><div class="hud" id="p_hud"></div></div><svg class="ecg" id="p_ecg" viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"></svg><div class="vit" id="p_vit"></div></div>
+<details class="scnd" id="p_scnd"><summary id="p_scnh"></summary><p class="scn" id="p_scn"></p></details>
+<div class="card qcard"><p class="q" id="p_q"></p><div class="ring" id="tbar" role="timer" aria-live="off"><span class="sr" id="l_time"></span><b id="time">40</b></div></div>
+<div id="trayw"><div class="tray-hd hide" id="tray_hd"><span>STAINLESS PREP TRAY · CODE ICH</span><span><b id="tray_n">0</b> / <b id="tray_of">5</b></span></div><div id="choices" role="group"></div></div>
+<button class="btn go hide" id="b_check"></button><p class="hint" id="p_hint"></p>
+<div class="card hide" id="fbcard" aria-live="polite"><div id="fbhead" class="fbh"><b></b></div><div class="trap hide" id="fbtrap"></div><div class="fb" id="fbtxt"></div><div class="src" id="fbsrc"></div><button class="btn go" id="b_next"></button></div></section>
 
-<section id="s_result" class="hide"><h1 id="r_title"></h1>
-<div class="card"><div class="big" id="r_score"></div><p id="r_msg"></p><p id="r_stats"></p><ol class="rl" id="r_list"></ol><button class="btn go" id="b_again"></button><p class="ko-note hide" id="t_ko2"></p></div>
-<div class="card"><h2 id="r_evh"></h2><ul class="ev" id="r_ev"></ul><p class="note" id="r_evn"></p></div>
-<div class="card"><h2 id="r_c2h"></h2><p id="r_c2"></p></div>
-<div class="card"><h2 id="r_hudh"></h2><ul class="hudl" id="r_hud"></ul></div>
-<div class="card"><h2 id="r_disch"></h2><ul class="disc" id="r_disc"></ul></div>
-<details id="refs2"></details></section>
+<section id="s_result" class="hide">
+<div class="card rhd"><div class="sring" id="r_ring"><div><b id="r_score"></b><small id="r_okn"></small></div></div><div><h1 id="r_title"></h1><p class="rmsg" id="r_msg"></p><p class="rst" id="r_stats"></p><ol class="chips" id="r_list"></ol></div></div>
+<div class="card"><div class="ph-hd"><h2 id="r_evt"></h2><span class="pend" id="r_pend"></span></div><div id="r_bars"></div><div class="mini" id="r_mini"></div></div>
+<div class="card"><h2 id="r_c2h" style="margin-bottom:8px"></h2><div class="c2" id="r_c2"></div></div>
+<button class="btn go" id="b_again"></button><p class="ko-note hide" id="t_ko2"></p>
+<details class="card" id="r_more"><summary id="r_moreh"></summary><h3 id="r_evh"></h3><ul class="ev" id="r_ev"></ul><p class="note" id="r_evn"></p><h3 id="r_hudh"></h3><ul class="hudl" id="r_hud"></ul><h3 id="r_disch"></h3><ul class="disc" id="r_disc"></ul></details>
+<details class="card" id="refs2"></details></section>
 </main>
 
-<div class="sheet hide" id="smart" role="dialog" aria-modal="true" aria-labelledby="sc_t"><div class="in"><div class="hd"><h2 id="sc_t"></h2><button type="button" class="sc-x" id="b_cardx"></button></div><p class="sc-w" id="sc_w" role="note"></p><p class="note" id="sc_n"></p><dl id="sc_list"></dl></div></div>
+<div class="sheet hide" id="smart" role="dialog" aria-modal="true" aria-labelledby="sc_t"><div class="in"><div class="hd"><h2 id="sc_t"></h2><button type="button" class="sc-x" id="b_cardx"></button></div><p class="sc-w" id="sc_w" role="note"></p><div class="clip"><span class="clipk" aria-hidden="true">ER KIT CLIP</span><dl id="sc_list"></dl><p class="scn-note" id="sc_n"></p></div></div></div>
 
 <script>
-/* CODE ICH: Open the Box (owner 2026-12-20 "Ok"; docs/features/code-ich.md). Fictional patients only.
+/* CODE ICH: Open the Box (owner 2026-12-20 "Ok"; docs/features/code-ich.md; UI rev 2: docs/features/code-ich-ui.md). Fictional patients only.
    The block between CONTENT-BEGIN and CONTENT-END is the medical content: the Thai text is the draft (docs/features/code-ich.md,
    from Shared code-ich-draft-cases.md) word for word; EN / KO are translations with the same numbers. scripts/code-ich-qa.cjs pins its
    sha256 and checks that every number in it is in the draft or the source table (docs/features/code-ich-sources.md): a change here
    goes back to the pharmacist first. No dose, rate, concentration or compatibility number is filled in: those Smart Card rows say
-   "[รอตรวจ…]" until the label / hospital guideline check. */
+   "[รอตรวจ…]" until the label / hospital guideline check. The UI below only reads this block (UI rev 2 changes no word of it). */
 /*CONTENT-BEGIN*/
 const REFS=[
  {k:'1',t:'Ziai W, et al. 2026 Guideline for the Management of Spontaneous Intracerebral Hemorrhage. Stroke. 2026.',u:'https://doi.org/10.1161/STR.0000000000000541'},
@@ -220,35 +362,113 @@ const EVID_NOTE={th:'ตัวเลขใน [3], [4], [5] ยังรอเ�
 const C2FOCUS={th:'AHA/ASA 2026 [1] แนะนำ 4F-PCC เป็นหลัก ส่วน NCS/SCCM 2016 [6] แนะนำ 3F-PCC หรือ 4F-PCC เหนือ FFP และ suggest 4F-PCC เหนือ 3F-PCC',en:'AHA/ASA 2026 [1] recommends 4F-PCC first; NCS/SCCM 2016 [6] recommends 3F-PCC or 4F-PCC over FFP and suggests 4F-PCC over 3F-PCC.',ko:'AHA/ASA 2026 [1]은 4F-PCC를 우선 권고, NCS/SCCM 2016 [6]은 FFP보다 3F-PCC 또는 4F-PCC를 권고하고 3F-PCC보다 4F-PCC를 제안(suggest)함.'};
 const NODOI={th:'ไม่มี DOI — โปสเตอร์งานประชุม NZBS',en:'no DOI — NZBS conference poster',ko:'DOI 없음 — NZBS 학회 포스터'};
 /*CONTENT-END*/
-const SECS=40;
+const SECS=40,LANGS=['th','en'];   // UI rev 2: TH · EN this round; KO stays in the content block until a native check
 const T={
-th:{title:'กล่องฉุกเฉิน CODE ICH',tag:'เปิดกล่องยาฉุกเฉินให้ทันเวลา',intro:'ผู้ป่วยสมมติ 3 เคส เปิดกล่อง CODE ICH Fast Track แล้วตอบทีละสถานี ทุกคำตอบบอกแหล่งอ้างอิง',rules:['ตอบถูก +10 คะแนน ตอบเร็วได้เพิ่มสูงสุด +5','มีเวลา 40 วินาทีต่อสถานี ถ้าหมดเวลานับเป็นผิด','กด 📋 Smart Card เพื่อเปิดดูบัตรในกล่องได้ตลอด (เวลายังเดิน)','เคส 3 สุ่ม 1 ใน 3 สถานการณ์ย่อยทุกรอบ'],start:'เปิดกล่อง',disch:'ข้อควรทราบ',hudh:'⏱ เป้าเวลา (HUD)',refs:'แหล่งอ้างอิง [1]–[8]',score:'คะแนน',round:'สถานี',time:'เวลา',next:'ถัดไป',check:'ตรวจ',again:'เล่นอีกครั้ง',right:'✓ ถูกต้อง',wrongH:'✗ ยังไม่ถูก',timeout:'⏱ หมดเวลา',rt:'สรุปผล (Debrief)',rm:['ฝึกอีกนิด','ดีมาก','ยอดเยี่ยม กล่องเปิดทันเวลา!'],rs:(c,n)=>`ตอบถูก ${c} จาก ${n} สถานี`,ref:'อ้างอิง',choices:'ตัวเลือก',card:'📋 Smart Card',cardT:'Smart Card ในกล่องยา',cardN:'ช่องที่เขียนว่า [รอตรวจ…] ยังไม่ใส่ตัวเลข จนกว่าจะตรวจจากฉลากยาหรือแนวทางของโรงพยาบาล',close:'✕ ปิด',status:'สถานะ',evh:'หลักฐานจริง',c2h:'จุดเน้นเคส 2',open:'เปิดแหล่ง'},
-en:{title:'CODE ICH',tag:'Open the Fast Track Box',intro:'3 fictional cases. Open the CODE ICH Fast Track box and answer station by station. Every answer names its source.',rules:['Correct +10 points, speed bonus up to +5','40 seconds per station; timeout counts as wrong','Tap 📋 Smart Card to read the card in the box at any time (the clock keeps running)','Case 3 picks 1 of 3 sub-cases each game'],start:'Open the box',disch:'Please note',hudh:'⏱ Time targets (HUD)',refs:'References [1]–[8]',score:'Score',round:'Station',time:'Time',next:'Next',check:'Check',again:'Play again',right:'✓ Correct',wrongH:'✗ Not quite',timeout:'⏱ Time is up',rt:'Debrief',rm:['Keep practising','Well done','Excellent, the box opened in time!'],rs:(c,n)=>`${c} of ${n} stations correct`,ref:'Ref',choices:'Choices',card:'📋 Smart Card',cardT:'Smart Card in the drug box',cardN:'Rows marked [Pending…] have no numbers until they are checked against the product label or the hospital guideline.',close:'✕ Close',status:'Status',evh:'Real-world evidence',c2h:'Case 2 focus',open:'open'},
-ko:{title:'코드 ICH',tag:'응급 키트 빠르게 열기',intro:'가상 환자 3케이스. CODE ICH Fast Track 상자를 열고 스테이션마다 답하세요. 모든 답에 출처가 있습니다.',rules:['정답 +10점, 빠르면 최대 +5점 추가','스테이션당 40초, 시간 초과는 오답','📋 스마트 카드를 눌러 언제든 상자 속 카드 보기 (시간은 계속 흐름)','케이스 3은 매 게임 3가지 세부 상황 중 1개 무작위'],start:'상자 열기',disch:'알아 두세요',hudh:'⏱ 시간 목표 (HUD)',refs:'참고문헌 [1]–[8]',score:'점수',round:'스테이션',time:'시간',next:'다음',check:'확인',again:'다시 하기',right:'✓ 정답',wrongH:'✗ 아쉬워요',timeout:'⏱ 시간 초과',rt:'디브리핑',rm:['조금 더 연습','잘했어요','훌륭해요, 제시간에 상자를 열었어요!'],rs:(c,n)=>`${n}개 스테이션 중 ${c}개 정답`,ref:'출처',choices:'선택지',card:'📋 스마트 카드',cardT:'약 상자 속 스마트 카드',cardN:'[… 확인 대기]로 표시된 칸은 제품 라벨이나 병원 지침으로 확인하기 전까지 수치를 넣지 않습니다.',close:'✕ 닫기',status:'상태',evh:'실제 근거',c2h:'케이스 2 핵심',open:'열기',ko:'※ 한국어 문구는 아직 원어민 검토를 받지 않았습니다.'}};
+th:{title:'กล่องฉุกเฉิน CODE ICH',tag:'เปิดกล่องยาฉุกเฉินให้ทันเวลา · 3 เคส · 7 สถานี',kitAlt:'ภาพประกอบ: กล่องยาฉุกเฉิน CODE ICH เปิดฝา มีขวดยา กระบอกฉีดยา และบัตรในฝากล่อง (ภาพจำลอง ไม่ใช่ชุดยาจริง)',start:'▶ เปิดกล่อง (Fast Track Kit)',
+ r4:[['+10','ตอบถูก'],['+5','โบนัสเร็ว'],['40s','ต่อสถานี'],['📋','ดูการ์ดได้']],r5:'🎲 เคส 3 สุ่ม 1 ใน 3 สถานการณ์ย่อยทุกรอบ · ทุกคำตอบบอกแหล่งอ้างอิง',
+ hudh:'⏱ นาฬิกาเป้าเวลาห้องฉุกเฉิน (HUD)',hudS:['CT สมอง','ยาลด BP','ยาแก้ฤทธิ์','ศัลยฯ ประสาท','เป้า BP','Code ICH'],mayo:'Mayo [3] นับคนละช่วง',
+ discS:'<b>ข้อควรทราบ (ข้อมูลสมมติ):</b> กล่อง CODE ICH เป็นภาพจำลองเพื่อการศึกษา ไม่ใช่ชุดยามาตรฐาน AHA/ASA หรือ ASHP · ปรับตามบริบท รพ. · [5] ศึกษาเภสัชกร ER ประจำ ไม่ใช่กล่องยาโดยตรง',discFull:'ⓘ ข้อควรทราบฉบับเต็ม (4 ข้อ)',disch:'ข้อควรทราบ',
+ refs:'📚 แหล่งอ้างอิง [1]–[8]',score:'คะแนน',round:'สถานี',time:'เวลา',next:'ถัดไป ▶',check:'ตรวจ',checkTray:'✓ ตรวจถาดเตรียมยา',again:'↻ เล่นอีกครั้ง',right:'✓ ถูกต้อง',wrongH:'✗ ยังไม่ถูก',timeout:'⏱ หมดเวลา',
+ rt:'สรุปผล (Debrief)',rm:['ฝึกอีกนิด','ดีมาก','ยอดเยี่ยม กล่องเปิดทันเวลา!'],rs:(c,n)=>`ตอบถูก ${c} จาก ${n} สถานี`,ref:'อ้างอิง',choices:'ตัวเลือก',card:'📋 Smart Card',cardT:'📋 Smart Card ในกล่องยา',
+ cardN:'ป้ายเหลืองและช่องที่เขียนว่า [รอตรวจ…] ยังไม่ใส่ตัวเลข จนกว่าจะตรวจจากฉลากยาหรือแนวทางของโรงพยาบาล',close:'✕ ปิด',status:'สถานะ',tagH:'🏷 ป้ายติดรอตรวจฉลากยา (6 หัวข้อ)',noNum:'ยังไม่ใส่ตัวเลข',
+ evt:'⏱ หลักฐานลดเวลาเข้าถึงยา',pend:'รอตรวจ PDF',barS:['ADC + เภสัชกร','เภสัชกร ER'],before:'ก่อน',after:'หลัง',evh:'หลักฐานจริง',c2h:'⚖ จุดเน้นเคส 2 (3F-PCC vs 4F-PCC)',more:'รายละเอียด [2][3][4][5][8] + เป้าเวลา + ข้อควรทราบ',open:'เปิดแหล่ง',
+ scnFull:'📄 อ่านโจทย์เต็ม',hint:'แตะ <b>📋 Smart Card</b> เพื่อดูตารางยาในกล่องได้ตลอด · เวลายังเดิน',
+ vit:{type:'ชนิด',er:'มาถึง ER',er6:'≤6 ชม.',onset:'หลังมีอาการ',init:'แรกรับ',hx:'ประวัติใช้ยา',late:'ไม่ทันเวลา',stock:'มีในคลัง',hosp:'รพ. สมมติ',th:'ไทย',drug:'ยาที่ผู้ป่วยใช้',rev:'ยาแก้ฤทธิ์',out:'ขาดคลัง'},
+ vis:{'c1-bp':{ok:['SBP 130–140 mmHg','30–60 นาที','tgt'],d125:['210 → 125 mmHg','15 นาที','drop'],d2h:['รอ 2 ชม.','','wait']}}},
+en:{title:'CODE ICH',tag:'Open the Fast Track Box · 3 cases · 7 stations',kitAlt:'Illustration: the CODE ICH emergency drug box, lid open, with vials, a syringe and a card in the lid (a mock-up, not a real kit)',start:'▶ Open the box (Fast Track Kit)',
+ r4:[['+10','correct'],['+5','speed bonus'],['40s','per station'],['📋','card any time']],r5:'🎲 Case 3 picks 1 of 3 sub-cases each game · every answer names its source',
+ hudh:'⏱ ER time-target clock (HUD)',hudS:['Brain CT','BP drug','Reversal','Neurosurg','BP target','Code ICH'],mayo:'Mayo [3] counts a different window',
+ discS:'<b>Please note (fictional data):</b> the CODE ICH box is a learning mock-up, not a standard AHA/ASA or ASHP kit · adapt it to your hospital · [5] studied an ER pharmacist on duty, not a drug box',discFull:'ⓘ Full notes (4)',disch:'Please note',
+ refs:'📚 References [1]–[8]',score:'Score',round:'Station',time:'Time',next:'Next ▶',check:'Check',checkTray:'✓ Check the prep tray',again:'↻ Play again',right:'✓ Correct',wrongH:'✗ Not quite',timeout:'⏱ Time is up',
+ rt:'Debrief',rm:['Keep practising','Well done','Excellent, the box opened in time!'],rs:(c,n)=>`${c} of ${n} stations correct`,ref:'Ref',choices:'Choices',card:'📋 Smart Card',cardT:'📋 Smart Card in the drug box',
+ cardN:'Yellow tags and rows marked [Pending…] have no numbers until they are checked against the product label or the hospital guideline.',close:'✕ Close',status:'Status',tagH:'🏷 Tags waiting for the label check (6 topics)',noNum:'No numbers yet',
+ evt:'⏱ Evidence: shorter time to the drug',pend:'PDF check pending',barS:['ADC + pharmacist','ER pharmacist'],before:'before',after:'after',evh:'Real-world evidence',c2h:'⚖ Case 2 focus (3F-PCC vs 4F-PCC)',more:'Details [2][3][4][5][8] + time targets + notes',open:'open',
+ scnFull:'📄 Read the full case',hint:'Tap <b>📋 Smart Card</b> to read the drug table in the box any time · the clock keeps running',
+ vit:{type:'Type',er:'At the ER',er6:'≤6 h',onset:'after onset',init:'initial',hx:'on the drug',late:'not in time',stock:'in stock',hosp:'Fictional',th:'Thai hospital',drug:'Patient takes',rev:'Reversal agent',out:'out of stock'},
+ vis:{'c1-bp':{ok:['SBP 130–140 mmHg','30–60 min','tgt'],d125:['210 → 125 mmHg','15 min','drop'],d2h:['Wait 2 h','','wait']}}},
+ko:{title:'코드 ICH',tag:'응급 키트 빠르게 열기',ko:'※ 한국어 문구는 아직 원어민 검토를 받지 않았습니다.'}};   // KO: hidden this round (missing keys fall back to EN)
 let lang=(new URLSearchParams(location.search).get('lang'))||'th',st={view:'start'},timer=null,plan=[],cardBack=null;
-if(!T[lang])lang='th';
+if(!LANGS.includes(lang))lang=T[lang]?'en':'th';   // a Korean site opens the game in EN until KO comes back
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function t(){return T[lang]}
+function t(){return Object.assign({},T.en,T[lang])}
 function L(o){return typeof o==='string'?o:o[lang]}
-function show(v){['start','play','result'].forEach(x=>$('s_'+x).classList.toggle('hide',x!==v))}
-function renderLang(){const g=$('lang');g.innerHTML='';['th','en','ko'].forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=k.toUpperCase();b.className=k===lang?'on':'';b.setAttribute('aria-pressed',k===lang);b.setAttribute('aria-label',{th:'ภาษาไทย',en:'English',ko:'한국어'}[k]);b.onclick=()=>{lang=k;document.documentElement.lang=k;renderLang();renderStatic();if(st.view==='play'&&st.cur)renderRound();if(st.view==='result')renderResult();if(cardOpen())renderCard()};g.appendChild(b)})}
+const PH=/(\[[^\]]*(?:รอตรวจ|Pending|확인 대기)[^\]]*\])/g;
+const ph=s=>esc(s).replace(PH,'<span class="ph">$1</span>');
+function show(v){['start','play','result'].forEach(x=>$('s_'+x).classList.toggle('hide',x!==v));document.body.dataset.view=v}
+function renderLang(){const g=$('lang');g.innerHTML='';LANGS.forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=k.toUpperCase();b.className=k===lang?'on':'';b.setAttribute('aria-pressed',k===lang);b.setAttribute('aria-label',{th:'ภาษาไทย',en:'English'}[k]);b.onclick=()=>{lang=k;document.documentElement.lang=k;renderLang();renderStatic();if(st.view==='play'&&st.cur)renderRound();if(st.view==='result')renderResult();if(cardOpen())renderCard()};g.appendChild(b)})}
 function refsHtml(){return `<summary>${t().refs}</summary><ol>`+REFS.map(r=>`<li><b>[${r.k}]</b> ${esc(r.t)} `+(r.u?`<a href="${r.u}" target="_blank" rel="noopener" aria-label="[${r.k}] ${esc(r.t)} (${t().open})">${t().open} ↗</a>`:`<i>(${NODOI[lang]})</i>`)+'</li>').join('')+'</ol>'}
-function hudHtml(){return HUD.map(h=>`<li><b>${esc(L(h.k))}</b>: ${esc(L(h.v))}${h.r?' '+h.r:''}`+(h.n?`<br><small>${esc(L(h.n))}</small>`:'')+'</li>').join('')}
-function renderStatic(){const x=t();$('t_warn').textContent=WARN[lang];$('t_title').textContent=x.title;$('t_tag').textContent=x.tag;$('t_intro').textContent=x.intro;$('t_rules').innerHTML=x.rules.map(r=>`<li>${r}</li>`).join('');$('b_start').textContent=x.start;$('t_disch').textContent=x.disch;$('r_disch').textContent=x.disch;['t_disc','r_disc'].forEach(id=>$(id).innerHTML=DISC[lang].map(d=>`<li>${esc(d)}</li>`).join(''));$('t_hudh').textContent=x.hudh;$('r_hudh').textContent=x.hudh;['t_hud','r_hud'].forEach(id=>$(id).innerHTML=hudHtml());$('l_score').textContent=x.score;$('l_round').textContent=x.round;$('l_time').textContent=x.time;$('b_next').textContent=x.next;$('b_check').textContent=x.check;$('b_again').textContent=x.again;$('r_title').textContent=x.rt;$('b_card').textContent=x.card;$('choices').setAttribute('aria-label',x.choices);['t_ko1','t_ko2'].forEach(id=>{$(id).textContent=x.ko||'';$(id).classList.toggle('hide',!x.ko)});['refs1','refs2'].forEach(id=>{const d=$(id),o=d.open;d.innerHTML=refsHtml();d.open=o});document.title=x.title+' '+((document.title.match(/\(V\d+\.\d+\)/)||[''])[0])}
+function hudList(){return HUD.map(h=>`<li><b>${esc(L(h.k))}</b>: ${esc(L(h.v))}${h.r?' '+h.r:''}`+(h.n?`<br><small>${esc(L(h.n))}</small>`:'')+'</li>').join('')}
+function hudChip(i){const S=t().hudS;return (i<4?`${S[i]} ${L(HUD[i].v)} ${HUD[i].r}`:i===4?`${S[4]} [1]`:`${S[5]} ${L(HUD[i].v)}`).trim()}
+function renderStatic(){const x=t(),h4=HUD[4],h5=HUD[5];$('t_warn').textContent=WARN[lang];$('t_title').textContent=x.title;$('t_tag').textContent=x.tag;$('t_lv').textContent='LV.1 · 👤 1';$('t_kit').alt=x.kitAlt;$('b_start').textContent=x.start;
+ $('t_r4').innerHTML=x.r4.map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join('');$('t_r5').textContent=x.r5;
+ $('t_hudh').textContent=x.hudh;$('t_hudt').innerHTML=[0,1,2,3].map(i=>`<li title="${esc(L(HUD[i].k))} ${HUD[i].r}"><b>${esc(L(HUD[i].v))}</b><span>${esc(x.hudS[i])}</span></li>`).join('');
+ $('t_bp').innerHTML=`<div class="k">${esc(L(h4.k))}</div><div class="v">${esc(L(h4.v))}</div><small>${esc(L(h4.n))}</small>`;
+ $('t_sys').innerHTML=`<div class="k">${esc(L(h5.k))}</div><div class="v">${esc(L(h5.v))}</div><details><summary>ⓘ ${esc(x.mayo)}</summary><small>${esc(L(h5.n))}</small></details>`;
+ $('t_discs').innerHTML=x.discS;$('t_disch').textContent=x.discFull;$('r_disch').textContent=x.disch;['t_disc','r_disc'].forEach(id=>$(id).innerHTML=DISC[lang].map(d=>`<li>${esc(d)}</li>`).join(''));
+ $('r_hudh').textContent=x.hudh;$('r_hud').innerHTML=hudList();$('l_score').textContent=x.score;$('l_round').textContent=x.round;$('l_time').textContent=x.time;$('b_next').textContent=x.next;$('b_again').textContent=x.again;$('r_title').textContent=x.rt;$('b_card').textContent=x.card;$('choices').setAttribute('aria-label',x.choices);$('p_hint').innerHTML=x.hint;$('p_scnh').textContent=x.scnFull;
+ $('r_evt').textContent=x.evt;$('r_pend').textContent=x.pend;$('r_evh').textContent=x.evh;$('r_c2h').textContent=x.c2h;$('r_moreh').textContent=x.more;
+ ['t_ko1','t_ko2'].forEach(id=>{const k=lang==='ko'?x.ko:'';$(id).textContent=k||'';$(id).classList.toggle('hide',!k)});['refs1','refs2'].forEach(id=>{const d=$(id),o=d.open;d.innerHTML=refsHtml();d.open=o});document.title=x.title+' '+((document.title.match(/\(V\d+\.\d+\)/)||[''])[0])}
+// ---- drawings (inline SVG, no network) ----
+(function ecg(){let e='M0 24',a='M0 58';for(let k=0;k<5;k++){const x=k*100;e+=` H${x+18} l4 -4 l4 4 H${x+40} l3 5 l5 -21 l5 25 l3 -9 H${x+66} q6 -8 12 0 H${x+100}`;a+=` C${x+10} 58,${x+14} 40,${x+22} 40 S${x+34} 54,${x+50} 50 S${x+80} 58,${x+100} 58`}
+ $('p_ecg').innerHTML=`<g stroke="#1b2a3f" stroke-width=".6">${[50,100,150,200,250].map(x=>`<line x1="${x}" y1="0" x2="${x}" y2="70"/>`).join('')}</g><text x="2" y="12" fill="#2ed3a0" font-size="8" font-family="monospace">II</text><text x="2" y="36" fill="#ff7a7a" font-size="8" font-family="monospace">ART</text><g class="w" fill="none" stroke-width="1.6"><path d="${e}" stroke="#2ed3a0"/><path d="${a}" stroke="#ff7a7a"/></g>`})();
+const SPARK={tgt:'<path d="M4 8 C22 9,30 30,48 33 S76 34,92 34"/><circle cx="92" cy="34" r="2.6" fill="currentColor"/>',drop:'<path d="M4 8 L22 9 L34 44 L92 44"/><circle cx="34" cy="44" r="2.6" fill="currentColor"/>',wait:'<path d="M4 9 L58 9" stroke-dasharray="4 3"/><circle cx="76" cy="24" r="11"/><path d="M76 17 V24 L81 27"/>'};
+const sparkSvg=k=>`<svg viewBox="0 0 96 48" aria-hidden="true"><rect x="2" y="28" width="92" height="10" rx="2" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 3"/><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${SPARK[k]}</g></svg>`;
+const VIAL='<path d="M17 4h14v6H17z"/><rect x="14" y="10" width="20" height="32" rx="4"/><path d="M14 22h20v10H14z" fill="currentColor" fill-opacity=".25"/>';
+const ICON={set:'<rect x="14" y="3" width="20" height="23" rx="5"/><path d="M19 10h10M19 15h10"/><path d="M24 26v5"/><rect x="20" y="31" width="8" height="6" rx="1.5"/><path d="M24 37c0 6 4 8 10 8"/>',
+ syr:'<g transform="rotate(-35 24 24)"><rect x="9" y="20" width="24" height="8" rx="2"/><path d="M14 20v8M19 20v8M24 20v8"/><path d="M33 24h10M5 18v12M5 24h4"/></g>',
+ dil:VIAL,anydil:VIAL,lab:'<rect x="5" y="13" width="38" height="23" rx="3"/><path d="M10 20h20M10 26h28M10 31h14"/>',
+ pump:'<rect x="8" y="7" width="32" height="34" rx="5"/><rect x="13" y="12" width="22" height="10" rx="2"/><circle cx="17" cy="31" r="2.2"/><circle cx="24" cy="31" r="2.2"/><circle cx="31" cy="31" r="2.2"/>'};
+const icon=k=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]||VIAL}</svg>`;
+const vialSvg='<svg viewBox="8 2 32 42" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true">'+VIAL+'</svg>';
+// ---- game ----
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function buildPlan(sub){const pick=sub||['3A','3B','3C'][Math.floor(Math.random()*3)];return STATIONS.filter(s=>s.c!==3||!s.sub||s.sub===pick)}
 function start(sub){plan=buildPlan(sub);st={view:'play',i:-1,score:0,ok:0,cur:null,n:plan.length,log:[]};$('total').textContent=plan.length;$('score').textContent=0;show('play');next()}
 function isRight(s,o){return s.ans?o.id===s.ans:!!o.ok}
-function next(){if(st.view!=='play')return;st.i++;if(st.i>=st.n)return finish();const s=plan[st.i];st.cur=s;st.answered=false;st.left=SECS;st.picks=[];st.order=s.type==='multi'?shuffle(s.opts):shuffle(s.opts);$('round').textContent=st.i+1;renderRound();clearInterval(timer);if(!window.__noTimer)timer=setInterval(()=>{st.left--;$('time').textContent=st.left;$('tbar').style.width=(st.left/SECS*100)+'%';if(st.left<=0)answer(null)},1000)}
-function renderRound(){const s=st.cur,x=t();$('p_case').textContent=CASES[s.c][lang];$('p_hud').innerHTML=s.hud.map(i=>`<span>${esc(L(HUD[i].k))} ${esc(L(HUD[i].v))}</span>`).join('');$('p_scn').textContent=L(s.scn);$('p_q').textContent=L(s.q);$('time').textContent=st.left;$('tbar').style.width=(st.left/SECS*100)+'%';const C=$('choices');C.innerHTML='';st.order.forEach(o=>{const b=document.createElement('button');b.type='button';b.className='btn'+(s.type==='multi'?' pick':'');b.dataset.a=o.id;b.textContent=L(o.t);if(s.type==='multi'){b.setAttribute('aria-pressed',st.picks.includes(o.id));b.onclick=()=>togglePick(o.id,b)}else b.onclick=()=>answer(o.id);C.appendChild(b)});$('b_check').classList.toggle('hide',s.type!=='multi'||st.answered);$('b_check').onclick=()=>answer(st.picks.slice());if(st.answered)showFb(st.lastPick);else{$('fbcard').classList.add('hide')}}
-function togglePick(id,b){if(st.answered)return;const k=st.picks.indexOf(id);if(k<0)st.picks.push(id);else st.picks.splice(k,1);b.setAttribute('aria-pressed',k<0)}
+function setTime(){$('time').textContent=st.left;const r=$('tbar');r.style.setProperty('--p',st.left/SECS*100);r.classList.toggle('low',st.left<=10)}
+function next(){if(st.view!=='play')return;st.i++;if(st.i>=st.n)return finish();const s=plan[st.i];st.cur=s;st.answered=false;st.left=SECS;st.picks=[];st.order=shuffle(s.opts);$('round').textContent=st.i+1;renderRound();clearInterval(timer);if(!window.__noTimer)timer=setInterval(()=>{st.left--;setTime();if(st.left<=0)answer(null)},1000)}
+function dotsHtml(){return plan.map((s,i)=>{const e=st.log[i];return `<i class="${i===st.i&&!st.answered?'cur':e?(e.ok?'ok':'no'):''}"></i>`}).join('')}
+function vitals(s){const V=t().vit;
+ if(s.c===1)return [[V.type,'sICH','Mild–Mod'],[V.er,V.er6,V.onset],['SBP '+V.init,'140–220','mmHg','red'],['Warfarin','INR ≥2',V.hx,'amb']];
+ if(s.c===2)return [['Warfarin','INR ≥2',V.hx,'amb'],['4F-PCC','✗',V.late,'red'],['3F-PCC','✓',V.stock],[V.hosp,'🏥',V.th]];
+ if(s.sub)return [[V.drug,s.why.en.split(' → ')[0],'','amb w2'],[V.type,'ICH','','w2']];
+ return [[V.rev,'✗',V.out,'red w2'],[V.type,'ICH','','w2']]}
+function optHtml(s,o,k){const txt=esc(L(o.t));
+ if(s.type==='multi')return `<span class="ico">${icon(o.id)}</span><span class="tl">${txt}</span><span class="mk" aria-hidden="true"></span>`;
+ const v=(t().vis[s.id]||{})[o.id];
+ if(v)return `<span class="ot"><b class="oh">${esc(v[0])}</b>${v[1]?`<span class="chip">${esc(v[1])}</span>`:''}<span class="os">${txt}</span></span><span class="spark">${sparkSvg(v[2])}</span><span class="mk" aria-hidden="true"></span>`;
+ return `<span class="ab" aria-hidden="true">${'ABCD'[k]}</span><span class="ot">${txt}</span><span class="mk" aria-hidden="true"></span>`}
+function renderRound(){const s=st.cur,x=t(),multi=s.type==='multi';$('p_case').textContent=CASES[s.c][lang];$('p_dots').innerHTML=dotsHtml();$('p_cn').textContent=s.c;
+ $('p_hud').innerHTML=s.hud.map(i=>`<span title="${esc(L(HUD[i].k)+': '+L(HUD[i].v))}">● ${esc(hudChip(i))}</span>`).join('');
+ $('p_vit').innerHTML=vitals(s).map(([k,v,u,c])=>`<div class="vt ${c||''}"><small>${esc(k)}</small><b>${esc(v)}</b>${u?`<small>${esc(u)}</small>`:''}</div>`).join('');
+ $('p_scn').textContent=L(s.scn);$('p_scnd').open=s.c!==1;$('p_q').textContent=L(s.q);setTime();
+ $('trayw').classList.toggle('tray',multi);$('tray_hd').classList.toggle('hide',!multi);$('tray_of').textContent=s.opts.filter(o=>o.ok).length;
+ const C=$('choices');C.innerHTML='';st.order.forEach((o,k)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(multi?' pick tile':' opt');b.dataset.a=o.id;b.innerHTML=optHtml(s,o,k);if(multi){b.setAttribute('aria-pressed',st.picks.includes(o.id));b.onclick=()=>togglePick(o.id,b)}else b.onclick=()=>answer(o.id);C.appendChild(b)});
+ $('tray_n').textContent=st.picks.length;$('b_check').textContent=multi?x.checkTray:x.check;$('b_check').classList.toggle('hide',!multi||st.answered);$('b_check').onclick=()=>answer(st.picks.slice());$('p_hint').classList.toggle('hide',st.answered);
+ if(st.answered)showFb(st.lastPick);else $('fbcard').classList.add('hide')}
+function togglePick(id,b){if(st.answered)return;const k=st.picks.indexOf(id);if(k<0)st.picks.push(id);else st.picks.splice(k,1);b.setAttribute('aria-pressed',k<0);$('tray_n').textContent=st.picks.length}
 function judge(s,a){if(a===null)return false;if(s.type==='multi'){const want=s.opts.filter(o=>o.ok).map(o=>o.id).sort().join();return a.slice().sort().join()===want}return isRight(s,s.opts.find(o=>o.id===a)||{})}
 function answer(a){if(st.answered||st.view!=='play')return;st.answered=true;st.lastPick=a;clearInterval(timer);const s=st.cur,ok=judge(s,a);if(ok){st.ok++;st.score+=10+Math.round(5*st.left/SECS)}st.log.push({id:s.id,lab:s.lab,ok});$('score').textContent=st.score;showFb(a)}
-function showFb(a){const s=st.cur,x=t(),ok=judge(s,a);$('b_check').classList.add('hide');document.querySelectorAll('#choices .btn').forEach(b=>{b.disabled=true;const o=s.opts.find(q=>q.id===b.dataset.a),good=s.type==='multi'?!!o.ok:isRight(s,o),picked=s.type==='multi'?(Array.isArray(a)&&a.includes(o.id)):o.id===a;if(good&&(picked||s.type!=='multi')){b.classList.add('right');b.textContent='✓ '+L(o.t)}else if(good){b.classList.add('miss');b.textContent='✓ '+L(o.t)}else if(picked){b.classList.add('wrong');b.textContent='✗ '+L(o.t)}});$('fbcard').classList.remove('hide');$('fbhead').firstChild.textContent=ok?x.right:(a===null?x.timeout:x.wrongH);let trap='';if(s.traps&&!ok&&Array.isArray(a)){const p=Array.isArray(a)?a:[];trap=[(!p.includes('lab'))?L(s.traps.lab):'',p.includes('anydil')?L(s.traps.anydil):''].filter(Boolean).join(' · ')}$('fbtrap').textContent=trap;$('fbtrap').classList.toggle('hide',!trap);$('fbtxt').textContent=L(s.why);$('fbsrc').textContent=x.ref+': '+L(s.src);if(!window.__noFocus)$('b_next').focus()}
+function showFb(a){const s=st.cur,x=t(),ok=judge(s,a),multi=s.type==='multi';$('b_check').classList.add('hide');$('p_hint').classList.add('hide');
+ document.querySelectorAll('#choices .btn').forEach(b=>{b.disabled=true;const o=s.opts.find(q=>q.id===b.dataset.a),good=multi?!!o.ok:isRight(s,o),picked=multi?(Array.isArray(a)&&a.includes(o.id)):o.id===a;b.classList.remove('right','miss','wrong','no');if(good&&(picked||!multi))b.classList.add('right');else if(good)b.classList.add('miss');else if(picked)b.classList.add('wrong');else b.classList.add('no')});
+ $('p_dots').innerHTML=dotsHtml();$('fbcard').classList.remove('hide');$('fbhead').firstChild.textContent=ok?x.right:(a===null?x.timeout:x.wrongH);let trap='';if(s.traps&&!ok&&Array.isArray(a)){trap=[(!a.includes('lab'))?L(s.traps.lab):'',a.includes('anydil')?L(s.traps.anydil):''].filter(Boolean).join(' · ')}$('fbtrap').textContent=trap;$('fbtrap').classList.toggle('hide',!trap);$('fbtxt').textContent=L(s.why);$('fbsrc').textContent=x.ref+': '+L(s.src);if(!window.__noFocus)$('b_next').focus()}
 function finish(){st.view='result';clearInterval(timer);show('result');renderResult()}
-function renderResult(){const x=t();$('r_score').textContent=st.score;const r=st.ok/st.n;$('r_msg').textContent=x.rm[r>=.85?2:r>=.6?1:0];$('r_stats').textContent=x.rs(st.ok,st.n);$('r_list').innerHTML=st.log.map(e=>{const s=STATIONS.find(q=>q.id===e.id);return `<li>${e.ok?'✓':'✗'} ${CASES[s.c][lang].split(':')[0]} · ${e.lab}</li>`}).join('');$('r_evh').textContent=x.evh;$('r_ev').innerHTML=EVID.map(e=>`<li>${esc(e[lang])}</li>`).join('');$('r_evn').textContent=EVID_NOTE[lang];$('r_c2h').textContent=x.c2h;$('r_c2').textContent=C2FOCUS[lang]}
-function renderCard(){const x=t();$('sc_t').textContent=x.cardT;$('sc_w').textContent=WARN[lang];$('sc_n').textContent=x.cardN;$('b_cardx').textContent=x.close;$('b_cardx').setAttribute('aria-label',x.close.replace('✕ ',''));$('sc_list').innerHTML=SMART.map(r=>`<dt>${r.k}</dt><dd>${esc(L(r.v)).replace(/(\[[^\]]*(?:รอตรวจ|Pending|확인 대기)[^\]]*\])/g,'<span class="ph">$1</span>')}</dd><dd class="st">${x.status}: ${esc(L(r.s))}</dd>`).join('')}
+function renderResult(){const x=t();$('r_score').textContent=st.score;$('r_okn').textContent=`✓ ${st.ok}/${st.n}`;$('r_ring').style.setProperty('--p',st.ok/st.n*100);const r=st.ok/st.n;$('r_msg').textContent=x.rm[r>=.85?2:r>=.6?1:0];$('r_stats').textContent=x.rs(st.ok,st.n);
+ $('r_list').innerHTML=st.log.map((e,i)=>{const s=STATIONS.find(q=>q.id===e.id);return `<li class="${e.ok?'ok':'no'}" title="${esc(CASES[s.c][lang].split(':')[0])}">${i+1}${e.ok?'✓':'✗'} ${esc(e.lab)}</li>`}).join('');
+ // [4] / [5] before → after, read from the evidence lines (no number typed here)
+ const B=[2,3].map(j=>{const s=EVID[j][lang],m=/(\d+) → (\d+)\s?(นาที|min|분)/.exec(s),p=/\((−\d+%), (p[=<][\d.]+)\)/.exec(s);return m&&{lab:s.split(':')[0],a:+m[1],b:+m[2],u:m[3],p}}),MX=Math.max(...B.filter(Boolean).map(b=>Math.max(b.a,b.b)));
+ $('r_bars').innerHTML=B.map((b,k)=>b?`<div class="evb"><div class="evh"><b>${esc(b.lab)}</b><span>· ${esc(x.barS[k])}</span>${b.p?`<em>${esc(b.p[1])} (${esc(b.p[2])})</em>`:''}</div><div class="evr"><span style="color:var(--mut)">${x.before}</span><i style="--w:${b.a/MX*100}%"></i><span>${b.a} ${b.u}</span></div><div class="evr aft"><span style="color:var(--ok)">${x.after}</span><i style="--w:${b.b/MX*100}%"></i><span>${b.b} ${b.u}</span></div></div>`:'').join('');
+ const e1=EVID[1][lang],mayo=/(\d+% \(\d+\/\d+\))/.exec(e1),rev=/reversal ≤(\d+)\s?(นาที|min|분)\D*?(\d+% \(\d+\/\d+\))/.exec(e1),nz=/(\d+)\s?(ชม\.|h|시간)/.exec(EVID[4][lang]);
+ $('r_mini').innerHTML=[mayo&&`Mayo [3]: ${mayo[1]}`,rev&&`Reversal ≤${rev[1]} ${rev[2]}: ${rev[3]}`,nz&&`NZ [8]: ${nz[1]} ${nz[2]} Kit`].filter(Boolean).map(s=>`<span>${esc(s)}</span>`).join('');
+ const c=C2FOCUS[lang],i=c.indexOf('NCS/SCCM 2016 [6]'),left=(i>0?c.slice(0,i):c).replace(/[\s;,]*(ส่วน)?\s*$/,''),right=i>0?c.slice(i):'';
+ const col=(s,h)=>`<div><b>${h}</b><span>${esc((s.startsWith(h)?s.slice(h.length):s).trim())}</span></div>`;
+ $('r_c2').innerHTML=col(left,'AHA/ASA 2026 [1]')+(right?col(right,'NCS/SCCM 2016 [6]'):'');
+ $('r_ev').innerHTML=EVID.map(e=>`<li>${esc(e[lang])}</li>`).join('');$('r_evn').textContent=EVID_NOTE[lang]}
+function renderCard(){const x=t();$('sc_t').textContent=x.cardT;$('sc_w').textContent=WARN[lang];$('sc_n').textContent=x.cardN;$('b_cardx').textContent=x.close;$('b_cardx').setAttribute('aria-label',x.close.replace('✕ ',''));
+ const row=(i,c)=>{const r=SMART[i];return `<div class="${c}"><dt>${r.k}</dt><dd>${ph(L(r.v))}</dd><dd class="st">${x.status}: ${esc(L(r.s))}</dd></div>`},A=SMART[0];
+ const algo=L(A.v).split(' / ').map(p=>{const [d,g]=p.split(' → ');return `<li><b>${esc(d)}</b><span>${esc(g||'')}</span><i>${(g||'').includes('+')?vialSvg+vialSvg:vialSvg}</i></li>`}).join('');
+ $('sc_list').innerHTML=`<div class="sc-algo"><dt>${A.k}</dt><dd><ul class="algo">${algo}</ul></dd><dd class="st">${x.status}: ${esc(L(A.s))}</dd></div>`+`<div class="sc-keys">${[4,5].map(i=>row(i,'sc-key')).join('')}</div>`+`<div class="sc-tagh"><span>${x.tagH}</span><em>${x.noNum}</em></div><div class="sc-tags">${[1,2,3,6,7,8].map(i=>row(i,'tagy')).join('')}</div>`}
 function cardOpen(){return !$('smart').classList.contains('hide')}
 function openCard(){cardBack=document.activeElement;renderCard();$('smart').classList.remove('hide');$('b_cardx').focus()}
 function closeCard(){$('smart').classList.add('hide');if(cardBack&&cardBack.focus)cardBack.focus();cardBack=null}
@@ -258,7 +478,7 @@ $('smart').addEventListener('click',e=>{if(e.target.id==='smart')closeCard()});
 $('b_card').onclick=openCard;$('b_cardx').onclick=closeCard;
 $('b_start').onclick=()=>start();$('b_next').onclick=next;$('b_again').onclick=()=>{clearInterval(timer);st={view:'start'};$('score').textContent=0;$('round').textContent=0;show('start')};
 document.documentElement.lang=lang;renderLang();renderStatic();show('start');
-// test hooks (?demo=play|card|result)
+// test hooks (?demo=play|card|result|tray|answer&sub=3A)
 const q=new URLSearchParams(location.search);
-if(q.get('demo')){window.__noTimer=true;window.__noFocus=true;start(q.get('sub')||'3A');if(q.get('demo')==='card')openCard();if(q.get('demo')==='result'){while(st.view==='play'){const s=st.cur;answer(s.type==='multi'?s.opts.filter(o=>o.ok).map(o=>o.id):(s.ans||'ok'));next()}}}
+if(q.get('demo')){window.__noTimer=true;window.__noFocus=true;start(q.get('sub')||'3A');const d=q.get('demo');if(d==='card')openCard();if(d==='tray'||d==='trayx'){while(st.cur.type!=='multi'){answer(st.cur.ans||'ok');next()}if(d==='trayx'){['set','syr','dil','pump','anydil'].forEach(id=>document.querySelector('#choices .btn[data-a="'+id+'"]').click());answer(st.picks.slice())}}if(d==='answer')answer('d125');if(d==='result'){while(st.view==='play'){const s=st.cur;answer(s.type==='multi'?s.opts.filter(o=>o.ok).map(o=>o.id):(s.ans||'ok'));next()}}}
 </script></body></html>

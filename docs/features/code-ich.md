@@ -17,7 +17,8 @@ Status: **draft PR #2749, V101.572 (provisional).** Owner 2026-12-20 via PO: "Ok
   7. Case 3 · Rapid Access when the drug is out of stock (source line: [7] · adapted from the ASHP framework)
 - **📋 Smart Card** (top bar, any time; the clock keeps running): the 9 rows of the draft table with their status line. Rows without a checked number show the draft's placeholder (`[รอตรวจจากฉลากยา …]`) in amber. Esc or ✕ closes it (Esc closes the card first, then the sheet).
 - **Debrief:** score, ✓ / ✗ per station, the evidence lines [2] [3] [4] [5] [8] with the note that [3] [4] [5] numbers still wait for the full-text check, the case 2 focus (AHA/ASA 2026 vs NCS/SCCM 2016), the HUD targets, the disclaimer again, references.
-- **Languages:** TH (the draft, word for word) · EN · KO (translations, same numbers; KO shows "not yet checked by a native speaker"). The sheet opens in the site language; the page's TH · EN · KO buttons switch it.
+- **Languages:** TH (the draft, word for word) · EN · KO (translations, same numbers; KO shows "not yet checked by a native speaker"). The sheet opens in the site language; the page's TH · EN · KO buttons switch it. **UI rev 2:** only TH · EN are shown this round; a Korean site opens the game in EN; the KO text stays in the content block for later.
+- **UI rev 2 (owner via PO, 2026-12-20 evening):** the screens look like the real ER and need less reading (kit picture on the start page, bedside monitor, neutral BP graphs, prep tray, clipboard Smart Card, debrief bars). Same content block, same lock. Details: [code-ich-ui.md](code-ich-ui.md).
 
 ## Content rules (from PO's message, 2026-12-20)
 
