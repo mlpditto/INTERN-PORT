@@ -126,6 +126,29 @@ const TEXT = [
         await page.click(M + ' .bp-f[data-f="all"]');
         const fit = await page.evaluate(() => { const c = document.querySelector('#bulkPasteModal .modal-content').getBoundingClientRect(); const ta = document.getElementById('bp-textarea').getBoundingClientRect(), l = document.getElementById('bp-preview-list').getBoundingClientRect(); return [ta.bottom <= l.top, [...document.querySelectorAll('#bulkPasteModal .bp-ln, #bulkPasteModal .bp-head, #bulkPasteModal .bp-foot')].every(e => e.getBoundingClientRect().right <= c.right + 1)]; });
         assert.deepEqual(fit, [true, true], 'phone: list under the text, everything fits');
+        // 12 · V102.783 🗃️ a pasted stem that is already in a quiz (the open editor or another quiz) is flagged before ➕ Add — still ticked, one tap unticks them
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.evaluate(() => {
+            quizzesData.push({ id: 'z1', title: 'Old quiz', questions: [{ q: 'Unrelated question about vaccines in children?' }, { q: 'What is the antidote for heparin overdose in adults?' }] });
+            document.querySelector('.quiz-q-item .q-text').value = 'Which is a loop diuretic?';
+            openBulkPasteModal();
+        });
+        await page.fill('#bp-textarea', '1. Which is a loop diuretic?\n   Furosemide\n   Spironolactone\n\n2. Antidote for heparin overdose in adults?\n   Protamine\n   Vitamin K\n\n3. A brand new question about insulin storage?\n   Fridge\n   Freezer');
+        await page.waitForFunction(() => document.querySelectorAll('#bulkPasteModal .bp-ln').length === 3);
+        assert.deepEqual(await lines(), ['1. Which is a loop diuretic? 🗃️ ❔', '2. Antidote for heparin overdose in adults? 🗃️ ❔', '3. A brand new question about insulin storage? ❔']);
+        assert.deepEqual(await chips(), ['All 3', '❔ 3', '🗃️ 2']);
+        assert.equal(await page.$eval('#bp-add', b => b.textContent), '➕ Add 3', 'flagged, not unticked');
+        assert.match(await page.$eval(M + ' .bp-p.bank', p => p.title), /^100% like This quiz · Q1/);
+        await page.click(M + ' .bp-f[data-f="bank"]');
+        assert.deepEqual(await page.$$eval(M + ' .bp-cmp > div:nth-child(2)', ds => ds.map(d => d.innerText.replace(/\s+/g, ' ').trim())), ['🗃️ This quiz · Q1 100% Which is a loop diuretic?', '🗃️ Old quiz · Q2 100% What is the antidote for heparin overdose in adults?']);
+        if (process.env.OUTDIR) await page.screenshot({ path: process.env.OUTDIR + '/bp-bank-compare.png' });
+        await page.click('#bp-bulk button');
+        assert.equal(await page.$eval('#bp-add', b => b.textContent), '➕ Add 1', '☐ 2 unticks the two already in a quiz');
+        await page.click(M + ' .bp-f[data-f="all"]');
+        if (process.env.OUTDIR) await page.screenshot({ path: process.env.OUTDIR + '/bp-bank-list.png' });
+        await page.evaluate(() => { quizzesData.pop(); document.querySelector('.quiz-q-item .q-text').value = ''; openBulkPasteModal(); });
+        await page.fill('#bp-textarea', TEXT);
+        await page.waitForFunction(() => document.querySelectorAll('#bulkPasteModal .bp-ln').length === 4);
         if (process.env.OUTDIR) {
             await page.setViewportSize({ width: 1280, height: 900 });
             await page.click(M + ' .bp-s >> nth=1');
