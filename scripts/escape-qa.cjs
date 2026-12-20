@@ -54,7 +54,7 @@ assert.deepEqual([...new Set(tA.concat(tB))].sort(), ['T1', 'T2', 'T3', 'T4', 'T
 
   // ---- the door: the 13th tile after 🎲, English first, Thai + Korean on hover; 🔒 LV.9 before that level
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
-  assert.equal(tiles.length, 20); assert.deepEqual([tiles[11].t, tiles[12].t, tiles[12].id], ['🎲House', '🔦Half-Lit', 'sch-esc-btn']);
+  assert.equal(tiles.length, 21); assert.deepEqual([tiles[11].t, tiles[12].t, tiles[12].id], ['🎲House', '🔦Half-Lit', 'sch-esc-btn']);
   assert.ok(/^Half-Lit Room · /.test(tiles[12].title) && H.TH.test(tiles[12].title) && H.KO.test(tiles[12].title) && /👥 🤖 1 · 🌐 2–4$/.test(tiles[12].title) && tiles[12].w, 'hover: Thai + Korean + 👥; the name is not cut');
   for (const id of ['gs-esc', 'u-esc-chip']) assert.equal(await p.$eval('#' + id, (e) => e.getAttribute('onclick')), 'escapeOpen()', id + ' opens the game too');
   await p.evaluate(() => { window.myUserDoc = {}; myScore = 75; updateGrandLineDashboard(); });   // LV.8

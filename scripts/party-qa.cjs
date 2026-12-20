@@ -42,7 +42,7 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   // the doorway: the 14th tile (after 🔦), hover, the PC tile and menu, 🔒 LV.3
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
   const last = tiles[13];
-  assert.equal(tiles.length, 20);   // V101.470 📈 the 15th game assert.equal(last.id, 'sch-party-btn', 'Games grid ▸ 🎪 Party Night (14th tile)'); assert.equal(last.t, '🎪Party'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
+  assert.equal(tiles.length, 21);   // V101.470 📈 the 15th game assert.equal(last.id, 'sch-party-btn', 'Games grid ▸ 🎪 Party Night (14th tile)'); assert.equal(last.t, '🎪Party'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
   assert.ok(tip.length === 3 && /^Party Night · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 3–6 · 🌐 2–6', 'hover: Thai, Korean, 👥 🤖 3–6 · 🌐 2–6 (V101.509 🌐 Friends)');
   assert.deepEqual(await p.$eval('#u-party-chip', (b) => [b.textContent, b.getAttribute('onclick')]), ['🎪Party Nightmini-game night', 'partyOpen()']);

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CODE ICH / กล่องฉุกเฉิน ICH / 코드 ICH (V101.572)</title>
+<style>
+:root{--bg:#1a1626;--card:#262036;--ink:#f5f2fa;--mut:#c3b8d6;--ok:#3ddc97;--bad:#ff6b6b;--acc:#ffc857;--line:#4a3d5e;--warn:#7a1f2b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai","Noto Sans KR",-apple-system,"Helvetica Neue",sans-serif;line-height:1.5;overflow-wrap:anywhere}
+.app{max-width:760px;margin:0 auto;padding:0 16px 24px}
+.warn{position:sticky;top:0;z-index:5;margin:0 -16px 10px;padding:6px 16px;background:var(--warn);color:#fff;font-size:13px;font-weight:700;text-align:center;border-bottom:1px solid #b23a48}
+.top{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap}
+.lang{display:flex;gap:6px}
+.lang button,.sc-open,.sc-x{background:transparent;border:1px solid var(--line);color:var(--mut);padding:0 12px;min-height:44px;min-width:44px;border-radius:999px;cursor:pointer;font-size:14px}
+.lang button.on{background:var(--acc);color:#222;border-color:var(--acc);font-weight:700}
+.sc-open{color:var(--ink);border-color:var(--acc)}
+h1{font-size:26px;margin:4px 0}
+h2{font-size:17px;margin:0 0 6px}
+.tag{color:var(--acc);margin:0 0 10px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.btn{display:block;width:100%;text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;margin:8px 0;cursor:pointer;min-height:48px}
+.btn:hover:not([disabled]){border-color:var(--acc)}
+.btn:focus-visible,.lang button:focus-visible,.sc-open:focus-visible,.sc-x:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn.go{background:var(--acc);color:#222;text-align:center;font-weight:700;border-color:var(--acc)}
+.btn.pick[aria-pressed="true"]{border-color:var(--acc);background:#3a3050}
+.btn.right{border-color:var(--ok);background:#12423a}
+.btn.wrong{border-color:var(--bad);background:#4a2530}
+.btn.miss{border-color:var(--ok);border-style:dashed}
+.stats{display:flex;gap:12px;font-size:14px;color:var(--mut);flex-wrap:wrap}
+.stats b{color:var(--ink)}
+.bar{height:8px;background:#110e1a;border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--acc);width:100%}
+.case{color:var(--acc);font-size:14px;font-weight:700}
+.hud{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.hud span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--mut)}
+.scn{font-size:15px}
+.q{font-weight:700;font-size:17px;margin:8px 0 0}
+.fb{border-left:4px solid var(--acc);padding-left:12px;margin-top:10px;font-size:15px}
+.trap{color:var(--bad);font-size:14px;margin-top:6px}
+.src{color:var(--mut);font-size:13px;margin-top:8px}
+.note{color:var(--mut);font-size:13px}
+.ko-note{color:var(--acc);font-size:13px}
+ul.disc,ul.hudl,ul.ev,ol.rl{padding-left:20px;margin:4px 0}
+ul.disc li,ul.hudl li,ul.ev li,ol.rl li{margin:4px 0;font-size:14px}
+.hudl small,.ev small{color:var(--mut)}
+.big{font-size:40px;font-weight:800;color:var(--acc)}
+details{margin-top:10px;font-size:13px;color:var(--mut)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink)}
+details ol{padding-left:22px;margin:4px 0}
+details li{margin:4px 0}
+a{color:#c9b6ff}
+.hide{display:none!important}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(10,8,16,.92);overflow:auto;padding:12px}
+.sheet .in{max-width:760px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.sheet .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.sheet dl{margin:0}
+.sheet dt{font-weight:700;margin-top:10px;font-size:15px}
+.sheet dd{margin:2px 0 0;font-size:14px}
+.sheet dd.st{color:var(--mut);font-size:12px}
+.ph{color:var(--acc)}
+.sc-w{margin:0 0 6px;padding:4px 8px;border-radius:8px;background:var(--warn);color:#fff;font-size:13px;font-weight:700}
+html:lang(ko) body{word-break:keep-all}
+@media(max-width:520px){h1{font-size:22px}.big{font-size:34px}}
+</style></head><body><main class="app">
+<div class="warn" id="t_warn" role="note"></div>
+<div class="top"><div class="lang" id="lang" role="group" aria-label="Language"></div><button type="button" class="sc-open" id="b_card" aria-haspopup="dialog"></button><div class="stats"><span><span id="l_score"></span> <b id="score">0</b></span><span><span id="l_round"></span> <b id="round">0</b>/<b id="total">7</b></span></div></div>
+
+<section id="s_start"><h1 id="t_title"></h1><p class="tag" id="t_tag"></p>
+<div class="card"><p id="t_intro"></p><ol id="t_rules"></ol><button class="btn go" id="b_start"></button><p class="ko-note hide" id="t_ko1"></p></div>
+<div class="card"><h2 id="t_disch"></h2><ul class="disc" id="t_disc"></ul></div>
+<div class="card"><h2 id="t_hudh"></h2><ul class="hudl" id="t_hud"></ul></div>
+<details id="refs1"></details></section>
+
+<section id="s_play" class="hide"><div class="card"><div class="case" id="p_case"></div><div class="hud" id="p_hud"></div><div class="stats"><span><span id="l_time"></span> <b id="time">40</b></span></div><div class="bar" aria-hidden="true"><i id="tbar"></i></div>
+<p class="scn" id="p_scn"></p><p class="q" id="p_q"></p></div>
+<div id="choices" role="group"></div><button class="btn go hide" id="b_check"></button>
+<div class="card hide" id="fbcard" aria-live="polite"><div id="fbhead"><b></b></div><div class="trap hide" id="fbtrap"></div><div class="fb" id="fbtxt"></div><div class="src" id="fbsrc"></div><button class="btn go" id="b_next"></button></div></section>
+
+<section id="s_result" class="hide"><h1 id="r_title"></h1>
+<div class="card"><div class="big" id="r_score"></div><p id="r_msg"></p><p id="r_stats"></p><ol class="rl" id="r_list"></ol><button class="btn go" id="b_again"></button><p class="ko-note hide" id="t_ko2"></p></div>
+<div class="card"><h2 id="r_evh"></h2><ul class="ev" id="r_ev"></ul><p class="note" id="r_evn"></p></div>
+<div class="card"><h2 id="r_c2h"></h2><p id="r_c2"></p></div>
+<div class="card"><h2 id="r_hudh"></h2><ul class="hudl" id="r_hud"></ul></div>
+<div class="card"><h2 id="r_disch"></h2><ul class="disc" id="r_disc"></ul></div>
+<details id="refs2"></details></section>
+</main>
+
+<div class="sheet hide" id="smart" role="dialog" aria-modal="true" aria-labelledby="sc_t"><div class="in"><div class="hd"><h2 id="sc_t"></h2><button type="button" class="sc-x" id="b_cardx"></button></div><p class="sc-w" id="sc_w" role="note"></p><p class="note" id="sc_n"></p><dl id="sc_list"></dl></div></div>
+
+<script>
+/* CODE ICH: Open the Box (owner 2026-12-20 "Ok"; docs/features/code-ich.md). Fictional patients only.
+   The block between CONTENT-BEGIN and CONTENT-END is the medical content: the Thai text is the draft (docs/features/code-ich.md,
+   from Shared code-ich-draft-cases.md) word for word; EN / KO are translations with the same numbers. scripts/code-ich-qa.cjs pins its
+   sha256 and checks that every number in it is in the draft or the source table (docs/features/code-ich-sources.md): a change here
+   goes back to the pharmacist first. No dose, rate, concentration or compatibility number is filled in: those Smart Card rows say
+   "[รอตรวจ…]" until the label / hospital guideline check. */
+/*CONTENT-BEGIN*/
+const REFS=[
+ {k:'1',t:'Ziai W, et al. 2026 Guideline for the Management of Spontaneous Intracerebral Hemorrhage. Stroke. 2026.',u:'https://doi.org/10.1161/STR.0000000000000541'},
+ {k:'2',t:'Li Q, Mayer SA, Goldstein JN, et al. Code ICH: A Call to Action. Stroke. 2024;55:494–505.',u:'https://doi.org/10.1161/STROKEAHA.123.043033'},
+ {k:'3',t:'Harahsheh E, Dumitrascu OM, Marsden K, et al. Code Intracerebral Hemorrhage: A Quality Improvement Pilot Study. Mayo Clin Proc Innov Qual Outcomes. 2026;10:100690.',u:'https://doi.org/10.1016/j.mayocpiqo.2025.100690'},
+ {k:'4',t:'Corio JL, Sin JH, Hayes BD, Goldstein JN, Fuh L. Impact of a Pharmacist-Driven Prothrombin Complex Concentrate Protocol on Time to Administration in Patients with Warfarin-associated Intracranial Hemorrhage. West J Emerg Med. 2018;19(5):849–854.',u:'https://doi.org/10.5811/westjem.2018.6.37932'},
+ {k:'5',t:'Hutcheson B, Spetz S, Davenport J, Shuler E. Time to oral anticoagulant reversal in intracranial hemorrhage with an emergency medicine pharmacist presence. Am J Emerg Med. 2024;80:114–118. (PMID: 38547626)',u:'https://doi.org/10.1016/j.ajem.2024.03.014'},
+ {k:'6',t:'Frontera JA, et al. Guideline for Reversal of Antithrombotics in Intracranial Hemorrhage. Neurocrit Care. 2016;24(1):6–46.',u:'https://doi.org/10.1007/s12028-015-0222-x'},
+ {k:'7',t:'Ortmann MJ, Johnson EG, Jarrell DH, et al. ASHP Guidelines on Emergency Medicine Pharmacist Services. Am J Health Syst Pharm. 2021;78(3):261–275.',u:'https://academic.oup.com/ajhp/article/78/3/261/6105704'},
+ {k:'8',t:'Rishworth S, Lennon K. Fast track prothrombin complex concentrates for ED and helicopter retrievals – right product at the right place at the right time. New Zealand Blood Service. Blood 2025 Conference, Perth (26–29 Oct 2025). Poster/abstract.',u:''}
+];
+const WARN={th:'ข้อมูลเพื่อการเรียนรู้ · ยังไม่ผ่านการตรวจโดยเภสัชกร',en:'Educational draft · Not yet pharmacist-reviewed',ko:'학습용 초안 · 약사 검수 전'};
+const DISC={
+th:['กล่อง CODE ICH Fast Track Medication Kit ในเกมนี้เป็นภาพจำลองและแนวคิดเพื่อการศึกษา มิใช่ชุดยามาตรฐานที่ AHA/ASA หรือ ASHP กำหนด','รายการยา การจัดเก็บ และแนวทางทดแทน (เช่น 3F-PCC) ให้ปรับตามบริบท บัญชียา ข้อกำหนด และสิทธิการเบิกจ่ายของแต่ละโรงพยาบาล','หลักฐานปัจจุบันสนับสนุนการลดระยะเวลาเข้าถึงยา ยังไม่สามารถสรุปได้ว่าการจัดทำกล่องยาเพียงอย่างเดียวลดอัตราการเสียชีวิตหรือความพิการได้ [5]','ข้อมูลผู้ป่วยทั้งหมดเป็นข้อมูลสมมติ (ไม่มีข้อมูลผู้ป่วยจริง)'],
+en:['The CODE ICH Fast Track Medication Kit in this game is a mock-up and an idea for learning. It is not a standard kit set by AHA/ASA or ASHP.','Drug lists, storage and substitutes (e.g. 3F-PCC) must follow each hospital’s context, formulary, rules and reimbursement.','Current evidence supports a shorter time to the drug. It cannot yet show that a drug box alone lowers death or disability [5].','All patients are fictional (no real patient data).'],
+ko:['이 게임의 CODE ICH Fast Track Medication Kit는 교육용 모형과 아이디어이며, AHA/ASA 또는 ASHP가 정한 표준 키트가 아닙니다.','약 목록, 보관, 대체 방안(예: 3F-PCC)은 각 병원의 상황, 약품 목록, 규정, 급여 기준에 맞춰 조정하세요.','현재 근거는 약 투여까지의 시간 단축을 뒷받침하지만, 약 상자만으로 사망률이나 장애를 줄인다고 결론 내릴 수는 없습니다 [5].','모든 환자 정보는 가상입니다(실제 환자 정보 없음).']};
+const HUD=[
+ {k:'Door-to-Neuroimaging',v:{th:'≤25 นาที',en:'≤25 min',ko:'≤25분'},r:'[1]'},
+ {k:'Door-to-First Antihypertensive',v:{th:'≤60 นาที',en:'≤60 min',ko:'≤60분'},r:'[1]'},
+ {k:'Door-to-Anticoagulation Reversal',v:{th:'≤60 นาที',en:'≤60 min',ko:'≤60분'},r:'[1]'},
+ {k:'Door-to-Neurosurgical Consultation',v:{th:'≤60 นาที',en:'≤60 min',ko:'≤60분'},r:'[1]'},
+ {k:'Time-to-Target BP (SBP 130–140 mmHg)',v:{th:'ภายใน 30–60 นาทีหลังเริ่มยาลดความดัน',en:'within 30–60 min after starting the antihypertensive',ko:'강압제 시작 후 30–60분 이내'},r:'[1]',
+  n:{th:'สำหรับ mild-to-moderate sICH ที่มาภายใน 6 ชม. และ initial SBP 140–220 mmHg [1] — อย่าสับสนกับเกณฑ์นำร่องภายในของ Mayo Clinic Arizona [3] ที่ใช้ SBP >150 mmHg และ ≤30 นาที',en:'For mild-to-moderate sICH arriving within 6 h with initial SBP 140–220 mmHg [1]. Do not mix it up with the Mayo Clinic Arizona internal pilot trigger [3]: SBP >150 mmHg and ≤30 min.',ko:'발병 6시간 이내 내원, 초기 SBP 140–220 mmHg인 경증~중등도 sICH 대상 [1]. Mayo Clinic Arizona 내부 시범 기준 [3]인 SBP >150 mmHg, ≤30분과 혼동하지 마세요.'}}
+];
+const CASES={
+1:{th:'เคส 1: มาตรฐาน — Warfarin-associated ICH (ระดับเริ่มต้น)',en:'Case 1: Standard — Warfarin-associated ICH (starter)',ko:'케이스 1: 표준 — Warfarin 관련 ICH (입문)'},
+2:{th:'เคส 2: บริบทโรงพยาบาลไทย — ไม่มี 4F-PCC พร้อมใช้ทันที (ระดับกลาง)',en:'Case 2: Thai hospital — no 4F-PCC on hand right away (middle)',ko:'케이스 2: 태국 병원 상황 — 4F-PCC 즉시 사용 불가 (중급)'},
+3:{th:'เคส 3: ยาต้านการแข็งตัวของเลือดชนิดอื่น + ข้อจำกัดเวลา (ระดับท้าทาย)',en:'Case 3: Other anticoagulants + time limits (hard)',ko:'케이스 3: 다른 항응고제 + 시간 제한 (도전)'}};
+const SCN1={th:'ผู้ป่วยมาถึง ER ตรวจภาพสมองพบ sICH, ความดันโลหิตแรกรับ SBP อยู่ช่วง 140–220 mmHg, มีประวัติใช้ Warfarin และค่า INR ≥ 2',en:'The patient reaches the ER. Brain imaging shows sICH; initial SBP is in the 140–220 mmHg range; on Warfarin with INR ≥ 2.',ko:'환자가 응급실에 도착. 뇌영상에서 sICH 확인, 초기 SBP 140–220 mmHg 범위, Warfarin 복용 중이며 INR ≥ 2.'};
+const REV_OPTS=[
+ {id:'ida',t:{th:'Idarucizumab',en:'Idarucizumab',ko:'Idarucizumab'}},
+ {id:'pcc',t:{th:'4F-PCC หรือ activated PCC (aPCC)',en:'4F-PCC or activated PCC (aPCC)',ko:'4F-PCC 또는 activated PCC (aPCC)'}},
+ {id:'pro',t:{th:'Protamine sulfate',en:'Protamine sulfate',ko:'Protamine sulfate'}},
+ {id:'vk',t:{th:'4F-PCC + Vit K₁ 10 mg IV',en:'4F-PCC + Vit K₁ 10 mg IV',ko:'4F-PCC + Vit K₁ 10 mg IV'}}];
+const ALGO_SRC={th:'Smart Card: Drug selection algorithm · รอตรวจเต็มหน้ากับ [1, 6]',en:'Smart Card: Drug selection algorithm · full-page check with [1, 6] pending',ko:'Smart Card: Drug selection algorithm · [1, 6] 전문 확인 대기'};
+const STATIONS=[
+{id:'c1-bp',c:1,hud:[1,4],type:'one',lab:'BP Control',scn:SCN1,
+ q:{th:'เป้าหมายการควบคุมความดันโลหิตในผู้ป่วยที่เหมาะสมคือข้อใด?',en:'What is the right blood pressure target for this patient?',ko:'이 환자에게 적절한 혈압 조절 목표는?'},
+ opts:[{id:'ok',ok:true,t:{th:'ควบคุม SBP ให้อยู่ช่วง 130–140 mmHg แบบค่อยเป็นค่อยไปและสม่ำเสมอ (smooth and sustained) หลีกเลี่ยงการลดความดันมากเกินไป',en:'Bring SBP to 130–140 mmHg gradually and steadily (smooth and sustained); avoid lowering it too much',ko:'SBP를 130–140 mmHg로 서서히, 꾸준히 조절 (smooth and sustained), 과도한 강압은 피함'}},
+  {id:'d120',t:{th:'ลด SBP ลงต่ำกว่า 120 mmHg ทันที',en:'Drop SBP below 120 mmHg at once',ko:'SBP를 즉시 120 mmHg 미만으로 낮춤'}},
+  {id:'d2h',t:{th:'รอจนกว่าจะครบ 2 ชม. ค่อยเริ่มยา',en:'Wait until 2 h have passed, then start the drug',ko:'2시간이 지날 때까지 기다린 후 약 시작'}}],
+ why:{th:'เป้าหมาย SBP 130–140 mmHg ภายใน 30–60 นาทีหลังเริ่มยาลดความดัน แบบค่อยเป็นค่อยไปและสม่ำเสมอ (smooth and sustained) หลีกเลี่ยงการลดความดันมากเกินไป [1] ยาที่เตรียมในกล่อง: Nicardipine IV หรือ Labetalol IV โดยตรวจข้อห้ามใช้และโรคร่วมก่อนเลือก (เงื่อนไขข้อห้ามใช้รายตัวรอเติมหลังตรวจฉลากยา)',
+  en:'Target SBP 130–140 mmHg within 30–60 min after starting the antihypertensive, smooth and sustained, avoiding lowering it too much [1]. In the box: Nicardipine IV or Labetalol IV; check contraindications and other conditions before choosing (each drug’s contraindications are added after the label check).',
+  ko:'목표 SBP 130–140 mmHg, 강압제 시작 후 30–60분 이내, 서서히 꾸준히(smooth and sustained), 과도한 강압은 피함 [1]. 상자 속 약: Nicardipine IV 또는 Labetalol IV, 선택 전 금기와 동반 질환 확인 (약별 금기는 라벨 확인 후 추가 예정).'},src:'[1]'},
+{id:'c1-rev',c:1,hud:[2],type:'one',lab:'Anticoagulant Reversal',scn:SCN1,
+ q:{th:'ยาแก้ฤทธิ์หลักสำหรับ Warfarin-associated ICH (INR ≥ 2) คือชุดใด?',en:'What is the main reversal set for Warfarin-associated ICH (INR ≥ 2)?',ko:'Warfarin 관련 ICH (INR ≥ 2)의 주된 역전제 조합은?'},
+ opts:[{id:'ok',ok:true,t:{th:'4F-PCC ตามเกณฑ์ INR ร่วมกับ Vitamin K₁ 10 mg IV หลังให้ coagulation factor replacement',en:'4F-PCC by the INR criteria, plus Vitamin K₁ 10 mg IV after coagulation factor replacement',ko:'INR 기준에 따른 4F-PCC + coagulation factor replacement 후 Vitamin K₁ 10 mg IV'}},
+  {id:'pcconly',t:{th:'ให้ 4F-PCC อย่างเดียวไม่ให้ Vitamin K₁',en:'4F-PCC alone, no Vitamin K₁',ko:'4F-PCC만, Vitamin K₁ 없이'}},
+  {id:'pro',t:{th:'ให้ Protamine sulfate',en:'Protamine sulfate',ko:'Protamine sulfate'}},
+  {id:'ida',t:{th:'ให้ Idarucizumab',en:'Idarucizumab',ko:'Idarucizumab'}}],
+ why:{th:'Warfarin-associated ICH ที่มีค่า INR ≥ 2: 4F-PCC ตามเกณฑ์ INR ร่วมกับ Vitamin K₁ 10 mg IV หลังให้ coagulation factor replacement [1] (Protamine ใช้กับ UFH·LMWH, Idarucizumab ใช้กับ Dabigatran)',
+  en:'Warfarin-associated ICH with INR ≥ 2: 4F-PCC by the INR criteria plus Vitamin K₁ 10 mg IV after coagulation factor replacement [1] (Protamine is for UFH·LMWH, Idarucizumab for Dabigatran).',
+  ko:'INR ≥ 2인 Warfarin 관련 ICH: INR 기준에 따른 4F-PCC + coagulation factor replacement 후 Vitamin K₁ 10 mg IV [1] (Protamine은 UFH·LMWH, Idarucizumab은 Dabigatran용).'},src:'[1]'},
+{id:'c1-rapid',c:1,hud:[2],type:'one',lab:'Rapid Access System',scn:SCN1,
+ q:{th:'ระบบ Rapid Access ควรตอบคำถามสำคัญ 5 ข้อใดได้ทันที?',en:'Which 5 key questions should the Rapid Access system answer at once?',ko:'Rapid Access 시스템이 즉시 답해야 할 5가지 핵심 질문은?'},
+ opts:[{id:'ok',ok:true,t:{th:'ครบทั้ง 5 ข้อ — ยาอยู่ที่ไหน, ติดต่อใคร, ต้องใช้เอกสารอะไร, เบิกด่วน 24 ชม. อย่างไร, ใช้เวลากี่นาทีถึงเตียงผู้ป่วย',en:'All 5 — where the drug is, who to contact, which documents are needed, how to get it urgently 24 h, how many minutes to the bedside',ko:'5가지 모두 — 약이 어디 있는지, 누구에게 연락하는지, 어떤 서류가 필요한지, 24시간 긴급 불출 방법, 병상까지 몇 분 걸리는지'}},
+  {id:'two',t:{th:'เฉพาะ: ยาอยู่ที่ไหน และติดต่อใคร',en:'Only: where the drug is and who to contact',ko:'약이 어디 있는지와 누구에게 연락하는지만'}},
+  {id:'docs',t:{th:'เฉพาะ: ต้องใช้เอกสารอะไร และเบิกด่วน 24 ชม. อย่างไร',en:'Only: which documents are needed and how to get it urgently 24 h',ko:'어떤 서류가 필요한지와 24시간 긴급 불출 방법만'}}],
+ why:{th:'ระบบ Rapid Access ควรตอบได้ทันทีครบทั้ง 5 ข้อ: ยาอยู่ที่ไหน, ติดต่อใคร, ต้องใช้เอกสารอะไร, เบิกด่วน 24 ชม. อย่างไร, ใช้เวลากี่นาทีถึงเตียงผู้ป่วย [7]',
+  en:'The Rapid Access system should answer all 5 at once: where the drug is, who to contact, which documents are needed, how to get it urgently 24 h, how many minutes to the bedside [7].',
+  ko:'Rapid Access 시스템은 5가지 모두에 즉시 답해야 합니다: 약 위치, 연락 대상, 필요한 서류, 24시간 긴급 불출 방법, 병상까지 걸리는 시간 [7].'},src:'[7]'},
+{id:'c1-prep',c:1,hud:[1,2],type:'multi',lab:'Drug Prep & Admin',scn:SCN1,
+ q:{th:'ภารกิจ: จัดอุปกรณ์ให้ครบ 5 รายการ แล้วกดตรวจ',en:'Task: set out all 5 items, then check',ko:'임무: 5가지 물품을 모두 준비한 뒤 확인'},
+ opts:[{id:'set',ok:true,t:{th:'IV infusion set',en:'IV infusion set',ko:'IV infusion set'}},
+  {id:'syr',ok:true,t:{th:'Syringes',en:'Syringes',ko:'Syringes'}},
+  {id:'dil',ok:true,t:{th:'Diluent ที่เข้ากันได้ตามผลิตภัณฑ์',en:'Diluent compatible with the product',ko:'제품과 호환되는 Diluent'}},
+  {id:'lab',ok:true,t:{th:'Drug labels',en:'Drug labels',ko:'Drug labels'}},
+  {id:'pump',ok:true,t:{th:'Infusion pump ที่พร้อมใช้งาน',en:'Infusion pump ready to use',ko:'사용 준비된 Infusion pump'}},
+  {id:'anydil',trap:true,t:{th:'Diluent ใดก็ได้ ไม่ตรวจความเข้ากันได้',en:'Any diluent, no compatibility check',ko:'호환성 확인 없이 아무 Diluent'}}],
+ traps:{lab:{th:'กับดัก: ลืมติดฉลากยา (Drug labels)',en:'Trap: forgetting the Drug labels',ko:'함정: Drug labels 부착을 잊음'},anydil:{th:'กับดัก: เลือก Diluent โดยไม่ตรวจความเข้ากันได้',en:'Trap: choosing a Diluent without checking compatibility',ko:'함정: 호환성 확인 없이 Diluent 선택'}},
+ why:{th:'ครบ 5 รายการ: IV infusion set, Syringes, Diluent ที่เข้ากันได้ตามผลิตภัณฑ์, Drug labels, Infusion pump ที่พร้อมใช้งาน (ความเข้ากันได้ของสารละลาย [รอตรวจจากฉลากยา])',
+  en:'All 5: IV infusion set, Syringes, Diluent compatible with the product, Drug labels, Infusion pump ready to use (diluent compatibility [Pending: check the product label]).',
+  ko:'5가지 모두: IV infusion set, Syringes, 제품과 호환되는 Diluent, Drug labels, 사용 준비된 Infusion pump (용액 호환성 [제품 라벨 확인 대기]).'},src:'[7]'},
+{id:'c2-thai',c:2,hud:[2],type:'one',lab:'Reversal & Thai Context',
+ scn:{th:'ผู้ป่วย Warfarin-associated ICH (INR ≥ 2) แต่ใน รพ. สมมติ ไม่สามารถเข้าถึง 4F-PCC ได้ทันเวลา มี 3F-PCC อยู่ในคลัง',en:'Warfarin-associated ICH (INR ≥ 2), but this fictional hospital cannot get 4F-PCC in time. 3F-PCC is in stock.',ko:'Warfarin 관련 ICH (INR ≥ 2). 가상의 병원에서 4F-PCC를 제때 구할 수 없고, 재고에는 3F-PCC가 있음.'},
+ q:{th:'ข้อใดคือแนวทางการจัดการที่ถูกต้องและปลอดภัยที่สุด?',en:'Which is the right and safest way to manage this?',ko:'가장 올바르고 안전한 대처는?'},
+ opts:[{id:'ok',ok:true,t:{th:'ไม่ควรใช้ 3F-PCC ทดแทน 4F-PCC โดยอัตโนมัติหรือเทียบขนาดยากันโดยตรง ต้องให้ทีมสหสาขาวิชาชีพพิจารณาตามแนวทางของโรงพยาบาล บัญชียา ทะเบียนตำรับยา สิทธิการเบิกจ่าย และแผนประสาน รพ. เครือข่าย',en:'Do not swap 3F-PCC for 4F-PCC automatically or convert the dose one-to-one; the multidisciplinary team decides by the hospital guideline, formulary, drug registration, reimbursement and the network-hospital plan',ko:'3F-PCC를 4F-PCC 대신 자동으로 쓰거나 용량을 그대로 환산하지 않음. 다학제 팀이 병원 지침, 약품 목록, 의약품 등록, 급여 기준, 협력 병원 연계 계획에 따라 결정'}},
+  {id:'same',t:{th:'ใช้ 3F-PCC แทน 4F-PCC ได้ทันทีในขนาดเดียวกันเป๊ะ',en:'Use 3F-PCC instead of 4F-PCC at once, at exactly the same dose',ko:'3F-PCC를 4F-PCC 대신 즉시 똑같은 용량으로 사용'}},
+  {id:'wait',t:{th:'ยกเลิกการแก้ฤทธิ์ รอจนกว่าจะมี 4F-PCC ส่งมาในวันถัดไป',en:'Cancel the reversal and wait for 4F-PCC to arrive the next day',ko:'역전을 취소하고 다음 날 4F-PCC가 올 때까지 기다림'}},
+  {id:'ida',t:{th:'สลับไปใช้ Idarucizumab แทน 4F-PCC',en:'Switch to Idarucizumab instead of 4F-PCC',ko:'4F-PCC 대신 Idarucizumab으로 변경'}}],
+ why:{th:'3F-PCC มี Factor VII ปริมาณต่ำ จึงไม่ควรใช้ทดแทน 4F-PCC โดยอัตโนมัติหรือเทียบขนาดยากันโดยตรง ต้องพิจารณาผ่านทีมสหสาขาวิชาชีพและเกณฑ์ รพ. [1, 6] AHA/ASA 2026 [1] แนะนำ 4F-PCC เป็นหลัก ส่วน NCS/SCCM 2016 [6] กล่าวถึง 3F-PCC แต่ให้น้ำหนัก 4F-PCC มากกว่า',
+  en:'3F-PCC has little Factor VII, so it must not replace 4F-PCC automatically or by a one-to-one dose; the multidisciplinary team and hospital criteria decide [1, 6]. AHA/ASA 2026 [1] recommends 4F-PCC first; NCS/SCCM 2016 [6] mentions 3F-PCC but gives 4F-PCC more weight.',
+  ko:'3F-PCC는 Factor VII 함량이 낮아 4F-PCC를 자동으로 대체하거나 용량을 그대로 환산하면 안 되며, 다학제 팀과 병원 기준으로 결정 [1, 6]. AHA/ASA 2026 [1]은 4F-PCC를 우선 권고, NCS/SCCM 2016 [6]은 3F-PCC를 언급하지만 4F-PCC에 더 무게를 둠.'},src:'[1, 6]'},
+{id:'c3-a',c:3,sub:'3A',hud:[2],type:'one',lab:'3A Dabigatran',
+ scn:{th:'สถานการณ์ย่อย 3A: ผู้ป่วยใช้ Dabigatran',en:'Sub-case 3A: the patient takes Dabigatran',ko:'세부 상황 3A: 환자가 Dabigatran 복용'},
+ q:{th:'เลือกยาแก้ฤทธิ์จากกล่อง',en:'Pick the reversal agent from the box',ko:'상자에서 역전제를 고르세요'},opts:REV_OPTS,ans:'ida',
+ why:{th:'Dabigatran → เลือก Idarucizumab',en:'Dabigatran → Idarucizumab',ko:'Dabigatran → Idarucizumab'},src:ALGO_SRC},
+{id:'c3-b',c:3,sub:'3B',hud:[2],type:'one',lab:'3B Apixaban / Rivaroxaban / Edoxaban',
+ scn:{th:'สถานการณ์ย่อย 3B: ผู้ป่วยใช้ Apixaban / Rivaroxaban / Edoxaban',en:'Sub-case 3B: the patient takes Apixaban / Rivaroxaban / Edoxaban',ko:'세부 상황 3B: 환자가 Apixaban / Rivaroxaban / Edoxaban 복용'},
+ q:{th:'เลือกยาแก้ฤทธิ์จากกล่อง',en:'Pick the reversal agent from the box',ko:'상자에서 역전제를 고르세요'},opts:REV_OPTS,ans:'pcc',
+ why:{th:'Apixaban / Rivaroxaban / Edoxaban (FXa-i) → พิจารณา 4F-PCC หรือ activated PCC (aPCC)',en:'Apixaban / Rivaroxaban / Edoxaban (FXa-i) → consider 4F-PCC or activated PCC (aPCC)',ko:'Apixaban / Rivaroxaban / Edoxaban (FXa-i) → 4F-PCC 또는 activated PCC (aPCC) 고려'},src:ALGO_SRC},
+{id:'c3-c',c:3,sub:'3C',hud:[2],type:'one',lab:'3C UFH / LMWH',
+ scn:{th:'สถานการณ์ย่อย 3C: ผู้ป่วยใช้ UFH / LMWH',en:'Sub-case 3C: the patient is on UFH / LMWH',ko:'세부 상황 3C: 환자가 UFH / LMWH 사용'},
+ q:{th:'เลือกยาแก้ฤทธิ์จากกล่อง',en:'Pick the reversal agent from the box',ko:'상자에서 역전제를 고르세요'},opts:REV_OPTS,ans:'pro',
+ why:{th:'UFH / LMWH → เลือก Protamine sulfate พร้อมระลึกว่าแก้ฤทธิ์ LMWH ได้เพียงบางส่วน',en:'UFH / LMWH → Protamine sulfate, remembering it only partly reverses LMWH',ko:'UFH / LMWH → Protamine sulfate, LMWH는 일부만 역전됨을 기억'},src:ALGO_SRC},
+{id:'c3-out',c:3,hud:[2],type:'one',lab:'Rapid Access',
+ scn:{th:'โจทย์เสริม Rapid Access: ยาแก้ฤทธิ์ที่ต้องใช้ขาดคลัง',en:'Extra Rapid Access task: the reversal agent you need is out of stock',ko:'Rapid Access 추가 과제: 필요한 역전제가 재고 없음'},
+ q:{th:'ทำอย่างไรต่อ?',en:'What next?',ko:'다음 행동은?'},
+ opts:[{id:'ok',ok:true,t:{th:'เรียกใช้แผนสำรอง/ประสานโรงพยาบาลเครือข่ายทันที ไม่รอเงียบ',en:'Start the backup plan / contact the network hospital at once; do not wait in silence',ko:'즉시 예비 계획 가동 / 협력 병원에 연락, 말없이 기다리지 않음'}},
+  {id:'quiet',t:{th:'รอเงียบ ๆ จนกว่ายาจะมาถึง',en:'Wait quietly until the drug arrives',ko:'약이 올 때까지 조용히 기다림'}},
+  {id:'cancel',t:{th:'ยกเลิกการแก้ฤทธิ์ รอยาส่งมาในวันถัดไป',en:'Cancel the reversal and wait for the drug the next day',ko:'역전을 취소하고 다음 날 약을 기다림'}}],
+ why:{th:'กรณียาขาดคลัง ต้องเรียกใช้แผนสำรอง/ประสานโรงพยาบาลเครือข่ายทันที ไม่รอเงียบ',en:'When the drug is out of stock, start the backup plan / contact the network hospital at once; do not wait in silence.',ko:'재고가 없으면 즉시 예비 계획을 가동하거나 협력 병원에 연락하고, 말없이 기다리지 않습니다.'},src:'[7]'}
+];
+const SMART=[
+ {k:'Drug selection algorithm',v:{th:'Warfarin → 4F-PCC + Vit K₁ 10 mg IV / Dabigatran → Idarucizumab / FXa-i → 4F-PCC หรือ aPCC / UFH·LMWH → Protamine (LMWH บางส่วน)',en:'Warfarin → 4F-PCC + Vit K₁ 10 mg IV / Dabigatran → Idarucizumab / FXa-i → 4F-PCC or aPCC / UFH·LMWH → Protamine (LMWH partly)',ko:'Warfarin → 4F-PCC + Vit K₁ 10 mg IV / Dabigatran → Idarucizumab / FXa-i → 4F-PCC 또는 aPCC / UFH·LMWH → Protamine (LMWH 일부)'},s:{th:'ยืนยันโครงสร้างจากโพสต์; รอตรวจเต็มหน้ากับ [1, 6]',en:'Structure confirmed from the source post; full-page check with [1, 6] pending',ko:'원 게시물에서 구조 확인; [1, 6] 전문 확인 대기'}},
+ {k:'Drug preparation & reconstitution',v:{th:'[รอตรวจจากฉลากยา / Smart Card ของ รพ.]',en:'[Pending: check the product label / hospital Smart Card]',ko:'[제품 라벨 / 병원 Smart Card 확인 대기]'},s:{th:'ยังไม่ใส่ตัวเลข',en:'No numbers yet',ko:'수치 미기재'}},
+ {k:'Standard concentration',v:{th:'[รอตรวจจากฉลากยา / Smart Card ของ รพ.]',en:'[Pending: check the product label / hospital Smart Card]',ko:'[제품 라벨 / 병원 Smart Card 확인 대기]'},s:{th:'ยังไม่ใส่ตัวเลข',en:'No numbers yet',ko:'수치 미기재'}},
+ {k:'Weight-based dosing',v:{th:'[รอตรวจจากฉลากยา / AHA/ASA 2026]',en:'[Pending: check the product label / AHA/ASA 2026]',ko:'[제품 라벨 / AHA/ASA 2026 확인 대기]'},s:{th:'ยังไม่ใส่ตัวเลข',en:'No numbers yet',ko:'수치 미기재'}},
+ {k:'INR-based dosing (Warfarin)',v:{th:'เกณฑ์ใช้ 4F-PCC: INR ≥ 2 [1]; ตารางขนาดยา [รอตรวจจากฉลากยา / แนวทาง รพ.]',en:'4F-PCC criterion: INR ≥ 2 [1]; dose table [Pending: check the product label / hospital guideline]',ko:'4F-PCC 기준: INR ≥ 2 [1]; 용량표 [제품 라벨 / 병원 지침 확인 대기]'},s:{th:'ยังไม่ใส่ตารางขนาดยา',en:'No dose table yet',ko:'용량표 미기재'}},
+ {k:'Infusion rate & titration chart',v:{th:'เป้าหมาย SBP 130–140 mmHg (initial 140–220 mmHg) [1]; อัตราหยด [รอตรวจจากฉลากยา]',en:'Target SBP 130–140 mmHg (initial 140–220 mmHg) [1]; infusion rate [Pending: check the product label]',ko:'목표 SBP 130–140 mmHg (초기 140–220 mmHg) [1]; 주입 속도 [제품 라벨 확인 대기]'},s:{th:'ยังไม่ใส่อัตราหยด',en:'No infusion rate yet',ko:'주입 속도 미기재'}},
+ {k:'Maximum dose',v:{th:'[รอตรวจจากฉลากยา]',en:'[Pending: check the product label]',ko:'[제품 라벨 확인 대기]'},s:{th:'ยังไม่ใส่ตัวเลข',en:'No numbers yet',ko:'수치 미기재'}},
+ {k:'Stability & compatibility',v:{th:'ใช้ Diluent ตามความเข้ากันได้ของแต่ละผลิตภัณฑ์ [รอตรวจจากฉลากยา]',en:'Use the Diluent each product is compatible with [Pending: check the product label]',ko:'각 제품과 호환되는 Diluent 사용 [제품 라벨 확인 대기]'},s:{th:'ยังไม่ใส่ตัวเลข',en:'No numbers yet',ko:'수치 미기재'}},
+ {k:'Monitoring & precautions',v:{th:'Smooth & sustained BP control, หลีกเลี่ยงการลดความดันมากเกินไป [1]; ติดตามอาการแทรกซ้อน',en:'Smooth & sustained BP control, avoid lowering it too much [1]; watch for complications',ko:'Smooth & sustained BP control, 과도한 강압 피하기 [1]; 합병증 관찰'},s:{th:'รอขยายรายละเอียด',en:'Details to be expanded',ko:'세부 내용 보완 예정'}}
+];
+const EVID=[
+ {th:'Code ICH: A Call to Action (2024) [2]: แนวคิด Time-sensitive ultra-early bundled care และ Standardized Code ICH Protocol (เทียบชั้น Code Stroke / Code STEMI)',en:'Code ICH: A Call to Action (2024) [2]: time-sensitive ultra-early bundled care and a Standardized Code ICH Protocol (on a par with Code Stroke / Code STEMI)',ko:'Code ICH: A Call to Action (2024) [2]: Time-sensitive ultra-early bundled care와 Standardized Code ICH Protocol (Code Stroke / Code STEMI와 같은 수준)'},
+ {th:'Mayo Clinic Arizona (2026) [3]: ระบบ Code ICH QI pilot ให้ยาลดความดัน ≤30 นาทีหลังตรวจพบ ICH ได้ 92% (11/12) และ 100% (3/3); reversal ≤45 นาทีได้ 100% (2/2) (จำนวนผู้ป่วยน้อย)',en:'Mayo Clinic Arizona (2026) [3]: the Code ICH QI pilot gave the antihypertensive ≤30 min after ICH was found in 92% (11/12) and 100% (3/3); reversal ≤45 min in 100% (2/2) (few patients)',ko:'Mayo Clinic Arizona (2026) [3]: Code ICH QI pilot에서 ICH 확인 후 ≤30분 내 강압제 투여 92% (11/12), 100% (3/3); ≤45분 내 reversal 100% (2/2) (환자 수 적음)'},
+ {th:'Corio et al. (2018) [4]: วาง 4F-PCC ใน ADC ที่ ED + เภสัชกรขับเคลื่อน → median time ลดจาก 70 → 35 นาที (−50%, p=0.034)',en:'Corio et al. (2018) [4]: 4F-PCC in an ADC in the ED + a pharmacist-driven protocol → median time fell from 70 → 35 min (−50%, p=0.034)',ko:'Corio et al. (2018) [4]: 응급실 ADC에 4F-PCC 비치 + 약사 주도 → median time 70 → 35분 감소 (−50%, p=0.034)'},
+ {th:'Hutcheson et al. (2024) [5]: มีเภสัชกร ER ร่วมดูแล → median time สู่ reversal agent ลดจาก 85 → 50 นาที (−41%, p<0.01) (ยังไม่พบความต่างมีนัยสำคัญด้าน hematoma expansion, LOS, mortality)',en:'Hutcheson et al. (2024) [5]: an ER pharmacist on the team → median time to the reversal agent fell from 85 → 50 min (−41%, p<0.01) (no significant difference yet in hematoma expansion, LOS, mortality)',ko:'Hutcheson et al. (2024) [5]: 응급실 약사 참여 → reversal agent까지 median time 85 → 50분 감소 (−41%, p<0.01) (hematoma expansion, LOS, mortality는 아직 유의한 차이 없음)'},
+ {th:'Dunedin Hospital, NZ (2025) [8]: ตัวอย่าง Fast-track PCC Kit สำหรับ ED และเฮลิคอปเตอร์ เข้าถึงได้ 24 ชม.',en:'Dunedin Hospital, NZ (2025) [8]: an example Fast-track PCC Kit for the ED and helicopters, reachable 24 h',ko:'Dunedin Hospital, NZ (2025) [8]: 응급실과 헬리콥터용 Fast-track PCC Kit 예시, 24시간 접근 가능'}
+];
+const EVID_NOTE={th:'ตัวเลขใน [3], [4], [5] ยังรอเปิดตรวจกับฉบับเต็ม (PDF)',en:'The numbers from [3], [4] and [5] still wait for a full-text (PDF) check.',ko:'[3], [4], [5]의 수치는 아직 전문(PDF) 확인 대기 중입니다.'};
+const C2FOCUS={th:'เปรียบเทียบแนวทาง AHA/ASA 2026 [1] (แนะนำ 4F-PCC เป็นหลัก) กับ NCS/SCCM 2016 [6] (กล่าวถึง 3F-PCC แต่ให้น้ำหนัก 4F-PCC มากกว่า)',en:'Compare AHA/ASA 2026 [1] (recommends 4F-PCC first) with NCS/SCCM 2016 [6] (mentions 3F-PCC but gives 4F-PCC more weight).',ko:'AHA/ASA 2026 [1] (4F-PCC 우선 권고)과 NCS/SCCM 2016 [6] (3F-PCC를 언급하지만 4F-PCC에 더 무게)을 비교하세요.'};
+const NODOI={th:'ไม่มี DOI — โปสเตอร์งานประชุม NZBS',en:'no DOI — NZBS conference poster',ko:'DOI 없음 — NZBS 학회 포스터'};
+/*CONTENT-END*/
+const SECS=40;
+const T={
+th:{title:'กล่องฉุกเฉิน ICH',tag:'เปิดกล่องยาฉุกเฉินให้ทันเวลา',intro:'ผู้ป่วยสมมติ 3 เคส เปิดกล่อง CODE ICH Fast Track แล้วตอบทีละสถานี ทุกคำตอบบอกแหล่งอ้างอิง',rules:['ตอบถูก +10 คะแนน ตอบเร็วได้เพิ่มสูงสุด +5','มีเวลา 40 วินาทีต่อสถานี ถ้าหมดเวลานับเป็นผิด','กด 📋 Smart Card เพื่อเปิดดูบัตรในกล่องได้ตลอด (เวลายังเดิน)','เคส 3 สุ่ม 1 ใน 3 สถานการณ์ย่อยทุกรอบ'],start:'เปิดกล่อง',disch:'ข้อควรทราบ',hudh:'⏱ เป้าเวลา (HUD)',refs:'แหล่งอ้างอิง [1]–[8]',score:'คะแนน',round:'สถานี',time:'เวลา',next:'ถัดไป',check:'ตรวจ',again:'เล่นอีกครั้ง',right:'✓ ถูกต้อง',wrongH:'✗ ยังไม่ถูก',timeout:'⏱ หมดเวลา',rt:'สรุปผล (Debrief)',rm:['ฝึกอีกนิด','ดีมาก','ยอดเยี่ยม กล่องเปิดทันเวลา!'],rs:(c,n)=>`ตอบถูก ${c} จาก ${n} สถานี`,ref:'อ้างอิง',choices:'ตัวเลือก',card:'📋 Smart Card',cardT:'Smart Card ในกล่องยา',cardN:'ช่องที่เขียนว่า [รอตรวจ…] ยังไม่ใส่ตัวเลข จนกว่าจะตรวจจากฉลากยาหรือแนวทางของโรงพยาบาล',close:'✕ ปิด',status:'สถานะ',evh:'หลักฐานจริง',c2h:'จุดเน้นเคส 2',open:'เปิดแหล่ง'},
+en:{title:'CODE ICH',tag:'Open the Fast Track Box',intro:'3 fictional cases. Open the CODE ICH Fast Track box and answer station by station. Every answer names its source.',rules:['Correct +10 points, speed bonus up to +5','40 seconds per station; timeout counts as wrong','Tap 📋 Smart Card to read the card in the box at any time (the clock keeps running)','Case 3 picks 1 of 3 sub-cases each game'],start:'Open the box',disch:'Please note',hudh:'⏱ Time targets (HUD)',refs:'References [1]–[8]',score:'Score',round:'Station',time:'Time',next:'Next',check:'Check',again:'Play again',right:'✓ Correct',wrongH:'✗ Not quite',timeout:'⏱ Time is up',rt:'Debrief',rm:['Keep practising','Well done','Excellent, the box opened in time!'],rs:(c,n)=>`${c} of ${n} stations correct`,ref:'Ref',choices:'Choices',card:'📋 Smart Card',cardT:'Smart Card in the drug box',cardN:'Rows marked [Pending…] have no numbers until they are checked against the product label or the hospital guideline.',close:'✕ Close',status:'Status',evh:'Real-world evidence',c2h:'Case 2 focus',open:'open'},
+ko:{title:'코드 ICH',tag:'응급 키트 빠르게 열기',intro:'가상 환자 3케이스. CODE ICH Fast Track 상자를 열고 스테이션마다 답하세요. 모든 답에 출처가 있습니다.',rules:['정답 +10점, 빠르면 최대 +5점 추가','스테이션당 40초, 시간 초과는 오답','📋 스마트 카드를 눌러 언제든 상자 속 카드 보기 (시간은 계속 흐름)','케이스 3은 매 게임 3가지 세부 상황 중 1개 무작위'],start:'상자 열기',disch:'알아 두세요',hudh:'⏱ 시간 목표 (HUD)',refs:'참고문헌 [1]–[8]',score:'점수',round:'스테이션',time:'시간',next:'다음',check:'확인',again:'다시 하기',right:'✓ 정답',wrongH:'✗ 아쉬워요',timeout:'⏱ 시간 초과',rt:'디브리핑',rm:['조금 더 연습','잘했어요','훌륭해요, 제시간에 상자를 열었어요!'],rs:(c,n)=>`${n}개 스테이션 중 ${c}개 정답`,ref:'출처',choices:'선택지',card:'📋 스마트 카드',cardT:'약 상자 속 스마트 카드',cardN:'[… 확인 대기]로 표시된 칸은 제품 라벨이나 병원 지침으로 확인하기 전까지 수치를 넣지 않습니다.',close:'✕ 닫기',status:'상태',evh:'실제 근거',c2h:'케이스 2 핵심',open:'열기',ko:'※ 한국어 문구는 아직 원어민 검토를 받지 않았습니다.'}};
+let lang=(new URLSearchParams(location.search).get('lang'))||'th',st={view:'start'},timer=null,plan=[],cardBack=null;
+if(!T[lang])lang='th';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function t(){return T[lang]}
+function L(o){return typeof o==='string'?o:o[lang]}
+function show(v){['start','play','result'].forEach(x=>$('s_'+x).classList.toggle('hide',x!==v))}
+function renderLang(){const g=$('lang');g.innerHTML='';['th','en','ko'].forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=k.toUpperCase();b.className=k===lang?'on':'';b.setAttribute('aria-pressed',k===lang);b.setAttribute('aria-label',{th:'ภาษาไทย',en:'English',ko:'한국어'}[k]);b.onclick=()=>{lang=k;document.documentElement.lang=k;renderLang();renderStatic();if(st.view==='play'&&st.cur)renderRound();if(st.view==='result')renderResult();if(cardOpen())renderCard()};g.appendChild(b)})}
+function refsHtml(){return `<summary>${t().refs}</summary><ol>`+REFS.map(r=>`<li><b>[${r.k}]</b> ${esc(r.t)} `+(r.u?`<a href="${r.u}" target="_blank" rel="noopener" aria-label="[${r.k}] ${esc(r.t)} (${t().open})">${t().open} ↗</a>`:`<i>(${NODOI[lang]})</i>`)+'</li>').join('')+'</ol>'}
+function hudHtml(){return HUD.map(h=>`<li><b>${esc(h.k)}</b>: ${esc(L(h.v))} ${h.r}`+(h.n?`<br><small>${esc(L(h.n))}</small>`:'')+'</li>').join('')}
+function renderStatic(){const x=t();$('t_warn').textContent=WARN[lang];$('t_title').textContent=x.title;$('t_tag').textContent=x.tag;$('t_intro').textContent=x.intro;$('t_rules').innerHTML=x.rules.map(r=>`<li>${r}</li>`).join('');$('b_start').textContent=x.start;$('t_disch').textContent=x.disch;$('r_disch').textContent=x.disch;['t_disc','r_disc'].forEach(id=>$(id).innerHTML=DISC[lang].map(d=>`<li>${esc(d)}</li>`).join(''));$('t_hudh').textContent=x.hudh;$('r_hudh').textContent=x.hudh;['t_hud','r_hud'].forEach(id=>$(id).innerHTML=hudHtml());$('l_score').textContent=x.score;$('l_round').textContent=x.round;$('l_time').textContent=x.time;$('b_next').textContent=x.next;$('b_check').textContent=x.check;$('b_again').textContent=x.again;$('r_title').textContent=x.rt;$('b_card').textContent=x.card;$('choices').setAttribute('aria-label',x.choices);['t_ko1','t_ko2'].forEach(id=>{$(id).textContent=x.ko||'';$(id).classList.toggle('hide',!x.ko)});['refs1','refs2'].forEach(id=>{const d=$(id),o=d.open;d.innerHTML=refsHtml();d.open=o});document.title='CODE ICH · '+x.title+' '+((document.title.match(/\(V\d+\.\d+\)/)||[''])[0])}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function buildPlan(sub){const pick=sub||['3A','3B','3C'][Math.floor(Math.random()*3)];return STATIONS.filter(s=>s.c!==3||!s.sub||s.sub===pick)}
+function start(sub){plan=buildPlan(sub);st={view:'play',i:-1,score:0,ok:0,cur:null,n:plan.length,log:[]};$('total').textContent=plan.length;$('score').textContent=0;show('play');next()}
+function isRight(s,o){return s.ans?o.id===s.ans:!!o.ok}
+function next(){if(st.view!=='play')return;st.i++;if(st.i>=st.n)return finish();const s=plan[st.i];st.cur=s;st.answered=false;st.left=SECS;st.picks=[];st.order=s.type==='multi'?shuffle(s.opts):shuffle(s.opts);$('round').textContent=st.i+1;renderRound();clearInterval(timer);if(!window.__noTimer)timer=setInterval(()=>{st.left--;$('time').textContent=st.left;$('tbar').style.width=(st.left/SECS*100)+'%';if(st.left<=0)answer(null)},1000)}
+function renderRound(){const s=st.cur,x=t();$('p_case').textContent=CASES[s.c][lang];$('p_hud').innerHTML=s.hud.map(i=>`<span>${esc(HUD[i].k)} ${esc(L(HUD[i].v))}</span>`).join('');$('p_scn').textContent=L(s.scn);$('p_q').textContent=L(s.q);$('time').textContent=st.left;$('tbar').style.width=(st.left/SECS*100)+'%';const C=$('choices');C.innerHTML='';st.order.forEach(o=>{const b=document.createElement('button');b.type='button';b.className='btn'+(s.type==='multi'?' pick':'');b.dataset.a=o.id;b.textContent=L(o.t);if(s.type==='multi'){b.setAttribute('aria-pressed',st.picks.includes(o.id));b.onclick=()=>togglePick(o.id,b)}else b.onclick=()=>answer(o.id);C.appendChild(b)});$('b_check').classList.toggle('hide',s.type!=='multi'||st.answered);$('b_check').onclick=()=>answer(st.picks.slice());if(st.answered)showFb(st.lastPick);else{$('fbcard').classList.add('hide')}}
+function togglePick(id,b){if(st.answered)return;const k=st.picks.indexOf(id);if(k<0)st.picks.push(id);else st.picks.splice(k,1);b.setAttribute('aria-pressed',k<0)}
+function judge(s,a){if(a===null)return false;if(s.type==='multi'){const want=s.opts.filter(o=>o.ok).map(o=>o.id).sort().join();return a.slice().sort().join()===want}return isRight(s,s.opts.find(o=>o.id===a)||{})}
+function answer(a){if(st.answered||st.view!=='play')return;st.answered=true;st.lastPick=a;clearInterval(timer);const s=st.cur,ok=judge(s,a);if(ok){st.ok++;st.score+=10+Math.round(5*st.left/SECS)}st.log.push({id:s.id,lab:s.lab,ok});$('score').textContent=st.score;showFb(a)}
+function showFb(a){const s=st.cur,x=t(),ok=judge(s,a);$('b_check').classList.add('hide');document.querySelectorAll('#choices .btn').forEach(b=>{b.disabled=true;const o=s.opts.find(q=>q.id===b.dataset.a),good=s.type==='multi'?!!o.ok:isRight(s,o),picked=s.type==='multi'?(Array.isArray(a)&&a.includes(o.id)):o.id===a;if(good&&(picked||s.type!=='multi')){b.classList.add('right');b.textContent='✓ '+L(o.t)}else if(good){b.classList.add('miss');b.textContent='✓ '+L(o.t)}else if(picked){b.classList.add('wrong');b.textContent='✗ '+L(o.t)}});$('fbcard').classList.remove('hide');$('fbhead').firstChild.textContent=ok?x.right:(a===null?x.timeout:x.wrongH);let trap='';if(s.traps&&!ok&&Array.isArray(a)){const p=Array.isArray(a)?a:[];trap=[(!p.includes('lab'))?L(s.traps.lab):'',p.includes('anydil')?L(s.traps.anydil):''].filter(Boolean).join(' · ')}$('fbtrap').textContent=trap;$('fbtrap').classList.toggle('hide',!trap);$('fbtxt').textContent=L(s.why);$('fbsrc').textContent=x.ref+': '+L(s.src);if(!window.__noFocus)$('b_next').focus()}
+function finish(){st.view='result';clearInterval(timer);show('result');renderResult()}
+function renderResult(){const x=t();$('r_score').textContent=st.score;const r=st.ok/st.n;$('r_msg').textContent=x.rm[r>=.85?2:r>=.6?1:0];$('r_stats').textContent=x.rs(st.ok,st.n);$('r_list').innerHTML=st.log.map(e=>{const s=STATIONS.find(q=>q.id===e.id);return `<li>${e.ok?'✓':'✗'} ${CASES[s.c][lang].split(':')[0]} · ${e.lab}</li>`}).join('');$('r_evh').textContent=x.evh;$('r_ev').innerHTML=EVID.map(e=>`<li>${esc(e[lang])}</li>`).join('');$('r_evn').textContent=EVID_NOTE[lang];$('r_c2h').textContent=x.c2h;$('r_c2').textContent=C2FOCUS[lang]}
+function renderCard(){const x=t();$('sc_t').textContent=x.cardT;$('sc_w').textContent=WARN[lang];$('sc_n').textContent=x.cardN;$('b_cardx').textContent=x.close;$('b_cardx').setAttribute('aria-label',x.close.replace('✕ ',''));$('sc_list').innerHTML=SMART.map(r=>`<dt>${r.k}</dt><dd>${esc(L(r.v)).replace(/(\[[^\]]*(?:รอตรวจ|Pending|확인 대기)[^\]]*\])/g,'<span class="ph">$1</span>')}</dd><dd class="st">${x.status}: ${esc(L(r.s))}</dd>`).join('')}
+function cardOpen(){return !$('smart').classList.contains('hide')}
+function openCard(){cardBack=document.activeElement;renderCard();$('smart').classList.remove('hide');$('b_cardx').focus()}
+function closeCard(){$('smart').classList.add('hide');if(cardBack&&cardBack.focus)cardBack.focus();cardBack=null}
+window.ichCardOpen=cardOpen;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cardOpen()){e.preventDefault();closeCard()}});
+$('smart').addEventListener('click',e=>{if(e.target.id==='smart')closeCard()});
+$('b_card').onclick=openCard;$('b_cardx').onclick=closeCard;
+$('b_start').onclick=()=>start();$('b_next').onclick=next;$('b_again').onclick=()=>{clearInterval(timer);st={view:'start'};$('score').textContent=0;$('round').textContent=0;show('start')};
+document.documentElement.lang=lang;renderLang();renderStatic();show('start');
+// test hooks (?demo=play|card|result)
+const q=new URLSearchParams(location.search);
+if(q.get('demo')){window.__noTimer=true;window.__noFocus=true;start(q.get('sub')||'3A');if(q.get('demo')==='card')openCard();if(q.get('demo')==='result'){while(st.view==='play'){const s=st.cur;answer(s.type==='multi'?s.opts.filter(o=>o.ok).map(o=>o.id):(s.ans||'ok'));next()}}}
+</script></body></html>
