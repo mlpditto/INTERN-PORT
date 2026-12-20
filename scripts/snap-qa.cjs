@@ -40,7 +40,7 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) {
     { userId: 'g', game: 'snap', mode: 'l1', win: 'l', score: '-2', endedAt: 7 }];
   assert.deepEqual(T.board(ps, 'snap1').map((r) => [r.userId, r.v]), [['a', 14], ['b', 11]], 'S13: 🏆 Top 5 = the best score per level (left early, another level, 0 or below do not count)');
 }
-assert.match(read('public/christmas.js'), /'karModal', 'snapModal'\]/, 'the season music / snow go quiet while 💊 is open');
+assert.match(read('public/christmas.js'), /'karModal', 'snapModal'(, 'ichModal')?\]/, 'the season music / snow go quiet while 💊 is open');
 const cards = require(path.resolve(H.ROOT, 'public/snap-cards.js'));
 assert.equal(cards.list.length, 33, 'S2: 33 cards in the data');
 assert.deepEqual([1, 2, 3].map((l) => cards.deck(l).length), [24, 24, 32], 'S2: dealt 24 / 24 / 32 (the 5 Claude-ruled cards too, the 9 special on Hard, abx-dry sits Hard out)');
@@ -63,7 +63,7 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
 
   // ---- the doorway: the 20th tile, hover, 👥 🤖 4, menu + PC tile, open at LV.1 -----------------------------------------------------
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
-  assert.equal(tiles.length, 20); const last = tiles[19];
+  assert.equal(tiles.length, 21); const last = tiles[19];
   assert.equal(last.id, 'sch-snap-btn', 'user POV 1: Games row ▸ 💊 Label Snap (the 20th tile, after 🎤)'); assert.equal(tiles[18].id, 'sch-karaoke-btn'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
   assert.ok(tip.length === 3 && /^Label Snap · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 4', 'S16 + user POV 1: hover = English · Thai, Korean, 👥 🤖 4');

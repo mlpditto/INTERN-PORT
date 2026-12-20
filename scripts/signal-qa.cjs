@@ -46,7 +46,7 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   // the doorway: the 15th tile (after 🎪), hover, the PC tile and menu, 🔒 LV.4 (rule 43)
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
   const last = tiles[14];
-  assert.equal(tiles.length, 20); assert.equal(last.id, 'sch-signal-btn', 'rule 43: Games grid ▸ 📈 Signal Market (15th tile, after 🎪)'); assert.equal(last.t, '📈Signal'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
+  assert.equal(tiles.length, 21); assert.equal(last.id, 'sch-signal-btn', 'rule 43: Games grid ▸ 📈 Signal Market (15th tile, after 🎪)'); assert.equal(last.t, '📈Signal'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
   assert.ok(tip.length === 3 && /^Signal Market · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 4–10', 'rule 43: hover: Thai, Korean, 👥 🤖 4–10 (V101.500: solo with bots · a table of 4–10 seats, the lobby chips)');
   assert.deepEqual(await p.$eval('#u-signal-chip', (b) => [b.textContent, b.getAttribute('onclick')]), ['📈Signal Markethidden-rule market', 'signalOpen()']);

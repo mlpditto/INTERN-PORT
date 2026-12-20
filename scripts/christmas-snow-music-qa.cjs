@@ -109,6 +109,13 @@ async function open(browser, opts = {}) {
             await page.waitForTimeout(500); assert.equal(await snowShown(), true, open + ': game closed = snow back');
             assert.equal(await tapeShown(), true, open + ': V101.474 game closed = the tape back');
         }
+        // V101.572 🚨 CODE ICH: its sheet (#ichModal) is made on open and removed on close — the same quiet as every game
+        await page.evaluate(() => window.ichOpen()); await page.waitForTimeout(50);
+        assert.equal(await page.evaluate(() => window.xmMusic.isOn()), false, 'ichOpen: game open = music paused');
+        await page.waitForTimeout(500); assert.equal(await snowShown(), false, 'ichOpen: no snow over the game'); assert.equal(await tapeShown(), false, 'ichOpen: the tape hides');
+        await page.evaluate(() => window.ichClose()); await page.waitForTimeout(50);
+        assert.equal(await page.evaluate(() => window.xmMusic.isOn()), true, 'ichClose: music back');
+        await page.waitForTimeout(500); assert.equal(await snowShown(), true, 'ichClose: snow back'); assert.equal(await tapeShown(), true, 'ichClose: the tape back');
         // V101.512 (owner: "หาก Daily Quiz เปิดอยู่ หิมะควรหยุด"): the 🧠 Daily Quiz sheet (#dq-sheet, made on open, removed on close) = no snow
         await page.evaluate(() => { const d = document.createElement('div'); d.id = 'dq-sheet'; document.body.appendChild(d); }); await page.waitForTimeout(500);
         assert.equal(await snowShown(), false, 'Daily Quiz open = no snow');
