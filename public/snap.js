@@ -7,7 +7,7 @@
    (a phone call or an app switch stops the round clock, the bots wait too). S1 you + 🦊 Fox · 🦉 Owl · 🐱 Cat, always 4.
    S13 game_plays: game 'snap', mode 'l<lv>', score = my points, res = the seat that took each card ('0' = me) + 'r<rights>',
    'w<wrongs>', 'p<place>'; ✕ / ⬅ mid-game = no log. S14 while SnapCards.SNAP_CHECKED is false: the orange lobby banner and
-   "ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ" under every card back. S18 "แจ้งข้อมูลผิด": 🚩 on the card back marks a card (no form, the clock runs on), the form lives on the end screen and writes one
+   "ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ" under every card back (V101.570: a card a pharmacist read shows a person icon instead). S18 "แจ้งข้อมูลผิด": 🚩 on the card back marks a card (no form, the clock runs on), the form lives on the end screen and writes one
    reports/snap_<cardId>_<dataVer>_<uid> doc (rules: own uid, one per card per person per data version, admins read). window.snapOpen, window.SNAP (tests). */
 (function () {
     'use strict';
@@ -175,11 +175,15 @@
         gpt: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L4.5 17h15z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="4" r="2.3" fill="currentColor"/><circle cx="4.5" cy="17" r="2.3" fill="currentColor"/><circle cx="19.5" cy="17" r="2.3" fill="currentColor"/></svg>',
         claude: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.4 9.1 4.7 4.7 0 0 0 7 18.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.2 13.6l2 2 3.8-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',   // C1 cloud ✓ = Claude ruled (owner 2026-12-12)
     };
+    // V101.570 S14 the person icon closes the row on a card a pharmacist read (`reviewed` in snap-cards.js); then the pharmacist line goes
+    var PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
     function chk(c, id) {
         if (C().SNAP_CHECKED) return '';
-        var by = (c.checked || []).filter(function (k) { return MARK[k]; });
-        return '<small class="snap-chk" id="' + id + '">' + (by.length ? '<span class="ic" id="' + id + '-ic" data-by="' + by.join(' ') + '" title="' + K.tt('Checked by ' + by.length + ' AI models · not yet by a pharmacist', 'ตรวจด้วย AI ' + by.length + ' ตัว · ยังไม่ผ่านเภสัชกร', 'AI ' + by.length + '개 확인 · 약사 검토 전') + '">✓ ' + by.map(function (k) { return MARK[k]; }).join('') + '</span>' : '')
-            + '<span class="snap-warn">' + esc(C().PHARM) + '</span></small>';
+        var by = (c.checked || []).filter(function (k) { return MARK[k]; }), n = by.length, rv = !!c.reviewed;
+        var tip = rv ? K.tt('Checked by ' + n + ' AI models and a pharmacist', 'ตรวจด้วย AI ' + n + ' ตัว และเภสัชกรแล้ว', 'AI ' + n + '개 · 약사 확인')
+            : K.tt('Checked by ' + n + ' AI models · not yet by a pharmacist', 'ตรวจด้วย AI ' + n + ' ตัว · ยังไม่ผ่านเภสัชกร', 'AI ' + n + '개 확인 · 약사 검토 전');
+        return '<small class="snap-chk" id="' + id + '">' + (n || rv ? '<span class="ic" id="' + id + '-ic" data-by="' + by.join(' ') + '" data-rv="' + (rv ? 1 : 0) + '" title="' + tip + '">✓ ' + by.map(function (k) { return MARK[k]; }).join('') + (rv ? PERSON : '') + '</span>' : '')
+            + (rv ? '' : '<span class="snap-warn">' + esc(C().PHARM) + '</span>') + '</small>';
     }
     function frameHtml() {
         var R0 = g.round, c = g.by[R0.card];
@@ -322,6 +326,6 @@
         _sender: function (fn) { sender = fn; }, PARTS: PARTS,
         // test hooks (scripts/snap-qa.cjs): a manual clock — _at(ms) moves the game time, no interval runs
         _manual: function (on) { manual = !!on; if (manual) halt(); else if (g && g.phase !== 'over') run(); },
-        _at: function (ms) { at(ms); }, _now: function () { return ui ? ui.gt : 0; }, _g: function () { return g; }, _ui: function () { return ui; }
+        _at: function (ms) { at(ms); }, _now: function () { return ui ? ui.gt : 0; }, _g: function () { return g; }, _ui: function () { return ui; }, _chk: function (c, id) { return chk(c, id); }
     };
 })();
