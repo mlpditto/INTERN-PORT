@@ -365,6 +365,12 @@ function boot(store) {
   assert.deepEqual(C.speech('📍 วิเคราะห์ช่วง 50%: 💻 เทคโนโลยี +18% จากตอนเปิด · 🍜 อาหาร −7% · คำใบ้กฎ (อังกฤษ): “Rises after a fall”', 'ana'),
     ['วิเคราะห์ช่วง', 'ห้าสิบ', 'เปอร์เซ็นต์', 'เทคโนโลยี', 'บวก', 'สิบแปด', 'เปอร์เซ็นต์', 'จากตอนเปิด', 'อาหาร', 'ลบ', 'เจ็ด', 'เปอร์เซ็นต์', 'ดูคำใบ้กฎบนจอค่ะ'], 'V2: the 📍 check is read; the English rule clue is not (Mai points to the screen)');
   assert.deepEqual(C.speech('Yak ขึ้นนำ', 'pbp'), ['บอท', 'ขึ้นนำ', 'ครับ'], 'V2: a name the voice does not know is read as "บอท"');
+  assert.deepEqual(C.speech('ขึ้น 12.5% ครับ', 'pbp'), ['ขึ้น', 'สิบสอง', 'จุด', 'ห้า', 'เปอร์เซ็นต์', 'ครับ'], 'V2: a decimal reads สิบสอง · จุด · ห้า');
+  assert.deepEqual(C.speech('Fox “x”', 'pbp'), ['ฟ็อกซ์', 'ดูคำใบ้กฎบนจอครับ'], 'V2: quoted text in a Max line → his own clue piece (M), never Mai\'s');
+  { const PJ0 = JSON.parse(fs.readFileSync(path.resolve('public/signal-booth-voice/pieces.json'), 'utf8')), TT = [];
+    for (const k of Object.keys(C.T)) for (const w of Object.keys(C.T[k])) C.T[k][w].forEach((t) => TT.push(t[1]));
+    Object.keys(C.WHY).forEach((w) => TT.push(C.WHY[w][1]));
+    assert.ok(TT.concat(PJ0.M, PJ0.F).every((t) => !t.includes('คืน')), 'V2: no booth line or voice piece says "คืน" (owner rule, any sense)'); }
   // V3 the pieces on disk: pieces.json lists them, every file is there, Max = M (Niwat), Mai = F (Premwadee)
   const PJ = JSON.parse(fs.readFileSync(path.resolve('public/signal-booth-voice/pieces.json'), 'utf8'));
   assert.ok(PJ.M.length > 150 && PJ.F.length > 150, 'V3: pieces.json lists the pieces of both voices');

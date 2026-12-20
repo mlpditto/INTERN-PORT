@@ -290,10 +290,10 @@
         if (!ui.say.pbp && !ui.say.ana) wShow();
     }
     /** one line onto the booth — held while paused / the sheet is open / ❓ (W5). V101.569 V4: a voiced line waits until the
-     *  line being read has finished (≤ 12 s), so the text on screen and the voice stay together */
+     *  line being read has finished (≤ VOICE_HOLD), so the text on screen and the voice stay together */
     function wShow() {
         if (!ui || !ui.watch || demo || frozen() || !ui.q.length) return;
-        if ((vc.on || vc.q.length) && sndOk() && C().voiced(ui.q[0].key, ui.speed || 1) && Date.now() - vc.since < 12000) return;
+        if ((vc.on || vc.q.length) && sndOk() && C().voiced(ui.q[0].key, ui.speed || 1) && Date.now() - vc.since < VOICE_HOLD) return;
         var ln = ui.q.shift();
         ui.say[ln.who] = ln; ui.last = ln.who; ui.log.push(ln); if (ui.log.length > 240) ui.log.shift();   // V101.543 the D1 trade lines make the log longer
         vSay(ln);   // V101.531 V2 / V3 the line's clip joins the voice queue as the line shows (V4: the text never waits for it)
@@ -310,6 +310,7 @@
     // play back to back (onended → the next piece); a 0.4 s watcher holds it while frozen (V6), stops it on 🔇 (V7) and starts
     // the next; the music ducks under it (K.duck). vStop() on ⬅ Lobby / ✕ / a new match / hidden page.
     function sndOk() { return !K.soundOn || K.soundOn(); }
+    var VOICE_HOLD = 30000;   // V101.569 one limit for V4 + V10: the longest line (a 10-bot recap) reads in about 24 s; a voice stuck longer than this holds nothing
     var vc = { el: null, on: false, q: [], last: {}, heard: {}, log: [], unlock: null, timer: null, cur: null, pi: 0, since: 0 };
     function vUrl(c, k) { return C().VOICE_DIR + c.v + '/' + c.parts[k] + '.mp3'; }
     function vAudio() { if (!vc.el && typeof Audio !== 'undefined') { try { vc.el = new Audio(); vc.el.preload = 'auto'; } catch (e) { vc.el = null; } } return vc.el; }
@@ -371,10 +372,10 @@
     function frozen() { return !ui || ui.paused || ui.sheet || K.touring(); }
     /** V101.569 V10 at 1x the match waits for the booth: while a line is still waiting or being read (the voice on), the clock,
      *  the bots and the prices hold, so every line is shown and read (a whole line takes 3–14 s; a round has 31 s). 2x / 4x and
-     *  🔇 never wait. A voice that hangs > 15 s no longer holds anything. */
+     *  🔇 never wait. A voice that hangs > VOICE_HOLD no longer holds anything. */
     function boothBusy() {
         if (!ui || !ui.watch || (ui.speed || 1) >= 2 || !sndOk()) return false;
-        return ui.q.length > 0 || ((vc.on || vc.q.length > 0) && Date.now() - vc.since < 15000);
+        return ui.q.length > 0 || ((vc.on || vc.q.length > 0) && Date.now() - vc.since < VOICE_HOLD);
     }
     function beginRound() {
         ui.phase = 'trade'; ui.left = ui.sec;

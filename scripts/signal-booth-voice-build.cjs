@@ -25,7 +25,8 @@ function collect() {
     for (const p of ['ร้อย', 'พัน', 'หมื่น', 'แสน']) add(v, DIG.map((d) => d + p));
     add(v, NAMES.map((n) => C.NAME_TH[n]).concat(['บอท'], C.STOCK_TH, ['บวก', 'ลบ', 'ทรงตัว', 'เปอร์เซ็นต์', 'เหรียญ', 'ขึ้น', 'ลง', 'ซื้อ', 'ขาย']));
   }
-  add('M', ['ครับ']); add('F', ['ค่ะ']);
+  add('M', ['ครับ', 'ดูคำใบ้กฎบนจอครับ']); add('F', ['ค่ะ', 'ดูคำใบ้กฎบนจอค่ะ']);
+  for (const v of ['M', 'F']) add(v, ['จุด']);   // 12.5 → สิบสอง · จุด · ห้า (the digits are 1–99 pieces)
   // the phrases: every template with each slot filled, and the lines of many seeded matches
   const full = { b: 'Fox', b2: 'Owl', s: C.stockLabel(R, 1), p: 12, v: 480, q: 4, r: 5, R: 12, h: 50, w: 640, m: 35, k: 3, f: 118 };
   for (const k of Object.keys(C.T)) for (const who of Object.keys(C.T[k])) C.T[k][who].forEach((t) => add(C.VOICE_OF[who], C.speech(C.fill(t[1], full, 'th'), who)));

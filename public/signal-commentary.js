@@ -96,7 +96,7 @@
                 ['Watch {s} at the close. {b} could cash in big.', 'ดู {s} ตอนปิดรอบนะคะ {b} อาจได้กำไรก้อนโต', '마감 때 {s}를 보세요. {b}가 크게 벌 수도.']]
         },
         sell: {
-            pbp: [['{b} dumps {q} shares of {s} — {v} 🪙 back in cash!', '{b} เทขาย {s} {q} หุ้น ได้เงินคืน {v} 🪙 ครับ!', '{b}, {s} {q}주 매도 — {v} 🪙 현금화!'],
+            pbp: [['{b} dumps {q} shares of {s} — {v} 🪙 back in cash!', '{b} เทขาย {s} {q} หุ้น ได้เงินกลับมา {v} 🪙 ครับ!', '{b}, {s} {q}주 매도 — {v} 🪙 현금화!'],
                 ['Big sell! {b} walks away from {s}.', 'ขายก้อนใหญ่! {b} ถอนตัวจาก {s} ครับ', '대량 매도! {b}가 {s}에서 손 뗍니다.'],
                 ['{b} cashes out {v} 🪙 of {s}.', '{b} ขาย {s} ออกไป {v} 🪙 ครับ', '{b}, {s} {v} 🪙어치 정리.']],
             ana: [['Selling before the close — does {b} expect {s} to drop?', 'ขายก่อนปิดรอบ {b} คาดว่า {s} จะร่วงหรือเปล่าคะ?', '마감 전 매도 — {b}는 {s} 하락을 예상하나요?'],
@@ -108,7 +108,7 @@
                 ['{b} takes the top spot from {b2}!', '{b} ขึ้นที่หนึ่ง แย่งจาก {b2} ครับ!', '{b}가 {b2}에게서 1위를 빼앗습니다!'],
                 ['New leader on the board: {b}, {w} 🪙.', 'ผู้นำคนใหม่ครับ {b} {w} 🪙', '새 선두: {b}, {w} 🪙.']],
             ana: [
-                ['{b2} has {k} rounds to answer {b}.', '{b2} มีอีก {k} รอบไว้แซง {b} คืนค่ะ', '{b2}, {b} 를 잡을 라운드가 {k}번 남았어요.'],
+                ['{b2} has {k} rounds to answer {b}.', '{b2} มีอีก {k} รอบไว้แซง {b} กลับขึ้นมาค่ะ', '{b2}, {b} 를 잡을 라운드가 {k}번 남았어요.'],
                 ['{b} leans on {s}. One close on it can flip the lead.', '{b} พึ่ง {s} เป็นหลัก ถ้ามันพลิก ผู้นำก็เปลี่ยนค่ะ', '{b} 의 버팀목은 {s}. 한 번에 뒤집힐 수 있어요.'],
                 ['{b} is reading this market better than {b2} right now.', 'ตอนนี้ {b} อ่านตลาดขาดกว่า {b2} ค่ะ', '지금은 {b} 가 {b2} 보다 시장을 잘 읽어요.']
             ]
@@ -434,7 +434,7 @@
     // the bot names as a Thai voice says them (signal.js bots); any other name is read as "บอท"
     var NAME_TH = { Fox: 'ฟ็อกซ์', Owl: 'อาวล์', Cat: 'แคท', Bear: 'แบร์', Duck: 'ดั๊ก', Hen: 'เฮน', Frog: 'ฟร็อก', Mole: 'โมล', Swan: 'สวอน' };
     var ICONS = ['⚡', '💻', '💊', '🛒', '🍜', '✈️', '🎬'], STOCK_TH = ['พลังงาน', 'เทคโนโลยี', 'สุขภาพ', 'ค้าปลีก', 'อาหาร', 'ท่องเที่ยว', 'สื่อบันเทิง'];
-    var CLUE = 'ดูคำใบ้กฎบนจอค่ะ';
+    var CLUE = { pbp: 'ดูคำใบ้กฎบนจอครับ', ana: 'ดูคำใบ้กฎบนจอค่ะ' };   // a quoted rule clue → this line (Max and Mai each have one)
     /** the file id of a piece: FNV-1a 32-bit of its Thai text, 8 hex digits */
     function pieceId(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
     var DIG = ['', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
@@ -470,13 +470,14 @@
         while (i < s.length) {
             var ch = s.charAt(i), rest = s.slice(i), m, st = stockAt(i);
             if (st) { put([STOCK_TH[st.j]]); i += st.n; continue; }
-            if (ch === '\u0001') { put([CLUE]); i++; continue; }
-            if ((m = /^([+\u2212\-±]?)(\d[\d,]*)/.exec(rest)) && !(m[1] === '' && /[A-Za-z]/.test(s.charAt(i - 1) || ''))) {
+            if (ch === '\u0001') { put([CLUE[who] || CLUE.ana]); i++; continue; }
+            if ((m = /^([+\u2212\-±]?)(\d[\d,]*)(\.\d+)?/.exec(rest)) && !(m[1] === '' && /[A-Za-z]/.test(s.charAt(i - 1) || ''))) {
                 var n = +m[2].replace(/,/g, ''), st2 = stockAt(i + m[0].length);
                 if (st2 && m[1]) { put([m[1] === '+' ? 'ซื้อ' : 'ขาย', STOCK_TH[st2.j]].concat(thaiNum(n))); i += m[0].length + st2.n; continue; }
-                if (m[1] === '±' || (m[1] && !n)) put(['ทรงตัว']); else put((m[1] === '+' ? ['บวก'] : m[1] ? ['ลบ'] : []).concat(thaiNum(n)));
+                var dec = m[3] ? ['จุด'].concat(m[3].slice(1).split('').map(function (d) { return +d ? DIG[+d] : 'ศูนย์'; })) : [];   // 12.5 → สิบสอง · จุด · ห้า
+                if (m[1] === '±' || (m[1] && !n && !dec.length)) put(['ทรงตัว']); else put((m[1] === '+' ? ['บวก'] : m[1] ? ['ลบ'] : []).concat(thaiNum(n), dec));
                 i += m[0].length;
-                if (s.charAt(i) === '%') { if (n || !m[1]) put(['เปอร์เซ็นต์']); i++; }
+                if (s.charAt(i) === '%') { if (n || dec.length || !m[1]) put(['เปอร์เซ็นต์']); i++; }
                 continue;
             }
             if ((m = /^[A-Za-z]+/.exec(rest))) { put([NAME_TH[m[0]] || 'บอท']); i += m[0].length; continue; }
