@@ -1,0 +1,49 @@
+name: Bug Issue → OpenBot (phase 2)
+
+# 🐞 Bug report phase 2 (owner 2026-12-20 "ทำเฟส 2 ต่อเลย ให้ทีมเกมรับ Issue อัตโนมัติ", docs/features/bug-report.md ▸ Phase 2).
+# An Issue labelled `from-app` (the 🐞 sheet's reportBug / bugPublish, or a person adding the label) → ONE signed POST to the game
+# team's OpenBot webhook routine, which triages it and may open a small "Fixes #n" PR (never merges). Only the number, title, labels
+# and link are sent; the routine reads the Issue itself. scripts/issue-to-openbot.cjs does the signing; -check.cjs tests it.
+# Secret: OPENBOT_WEBHOOK_SECRET (repo secret, from the routine's page in OpenBot). Missing = the job sends nothing (notice only).
+# Off switch: repo variable OPENBOT_ISSUES_OFF = 1 (or disable this workflow, or pause the routine in OpenBot).
+
+on:
+  issues:
+    types: [ opened, labeled ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: issue-to-openbot-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  notify:
+    # opened with from-app, or from-app added later; never for pull requests; the off switch wins
+    if: >-
+      github.event.issue.pull_request == null &&
+      vars.OPENBOT_ISSUES_OFF != '1' &&
+      contains(github.event.issue.labels.*.name, 'from-app') &&
+      (github.event.action == 'opened' || github.event.label.name == 'from-app')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout (the sender script only)
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/issue-to-openbot.cjs
+          sparse-checkout-cone-mode: false
+
+      - name: Send to OpenBot
+        env:
+          OPENBOT_WEBHOOK_SECRET: ${{ secrets.OPENBOT_WEBHOOK_SECRET }}
+          OPENBOT_WEBHOOK_URL: ${{ vars.OPENBOT_WEBHOOK_URL }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ISSUE_LABELS: ${{ toJSON(github.event.issue.labels.*.name) }}
+        run: node scripts/issue-to-openbot.cjs
