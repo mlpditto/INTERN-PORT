@@ -76,6 +76,14 @@ assert.ok(/'spot', 'midnight'[,\]]/.test(fs.readFileSync(path.resolve('firestore
   assert.deepEqual(await page.$$eval('#mmModal .mm-grp button', (b) => b.map((x) => x.id)), ['mm-n4', 'mm-n5', 'mm-n6', 'mm-n7', 'mm-lv1', 'mm-lv2', 'mm-lv3']);
   assert.equal(await page.$eval('#mmModal .mm-note', (e) => /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title) && /^[\x20-\x7E⇄→💼·]+$/u.test(e.textContent)), true, 'the rules line: English, Thai + Korean on hover');
   assert.deepEqual(await page.$eval('#mm-clock', (e) => [e.textContent, /[\u0E00-\u0E7F]/.test(e.title) && /[\uAC00-\uD7AF]/.test(e.title)]), ['⏱ 45 s a swap · time out = auto swap', true], 'the lobby announces the clock before the game');
+  // V101.568 🎧 the podcast: a tap plays midnight-voice/podcast.mp3, the next pauses, leaving the lobby (stop()) ends it
+  const pod = () => page.evaluate(() => [document.getElementById('mm-pod').textContent, window.__played.slice(-1)[0]]);
+  assert.equal((await pod())[0], '🎧 Podcast · 5:15');
+  await page.click('#mm-pod'); assert.deepEqual(await pod(), ['⏸ Podcast', 'midnight-voice/podcast.mp3'], 'plays');
+  await page.click('#mm-pod'); assert.deepEqual(await pod(), ['🎧 Podcast · 5:15', 'stop'], 'pauses');
+  await page.click('#mm-pod'); await page.click('#mm-n5'); assert.equal((await pod())[0], '⏸ Podcast', 'a lobby pick keeps it playing');
+  await page.evaluate(() => MM.lobby()); assert.deepEqual(await pod(), ['🎧 Podcast · 5:15', 'stop'], 'stop() ends it');
+  assert.ok(require('fs').statSync(require('path').join(__dirname, '..', 'public', 'midnight-voice', 'podcast.mp3')).size > 1e6, 'the podcast file ships');
   await page.click('#mm-n6'); await page.click('#mm-lv2');
   assert.deepEqual(await page.evaluate(() => [localStorage.getItem('mmSeats'), localStorage.getItem('mmLevel'), document.getElementById('mm-n6').getAttribute('aria-pressed'), document.getElementById('mm-n5').getAttribute('aria-pressed')]), ['6', '2', 'true', 'false']);
   await page.evaluate(() => { MM._step(15); MM._clock(45, 1e7); }); await page.click('#mm-start');   // the clock ticks only when this test says so

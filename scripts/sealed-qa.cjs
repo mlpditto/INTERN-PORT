@@ -65,6 +65,14 @@ assert.ok(/'midnight', 'sealed'(, 'liar')?(, 'grid')?(, 'house')?(, 'escape')?(,
   // the lobby: players 3–6, bots 🥄 1–3, remembered; the clock is announced; English first
   assert.ok(await page.isVisible('#sb-start'));
   assert.match(await page.textContent('#sb-clock'), /20 s a round · out of time = bid 0/);
+  // V101.568 🎧 the podcast: a tap plays sealed-voice/podcast.mp3, the next pauses, leaving the lobby (stop()) ends it
+  const pod = () => page.evaluate(() => [document.getElementById('sb-pod').textContent, window.__played.slice(-1)[0]]);
+  assert.equal((await pod())[0], '🎧');
+  await page.click('#sb-pod'); assert.deepEqual(await pod(), ['⏸', 'sealed-voice/podcast.mp3'], 'plays');
+  await page.click('#sb-pod'); assert.deepEqual(await pod(), ['🎧', 'stop'], 'pauses');
+  await page.click('#sb-pod'); await page.click('#sb-n4'); assert.equal((await pod())[0], '⏸', 'a lobby pick keeps it playing');
+  await page.evaluate(() => SB.lobby()); assert.deepEqual(await pod(), ['🎧', 'stop'], 'stop() ends it');
+  assert.ok(fs.statSync(path.resolve(__dirname, '..', 'public', 'sealed-voice', 'podcast.mp3')).size > 1e6, 'the podcast file ships');
   await page.click('#sb-n6'); await page.click('#sb-lv3');
   assert.deepEqual(await page.evaluate(() => [localStorage.getItem('sbSeats'), localStorage.getItem('sbLevel')]), ['6', '3']);
   await page.click('#sb-n4'); await page.click('#sb-lv2');
