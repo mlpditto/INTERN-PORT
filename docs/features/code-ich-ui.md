@@ -36,11 +36,24 @@ Every number the new screens show is read from that block (or is already in it);
   pending"), small chips for Mayo [3], reversal and NZ [8], case 2 as two columns (AHA/ASA 2026 [1] vs NCS/SCCM 2016 [6]), ▶ Play again,
   then "details" (all five evidence lines + the full-text note, the HUD list, the disclaimer) and references, folded.
 
+## Tutorial (owner 2026-12-20 20:49 via PO: "มี tutorial สอนเล่นด้วย")
+
+- Four visual steps, a picture each and one short line, TH · EN: 1 open the Fast-Track box (the kit picture) · 2 read the bedside
+  monitor, tap 📋 Smart Card any time · 3 answer within 40 s, right +10 / speed up to +5, station 4: tap the 5 tray items then ✓ Check
+  (the tray drawing shows blank tiles, so it gives no answer away) · 4 the Debrief (score, ✓ / ✗, evidence, sources).
+- It opens by itself before the **first ▶ Open the box of a visit** (Skip goes straight into the game; the last step's button is
+  ▶ Start). After that, ▶ starts at once, also after closing and opening the sheet again. Nothing is saved: the "seen" flag lives on the
+  game page and the parent page only, so a new visit shows it once more.
+- **📖 How to play** under ▶ on the Lobby opens it any time (the last button is ✓ Got it, focus goes back to 📖).
+- ◀ Back / Next ▶, ← / → keys, Tab stays inside, Esc closes it before the sheet. It never touches the content block.
+- Debrief fix from the 320 px screen: the [4] / [5] bar headers wrap as one line of text ("· เภสัชกร ER" no longer breaks letter by letter).
+
 ## Tests
 
 `scripts/code-ich-qa.cjs` keeps I1–I7 with the same content lock. Changes: I3 checks that the Korean site opens the game in EN with
 only TH · EN buttons; I6 fits TH and EN; new I8 checks the Lobby picture (local WebP, loaded, small), the neutral station 1 graphs before
-answering, and the two-column tray at phone widths.
+answering, and the two-column tray at phone widths; new I9 checks the tutorial (first ▶ Start, 📖, Next / Back / Skip, Esc, no second
+showing in the same visit, fit at 320 / 390 × TH / EN with buttons ≥ 44 px).
 
 ## Open before merge
 

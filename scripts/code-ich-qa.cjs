@@ -7,7 +7,8 @@
 // time-up / the multi-select trap, each of the 3 sub-cases) and the debrief, I5 the 📋 Smart Card (9 rows, Esc closes the card before the
 // sheet), I6 fit at 320 / 390 / 768 / 1024 × TH / EN with nothing sideways and every button ≥ 44 px, I7 no network request and no page
 // error, I8 UI rev 2 (docs/features/code-ich-ui.md): the Lobby kit picture is a small local WebP, the station 1 BP graphs are neutral
-// before answering, the prep tray is 2 columns on phones. ICH_SHOTS=<dir> saves screens.
+// before answering, the prep tray is 2 columns on phones, I9 the 4-step tutorial (first ▶ Start + 📖, Next / Back / Skip, Esc, fit).
+// ICH_SHOTS=<dir> saves screens.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -185,6 +186,43 @@ const WARN_TH = 'ร่างเพื่อการเรียนรู้ ·
   }
   await page.keyboard.press('Escape');
 
+  // ---- I9 the tutorial (owner 2026-12-20 20:49 "มี tutorial สอนเล่นด้วย"): 4 visual steps, opens before the first ▶ Start of a visit and
+  // again from 📖 How to play; Next / Back / Skip; Esc closes it before the sheet; fits 320 / 390 × TH / EN with every button ≥ 44 px ----
+  for (const [w, h] of [[390, 844], [320, 568]]) for (const L of ['th', 'en']) {
+    const where = 'I9: ' + w + ' px ' + L + ' ';
+    await page.setViewportSize({ width: w, height: h });
+    await page.evaluate((c) => { delete window.__ichTutSeen; document.body.classList.remove('lang-th-on', 'lang-kr-on'); if (c) document.body.classList.add(c); }, L === 'th' ? 'lang-th-on' : '');
+    await page.evaluate(() => ichOpen()); f = await fr();
+    const tut = () => f.evaluate(() => { const box = document.querySelector('.tu-in'), r = box.getBoundingClientRect(); return { open: !document.getElementById('tut').classList.contains('hide'), n: document.getElementById('tu_n').textContent, back: document.getElementById('b_tback').disabled, next: document.getElementById('b_tnext').textContent, fits: r.top >= -1 && r.bottom <= innerHeight + 1 && box.scrollWidth <= box.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1, small: [...document.querySelectorAll('#tut button')].filter((b) => b.getBoundingClientRect().height < 44).length, view: st.view, art: !!document.querySelector('#tu_art svg, #tu_art img'), text: document.getElementById('tu_t').textContent.length > 0 && document.getElementById('tu_d').textContent.length > 0 }; });
+    const want = await f.evaluate(() => ({ next: t().tNext, ok: t().tOk, go: t().tGo, how: t().how }));
+    assert.equal(await f.$eval('#b_tut', (b) => b.textContent), want.how, where + 'the 📖 How to play button on the Lobby');
+    await f.click('#b_tut');
+    for (let k = 1; k <= 4; k++) {
+      const s4 = await tut();
+      assert.deepEqual(s4, { open: true, n: k + ' / 4', back: k === 1, next: k < 4 ? want.next : want.ok, fits: true, small: 0, view: 'start', art: true, text: true }, where + 'step ' + k + ' (picture + title + one line, fits, buttons ≥ 44 px)');
+      if (SHOTS && w === 390 && L === 'th') await page.screenshot({ path: path.join(SHOTS, 'code-ich-390-th-tutorial-' + k + '.png') });
+      if (k < 4) await f.click('#b_tnext');
+    }
+    await f.click('#b_tback'); assert.equal((await tut()).n, '3 / 4', where + '◀ Back');
+    await f.click('#b_tnext'); await f.click('#b_tnext');
+    assert.deepEqual(await f.evaluate(() => [!document.getElementById('tut').classList.contains('hide'), st.view, document.activeElement.id]), [false, 'start', 'b_tut'], where + '✓ Got it closes it, focus back on 📖');
+    await f.click('#b_tut'); await f.press('#b_tnext', 'Escape');
+    assert.deepEqual([await f.evaluate(() => !document.getElementById('tut').classList.contains('hide')), await page.evaluate(() => !!document.getElementById('ichModal'))], [false, true], where + 'Esc closes the tutorial first, the sheet stays');
+    await f.evaluate(() => { tutSeen = false; delete parent.__ichTutSeen; });
+    await f.click('#b_start');
+    const first = await tut();
+    assert.deepEqual([first.open, first.view], [true, 'start'], where + 'the first ▶ Start of a visit shows the tutorial');
+    await f.click('#b_tskip');
+    assert.deepEqual(await f.evaluate(() => { const r = [!document.getElementById('tut').classList.contains('hide'), st.view]; clearInterval(timer); st = { view: 'start' }; show('start'); return r; }), [false, 'play'], where + 'Skip goes straight into the game');
+    await f.click('#b_start');
+    assert.deepEqual(await f.evaluate(() => { const r = [!document.getElementById('tut').classList.contains('hide'), st.view]; clearInterval(timer); return r; }), [false, 'play'], where + 'the next ▶ Start does not show it again');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => ichOpen()); f = await fr();
+    await f.click('#b_start');
+    assert.deepEqual(await f.evaluate(() => { const r = [!document.getElementById('tut').classList.contains('hide'), st.view]; clearInterval(timer); return r; }), [false, 'play'], where + 'nor after closing and opening the sheet again (same visit, nothing saved)');
+    await page.keyboard.press('Escape');
+  }
+
   // ---- I6 fit: 320 / 390 / 768 / 1024 × TH / EN: start, play, feedback, the multi station, the Smart Card, the debrief -------------------
   for (const w of [320, 390, 768, 1024]) {
     await page.setViewportSize({ width: w, height: w >= 768 ? 900 : 700 });
@@ -217,5 +255,5 @@ const WARN_TH = 'ร่างเพื่อการเรียนรู้ ·
   assert.deepEqual(net, [], 'I7: no network request from the game');
   assert.deepEqual(errors, [], 'I7: no page error');
   await browser.close();
-  console.log('code-ich-qa: OK — content lock ' + hash.slice(0, 12) + ' (numbers only from the draft / sources, Thai = draft, AHA/ASA SBP line, placeholders, banner), 21st door (phone row / PC section / PC menu, 👤 1, LV.1), sheet in EN / TH (Korean site → EN) with ✕ and Esc and focus back, 3 games (time-up / wrong / trap / 3A · 3B · 3C) + debrief, Smart Card 9 rows, 320 / 390 / 768 / 1024 × TH / EN fit, no network, no page error, UI rev 2 (kit WebP ' + kitKB.toFixed(1) + ' KB, neutral BP graphs, 2 × 3 tray) · ' + ver);
+  console.log('code-ich-qa: OK — content lock ' + hash.slice(0, 12) + ' (numbers only from the draft / sources, Thai = draft, AHA/ASA SBP line, placeholders, banner), 21st door (phone row / PC section / PC menu, 👤 1, LV.1), sheet in EN / TH (Korean site → EN) with ✕ and Esc and focus back, 3 games (time-up / wrong / trap / 3A · 3B · 3C) + debrief, Smart Card 9 rows, 320 / 390 / 768 / 1024 × TH / EN fit, no network, no page error, UI rev 2 (kit WebP ' + kitKB.toFixed(1) + ' KB, neutral BP graphs, 2 × 3 tray), tutorial 4 steps (first ▶ Start + 📖, Next / Back / Skip / Esc, 320 / 390 × TH / EN) · ' + ver);
 })().catch((e) => { console.error(e); process.exit(1); });
