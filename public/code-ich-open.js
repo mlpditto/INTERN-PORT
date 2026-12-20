@@ -1,4 +1,4 @@
-/* V101.572 🚨 CODE ICH · กล่องฉุกเฉิน ICH · 코드 ICH (owner 2026-12-20 "Ok"; docs/features/code-ich.md) — game 21, LV.1, solo.
+/* V101.572 🚨 CODE ICH · กล่องฉุกเฉิน CODE ICH · 코드 ICH (owner 2026-12-20 "Ok"; docs/features/code-ich.md) — game 21, LV.1, solo.
    The game itself is public/code-ich.html: 3 fictional cases (warfarin ICH, a Thai hospital without 4F-PCC right away, one of three other
    anticoagulants), a 9-topic Smart Card and a debrief, all taken from the draft in docs/features/code-ich.md with the sources in
    docs/features/code-ich-sources.md (not yet pharmacist-reviewed: the page says so on every screen). This file only opens it: a full-screen
@@ -35,7 +35,7 @@
         css(); back = document.activeElement; var L = lang();
         var m = document.createElement('div'); m.id = ID; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'CODE ICH');
         m.innerHTML = '<div class="ci-bar"><button type="button" class="ci-x" id="ich-close" aria-label="' + BACK[L] + '"><span aria-hidden="true">✕</span> ' + BACK[L] + '</button>'
-            + '<span class="ci-t" title="CODE ICH · กล่องฉุกเฉิน ICH · 코드 ICH"><span aria-hidden="true">🚨</span> CODE ICH</span></div>'
+            + '<span class="ci-t" title="CODE ICH · กล่องฉุกเฉิน CODE ICH · 코드 ICH"><span aria-hidden="true">🚨</span> CODE ICH</span></div>'
             + '<iframe id="ich-frame" title="CODE ICH" src="code-ich.html?v=' + VER + '&lang=' + L + '"></iframe>';
         document.body.appendChild(m);
         // aria-modal: the page behind is inert while the sheet is open, so Tab and screen readers stay inside it

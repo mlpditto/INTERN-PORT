@@ -1,4 +1,4 @@
-// V101.572 🚨 CODE ICH · กล่องฉุกเฉิน ICH · 코드 ICH (docs/features/code-ich.md) on the REAL index.html + public/code-ich.html.
+// V101.572 🚨 CODE ICH · กล่องฉุกเฉิน CODE ICH · 코드 ICH (docs/features/code-ich.md) on the REAL index.html + public/code-ich.html.
 // Proves: I1 the content lock (sha256 of the medical content block; every number in it is in the draft or the source table; the Thai text
 // is the draft word for word; the AHA/ASA SBP line, Mayo's >150 only as Mayo's pilot, the Smart Card placeholders, no andexanet, the
 // not-yet-reviewed banner), I2 the 21st door on the phone row, the PC section and the PC 🎮 menu (hover EN · TH · KO + 👥 1, the grey
@@ -18,7 +18,7 @@ const ROOT = path.resolve(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
 
 // ---- I1 the content lock: a change to the drug text, answers, numbers or sources goes back to the pharmacist first ----------------------
-const LOCK = '14c50b716df325c3909fdb80e1d4b7b36a463d3249a3e69ca50be1fb4f605335';   // sha256 of the block between /*CONTENT-BEGIN*/ and /*CONTENT-END*/ (LF): PO's draft 2026-12-20 + EN / KO translations
+const LOCK = 'd9077e8bbd5e37e97a30a2ee6e9a4c96acc2627be0f088ef49754f2cf99893d4';   // sha256 of the block between /*CONTENT-BEGIN*/ and /*CONTENT-END*/ (LF): PO's draft 2026-12-20 rev 1 (Claude Duet + Gemini Enterprise review, owner "Ok") + EN / KO translations
 const page0 = read('public/code-ich.html');
 const block = (/\/\*CONTENT-BEGIN\*\/([\s\S]*?)\/\*CONTENT-END\*\//.exec(page0) || [])[1];
 assert.ok(block, 'I1: the content block is marked');
@@ -38,12 +38,12 @@ for (const m of block.match(/'[^']*150[^']*'/g) || []) assert.ok(/Mayo/.test(m),
 assert.ok(!/andexanet/i.test(page0), 'I1: andexanet alfa is not named (Thai registration not checked)');
 assert.ok(!/fetch\(|XMLHttpRequest|localStorage|sessionStorage|firebase|<script src=|<link [^>]*href="http/.test(page0), 'I7: the game page loads nothing and saves nothing');
 const idx = read('public/index.html'), ver = /<title>Internship Portfolio \((V\d+\.\d+)\)/.exec(idx)[1];
-assert.ok(/<title>CODE ICH \/ กล่องฉุกเฉิน ICH \/ 코드 ICH \(V101\.\d+\)<\/title>/.test(page0), 'I1: the page title carries a version');
+assert.ok(/<title>CODE ICH \/ กล่องฉุกเฉิน CODE ICH \/ 코드 ICH \(V101\.\d+\)<\/title>/.test(page0), 'I1: the page title carries a version');
 assert.ok(/<script src="code-ich-open\.js\?v=V101\.\d+" defer><\/script>/.test(idx), 'I3: the opener is loaded');
 const draft = docs.replace(/\*\*|\*|`/g, '');   // the draft as text (markdown bold / italic / code marks dropped)
 
-const TIP = 'CODE ICH · กล่องฉุกเฉิน ICH เปิดกล่องยาฉุกเฉินให้ทันเวลา\n코드 ICH · 응급 키트 빠르게 열기\n👥 1';
-const WARN_TH = 'ข้อมูลเพื่อการเรียนรู้ · ยังไม่ผ่านการตรวจโดยเภสัชกร';
+const TIP = 'CODE ICH · กล่องฉุกเฉิน CODE ICH เปิดกล่องยาฉุกเฉินให้ทันเวลา\n코드 ICH · 응급 키트 빠르게 열기\n👥 1';
+const WARN_TH = 'ร่างเพื่อการเรียนรู้ · ยังไม่ผ่านการตรวจโดยเภสัชกร · ห้ามใช้กับผู้ป่วยจริง', WARN_EN = 'Educational draft · Not yet pharmacist-reviewed · Do not use for patient care';
 
 (async () => {
   const browser = await chromium.launch({ args: ['--allow-file-access-from-files'] });   // file:// frames count as one origin, like the real https site
@@ -80,8 +80,8 @@ const WARN_TH = 'ข้อมูลเพื่อการเรียนรู
   const sheet = await page.evaluate(() => { const m = document.getElementById('ichModal'), r = m.getBoundingClientRect(), x = document.getElementById('ich-close').getBoundingClientRect(); return { role: m.getAttribute('role'), modal: m.getAttribute('aria-modal'), full: r.width === innerWidth && r.height === innerHeight, z: getComputedStyle(m).zIndex, x: [Math.round(x.width) >= 44, Math.round(x.height) >= 44], back: document.getElementById('ich-close').textContent.trim(), lock: document.body.style.overflow, src: document.getElementById('ich-frame').getAttribute('src') }; });
   assert.deepEqual(sheet, { role: 'dialog', modal: 'true', full: true, z: '10000', x: [true, true], back: '✕ Back', lock: 'hidden', src: 'code-ich.html?v=V101.572&lang=en' }, 'I3: a full-screen sheet, ✕ Back ≥ 44 px, page scroll locked, the game in EN');
   assert.ok(await page.evaluate(() => [...document.body.children].filter((el) => el.id !== 'ichModal' && el.tagName !== 'SCRIPT').every((el) => el.inert) && !document.getElementById('ichModal').inert), 'I3: aria-modal — the page behind the sheet is inert');
-  assert.equal(await f.evaluate(() => [document.documentElement.lang, document.getElementById('t_title').textContent, document.querySelector('#lang .on').textContent, document.getElementById('t_warn').textContent].join('|')), 'en|CODE ICH|EN|Educational draft · Not yet pharmacist-reviewed', 'I3: the game opens in the site language, with the banner');
-  assert.ok(/^CODE ICH · CODE ICH \(V101\.\d+\)$/.test(await f.evaluate(() => document.title)), 'I1: after the game draws, its title keeps the version');
+  assert.equal(await f.evaluate(() => [document.documentElement.lang, document.getElementById('t_title').textContent, document.querySelector('#lang .on').textContent, document.getElementById('t_warn').textContent].join('|')), 'en|CODE ICH|EN|' + WARN_EN, 'I3: the game opens in the site language, with the banner');
+  assert.ok(/^CODE ICH \(V101\.\d+\)$/.test(await f.evaluate(() => document.title)), 'I1: after the game draws, its title keeps the version');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'code-ich-390-en-start.png') });
 
   // ---- I1 the data, read from the running page ------------------------------------------------------------------------------------------
@@ -90,7 +90,7 @@ const WARN_TH = 'ข้อมูลเพื่อการเรียนรู
     tri: [DISC, WARN, CASES[1], CASES[2], CASES[3], EVID_NOTE, C2FOCUS].every((o) => ['th', 'en', 'ko'].every((l) => o[l] && (Array.isArray(o[l]) ? o[l].every(Boolean) : true)))
       && STATIONS.every((s) => ['th', 'en', 'ko'].every((l) => s.q[l] && s.why[l] && s.scn[l] && s.opts.every((o) => o.t[l]))) && SMART.every((r) => ['th', 'en', 'ko'].every((l) => r.v[l] && r.s[l])) && EVID.every((e) => e.th && e.en && e.ko),
     one: STATIONS.filter((s) => s.type === 'one').every((s) => s.opts.filter((o) => (s.ans ? o.id === s.ans : o.ok)).length === 1),
-    th: [SCN1.th, ...STATIONS.filter((s) => ['c1-bp', 'c1-rev', 'c1-rapid', 'c2-thai'].includes(s.id)).map((s) => s.q.th), ...STATIONS.filter((s) => ['c1-bp', 'c1-rev'].includes(s.id)).flatMap((s) => s.opts.map((o) => o.t.th.replace(/^ให้ /, ''))), ...STATIONS.find((s) => s.id === 'c2-thai').opts.slice(1).map((o) => o.t.th), STATIONS.find((s) => s.id === 'c2-thai').scn.th, ...SMART.flatMap((r) => [r.v.th, r.s.th]), ...EVID.slice(1).map((e) => e.th), HUD[4].n.th, ...DISC.th.slice(0, 3), ...STATIONS.find((s) => s.id === 'c1-prep').opts.filter((o) => o.ok).map((o) => o.t.th), ...['3A', '3B', '3C'].map((k) => STATIONS.find((s) => s.sub === k).why.th.split(' → ')[0].split(' (')[0])],
+    th: [SCN1.th, ...STATIONS.filter((s) => ['c1-bp', 'c1-rev', 'c1-rapid', 'c2-thai'].includes(s.id)).map((s) => s.q.th), ...STATIONS.filter((s) => ['c1-bp', 'c1-rev'].includes(s.id)).flatMap((s) => s.opts.map((o) => o.t.th.replace(/^ให้ /, ''))), ...STATIONS.find((s) => s.id === 'c2-thai').opts.slice(1).map((o) => o.t.th), STATIONS.find((s) => s.id === 'c2-thai').scn.th, ...SMART.flatMap((r) => [r.v.th, r.s.th]), ...EVID.slice(1).map((e) => e.th), ...[4, 5].flatMap((i) => [HUD[i].k.th, HUD[i].v.th, HUD[i].n.th]), STATIONS.find((s) => s.id === 'c2-thai').opts[0].t.th, ...DISC.th.slice(0, 3), ...STATIONS.find((s) => s.id === 'c1-prep').opts.filter((o) => o.ok).map((o) => o.t.th), ...['3A', '3B', '3C'].map((k) => STATIONS.find((s) => s.sub === k).why.th.split(' → ')[0].split(' (')[0])],
     ph: [3, 4, 5, 6, 7].map((i) => SMART[i].v.th), warn: WARN.th,
   }));
   assert.deepEqual(data.refs, ['1:true', '2:true', '3:true', '4:true', '5:true', '6:true', '7:true', '8:none'], 'I1: references [1]–[8], [8] a poster without a DOI');
@@ -131,7 +131,7 @@ const WARN_TH = 'ข้อมูลเพื่อการเรียนรู
     return f.evaluate(() => ({ shown: !document.getElementById('s_result').classList.contains('hide'), ok: st.ok, n: st.n, list: document.querySelectorAll('#r_list li').length, ev: document.querySelectorAll('#r_ev li').length, disc: document.querySelectorAll('#r_disc li').length, refs: document.querySelectorAll('#refs2 li').length, c2: document.getElementById('r_c2').textContent.includes('NCS/SCCM 2016 [6]'), note: /\[3\], \[4\] and \[5\]/.test(document.getElementById('r_evn').textContent), warn: document.getElementById('t_warn').textContent }));
   };
   let res = await play('3A', 'mixed');
-  assert.deepEqual(res, { shown: true, ok: 4, n: 7, list: 7, ev: 5, disc: 4, refs: 8, c2: true, note: true, warn: 'Educational draft · Not yet pharmacist-reviewed' }, 'I4: the debrief (4 of 7) with the evidence, case 2 focus, disclaimer, references, banner');
+  assert.deepEqual(res, { shown: true, ok: 4, n: 7, list: 7, ev: 5, disc: 4, refs: 8, c2: true, note: true, warn: WARN_EN }, 'I4: the debrief (4 of 7) with the evidence, case 2 focus, disclaimer, references, banner');
   res = await play('3B', 'all'); assert.equal(res.ok, 7, 'I4: 3B, all right');
   res = await play('3C', 'all'); assert.equal(res.ok, 7, 'I4: 3C, all right');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'code-ich-390-en-debrief.png') });
@@ -143,7 +143,7 @@ const WARN_TH = 'ข้อมูลเพื่อการเรียนรู
   // ---- I5 the Smart Card: open, 9 rows + placeholders + banner, Esc closes the card first --------------------------------------------
   await f.focus('#b_card'); await f.click('#b_card');
   const card = await f.evaluate(() => ({ open: ichCardOpen(), rows: document.querySelectorAll('#sc_list dt').length, ph: document.querySelectorAll('#sc_list .ph').length, warn: document.getElementById('sc_w').textContent, focus: document.activeElement.id, role: document.getElementById('smart').getAttribute('role') }));
-  assert.deepEqual(card, { open: true, rows: 9, ph: 7, warn: 'Educational draft · Not yet pharmacist-reviewed', focus: 'b_cardx', role: 'dialog' }, 'I5: the Smart Card, 9 rows, the unchecked numbers marked, the banner');
+  assert.deepEqual(card, { open: true, rows: 9, ph: 7, warn: WARN_EN, focus: 'b_cardx', role: 'dialog' }, 'I5: the Smart Card, 9 rows, the unchecked numbers marked, the banner');
   await f.press('#b_cardx', 'Escape');
   assert.deepEqual([await f.evaluate(() => [ichCardOpen(), document.activeElement.id]), await page.evaluate(() => !!document.getElementById('ichModal'))], [[false, 'b_card'], true], 'I5: Esc closes the card (focus back), the sheet stays');
 
@@ -154,7 +154,7 @@ const WARN_TH = 'ข้อมูลเพื่อการเรียนรู
   for (const [cls, want] of [['lang-th-on', 'th'], ['lang-kr-on', 'ko']]) {
     await page.evaluate((c) => { document.body.classList.remove('lang-th-on', 'lang-kr-on'); document.body.classList.add(c); }, cls);
     await page.evaluate(() => ichOpen()); f = await fr();
-    assert.deepEqual(await f.evaluate(() => [document.documentElement.lang, document.querySelector('#lang .on').textContent, document.getElementById('t_warn').textContent]), [want, want.toUpperCase(), want === 'th' ? WARN_TH : '학습용 초안 · 약사 검수 전'], 'I3: site ' + cls + ' → the game in ' + want + ' with its banner');
+    assert.deepEqual(await f.evaluate(() => [document.documentElement.lang, document.querySelector('#lang .on').textContent, document.getElementById('t_warn').textContent]), [want, want.toUpperCase(), want === 'th' ? WARN_TH : '학습용 초안 · 약사 검수 전 · 실제 환자 적용 금지'], 'I3: site ' + cls + ' → the game in ' + want + ' with its banner');
     assert.equal(await page.$eval('#ich-close', (b) => b.textContent.trim()), want === 'th' ? '✕ กลับ' : '✕ 뒤로');
     if (want === 'ko') assert.ok(await f.evaluate(() => !document.getElementById('t_ko1').classList.contains('hide') && /\S/.test(document.getElementById('t_ko1').textContent)), 'I3: the Korean "not yet checked by a native speaker" note');
     await page.keyboard.press('Escape');
