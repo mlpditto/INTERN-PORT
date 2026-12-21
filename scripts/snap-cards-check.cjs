@@ -29,6 +29,15 @@ const CAPS = { 'nic-gum': '15 ชิ้น/วัน (ฉลากสหรา�
 Object.keys(CAPS).forEach(id => ok(by[id] && by[id].back.includes(CAPS[id]) && by[id].capCheck, 'S2 ' + id + ' uses the LOWER daily cap with its country (' + CAPS[id] + ') and is marked to check on the Thai label'));
 ok(L.filter(c => c.capCheck).length === 3, 'S2 exactly 3 cards wait for the Thai-label cap check');
 ok(D.PHARM === 'ยังไม่ผ่านการตรวจโดยเภสัชกร', 'S14 the badge line "ยังไม่ผ่านการตรวจโดยเภสัชกร" stays');
+// V101.570 S14: the owner (a pharmacist) passed exactly these 11 cards on 2026-12-20, the ones Duet + Grok agree on; the other 13 + the 9 ★ stay unread
+const REVIEWED = ['cala', 'antacid', 'eye-drop', 'eye-oint', 'nasal-ster', 'vag-tab', 'abx-cap', 'cpm', 'nsaid', 'fung-cream', 'insulin'];
+ok(JSON.stringify(L.filter(c => c.reviewed).map(c => c.id).sort()) === JSON.stringify(REVIEWED.slice().sort()), 'S14 exactly the 11 owner-passed cards carry reviewed (got ' + L.filter(c => c.reviewed).map(c => c.id).join(', ') + ')');
+REVIEWED.forEach(id => { const r = by[id] && by[id].reviewed; ok(!!r && r.by === 'owner' && r.role === 'pharmacist' && r.at === '2026-12-20' && r.agree === 'Duet + Grok', 'S14 ' + id + ' reviewed = owner · pharmacist · 2026-12-20 · Duet + Grok'); });
+ok(L.filter(c => c.special).every(c => !c.reviewed), 'S14 no ★ special card is marked reviewed');
+ok(['para-tab', 'nasal-dec', 'supp', 'ster-cream', 'lozenge', 'para-syr', 'ors', 'ear-drop', 'inh-ster', 'inh-rel', 'abx-dry', 'ntg', 'effer'].every(id => by[id] && !by[id].reviewed), 'S14 the 13 cards waiting for the owner (5 to fix, 8 to adjust) are not marked reviewed');
+// the 11 kept their wording: clue + back exactly as v6 (sha256 of the 11 clue|back lines)
+const REV_SHA = require('crypto').createHash('sha256').update(REVIEWED.map(id => by[id].clue + '|' + by[id].back).join('\n')).digest('hex');
+ok(REV_SHA === '23508dad4ca9d4ff0ac4507dab36dd610608b4aca108a4e72fdaff4de480e6e6', 'S14 the 11 reviewed cards keep the exact wording the owner read (sha ' + REV_SHA + ')');
 const SHAPES = ['tab', 'bottle', 'sachet', 'dropper', 'tube', 'spray', 'inhaler', 'bullet', 'oval', 'cap', 'oblong', 'loz', 'jar', 'pen', 'fizz', 'dry'];
 L.forEach(c => {
     ['id', 'th', 'en', 'short', 'pic', 'clue', 'back', 'src', 'partner'].forEach(k => ok(typeof c[k] === 'string' && c[k].trim(), 'S2 ' + c.id + ' has ' + k));

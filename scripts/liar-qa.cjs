@@ -41,7 +41,7 @@ assert.ok(/'sealed', 'liar'(, 'grid')?(, 'house')?(, 'escape')?(, 'party')?(, 's
 
   // the doorway: the 10th tile (3 + 3 + 3 + 1), English first, Thai + Korean + 👥 on hover, 👥 6 badge
   const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ t: x.textContent.replace(/\s+/g, ''), y: Math.round(x.getBoundingClientRect().top), w: x.scrollWidth <= x.clientWidth + 1, title: x.title })));
-  assert.equal(tiles.length, 20); assert.match(tiles[9].t, /^🃏Liar$/);   // V101.454 ♟ Blind Grid is the 11th, V101.453 🎲 House Rule the 12th
+  assert.equal(tiles.length, 22); assert.match(tiles[9].t, /^🃏Liar$/);   // V101.454 ♟ Blind Grid is the 11th, V101.453 🎲 House Rule the 12th
   assert.deepEqual([0, 3, 6, 9].map((i) => new Set(tiles.slice(i, i + 3).map((x) => x.y)).size), [1, 1, 1, 1], 'rows of 3, the 10th on the 4th (with ♟ 🎲)');
   assert.ok(tiles[9].y > tiles[6].y, 'a 4th row'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = tiles[9].title.split('\n');

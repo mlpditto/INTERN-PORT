@@ -224,7 +224,7 @@ async function noOverlap(p, label) {
   await v.waitForFunction(() => SG._voice().log.length >= 1, null, { timeout: 10000 });
   let vs = await v.evaluate(() => SG._voice());
   assert.ok(vs.log[0] === 'start.pbp' && /^M\/[0-9a-f]{8}\.mp3$/.test(vs.src) && vs.cur.length >= 4, 'V3 / V8: the 👀 tap starts Max reading the opening line (' + vs.cur.join(' | ') + ')');
-  // V101.569 the page runs from file:// (the harness): every piece path the page plays resolves to a real file next to index.html
+  // V101.576 the page runs from file:// (the harness): every piece path the page plays resolves to a real file next to index.html
   // the harness <audio> never ends by itself: end the pieces one by one until Mai's line starts
   await v.evaluate(() => { const a = window.__auds.find((x) => x.src.indexOf('signal-booth-voice/') === 0); for (let i = 0; i < 60 && SG._voice().log.length < 2; i++) if (a && a.onended) a.onended(); });
   const played = await v.evaluate(() => window.__played.filter((x) => x.indexOf('signal-booth-voice/') === 0));

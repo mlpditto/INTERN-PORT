@@ -30,7 +30,7 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) {
   assert.deepEqual(T.board(ps, 'mosaic').map((r) => [r.userId, r.v]), [['a', 1]], '🏆 Top 5 counts games won against 🥄🥄🥄 Hard bots (<n>p-l3)');
 }
 assert.equal(read('public/game-top-rank.js'), read('functions/game-top-rank.js'), 'the two GameTopRank copies stay identical');
-assert.match(read('public/christmas.js'), /'sgModal', 'mosModal'(, 'tvModal')?(, 'fhModal')?(, 'karModal')?(, 'snapModal')?\]/, 'the season music / snow go quiet while ◈ is open');
+assert.match(read('public/christmas.js'), /'sgModal', 'mosModal'(, 'tvModal')?(, 'fhModal')?(, 'karModal')?(, 'snapModal')?(, 'ichModal')?(, 'kidneyModal')?\]/, 'the season music / snow go quiet while ◈ is open');
 const src = read('public/mosaic.js') + read('public/mosaic-rules.js');
 assert.ok(!/\bnight|คืน/i.test(src), 'rule 27: the words are "game" and "round" — never "night" / "คืน" (code and UI)');
 assert.ok(!/bingo|devil|genius|tv show/i.test(src), 'our own name and theme — no TV show in code or UI');
@@ -45,7 +45,7 @@ assert.match(read('public/mosaic.js'), /mosaic-voice\/t/, 'the tour voice mosaic
 
   // ---- the doorway: 16th tile, hover, menu + PC tile, 🔒 LV.5 --------------------------------------------------------------------
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
-  assert.equal(tiles.length, 20); const last = tiles[15];   // V101.478 ⛵ is the 17th
+  assert.equal(tiles.length, 22); const last = tiles[15];   // V101.478 ⛵ is the 17th
   assert.equal(last.id, 'sch-mosaic-btn', 'Games grid ▸ ◈ Mosaic Auction (16th tile, after 📈)'); assert.equal(last.t, '◈Mosaic'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
   assert.ok(tip.length === 3 && /^Mosaic Auction · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 6–8', 'rule 25: hover = English · Thai, Korean, 👥 🤖 6–8');
