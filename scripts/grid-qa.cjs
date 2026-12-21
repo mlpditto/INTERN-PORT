@@ -50,7 +50,7 @@ assert.ok(/\['grid', '♟', 'Blind Grid'/.test(rd('public/game-admin.js')) && /g
 
   // the door: the 11th tile after 🃏, English first, Thai + Korean on hover; 🔒 LV.7 before that level
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
-  assert.equal(tiles.length, 21);   // V101.470 📈 the 15th game assert.deepEqual([tiles[9].t, tiles[10].t, tiles[10].id], ['🃏Liar', '♟Grid', 'sch-grid-btn']);
+  assert.equal(tiles.length, 22);   // V101.470 📈 the 15th game assert.deepEqual([tiles[9].t, tiles[10].t, tiles[10].id], ['🃏Liar', '♟Grid', 'sch-grid-btn']);
   assert.ok(/^Blind Grid · /.test(tiles[10].title) && H.TH.test(tiles[10].title) && H.KO.test(tiles[10].title) && tiles[10].w, 'hover: Thai + Korean; the name is not cut');
   for (const id of ['gs-grid', 'u-grid-chip']) assert.equal(await p.$eval('#' + id, (e) => e.getAttribute('onclick')), 'gridOpen()', id + ' opens the game too');
   await p.evaluate(() => { window.myUserDoc = {}; myScore = 55; updateGrandLineDashboard(); });   // LV.6
