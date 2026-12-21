@@ -11,7 +11,7 @@ window.historyLean = (() => {
         article: { e: '📰', n: 'Article' },   // V101.176: articles.js historyItems()
         daily_quiz: { e: '🧠', n: 'Daily' },   // V101.487: daily-quiz.js historyItems() — one row per day
         message: { e: '✉️', n: 'To admin' },   // V101.247: intern-messages.js historyItems() — the intern's own copy of a Journal message to admin (+ the reply)
-        bug: { e: '🐞', n: 'Bug' }   // V101.563: bug-report.js historyItems() — my 🐞 reports (bug_status): Open · Received · Fixed ✓ · Closed
+        bug: { e: '🐞', n: 'Bug' }   // V101.577: bug-report.js historyItems() — my 🐞 reports (bug_status): Open · Received · Fixed ✓ · Closed
     };
     const ORDER = ['case', 'quiz', 'explore_link', 'work', 'reflective', 'learning_note', 'product', 'quest', 'content_review', 'article', 'daily_quiz', 'message', 'bug'];
     const esc = s => escapeUnifiedHtml(s);
@@ -116,7 +116,7 @@ window.historyLean = (() => {
             (b ? '<span class="hl-br" title="Beri">🪙 <b>' + (b > 0 ? '+' : '−') + Math.abs(b) + '</b></span>' : '') + '</span>';
     }
     function pillHtml(s) {
-        if (s.submissionType === 'bug') return window.bugReport ? bugReport.pillHtml(s) : '';   // V101.563 🐞 Open · Received · ✓ Fixed · Closed
+        if (s.submissionType === 'bug') return window.bugReport ? bugReport.pillHtml(s) : '';   // V101.577 🐞 Open · Received · ✓ Fixed · Closed
         if (s.submissionType === 'message') return window.internMessages ? internMessages.pillHtml(s) : '';   // V101.247: ↩ Replied once the admin answered, nothing while sent
         if (s.submissionType === 'daily_quiz') return window.dailyQuiz ? dailyQuiz.pillHtml(s) : '';   // V101.487: ✓ 2/3 · ▶ Continue today
         if (s.submissionType === 'article') return window.internArticles && !internArticles.discHtml ? internArticles.pillHtml(s) : '';   // V101.206: the icon disc carries read / listen — no pill   // V101.176: ✓ Read · 👁 Closed · 📰 New
@@ -182,7 +182,7 @@ window.historyLean = (() => {
             const rows = [['Patient', m.customer], ['Symptoms', m.symptoms], ['Notes', m.notes]].filter(r => r[1]);
             if (rows.length) body = '<div class="hl-facts">' + rows.map(r => '<span>' + r[0] + '</span><span>' + esc(r[1]) + '</span>').join('') + '</div>';
         } else if (type === 'bug') {
-            body = window.bugReport ? bugReport.detailHtml(s) : '';   // V101.563 🐞 the page / game + the public Issue link
+            body = window.bugReport ? bugReport.detailHtml(s) : '';   // V101.577 🐞 the page / game + the public Issue link
         } else if (type === 'message') {
             body = window.internMessages ? internMessages.detailHtml(s) : '';   // V101.247: the message itself; the admin's reply is the 💬 line below (adminComment)
         } else if (type === 'daily_quiz') {

@@ -279,7 +279,7 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
         assert.ok(!/ชื่อ-สกุล/.test(js), 'no "ชื่อ-สกุล" anywhere in the yearbook (builder or reader search)');
         await page.setViewportSize({ width: 1440, height: 900 });
         // V102.780: the PDF layout is picked in the side panel; the bar says how many sheets
-        assert.equal(await page.locator('[data-zyb-pdf]').count(), 3, 'PDF: whole book + two one-page layouts');
+        assert.equal(await page.locator('[data-zyb-pdf]').count(), 5, 'PDF: whole book + four one-page layouts (V102.786 adds by month, by institute)');
         assert.equal(await page.locator('[data-zyb-pdf="book"]').getAttribute('aria-pressed'), 'true', 'the whole book is the default');
         await page.click('[data-zyb-pdf="timeline"]');
         assert.ok(/1 หน้า A4/.test(await page.locator('#zyb-bar').innerText()), 'one-page layout → the bar says 1 sheet');
@@ -340,7 +340,7 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
         // 2d · V102.780 ONE PAGE: both layouts print on exactly one A4 sheet, 12 members and 60
         const big = [];
         for (let i = 0; i < 60; i++) big.push(Object.assign({}, roster[i % roster.length], { userId: 'x' + i }));
-        for (const layout of ['wall', 'timeline']) {
+        for (const layout of ['wall', 'timeline', 'month', 'inst']) {
             for (const [n, list] of [[12, roster], [60, big]]) {
                 const one = Y.buildOnePageHtml(Object.assign({}, baseModel, { entries: list, stats: null }), layout, { autoPrint: false });
                 assert.ok(!/data-uid|"u0\d|x\d+"/.test(one), layout + ': no user ids');
@@ -352,6 +352,13 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
                 assert.equal(await rdr.locator('.op-m').count(), n, layout + ': ' + n + ' members on the sheet');
                 assert.equal(await rdr.locator('.op-page').getAttribute('data-layout'), layout);
                 if (n === 12) assert.ok(await rdr.locator('.op-av span:visible').count() >= 1, layout + ': a photo that fails shows initials');
+                // V102.786 one box per institute, the biggest first; nothing runs off the right edge of the sheet
+                if (layout === 'inst') {
+                    const heads = await rdr.locator('.op-sec h3').evaluateAll(hs => hs.map(h => parseInt(h.querySelector('small').textContent, 10)));
+                    assert.equal(heads.length, new Set(list.map(e => e.institute || '')).size, 'inst: one box per institute');
+                    assert.deepEqual(heads.slice(0, -1), heads.slice(0, -1).sort((a, b) => b - a), 'inst: the biggest institute first');
+                }
+                if (layout === 'month' || layout === 'inst') assert.ok(await rdr.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), layout + ': no sideways overflow');
                 if (OUT) await rdr.screenshot({ path: path.join(OUT, '06-onepage-' + layout + '-' + n + '.png'), fullPage: true });
                 await rdr.emulateMedia({ media: 'print' });
                 const p1 = await rdr.pdf({ preferCSSPageSize: true, printBackground: true });

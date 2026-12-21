@@ -174,7 +174,7 @@ service cloud.firestore {
     match /tester_codes/{code} {
       allow read, write: if isAdmin();
     }
-    // 🐞 Report a bug (V101.563, docs/features/bug-report.md): the reportBug callable (admin SDK) is the only writer.
+    // 🐞 Report a bug (V101.577, docs/features/bug-report.md): the reportBug callable (admin SDK) is the only writer.
     // bug_reports = the team's copy (masked text, console errors, screenshot path, uid) — admins read it in Nika, no client writes.
     // bug_status  = what the reporter sees in History (page, Issue number, status) — they read only their own.
     // bug_limits  = the 3-a-day counter — no client access at all.

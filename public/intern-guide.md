@@ -165,7 +165,7 @@
 
 | LV | เกม |
 |---|---|
-| 1 | 🧊 Count Fast · 🔢 Secret number · ⚫ Shadow tiles · 💊 Label Snap |
+| 1 | 🧊 Count Fast · 🔢 Secret number · ⚫ Shadow tiles · 💊 Label Snap · 🚨 CODE ICH · 🫘 Kidney Rescue |
 | 2 | 🪨 Carry 13 · 🎤 KARA-O · 🥣 Cereal |
 | 3 | 🪞 Memory Fracture · 🎪 Party Night · 🐺 Werewolf |
 | 4 | 🌙 Midnight Market · 📈 Signal Market |

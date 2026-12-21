@@ -31,7 +31,7 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) asser
   // the doorway: the 12th tile (after ♟ Blind Grid), hover, the PC tile and menu, 🔒 LV.8
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
   const last = tiles[11];   // V101.455 🔦 Half-Lit Room is the 13th, after 🎲
-  assert.equal(tiles.length, 20); assert.equal(last.id, 'sch-house-btn', 'House Rule is the 12th tile'); assert.equal(last.t, '🎲House'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
+  assert.equal(tiles.length, 22); assert.equal(last.id, 'sch-house-btn', 'House Rule is the 12th tile'); assert.equal(last.t, '🎲House'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
   assert.ok(tip.length === 3 && /^House Rule · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 2–4', 'hover: Thai, Korean, 👥');
   assert.deepEqual(await p.$eval('#u-house-chip', (b) => [b.textContent, b.getAttribute('onclick')]), ['🎲House Ruleguess the rule', 'houseOpen()']);

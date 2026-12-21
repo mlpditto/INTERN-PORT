@@ -1,4 +1,4 @@
-/* 🐞 Report a bug — V101.563 (owner 2026-12-19 "ทำบอทแจ้งบั๊ก INTERN-PORT เปิด Issue ให้เอง", docs/features/bug-report.md).
+/* 🐞 Report a bug — V101.577 (owner 2026-12-19 "ทำบอทแจ้งบั๊ก INTERN-PORT เปิด Issue ให้เอง", docs/features/bug-report.md).
    Opened by 🐞 in Settings (openBugReport('settings')) and in each GameKit game's ❓ page (openBugReport('game:<key>')).
    Slide-up sheet like 📍 lost-phone.js: English bold, Thai grey below and always shown (.lang-no-toggle), Korean in data-kr-*.
    The text is scrubbed here (bug-report-rules.js, the same file the server uses) and sent to the reportBug callable, which scrubs

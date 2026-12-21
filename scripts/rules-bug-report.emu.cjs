@@ -1,4 +1,4 @@
-// Firestore EMULATOR test (CI job `rules`): V101.563 🐞 Report a bug — bug_reports (team only), bug_status (the reporter's own),
+// Firestore EMULATOR test (CI job `rules`): V101.577 🐞 Report a bug — bug_reports (team only), bug_status (the reporter's own),
 // bug_limits (nobody). The reportBug callable (admin SDK) is the only writer, so every client write is refused.
 //   PATH="/c/Program Files/Microsoft/jdk-21.0.12.101-hotspot/bin:$PATH" firebase emulators:exec --only firestore,auth --project intern-port-edfa7 "node scripts/rules-bug-report.emu.cjs"
 const assert = require('assert');
