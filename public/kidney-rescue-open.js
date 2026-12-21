@@ -1,4 +1,4 @@
-/* V101.566 🫘 Kidney Rescue · ไตกู้ภัย · 신장 구조대 (K64, owner 2026-12-20 "ทำต่อ"; docs/features/kidney-rescue.md) — game 21, LV.1, solo.
+/* V101.574 🫘 Kidney Rescue · ไตกู้ภัย · 신장 구조대 (K64, owner 2026-12-20 "ทำต่อ"; docs/features/kidney-rescue.md) — game 22, LV.1, solo.
    The game itself is public/kidney-rescue.html: the reviewed prototype v2 kept word for word (14 fictional cases, 8 a game, metformin
    and eGFR, 4 choices, every answer with its source; sources checked in docs/features/kidney-rescue-sources.md). This file only opens it:
    a full-screen sheet with a ✕ back bar and the page in an iframe, in the site's language (TH / EN / KO from lang-toggle.js's body classes;
@@ -6,7 +6,7 @@
    window.kidneyOpen / window.kidneyClose. */
 (function () {
     'use strict';
-    var VER = 'V101.566', ID = 'kidneyModal', back = null, prevOverflow = '', inerted = [];
+    var VER = 'V101.574', ID = 'kidneyModal', back = null, prevOverflow = '', inerted = [];
     function lang() {
         var b = document.body || { classList: { contains: function () { return false; } } };
         return b.classList.contains('lang-kr-on') ? 'ko' : b.classList.contains('lang-th-on') ? 'th' : 'en';

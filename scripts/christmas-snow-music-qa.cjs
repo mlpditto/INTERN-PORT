@@ -109,7 +109,14 @@ async function open(browser, opts = {}) {
             await page.waitForTimeout(500); assert.equal(await snowShown(), true, open + ': game closed = snow back');
             assert.equal(await tapeShown(), true, open + ': V101.474 game closed = the tape back');
         }
-        // V101.566 🫘 Kidney Rescue: its sheet (#kidneyModal) is made on open and removed on close — the same quiet as every game
+        // V101.572 🚨 CODE ICH: its sheet (#ichModal) is made on open and removed on close — the same quiet as every game
+        await page.evaluate(() => window.ichOpen()); await page.waitForTimeout(50);
+        assert.equal(await page.evaluate(() => window.xmMusic.isOn()), false, 'ichOpen: game open = music paused');
+        await page.waitForTimeout(500); assert.equal(await snowShown(), false, 'ichOpen: no snow over the game'); assert.equal(await tapeShown(), false, 'ichOpen: the tape hides');
+        await page.evaluate(() => window.ichClose()); await page.waitForTimeout(50);
+        assert.equal(await page.evaluate(() => window.xmMusic.isOn()), true, 'ichClose: music back');
+        await page.waitForTimeout(500); assert.equal(await snowShown(), true, 'ichClose: snow back'); assert.equal(await tapeShown(), true, 'ichClose: the tape back');
+        // V101.574 🫘 Kidney Rescue: its sheet (#kidneyModal) is made on open and removed on close — the same quiet as every game
         await page.evaluate(() => window.kidneyOpen()); await page.waitForTimeout(50);
         assert.equal(await page.evaluate(() => window.xmMusic.isOn()), false, 'kidneyOpen: game open = music paused');
         await page.waitForTimeout(500); assert.equal(await snowShown(), false, 'kidneyOpen: no snow over the game'); assert.equal(await tapeShown(), false, 'kidneyOpen: the tape hides');

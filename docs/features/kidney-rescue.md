@@ -1,6 +1,6 @@
-# 🫘 Kidney Rescue · ไตกู้ภัย · 신장 구조대 (V101.566)
+# 🫘 Kidney Rescue · ไตกู้ภัย · 신장 구조대 (V101.574)
 
-Game key `kidney` · the **21st game** · K64.
+Game key `kidney` · the **22nd game** · K64.
 
 Status: **owner "ทำต่อ" 2026-12-20 (via PO)**; PR open, waiting for the owner's "Merge". The content is prototype v2 from PO
 (`C:\Users\HP\OpenBot\Shared\k64-kidney-rescue\kidney-rescue-proto-v2.html`), kept **word for word**. PO checked every answer by hand
@@ -11,7 +11,7 @@ carry a sources box with links. The Korean text shows its own on-screen note tha
 
 ## How to get to it (user POV)
 
-1. Games row (phone) / 🎮 Games (PC) / the PC 🎮 menu → **🫘 Kidney Rescue** (the last tile, after 💊 Label Snap). Hover: EN · TH · KO + `👥 1`, with the grey 👤 1 badge like 🎤 KARA-O. It opens at **LV.1**, as a learning game.
+1. Games row (phone) / 🎮 Games (PC) / the PC 🎮 menu → **🫘 Kidney Rescue** (the last tile, after 🚨 CODE ICH). Hover: EN · TH · KO + `👥 1`, with the grey 👤 1 badge like 🎤 KARA-O. It opens at **LV.1**, as a learning game.
 2. A full-screen sheet opens: a top bar with **✕ Back** (กลับ / 뒤로) and the game below it, in the site language (EN by default, TH when the site is in TH, KO in KR mode). The game's own **TH · EN · KO** buttons still switch it.
 3. Start page: the rules, the "fictional patients, not clinical advice" line and the **References** box (6 sources, each link opens in a new tab) → **Start**.
 4. 8 random fictional patients, one at a time: context (new patient / already on metformin), **eGFR** in mL/min/1.73 m², and an event → pick 1 of 4: **Start / continue same dose · Reduce dose and monitor kidneys more often · Hold temporarily · Do not start / stop**. 15 s each.
@@ -39,7 +39,7 @@ K7. **No network, no saved data, no page error.** The page loads nothing and wri
 
 - `public/kidney-rescue.html`: the game (prototype v2).
 - `public/kidney-rescue-open.js`: the sheet.
-- `public/index.html`: the 3 doors and the script, version V101.566.
+- `public/index.html`: the 3 doors and the script, version V101.574.
 - `public/game-lock.js`: LV.1, order, solo badge.
 - `public/christmas.js`: `kidneyModal` added to the quiet / no-snow lists.
 - `docs/features/kidney-rescue-sources.md`: PO's source check (copied as is).

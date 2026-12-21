@@ -103,4 +103,12 @@ vm.runInContext(html.slice(start2, k2 + 1), ctx);
 const bad = JSON.parse(JSON.stringify(ctx.bulkPasteUnread(page, ctx.parseBulkQuestions(page))));
 assert.deepEqual(bad, [], 'no ⚠️ lines on the quiz-page copy: ' + JSON.stringify(bad));
 
+// 8 · V102.783 (owner's MHT paste, 2026-12-20: every row read "1. 1. …", "10. 10) …"): one stem the number rule cannot read
+// (an invisible character before "1.") must not leave the pasted number on EVERY stem; numbers that are not one clean run go too
+const zw = parse('\u200B1. First stem here?\n*\n10 points\nA) a\nB) b\n\n2. Second stem here?\n*\n10 points\nA) a\nB) b\n\n10) Third stem here?\nA) a\nB) b');
+assert.deepEqual(zw.map(q => q.q), ['First stem here?', 'Second stem here?', 'Third stem here?'], 'zero-width char before "1.": ' + JSON.stringify(zw.map(q => q.q)));
+assert.deepEqual(JSON.parse(JSON.stringify(ctx.bulkPasteUnread('\u200B1. First stem here?\nA) a\nB) b', ctx.parseBulkQuestions('\u200B1. First stem here?\nA) a\nB) b')))), [], 'and that line is not ⚠️');
+assert.deepEqual(parse('1. One here?\nA) a\nB) b\n\n1. Two here?\nA) a\nB) b').map(q => q.q), ['One here?', 'Two here?'], 'a repeated number is still a number');
+assert.deepEqual(parse('2.5 mg of drug X. Which is right?\nA) a\nB) b\n\n1. Two here?\nA) a\nB) b').map(q => q.q), ['2.5 mg of drug X. Which is right?', 'Two here?'], 'a decimal stays, in a set too');
+
 console.log('PASS: Bulk Paste parser — one-option-per-paragraph pastes (Thai ก./ข./ค./ง. and Latin A./B./C./D.) give 15/3 whole questions; a dropped first-option letter goes back to the options; a single "4. " question is not numbered twice; a quiz-page copy ("ข้อ Nยังไม่ตอบ" separators, glued ก/ข/ค/ง options) gives 3×4 with stems whole, no invented answers and no ⚠️ lines; blank-line, Google-Forms and single-question pastes unchanged');

@@ -4,14 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.782)</title>
+    <title>Nika Admin (V102.786)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
     <link rel="stylesheet" href="drug-list-ui.css?v=V102.710">
     <link rel="stylesheet" href="mypath-ui.css?v=V102.143">
-    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.782">
-    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.782">
+    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.786">
+    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.786">
     <!-- Release: 2026-04-28 21:00 UTC+7 (V91.69: Auto-sync version badge from title — prevents drift) -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -709,7 +709,7 @@
             #hub-view-design .gm-bar .alabasta-genmage-quick-rail { flex:0 1 auto; min-width:0; gap:4px; }
             #hub-view-design .gm-bar .alabasta-genmage-quick-chip { padding:4px 9px; min-height:32px; }
         }
-        @media (min-width: 601px) and (max-width: 1400px) { #hub-view-design .gm-bar .alabasta-genmage-quick-chip { padding:4px 5px; } }   /* V102.782: six clip engines (+ Muse Video) stay on one line at 1340 px */
+        @media (min-width: 601px) and (max-width: 1400px) { #hub-view-design .gm-bar .alabasta-genmage-quick-chip { padding:4px 5px; } }   /* V102.786: six clip engines (+ Muse Video) stay on one line at 1340 px */
         @media (max-width: 1200px) { #hub-view-design .gm-sep { display:none; } }   /* V102.531: the divider would dangle at the end of the first line once the bar wraps */
         /* V102.294: on a phone the composer bar wraps — rails break into lines, the divider goes, Create takes its own full line */
         @media (max-width: 600px) {
@@ -897,7 +897,7 @@
         .mgw-gal-chips { display:flex; gap:6px; flex-wrap:wrap; }
         .mgw-gal-chips button { padding:6px 12px; min-height:34px; border-radius:999px; border:2px solid #171733; background:#fff; color:#171733; font-family:inherit; font-size:0.82em; font-weight:700; cursor:pointer; white-space:nowrap; }
         .mgw-gal-chips button.on { background:#3d6bff; color:#fff; }
-        /* V102.782 (owner pick C, 2026-12-19): Nika's light page + board cards — ink border, hard shadow, a colour mat per kind, mono number pill */
+        /* V102.786 (owner pick C, 2026-12-19): Nika's light page + board cards — ink border, hard shadow, a colour mat per kind, mono number pill */
         .mgw-board { background:#fff; border:2px solid #171733; border-radius:28px; padding:22px 26px; box-shadow:6px 6px 0 #171733; }
         .mgw-card, .mgw-clip-tile { position:relative; border:2px solid #171733; border-radius:16px; overflow:hidden; background:#fff; box-shadow:4px 4px 0 #171733; }
         .mgw-clip-tile .pv { border-bottom:2px solid #171733; }
@@ -7259,7 +7259,7 @@
         #bulkPasteModal .bp-s { flex:1; min-width:0; width:auto; min-height:0; margin:0; padding:2px 0; border:0; background:none; color:#1e293b; font:inherit; font-weight:600; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
         #bulkPasteModal .bp-p { flex:none; padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:800; white-space:nowrap; }
         #bulkPasteModal .bp-p.k { background:#dcfce7; color:#166534; } #bulkPasteModal .bp-p.nk { background:#fef3c7; color:#92400e; }
-        #bulkPasteModal .bp-p.dup { background:#e0e7ff; color:#3730a3; } #bulkPasteModal .bp-p.bad { background:#fee2e2; color:#991b1b; }
+        #bulkPasteModal .bp-p.dup { background:#e0e7ff; color:#3730a3; } #bulkPasteModal .bp-p.bank { background:#ffedd5; color:#9a3412; } #bulkPasteModal .bp-p.bad { background:#fee2e2; color:#991b1b; }
         #bulkPasteModal .bp-p.c90 { background:#16a34a; color:#fff; } #bulkPasteModal .bp-p.c70 { background:#f59e0b; color:#fff; } #bulkPasteModal .bp-p.c0 { background:#ef4444; color:#fff; }
         #bulkPasteModal .bp-ln.warn { background:#fffbeb; cursor:pointer; }
         #bulkPasteModal .bp-x { padding:6px 4px 10px 27px; border-bottom:1px solid #f1f5f9; background:#fcfbff; }
@@ -9184,7 +9184,7 @@
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
     <!-- V93.08: cache-bust on taxonomy.js for the LP Firestore overlay rollout -->
     <script src="ai-model-registry.js?v=V102.761"></script>
-    <script src="ai-model-ui.js?v=V102.782"></script>
+    <script src="ai-model-ui.js?v=V102.786"></script>
     <script src="pii-mask.js?v=V102.728"></script>
     <script defer src="lnr-ai.js?v=V102.728"></script>
     <script src="ollama-local.js?v=V102.109"></script>
@@ -9199,15 +9199,15 @@
 <link rel="stylesheet" href="case-jev-system.css?v=V102.565">
 <script src="case-jev-system.js?v=V102.565"></script>
 <script src="case-import.js?v=V102.560"></script>
-<script src="up-next.js?v=V102.782"></script>
+<script src="up-next.js?v=V102.786"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.782"></script>
-<script src="game-admin.js?v=V102.782"></script>
-<script src="profile-log-admin.js?v=V102.782"></script>
-<script src="nika-snap-report.js?v=V102.782"></script>
-<script src="rj-gallery.js?v=V102.782"></script>
-<script src="nika-dashboard-v2.js?v=V102.782"></script>
-<script src="nika-zine-yearbook.js?v=V102.782"></script>
+<script src="game-top-rank.js?v=V102.786"></script>
+<script src="game-admin.js?v=V102.786"></script>
+<script src="profile-log-admin.js?v=V102.786"></script>
+<script src="nika-snap-report.js?v=V102.786"></script>
+<script src="rj-gallery.js?v=V102.786"></script>
+<script src="nika-dashboard-v2.js?v=V102.786"></script>
+<script src="nika-zine-yearbook.js?v=V102.786"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9216,8 +9216,8 @@
     <link rel="stylesheet" href="text-ai-chips.css?v=V102.687">
     <link rel="stylesheet" href="ai-settings-ui.css?v=V102.589">
     <link rel="stylesheet" href="quiz-resource-cards.css?v=V102.344">
-    <link rel="stylesheet" href="case-split-studio.css?v=V102.782">
-    <script src="case-studio-steps.js?v=V102.782" defer></script>
+    <link rel="stylesheet" href="case-split-studio.css?v=V102.786">
+    <script src="case-studio-steps.js?v=V102.786" defer></script>
     <script src="case-card-ask-next.js?v=V102.728" defer></script>
     <script src="case-studio-tour.js?v=V102.597" defer></script>
     <script src="quiz-term-ai.js?v=V102.405" defer></script>
@@ -9254,8 +9254,8 @@
 <link rel="stylesheet" href="audit-toolbar.css?v=V102.590">
 <link rel="stylesheet" href="quiz-curate.css?v=V102.692">
 <script src="quiz-revision.js?v=V100.07"></script>
-<script src="quiz-review-feedback.js?v=V102.782"></script>
-<script src="ai-usage-overview.js?v=V102.782"></script>
+<script src="quiz-review-feedback.js?v=V102.786"></script>
+<script src="ai-usage-overview.js?v=V102.786"></script>
 <link rel="stylesheet" href="ai-usage-overview.css?v=V102.528">
 <script src="quiz-curate-history.js?v=V100.08"></script>
 <script src="quiz-curate.js?v=V102.692"></script>
@@ -9273,10 +9273,10 @@
      hidden. -->
 <link rel="stylesheet" href="image-model-prices.css?v=V102.488">
 <link rel="stylesheet" href="quiz-cover.css?v=V102.494">
-<script src="image-model-prices.js?v=V102.782"></script>
+<script src="image-model-prices.js?v=V102.786"></script>
 <script src="quiz-cover.js?v=V102.741"></script>
 <script src="clip-captions.js?v=V102.366"></script>
-<script src="holidays-admin.js?v=V102.782"></script>
+<script src="holidays-admin.js?v=V102.786"></script>
 <script src="nika-think-admin.js?v=V102.632"></script>
 <script src="articles-admin.js?v=V102.703"></script>
 <link rel="stylesheet" href="quiz-qimage.css?v=V102.523">
@@ -10602,7 +10602,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                              Canonical state lives in the hidden #design-engine input below this rail. -->
                                         <div class="alabasta-genmage-quick-rail" role="radiogroup" aria-label="Engine quick switch">
                                             <button type="button" class="alabasta-genmage-quick-chip active" data-value="as/gemini-nano-banana-3" onclick="selectDesignEngine(this)" title="Google AI Studio — Gemini Nano Banana 3 · $0.034 per 1K image · default." aria-label="Nano Banana 3 via Google AI Studio">Nano Banana 3<small class="gm-ghost">$0.03</small></button>
-                                            <!-- V102.782: Muse through the Meta Model API (direct, callAIProxy provider "meta") -->
+                                            <!-- V102.786: Muse through the Meta Model API (direct, callAIProxy provider "meta") -->
                                             <button type="button" class="alabasta-genmage-quick-chip" data-value="mm/muse-image-2.0" onclick="selectDesignEngine(this)" title="Meta Model API — Muse Image 2 · $0.01 per image · Thai text untested" aria-label="Muse Image 2 via Meta Model API"><span class="text-ai-logo" data-owner="meta" aria-hidden="true"></span>Muse Image 2<small class="gm-ghost">$0.01</small></button>
                                             <button type="button" class="alabasta-genmage-quick-chip" data-value="or/openai/gpt-5.4-image-2" onclick="selectDesignEngine(this)" title="OpenRouter — OpenAI GPT-5.4 Image 2 · latest GPT image model." aria-label="OpenAI GPT-5.4 Image 2 via OpenRouter"><span class="text-ai-logo" data-owner="openai" aria-hidden="true"></span>Image 2<small class="gm-ghost">$0.04–0.08</small></button>
                                             <!-- V102.315: two image-only models through OpenRouter's Image API (POST /api/v1/images, generationOptions.imageApi — the Quiz cover path) -->
@@ -14716,7 +14716,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                         <button id="mgw-gallery-load-btn" onclick="mgwLoadCodexGallery()" style="white-space:nowrap; padding:7px 16px; border-radius:12px; border:none; background:linear-gradient(45deg,#4361ee,#4895ef); color:white; font-weight:800; cursor:pointer; font-size:0.85em;">Load gallery</button>
                                     </div>
                                 </div>
-                                <!-- V102.782: 📰 Ranya Journal upload — one picture per post, kept in Storage rj-posts/ + _meta/rj_gallery (rj-gallery.js) -->
+                                <!-- V102.786: 📰 Ranya Journal upload — one picture per post, kept in Storage rj-posts/ + _meta/rj_gallery (rj-gallery.js) -->
                                 <form id="mgw-rj-form" class="mgw-rj-form" hidden onsubmit="return mgwRjSubmit(event)">
                                     <input type="file" id="mgw-rj-file" accept="image/png,image/jpeg,image/webp" required aria-label="รูปงาน RJ (PNG · JPG · WebP, ไม่เกิน 10 MB)">
                                     <input type="text" id="mgw-rj-no" maxlength="24" placeholder="RJ-261214-01" aria-label="เลขงาน" style="width:140px;">
@@ -19471,7 +19471,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                 proxyProvider = "openrouter";
                 modelName = modelName.slice(3);
             } else if (modelName.startsWith('mm/')) {
-                proxyProvider = "meta";   // V102.782: Meta Model API, direct (Muse Image 2 · Muse Video 2)
+                proxyProvider = "meta";   // V102.786: Meta Model API, direct (Muse Image 2 · Muse Video 2)
                 modelName = modelName.slice(3);
             } else if (modelName.startsWith('as/')) {
                 // V92.70: Google AI Studio (Gemini Generative Language API) — Nano Banana image gen + chat
@@ -19550,7 +19550,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                 || (proxyProvider === 'gemini-aistudio' && /^gemini-omni/i.test(modelName)) // V102.291: Omni video (Grand Line Clips) — the server is its only path
                 || (proxyProvider === 'openrouter' && !!(generationOptions && generationOptions.video)) // V102.350: OpenRouter video too — a proxy error fell back to chat/completions and hid it ("cannot be used with the chat/completions endpoint")
                 || (proxyProvider === 'openai' && /^gpt-image-/.test(modelName))
-                || proxyProvider === 'meta'   // V102.782: no local-key fallback for Muse
+                || proxyProvider === 'meta'   // V102.786: no local-key fallback for Muse
                 || piiOn;   // 🔒 PDPA: the server is the only path for a masked call
             // V101.72: the proxy's own error when it DID answer (non-2xx). Without it a definite answer
             // such as OpenRouter's "No endpoints found that support image input" (DeepSeek V4 Pro + an
@@ -23464,7 +23464,7 @@ RULES:
         // $/s: Google pricing page (Omni) · OpenRouter video catalogue 2026-10-15 (the four `or/` ones, 720p with audio).
         window.GLC_ENGINES = {
             'as/gemini-omni-1.2-flash':      { label: 'Omni Flash',       short: 'Clip 9:16', seconds: 8, usd: 0.10,  max: 10, vendor: 'gemini',  note: 'Google AI Studio' },
-            'mm/muse-video-2.0':             { label: 'Muse Video 2',     short: 'Muse', seconds: 8, usd: 0.08, max: 30, vendor: 'meta',    note: 'Meta Model API · 720p + audio · up to 30 s' },   // V102.782: dev.meta.ai pricing page 2026-12-19
+            'mm/muse-video-2.0':             { label: 'Muse Video 2',     short: 'Muse', seconds: 8, usd: 0.08, max: 30, vendor: 'meta',    note: 'Meta Model API · 720p + audio · up to 30 s' },   // V102.786: dev.meta.ai pricing page 2026-12-19
             'or/google/veo-3.1-lite':        { label: 'Veo 3.1 Lite',     short: 'Veo Lite',  seconds: 8, usd: 0.05,  max: 8,  vendor: 'gemini',  note: 'OpenRouter · cheapest' },
             'or/kwaivgi/kling-v3.0-std':     { label: 'Kling 3.0 Std',    short: 'Kling',     seconds: 8, usd: 0.126, max: 15, vendor: 'kling',   note: 'OpenRouter · up to 15 s' },
             'or/heygen/heygen-video-1':      { label: 'HeyGen Video 1',   short: 'HeyGen',    seconds: 8, usd: 0.05,  max: 15, vendor: 'heygen',  note: 'OpenRouter · 768p · avatar presenter' },   // V102.350: $0.01–0.05/s (480p–2K), upper bound
@@ -33245,7 +33245,7 @@ ${JSON.stringify(sourceObj)}`;
             rvWriteupStatus();
             if (text) rvWriteupGuide(3);
         }
-        // V102.782 (owner, B+C): the AI starts each block with a tag line — [Q3] (or [Q2,Q5]), [GENERAL], [REFERENCES] — so the PDF can put
+        // V102.786 (owner, B+C): the AI starts each block with a tag line — [Q3] (or [Q2,Q5]), [GENERAL], [REFERENCES] — so the PDF can put
         // each block under its own question. Untagged text (older reviews, hand-written ones) all lands in .general and prints as before.
         window.rvParseReview = function (text) {
             const out = { byQ: {}, general: '', refs: '', tagged: false };
@@ -33309,7 +33309,7 @@ ${JSON.stringify(sourceObj)}`;
             const langName = { th: 'Thai', en: 'English', ko: 'Korean' }[rvWriteupLang()] || 'Thai';
             const cut = (v, n) => { v = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return v.length > n ? v.slice(0, n) + '…' : v; };
             const qs = src.items.slice(0, 20).map((it, i) => `Q${it.qn || i + 1}. Question: ${cut(it.q, 600)}\n   Picked (wrong): ${cut(it.picked, 300)}\n   Correct: ${cut(it.correct, 300)}${it.explanation ? `\n   Explanation: ${cut(it.explanation, 500)}` : ''}`).join('\n');
-            // V102.782 (owner, B+C): one tagged block per wrong question so the PDF can print each one under its question
+            // V102.786 (owner, B+C): one tagged block per wrong question so the PDF can print each one under its question
             const prompt = `Write a short per-question review in ${langName} (under about 2400 characters) on the quiz "${cut(src.quizTitle, 120)}" for one pharmacy intern, based ONLY on the questions below that were answered wrongly.
 Form: one short block per wrong question, in question order. Each block starts with its tag ALONE on its own line, using the Q numbers given below exactly — e.g. [Q3]. When two or more questions miss the same concept, they share one block tagged with all their numbers, e.g. [Q2,Q5]. Each block: 1–3 short sentences — the tempting thought and why it feels right, then what actually happens in the body or the treatment so the reason is clear; you may open with a one-line scene at a pharmacy counter or on a ward with an unnamed patient, and you may end with one line starting with "🧠 " holding a memory aid (an analogy, a mental picture or a short mnemonic) that fits the reason. With many questions keep each block to 1–2 sentences. Do NOT quote the answer key verbatim, do NOT mention scores or points.
 After the blocks, optionally a line [GENERAL] followed by 1–2 sentences on the pattern behind the mistakes. Then a line [REFERENCES] followed by 2–4 specific sources worth reading on the concepts missed — a guideline, a textbook chapter, a drug-class monograph — one per line starting with "- ", names only, no URLs, no invented sources.
@@ -33360,7 +33360,7 @@ ${qs}`;
             try {
                 await db.collection('quiz_attempts').doc(attemptId).update({
                     adminComment: text,
-                    adminCommentByQ: window.rvParseReview(text).byQ,   // V102.782 (owner, C): { "3": "…" } — {} for an untagged review
+                    adminCommentByQ: window.rvParseReview(text).byQ,   // V102.786 (owner, C): { "3": "…" } — {} for an untagged review
                     adminCommentAt: firebase.firestore.FieldValue.serverTimestamp(),
                     adminCommentBy: ALLOWED_EMAIL || 'admin'
                 });
@@ -33734,7 +33734,7 @@ ${qs}`;
                         const rvColor = { skipped: '#94a3b8', typed: '#94a3b8', correct: '#28a745', partial: '#f59e0b', wrong: '#dc3545', review: '#4361ee' }[rvState];
                         const rvOpen = !(rankSc && (rvState === 'skipped' || rvState === 'typed'));   // a skipped / typed-not-ranked Rank card has nothing to decide: folded to one line
                         rvStates.push({ state: rvState, rank: !!rankSc, open: rvOpen });
-                        if (rvState === 'wrong' || rvState === 'partial') rvWrongItems.push(Object.assign(window.rvWrongItemOf(q, studentAns, isChoice, !!rankSc), { qn: i + 1 }));   // V102.782: the Q number the AI tags its block with
+                        if (rvState === 'wrong' || rvState === 'partial') rvWrongItems.push(Object.assign(window.rvWrongItemOf(q, studentAns, isChoice, !!rankSc), { qn: i + 1 }));   // V102.786: the Q number the AI tags its block with
                         // V102.760: AI "ควรทบทวน" box under wrong answers (flag OFF by default)
                         const rvFbHtml = (window.rvFb && isChoice && (rvState === 'wrong' || rvState === 'partial')) ? window.rvFb.card(att.quizId, q, parseStoredChoiceAnswer(studentAns)) : '';
                         const rvBar = `<div class="rv-bar lang-no-toggle" role="button" tabindex="0" aria-expanded="false" onclick="rvToggleQ(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();rvToggleQ(this)}" style="--rv-c:${rvColor};"><b class="rv-bq">Q${i + 1}</b><span class="rv-bs">${escapeHtml(String(q.q == null ? '' : q.q).replace(/\s+/g, ' ').trim())}</span><span class="rv-bt rv-bt-${rvState}">${window.rvStatusLabel(rvState, partialFrac)}</span><span class="rv-bp">${rvEarned.toFixed(2)} / ${pointsPerQuestion.toFixed(2)}</span><span class="rv-bc" aria-hidden="true">▸</span></div>`;
@@ -34131,7 +34131,7 @@ ${qs}`;
         // V102.769: the SENT Personal review (quiz_attempts/{id}.adminComment — drafts live in localStorage only, never here) printed
         // under the Quiz/Student/Date lines, styled like rvWriteupPreview: escaped, line breaks kept, **bold** as the amber key.
         // One div per line so a long review can break between lines (exportIncorrectToPDF cuts at .pdf-rvpara as well as .pdf-qblock).
-        // V102.782 (owner, B+C): the same box also prints under each wrong question (title '📰 Review', no date).
+        // V102.786 (owner, B+C): the same box also prints under each wrong question (title '📰 Review', no date).
         function pdfPersonalReviewHtml(text, sentStr, title, margin) {
             const t = String(text || '').trim();
             if (!t) return '';
@@ -34224,7 +34224,7 @@ ${qs}`;
                     return;
                 }
 
-                // V102.782 (owner, B+C): a tagged review prints block by block under its own wrong question ([Q2,Q5] prints once, then
+                // V102.786 (owner, B+C): a tagged review prints block by block under its own wrong question ([Q2,Q5] prints once, then
                 // "📰 → Q2"); [GENERAL], [REFERENCES] and any block whose question is not in this list go in one box at the end.
                 const rv = window.rvParseReview(att.adminComment);
                 if (att.adminCommentByQ && Object.keys(att.adminCommentByQ).length) { rv.byQ = att.adminCommentByQ; rv.tagged = true; }
@@ -35306,14 +35306,17 @@ ${qs}`;
             // e.g. exported from some question banks) strips the same as "9."/"9)"
             // instead of surviving into the stem as a duplicate of the editor's
             // own "9." prefix.
-            const stemNumRe = /^\(?(\d{1,3})[\.\)][ \t]*/;
+            // V102.786: an invisible character before the number (zero-width space / BOM, common in Thai web copies)
+            // made that one stem unreadable here, so the all-or-nothing rule kept the number on EVERY stem ("1. 1. …").
+            const stemNumRe = /^[\s\u200B-\u200D\u2060\uFEFF]*\(?(\d{1,3})[\.\)][ \t]*/;
             const nums = out.map(x => { const m = x.q.match(stemNumRe); return m ? parseInt(m[1], 10) : null; });
             if (out.length >= 2 && nums.every((n, i) => n !== null && (i === 0 || n > nums[i - 1]))) {
                 out.forEach(x => { x.q = x.q.replace(stemNumRe, ''); });
-            } else if (out.length === 1) {
+            } else {
                 // V102.343: ONE pasted question kept its own "4. " and the editor numbered it again ("4. 4. …").
                 // Only with a space after the delimiter and a non-digit next, so a stem like "2.5 mg …" stays whole.
-                out[0].q = out[0].q.replace(/^\(?\d{1,3}[\.\)][ \t]+(?=\D)/, '');
+                // V102.786: every stem, not only a lone one — a set whose numbers are not one clean run (a repeat, a gap backwards) still loses them.
+                out.forEach(x => { x.q = x.q.replace(/^[\s\u200B-\u200D\u2060\uFEFF]*\(?\d{1,3}[\.\)][ \t]+(?=\D)/, ''); });
             }
             return out;
         }
@@ -35364,9 +35367,35 @@ ${qs}`;
             renderBulkPastePreview();
         }
 
+        // V102.786: 🗃️ = this stem is already in a quiz — the questions in the open editor + every other quiz in the list. Local, no AI, before ➕ Add.
+        // The engine of 🔍 Compare (5-gram containment, boilerplate dropped), red tier only (>= QUIZ_SET_DUP_STRONG), or the same stem letter for letter.
+        // shortcut: each pasted stem is checked against every bank stem once (kept on the row), fine for a few thousand stems; index the grams if the bank passes ~20k.
+        function bulkPasteBankHit(r) {
+            if (r._bq === r.q) return r._bh;
+            if (!_bp.bank) {
+                const own = (document.getElementById('edit-quiz-id') || {}).value || '', pool = [];
+                document.querySelectorAll('.quiz-q-item .q-text').forEach((t, i) => pool.push({ where: 'This quiz', n: i + 1, q: t.value }));
+                (typeof quizzesData !== 'undefined' ? quizzesData : []).forEach(z => { if (z.id !== own) (z.questions || []).forEach((x, i) => pool.push({ where: z.title || z.shortTitle || 'Untitled', n: i + 1, q: (x && x.q) || '' })); });
+                const drop = quizCompareBoilerplate(pool.map(p => p.q));
+                pool.forEach(p => { p.k = bpNorm(p.q); p.s = quizCompareShingles(p.q); drop.forEach(g => p.s.delete(g)); });
+                _bp.bank = { pool: pool.filter(p => p.k), drop };
+            }
+            const k = bpNorm(r.q), s = quizCompareShingles(r.q);
+            _bp.bank.drop.forEach(g => s.delete(g));
+            let best = null;
+            _bp.bank.pool.forEach(p => {
+                let sc = p.k === k ? 1 : 0;
+                if (!sc && Math.min(s.size, p.s.size) >= QUIZ_COMPARE_MIN_CONTENT) { const a = s.size <= p.s.size ? s : p.s, b = a === s ? p.s : s; let n = 0; a.forEach(g => { if (b.has(g)) n++; }); sc = n / a.size; }
+                if (sc >= QUIZ_SET_DUP_STRONG && (!best || sc > best.score)) best = { score: sc, where: p.where, n: p.n, q: p.q };
+            });
+            r._bq = r.q; r._bh = best;
+            return best;
+        }
+        function bulkPasteUntickBank() { window._bulkPasteParsed.forEach(r => { if (bulkPasteBankHit(r)) r.include = false; }); renderBulkPastePreview(); }
+
         // ⚠️ lines of the text that no question took (a stem with one option, a stray line) — grouped, with their line numbers
         function bulkPasteUnread(text, rows) {
-            const norm = l => String(l).trim().replace(/^\(?(\d{1,3}|[A-Ia-i]|[ก-ฮ])\)?[ \t]*(?:[\.\)\:]+|-+\s)[ \t]*/, '').replace(/^[\-•\*][ \t]*/, '').replace(/\s+/g, ' ').trim().toLowerCase();
+            const norm = l => String(l).replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').trim().replace(/^\(?(\d{1,3}|[A-Ia-i]|[ก-ฮ])\)?[ \t]*(?:[\.\)\:]+|-+\s)[ \t]*/, '').replace(/^[\-•\*][ \t]*/, '').replace(/\s+/g, ' ').trim().toLowerCase();
             const took = new Set();
             rows.forEach(r => (r._src || String(r.q).split('\n').concat(r.options)).forEach(t => took.add(norm(t))));
             const skip = l => !l.trim() || /^[ \t]*\*[ \t]*$/.test(l) || /^[ \t]*\(?(\d{1,3}|[ก-ฮ]|[A-Ia-i])?\)?[ \t]*[\.\)]?[ \t]*$/.test(l)
@@ -35524,24 +35553,26 @@ ${qs}`;
                 nokey: rows.map((r, i) => r.include && !r.correct.length ? i : -1).filter(i => i >= 0),
                 low: rows.map((r, i) => r.include && r.conf != null && r.conf < 80 ? i : -1).filter(i => i >= 0),
                 dup: dupOf.map((d, i) => d >= 0 ? i : -1).filter(i => i >= 0),
+                bank: rows.map((r, i) => bulkPasteBankHit(r) ? i : -1).filter(i => i >= 0),
                 bad: bad.map((_, i) => i)
             };
             if (_bp.filter !== 'all' && !sets[_bp.filter].length) _bp.filter = 'all';
-            const F = [['all', 'All'], ['nokey', '❔'], ['low', '🤖 <80'], ['dup', '♊'], ['bad', '⚠️']];
-            const tips = { all: 'Every question', nokey: 'Selected, no answer key yet', low: 'E.V.I.E. is less than 80% sure', dup: 'Same stem as a question above', bad: 'Lines no question took — tap one to see it in the text' };
+            const F = [['all', 'All'], ['nokey', '❔'], ['low', '🤖 <80'], ['dup', '♊'], ['bank', '🗃️'], ['bad', '⚠️']];
+            const tips = { all: 'Every question', nokey: 'Selected, no answer key yet', low: 'E.V.I.E. is less than 80% sure', dup: 'Same stem as a question above', bank: 'Already in a quiz — this one or another', bad: 'Lines no question took — tap one to see it in the text' };
             document.getElementById('bp-filters').innerHTML = rows.length || bad.length ? F.filter(([k]) => k === 'all' || sets[k].length).map(([k, l]) =>
                 '<button type="button" class="bp-f" data-f="' + k + '" aria-pressed="' + (_bp.filter === k) + '" title="' + tips[k] + '" onclick="bulkPasteFilter(\'' + k + '\')">' + l + ' ' + (k === 'all' ? rows.length : sets[k].length) + '</button>').join('') : '';
             const bulk = document.getElementById('bp-bulk'), f = _bp.filter;
-            bulk.hidden = !(f === 'nokey' || f === 'low');
-            bulk.innerHTML = f === 'nokey' ? '🎯 E.V.I.E. on these ' + sets.nokey.length + '<button type="button" onclick="bulkPasteFindAnswers(\'nokey\')">🎯 ' + sets.nokey.length + '</button>'
+            bulk.hidden = !(f === 'nokey' || f === 'low' || f === 'bank');
+            bulk.innerHTML = f === 'bank' ? '🗃️ already in a quiz<button type="button" onclick="bulkPasteUntickBank()">☐ ' + sets.bank.length + '</button>' : f === 'nokey' ? '🎯 E.V.I.E. on these ' + sets.nokey.length + '<button type="button" onclick="bulkPasteFindAnswers(\'nokey\')">🎯 ' + sets.nokey.length + '</button>'
                 : f === 'low' ? '🤖 less than 80% sure<button type="button" onclick="bulkPasteUntickLow()">☐ ' + sets.low.length + '</button>' : '';
             const conf = c => c == null ? '' : '<span class="bp-p ' + (c >= 90 ? 'c90' : c >= 70 ? 'c70' : 'c0') + '" title="E.V.I.E. ' + c + '% sure">' + c + '</span>';
             const keys = r => r.correct.length ? '<span class="bp-p k" title="Answer key">' + r.correct.slice().sort((a, b) => a - b).map(c => String.fromCharCode(65 + c)).join(' ') + '</span>' : '<span class="bp-p nk" title="No answer key yet — tap an option or 🎯">❔</span>';
+            const bankPill = r => { const h = bulkPasteBankHit(r); return h ? '<span class="bp-p bank" title="' + escapeHtml(Math.round(h.score * 100) + '% like ' + h.where + ' · Q' + h.n + '\n' + h.q.slice(0, 240)) + '">🗃️</span>' : ''; };
             const line = i => {
                 const r = rows[i], on = _bp.open === r;
                 return '<div class="bp-ln' + (r.include ? '' : ' off') + (on ? ' on' : '') + '"><input type="checkbox" ' + (r.include ? 'checked' : '') + ' onchange="bulkPasteToggleInclude(' + i + ')" aria-label="Include question ' + (i + 1) + '">'
                     + '<button type="button" class="bp-s" onclick="bulkPasteOpen(' + i + ')" aria-expanded="' + on + '" title="' + escapeHtml(r.q) + '">' + (i + 1) + '. ' + escapeHtml(r.q) + '</button>'
-                    + (dupOf[i] >= 0 ? '<span class="bp-p dup" title="Same stem as question ' + (dupOf[i] + 1) + '">♊ ' + (dupOf[i] + 1) + '</span>' : '') + keys(r) + conf(r.conf) + '</div>'
+                    + (dupOf[i] >= 0 ? '<span class="bp-p dup" title="Same stem as question ' + (dupOf[i] + 1) + '">♊ ' + (dupOf[i] + 1) + '</span>' : '') + bankPill(r) + keys(r) + conf(r.conf) + '</div>'
                     + (on ? bulkPasteOpenHtml(r, i) : '');
             };
             const badLine = n => '<div class="bp-ln warn" onclick="bulkPasteJump(' + n + ')" title="No question took these lines — a question needs 2+ options. Tap to see them in the text."><span style="flex:none;width:16px;text-align:center">⚠️</span>'
@@ -35551,6 +35582,11 @@ ${qs}`;
             else if (f === 'dup') html = sets.dup.map(i => {
                 const j = dupOf[i], card = (k, o) => '<div><b>' + (k + 1) + '.</b> ' + escapeHtml(rows[k].q) + '<br>' + keys(rows[k]) + ' ' + conf(rows[k].conf) + '<br><button type="button" class="' + (rows[k].include ? 'on' : '') + '" onclick="bulkPasteKeep(' + k + ',' + o + ')">✓ keep</button></div>';
                 return '<div class="bp-cmp">' + card(j, i) + card(i, j) + '</div>';
+            }).join('');
+            else if (f === 'bank') html = sets.bank.map(i => {   // pasted | the one already there
+                const h = bulkPasteBankHit(rows[i]);
+                return '<div class="bp-cmp"><div><b>' + (i + 1) + '.</b> ' + escapeHtml(rows[i].q) + '<br>' + keys(rows[i]) + ' ' + conf(rows[i].conf) + '<br><button type="button" class="' + (rows[i].include ? 'on' : '') + '" onclick="bulkPasteToggleInclude(' + i + ')">✓ keep</button></div>'
+                    + '<div><b>🗃️ ' + escapeHtml(h.where) + ' · Q' + h.n + '</b> <span class="bp-p bank">' + Math.round(h.score * 100) + '%</span><br>' + escapeHtml(h.q) + '</div></div>';
             }).join('');
             else if (f === 'bad') html = sets.bad.map(badLine).join('');
             else html = sets[f].map(line).join('') + (f === 'all' ? sets.bad.map(badLine).join('') : '');
@@ -47706,7 +47742,7 @@ They can connect again from LINE.
                 '',
                 /^or\/x-ai\/grok-imagine/.test(selectedModel)
                     ? { feature: 'casecard_image', imageApi: true, aspectRatio: _CASECARD_WIDE.includes(getCaseCardLayout()) ? '16:9' : '4:3', maxOutputTokens: 1024 }   // V102.409: the Image API, landscape (16:9 for the wide templates)
-                    : { size: '1024x1024', feature: 'casecard_image', ...(/^mm\//.test(selectedModel) ? { aspectRatio: _CASECARD_WIDE.includes(getCaseCardLayout()) ? '16:9' : '4:3' } : {}) }   // V102.782: Muse takes the card's shape
+                    : { size: '1024x1024', feature: 'casecard_image', ...(/^mm\//.test(selectedModel) ? { aspectRatio: _CASECARD_WIDE.includes(getCaseCardLayout()) ? '16:9' : '4:3' } : {}) }   // V102.786: Muse takes the card's shape
             );
             const { model } = imageResponse || {};
             const rawImage = imageResponse?.text
@@ -56816,7 +56852,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
                     db.collection('drug_codex').get(),
                     db.collection('clip_series').get(),   // V102.345: kept teaching clips
                     (async function () { return db.collection('cases').orderBy('caseCardImage.savedAt', 'desc').limit(80).get(); })().catch(function () { return { forEach: function () { } }; }),   // V102.426: Case Cards (a failed query only hides them)
-                    (window.RjGallery ? window.RjGallery.load(db) : Promise.resolve([])).catch(function () { return []; })   // V102.782: 📰 Ranya Journal posts (a failed read only hides them)
+                    (window.RjGallery ? window.RjGallery.load(db) : Promise.resolve([])).catch(function () { return []; })   // V102.786: 📰 Ranya Journal posts (a failed read only hides them)
                 ]);
                 const items = [];
                 dxSnap.forEach(function (doc) {
@@ -56886,7 +56922,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
                 const badge = it.type === 'disease' ? '🩺 Disease' : it.type === 'case' ? '📋 Case' : '💊 Drug';
                 const badgeColor = it.type === 'disease' ? '#6d28d9' : it.type === 'case' ? '#0f766e' : '#0369a1';
                 const meta = [it.style, String(it.model || '').replace(/^(as|or)\//, '')].filter(Boolean).join(' · ');
-                return '<div class="mgw-card">'   // V102.782: board card — the kind's colour is the mat behind the picture
+                return '<div class="mgw-card">'   // V102.786: board card — the kind's colour is the mat behind the picture
                     + '<a class="cv ' + it.type + '" href="' + dxaEscapeHtml(it.url) + '" target="_blank" rel="noopener noreferrer" title="Open full size in a new tab">'
                     + '<img src="' + dxaEscapeHtml(it.url) + '" loading="lazy" alt="' + dxaEscapeHtml(it.name) + '">'
                     + '</a>'
@@ -56907,7 +56943,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
             document.querySelectorAll('#mgw-gallery-filter [data-filter]').forEach(function (b) { const on = b.dataset.filter === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
             mgwRenderCodexGallery();
         }
-        // V102.782: 📰 Ranya Journal — ＋ RJ opens the one-row form; the status pill on a tile saves on change; 🗑 asks inside the tile
+        // V102.786: 📰 Ranya Journal — ＋ RJ opens the one-row form; the status pill on a tile saves on change; 🗑 asks inside the tile
         function mgwRjToggleForm() {
             const f = document.getElementById('mgw-rj-form'), b = document.getElementById('mgw-rj-add-btn');
             f.hidden = !f.hidden; b.setAttribute('aria-expanded', String(!f.hidden));

@@ -1,5 +1,5 @@
-// V101.566 🫘 Kidney Rescue · ไตกู้ภัย · 신장 구조대 (K64, docs/features/kidney-rescue.md) on the REAL index.html + public/kidney-rescue.html.
-// Proves: K1 the content lock (the page = the reviewed prototype v2 word for word, only <title> differs), K2 the 21st door on the phone
+// V101.574 🫘 Kidney Rescue · ไตกู้ภัย · 신장 구조대 (K64, docs/features/kidney-rescue.md) on the REAL index.html + public/kidney-rescue.html.
+// Proves: K1 the content lock (the page = the reviewed prototype v2 word for word, only <title> differs), K2 the 22nd door on the phone
 // row, the PC section and the PC 🎮 menu (hover EN · TH · KO + 👥 1, the grey 👤 1 badge, LV.1), K3 the sheet (✕ Back bar, the page in
 // an iframe in the site language EN / TH / KO, Esc and ✕ close and give focus back, the page scroll locked while open), K4 the game data
 // (14 fictional cases, 4 choices, every case with a TH · EN · KO event and answer note and at least one source, 6 sources with links,
@@ -47,12 +47,12 @@ const TIP = 'Kidney Rescue · ไตกู้ภัย เลือกทาง�
 
   // ---- K2 the doors -----------------------------------------------------------------------------------------------------------------
   const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, on: x.getAttribute('onclick') })));
-  assert.equal(tiles.length, 21); const last = tiles[20];
-  assert.deepEqual([last.id, last.t, last.title, last.on, tiles[19].id], ['sch-kidney-btn', '🫘Kidney', TIP, 'kidneyOpen()', 'sch-snap-btn'], 'K2: phone row ▸ 🫘 Kidney, the 21st tile after 💊, hover EN · TH · KO + 👥 1, the 👤 1 badge');
+  assert.equal(tiles.length, 22); const last = tiles[21];
+  assert.deepEqual([last.id, last.t, last.title, last.on, tiles[20].id], ['sch-kidney-btn', '🫘Kidney', TIP, 'kidneyOpen()', 'sch-ich-btn'], 'K2: phone row ▸ 🫘 Kidney, the 22nd tile after 🚨, hover EN · TH · KO + 👥 1, the 👤 1 badge');
   assert.deepEqual(await page.$eval('#sch-kidney-btn .solo-n', (e) => [e.dataset.seats, !!e.closest('.u-game')]), ['1', true], 'K2: the grey solo badge');
   assert.deepEqual(await page.$eval('#gs-kidney', (e) => [e.title, e.getAttribute('onclick'), e.querySelector('b').textContent, e.querySelector('small').textContent]), [TIP, 'kidneyOpen()', 'Kidney Rescue', 'metformin & eGFR'], 'K2: the PC section tile');
   assert.deepEqual(await page.$eval('#u-kidney-chip', (e) => [e.title, e.getAttribute('onclick'), e.getAttribute('role')]), [TIP, 'kidneyOpen()', 'menuitem'], 'K2: the PC 🎮 menu item');
-  assert.ok(/kidney: 1, kidney|kidney: 1 \}/.test(read('public/game-lock.js')) && /'snap', 'kidney'/.test(read('public/game-lock.js')), 'K2: LV.1, after 💊 in the doors order');
+  assert.ok(/kidney: 1, kidney|kidney: 1 \}/.test(read('public/game-lock.js')) && /'ich', 'kidney'/.test(read('public/game-lock.js')), 'K2: LV.1, after 🚨 in the doors order');
 
   // ---- K3 the sheet, EN (the site default) -----------------------------------------------------------------------------------------
   await page.focus('#sch-kidney-btn');
@@ -61,7 +61,7 @@ const TIP = 'Kidney Rescue · ไตกู้ภัย เลือกทาง�
   const fr = async () => { const h = await page.$('#kidney-frame'); const f = await h.contentFrame(); await f.waitForSelector('#b_start'); await f.waitForFunction(() => document.getElementById('b_start').textContent.length > 0); return f; };
   let f = await fr();
   const sheet = await page.evaluate(() => { const m = document.getElementById('kidneyModal'), r = m.getBoundingClientRect(), x = document.getElementById('kidney-close').getBoundingClientRect(); return { role: m.getAttribute('role'), modal: m.getAttribute('aria-modal'), full: r.width === innerWidth && r.height === innerHeight, z: getComputedStyle(m).zIndex, x: [Math.round(x.width) >= 44, Math.round(x.height) >= 44], back: document.getElementById('kidney-close').textContent.trim(), lock: document.body.style.overflow, src: document.getElementById('kidney-frame').getAttribute('src') }; });
-  assert.deepEqual(sheet, { role: 'dialog', modal: 'true', full: true, z: '10000', x: [true, true], back: '✕ Back', lock: 'hidden', src: 'kidney-rescue.html?v=V101.566&lang=en' }, 'K3: a full-screen sheet, ✕ Back ≥ 44 px, page scroll locked, the game in EN');
+  assert.deepEqual(sheet, { role: 'dialog', modal: 'true', full: true, z: '10000', x: [true, true], back: '✕ Back', lock: 'hidden', src: 'kidney-rescue.html?v=V101.574&lang=en' }, 'K3: a full-screen sheet, ✕ Back ≥ 44 px, page scroll locked, the game in EN');
   assert.ok(await page.evaluate(() => [...document.body.children].filter((el) => el.id !== 'kidneyModal' && el.tagName !== 'SCRIPT').every((el) => el.inert) && !document.getElementById('kidneyModal').inert), 'K3: aria-modal — the page behind the sheet is inert (Tab stays in the sheet)');
   assert.equal(await f.evaluate(() => [document.documentElement.lang, document.getElementById('t_title').textContent, document.querySelector('#lang .on').textContent].join()), 'en,Kidney Rescue,EN', 'K3: the game opens in the site language');
   assert.ok(/^Kidney Rescue \(V101\.\d+\)$/.test(await f.evaluate(() => document.title)), 'K1: after the game draws, its title keeps the version (not "(prototype v2)")');
@@ -131,5 +131,5 @@ const TIP = 'Kidney Rescue · ไตกู้ภัย เลือกทาง�
   assert.deepEqual(net, [], 'K7: no network request from the game');
   assert.deepEqual(errors, [], 'K7: no page error');
   await browser.close();
-  console.log('kidney-rescue-qa: OK — content = prototype v2 (lock), 21st door (phone row / PC section / PC menu, 👥 1, LV.1), sheet in EN / TH / KO with ✕ and Esc and focus back, 14 cases × 4 choices each with a source, a whole game (right / wrong / time-up / result + sources), 320 / 390 / 768 / 1024 × TH / EN / KO fit, no network, no page error · ' + ver);
+  console.log('kidney-rescue-qa: OK — content = prototype v2 (lock), 22nd door (phone row / PC section / PC menu, 👥 1, LV.1), sheet in EN / TH / KO with ✕ and Esc and focus back, 14 cases × 4 choices each with a source, a whole game (right / wrong / time-up / result + sources), 320 / 390 / 768 / 1024 × TH / EN / KO fit, no network, no page error · ' + ver);
 })().catch((e) => { console.error(e); process.exit(1); });
