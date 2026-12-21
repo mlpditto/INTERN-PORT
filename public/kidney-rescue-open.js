@@ -15,12 +15,12 @@
     function css() {
         if (document.getElementById('kidney-css')) return;
         var s = document.createElement('style'); s.id = 'kidney-css';
-        s.textContent = '#' + ID + '{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;background:#0f2a3a}'
-            + '#' + ID + ' .kr-bar{display:flex;align-items:center;gap:8px;min-height:48px;padding:2px 8px;padding-top:max(2px,env(safe-area-inset-top));background:#0b1f2b;color:#f1f7fa;border-bottom:1px solid #2a5670}'
-            + '#' + ID + ' .kr-x{flex:none;width:auto;margin:0;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 10px;border:1px solid #2a5670;border-radius:999px;background:transparent;color:#f1f7fa;font-size:15px;cursor:pointer}'
+        s.textContent = '#' + ID + '{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;background:#fffaf0}'
+            + '#' + ID + ' .kr-bar{display:flex;align-items:center;gap:8px;min-height:48px;padding:2px 8px;padding-top:max(2px,env(safe-area-inset-top));background:#085a5c;color:#fff;border-bottom:1px solid #0b7476}'
+            + '#' + ID + ' .kr-x{flex:none;width:auto;margin:0;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 10px;border:1px solid #ffffff73;border-radius:999px;background:transparent;color:#fff;font-size:15px;cursor:pointer}'
             + '#' + ID + ' .kr-x:focus-visible{outline:3px solid #ffc857;outline-offset:2px}'
             + '#' + ID + ' .kr-t{flex:1;min-width:0;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-            + '#' + ID + ' iframe{flex:1;width:100%;border:0;display:block;background:#0f2a3a}'
+            + '#' + ID + ' iframe{flex:1;width:100%;border:0;display:block;background:#fffaf0}'
             + 'body:has(#' + ID + ') .xm-hint,body:has(#' + ID + ') .xm-hint-pulse{display:none!important}';   // a tap inside the iframe cannot reach christmas.js to hide its hint
         document.head.appendChild(s);
     }

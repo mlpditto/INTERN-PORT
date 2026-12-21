@@ -1,11 +1,13 @@
 // V101.574 🫘 Kidney Rescue · ไตกู้ภัย · 신장 구조대 (K64, docs/features/kidney-rescue.md) on the REAL index.html + public/kidney-rescue.html.
-// Proves: K1 the content lock (the page = the reviewed prototype v2 word for word, only <title> differs), K2 the 22nd door on the phone
+// Proves: K1 the content lock (the drug text, answers, numbers and sources = the reviewed prototype v2 word for word; the page lock for UI v2), K2 the 22nd door on the phone
 // row, the PC section and the PC 🎮 menu (hover EN · TH · KO + 👥 1, the grey 👤 1 badge, LV.1), K3 the sheet (✕ Back bar, the page in
 // an iframe in the site language EN / TH / KO, Esc and ✕ close and give focus back, the page scroll locked while open), K4 the game data
 // (14 fictional cases, 4 choices, every case with a TH · EN · KO event and answer note and at least one source, 6 sources with links,
 // 8 random cases a game), K5 a whole game played (right / wrong / time-up feedback with the source line, the result page with the
 // sources box), K6 fit at 320 / 390 / 768 / 1024 with nothing sideways and every button ≥ 44 px, K7 no network request and no page
-// error. KIDNEY_SHOTS=<dir> saves screens.
+// error, K8 UI v2 (cream page, sea-green bar, orange main buttons, the 3 small AI pictures load, 4 rule chips + the full rules, an icon on
+// every choice, ✓ / ✗ on the answer and the rest dimmed, no eGFR colour bar, a big score + best streak on the result).
+// KIDNEY_SHOTS=<dir> saves screens.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -18,10 +20,17 @@ const ROOT = path.resolve(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 // ---- K1 the content lock: any change to the drug text, answers, sources or numbers must go back to the reviewer first -----------------
-const LOCK = '1ed0b93fed458637362a1f3885692584907c93ac1d3190c1f25721533c0364e1';   // sha256 without <title>, LF: prototype v2 (Shared/k64-kidney-rescue) + the 2026-12-20 review fixes (document.title keeps the version instead of "(prototype v2)"; case 4 why.ko "eGFR가" → "eGFR이" like its ev.ko; Gemini review: ✓ / ✗ beside the colour, the source links named per language, ▶ Play again clears the score bar) — no drug text, answer, number or source changed
-const page0 = read('public/kidney-rescue.html');
-assert.equal(crypto.createHash('sha256').update(page0.replace(/\r\n/g, '\n').replace(/<title>[^<]*<\/title>/, '')).digest('hex'), LOCK,
-  'K1: kidney-rescue.html is the reviewed prototype v2 word for word — a change to the content needs the source check again (docs/features/kidney-rescue-sources.md)');
+// CONTENT = the block from "/* Answer keys" to the UI v2 words (A, REFS, T, S): byte for byte the block of the reviewed prototype v2 + the
+// 2026-12-20 review fixes (page lock 1ed0b93f…, V101.566). UI v2 (owner 2026-12-20) changed only the look around it.
+const CONTENT_LOCK = '12c801c2ca6ec0c55e143401afc6ce51933d2606cba1ae0a0692d26b55fd87e7';
+const LOCK = '424151c42c9a78059bb06fb3999d39abe1302681a44b5f4e46ac49ec904a7d41';   // sha256 of the whole page without <title>, LF: UI v2 (cream page, sea-green bar, orange buttons, hero / patient / win art, rule chips, choice icons, no eGFR colour bar)
+const page0 = read('public/kidney-rescue.html'), lf0 = page0.replace(/\r\n/g, '\n');
+const block = lf0.slice(lf0.indexOf('/* Answer keys'), lf0.indexOf('/* UI v2 words only'));
+assert.ok(block.length > 10000 && /^\/\* Answer keys/.test(block) && /\n\];\n$/.test(block), 'K1: the content block is where it should be');
+assert.equal(crypto.createHash('sha256').update(block).digest('hex'), CONTENT_LOCK,
+  'K1: the drug text, answers, numbers and sources are the reviewed prototype v2 word for word — a change needs the source check again (docs/features/kidney-rescue-sources.md)');
+assert.equal(crypto.createHash('sha256').update(lf0.replace(/<title>[^<]*<\/title>/, '')).digest('hex'), LOCK,
+  'K1: kidney-rescue.html is the UI v2 page the PO checked — a look change updates LOCK, a content change goes back to the reviewer');
 const idx = read('public/index.html'), ver = /<title>Internship Portfolio \((V\d+\.\d+)\)/.exec(idx)[1];
 assert.ok(new RegExp('<title>Kidney Rescue / ไตกู้ภัย / 신장 구조대 \\(V101\\.\\d+\\)</title>').test(page0), 'K1: the page title carries a version');
 assert.ok(/<script src="kidney-rescue-open\.js\?v=V101\.\d+" defer><\/script>/.test(idx), 'K3: the opener is loaded');
@@ -127,9 +136,37 @@ const TIP = 'Kidney Rescue · ไตกู้ภัย เลือกทาง�
     }
   }
 
+  // ---- K8 UI v2 (owner 2026-12-20 "UI ดีขึ้นมากครับ" → "ok"): the look, the pictures, the chips, the icons, the result ---------------------
+  for (const n of ['hero', 'patient', 'win']) {
+    const b = fs.readFileSync(path.join(ROOT, 'public/kidney-rescue-' + n + '.webp'));
+    assert.ok(b.length < 40000 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' && page0.includes('src="kidney-rescue-' + n + '.webp"'), 'K8: ' + n + ' is a small webp (' + b.length + ' bytes) the page uses');
+  }
+  assert.ok(!/linear-gradient/.test(page0), 'K8: no eGFR colour bar (its cut-offs wait for the pharmacist)');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => { document.body.classList.remove('lang-th-on', 'lang-kr-on'); document.body.classList.add('lang-th-on'); kidneyOpen(); }); f = await fr();
+  const imgOk = (id) => f.evaluate(async (q) => { const i = document.querySelector(q); if (!i.complete) await new Promise((r) => { i.onload = r; i.onerror = r; }); return i.naturalWidth; }, id);
+  const look = await f.evaluate(() => { const c = (q, p) => getComputedStyle(document.querySelector(q))[p]; return [c('body', 'backgroundColor'), c('.top', 'backgroundColor'), c('#b_start', 'backgroundColor'), c('#b_start', 'color'), document.querySelectorAll('#t_chips span').length, document.querySelectorAll('#t_rules li').length === T.th.rules.length, document.getElementById('b_start').textContent]; });
+  assert.deepEqual(look, ['rgb(255, 250, 240)', 'rgb(11, 116, 118)', 'rgb(217, 69, 47)', 'rgb(255, 255, 255)', 4, true, '▶ เริ่มเล่น'], 'K8: cream page, sea-green bar, orange Start, 4 rule chips + the full rules');
+  assert.equal(await imgOk('.hero'), 720, 'K8: the hero picture on the start page');
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'k8-390-th-1-start.png') });
+  await f.click('#b_start'); await f.evaluate(() => { clearInterval(timer); });
+  assert.equal(await imgOk('.pt img'), 192, 'K8: the patient picture beside the eGFR');
+  assert.ok(await f.evaluate(() => [...document.querySelectorAll('#choices .btn')].every((b) => b.querySelector('.ic').textContent === ICON[b.dataset.a] && b.querySelector('.lb').textContent === T.th.acts[b.dataset.a]) && document.getElementById('p_egfr').textContent === String(st.cur.e)), 'K8: an icon before every choice, the choice words unchanged, the eGFR shown');
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'k8-390-th-2-play.png') });
+  const w8 = await f.evaluate(() => A.find((a) => a !== st.cur.a)); await f.click('#choices .btn[data-a="' + w8 + '"]');
+  assert.deepEqual(await f.evaluate(() => [document.querySelector('#choices .btn.right .ic').textContent, document.querySelector('#choices .btn.wrong .ic').textContent, document.querySelectorAll('#choices .btn.dim').length, document.querySelector('#fbhead b').textContent, document.getElementById('fbtxt').textContent === st.cur.why.th]), ['✓', '✗', 2, 'ยังไม่ถูก', true], 'K8: ✓ on the answer, ✗ on my pick, the other two dimmed, the answer note in full');
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'k8-390-th-3-answer.png') });
+  await f.click('#b_next');
+  for (let k = 1; k < 8; k++) { await f.evaluate(() => { clearInterval(timer); answer(st.cur.a); }); await f.click('#b_next'); }
+  assert.equal(await imgOk('.win'), 320, 'K8: the win picture on the result');
+  assert.deepEqual(await f.evaluate(() => [parseFloat(getComputedStyle(document.getElementById('r_score')).fontSize) >= 48, document.getElementById('r_score').textContent === String(st.score), document.getElementById('r_chips').textContent, document.getElementById('r_stats').textContent]), [true, true, '🔥 ต่อเนื่องสูงสุด 7', 'ตอบถูก 7 จาก 8'], 'K8: a big score, the best streak, the right count');
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'k8-390-th-4-result.png') });
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => document.body.classList.remove('lang-th-on', 'lang-kr-on'));
+
   // ---- K7 -----------------------------------------------------------------------------------------------------------------------------
   assert.deepEqual(net, [], 'K7: no network request from the game');
   assert.deepEqual(errors, [], 'K7: no page error');
   await browser.close();
-  console.log('kidney-rescue-qa: OK — content = prototype v2 (lock), 22nd door (phone row / PC section / PC menu, 👥 1, LV.1), sheet in EN / TH / KO with ✕ and Esc and focus back, 14 cases × 4 choices each with a source, a whole game (right / wrong / time-up / result + sources), 320 / 390 / 768 / 1024 × TH / EN / KO fit, no network, no page error · ' + ver);
+  console.log('kidney-rescue-qa: OK — content = prototype v2 (lock), 22nd door (phone row / PC section / PC menu, 👥 1, LV.1), sheet in EN / TH / KO with ✕ and Esc and focus back, 14 cases × 4 choices each with a source, a whole game (right / wrong / time-up / result + sources), 320 / 390 / 768 / 1024 × TH / EN / KO fit, UI v2 (cream / sea-green / orange, 3 small webp pictures, chips, choice icons, ✓ ✗ + dimmed, big score + best streak), no network, no page error · ' + ver);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -2,52 +2,77 @@
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kidney Rescue / ไตกู้ภัย / 신장 구조대 (V101.574)</title>
 <style>
-:root{--bg:#0f2a3a;--card:#173a50;--ink:#f1f7fa;--mut:#a9c5d3;--ok:#3ddc97;--bad:#ff6b6b;--acc:#ffc857;--line:#2a5670}
+/* UI v2 (owner 2026-12-20 "UI ดีขึ้นมากครับ" → "ok"): cream page, sea-green bar, orange main buttons, AI art (hero / patient / win, no text in the pictures) */
+:root{--bg:#fffaf0;--card:#fff;--ink:#17323a;--mut:#4a636c;--teal:#0b7476;--line:#d7e3e0;--soft:#e3f4f1;--go:#d9452f;--ok:#1f9e86;--okbg:#e3f8f2;--bad:#e5484d;--badbg:#fdecec;--sun:#ffd23f;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai","Noto Sans KR",-apple-system,"Helvetica Neue",sans-serif;line-height:1.5;overflow-wrap:anywhere}
-.app{max-width:760px;margin:0 auto;padding:16px}
-.top{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap}
-.lang{display:flex;gap:6px}
-.lang button{background:transparent;border:1px solid var(--line);color:var(--mut);padding:0 12px;min-height:44px;min-width:44px;border-radius:999px;cursor:pointer;font-size:14px}
-.lang button.on{background:var(--acc);color:#222;border-color:var(--acc);font-weight:700}
-h1{font-size:26px;margin:8px 0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
-.btn{display:block;width:100%;text-align:left;background:#0f2a3a;color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;margin:8px 0;cursor:pointer;min-height:48px}
-.btn:hover:not([disabled]){border-color:var(--acc)}
-.btn:focus-visible,.lang button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.btn.go{background:var(--acc);color:#222;text-align:center;font-weight:700;border-color:var(--acc)}
-.btn.right{border-color:var(--ok);background:#12423a}
-.btn.wrong{border-color:var(--bad);background:#4a2530}
-.stats{display:flex;gap:12px;font-size:14px;color:var(--mut);flex-wrap:wrap}
-.stats b{color:var(--ink)}
-.bar{height:8px;background:#0b1f2b;border-radius:99px;overflow:hidden;margin:8px 0}
-.bar i{display:block;height:100%;background:var(--acc);width:100%}
-.egfr{font-size:40px;font-weight:800;color:var(--acc)}
-.unit{display:inline-block;white-space:nowrap;font-size:14px;font-weight:400;line-height:1.2;color:var(--mut);margin-left:6px}
-.ev{color:var(--mut);font-size:14px}
-.fb{border-left:4px solid var(--acc);padding-left:12px;margin-top:10px;font-size:15px}
-.src{color:var(--mut);font-size:13px;margin-top:8px}
-.note{color:var(--mut);font-size:13px}
-.ko-note{color:var(--acc);font-size:13px}
+.top{position:sticky;top:0;z-index:2;display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--teal);color:#fff;padding:0 10px}
+.lang{display:flex;gap:0}
+.lang button{background:transparent;border:0;color:#fff;min-height:44px;min-width:44px;padding:0 3px;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit}
+.lang button span{display:inline-block;padding:3px 9px;border-radius:999px;background:#ffffff2e}
+.lang button.on span{background:var(--sun);color:var(--ink);font-weight:800}
+.stats{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}
+.stats b{font-size:16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.app{max-width:560px;margin:0 auto;padding:12px 14px 20px}
+h1{font-size:26px;margin:12px 0 4px;color:var(--teal);line-height:1.25}
+.hero{display:block;width:100%;height:auto;aspect-ratio:720/406;object-fit:cover;border-radius:18px;background:#fbe9dc}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.chips span{font-size:13.5px;background:var(--soft);border-radius:999px;padding:4px 11px}
+.btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:10px 14px;font-size:16px;font-family:inherit;margin:8px 0;cursor:pointer;min-height:52px;line-height:1.35}
+.btn .ic{flex:0 0 auto;width:1.6em;text-align:center;font-size:18px}
+.btn:hover:not([disabled]){border-color:var(--teal)}
+.btn:focus-visible,.lang button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.btn.go{justify-content:center;text-align:center;background:var(--go);border-color:var(--go);color:#fff;font-size:19px;font-weight:700}
+.btn.go:hover:not([disabled]){border-color:#b5361f;background:#c93d2a}
+.btn.right{border-color:var(--ok);background:var(--okbg);font-weight:700}
+.btn.wrong{border-color:var(--bad);background:var(--badbg)}
+.btn.dim{opacity:.5}
+.btn[disabled]{cursor:default}
+.tm{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin:4px 0 8px}
+.tm i{display:block;height:100%;background:var(--sun);width:100%;border-radius:99px}
+.row2{display:flex;gap:14px;font-size:13.5px;color:var(--mut);margin-bottom:8px}
+.row2 b{color:var(--ink)}
+.pt{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
+.pt img{flex:0 0 auto;width:88px;height:88px;border-radius:14px;object-fit:cover;background:#fbe9dc}
+.pt>div{flex:1 1 auto;min-width:0}
+.pt .ev{font-size:13px;color:var(--mut)}
+@media(max-width:420px){.pt{flex-wrap:wrap;row-gap:6px}.pt>div{display:contents}.pt .ev{order:-1;flex:1 0 100%}.pt .egfr{align-self:center}}
+.egfr{font-size:40px;font-weight:800;line-height:1.1}
+.egfr .k{font-size:14px;font-weight:700;color:var(--teal);margin-right:4px}
+.unit{display:inline-block;white-space:nowrap;font-size:13px;font-weight:400;line-height:1.2;color:var(--mut);margin-left:6px}
+.evt{display:flex;gap:8px;align-items:flex-start;font-weight:600;margin:12px 0 4px}
+.fbcard{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--sun);border-radius:12px;padding:10px 12px;margin-top:10px}
+#fbhead b{font-size:17px}
+.fb{font-size:15px;margin-top:4px}
+.src{color:var(--mut);font-size:13px;margin-top:6px}
+.note{color:var(--mut);font-size:13px;margin:10px 0 0}
+.ko-note{color:#7a4f00;font-size:13px}
 details{margin-top:10px;font-size:13px;color:var(--mut)}
-summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink);font-weight:600}
 details ol{padding-left:22px;margin:4px 0}
 details li{margin:4px 0}
-a{color:#9fd8ff}
-ol{padding-left:20px}
-.hide{display:none}
+a{color:#0b6475}
+.res{text-align:center}
+.res h1{font-size:18px;margin:4px 0 8px;color:var(--mut)}
+.win{display:block;width:168px;height:168px;border-radius:50%;object-fit:cover;margin:4px auto 6px;border:5px solid var(--sun);background:#fbe9dc}
+.sc{font-size:60px;font-weight:800;line-height:1.05;color:var(--go)}
+.res .chips{justify-content:center}
+.res details{text-align:left}
+.hide{display:none!important}
 html:lang(ko) body{word-break:keep-all}
-@media(max-width:520px){h1{font-size:22px}.egfr{font-size:34px}}
-</style></head><body><main class="app">
-<div class="top"><div class="lang" id="lang" role="group" aria-label="Language"></div><div class="stats"><span><span id="l_score"></span> <b id="score">0</b></span><span><span id="l_round"></span> <b id="round">0</b>/<b id="total">8</b></span></div></div>
+@media(max-width:360px){.app{padding:10px 10px 18px}.lang button span{padding:3px 7px}.stats{font-size:13px}.egfr{font-size:34px}.pt img{width:72px;height:72px}h1{font-size:23px}}
+</style></head><body>
+<header class="top"><div class="lang" id="lang" role="group" aria-label="Language"></div><div class="stats"><span aria-hidden="true">⭐</span><span class="sr" id="l_score"></span><b id="score">0</b><span aria-hidden="true">·</span><span id="l_round"></span> <span><b id="round">0</b>/<b id="total">8</b></span></div></header>
+<main class="app">
+<section id="s_start"><img class="hero" src="kidney-rescue-hero.webp" width="720" height="406" alt=""><h1 id="t_title"></h1><p id="t_intro"></p><div class="chips" id="t_chips"></div><button class="btn go" id="b_start"></button><details id="t_rulesbox"><summary id="t_rulesh"></summary><ol id="t_rules"></ol></details><p class="note" id="t_disc"></p><p class="ko-note hide" id="t_ko1"></p><details id="refs1"></details></section>
 
-<section id="s_start"><h1 id="t_title"></h1><div class="card"><p id="t_intro"></p><ol id="t_rules"></ol><button class="btn go" id="b_start"></button><p class="note" id="t_disc"></p><p class="ko-note hide" id="t_ko1"></p><details id="refs1"></details></div></section>
+<section id="s_play" class="hide"><div class="tm" aria-hidden="true"><i id="tbar"></i></div><div class="row2"><span><span aria-hidden="true">⏱️ </span><span id="l_time"></span> <b id="time">15</b></span><span><span aria-hidden="true">🔥 </span><span id="l_streak"></span> <b id="streak">0</b></span></div>
+<div class="pt"><img src="kidney-rescue-patient.webp" width="192" height="192" alt=""><div><div class="ev" id="p_ctx"></div><div class="egfr"><span class="k">eGFR</span><span id="p_egfr"></span><span class="unit">mL/min/1.73 m²</span></div></div></div>
+<p class="evt"><span aria-hidden="true">📋</span><span id="p_ev"></span></p>
+<div id="choices" role="group"></div><div class="fbcard hide" id="fbcard" aria-live="polite"><div id="fbhead"><b></b></div><div class="fb" id="fbtxt"></div><div class="src" id="fbsrc"></div><button class="btn go" id="b_next"></button></div></section>
 
-<section id="s_play" class="hide"><div class="card"><div class="stats"><span><span id="l_time"></span> <b id="time">15</b></span><span><span id="l_streak"></span> <b id="streak">0</b></span></div><div class="bar" aria-hidden="true"><i id="tbar"></i></div>
-<div class="ev" id="p_ctx"></div><div class="egfr"><span id="p_egfr"></span><span class="unit">mL/min/1.73 m²</span></div><p id="p_ev"></p></div>
-<div id="choices" role="group"></div><div class="card hide" id="fbcard" aria-live="polite"><div id="fbhead"><b></b></div><div class="fb" id="fbtxt"></div><div class="src" id="fbsrc"></div><button class="btn go" id="b_next"></button></div></section>
-
-<section id="s_result" class="hide"><h1 id="r_title"></h1><div class="card"><div class="egfr" id="r_score"></div><p id="r_msg"></p><p id="r_stats"></p><button class="btn go" id="b_again"></button><p class="ko-note hide" id="t_ko2"></p><details id="refs2"></details></div></section>
+<section id="s_result" class="hide res"><h1 id="r_title"></h1><img class="win" src="kidney-rescue-win.webp" width="320" height="320" alt=""><div class="sc" id="r_score"></div><p><b id="r_msg"></b> · <span id="r_stats"></span></p><div class="chips" id="r_chips"></div><button class="btn go" id="b_again"></button><p class="ko-note hide" id="t_ko2"></p><details id="refs2"></details></section>
 </main>
 <script>
 /* Answer keys checked by hand against the original sources (not by an LLM), 20 Dec 2026.
@@ -102,26 +127,34 @@ const S=[ // c=context, e=eGFR, a=answer, ev=event, why=explanation, src=sources
 {id:14,c:'on',e:36,a:'reduce',ev:{th:'eGFR ค่อย ๆ ลดลงในปีที่ผ่านมา (เคย 47) ไม่มีเหตุการณ์เฉียบพลัน',en:'eGFR slowly fell over the past year (was 47), no acute event',ko:'지난 1년간 eGFR 서서히 하락(이전 47), 급성 사건 없음'},
  why:{th:'eGFR 30–44 ในผู้ที่ใช้อยู่ ยังไม่ต้องหยุด แต่ให้ลดขนาดยา (ADA 2026, KDIGO 2022) ไม่เกิน 1,000 มก./วัน (ADA/KDIGO 2022 ซึ่งระวังกว่า) ทบทวนประโยชน์-ความเสี่ยง (ฉลาก US) และตรวจ eGFR ทุก 3–6 เดือน',en:'eGFR 30–44 while on metformin: no need to stop yet, but reduce the dose (ADA 2026, KDIGO 2022) to no more than 1,000 mg/day (ADA/KDIGO 2022, the more cautious cap), reassess benefit-risk (US label) and check eGFR every 3–6 months.',ko:'복용 중 eGFR 30~44: 아직 중단할 필요는 없지만 감량(ADA 2026, KDIGO 2022), 하루 1,000 mg 이하(더 신중한 ADA/KDIGO 2022 기준), 이득-위험 재평가(미국 라벨), 3~6개월마다 eGFR 확인.'},src:'A9 (CKD) · K PP 4.1.3, Fig 27 · C p.981–982 · L 2.3'}
 ];
+/* UI v2 words only (not drug content): the rule chips are a short form of T.rules, which stays in full under "Full rules" */
+const U={th:{chips:['✅ ถูก +10','⚡ เร็ว สูงสุด +5','🔥 ต่อเนื่อง +2','⏱️ 15 วิ/ราย'],rulesH:'กติกาเต็ม',best:'ต่อเนื่องสูงสุด'},
+en:{chips:['✅ Right +10','⚡ Speed up to +5','🔥 Streak +2','⏱️ 15 s each'],rulesH:'Full rules',best:'Best streak'},
+ko:{chips:['✅ 정답 +10','⚡ 빠르면 최대 +5','🔥 연속 +2','⏱️ 환자당 15초'],rulesH:'전체 규칙',best:'최고 연속'}};
+const ICON={go:'▶️',reduce:'⬇️',hold:'⏸️',stop:'⛔'};
 let lang=(new URLSearchParams(location.search).get('lang'))||'th',st={},timer=null,order=[];
 if(!T[lang])lang='th';
 const $=id=>document.getElementById(id);
 function t(){return T[lang]}
+function u(){return U[lang]}
 function show(v){['start','play','result'].forEach(x=>$('s_'+x).classList.toggle('hide',x!==v))}
-function renderLang(){const L=$('lang');L.innerHTML='';['th','en','ko'].forEach(k=>{const b=document.createElement('button');b.textContent=k.toUpperCase();b.className=k===lang?'on':'';b.setAttribute('aria-pressed',k===lang);b.setAttribute('aria-label',{th:'ภาษาไทย',en:'English',ko:'한국어'}[k]);b.onclick=()=>{lang=k;document.documentElement.lang=k;renderLang();renderStatic();if(st.view==='play'&&st.cur!=null)renderRound(true);if(st.view==='result')renderResult()};L.appendChild(b)})}
+function renderLang(){const L=$('lang');L.innerHTML='';['th','en','ko'].forEach(k=>{const b=document.createElement('button'),s=document.createElement('span');s.textContent=k.toUpperCase();b.appendChild(s);b.className=k===lang?'on':'';b.setAttribute('aria-pressed',k===lang);b.setAttribute('aria-label',{th:'ภาษาไทย',en:'English',ko:'한국어'}[k]);b.onclick=()=>{lang=k;document.documentElement.lang=k;renderLang();renderStatic();if(st.view==='play'&&st.cur!=null)renderRound(true);if(st.view==='result')renderResult()};L.appendChild(b)})}
 const LINK={th:'เปิดแหล่ง',en:'open',ko:'열기'};
-function refsHtml(){return `<summary>${t().refs}</summary><ol>`+REFS.map(r=>`<li><b>[${r.k}]</b> ${r.t} <a href="${r.u}" target="_blank" rel="noopener" aria-label="[${r.k}] ${r.t} (${LINK[lang]})">${LINK[lang]} ↗</a></li>`).join('')+'</ol>'}
-function renderStatic(){const x=t();$('t_title').textContent=x.title;$('t_intro').textContent=x.intro;$('t_rules').innerHTML=x.rules.map(r=>`<li>${r}</li>`).join('');$('b_start').textContent=x.start;$('t_disc').textContent=x.disc;$('l_score').textContent=x.score;$('l_round').textContent=x.round;$('l_time').textContent=x.time;$('l_streak').textContent=x.streak;$('b_next').textContent=x.next;$('b_again').textContent=x.again;$('r_title').textContent=x.rt;$('choices').setAttribute('aria-label',x.choices);['t_ko1','t_ko2'].forEach(id=>{$(id).textContent=x.ko||'';$(id).classList.toggle('hide',!x.ko)});['refs1','refs2'].forEach(id=>{const d=$(id),o=d.open;d.innerHTML=refsHtml();d.open=o});document.title=x.title+' '+((document.title.match(/\(V\d+\.\d+\)/)||[''])[0])}
+function refsHtml(){return `<summary>📚 ${t().refs}</summary><ol>`+REFS.map(r=>`<li><b>[${r.k}]</b> ${r.t} <a href="${r.u}" target="_blank" rel="noopener" aria-label="[${r.k}] ${r.t} (${LINK[lang]})">${LINK[lang]} ↗</a></li>`).join('')+'</ol>'}
+function chipsHtml(a){return a.map(c=>`<span>${c}</span>`).join('')}
+function renderStatic(){const x=t();$('t_title').textContent=x.title;$('t_intro').textContent=x.intro;$('t_chips').innerHTML=chipsHtml(u().chips);$('t_rulesh').textContent='📋 '+u().rulesH;$('t_rules').innerHTML=x.rules.map(r=>`<li>${r}</li>`).join('');$('b_start').textContent='▶ '+x.start;$('t_disc').textContent=x.disc;$('l_score').textContent=x.score;$('l_round').textContent=x.round;$('l_time').textContent=x.time;$('l_streak').textContent=x.streak;$('b_next').textContent=x.next+' ▶';$('b_again').textContent='🔁 '+x.again;$('r_title').textContent=x.rt;$('choices').setAttribute('aria-label',x.choices);['t_ko1','t_ko2'].forEach(id=>{$(id).textContent=x.ko||'';$(id).classList.toggle('hide',!x.ko)});['refs1','refs2'].forEach(id=>{const d=$(id),o=d.open;d.innerHTML=refsHtml();d.open=o});document.title=x.title+' '+((document.title.match(/\(V\d+\.\d+\)/)||[''])[0])}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function start(){const n=8;order=shuffle(S).slice(0,n);st={view:'play',i:-1,score:0,ok:0,streak:0,cur:null,n};$('total').textContent=n;$('score').textContent=0;$('streak').textContent=0;show('play');next()}
+function start(){const n=8;order=shuffle(S).slice(0,n);st={view:'play',i:-1,score:0,ok:0,streak:0,best:0,cur:null,n};$('total').textContent=n;$('score').textContent=0;$('streak').textContent=0;show('play');next()}
 function next(){if(st.view!=='play')return;st.i++;if(st.i>=st.n){return finish()}st.cur=order[st.i];st.answered=false;st.left=15;$('round').textContent=st.i+1;renderRound(false);clearInterval(timer);if(!window.__noTimer)timer=setInterval(()=>{st.left--;$('time').textContent=st.left;$('tbar').style.width=(st.left/15*100)+'%';if(st.left<=0){answer(null)}},1000)}
-function renderRound(keep){const s=st.cur,x=t();$('p_ctx').textContent=x.ctxs[s.c];$('p_egfr').textContent='eGFR '+s.e;$('p_ev').textContent=s.ev[lang];$('time').textContent=st.left;$('tbar').style.width=(st.left/15*100)+'%';const C=$('choices');C.innerHTML='';A.forEach(a=>{const b=document.createElement('button');b.className='btn';b.dataset.a=a;b.textContent=x.acts[a];b.onclick=()=>answer(a);C.appendChild(b)});if(st.answered){showFb(st.lastPick)}else $('fbcard').classList.add('hide')}
-function answer(a){if(st.answered)return;st.answered=true;st.lastPick=a;clearInterval(timer);const s=st.cur;const ok=a===s.a;if(ok){st.ok++;st.streak++;st.score+=10+Math.round(5*st.left/15)+Math.min(st.streak-1,3)*2}else st.streak=0;$('score').textContent=st.score;$('streak').textContent=st.streak;showFb(a)}
-function showFb(a){const s=st.cur,x=t(),ok=a===s.a;document.querySelectorAll('#choices .btn').forEach(b=>{b.disabled=true;if(b.dataset.a===s.a){b.classList.add('right');b.textContent='✓ '+b.textContent}else if(b.dataset.a===a){b.classList.add('wrong');b.textContent='✗ '+b.textContent}});$('fbcard').classList.remove('hide');$('fbhead').firstChild.textContent=ok?x.right:(a===null?x.timeout:x.wrongH);$('fbtxt').textContent=s.why[lang];$('fbsrc').textContent=x.ref+': '+s.src;if(!window.__noFocus)$('b_next').focus()}
+function renderRound(keep){const s=st.cur,x=t();$('p_ctx').textContent=x.ctxs[s.c];$('p_egfr').textContent=s.e;$('p_ev').textContent=s.ev[lang];$('time').textContent=st.left;$('tbar').style.width=(st.left/15*100)+'%';const C=$('choices');C.innerHTML='';A.forEach(a=>{const b=document.createElement('button');b.className='btn';b.dataset.a=a;b.innerHTML='<span class="ic" aria-hidden="true">'+ICON[a]+'</span> <span class="lb"></span>';b.querySelector('.lb').textContent=x.acts[a];b.onclick=()=>answer(a);C.appendChild(b)});if(st.answered){showFb(st.lastPick)}else $('fbcard').classList.add('hide')}
+function answer(a){if(st.answered)return;st.answered=true;st.lastPick=a;clearInterval(timer);const s=st.cur;const ok=a===s.a;if(ok){st.ok++;st.streak++;st.score+=10+Math.round(5*st.left/15)+Math.min(st.streak-1,3)*2}else st.streak=0;st.best=Math.max(st.best||0,st.streak);$('score').textContent=st.score;$('streak').textContent=st.streak;showFb(a)}
+function mark(b,cls,sym){b.classList.add(cls);const i=b.querySelector('.ic');i.textContent=sym;i.removeAttribute('aria-hidden')}
+function showFb(a){const s=st.cur,x=t(),ok=a===s.a;document.querySelectorAll('#choices .btn').forEach(b=>{b.disabled=true;if(b.dataset.a===s.a)mark(b,'right','✓');else if(b.dataset.a===a)mark(b,'wrong','✗');else b.classList.add('dim')});$('fbcard').classList.remove('hide');$('fbhead').firstChild.textContent=ok?'✅ '+x.right:(a===null?'⏱️ '+x.timeout:x.wrongH);$('fbtxt').textContent=s.why[lang];$('fbsrc').textContent='📚 '+x.ref+': '+s.src;if(!window.__noFocus)$('b_next').focus()}
 function finish(){st.view='result';show('result');renderResult()}
-function renderResult(){const x=t();$('r_score').textContent=st.score;const r=st.ok/st.n;$('r_msg').textContent=x.rm[r>=.9?2:r>=.6?1:0];$('r_stats').textContent=x.rs(st.ok,st.n)}
+function renderResult(){const x=t();$('r_score').textContent=st.score;const r=st.ok/st.n;$('r_msg').textContent=x.rm[r>=.9?2:r>=.6?1:0];$('r_stats').textContent=x.rs(st.ok,st.n);$('r_chips').innerHTML=chipsHtml(['🔥 '+u().best+' '+(st.best||0)])}
 $('b_start').onclick=start;$('b_next').onclick=next;$('b_again').onclick=()=>{clearInterval(timer);st={view:'start'};$('score').textContent=0;$('round').textContent=0;$('streak').textContent=0;show('start')};
 document.documentElement.lang=lang;renderLang();renderStatic();show('start');st={view:'start'};
-// test hooks (?demo=play|feedback|result)
+// test hooks (?demo=play|feedback|wrong|result)
 const q=new URLSearchParams(location.search);
-if(q.get('demo')){window.__noTimer=true;window.__noFocus=true;start();if(q.get('demo')==='play'){st.left=11;renderRound(false)}if(q.get('demo')==='feedback'){answer(st.cur.a)}if(q.get('demo')==='result'){for(let k=0;k<8;k++){answer(k%4===3?'__wrong':st.cur.a);next()}}}
+if(q.get('demo')){window.__noTimer=true;window.__noFocus=true;start();if(q.get('demo')==='play'){st.left=11;renderRound(false)}if(q.get('demo')==='feedback'){answer(st.cur.a)}if(q.get('demo')==='wrong'){answer(A.find(a=>a!==st.cur.a))}if(q.get('demo')==='result'){for(let k=0;k<8;k++){answer(k%4===3?'__wrong':st.cur.a);next()}}}
 </script></body></html>
