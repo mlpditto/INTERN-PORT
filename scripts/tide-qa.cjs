@@ -29,7 +29,7 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) {
   assert.deepEqual(T.board(ps, 'tide').map((r) => [r.userId, r.v]), [['a', 1]], '🏆 Top 5 counts games won against 🥄🥄🥄 Hard bots (<n>p-l3)');
 }
 assert.equal(read('public/game-top-rank.js'), read('functions/game-top-rank.js'), 'the two GameTopRank copies stay identical');
-assert.match(read('public/christmas.js'), /'mosModal', 'tvModal'(, 'fhModal')?(, 'karModal')?(, 'snapModal')?(, 'ichModal')?\]/, 'the season music / snow go quiet while ⛵ is open');
+assert.match(read('public/christmas.js'), /'mosModal', 'tvModal'(, 'fhModal')?(, 'karModal')?(, 'snapModal')?(, 'ichModal')?(, 'kidneyModal')?\]/, 'the season music / snow go quiet while ⛵ is open');
 const src = read('public/tide.js') + read('public/tide-rules.js');
 assert.ok(!/\bnight|คืน/i.test(src), 'rule 23: the words are "game" and "dive" / "round" — never "night" / "คืน" (code and UI)');
 assert.ok(!/tv show|game show/i.test(src), 'our own mechanics and theme — no commercial game or TV show in code or UI');
@@ -44,7 +44,7 @@ assert.match(read('public/tide.js'), /tide-voice\/t/, 'the tour voice tide-voice
 
   // ---- the doorway: 17th tile, hover, menu + PC tile, 🔒 LV.6 --------------------------------------------------------------------
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
-  assert.equal(tiles.length, 21); const last = tiles[16];
+  assert.equal(tiles.length, 22); const last = tiles[16];
   assert.equal(last.id, 'sch-tide-btn', 'user POV 1: Games grid ▸ ⛵ Tide Vault (17th tile, after ◈)'); assert.equal(last.t, '⛵Tide'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
   assert.ok(tip.length === 3 && /^Tide Vault · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 3–6', 'rule 21: hover = English · Thai, Korean, 👥 🤖 3–6');

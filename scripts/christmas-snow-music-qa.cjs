@@ -116,6 +116,13 @@ async function open(browser, opts = {}) {
         await page.evaluate(() => window.ichClose()); await page.waitForTimeout(50);
         assert.equal(await page.evaluate(() => window.xmMusic.isOn()), true, 'ichClose: music back');
         await page.waitForTimeout(500); assert.equal(await snowShown(), true, 'ichClose: snow back'); assert.equal(await tapeShown(), true, 'ichClose: the tape back');
+        // V101.574 🫘 Kidney Rescue: its sheet (#kidneyModal) is made on open and removed on close — the same quiet as every game
+        await page.evaluate(() => window.kidneyOpen()); await page.waitForTimeout(50);
+        assert.equal(await page.evaluate(() => window.xmMusic.isOn()), false, 'kidneyOpen: game open = music paused');
+        await page.waitForTimeout(500); assert.equal(await snowShown(), false, 'kidneyOpen: no snow over the game'); assert.equal(await tapeShown(), false, 'kidneyOpen: the tape hides');
+        await page.evaluate(() => window.kidneyClose()); await page.waitForTimeout(50);
+        assert.equal(await page.evaluate(() => window.xmMusic.isOn()), true, 'kidneyClose: music back');
+        await page.waitForTimeout(500); assert.equal(await snowShown(), true, 'kidneyClose: snow back'); assert.equal(await tapeShown(), true, 'kidneyClose: the tape back');
         // V101.512 (owner: "หาก Daily Quiz เปิดอยู่ หิมะควรหยุด"): the 🧠 Daily Quiz sheet (#dq-sheet, made on open, removed on close) = no snow
         await page.evaluate(() => { const d = document.createElement('div'); d.id = 'dq-sheet'; document.body.appendChild(d); }); await page.waitForTimeout(500);
         assert.equal(await snowShown(), false, 'Daily Quiz open = no snow');

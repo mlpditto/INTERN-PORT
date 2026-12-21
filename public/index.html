@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.573)</title>
+    <title>Internship Portfolio (V101.575)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="game-tablet.css?v=V101.466">   <!-- V101.457 📱 iPad: bigger game popups, 44 px header buttons, button / input font (tablet touch screens only) -->
     <link rel="stylesheet" href="lv-card.css?v=V101.486">
     <link rel="stylesheet" href="wave-theme.css?v=V101.285">
-    <script defer src="christmas.js?v=V101.572"></script>
+    <script defer src="christmas.js?v=V101.574"></script>
     <link rel="stylesheet" href="birthday.css?v=V101.295">
     <script defer src="birthday.js?v=V101.296"></script>
     <script>/* V101.235: 20 Oct – 2 Nov (Bangkok) the Journal wears Halloween (halloween.css), then it goes back on its own.
@@ -2650,7 +2650,7 @@
 <link rel="stylesheet" href="case-insight-rail.css?v=V101.59">
 <script src="quiz-cover.js?v=V101.282"></script>
 <script src="activity-rewards.js?v=V101.84"></script><link rel="stylesheet" href="activity-rewards.css?v=V101.299">
-<script src="peds-dosing.js?v=V101.62"></script><script src="ir-calc.js?v=V101.323"></script><script src="nsaid-check.js?v=V101.324"></script><script src="flood-watch.js?v=V101.486"></script><script src="history-news.js?v=V101.137"></script><link rel="stylesheet" href="flood-watch.css?v=V101.486"><link rel="stylesheet" href="icon-motion.css?v=V101.573"><script src="icon-motion.js?v=V101.573" defer></script>
+<script src="peds-dosing.js?v=V101.62"></script><script src="ir-calc.js?v=V101.323"></script><script src="nsaid-check.js?v=V101.324"></script><script src="flood-watch.js?v=V101.486"></script><script src="history-news.js?v=V101.137"></script><link rel="stylesheet" href="flood-watch.css?v=V101.486"><link rel="stylesheet" href="icon-motion.css?v=V101.575"><script src="icon-motion.js?v=V101.575" defer></script>
 </head>
 
 <body>
@@ -2742,6 +2742,7 @@
                         <button type="button" class="btn-sm u-karaoke-chip" onclick="karaokeOpen()" id="u-karaoke-chip" title="KARA-O · คาราโอเกะยา เติมคำในเพลงให้ทันจังหวะ&#10;KARA-O 노래방 · 박자에 맞춰 빈칸 채우기&#10;👥 1" aria-label="KARA-O game" role="menuitem"><span aria-hidden="true">🎤</span>KARA-O<small>fill the drug song</small></button>
                         <button type="button" class="btn-sm u-snap-chip" onclick="snapOpen()" id="u-snap-chip" title="Label Snap · แยกฉลากไว อ่านชิ้นส่วนฉลาก แตะการ์ดยาให้ไวกว่าบอท&#10;라벨 스냅 · 라벨 조각을 보고 약 카드를 먼저 누르기&#10;👥 🤖 4" aria-label="Label Snap game" role="menuitem"><span aria-hidden="true">💊</span>Label Snap<small>read the label fast</small></button>
                         <button type="button" class="btn-sm u-ich-chip" onclick="ichOpen()" id="u-ich-chip" title="CODE ICH · กล่องฉุกเฉิน CODE ICH เปิดกล่องยาฉุกเฉินให้ทันเวลา&#10;코드 ICH · 응급 키트 빠르게 열기&#10;👥 1" aria-label="CODE ICH game" role="menuitem"><span aria-hidden="true">🚨</span>CODE ICH<small>fast-track drug box</small></button>
+                        <button type="button" class="btn-sm u-kidney-chip" onclick="kidneyOpen()" id="u-kidney-chip" title="Kidney Rescue · ไตกู้ภัย เลือกทางของยาเมทฟอร์มินจากค่า eGFR&#10;신장 구조대 · eGFR 보고 메트포르민 결정하기&#10;👥 1" aria-label="Kidney Rescue game" role="menuitem"><span aria-hidden="true">🫘</span>Kidney Rescue<small>metformin &amp; eGFR</small></button>
                     </div></span>
                     <button type="button" class="btn-sm" onclick="schOpenFromHeader()" id="u-schedule-chip" title="Open Schedule" data-th-title="เปิดตารางฝึกงาน" data-kr-title="실습 일정표 열기" aria-label="Schedule"
                         style="position: relative; width: 28px; height: 28px; border-radius: 50%; padding: 0; background: #f5f3ff; color: #7c3aed; border: 1px solid #ddd6fe; display: flex; align-items: center; justify-content: center; min-height: auto; font-size: 0.8em;">
@@ -5781,6 +5782,7 @@
                         <button type="button" class="gs-tile" id="gs-karaoke" onclick="karaokeOpen()" title="KARA-O · คาราโอเกะยา เติมคำในเพลงให้ทันจังหวะ&#10;KARA-O 노래방 · 박자에 맞춰 빈칸 채우기&#10;👥 1" aria-label="KARA-O game"><span class="e" aria-hidden="true">🎤</span><span class="t"><b>KARA-O</b><small>fill the drug song</small></span></button>
                         <button type="button" class="gs-tile" id="gs-snap" onclick="snapOpen()" title="Label Snap · แยกฉลากไว อ่านชิ้นส่วนฉลาก แตะการ์ดยาให้ไวกว่าบอท&#10;라벨 스냅 · 라벨 조각을 보고 약 카드를 먼저 누르기&#10;👥 🤖 4" aria-label="Label Snap game"><span class="e" aria-hidden="true">💊</span><span class="t"><b>Label Snap</b><small>read the label fast</small></span></button>
                         <button type="button" class="gs-tile" id="gs-ich" onclick="ichOpen()" title="CODE ICH · กล่องฉุกเฉิน CODE ICH เปิดกล่องยาฉุกเฉินให้ทันเวลา&#10;코드 ICH · 응급 키트 빠르게 열기&#10;👥 1" aria-label="CODE ICH game"><span class="e" aria-hidden="true">🚨</span><span class="t"><b>CODE ICH</b><small>fast-track drug box</small></span></button>
+                        <button type="button" class="gs-tile" id="gs-kidney" onclick="kidneyOpen()" title="Kidney Rescue · ไตกู้ภัย เลือกทางของยาเมทฟอร์มินจากค่า eGFR&#10;신장 구조대 · eGFR 보고 메트포르민 결정하기&#10;👥 1" aria-label="Kidney Rescue game"><span class="e" aria-hidden="true">🫘</span><span class="t"><b>Kidney Rescue</b><small>metformin &amp; eGFR</small></span></button>
                         </div>
                     </div>
                 </div>
@@ -5832,6 +5834,7 @@
                 <button type="button" id="sch-karaoke-btn" class="u-game" onclick="karaokeOpen()" title="KARA-O · คาราโอเกะยา เติมคำในเพลงให้ทันจังหวะ&#10;KARA-O 노래방 · 박자에 맞춰 빈칸 채우기&#10;👥 1" aria-label="KARA-O game"><span aria-hidden="true">🎤</span><small>KARA-O</small></button>   <!-- V101.519 🎤 the 19th game (on game-kit.js, after 🧪; LV.2) -->
                 <button type="button" id="sch-snap-btn" class="u-game" onclick="snapOpen()" title="Label Snap · แยกฉลากไว อ่านชิ้นส่วนฉลาก แตะการ์ดยาให้ไวกว่าบอท&#10;라벨 스냅 · 라벨 조각을 보고 약 카드를 먼저 누르기&#10;👥 🤖 4" aria-label="Label Snap game"><span aria-hidden="true">💊</span><small>Snap</small></button>   <!-- V101.534 💊 the 20th game (on game-kit.js, after 🎤; LV.1) -->
                 <button type="button" id="sch-ich-btn" class="u-game" onclick="ichOpen()" title="CODE ICH · กล่องฉุกเฉิน CODE ICH เปิดกล่องยาฉุกเฉินให้ทันเวลา&#10;코드 ICH · 응급 키트 빠르게 열기&#10;👥 1" aria-label="CODE ICH game"><span aria-hidden="true">🚨</span><small>ICH</small></button>   <!-- V101.572 🚨 the 21st game (code-ich.html in a sheet; LV.1, solo) -->
+                <button type="button" id="sch-kidney-btn" class="u-game" onclick="kidneyOpen()" title="Kidney Rescue · ไตกู้ภัย เลือกทางของยาเมทฟอร์มินจากค่า eGFR&#10;신장 구조대 · eGFR 보고 메트포르민 결정하기&#10;👥 1" aria-label="Kidney Rescue game"><span aria-hidden="true">🫘</span><small>Kidney</small></button>   <!-- V101.574 🫘 the 22nd game (K64, kidney-rescue.html in a sheet; LV.1, solo) -->
             </div>
             <div id="intern-footer-line" style="display:flex; align-items:center; min-height:52px; margin-top:12px; padding-left:4px; font-size:11px; color:#475569;">
                 <span id="intern-app-name" style="display:none;">LINE LIFF Internship Management System</span><span id="intern-version-current"></span>   <!-- V101.121: cafe-content.js gives the Content (CAFE) UI its own name here -->
@@ -28618,7 +28621,7 @@ async function archiveDoneCard(cardId) {
 <script src="cereal-sound.js?v=V101.333"></script>
 <script src="cereal.js?v=V101.446" defer></script>
 <script src="cereal-tutorial.js?v=V101.460" defer></script>
-<script src="cereal-online.js?v=V101.573" defer></script>
+<script src="cereal-online.js?v=V101.575" defer></script>
 <script src="wolf-rules.js?v=V101.438"></script>
 <script src="wolf-ai.js?v=V101.358"></script>
 <script src="wolf-sound.js?v=V101.357"></script>
@@ -28695,7 +28698,8 @@ async function archiveDoneCard(cardId) {
 <script src="snap-rules.js?v=V101.537" defer></script>   <!-- V101.537 💊 the board shuffles every card (S4a) -->
 <script src="snap.js?v=V101.570" defer></script>   <!-- V101.570 💊 a pharmacist-read card shows a person icon (S14) · V101.534 💊 Label Snap (you + 3 bots, docs/features/label-snap.md) -->
 <script src="code-ich-open.js?v=V101.572" defer></script>   <!-- V101.572 🚨 CODE ICH (solo, docs/features/code-ich.md) -->
-<script src="game-lock.js?v=V101.572" defer></script>
+<script src="kidney-rescue-open.js?v=V101.574" defer></script>   <!-- V101.574 🫘 Kidney Rescue (solo, docs/features/kidney-rescue.md) -->
+<script src="game-lock.js?v=V101.574" defer></script>
 <script src="game-tablet.js?v=V101.540" defer></script>
 <script src="game-patch.js?v=V101.463" defer></script>
 <script src="tester-join.js?v=V101.384" defer></script>

@@ -1173,4 +1173,17 @@
    }
   ]
  }
+,
+ "kidney": {
+  "v": "v1.1",
+  "notes": [
+   {
+    "date": "2026-12-20",
+    "v": "v1.1",
+    "title": "V101.574 Kidney Rescue: the 22nd game (K64), metformin and eGFR with sources",
+    "pr": 2738,
+    "th": "เพิ่มเกมที่ 22 🫘 Kidney Rescue ไตกู้ภัย เลือกทางของยาเมทฟอร์มินจากค่า eGFR พร้อมแหล่งอ้างอิงทุกข้อ"
+   }
+  ]
+ }
 }

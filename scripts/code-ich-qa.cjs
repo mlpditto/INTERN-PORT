@@ -72,7 +72,7 @@ const WARN_TH = 'ร่างเพื่อการเรียนรู้ ·
   assert.deepEqual(await page.$eval('#gs-ich', (e) => [e.title, e.getAttribute('onclick'), e.querySelector('b').textContent, e.querySelector('small').textContent]), [TIP, 'ichOpen()', 'CODE ICH', 'fast-track drug box'], 'I2: the PC section tile');
   assert.deepEqual(await page.$eval('#u-ich-chip', (e) => [e.title, e.getAttribute('onclick'), e.getAttribute('role')]), [TIP, 'ichOpen()', 'menuitem'], 'I2: the PC 🎮 menu item');
   const lock = read('public/game-lock.js');
-  assert.ok(/snap: 1, ich: 1/.test(lock) && /'snap', 'ich'/.test(lock) && /SOLO = \{ karaoke: 1, ich: 1 \}/.test(lock) && /ich: \['🚨', 'CODE ICH'\]/.test(lock), 'I2: LV.1, after 💊 in the doors order, solo, named');
+  assert.ok(/snap: 1, ich: 1/.test(lock) && /'snap', 'ich'/.test(lock) && /SOLO = \{ karaoke: 1, ich: 1(, kidney: 1)? \}/.test(lock) && /ich: \['🚨', 'CODE ICH'\]/.test(lock), 'I2: LV.1, after 💊 in the doors order, solo, named');
 
   // ---- I3 the sheet, EN (the site default) -----------------------------------------------------------------------------------------
   await page.focus('#sch-ich-btn');
