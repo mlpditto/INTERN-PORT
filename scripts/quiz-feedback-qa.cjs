@@ -77,8 +77,8 @@ const modalEnd = html.indexOf('        <!-- V92.95: Score Audit Modal',modalStar
             assert.equal(await page.evaluate(()=>localStorage.getItem('ai_default_qfp_model')),await chip.getAttribute('data-value'));
         }
         // a programmatic change (Settings dropdown / saved default) also moves the provider tab
-        await page.evaluate(()=>syncModelDefault('ai-model-selector','claude-opus-5-5'));
-        assert.equal(await page.locator('#qfp-model-rail .text-ai-chips [aria-pressed=true]').getAttribute('data-value'),'claude-opus-5-5');
+        await page.evaluate(()=>syncModelDefault('ai-model-selector','claude-opus-5-6'));
+        assert.equal(await page.locator('#qfp-model-rail .text-ai-chips [aria-pressed=true]').getAttribute('data-value'),'claude-opus-5-6');
         assert.equal(await page.locator('#qfp-model-rail .audit-provider[aria-pressed=true]').getAttribute('data-provider'),'Claude');
         await page.evaluate(()=>syncModelDefault('ai-model-selector','gpt-6.3-astra'));
         assert.equal(await page.locator('#qfp-model-rail .text-ai-chips [aria-pressed=true]').getAttribute('data-value'),'gpt-6.3-astra');

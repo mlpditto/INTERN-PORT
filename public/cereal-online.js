@@ -200,7 +200,7 @@
         st.gameId = id; st.err = ''; st.view = null;
         var c = C();
         st.unGame = db.collection('cereal_games').doc(id).onSnapshot(function (s) {
-            if (!s.exists || st.gameId !== id) return;   // V101.575: an answer that lands after leave() must not draw this room over the lobby
+            if (!s.exists || st.gameId !== id) return;   // V101.581: an answer that lands after leave() must not draw this room over the lobby
             var doc = Object.assign({ id: s.id }, s.data()), cur = c.get(), was = cur && cur.online && cur.online.id === id ? cur : null;
             var turnNow = was && was.phase !== doc.phase && doc.phase === meRole(doc);
             st.doc = doc; c.set(toGame(doc, was)); loadSecret(doc);

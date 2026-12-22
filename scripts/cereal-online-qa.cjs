@@ -128,7 +128,7 @@ const until = (page, fn, arg, msg) => page.waitForFunction(fn, arg, { timeout: 2
         await D.page.evaluate(() => CK.lobby());
         await until(D.page, () => /ตาคุณ/.test(document.getElementById('cerealModal').innerText), null, 'my games list says ตาคุณ');
         assert.equal(await txt(D.page, '#ck-tab-online .ck-badge'), '1', 'tab badge = 1 game waiting for me');
-        // V101.575 a game answer that lands after leave() (slow network) must not draw the room over the lobby
+        // V101.581 a game answer that lands after leave() (slow network) must not draw the room over the lobby
         await D.page.evaluate(() => window.__late());
         assert.ok(await D.page.evaluate(() => !!document.querySelector('#cerealModal .ck-game.mine')), 'a late game answer leaves the lobby alone');
         if (process.env.QA_SHOTS) await D.page.screenshot({ path: process.env.QA_SHOTS + '/on-list.png' });

@@ -44,7 +44,7 @@ const errStatus = (err) => (err.response && err.response.status === 400 ? 400 : 
 
 // → { status, json, pending? }. `pending` = a poll tick: the caller sends it without a usage row.
 async function handle({ axios, apiKey, model, prompt, visionData, generationOptions }) {
-    if (!apiKey) return { status: 500, json: { error: "META_MODEL_API_KEY is not configured on server." } };
+    if (!apiKey) return { status: 503, json: { error: "Muse Image/Video 2 is not enabled yet (waiting for META_MODEL_API_KEY on server)." } };
     const headers = { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" };
     const startedAt = Date.now();
     const video = generationOptions && generationOptions.video;

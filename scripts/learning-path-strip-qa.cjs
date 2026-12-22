@@ -66,8 +66,8 @@ for (const id of ['lp-gen-btn', 'lp-path-toggle-btn', 'lp-path-subtitle', 'lp-pa
         assert.equal(await p.evaluate(() => resolveTrialTextAIModel(document.getElementById('lp-ai-model').value)), 'ol/local', 'the AI calls get the trial model, not Luna');
         // a catalogue pick still works and is what the calls use
         await p.locator('#lp-providers .audit-provider[data-provider="Claude"]').click();
-        await p.locator('#lp-model-row .text-ai-chips > button:not([hidden])', { hasText: 'Sonnet 5.5' }).click();
-        assert.equal(await p.evaluate(() => resolveTrialTextAIModel(document.getElementById('lp-ai-model').value)), await p.evaluate(() => TEXT_AI_MODELS.find(m => /Sonnet 5.5/.test(m.label)).id));
+        await p.locator('#lp-model-row .text-ai-chips > button:not([hidden])', { hasText: 'Sonnet 5.6' }).click();
+        assert.equal(await p.evaluate(() => resolveTrialTextAIModel(document.getElementById('lp-ai-model').value)), await p.evaluate(() => TEXT_AI_MODELS.find(m => /Sonnet 5.6/.test(m.label)).id));
         assert.equal(await p.evaluate(() => document.querySelectorAll('#lp-model-row .text-ai-chips > button').length), 19 + 3, 'V102.774: Gemini is Helium + Hydrogen (4 older out), + Muse Ember 1.1; V102.689: + Gemini 4 Carbon; V102.642: + Inkling 2 Small trial chip; 19 catalogue chips (V102.588: Kimi joins the catalogue, trial = Grok + Ollama; V102.518: + Qwen 3.8 Omni Flash; V102.365: + Gemini 4 Argon; V102.268: + Muse Spark Open; V102.242: + Gemma 4 26B A4B) + Grok + Kimi + Ollama trial chips');
         assert.equal(await p.evaluate(() => localStorage.getItem('ai_lp_trial_model')), null, 'a catalogue pick clears the trial pick');
         await p.locator('#lp-providers .audit-provider[data-provider="Ollama"]').click();

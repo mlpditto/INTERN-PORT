@@ -6,7 +6,7 @@
     const STALE_MS = 5 * 60 * 1000;
     // V102.550: a retry can ask another reader. One press reads, and the file then goes to that vendor; the read after Send stays Gemini.
     // V102.713: the read after Send (and a plain "Try again") = iApp OCR → Gemini on the text; Gemini alone reads the page (handwriting)
-    const READERS = { 'iapp-gemini': 'iApp', 'gemini-3.8-flash': 'Gemini', 'claude-opus-5-5': 'Opus 5.5', 'gpt-6-sol': 'Sol 6' }, OTHERS = [['gemini-3.8-flash', 'Google'], ['claude-opus-5-5', 'Anthropic'], ['gpt-6-sol', 'OpenAI']];
+    const READERS = { 'iapp-gemini': 'iApp', 'gemini-3.8-flash': 'Gemini', 'claude-opus-5-5': 'Opus 5.5', 'claude-opus-5-6': 'Opus 5.6', 'gpt-6-sol': 'Sol 6' }, OTHERS = [['gemini-3.8-flash', 'Google'], ['claude-opus-5-6', 'Anthropic'], ['gpt-6-sol', 'OpenAI']];
     const isPhoto = f => /\.(jpg|png|webp)$/.test((f && f.path) || '');
     const KIND = { hn: 'an HN', name: 'a patient name', id: 'an ID number', address: 'an address', phone: 'a phone number' };
     let stop = null, current = null, wide = false, url = '', boxId = 'case-file-box';
