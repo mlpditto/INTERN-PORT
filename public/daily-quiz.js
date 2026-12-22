@@ -14,7 +14,7 @@
 // V101.513 R13 (owner: "Daily Quiz 3 ข้อ ให้ตอบแบบ Open ก่อน ไม่เห็นตัวเลือก หลังครบ ให้ตอบอีกครั้งแบบมีตัวเลือก"): Round 1 = the 3 questions without choices,
 //   a text box each (Skip / Next, ‹ back, nothing marked); then Round 2 = the choices as before. Only the choices count (score, Beri, History).
 //   Typed answers stay in this browser (localStorage dqOpen_<uid>_<day>), never in Firestore; the score page / History show You wrote · You chose · Answer.
-// V101.578 R14 (owner 2026-12-22: "Daily Quiz ให้ปิดการเปิด แบบ auto หากต้องการให้เปิด auto ต้องให้ user เปิดเองที่ setting"): the sheet no longer opens
+// V101.584 R14 (owner 2026-12-22: "Daily Quiz ให้ปิดการเปิด แบบ auto หากต้องการให้เปิด auto ต้องให้ user เปิดเองที่ setting"): the sheet no longer opens
 //   by itself unless users/{uid}.dailyQuizAutoOpen === true (⚙ Settings in Info → "Open Daily Quiz automatically"; missing = off, so nobody gets it
 //   on by default). Opening it by hand (History ▶ Continue, the 🔔 "still to do" row) works as before.
 (function () {
@@ -385,7 +385,7 @@
         var g = document.getElementById('internGuideOverlay'); if (g && g.classList.contains('open')) return true;
         return Array.prototype.some.call(document.querySelectorAll('.modal'), function (m) { var d = m.style.display; return d === 'flex' || d === 'block' || m.classList.contains('open') || m.classList.contains('show'); });
     }
-    // R14 (V101.578): auto-open is opt-in — a missing field or anything but true = off
+    // R14 (V101.584): auto-open is opt-in — a missing field or anything but true = off
     function autoOn() { return me().dailyQuizAutoOpen === true; }
     // R1: once a Bangkok day, when nothing else holds the slot
     function later() {

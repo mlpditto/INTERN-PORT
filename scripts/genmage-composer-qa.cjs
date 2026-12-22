@@ -66,10 +66,10 @@ const PUB = path.resolve('public').replace(/\\/g, '/');
         // pick: Claude tab → Claude chips; Opus → input + pref key; getter follows; engine untouched
         await bar.locator('.audit-provider[data-provider="Claude"]').evaluate(b => b.click());
         assert.ok((await bar.locator('.text-ai-chips > button:not([hidden])').evaluateAll(bs => bs.map(b => b.getAttribute('aria-label')))).every(l => /^Claude /.test(l)));
-        await bar.locator('.text-ai-chips > button[data-value="claude-opus-5-5"]').evaluate(b => b.click());
-        assert.equal(await page.locator('#ai-model-design-enhancer').inputValue(), 'claude-opus-5-5');
-        assert.equal(await page.evaluate(() => getAIDesignEnhancerModel()), 'claude-opus-5-5');
-        assert.equal(await page.evaluate(() => localStorage.getItem('ai_default_design_enhancer_model')), 'claude-opus-5-5', 'same pref key as before');
+        await bar.locator('.text-ai-chips > button[data-value="claude-opus-5-6"]').evaluate(b => b.click());
+        assert.equal(await page.locator('#ai-model-design-enhancer').inputValue(), 'claude-opus-5-6');
+        assert.equal(await page.evaluate(() => getAIDesignEnhancerModel()), 'claude-opus-5-6');
+        assert.equal(await page.evaluate(() => localStorage.getItem('ai_default_design_enhancer_model')), 'claude-opus-5-6', 'same pref key as before');
         assert.equal(await bar.locator('.text-ai-chips > button[aria-pressed="true"]').count(), 1);
         assert.equal(await page.locator('#design-engine').inputValue(), 'as/gemini-nano-banana-3');
         // engine switch still works in the new bar
@@ -78,7 +78,7 @@ const PUB = path.resolve('public').replace(/\\/g, '/');
         // reload: pick restored, tab follows; a retired id saved by an older version is normalised
         await settle(page);
         await open();
-        assert.equal(await page.locator('#ai-model-design-enhancer').inputValue(), 'claude-opus-5-5', 'restored');
+        assert.equal(await page.locator('#ai-model-design-enhancer').inputValue(), 'claude-opus-5-6', 'restored');
         assert.equal(await bar.locator('.audit-provider[aria-pressed="true"]').getAttribute('data-provider'), 'Claude');
         await page.evaluate(() => localStorage.setItem('ai_default_design_enhancer_model', 'gpt-5.6-sol'));
         await settle(page);

@@ -1,11 +1,11 @@
-# Daily Quiz (intern popup, replaces the daily 📰 article popup) (V101.487, UI V101.489, toast V101.491, Thai first + no snow V101.512, open round first V101.513, question on the score page V101.514, auto-open off by default V101.578)
+# Daily Quiz (intern popup, replaces the daily 📰 article popup) (V101.487, UI V101.489, toast V101.491, Thai first + no snow V101.512, open round first V101.513, question on the score page V101.514, auto-open off by default V101.584)
 
 Owner request 2026-12-08 (via CC-Seek): "ปรับให้เป็น daily quiz แทน Articles ที่ขึ้นมารายวัน / Articles ไปหาอ่านเองใน History".
 Interns get a short quiz once a day in the place where the article used to pop up. Articles stop popping up and are read from History.
 
 ## How to get to it (user POV)
 
-1. **V101.578: the sheet no longer opens by itself** (R14). The intern opens it from History (**▶ Continue** on today's row) or the 🔔 "still to do" sheet's 🧠 row.
+1. **V101.584: the sheet no longer opens by itself** (R14). The intern opens it from History (**▶ Continue** on today's row) or the 🔔 "still to do" sheet's 🧠 row.
    To have it open by itself again: **Info → ⚙ → ☑ Open Daily Quiz automatically** (เปิดควิซประจำวันอัตโนมัติ · 데일리 퀴즈 자동 열기). With it ticked, once a Bangkok day the **🧠 Daily Quiz** bottom sheet opens (the same slot and waiting rules the 📰 article popup had:
    never on top of Register / Guide / another popup, and it yields to the 🔔 "still to do" sheet, where it is a row instead).
 2. The sheet shows **3 questions, one at a time** (single-answer multiple choice). Tap a choice → it locks, the key turns green, a wrong pick red,
@@ -47,7 +47,7 @@ Interns get a short quiz once a day in the place where the article used to pop u
   The score page and the History row show per question **the question first** (bold, cut to 2 lines with …, tap = the whole question; V101.514, owner: "ควรแสดงโจทย์ด้วย?"),
   then one line each: **You wrote:** … / **You chose:** ✓ or ✗ … / **Answer:** … ("(skipped)" when skipped; the You wrote line is left out on a device without the typed answers).
   A day that already has a choice picked (started before V101.513, or on another device) goes straight to the choices. EN / TH / KO labels; fits 320 px.
-- R14 (V101.578, owner 2026-12-22: "Daily Quiz ให้ปิดการเปิด แบบ auto หากต้องการให้เปิด auto ต้องให้ user เปิดเองที่ setting") **Auto-open is opt-in.** R1's popup runs only when
+- R14 (V101.584, owner 2026-12-22: "Daily Quiz ให้ปิดการเปิด แบบ auto หากต้องการให้เปิด auto ต้องให้ user เปิดเองที่ setting") **Auto-open is opt-in.** R1's popup runs only when
   `users/{uid}.dailyQuizAutoOpen === true`, set by the intern's own ⚙ Settings box (`#settings-dq-auto`, saved like the other two Settings boxes). Missing, `false` or anything else = no popup,
   so every existing intern starts with it **off**; nothing else changes (`dailyQuizPopDay` is not written, the 🔔 "still to do" row, History ▶ Continue and the +1 Beri work as before).
   The field is the intern's own (not in the rules' server-only list), like `grammarOptOut` / `lineNotifyOptOut`. Turning it on takes effect from the next app load.
@@ -71,7 +71,7 @@ Interns get a short quiz once a day in the place where the article used to pop u
 - `quizzesCache` starts as `[]`; the Daily Quiz waits for `window.quizzesLoaded` (the first quizzes snapshot) before it decides anything.
 - A quiz that goes live again later can have had a question in an earlier Daily Quiz — R3 is checked on the day the question is chosen.
 - Adding or removing a quiz changes the pool, so the order of the days after it shifts (today's 3 are saved once picked and do not change).
-- Test harness: set `myUserDoc.dailyQuizPopDay` to today or the popup opens over everything on load (the same trap the article popup had). Since V101.578 it also needs `dailyQuizAutoOpen: true` to open by itself at all.
+- Test harness: set `myUserDoc.dailyQuizPopDay` to today or the popup opens over everything on load (the same trap the article popup had). Since V101.584 it also needs `dailyQuizAutoOpen: true` to open by itself at all.
 - awardAct needs a functions deploy after merge, or finishing shows no Beri.
 - Translated choices must keep their order — the key is a position (R9). A cached translation made from an older wording is ignored (`sig`).
 - R13: the open round lives in one browser — typed answers never reach the server, so another phone shows no "You wrote" line.

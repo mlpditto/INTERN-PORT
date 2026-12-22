@@ -10,7 +10,7 @@ const sent = [];
 // V102.713: iApp OCR answers Markdown per page; __ocr sets what it says (or makes it fail) for the next read
 let __ocr = { markdown: '', pages: [{ page: 1, markdown: '**CC** ไอมา 3 วัน ผู้ป่วยนายสมชาย ใจดี HN 123456 · **PMH** เบาหวาน' }], iapp: { page: 1, char: 60 } };
 const reply = u => u.includes('iapp.co.th') ? (() => { if (__ocr instanceof Error) throw __ocr; return __ocr; })()
-    : u.includes('anthropic') ? { content: [{ type: 'text', text: 'Here it is:\n' + ANSWER }], usage: { input_tokens: 3, output_tokens: 4 } }
+    : u.includes('anthropic') ? { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Here it is:\n' + ANSWER }], usage: { input_tokens: 3, output_tokens: 4 } }
     : u.includes('openai') ? { output: [{ content: [{ type: 'output_text', text: ANSWER }] }], usage: { input_tokens: 3, output_tokens: 4, total_tokens: 7 } }
     : { candidates: [{ content: { parts: [{ text: ANSWER }] } }], usageMetadata: { totalTokenCount: 7 } };
 const ANSWER = '{"pages":1,"rows":[{"page":1,"label":"CC","text":"cough"}]}';
@@ -81,12 +81,15 @@ assert.ok(!/score|bonus/i.test(js.replace(/^\/\/.*$/gm, '').replace(/its score s
 
 // V102.550: each reader gets the PDF itself and comes back through the same parser; only the admin's retry can name one
 const readerCheck = async () => {
-    assert.deepEqual(Object.keys(READERS), ['iapp-gemini', 'gemini-3.8-flash', 'claude-opus-5-5', 'gpt-6-sol']);
+    assert.deepEqual(Object.keys(READERS), ['iapp-gemini', 'gemini-3.8-flash', 'claude-opus-5-6', 'gpt-6-sol']);
     for (const m of Object.keys(READERS).slice(1)) assert.equal((await readPdf(Buffer.from('x'), { gemini: 'g', anthropic: 'a', openai: 'o' }, m)).read.rows[0].text, 'cough', m);
     assert.ok(sent[0].u.includes('generativelanguage') && sent[1].u.includes('api.anthropic.com') && sent[2].u.includes('api.openai.com'));
+    assert.equal(sent[1].b.model, 'claude-opus-5-6');
+    assert.equal(sent[1].b.output_config.effort, 'low');
+    assert.equal(sent[1].b.thinking, undefined);
     assert.equal(sent[1].b.messages[0].content[0].source.media_type, 'application/pdf');
     assert.ok(sent[2].b.input[0].content[0].file_data.startsWith('data:application/pdf;base64,'));
-    assert.ok(/callerAdmin && retry && reader\.READERS\[request\.data\.model\] \? request\.data\.model : reader\.IAPP/.test(fn), 'V102.713: the read after Send (and an intern) gets iApp → Gemini');
+    assert.ok(/callerAdmin && retry && Object\.hasOwn\(reader\.READERS, requested\) \? requested : reader\.IAPP/.test(fn), 'V102.713: the read after Send (and an intern) gets iApp → Gemini');
     // V102.713: iApp reads the photo, Gemini gets only the TEXT (never the page) with the hide-the-identifiers rules
     sent.length = 0;
     let out = await readFile(Buffer.from('JPEGDATA'), { gemini: 'g', iapp: 'K-iapp' }, IAPP, 'image/jpeg');
@@ -111,7 +114,7 @@ const readerCheck = async () => {
     assert.deepEqual([sent.length, out.model], [1, MODEL], 'no iApp key → Gemini');
     // a photo to the other readers goes as an image
     sent.length = 0;
-    await readFile(Buffer.from('x'), { anthropic: 'a' }, 'claude-opus-5-5', 'image/webp');
+    await readFile(Buffer.from('x'), { anthropic: 'a' }, 'claude-opus-5-6', 'image/webp');
     await readFile(Buffer.from('x'), { openai: 'o' }, 'gpt-6-sol', 'image/jpeg');
     assert.deepEqual([sent[0].b.messages[0].content[0].type, sent[0].b.messages[0].content[0].source.media_type], ['image', 'image/webp']);
     assert.ok(sent[1].b.input[0].content[0].type === 'input_image' && sent[1].b.input[0].content[0].image_url.startsWith('data:image/jpeg;base64,'));
@@ -172,9 +175,9 @@ window.confirm = () => true; window.showToast = () => {};
             await p.evaluate(f => window.push({ caseFile: f, caseFileRead: { status: 'failed' } }), file);
             assert.match(await p.textContent(box), /could not read/);
             assert.equal(await p.locator(box + ' [data-a="open"]').count(), 1, 'the file still opens');
-            await p.click(box + ' [data-m="claude-opus-5-5"]');
-            assert.deepEqual((await p.evaluate(() => window.calls)).pop(), ['readCaseFile', { caseDocId: 'c1', retry: true, model: 'claude-opus-5-5' }]);
-            assert.match(await p.textContent(box), /Opus 5\.5 is reading/);
+            await p.click(box + ' [data-m="claude-opus-5-6"]');
+            assert.deepEqual((await p.evaluate(() => window.calls)).pop(), ['readCaseFile', { caseDocId: 'c1', retry: true, model: 'claude-opus-5-6' }]);
+            assert.match(await p.textContent(box), /Opus 5\.6 is reading/);
             await p.evaluate(f => window.push({ caseFile: f, caseFileRead: { status: 'failed', model: 'gpt-6-sol' } }), file);
             assert.match(await p.textContent(box), /Sol 6 could not read/);
 
@@ -219,7 +222,7 @@ window.confirm = () => true; window.showToast = () => {};
             assert.equal(await p.locator(box + ' [data-a="open"]').count(), 0, 'one card never opens the whole file');
             await p.evaluate(f => { window.caseFileReview.start({ id: 'c5', caseFile: f, caseFileRead: { status: 'done', pages: 6, unsplit: true, rows: [], identifiers: [] } }); }, file);
             assert.match(await p.textContent(box), /not split/);
-            assert.equal(await p.locator(box + ' .crf-flag [data-a="retry"]').count(), 4, 'iApp (Try to split), Gemini, Opus 5.5 or Sol 6 can try again');
+            assert.equal(await p.locator(box + ' .crf-flag [data-a="retry"]').count(), 4, 'iApp (Try to split), Gemini, Opus 5.6 or Sol 6 can try again');
             await p.click(box + ' [data-a="fix"]');
             await p.waitForSelector('#crf-fix[open]');
             assert.equal(await p.textContent('#crf-fx-used'), '6 of 6 pages used');

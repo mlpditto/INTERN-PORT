@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.578)</title>
+    <title>Internship Portfolio (V101.584)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -745,7 +745,7 @@
         #personalInfoModal .pi-settings label input { flex-shrink:0; width:18px; height:18px; margin:0; cursor:pointer; }
         #personalInfoModal .pi-settings label b { font-weight:700; }
         #personalInfoModal .pi-settings label span { color:#94a3b8; font-size:.85em; }
-        /* V101.578: the 3rd box (🧠 Open Daily Quiz automatically) adds a row; on a short phone (≤ 640 px tall) the folded cards lose 2 px of padding top and bottom
+        /* V101.584: the 3rd box (🧠 Open Daily Quiz automatically) adds a row; on a short phone (≤ 640 px tall) the folded cards lose 2 px of padding top and bottom
            and the boxes are 28 px, so Info with ⚙ open still fits without scrolling (owner V101.461 "compact ไม่ต้อง scroll down"; info-compact-qa 375×597). */
         @media (max-height: 640px) { #personalInfoModal .pi-detail-card:not([open]), #personalInfoModal .pi-socials:not([open]) { padding-top:7px; padding-bottom:7px; } #personalInfoModal .pi-settings > label { min-height:28px; } }
         #personalInfoModal .pi-settings-row { grid-column:2; grid-row:1 / span 2; display:flex; align-items:center; gap:4px; }
@@ -6785,7 +6785,7 @@
                 <!-- V101.461: "LINE" inside the Thai / Korean half stayed visible when that half was hidden ("ปิดการแจ้งเตือน LINE LINE") → ไลน์ / 라인.
                      Owner 2026-12-04: this box stops LINE only — a Telegram-linked intern still gets Telegram. -->
                 <label title="Opt out of LINE notifications (Telegram still comes if linked) · ปิดการแจ้งเตือนไลน์ · 라인 알림 끄기"><input type="checkbox" id="settings-line-notify-optout" data-field="lineNotifyOptOut" onchange="saveSettingsPref(this)"><b>Opt out of LINE notifications</b><span>ปิดการแจ้งเตือนไลน์ 라인 알림 끄기</span></label>
-                <!-- 🧠 V101.578 (owner 2026-12-22: "Daily Quiz ให้ปิดการเปิด แบบ auto หากต้องการให้เปิด auto ต้องให้ user เปิดเองที่ setting"): opt-IN, unlike the two above —
+                <!-- 🧠 V101.584 (owner 2026-12-22: "Daily Quiz ให้ปิดการเปิด แบบ auto หากต้องการให้เปิด auto ต้องให้ user เปิดเองที่ setting"): opt-IN, unlike the two above —
                      ticked = users.dailyQuizAutoOpen true = the Daily Quiz sheet opens by itself once a day; unticked / never set = it does not (public/daily-quiz.js R14). -->
                 <label title="Open Daily Quiz automatically once a day · เปิดควิซประจำวันให้อัตโนมัติวันละครั้ง · 데일리 퀴즈 하루 한 번 자동 열기"><input type="checkbox" id="settings-dq-auto" data-field="dailyQuizAutoOpen" onchange="saveSettingsPref(this)"><b>Open Daily Quiz automatically</b><span>เปิดควิซประจำวันอัตโนมัติ 데일리 퀴즈 자동 열기</span></label>
                 <!-- 🔔 V101.458 (owner 2026-12-04): my notifications on Telegram instead of LINE (LINE again when Telegram fails). Hidden while TG_NOTIFY_BOT is ''. -->
@@ -9632,7 +9632,7 @@
 
         // V94.80: Settings modal (privacy preferences).
         // V94.81: refactored to support multiple opt-out toggles driven by each checkbox's
-        // data-field attribute. Current toggles: grammarOptOut (V94.80) + lineNotifyOptOut (V94.81) + dailyQuizAutoOpen (V101.578, opt-in: missing = OFF).
+        // data-field attribute. Current toggles: grammarOptOut (V94.80) + lineNotifyOptOut (V94.81) + dailyQuizAutoOpen (V101.584, opt-in: missing = OFF).
         // All fields default missing/false = feature ON, so existing users see no change.
         // V101.117: the Info title's ⓘ — hover shows the hint as a tooltip; a tap (touch screens) unfolds the same line.
         function piToggleHint() {
@@ -28704,7 +28704,7 @@ async function archiveDoneCard(cardId) {
 <script src="snap-rules.js?v=V101.537" defer></script>   <!-- V101.537 💊 the board shuffles every card (S4a) -->
 <script src="snap.js?v=V101.570" defer></script>   <!-- V101.570 💊 a pharmacist-read card shows a person icon (S14) · V101.534 💊 Label Snap (you + 3 bots, docs/features/label-snap.md) -->
 <script src="code-ich-open.js?v=V101.572" defer></script>   <!-- V101.572 🚨 CODE ICH (solo, docs/features/code-ich.md) -->
-<script src="kidney-rescue-open.js?v=V101.574" defer></script>   <!-- V101.574 🫘 Kidney Rescue (solo, docs/features/kidney-rescue.md) -->
+<script src="kidney-rescue-open.js?v=V101.580" defer></script>   <!-- V101.574 🫘 Kidney Rescue (solo, docs/features/kidney-rescue.md) -->
 <script src="game-lock.js?v=V101.574" defer></script>
 <script src="game-tablet.js?v=V101.540" defer></script>
 <script src="game-patch.js?v=V101.463" defer></script>
@@ -28714,7 +28714,7 @@ async function archiveDoneCard(cardId) {
 <script src="lost-phone.js?v=V101.561" defer></script>   <!-- V101.560 📍 Find a lost phone sheet in Settings · V101.561 Thai always shown -->
 <script src="google-nudge.js?v=V101.484" defer></script>   <!-- V101.483 🔗 Connect Google nudge (owner pick C) -->
 <script src="complete-moments.js?v=V101.212" defer></script>
-<script src="articles.js?v=V101.487" defer></script><script src="daily-quiz.js?v=V101.578" defer></script>   <!-- V101.487 🧠 Daily Quiz replaces the 📰 daily popup (docs/features/daily-quiz.md) -->
+<script src="articles.js?v=V101.487" defer></script><script src="daily-quiz.js?v=V101.584" defer></script>   <!-- V101.487 🧠 Daily Quiz replaces the 📰 daily popup (docs/features/daily-quiz.md) -->
 <script src="cafe-content.js?v=V101.525" defer></script>
 <script src="intern-messages.js?v=V101.247"></script><script src="ln-plan.js?v=V101.298"></script><script src="history-lean.js?v=V101.558"></script><script src="history-compact.js?v=V101.189"></script><script src="delete-requests.js?v=V101.114"></script>
 <script>   /* V101.378 🎮 PC games menu (owner pick A) */

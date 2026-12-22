@@ -86,7 +86,7 @@ const DOC = { displayName: 'Mind', firstName: 'Mind', lastName: 'K', nickName: '
             assert.equal((t[1].match(/LINE/g) || []).length, 1, lang + ': one LINE only: ' + t[1]);
             if (lang === 'th') assert.ok(t[1].includes('ไลน์'), 'th: ' + t[1]);
             if (lang === 'kr') assert.ok(t[1].includes('라인'), 'kr: ' + t[1]);
-            // V101.578 🧠 the Daily Quiz auto-open box: one 'Daily Quiz' / 퀴즈 / ควิซ, never twice
+            // V101.584 🧠 the Daily Quiz auto-open box: one 'Daily Quiz' / 퀴즈 / ควิซ, never twice
             assert.ok(t[2] && !/(Daily Quiz|퀴즈|ควิซ).*\1/.test(t[2]), lang + ': Daily Quiz box once: ' + t[2]);
             console.log('  ' + lang + ': ' + t[2]);
             await ctx.close();

@@ -1,4 +1,4 @@
-// 🧠 Daily Quiz (V101.487, docs/features/daily-quiz.md R1–R11, R13 open round V101.513, R14 auto-open opt-in V101.578): the REAL public/daily-quiz.js inside the REAL index.html on a 390 px / 320 px touch phone,
+// 🧠 Daily Quiz (V101.487, docs/features/daily-quiz.md R1–R11, R13 open round V101.513, R14 auto-open opt-in V101.584): the REAL public/daily-quiz.js inside the REAL index.html on a 390 px / 320 px touch phone,
 // with a fake Firestore (nothing leaves the page). Every assert names the rule it checks.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -13,7 +13,7 @@ assert.ok(/quizzesCache = s\.docs\.map[^\n]*\n\s*window\.quizzesLoaded = true;/.
 assert.ok(/var POPUP = false;/.test(arts), 'R7: the 📰 article popup is switched off');
 assert.ok(!/increment\(/.test(js), 'R6: the page never writes Beri itself');
 for (const r of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R13', 'R14']) assert.ok(doc.includes('- ' + r + ' '), 'the doc has rule ' + r);
-// R14 (V101.578): the ⚙ Settings box — opt-in, saved like the other two boxes; the popup checks the field before anything else
+// R14 (V101.584): the ⚙ Settings box — opt-in, saved like the other two boxes; the popup checks the field before anything else
 assert.ok(/<div id="pi-settings" class="pi-settings" hidden>[\s\S]*<input type="checkbox" id="settings-dq-auto" data-field="dailyQuizAutoOpen" onchange="saveSettingsPref\(this\)"><b>Open Daily Quiz automatically<\/b><span>เปิดควิซประจำวันอัตโนมัติ 데일리 퀴즈 자동 열기<\/span><\/label>[\s\S]*id="settings-save-status"/.test(html), 'R14: ⚙ Settings has the Daily Quiz auto-open box (EN / TH / KO)');
 assert.ok(/function later\(\) \{\s*if \(blocked\(\) \|\| S\.cur\) return;\s*if \(!autoOn\(\)\) return;/.test(js), 'R14: later() stops first when auto-open is off');
 
@@ -103,7 +103,7 @@ async function boot(browser, width) {
     // ---- the popup
     const r = await page.evaluate(async () => {
       const out = {}, wait = ms => new Promise(res => setTimeout(res, ms)), today = dailyQuiz._bkkDay(Date.now());
-      // R14 (V101.578): never set / false / not exactly true = no popup at all, and no dailyQuizPopDay written
+      // R14 (V101.584): never set / false / not exactly true = no popup at all, and no dailyQuizPopDay written
       out.autoOff = [];
       for (const v of [undefined, false, 'true', 1]) {
         window.myUserDoc = { id: 'U1', group: 'EXTERN', division: 'RSU', startDate: '2026-09-01' }; if (v !== undefined) window.myUserDoc.dailyQuizAutoOpen = v;
