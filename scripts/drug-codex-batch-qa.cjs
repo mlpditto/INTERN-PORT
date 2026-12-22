@@ -19,7 +19,7 @@ assert(html.includes(saveHook), 'save hook calls dcaBatchDone right after the up
 assert(/<div id="dca-batch-bar"/.test(html) && /<div id="dca-batch-hint"/.test(html), 'bar + hint markup present');
 
 const page = `<style>${css}.dca-row{display:grid;grid-template-columns:1fr auto;padding:10px 14px;border:1px solid #ddd}</style>
-<div id="dca-ai-input-row" style="display:none;"><div id="dca-ai-chip-rail"><div class="glass-toggle-item active">Sonnet 5.5</div></div><input id="dca-ai-model-val" value="claude-x"><input id="dca-ai-name"><button id="dca-ai-go-btn"></button><div id="dca-ai-error"></div><div id="dca-batch-hint" class="dca-batch-hint"></div></div>
+<div id="dca-ai-input-row" style="display:none;"><div id="dca-ai-chip-rail"><div class="glass-toggle-item active">Sonnet 5.6</div></div><input id="dca-ai-model-val" value="claude-x"><input id="dca-ai-name"><button id="dca-ai-go-btn"></button><div id="dca-ai-error"></div><div id="dca-batch-hint" class="dca-batch-hint"></div></div>
 <div id="dca-list" class="dca-list"></div><div id="dca-batch-bar" class="dca-batch-bar" style="display:none;"></div>`;
 
 (async () => {
@@ -99,7 +99,7 @@ const page = `<style>${css}.dca-row{display:grid;grid-template-columns:1fr auto;
         await p.locator('#dca-list .dca-row[data-id="d1"] .dca-pick').check();
         assert.equal(await p.locator('#dca-batch-bar').isVisible(), true);
         assert.match(await p.locator('#dca-batch-bar').textContent(), /2 drugs selected/);
-        assert.match(await p.locator('#dca-batch-bar').textContent(), /model: Sonnet 5\.5 · 2 AI calls/);
+        assert.match(await p.locator('#dca-batch-bar').textContent(), /model: Sonnet 5\.6 · 2 AI calls/);
         assert.equal(await p.evaluate(() => document.querySelector('.dca-row[data-id="d0"]').classList.contains('dca-on')), true);
         await p.locator('#dca-list .dca-row[data-id="d1"] .dca-pick').uncheck();
         assert.match(await p.locator('#dca-batch-bar').textContent(), /1 drug selected/);

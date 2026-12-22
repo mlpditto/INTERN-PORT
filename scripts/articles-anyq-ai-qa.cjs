@@ -94,12 +94,12 @@ assert.ok(/<script src="articles-admin\.js\?v=V102\.\d+"><\/script>/.test(html))
         assert.equal(await page.evaluate(() => document.querySelector('#art-qs .art-qai .grp').disabled), true, 'only one ❓/💡 left → nothing to group');
 
         // ---- 4. 🔎 Check a ⚠️ report: prompt, the result box, Use as reply; nothing written, the article unchanged
-        await page.click('#art-qs .art-qai [data-qm="claude-sonnet-5-5"]');
+        await page.click('#art-qs .art-qai [data-qm="claude-sonnet-5-6"]');
         await page.evaluate(() => { window.__aiReply = { quote: 'Severe cases may involve respiratory failure.', verdict: 'partly', fix: 'Severe cases (uncommon with early doxycycline) may involve respiratory failure.', source: 'CDC Psittacosis clinical page', reply: 'ขอบคุณค่ะ เพิ่มแล้วว่าอาการรุนแรงพบน้อยถ้าได้ doxycycline เร็ว' }; });
         await page.click('#art-qs .art-q[data-q="qw"] .qa .ai');
         await page.waitForFunction(() => document.querySelector('#art-qs .art-qck'));
         call = await page.evaluate(() => window.__ai[1]);
-        assert.equal(call.model, 'claude-sonnet-5-5');
+        assert.equal(call.model, 'claude-sonnet-5-6');
         assert.ok(/REPORT: Mortality is low with early doxycycline/.test(call.prompt) && /ไข้นกแก้วติดจากมูลนก/.test(call.prompt), 'the report + the article in the reporter’s language (th)');
         assert.ok(noSecret(call.prompt), 'no authUid / userId / doc id in the prompt');
         const ck = await page.evaluate(() => { const c = document.querySelector('#art-qs .art-qck'); return { v: c.querySelector('.v').textContent, rows: [...c.querySelectorAll('.r')].map(r => r.textContent), btns: [...c.querySelectorAll('button')].map(x => x.textContent) }; });

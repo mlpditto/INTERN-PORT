@@ -2,11 +2,11 @@
    The game itself is public/kidney-rescue.html: the reviewed prototype v2 kept word for word (14 fictional cases, 8 a game, metformin
    and eGFR, 4 choices, every answer with its source; sources checked in docs/features/kidney-rescue-sources.md). This file only opens it:
    a full-screen sheet with a ✕ back bar and the page in an iframe, in the site's language (TH / EN / KO from lang-toggle.js's body classes;
-   the page's own TH · EN · KO buttons still switch it). Nothing is saved, no score is sent, no network call. Esc or ✕ closes and gives focus back.
+   the page's own TH · EN · KO buttons still switch it). No score is saved or sent, no network call (V101.580: the page keeps only its 🔊 choice). Esc or ✕ closes and gives focus back.
    window.kidneyOpen / window.kidneyClose. */
 (function () {
     'use strict';
-    var VER = 'V101.574', ID = 'kidneyModal', back = null, prevOverflow = '', inerted = [];
+    var VER = 'V101.580', ID = 'kidneyModal', back = null, prevOverflow = '', inerted = [];
     function lang() {
         var b = document.body || { classList: { contains: function () { return false; } } };
         return b.classList.contains('lang-kr-on') ? 'ko' : b.classList.contains('lang-th-on') ? 'th' : 'en';

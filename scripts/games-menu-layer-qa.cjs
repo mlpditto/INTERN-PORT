@@ -1,4 +1,4 @@
-// V101.579 (owner 2026-12-22 "UI โดนบัง"): the header 🎮 games menu (PC ≥ 768 px) drew UNDER the Games section — #section-profile-combined is
+// V101.585 (owner 2026-12-22 "UI โดนบัง"): the header 🎮 games menu (PC ≥ 768 px) drew UNDER the Games section — #section-profile-combined is
 // isolation:isolate (its own layer at level 0), so the menu's z-index 60 counted only inside the card and the Games tiles (position:relative,
 // later in the page) painted over it. Now the card has z-index 20 and the menu is at most the window's height with its own scroll.
 // On the REAL index.html (boot copied from games-section-qa): every game in the menu is the element under its own centre, at the top of the
