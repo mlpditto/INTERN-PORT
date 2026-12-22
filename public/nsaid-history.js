@@ -8,7 +8,10 @@
 //  V101.591 (owner Q1-A follow-up): AI icons on the step-1 indication chips (assets/nsaid-history/*.webp, 128 px), the Christmas snow hides while
 //  the helper is open (christmas.js), and the 5 practice cases left the helper for a 🎮 Games door: NsaidHistory.openPractice() runs the same
 //  wizard on a separate practice state (live screening answers are never mixed with a case).
-//  UMD: the QA loads the pure parts (compute, soap) in Node.
+//  V101.592: a TH / EN / KR switch in the helper header (this window only, kept in memory for the visit, never stored), and
+//  "⚪ not fully assessed" until every step is answered: an empty or half-done form no longer shows 🟢 low risk. A 🔴 / 🟡 finding still
+//  shows at once (with "not all steps answered yet"). compute() and every clinical rule are unchanged; progress() only counts answered steps.
+//  UMD: the QA loads the pure parts (compute, progress, soap) in Node.
 (function (root, factory) {
     const m = factory();
     if (typeof module === 'object' && module.exports) module.exports = m; else root.NsaidHistory = m;
@@ -135,7 +138,9 @@
         t_green: ['ใช้ขนาดต่ำสุด ระยะสั้นที่สุดได้', 'Lowest dose, shortest time is fine', '최저 용량·최단 기간 사용 가능'],
         b_red: ['🔴 เสี่ยงสูง · เลี่ยง / ส่งต่อ', '🔴 High risk · avoid / refer', '🔴 고위험 · 피하기 / 의뢰'],
         b_amber: ['🟡 ปานกลาง · จ่ายแบบมีเงื่อนไข', '🟡 Moderate · give with conditions', '🟡 중등도 · 조건부 투약'],
-        b_green: ['🟢 ความเสี่ยงต่ำ', '🟢 Low risk', '🟢 저위험']
+        b_green: ['🟢 ความเสี่ยงต่ำ', '🟢 Low risk', '🟢 저위험'],
+        b_pending: ['⚪ ยังประเมินไม่ครบ', '⚪ Not fully assessed', '⚪ 아직 평가 미완료'],
+        t_pending: ['ตอบให้ครบทุกขั้นก่อน จึงจะบอกได้ว่าเสี่ยงต่ำ', 'Answer every step before calling it low risk', '모든 단계를 답해야 저위험으로 판단 가능']
     };
 
     const UI = {
@@ -181,31 +186,37 @@
         sNs: ['NSAIDs', 'NSAIDs', 'NSAIDs'], sDupT: ['ซ้ำซ้อน', 'duplicate', '중복'], sA: ['A: ผลคัดกรอง', 'A: Triage', 'A: 평가'], sP: ['P', 'P', 'P'],
         sAv: ['เลี่ยง / หยุด', 'Avoid / stop', '피하기 / 중단'], sWa: ['ระวัง', 'Caution', '주의'], sOk: ['ทางเลือก', 'Options', '대안'], sRf: ['ส่งต่อ', 'Refer', '의뢰'],
         sFoot: ['ช่วยคัดกรอง ไม่ใช่การวินิจฉัย · FDA 2020 · ACG 2009 · KDIGO 2012 · EAACI 2013', 'Screening aid, not a diagnosis · FDA 2020 · ACG 2009 · KDIGO 2012 · EAACI 2013', '선별 보조, 진단 아님 · FDA 2020 · ACG 2009 · KDIGO 2012 · EAACI 2013'],
-        dash: ['-', '-', '-']
+        dash: ['-', '-', '-'],
+        langH: ['ภาษา', 'Language', '언어'],
+        missing: ['ยังไม่ได้ตอบขั้น', 'Not answered yet: step', '미응답 단계'],
+        partial: ['ยังตอบไม่ครบทุกขั้น', 'not all steps answered yet', '아직 모든 단계 미응답'],
+        goStep: ['ไปขั้น', 'Go to step', '단계로 이동'],
+        judgeLater: ['⚪ ตอบให้ครบทุกขั้นก่อน จึงจะเปิดเฉลยและเทียบผลได้', '⚪ Answer every step first, then the answer opens and is compared', '⚪ 모든 단계를 답하면 정답이 열리고 비교됩니다'],
+        sPend: ['ยังประเมินไม่ครบ', 'not fully assessed', '평가 미완료']
     };
 
     // 5 made-up practice cases (no real patients). `level` = the expected triage colour.
     const CASES = [
-        { id: 'C1', level: 'red', label: ['เคส 1 · Triple Whammy', 'Case 1 · Triple whammy', '사례 1 · 트리플 위미'],
+        { id: 'C1', level: 'red', label: ['เคส 1 · ปวดเข่า 68 ปี', 'Case 1 · Knee pain, 68', '사례 1 · 무릎 통증 68세'],
           text: ['ชาย 68 ปี ปวดเข่า 10 วัน กิน Enalapril + HCTZ อยู่ ขอซื้อ Ibuprofen กินเพิ่มกับ Diclofenac ที่มีที่บ้าน', 'Man, 68, knee pain for 10 days, takes enalapril + HCTZ, wants ibuprofen on top of the diclofenac he has at home', '68세 남성, 무릎 통증 10일, 에날라프릴 + HCTZ 복용 중, 집에 있는 디클로페낙에 이부프로펜을 추가로 원함'],
           answer: ['🔴 แดง: Triple Whammy (ACEi/ARB + ยาขับปัสสาวะ + NSAID) + NSAIDs ซ้ำซ้อน + อายุ ≥ 65 ปี', '🔴 Red: triple whammy (ACEi/ARB + diuretic + NSAID) + duplicate NSAIDs + age ≥ 65', '🔴 빨강: 트리플 위미 + NSAID 중복 + 65세 이상'],
-          pick: { ind: 'joint', dur: 'gt7', comorbid: ['age65'], coMeds: ['acei', 'diuretic'], nsaids: ['ibuprofen', 'diclofenac'] } },
+          pick: { ind: 'joint', dur: 'gt7', comorbid: ['age65'], coMeds: ['acei', 'diuretic'], nsaids: ['ibuprofen', 'diclofenac'], none: { contra: true } } },
         { id: 'C2', level: 'red', label: ['เคส 2 · ครรภ์ 24 wk', 'Case 2 · Pregnant 24 wk', '사례 2 · 임신 24주'],
           text: ['หญิงตั้งครรภ์ 24 สัปดาห์ ปวดหลังช่วงเอว 2 วัน ขอซื้อ Naproxen', 'Woman 24 weeks pregnant, low back pain for 2 days, asks for naproxen', '임신 24주 여성, 허리 통증 2일, 나프록센 구매 희망'],
           answer: ['🔴 แดง: ตั้งครรภ์ 20–29 wk เลี่ยง NSAIDs (ไตทารก / น้ำคร่ำน้อย · FDA 2020)', '🔴 Red: 20–29 weeks pregnant, avoid NSAIDs (fetal kidney / low amniotic fluid · FDA 2020)', '🔴 빨강: 임신 20–29주 NSAID 피하기 (태아 신장·양수과소증 · FDA 2020)'],
-          pick: { ind: 'muscle', dur: 'lt3', contra: ['preg_20_29'], nsaids: ['naproxen'] } },
+          pick: { ind: 'muscle', dur: 'lt3', contra: ['preg_20_29'], nsaids: ['naproxen'], none: { comorbid: true, coMeds: true } } },
         { id: 'C3', level: 'red', label: ['เคส 3 · ยาชุด', 'Case 3 · Unlabelled mix', '사례 3 · 혼합약'],
           text: ['ปวดข้อเรื้อรัง กินยาชุดเป็นซองไม่รู้ชื่อจากร้านชำทุกวัน มาขอซื้อยาแก้ปวดเพิ่ม', 'Chronic joint pain, takes an unlabelled sachet mix from a corner shop every day, wants another painkiller', '만성 관절통, 동네 가게의 이름 모를 혼합약 봉지를 매일 복용, 진통제 추가 구매 희망'],
           answer: ['🔴 แดง: ยาชุด / ไม่ทราบชื่อ เสี่ยง NSAIDs ซ้ำและสเตียรอยด์แฝง', '🔴 Red: an unlabelled mix may hide duplicate NSAIDs and steroids', '🔴 빨강: 혼합약은 NSAID 중복·숨은 스테로이드 위험'],
-          pick: { ind: 'joint', dur: 'regular', nsaids: ['mystery'] } },
+          pick: { ind: 'joint', dur: 'regular', nsaids: ['mystery'], none: { contra: true, comorbid: true, coMeds: true } } },
         { id: 'C4', level: 'amber', label: ['เคส 4 · Aspirin ขนาดต่ำ', 'Case 4 · Low-dose aspirin', '사례 4 · 저용량 아스피린'],
           text: ['ชาย 60 ปี กิน Aspirin 81 มก. ทุกเช้า ปวดฟัน 2 วัน จะซื้อ Ibuprofen', 'Man, 60, takes aspirin 81 mg every morning, toothache for 2 days, wants ibuprofen', '60세 남성, 매일 아침 아스피린 81 mg 복용, 치통 2일, 이부프로펜 구매 희망'],
           answer: ['🟡 เหลือง: Ibuprofen แย่งจับ COX-1 ลดฤทธิ์ Aspirin (กินหลัง ≥ 30 นาที หรือก่อน ≥ 8 ชม.) หรือเลือก Paracetamol', '🟡 Amber: ibuprofen blocks aspirin\'s COX-1 effect (take ≥ 30 min after or ≥ 8 h before) or choose paracetamol', '🟡 노랑: 이부프로펜이 아스피린의 COX-1 작용을 방해 (30분 이상 후 또는 8시간 이상 전) 또는 파라세타몰'],
-          pick: { ind: 'headtooth', dur: 'lt3', coMeds: ['antiplatelet'], nsaids: ['ibuprofen'] } },
+          pick: { ind: 'headtooth', dur: 'lt3', coMeds: ['antiplatelet'], nsaids: ['ibuprofen'], none: { contra: true, comorbid: true } } },
         { id: 'C5', level: 'red', label: ['เคส 5 · ไข้สูง', 'Case 5 · High fever', '사례 5 · 고열'],
           text: ['วัยรุ่นไข้สูง 3 วัน ปวดเมื่อยตัว ไม่แน่ใจว่าเป็นไข้เลือดออกไหม ขอซื้อ Ibuprofen', 'Teenager, high fever for 3 days, body aches, not sure if it is dengue, asks for ibuprofen', '10대, 고열 3일, 몸살, 뎅기열인지 불확실, 이부프로펜 구매 희망'],
           answer: ['🔴 แดง: ห้าม NSAIDs / Aspirin เมื่อสงสัยไข้เลือดออก ใช้ Paracetamol และส่งตรวจ', '🔴 Red: no NSAIDs / aspirin when dengue is suspected; paracetamol and refer for testing', '🔴 빨강: 뎅기열 의심 시 NSAID·아스피린 금지, 파라세타몰 후 검사 의뢰'],
-          pick: { ind: 'fever', dur: 'd3_7', nsaids: ['ibuprofen'] } }
+          pick: { ind: 'fever', dur: 'd3_7', nsaids: ['ibuprofen'], none: { contra: true, comorbid: true, coMeds: true } } }
     ];
 
     const asSet = v => v instanceof Set ? v : new Set(v || []);
@@ -251,6 +262,15 @@
             : triple ? 't_triple' : dup ? 't_dup' : giHigh ? 't_gi' : renal ? 't_renal' : cv ? 't_cv' : tox ? 't_tox' : 't_red';
         return { level, badge: 'b_' + level, title, avoids, warns, oks, refers, dup, triple, double, mystery, dengue, oralCount: oral.length };
     }
+    // V101.592: which of steps 1–4 are answered (a step counts when a chip or "None" is ticked). Not a clinical rule.
+    function progress(s) {
+        s = s || {}; const none = s.none || {}, has = v => asSet(v).size > 0;
+        const done = [!!(s.ind && s.dur), has(s.contra) || !!none.contra, has(s.comorbid) || !!none.comorbid, (has(s.coMeds) || !!none.coMeds) && has(s.nsaids)];
+        const missing = done.map((d, i) => d ? 0 : i + 1).filter(Boolean);
+        return { done, missing, complete: missing.length === 0 };
+    }
+    // what the screen shows: 🔴 / 🟡 at once; 🟢 only when every step is answered, else ⚪ pending
+    function shown(r, p) { return r.level === 'green' && !p.complete ? 'pending' : r.level; }
     const msg = (k, lang) => M[k] ? t3(M[k], lang) : k;
     const ui = (k, lang) => t3(UI[k], lang);
     const labelOf = (list, k, lang) => { const o = list.find(x => x[0] === k); return o ? t3(o[1], lang) : k; };
@@ -259,6 +279,7 @@
     function soap(s, lang, r) {
         r = r || compute(s); s = s || {};
         const L = k => ui(k, lang), J = (keys) => keys.map(k => msg(k, lang)).join(' / ');
+        const p = progress(s), lv = shown(r, p), miss = p.missing.length ? ` (${L('partial')}: ${L('missing')} ${p.missing.join(', ')})` : '';
         const list = (arr, src) => [...asSet(arr)].map(k => labelOf(src, k, lang)).join(', ');
         const hx = [list(s.contra, CONTRA), list(s.comorbid, COMORBID)].filter(Boolean).join(', ');
         const date = new Date().toLocaleDateString(lang === 'th' ? 'th-TH' : lang === 'kr' ? 'ko-KR' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -267,10 +288,10 @@
             `${L('sS')}: ${s.ind ? labelOf(IND, s.ind, lang) : '-'} · ${s.dur ? labelOf(DUR, s.dur, lang) : '-'}`,
             `${L('sHx')}: ${hx || '-'}`,
             `${L('sO')}: ${list(s.coMeds, COMEDS) || '-'} · ${L('sNs')}: ${list(s.nsaids, NSAIDS) || '-'}${r.dup ? ' (' + L('sDupT') + ')' : ''}`,
-            `${L('sA')}: ${msg(r.badge, lang).replace(/^\S+\s*/, '')} — ${msg(r.title, lang)}`,
+            lv === 'pending' ? `${L('sA')}: ${L('sPend')} — ${L('missing')} ${p.missing.join(', ')}` : `${L('sA')}: ${msg(r.badge, lang).replace(/^\S+\s*/, '')} — ${msg(r.title, lang)}${miss}`,
             r.avoids.length ? `${L('sP')} · ${L('sAv')}: ${J(r.avoids)}` : '',
             r.warns.length ? `${L('sP')} · ${L('sWa')}: ${J(r.warns)}` : '',
-            `${L('sP')} · ${L('sOk')}: ${J(r.oks)}`,
+            lv === 'pending' ? '' : `${L('sP')} · ${L('sOk')}: ${J(r.oks)}`,
             r.refers.length ? `${L('sP')} · ${L('sRf')}: ${J(r.refers)}` : '',
             `${L('sFoot')} · ${date}`
         ].filter(Boolean).join('\n');
@@ -299,7 +320,8 @@
         return out;
     }
     function bodyHtml(S, lang) {
-        const L = k => ui(k, lang), c = S.caseId && CASES.find(x => x.id === S.caseId), r = compute(S);
+        const L = k => ui(k, lang), c = S.caseId && CASES.find(x => x.id === S.caseId), r = compute(S), p = progress(S), lv = shown(r, p);
+        const jump = () => p.missing.map(n => `<button type="button" class="nh-chip sm" data-act="go" data-k="${n - 1}">${esc(L('goStep'))} ${n}</button>`).join('');
         let h = c ? `<div class="nh-vig"><b>${esc(L('caseTag'))} (${c.id})</b>${esc(t3(c.text, lang))}</div>` : '';
         const multi = (g, list) => `<div class="nh-chips">${chip('none', g, 'none', L('none'), S.none[g])}${list.map(([k, l, lay, tone]) => chip('multi', g, k, t3(l, lang), S[g].has(k), tone, lay && t3(lay, lang))).join('')}</div>`;
         if (S.step < 4) h += `<div class="nh-q" id="nh-q">${esc(t3(UI.q[S.step], lang))}</div><div class="nh-hint">${esc(t3(UI.hint[S.step], lang))}` +
@@ -318,27 +340,36 @@
                 (r.dup ? `<div class="nh-alert" role="status">${esc(L('dup'))} (${r.oralCount})</div>` : '') + (r.mystery ? `<div class="nh-alert" role="status">${esc(L('mysteryNow'))}</div>` : '');
         } else {
             const blk = (cls, head, keys) => keys.length ? `<div class="nh-blk ${cls}"><b>${esc(L(head))}</b><ul>${keys.map(k => `<li>${esc(msg(k, lang))}</li>`).join('')}</ul></div>` : '';
-            h += `<div class="nh-res ${r.level}" data-level="${r.level}"><span class="nh-badge">${esc(msg(r.badge, lang))}</span><div class="nh-rt" id="nh-q">${esc(msg(r.title, lang))}</div>` +
-                blk('av', 'blkAv', r.avoids) + blk('wa', 'blkWa', r.warns) + blk('ok', 'blkOk', r.oks) + blk('rf', 'blkRf', r.refers) + `</div>` +
+            const miss = p.missing.length ? `<div class="nh-miss" role="note"><b>${esc(lv === 'pending' ? L('missing') : '⚠️ ' + L('partial') + ' · ' + L('missing'))} ${p.missing.join(', ')}</b><div class="nh-chips">${jump()}</div></div>` : '';
+            h += (lv === 'pending'
+                ? `<div class="nh-res pending" data-level="pending"><span class="nh-badge">${esc(msg('b_pending', lang))}</span><div class="nh-rt" id="nh-q">${esc(msg('t_pending', lang))}</div>${miss}</div>`
+                : `<div class="nh-res ${r.level}" data-level="${r.level}"><span class="nh-badge">${esc(msg(r.badge, lang))}</span><div class="nh-rt" id="nh-q">${esc(msg(r.title, lang))}</div>${miss}` +
+                blk('av', 'blkAv', r.avoids) + blk('wa', 'blkWa', r.warns) + blk('ok', 'blkOk', r.oks) + blk('rf', 'blkRf', r.refers) + `</div>`) +
                 `<div class="nh-flags" role="note"><b>${esc(L('flagsH'))}</b> ${esc(L('flags'))}</div>` +
-                (c ? `<div class="nh-vig ans"><b>${esc(L('answer'))} ${c.id}:</b> ${esc(t3(c.answer, lang))}<div class="nh-cmp ${c.level === r.level ? 'hit' : 'miss'}">${esc(L('yours'))}: ${esc(msg(r.badge, lang))} · ${esc(c.level === r.level ? L('match') : L('miss'))}</div></div>` : '') +
+                // V101.592 (owner K80-D): the case answer (colour + reason) stays hidden until every step is answered
+                (c ? (p.complete
+                    ? `<div class="nh-vig ans" data-answer="shown"><b>${esc(L('answer'))} ${c.id}:</b> ${esc(t3(c.answer, lang))}<div class="nh-cmp ${c.level === r.level ? 'hit' : 'miss'}">${esc(L('yours'))}: ${esc(msg(r.badge, lang))} · ${esc(c.level === r.level ? L('match') : L('miss'))}</div></div>`
+                    : `<div class="nh-vig ans" data-answer="hidden"><b>${esc(L('answer'))} ${c.id}: 🔒</b><div class="nh-cmp pend">${esc(L('judgeLater'))}</div></div>`) : '') +
                 `<textarea class="nh-soap" readonly rows="9" aria-label="SOAP">${esc(soap(S, lang, r))}</textarea>` +
                 `<div class="nh-copyrow"><button type="button" class="nh-nav next" data-act="copy">${esc(L('copy'))}</button><span class="nh-toast" role="status" aria-live="polite">${S.copied === 'ok' ? esc(L('copied')) : S.copied === 'fail' ? esc(L('copyFail')) : ''}</span></div>` +
                 `<div class="nh-note">${esc(L('note'))}</div>`;
         }
         return h;
     }
+    const LANG_BTN = [['th', 'TH', 'th', 'ภาษาไทย'], ['en', 'EN', 'en', 'English'], ['kr', 'KR', 'ko', '한국어']];
     function html(S, lang) {
-        S = S || state; const L = k => ui(k, lang), r = compute(S);
+        S = S || state; const L = k => ui(k, lang), r = compute(S), p = progress(S), lv = shown(r, p);
+        const sw = `<div class="nh-lang" role="group" aria-label="${esc(L('langH'))}">${LANG_BTN.map(([k, t, hl, name]) => `<button type="button" class="nh-lb" data-act="lang" data-k="${k}" lang="${hl}" aria-label="${name}" aria-pressed="${lang === k}">${t}</button>`).join('')}</div>`;
+        const barTxt = lv === 'pending' ? `${msg('b_pending', lang)} · ${L('missing')} ${p.missing.join(', ')}` : `${msg(r.badge, lang)} · ${msg(r.title, lang)}${p.complete ? '' : ` (${L('partial')})`}`;
         const prog = [0, 1, 2, 3, 4].map(i => `<button type="button" class="nh-seg${i === S.step ? ' cur' : i < S.step ? ' done' : ''}" data-act="go" data-k="${i}" aria-label="${esc(t3(UI.steps[i], lang))}"${i === S.step ? ' aria-current="step"' : ''}></button>`).join('');
         return `<div class="nh-card" data-lang="${lang}">
             <div class="nh-head"><div class="nh-top"><b id="nh-title">${S.practice ? '🎓 ' + esc(L('pTitle')) : '🩺 ' + esc(L('title'))}</b>
                 <button type="button" class="nh-ib" data-act="reset" title="${esc(L('restart'))}" aria-label="${esc(L('restart'))}">↻</button>
                 <button type="button" class="nh-ib" data-act="close" aria-label="${esc(L('close'))}">✕</button></div>
-                <div class="nh-sub">${esc(S.practice ? L('pSub') + (S.solved ? ` · ✓ ${Object.values(S.solved).filter(Boolean).length} / ${CASES.length} ${L('solved')}` : '') : L('sub'))}</div><div class="nh-prog">${prog}</div>
+                <div class="nh-subrow"><div class="nh-sub">${esc(S.practice ? L('pSub') + (S.solved ? ` · ✓ ${Object.values(S.solved).filter(Boolean).length} / ${CASES.length} ${L('solved')}` : '') : L('sub'))}</div>${sw}</div><div class="nh-prog">${prog}</div>
                 <div class="nh-meta"><span>${esc(t3(UI.steps[S.step], lang))}</span><span>${S.step + 1} / 5</span></div></div>
             <div class="nh-body">${bodyHtml(S, lang)}</div>
-            ${S.step < 4 ? `<button type="button" class="nh-bar ${r.level}" data-act="go" data-k="4" aria-live="polite"><span>${esc(msg(r.badge, lang))} · ${esc(msg(r.title, lang))}</span><span>${esc(L('view'))}</span></button>` : ''}
+            ${S.step < 4 ? `<button type="button" class="nh-bar ${lv}" data-act="go" data-k="4" aria-live="polite"><span>${esc(barTxt)}</span><span>${esc(L('view'))}</span></button>` : ''}
             <div class="nh-foot">${S.step > 0 ? `<button type="button" class="nh-nav" data-act="go" data-k="${S.step - 1}">${esc(L('prev'))}</button>` : ''}
                 ${S.step < 4 ? `<button type="button" class="nh-nav next" data-act="go" data-k="${S.step + 1}">${esc(S.step === 3 ? L('seeRes') : L('next'))}</button>` : (S.practice ? `<button type="button" class="nh-nav next" data-act="nextcase">${esc(L('nextCase'))}</button>` : `<button type="button" class="nh-nav next" data-act="reset">${esc(L('restart'))}</button>`)}</div>
         </div>`;
@@ -350,7 +381,7 @@
         if (a === 'go') {
             S.step = Math.max(0, Math.min(4, +k || 0));
             const c = S.practice && S.step === 4 && S.caseId && CASES.find(x => x.id === S.caseId);
-            if (c && S.solved) S.solved[c.id] = compute(S).level === c.level;   // this session only, never saved
+            if (c && S.solved && progress(S).complete) S.solved[c.id] = compute(S).level === c.level;   // this session only, never saved; V101.592 only a complete answer is judged
         }
         else if (a === 'one') S[g] = S[g] === k ? '' : k;
         else if (a === 'multi') {
@@ -376,7 +407,12 @@
     // ---- DOM controller (browser only) ----
     const ALLERGY_DRUGS = ['Ibuprofen', 'Diclofenac', 'Mefenamic acid', 'Naproxen', 'Piroxicam', 'Aspirin', 'Celecoxib'];
     let lastFocus = null, observer = null, eaaciDrug = '';
-    const docLang = () => { try { return window.uiLang ? window.uiLang() : 'en'; } catch (e) { return 'en'; } };
+    const siteLang = () => { try { return window.uiLang ? window.uiLang() : 'en'; } catch (e) { return 'en'; } };
+    // V101.592: TH / EN / KR in the helper header changes this window only. Kept in memory for the visit (never stored);
+    // a later switch of the whole site's language wins again.
+    let langOverride = '', lastSite = '';
+    const docLang = () => langOverride || siteLang();
+    function setLang(l) { langOverride = LANGS.includes(l) ? l : ''; lastSite = siteLang(); paint(); paintEaaci(); }
     function el() { return typeof document !== 'undefined' && document.getElementById('nh-sheet'); }
     function paint(focusQ) {
         const m = el(); if (!m) return;
@@ -421,6 +457,7 @@
         if (a === 'close') return close();
         if (a === 'eaaci') return openEaaci();
         if (a === 'copy') return copy();
+        if (a === 'lang') { setLang(b.dataset.k); const x = el().querySelector(`[data-act="lang"][data-k="${b.dataset.k}"]`); if (x) x.focus({ preventScroll: true }); return; }
         const was = cur.step, g = b.dataset.g || '', k = b.dataset.k || ''; act(cur, a, g, k);
         const moved = a === 'go' && cur.step !== was || a === 'reset' || a === 'case' || a === 'nextcase';
         paint(moved);
@@ -443,7 +480,7 @@
             m = document.createElement('div'); m.id = 'nh-sheet'; m.className = 'lang-no-toggle'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'nh-title');
             m.addEventListener('click', onClick); document.addEventListener('keydown', onKey);
             document.body.appendChild(m);
-            if (typeof MutationObserver !== 'undefined') { observer = new MutationObserver(() => { if (!m.hidden) { paint(); paintEaaci(); } }); observer.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
+            if (typeof MutationObserver !== 'undefined') { observer = new MutationObserver(() => { const sl = siteLang(); if (sl !== lastSite) { lastSite = sl; langOverride = ''; } if (!m.hidden) { paint(); paintEaaci(); } }); observer.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
             // a drug on the 7-group map opens its Codex page: close the helper first (answers stay for next time)
             if (typeof NsaidCheck !== 'undefined' && typeof NsaidCheck.go === 'function' && !NsaidCheck.go._nh) {
                 const go = NsaidCheck.go; NsaidCheck.go = function (id) { close(); closeEaaci(); return go.apply(this, arguments); }; NsaidCheck.go._nh = true;
@@ -464,5 +501,5 @@
     // 🎮 Games door: the 5 practice cases (V101.591 — they left the Drug Codex helper)
     function openPractice() { open('', true); }
     if (typeof window !== 'undefined') { window.nsaidPracticeOpen = openPractice; window.nsaidPracticeClose = close; }
-    return { pstate, openPractice, get mode() { return cur === pstate ? 'practice' : 'live'; }, LANGS, IND, DUR, CONTRA, COMORBID, COMEDS, NSAIDS, CASES, M, UI, compute, soap, html, act, preselect, fresh, state, msg, open, close, openEaaci, closeEaaci };
+    return { pstate, openPractice, get mode() { return cur === pstate ? 'practice' : 'live'; }, get lang() { return docLang(); }, setLang, progress, shown, LANGS, IND, DUR, CONTRA, COMORBID, COMEDS, NSAIDS, CASES, M, UI, compute, soap, html, act, preselect, fresh, state, msg, open, close, openEaaci, closeEaaci };
 });

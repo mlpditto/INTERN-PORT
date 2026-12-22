@@ -120,3 +120,17 @@ html.xm body.nh-open .xm-hint, html.xm body.nh-open .xm-hint-pulse { display: no
 /* V101.591: answers carried over from later steps, named on the earlier step (with a one-tap clear) */
 #nh-sheet .nh-carry { margin: 0 0 10px; padding: 8px 10px; border-radius: 12px; background: var(--nh-a-bg); border: 1px solid var(--nh-a-bd); color: var(--nh-a-ink); font-size: 12.5px; line-height: 1.45; }
 #nh-sheet .nh-carry .nh-chip { margin-top: 6px; display: flex; width: fit-content; }
+/* V101.592: TH / EN / KR switch in the header (this window only) + ⚪ not fully assessed */
+#nh-sheet .nh-subrow { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+#nh-sheet .nh-subrow .nh-sub { flex: 1; min-width: 0; }
+#nh-sheet .nh-lang { display: inline-flex; flex: none; border: 1px solid var(--nh-bd); border-radius: 12px; overflow: hidden; background: var(--nh-bg2); }
+#nh-sheet .nh-lb { min-width: 44px; min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: var(--nh-mut); font-size: 12.5px; font-weight: 800; }
+#nh-sheet .nh-lb + .nh-lb { border-left: 1px solid var(--nh-bd); }
+#nh-sheet .nh-lb[aria-pressed="true"] { background: var(--nh-acc); color: var(--nh-pri-ink); }
+#nh-sheet .nh-lb:focus-visible { outline: 3px solid var(--nh-acc); outline-offset: -3px; }
+#nh-sheet .nh-bar.pending { background: var(--nh-bg2); color: var(--nh-ink); }
+#nh-sheet .nh-res.pending { border-color: var(--nh-bd); background: var(--nh-bg2); }
+#nh-sheet .nh-res.pending .nh-badge { background: #64748b; }
+#nh-sheet .nh-miss { margin-top: 8px; font-size: 12.5px; }
+#nh-sheet .nh-miss .nh-chips { margin-top: 6px; }
+#nh-sheet .nh-cmp.pend { color: var(--nh-mut); }

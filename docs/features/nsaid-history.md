@@ -1,6 +1,6 @@
 # 🩺 NSAID history-taking helper (intern Drug Codex)
 
-V101.590 · owner pick Q1-A · V101.591 follow-up (owner Q1-A: AI icons, no snow over the popup, practice moved to 🎮 Games) (Option A placement, EN / TH / KR) · mockup `intern-port-mockups/nsaid-history-helper-ux-v2.html`
+V101.590 · owner pick Q1-A · V101.591 follow-up (owner Q1-A: AI icons, no snow over the popup, practice moved to 🎮 Games) · V101.592 (owner: "ขอ version ภาษาไทยด้วย"): TH / EN / KR switch in the window, ⚪ not fully assessed until every step is answered (Option A placement, EN / TH / KR) · mockup `intern-port-mockups/nsaid-history-helper-ux-v2.html`
 (reviewed by HP-GPT-UXUI, Claude Duet, Gemini Carbon). Status: **Draft — the clinical rules need a pharmacist's sign-off before merge.**
 
 ## How to get to it (user POV)
@@ -22,6 +22,20 @@ A 5-step popup (bottom sheet on phones, centred card from 600 px):
 5. Traffic-light result (🔴 / 🟡 / 🟢) with ⛔ avoid · ⚠️ caution · ✅ safer options · 🏥 refer, 🚨 red flags, and a full SOAP note (📋 copy, "Copied ✓", LINE WebView fallback: the note box is selected for a long-press copy)
 
 A live triage bar under steps 1–4 shows the current colour and reason; tapping it jumps to step 5.
+
+**V101.592 language switch.** The helper header has **TH | EN | KR** (each ≥ 44 px, `aria-pressed`, `lang` th / en / ko). It changes this window
+only (live helper and 🎮 NSAID Triage), keeps the step and every answer, and repaints the result and the SOAP note. The choice is kept in memory
+for the visit and never stored (the helper still saves nothing). Switching the whole site's language later wins again. The ⚠️ EAACI card
+(nsaid-check.js) is Thai-only as before. In TH mode every step, the result, the SOAP note and the practice game are Thai; drug names and
+international abbreviations (NSAID, SOAP, GI, eGFR, ACEi / ARB, DOAC, SSRI, COX, PPI, FDA, ACG, KDIGO, EAACI, wk …) stay Latin.
+
+**V101.592 ⚪ not fully assessed.** `compute()` and every clinical rule are unchanged. `progress()` counts answered steps: 1 = indication +
+duration · 2 = a contraindication chip or *None* · 3 = a comorbidity chip or *None* · 4 = a co-medicine chip or *None*, plus at least one NSAID.
+- 🔴 / 🟡 findings show **at once**, even half-way, with "not all steps answered yet".
+- When nothing red or amber is found but a step is unanswered, the bar, the step-5 card and the SOAP *A* line show **⚪ Not fully assessed** and
+  name the missing steps (step 5 has a jump button for each). No "safer options" block. 🟢 Low risk appears only when every step is answered.
+- 🎮 practice: a case is judged (✓ / ✗, ✓ n / 5) only when every step is answered; before that it says "answer every step first". The 5 cases'
+  intended answers now tick *None* on their empty steps (levels unchanged).
 The bar counts every answer, also those ticked on a later step. V101.591 fix (owner screenshot on V101.590: muscle pain + > 7 days showed
 🔴 unknown mix): when later-step answers are still ticked, the current step names them in an amber note with **↻ Clear and start over**.
 Cause: answers stay in the helper after going back, reopening, or (V101.590 only) switching practice mode off after a case. The triage rules
@@ -79,7 +93,7 @@ Nothing is saved or sent: no patient name or ID, no Firestore, no local storage.
 
 ## Scripts that drive it
 
-- `nsaid-history-qa` — 114 checks (V101.591: icons, practice state and the 3 Games doors, Next case, no snow over the helper / allergy sheet / map): every rule above (triple / double whammy, unknown mix, duplicates, topical apart, GI, pregnancy 20 / 30 wk, lactation, low-dose aspirin, dengue, eGFR, CV, MTX / lithium), the 5 practice cases, a complete SOAP note in TH / EN / KR, TH / EN / KR text for every key, nothing saved or sent; on the real page at 320 / 390 / 768 px: toolbar on one row, popup fits, every tap target ≥ 44 px, live bar, EAACI sheet keeps the answers, copy + LINE fallback, language switch while open, practice mode, Esc, the NSAID-page link, dark and light mode
+- `nsaid-history-qa` — 136 checks (V101.592: TH / EN / KR switch keeps step + answers, this window only, TH / KR text with no leftover English, ⚪ pending on an empty or half form, 🔴 / 🟡 at once, SOAP pending line, practice judged only when complete; V101.591: icons, practice state and the 3 Games doors, Next case, no snow over the helper / allergy sheet / map): every rule above (triple / double whammy, unknown mix, duplicates, topical apart, GI, pregnancy 20 / 30 wk, lactation, low-dose aspirin, dengue, eGFR, CV, MTX / lithium), the 5 practice cases, a complete SOAP note in TH / EN / KR, TH / EN / KR text for every key, nothing saved or sent; on the real page at 320 / 390 / 768 px: toolbar on one row, popup fits, every tap target ≥ 44 px, live bar, EAACI sheet keeps the answers, copy + LINE fallback, language switch while open, practice mode, Esc, the NSAID-page link, dark and light mode
 - game lists (`games-section-qa`, `games-row-qa`, `game-lock-qa`, `game-names-qa`, `christmas-snow-music-qa`, …) — 🩺 NSAID Triage is game 23
 - `pk-deck-qa` — the search row with 🧪, 🩺 and 🧠 (🩺 as an icon chip when 🧠 is shown)
 - `nsaid-check-qa` — the EAACI card still works on drug pages
