@@ -1,4 +1,4 @@
-// V102.313: 📄 Import CV — the 📄 button opens the sheet with a provider-first model rail (default Claude Opus 5.5) before any file
+// V102.313: 📄 Import CV — the 📄 button opens the sheet with a provider-first model rail (default Claude Opus 5.6) before any file
 // is picked; the pick is remembered (ai_text_gs-cv-model), the read uses it, the sheet names it, and GPT 6 Luna gets an amber hint.
 // The REAL admin.html in Chromium (network stubbed), the REAL providerModelRailHtml / browseAuditProvider; callUniversalAI stubbed.
 const fs = require('node:fs');
@@ -45,12 +45,12 @@ const PUB = path.resolve('public').replace(/\\/g, '/');
         await page.evaluate(() => gsCvOpen());
         assert.equal(await page.evaluate(() => window.__clicks), 0, 'no file dialog before a model is shown');
         assert.equal(await page.locator('#gs-cv-sheet').isHidden(), false, 'sheet open');
-        assert.equal(await page.locator('#gs-cv-sheet #gs-cv-model').inputValue(), 'claude-opus-5-5', 'default Opus 5.5');
-        assert.equal(await page.locator('#gs-cv-sheet .text-ai-chips > button.active').getAttribute('data-value'), 'claude-opus-5-5', 'default chip active');
+        assert.equal(await page.locator('#gs-cv-sheet #gs-cv-model').inputValue(), 'claude-opus-5-6', 'default Opus 5.6');
+        assert.equal(await page.locator('#gs-cv-sheet .text-ai-chips > button.active').getAttribute('data-value'), 'claude-opus-5-6', 'default chip active');
         assert.equal(await page.locator('#gs-cv-sheet .audit-provider[aria-pressed="true"]').getAttribute('data-provider'), 'Claude', 'Claude tab shown');
         const shown = await page.locator('#gs-cv-sheet .text-ai-chips > button:not([hidden])').evaluateAll(bs => bs.map(b => b.getAttribute('aria-label')));
         assert.ok(shown.length > 0 && shown.every(l => l.startsWith('Claude ')), 'only Claude chips: ' + shown.join(','));
-        assert.ok(/Sonnet 5\.5/.test(await page.locator('#gs-cv-hint').innerText()), 'hint names the cheaper text-PDF models');
+        assert.ok(/Sonnet 5\.6/.test(await page.locator('#gs-cv-hint').innerText()), 'hint names the cheaper text-PDF models');
 
         // 2. pick GPT 6 Luna → amber hint, remembered
         await page.locator('#gs-cv-sheet .audit-provider[data-provider="GPT"]').click();
@@ -58,23 +58,23 @@ const PUB = path.resolve('public').replace(/\\/g, '/');
         assert.equal(await page.locator('#gs-cv-model').inputValue(), 'gpt-6-luna');
         assert.ok(await page.locator('#gs-cv-hint').evaluate(e => e.classList.contains('warn') && /Luna/.test(e.textContent)), 'Luna warning');
         assert.equal(await page.evaluate(() => localStorage.getItem('ai_text_gs-cv-model')), 'gpt-6-luna', 'pick saved');
-        // then Sonnet 5.5 → hint back to normal
+        // then Sonnet 5.6 → hint back to normal
         await page.locator('#gs-cv-sheet .audit-provider[data-provider="Claude"]').click();
-        await page.locator('#gs-cv-sheet .text-ai-chips > button[data-value="claude-sonnet-5-5"]').click();
+        await page.locator('#gs-cv-sheet .text-ai-chips > button[data-value="claude-sonnet-5-6"]').click();
         assert.equal(await page.locator('#gs-cv-hint').evaluate(e => e.classList.contains('warn')), false);
 
         // 3. Choose file → dialog; the read uses the pick and the sheet names it
         await page.locator('#gs-cv-choose').click();
         assert.equal(await page.evaluate(() => window.__clicks), 1, 'Choose file opens the dialog');
         await page.evaluate(() => gsCvFile({ files: [new File(['x'], 'cv.png', { type: 'image/png' })] }));
-        assert.equal(await page.evaluate(() => window.__model), 'claude-sonnet-5-5', 'the read uses the picked model');
-        assert.ok(/Claude Sonnet 5\.5/.test(await page.locator('#gs-cv-sheet .cv-h small').innerText()), 'the sheet names the model');
+        assert.equal(await page.evaluate(() => window.__model), 'claude-sonnet-5-6', 'the read uses the picked model');
+        assert.ok(/Claude Sonnet 5\.6/.test(await page.locator('#gs-cv-sheet .cv-h small').innerText()), 'the sheet names the model');
 
         // 4. reload: the rail opens on the remembered pick
         await settle(page);
         await load();
         await page.evaluate(() => gsCvOpen());
-        assert.equal(await page.locator('#gs-cv-model').inputValue(), 'claude-sonnet-5-5', 'remembered across reloads');
+        assert.equal(await page.locator('#gs-cv-model').inputValue(), 'claude-sonnet-5-6', 'remembered across reloads');
         await page.evaluate(() => gsCvClose());
         assert.equal(await page.locator('#gs-cv-sheet').isHidden(), true, 'Close hides the sheet');
 

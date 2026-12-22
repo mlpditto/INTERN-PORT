@@ -8,7 +8,7 @@ const axios = require('axios');
 const { extractJson } = require('./modern-ai');
 
 const MODEL = 'gemini-3.8-flash', IAPP = 'iapp-gemini';
-const READERS = { [IAPP]: 'iapp', [MODEL]: 'gemini-aistudio', 'claude-opus-5-5': 'anthropic', 'gpt-6-sol': 'openai' };   // Thai hard-word test 3/3 on 2026-09-25
+const READERS = { [IAPP]: 'iapp', [MODEL]: 'gemini-aistudio', 'claude-opus-5-6': 'anthropic', 'gpt-6-sol': 'openai' };
 const TYPES = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const MAX_BYTES = 5 * 1024 * 1024;
 const THIN = 40;   // fewer letters than this per page from iApp = probably handwriting → Gemini reads the page
@@ -97,6 +97,7 @@ async function readClaude(data, key, model, mime = 'application/pdf') {
         model, max_tokens: MAX_OUT, output_config: { effort: 'low' }, system: SYSTEM, fallbacks: 'default',
         messages: [{ role: 'user', content: [file, { type: 'text', text: PROMPT }] }]
     }, { timeout: TIMEOUT, headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'server-side-fallback-2026-07-01', 'Content-Type': 'application/json' } });
+    if (res.data.stop_reason !== 'end_turn') throw new Error('Claude file read incomplete: ' + res.data.stop_reason);
     const u = res.data.usage || {}, text = (res.data.content || []).filter(c => c.type === 'text').map(c => c.text || '').join('');
     return { read: parseRead(extractJson(text)), inputTokens: u.input_tokens || 0, outputTokens: u.output_tokens || 0, tokens: (u.input_tokens || 0) + (u.output_tokens || 0) };
 }

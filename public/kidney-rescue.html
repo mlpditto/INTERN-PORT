@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kidney Rescue / ไตกู้ภัย / 신장 구조대 (V101.574)</title>
+<title>Kidney Rescue / ไตกู้ภัย / 신장 구조대 (V101.580)</title>
 <style>
 /* UI v2 (owner 2026-12-20 "UI ดีขึ้นมากครับ" → "ok"): cream page, sea-green bar, orange main buttons, AI art (hero / patient / win, no text in the pictures) */
 :root{--bg:#fffaf0;--card:#fff;--ink:#17323a;--mut:#4a636c;--teal:#0b7476;--line:#d7e3e0;--soft:#e3f4f1;--go:#d9452f;--ok:#1f9e86;--okbg:#e3f8f2;--bad:#e5484d;--badbg:#fdecec;--sun:#ffd23f;color-scheme:light}
@@ -13,6 +13,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai"
 .lang button.on span{background:var(--sun);color:var(--ink);font-weight:800}
 .stats{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}
 .stats b{font-size:16px}
+.snd{background:transparent;border:0;color:#fff;min-width:44px;min-height:44px;margin:0 -6px 0 0;padding:0;font-size:18px;line-height:1;cursor:pointer;font-family:inherit}
+.snd:focus-visible{outline:3px solid var(--sun);outline-offset:-3px;border-radius:999px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .app{max-width:560px;margin:0 auto;padding:12px 14px 20px}
 h1{font-size:26px;margin:12px 0 4px;color:var(--teal);line-height:1.25}
@@ -63,7 +65,7 @@ a{color:#0b6475}
 html:lang(ko) body{word-break:keep-all}
 @media(max-width:360px){.app{padding:10px 10px 18px}.lang button span{padding:3px 7px}.stats{font-size:13px}.egfr{font-size:34px}.pt img{width:72px;height:72px}h1{font-size:23px}}
 </style></head><body>
-<header class="top"><div class="lang" id="lang" role="group" aria-label="Language"></div><div class="stats"><span aria-hidden="true">⭐</span><span class="sr" id="l_score"></span><b id="score">0</b><span aria-hidden="true">·</span><span id="l_round"></span> <span><b id="round">0</b>/<b id="total">8</b></span></div></header>
+<header class="top"><div class="lang" id="lang" role="group" aria-label="Language"></div><div class="stats"><span aria-hidden="true">⭐</span><span class="sr" id="l_score"></span><b id="score">0</b><span aria-hidden="true">·</span><span id="l_round"></span> <span><b id="round">0</b>/<b id="total">8</b></span><button type="button" class="snd" id="b_snd"></button></div></header>
 <main class="app">
 <section id="s_start"><img class="hero" src="kidney-rescue-hero.webp" width="720" height="406" alt=""><h1 id="t_title"></h1><p id="t_intro"></p><div class="chips" id="t_chips"></div><button class="btn go" id="b_start"></button><details id="t_rulesbox"><summary id="t_rulesh"></summary><ol id="t_rules"></ol></details><p class="note" id="t_disc"></p><p class="ko-note hide" id="t_ko1"></p><details id="refs1"></details></section>
 
@@ -132,6 +134,15 @@ const U={th:{chips:['✅ ถูก +10','⚡ เร็ว สูงสุด +5'
 en:{chips:['✅ Right +10','⚡ Speed up to +5','🔥 Streak +2','⏱️ 15 s each'],rulesH:'Full rules',best:'Best streak'},
 ko:{chips:['✅ 정답 +10','⚡ 빠르면 최대 +5','🔥 연속 +2','⏱️ 환자당 15초'],rulesH:'전체 규칙',best:'최고 연속'}};
 const ICON={go:'▶️',reduce:'⬇️',hold:'⏸️',stop:'⛔'};
+/* V101.580 (owner 2026-12-22 "ขาดเสียง เมื่อตอบผิด หรือถูก"): short Web Audio cues made in the phone, no sound files: right = a rising 3-note chime,
+   wrong or time up = a low 2-note buzz. 🔊 in the bar turns them off and on (this device remembers: localStorage kidneySound = 'off'; that is all the page saves).
+   Phones only play sound after a tap, so ▶ Start (and 🔊) wakes the AudioContext; the time-up buzz then plays without a tap. */
+const SFX={right:[[523,.07],[659,.07],[784,.14]],wrong:[[220,.12],[165,.2]]},SND={th:'เสียง',en:'Sound',ko:'소리'};let ac=null;
+function sndOn(){try{return localStorage.getItem('kidneySound')!=='off'}catch(e){return true}}
+function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
+function cue(k){if(window.__krCues)window.__krCues.push(sndOn()?k:k+':off');if(!sndOn())return;try{unlock();if(!ac)return;let t=ac.currentTime;const sq=k==='wrong';SFX[k].forEach(p=>{const o=ac.createOscillator(),v=ac.createGain();o.type=sq?'square':'sine';o.frequency.value=p[0];v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(sq?.05:.09,t+.01);v.gain.exponentialRampToValueAtTime(.0001,t+p[1]);o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+p[1]+.02);t+=p[1]})}catch(e){/* no sound on this device */}}
+function renderSnd(){const b=$('b_snd'),on=sndOn();b.textContent=on?'🔊':'🔇';b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',SND[lang]);b.title=SND[lang]+' · Sound · เสียง · 소리'}
+function toggleSnd(){try{if(sndOn())localStorage.setItem('kidneySound','off');else localStorage.removeItem('kidneySound')}catch(e){}if(sndOn())unlock();renderSnd()}
 let lang=(new URLSearchParams(location.search).get('lang'))||'th',st={},timer=null,order=[];
 if(!T[lang])lang='th';
 const $=id=>document.getElementById(id);
@@ -142,17 +153,17 @@ function renderLang(){const L=$('lang');L.innerHTML='';['th','en','ko'].forEach(
 const LINK={th:'เปิดแหล่ง',en:'open',ko:'열기'};
 function refsHtml(){return `<summary>📚 ${t().refs}</summary><ol>`+REFS.map(r=>`<li><b>[${r.k}]</b> ${r.t} <a href="${r.u}" target="_blank" rel="noopener" aria-label="[${r.k}] ${r.t} (${LINK[lang]})">${LINK[lang]} ↗</a></li>`).join('')+'</ol>'}
 function chipsHtml(a){return a.map(c=>`<span>${c}</span>`).join('')}
-function renderStatic(){const x=t();$('t_title').textContent=x.title;$('t_intro').textContent=x.intro;$('t_chips').innerHTML=chipsHtml(u().chips);$('t_rulesh').textContent='📋 '+u().rulesH;$('t_rules').innerHTML=x.rules.map(r=>`<li>${r}</li>`).join('');$('b_start').textContent='▶ '+x.start;$('t_disc').textContent=x.disc;$('l_score').textContent=x.score;$('l_round').textContent=x.round;$('l_time').textContent=x.time;$('l_streak').textContent=x.streak;$('b_next').textContent=x.next+' ▶';$('b_again').textContent='🔁 '+x.again;$('r_title').textContent=x.rt;$('choices').setAttribute('aria-label',x.choices);['t_ko1','t_ko2'].forEach(id=>{$(id).textContent=x.ko||'';$(id).classList.toggle('hide',!x.ko)});['refs1','refs2'].forEach(id=>{const d=$(id),o=d.open;d.innerHTML=refsHtml();d.open=o});document.title=x.title+' '+((document.title.match(/\(V\d+\.\d+\)/)||[''])[0])}
+function renderStatic(){const x=t();$('t_title').textContent=x.title;$('t_intro').textContent=x.intro;$('t_chips').innerHTML=chipsHtml(u().chips);$('t_rulesh').textContent='📋 '+u().rulesH;$('t_rules').innerHTML=x.rules.map(r=>`<li>${r}</li>`).join('');$('b_start').textContent='▶ '+x.start;$('t_disc').textContent=x.disc;$('l_score').textContent=x.score;$('l_round').textContent=x.round;$('l_time').textContent=x.time;$('l_streak').textContent=x.streak;$('b_next').textContent=x.next+' ▶';$('b_again').textContent='🔁 '+x.again;$('r_title').textContent=x.rt;$('choices').setAttribute('aria-label',x.choices);['t_ko1','t_ko2'].forEach(id=>{$(id).textContent=x.ko||'';$(id).classList.toggle('hide',!x.ko)});['refs1','refs2'].forEach(id=>{const d=$(id),o=d.open;d.innerHTML=refsHtml();d.open=o});renderSnd();document.title=x.title+' '+((document.title.match(/\(V\d+\.\d+\)/)||[''])[0])}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function start(){const n=8;order=shuffle(S).slice(0,n);st={view:'play',i:-1,score:0,ok:0,streak:0,best:0,cur:null,n};$('total').textContent=n;$('score').textContent=0;$('streak').textContent=0;show('play');next()}
 function next(){if(st.view!=='play')return;st.i++;if(st.i>=st.n){return finish()}st.cur=order[st.i];st.answered=false;st.left=15;$('round').textContent=st.i+1;renderRound(false);clearInterval(timer);if(!window.__noTimer)timer=setInterval(()=>{st.left--;$('time').textContent=st.left;$('tbar').style.width=(st.left/15*100)+'%';if(st.left<=0){answer(null)}},1000)}
 function renderRound(keep){const s=st.cur,x=t();$('p_ctx').textContent=x.ctxs[s.c];$('p_egfr').textContent=s.e;$('p_ev').textContent=s.ev[lang];$('time').textContent=st.left;$('tbar').style.width=(st.left/15*100)+'%';const C=$('choices');C.innerHTML='';A.forEach(a=>{const b=document.createElement('button');b.className='btn';b.dataset.a=a;b.innerHTML='<span class="ic" aria-hidden="true">'+ICON[a]+'</span> <span class="lb"></span>';b.querySelector('.lb').textContent=x.acts[a];b.onclick=()=>answer(a);C.appendChild(b)});if(st.answered){showFb(st.lastPick)}else $('fbcard').classList.add('hide')}
-function answer(a){if(st.answered)return;st.answered=true;st.lastPick=a;clearInterval(timer);const s=st.cur;const ok=a===s.a;if(ok){st.ok++;st.streak++;st.score+=10+Math.round(5*st.left/15)+Math.min(st.streak-1,3)*2}else st.streak=0;st.best=Math.max(st.best||0,st.streak);$('score').textContent=st.score;$('streak').textContent=st.streak;showFb(a)}
+function answer(a){if(st.answered)return;st.answered=true;st.lastPick=a;clearInterval(timer);const s=st.cur;const ok=a===s.a;cue(ok?'right':'wrong');if(ok){st.ok++;st.streak++;st.score+=10+Math.round(5*st.left/15)+Math.min(st.streak-1,3)*2}else st.streak=0;st.best=Math.max(st.best||0,st.streak);$('score').textContent=st.score;$('streak').textContent=st.streak;showFb(a)}
 function mark(b,cls,sym){b.classList.add(cls);const i=b.querySelector('.ic');i.textContent=sym;i.removeAttribute('aria-hidden')}
 function showFb(a){const s=st.cur,x=t(),ok=a===s.a;document.querySelectorAll('#choices .btn').forEach(b=>{b.disabled=true;if(b.dataset.a===s.a)mark(b,'right','✓');else if(b.dataset.a===a)mark(b,'wrong','✗');else b.classList.add('dim')});$('fbcard').classList.remove('hide');$('fbhead').firstChild.textContent=ok?'✅ '+x.right:(a===null?'⏱️ '+x.timeout:x.wrongH);$('fbtxt').textContent=s.why[lang];$('fbsrc').textContent='📚 '+x.ref+': '+s.src;if(!window.__noFocus)$('b_next').focus()}
 function finish(){st.view='result';show('result');renderResult()}
 function renderResult(){const x=t();$('r_score').textContent=st.score;const r=st.ok/st.n;$('r_msg').textContent=x.rm[r>=.9?2:r>=.6?1:0];$('r_stats').textContent=x.rs(st.ok,st.n);$('r_chips').innerHTML=chipsHtml(['🔥 '+u().best+' '+(st.best||0)])}
-$('b_start').onclick=start;$('b_next').onclick=next;$('b_again').onclick=()=>{clearInterval(timer);st={view:'start'};$('score').textContent=0;$('round').textContent=0;$('streak').textContent=0;show('start')};
+$('b_start').onclick=()=>{unlock();start()};$('b_snd').onclick=toggleSnd;$('b_next').onclick=next;$('b_again').onclick=()=>{clearInterval(timer);st={view:'start'};$('score').textContent=0;$('round').textContent=0;$('streak').textContent=0;show('start')};
 document.documentElement.lang=lang;renderLang();renderStatic();show('start');st={view:'start'};
 // test hooks (?demo=play|feedback|wrong|result)
 const q=new URLSearchParams(location.search);

@@ -46,7 +46,19 @@ for (const h of ['saveAIKeys()', 'parseAndFillKeys()', 'exportAIKeys()', 'import
             await page.addScriptTag({ content: slice('        window.toggleVertexManualFields = function', '        window.parseAndFillKeys') });
             await page.addScriptTag({ content: slice('        window.togglePasswordVisibility = function', '        window.exportAIKeys') });
             await page.evaluate(() => { window.showToast = () => {}; });
+            await page.evaluate(() => {
+                localStorage.setItem('articleQModel', 'claude-sonnet-5');
+                localStorage.setItem('ai_default_drug_codex_model', 'claude-4-sonnet-latest');
+                localStorage.setItem('articleDraftModel', 'claude-opus-5-5');
+                localStorage.setItem('ai_review_feedback_model', 'claude-haiku-5-5');
+            });
+            await page.addScriptTag({ path: 'public/ai-model-registry.js' });
             await page.addScriptTag({ path: 'public/ai-model-ui.js' });
+            assert.deepEqual(await page.evaluate(() => ['ai_default_analyzer_model', 'ai_default_review_model'].map(k => localStorage.getItem(k))), ['claude-opus-5-6', 'claude-sonnet-5-6']);
+            assert.deepEqual(await page.evaluate(() => ['articleQModel','ai_default_drug_codex_model','articleDraftModel','ai_review_feedback_model'].map(k => localStorage.getItem(k))),
+                ['claude-sonnet-5-6','claude-sonnet-5-6','claude-opus-5-6','claude-haiku-5-5']);
+            assert.deepEqual(await page.evaluate(() => [normalizeTextAIModel('claude-opus-5-5'), textAIModelInfo('claude-opus-5-5').short, readsThaiImage('claude-opus-5-6')]),
+                ['claude-opus-5-6', 'Opus 5.5', false], 'picks migrate, history keeps its label, no untested Thai-image badge');
             await page.addStyleTag({ path: 'public/text-ai-chips.css' });
             await page.addStyleTag({ path: 'public/ai-settings-ui.css' });
             await page.evaluate(() => {

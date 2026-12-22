@@ -47,7 +47,7 @@ const modelB = cut('        window._compareModelB = function', '        window.g
         // V102.13: vendor themes — unpicked tint + border + bar in the vendor colour; picked = vendor colour solid, white name + logo.
         const look = sel => page.locator(sel).evaluate(b => { const s = getComputedStyle(b), a = getComputedStyle(b, '::after'), l = b.querySelector('.text-ai-logo'), ls = l && getComputedStyle(l); return { vendor: b.dataset.vendor, bg: s.backgroundColor, img: s.backgroundImage, border: s.borderTopColor, color: s.color, bar: a.backgroundColor + '|' + a.backgroundImage, logo: ls ? ls.backgroundImage.replace(/^.*\//, '') + '|' + ls.filter : '' }; });
         const pick = async label => { await page.locator(`#b button[aria-label="${label}"]`).click(); return look(`#b button[aria-label="${label}"]`); };
-        await page.locator('#b button[aria-label="Claude Sonnet 5.5"]').click();
+        await page.locator('#b button[aria-label="Claude Sonnet 5.6"]').click();
         const luna = await look('#b button[aria-label="GPT 6 Luna"]');
         assert.equal(luna.vendor, 'openai');
         assert.equal(luna.img, 'none', 'no GPT ink tint');
@@ -61,7 +61,7 @@ const modelB = cut('        window._compareModelB = function', '        window.g
         assert.equal(flash.img, 'none', 'V102.774: Helium is not measured with Thai pictures yet — no wash');
         assert.match((await look('#b button[aria-label="Gemini Gemma 4 26B A4B"]')).img, /rgba\(165, 25, 49/, 'Thai-flag wash on a measured model (Gemma)');
         assert.equal(flash.bar.split('|')[0], 'rgb(66, 133, 244)', 'Gemini keeps the Google-bill blue dot');
-        const sonnet = await look('#b button[aria-label="Claude Sonnet 5.5"]');
+        const sonnet = await look('#b button[aria-label="Claude Sonnet 5.6"]');
         assert.deepEqual([sonnet.bg, sonnet.img, sonnet.color], ['rgb(217, 119, 87)', 'none', 'rgb(255, 255, 255)'], 'picked Claude = clay solid, white name (no amber)');
         assert.match(sonnet.logo, /invert\(1\)/, 'white Claude mark');
         const lunaOn = await pick('GPT 6 Luna');
@@ -73,7 +73,7 @@ const modelB = cut('        window._compareModelB = function', '        window.g
         assert.deepEqual([picked.bg, picked.color], ['rgb(118, 36, 244)', 'rgb(255, 255, 255)'], 'picked OpenRouter = grape solid');
         assert.equal(await page.locator('#b button[aria-label="Qwen 4 Max"]').evaluate(b => getComputedStyle(b, '::after').backgroundColor), 'rgb(118, 36, 244)', 'picked chip keeps its dot');
         // the audit toolbar and Curate paint their own amber pick — the vendor colour must still win there
-        await page.evaluate(() => { const w = document.createElement('div'); w.className = 'audit-toolbar'; w.id = 'at'; w.innerHTML = textAIChipsHtml('', 'claude-opus-5-5', ''); document.body.append(w); });
+        await page.evaluate(() => { const w = document.createElement('div'); w.className = 'audit-toolbar'; w.id = 'at'; w.innerHTML = textAIChipsHtml('', 'claude-opus-5-6', ''); document.body.append(w); });
         assert.deepEqual(await page.locator('#at .text-ai-chips > button[aria-pressed="true"]').evaluate(b => [getComputedStyle(b).backgroundColor, getComputedStyle(b).color]), ['rgb(217, 119, 87)', 'rgb(255, 255, 255)'], 'audit toolbar pick uses the vendor colour');
         assert.equal(await page.locator('#at button[aria-label="Qwen 4 35B A3B"]').evaluate(b => getComputedStyle(b, '::after').backgroundColor), 'rgb(118, 36, 244)', 'V102.487: audit toolbar OpenRouter chip carries the violet dot');
         await page.evaluate(() => document.getElementById('at').remove());
