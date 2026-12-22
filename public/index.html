@@ -660,7 +660,9 @@
         .expl-peer-list { overflow-wrap:anywhere; }
         .expl-peer-list[hidden] { display:none; }
         /* V101.36: days left of the internship as a faint number behind the card, top-left (set by updateTimelineBar). */
-        #section-profile-combined { isolation: isolate; }
+        /* V101.585 (owner 2026-12-22 "UI โดนบัง"): isolation makes the card its own layer at level 0, so the 🎮 games menu (z 60 inside it) went UNDER the
+           Games tiles below (position:relative, later in the page; the 👀 badge z 2). z-index 20 puts the whole card — and every menu that drops out of it — above the sections. */
+        #section-profile-combined { isolation: isolate; z-index: 20; }
         #section-profile-combined .profile-info-row { position:relative; }
         #u-days-left-bg { position:absolute; left:50%; transform:translateX(-50%); top:calc(-12px - var(--rail-h, 32px)); z-index:-1; pointer-events:none; user-select:none; line-height:1; color:#475569; opacity:.09; font-weight:900; font-size:56px; letter-spacing:-2px; }
         #u-days-left-bg small { font-size:14px; letter-spacing:0; font-weight:800; margin-left:2px; }
@@ -745,6 +747,9 @@
         #personalInfoModal .pi-settings label input { flex-shrink:0; width:18px; height:18px; margin:0; cursor:pointer; }
         #personalInfoModal .pi-settings label b { font-weight:700; }
         #personalInfoModal .pi-settings label span { color:#94a3b8; font-size:.85em; }
+        /* V101.584: the 3rd box (🧠 Open Daily Quiz automatically) adds a row; on a short phone (≤ 640 px tall) the folded cards lose 2 px of padding top and bottom
+           and the boxes are 28 px, so Info with ⚙ open still fits without scrolling (owner V101.461 "compact ไม่ต้อง scroll down"; info-compact-qa 375×597). */
+        @media (max-height: 640px) { #personalInfoModal .pi-detail-card:not([open]), #personalInfoModal .pi-socials:not([open]) { padding-top:7px; padding-bottom:7px; } #personalInfoModal .pi-settings > label { min-height:28px; } }
         #personalInfoModal .pi-settings-row { grid-column:2; grid-row:1 / span 2; display:flex; align-items:center; gap:4px; }
         #personalInfoModal .pi-settings-row button { width:36px; height:36px; min-height:0; margin:0; padding:0; border:1px solid #e2e8f0; border-radius:10px; background:#fff; color:#475569; font-family:inherit; font-size:1em; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
         @media (pointer: coarse) { #personalInfoModal .pi-settings-row button { width:44px; height:44px; } }
@@ -4086,7 +4091,7 @@
                    PC-wide window (same shape as its neighbours), and gone from the Schedule goals row there; phones keep 🥣 beside 💰 in Schedule. */
                 #u-games-wrap { display: none; position: relative; }   /* V101.378 🎮: one chip on PC, the games drop under it */
                 #u-games-chip { display: flex; position: relative; width: 28px; height: 28px; border-radius: 50%; padding: 0; background: #f5f3ff; border: 1px solid #c4b5fd; align-items: center; justify-content: center; min-height: auto; font-size: 14px; line-height: 1; cursor: pointer; }
-                #u-games-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 322px; padding: 6px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 12px 30px rgba(15, 23, 42, .18); }
+                #u-games-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 322px; max-height: calc(100vh - 120px); max-height: calc(100dvh - 120px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 6px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 12px 30px rgba(15, 23, 42, .18); }
                 #u-games-menu[hidden] { display: none; }
                 #u-games-menu .btn-sm { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; margin: 0; padding: 8px 10px; border: 0; border-radius: 10px; background: none; box-shadow: none; font-size: 14px; font-weight: 800; color: #0f172a; cursor: pointer; text-align: left; }
                 #u-games-menu .btn-sm span { font-size: 20px; line-height: 1; width: 24px; text-align: center; } #u-games-menu .btn-sm small { margin-left: auto; color: #94a3b8; font-weight: 600; font-size: 12px; }
@@ -6782,6 +6787,9 @@
                 <!-- V101.461: "LINE" inside the Thai / Korean half stayed visible when that half was hidden ("ปิดการแจ้งเตือน LINE LINE") → ไลน์ / 라인.
                      Owner 2026-12-04: this box stops LINE only — a Telegram-linked intern still gets Telegram. -->
                 <label title="Opt out of LINE notifications (Telegram still comes if linked) · ปิดการแจ้งเตือนไลน์ · 라인 알림 끄기"><input type="checkbox" id="settings-line-notify-optout" data-field="lineNotifyOptOut" onchange="saveSettingsPref(this)"><b>Opt out of LINE notifications</b><span>ปิดการแจ้งเตือนไลน์ 라인 알림 끄기</span></label>
+                <!-- 🧠 V101.584 (owner 2026-12-22: "Daily Quiz ให้ปิดการเปิด แบบ auto หากต้องการให้เปิด auto ต้องให้ user เปิดเองที่ setting"): opt-IN, unlike the two above —
+                     ticked = users.dailyQuizAutoOpen true = the Daily Quiz sheet opens by itself once a day; unticked / never set = it does not (public/daily-quiz.js R14). -->
+                <label title="Open Daily Quiz automatically once a day · เปิดควิซประจำวันให้อัตโนมัติวันละครั้ง · 데일리 퀴즈 하루 한 번 자동 열기"><input type="checkbox" id="settings-dq-auto" data-field="dailyQuizAutoOpen" onchange="saveSettingsPref(this)"><b>Open Daily Quiz automatically</b><span>เปิดควิซประจำวันอัตโนมัติ 데일리 퀴즈 자동 열기</span></label>
                 <!-- 🔔 V101.458 (owner 2026-12-04): my notifications on Telegram instead of LINE (LINE again when Telegram fails). Hidden while TG_NOTIFY_BOT is ''. -->
                 <div id="pi-tg-row" class="pi-tg-row" hidden><span class="pi-tg-text"><b id="pi-tg-title">🔔 Telegram alerts · รับแจ้งเตือนทางเทเลแกรม · 텔레그램 알림</b><small id="pi-tg-sub">Instead of LINE · แทนไลน์ · 라인 대신</small></span><button type="button" id="pi-tg-btn" class="pi-tg-btn" onclick="tgLinkStart()">Link · เชื่อม · 연결</button></div>
                 <div class="pi-settings-row">
@@ -9626,7 +9634,7 @@
 
         // V94.80: Settings modal (privacy preferences).
         // V94.81: refactored to support multiple opt-out toggles driven by each checkbox's
-        // data-field attribute. Current toggles: grammarOptOut (V94.80) + lineNotifyOptOut (V94.81).
+        // data-field attribute. Current toggles: grammarOptOut (V94.80) + lineNotifyOptOut (V94.81) + dailyQuizAutoOpen (V101.584, opt-in: missing = OFF).
         // All fields default missing/false = feature ON, so existing users see no change.
         // V101.117: the Info title's ⓘ — hover shows the hint as a tooltip; a tap (touch screens) unfolds the same line.
         function piToggleHint() {
@@ -28708,7 +28716,7 @@ async function archiveDoneCard(cardId) {
 <script src="lost-phone.js?v=V101.561" defer></script>   <!-- V101.560 📍 Find a lost phone sheet in Settings · V101.561 Thai always shown -->
 <script src="google-nudge.js?v=V101.484" defer></script>   <!-- V101.483 🔗 Connect Google nudge (owner pick C) -->
 <script src="complete-moments.js?v=V101.212" defer></script>
-<script src="articles.js?v=V101.487" defer></script><script src="daily-quiz.js?v=V101.551" defer></script>   <!-- V101.487 🧠 Daily Quiz replaces the 📰 daily popup (docs/features/daily-quiz.md) -->
+<script src="articles.js?v=V101.487" defer></script><script src="daily-quiz.js?v=V101.584" defer></script>   <!-- V101.487 🧠 Daily Quiz replaces the 📰 daily popup (docs/features/daily-quiz.md) -->
 <script src="cafe-content.js?v=V101.525" defer></script>
 <script src="intern-messages.js?v=V101.247"></script><script src="ln-plan.js?v=V101.298"></script><script src="history-lean.js?v=V101.558"></script><script src="history-compact.js?v=V101.189"></script><script src="delete-requests.js?v=V101.114"></script>
 <script>   /* V101.378 🎮 PC games menu (owner pick A) */

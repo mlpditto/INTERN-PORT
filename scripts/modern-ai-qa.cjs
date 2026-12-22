@@ -66,10 +66,18 @@ const { registry, runModernAI } = require('../functions/modern-ai');
     assert.equal((await call('anthropic','claude-3-opus-20240229')).data.model,'claude-opus-5-6');
     assert.equal((await call('anthropic','claude-3-5-sonnet-20241022')).data.model,'claude-sonnet-5-6');
     assert.equal((await call('anthropic','unknown')).code,400);
+    // V102.789: stale Nika tabs sending retired Astra IDs route to gpt-6.3-astra (OpenAI only), and static fallback <select>s carry 6.3
+    for (const id of ['gpt-6.2-astra', 'gpt-6-astra', 'gpt-6.3-astra']) {
+        assert.equal((await call('openai', id)).data.model, 'gpt-6.3-astra');
+    }
+    assert.equal((await call('anthropic', 'gpt-6.2-astra')).code, 400);
+    assert.match(html, /id="laughtale-ai-model"[^>]*>[^<]*(?:<option[^>]*>[^<]*<\/option>)*<option value="gpt-6\.3-astra">GPT-6\.3 Astra<\/option>/);
+    assert.match(html, /id="storyteller-model-select"[^>]*>[^<]*(?:<option[^>]*>[^<]*<\/option>)*<option value="gpt-6\.3-astra">GPT-6\.3 Astra<\/option>/);
+    assert.doesNotMatch(html, /<option value="gpt-6\.2-astra">/);
     const allowed=called;
     assert(allowed>0);
     assert.equal((await call('openai')).code,400);assert.equal(called,allowed);
-    role=false;assert.equal((await call()).code,403);assert.equal(called,allowed);
+    role=false;assert.equal((await call()).code,403);assert.equal((await call('openai','gpt-6.2-astra')).code,403);assert.equal(called,allowed);
     auth=false;assert.equal((await call()).code,401);assert.equal(called,allowed);
     console.log('PASS: all modern IDs, vision payloads, JSON/truncation, secrets missing, no reasoning disclosure, model/provider mismatch and auth gates');
 })();
