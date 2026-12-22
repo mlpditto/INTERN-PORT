@@ -30,7 +30,7 @@
         + '#snapModal .snap-cback .nm{font-weight:900;font-size:.95em}#snapModal .snap-cback .tp{font-size:.86em;font-weight:700;line-height:1.4;overflow-wrap:anywhere}#snapModal .snap-cback .tp b{color:#0e7490}#snapModal .snap-warn{font-size:.72em!important;color:#c2410c!important;font-weight:900}'
         + '#snapModal .snap-next{position:absolute;right:6px;bottom:6px;border:0;border-radius:10px;background:#0e7490;color:#fff;font-weight:900;padding:4px 10px;min-height:32px}'
         + '#snapModal .snap-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}#snapModal .snap-card{min-width:0;min-height:80px;border:2px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#0f172a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px}'
-        + '#snapModal .snap-card svg{width:36px;height:36px;flex:none}#snapModal .snap-card span{font-size:.68em;font-weight:800;line-height:1.15;text-align:center;overflow-wrap:anywhere;max-width:100%}#snapModal .snap-card.glow{border-color:#f59e0b;box-shadow:0 0 0 3px #fbbf24}#snapModal .snap-card.bad{border-color:#ef4444;background:#fee2e2}'
+        + '#snapModal .snap-card svg,#snapModal .snap-card .snap-img{width:36px;height:36px;flex:none}#snapModal .snap-img{object-fit:contain;pointer-events:none;-webkit-user-select:none;user-select:none}#snapModal .snap-card span{font-size:.68em;font-weight:800;line-height:1.15;text-align:center;overflow-wrap:anywhere;max-width:100%}#snapModal .snap-card.glow{border-color:#f59e0b;box-shadow:0 0 0 3px #fbbf24}#snapModal .snap-card.bad{border-color:#ef4444;background:#fee2e2}'
         + '#snapModal .snap-card.off{visibility:hidden}#snapModal .snap-card:disabled{cursor:default}#snapModal .snap-msg{text-align:center;font-weight:900;font-size:.86em;min-height:1.3em;color:#7dd3fc}#snapModal .snap-msg.bad{color:#fca5a5}#snapModal .snap-msg.ok{color:#86efac}'
         + '#snapModal .snap-pile{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}#snapModal .snap-pile .snap-card{min-height:64px}#snapModal .snap-pile .snap-card.on{border-color:#0e7490;box-shadow:0 0 0 2px #0e7490}#snapModal .snap-h{font-weight:900;color:#7dd3fc;font-size:.82em}'
         + '#snapModal .snap-pback{background:#fffbea;color:#3b2a06;border:2px solid #d4a017;border-radius:12px;padding:7px 10px;font-size:.86em;font-weight:700;line-height:1.4}#snapModal .snap-pback b{display:block;font-weight:900}'
@@ -43,7 +43,7 @@
         + '#snapModal .snap-rep textarea,#snapModal .snap-rep input{width:100%;box-sizing:border-box;border:1px solid #94a3b8;border-radius:8px;padding:6px 8px;font:inherit;font-size:16px;font-weight:600;background:#fff;color:#0f172a}#snapModal .snap-rep textarea{resize:vertical;min-height:58px}'
         + '#snapModal .snap-rcount{align-self:flex-end;font-size:.78em;color:#64748b}#snapModal .snap-rwarn{color:#b91c1c;font-weight:900;font-size:.86em}#snapModal .snap-rmsg{font-weight:900;font-size:.86em;color:#b91c1c;min-height:0}#snapModal .snap-rmsg:empty{display:none}'
         + '#snapModal .snap-rbtns{display:flex;gap:6px}#snapModal .snap-rbtns button{flex:1;border:0;border-radius:10px;font-weight:900;min-height:40px}#snapModal #snap-rsend{background:#0e7490;color:#fff}#snapModal #snap-rsend:disabled{opacity:.45}#snapModal #snap-rcancel{background:#e2e8f0;color:#0f172a}'
-        + '@media (max-width:359px){#snapModal .snap-card span{font-size:.62em}#snapModal .snap-card svg{width:32px;height:32px}#snapModal .snap-line{font-size:15px}}';
+        + '@media (max-width:359px){#snapModal .snap-card span{font-size:.62em}#snapModal .snap-card svg,#snapModal .snap-card .snap-img{width:32px;height:32px}#snapModal .snap-line{font-size:15px}}';
 
     var K = GameKit.create({
         key: 'snap', game: 'snap', name: 'Label Snap', icon: '💊', th: 'แยกฉลากไว · อ่านชิ้นส่วนฉลาก แตะการ์ดยาให้ไวกว่าบอท', ko: '라벨 스냅 · 라벨 조각을 보고 약 카드를 먼저 누르기',
@@ -123,7 +123,46 @@
     }
 
     // ---- the pictures: our own flat SVG, one shape per card kind (no brand, no real package) -----------------------------------------
+    // V101.595 K83 (owner 2026-12-23 "ภาพลองให้ AI วาดให้สมจริงมากขึ้น" → K83-A: realistic, an accent colour on each cap or band): one
+    // AI-drawn picture per card (Gemini, no text / brand / logo, the same colours as the old SVG so they hint no more), public/snap-img/<id>.webp
+    // 112 px; the alt text names the form only, never the drug. A card without a picture keeps the SVG below.
+    var IMG_V = 'V101.595', IMG_ALT = {
+        'para-tab': 'ยาเม็ดกลมสีขาว',
+        'para-syr': 'ขวดยาน้ำสีชากับถ้วยตวง',
+        'ors': 'ซองผงยา',
+        'cala': 'ขวดโลชันสีชมพู',
+        'antacid': 'ขวดยาน้ำแขวนตะกอนฝาเทา',
+        'eye-drop': 'ขวดหยอดฝาสีฟ้า',
+        'eye-oint': 'หลอดยาปลายเล็ก',
+        'ear-drop': 'ขวดหยอดฝาสีส้ม',
+        'nasal-dec': 'ขวดพ่นจมูกฝาสีฟ้าอมเขียว',
+        'nasal-ster': 'ขวดพ่นจมูกฝาสีม่วง',
+        'inh-ster': 'ยาสูดพ่นสีน้ำตาล',
+        'inh-rel': 'ยาสูดพ่นสีน้ำเงิน',
+        'supp': 'ยารูปหัวกระสุนในแผง',
+        'vag-tab': 'ยาเม็ดรีใหญ่สีชมพูอ่อน',
+        'abx-cap': 'แคปซูลสีแดงเหลือง',
+        'abx-dry': 'ขวดผงยาฝาแดง',
+        'cpm': 'ยาเม็ดกลมสีเหลืองสด',
+        'nsaid': 'ยาเม็ดรียาวสีชมพูเข้ม',
+        'ster-cream': 'หลอดครีมฝาสีม่วง',
+        'fung-cream': 'หลอดครีมฝาสีเขียว',
+        'lozenge': 'ยาอมเม็ดสีแดง',
+        'ntg': 'ขวดแก้วเล็กสีชา',
+        'insulin': 'ปากกาฉีดยาฝาสีฟ้า',
+        'effer': 'เม็ดฟู่ในแก้วน้ำ',
+        'varen': 'ยาเม็ดสีขาวบนแผงสีน้ำเงิน',
+        'nic-gum': 'เม็ดสี่เหลี่ยมสีเทาในแผง',
+        'lopera': 'แคปซูลสีเขียว',
+        'triptan': 'ยาเม็ดรียาวสีชมพูส้ม',
+        'alendro': 'ยาเม็ดสีขาวเม็ดเดียวในแผงสีเทา',
+        'mtx': 'ยาเม็ดเล็กสีเหลืองเข้มในแผง',
+        'ec-pill': 'ยาเม็ดเดียวสีม่วงอ่อนในแผง',
+        'predni': 'ยาเม็ดสีส้มอ่อน',
+        'colch': 'ยาเม็ดเล็กสีม่วง'
+    };
     function art(c, sz) {
+        if (IMG_ALT[c.id]) return '<img class="snap-img" src="snap-img/' + c.id + '.webp?v=' + IMG_V + '" alt="' + IMG_ALT[c.id] + '" width="' + (sz || 36) + '" height="' + (sz || 36) + '" decoding="async" draggable="false">';
         var s = c.art[0], a = c.art[1], b = c.art[2], k = '#334155', body;
         var B = {
             tab: '<circle cx="20" cy="20" r="13" fill="' + a + '" stroke="' + b + '" stroke-width="3"/><path d="M9 20h22" stroke="' + b + '" stroke-width="2"/>',

@@ -45,7 +45,12 @@ const cards = require(path.resolve(H.ROOT, 'public/snap-cards.js'));
 assert.equal(cards.list.length, 33, 'S2: 33 cards in the data');
 assert.deepEqual([1, 2, 3].map((l) => cards.deck(l).length), [24, 24, 32], 'S2: dealt 24 / 24 / 32 (the 5 Claude-ruled cards too, the 9 special on Hard, abx-dry sits Hard out)');
 assert.equal(cards.SNAP_CHECKED, false, 'S14: the drug data is not signed off yet → the sample label stays');
-assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our own SVG pictures, no image files');
+{ // S17 V101.595 K83-A: one small AI picture per card (webp, ≤ 8 KB, 112 px), no other image types; the SVG stays as the fallback
+  const imgs = fs.readdirSync(path.resolve(H.ROOT, 'public/snap-img'));
+  for (const c of cards.list) { const f = path.resolve(H.ROOT, 'public/snap-img', c.id + '.webp'); assert.ok(fs.existsSync(f) && fs.statSync(f).size <= 8192, 'S17: ' + c.id + '.webp is there and small (≤ 8 KB)'); }
+  assert.deepEqual(imgs.filter((f) => !/\.webp$/.test(f) || !cards.get(f.replace(/\.webp$/, ''))), [], 'S17: snap-img holds only the card pictures');
+  assert.ok(!/\.png|\.jpg|\.gif/i.test(read('public/snap.js')) && /<svg viewBox="0 0 40 40"/.test(read('public/snap.js')), 'S17: no png / jpg; the SVG drawing stays as the fallback');
+}
 
 (async () => {
   const t = await H.open({ kit: false, local: { snapSound: 'on' } });
@@ -106,6 +111,9 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   let g = await G();
   assert.equal(g.lv, 1); assert.equal(g.board.filter(Boolean).length, 8, 'S3: Easy = 8 cards on the board');
   assert.equal(await p.$$eval('#snap-board button.snap-card', (b) => b.length), 8);
+  await p.waitForFunction(() => [...document.querySelectorAll('#snap-board img.snap-img')].every((i) => i.complete), null, { timeout: 10000 });
+  { const im = await p.$$eval('#snap-board button.snap-card', (bs) => bs.map((b) => { const i = b.querySelector('img.snap-img'), c = SnapCards.get(b.dataset.id); return { id: c.id, ok: !!i && i.complete && i.naturalWidth === 112, alt: i ? i.alt : '', bad: !!i && [c.short, c.th, c.en].some((n) => n && i.alt.includes(n)), w: i ? Math.round(i.getBoundingClientRect().width) : 0 }; }));
+    assert.ok(im.every((x) => x.ok && x.alt.length >= 4 && !x.bad && x.w === 36), 'S17 K83: every card shows its picture (loaded, 36 px) with an alt text that names the form, never the drug ' + JSON.stringify(im.filter((x) => !(x.ok && x.alt.length >= 4 && !x.bad && x.w === 36)))); }
   assert.equal(await p.$$eval('#snap-seats .snap-seat', (s) => s.length), 4, 'S1: You + 3 bots at the table');
   assert.equal(await txt('#snap-k'), '🃏 Card 1 / 24', 'S11: round x / 24 on Easy');
   assert.ok(await p.$('#snap-pic'), 'S16: Easy shows the pictogram in the frame');
