@@ -201,7 +201,7 @@
                 var p = x.play(); if (p && p.catch) p.catch(function () { if (aud === x) { aud = null; duck(false); mark(-1); } });
             } catch (e) { aud = null; mark(-1); }
         }
-        // V101.583 🐞 Report a bug under the rules (bug-report.js): signed-in only; the game key goes with it ('' when the sheet is not loaded)
+        // V101.589 🐞 Report a bug under the rules (bug-report.js): signed-in only; the game key goes with it ('' when the sheet is not loaded)
         function bugBtn() { return window.bugReport && bugReport.tourButton ? bugReport.tourButton(spec.game || P, LANGS ? (isTh() ? 'th' : 'en') : null) : ''; }
         function tourHtml() {
             if (LANGS) return '<div class="' + P + ' ' + P + '-tour" id="' + id('tour') + '"><div class="' + P + '-top"><h3>' + esc(spec.icon || '') + ' ' + esc(spec.name) + '</h3>' + ear(tread >= 0)   // V101.540 one line a rule, one language

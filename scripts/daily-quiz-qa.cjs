@@ -1,4 +1,4 @@
-// 🧠 Daily Quiz (V101.487, docs/features/daily-quiz.md R1–R11, R13 open round V101.513): the REAL public/daily-quiz.js inside the REAL index.html on a 390 px / 320 px touch phone,
+// 🧠 Daily Quiz (V101.487, docs/features/daily-quiz.md R1–R11, R13 open round V101.513, R14 auto-open opt-in V101.584): the REAL public/daily-quiz.js inside the REAL index.html on a 390 px / 320 px touch phone,
 // with a fake Firestore (nothing leaves the page). Every assert names the rule it checks.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -12,7 +12,10 @@ assert.ok(/if \(window\.internArticles\) internArticles\.onUserDoc\(\);[^\n]*\n\
 assert.ok(/quizzesCache = s\.docs\.map[^\n]*\n\s*window\.quizzesLoaded = true;/.test(html), 'the quizzes snapshot marks the cache as loaded');
 assert.ok(/var POPUP = false;/.test(arts), 'R7: the 📰 article popup is switched off');
 assert.ok(!/increment\(/.test(js), 'R6: the page never writes Beri itself');
-for (const r of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R13']) assert.ok(doc.includes('- ' + r + ' '), 'the doc has rule ' + r);
+for (const r of ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R13', 'R14']) assert.ok(doc.includes('- ' + r + ' '), 'the doc has rule ' + r);
+// R14 (V101.584): the ⚙ Settings box — opt-in, saved like the other two boxes; the popup checks the field before anything else
+assert.ok(/<div id="pi-settings" class="pi-settings" hidden>[\s\S]*<input type="checkbox" id="settings-dq-auto" data-field="dailyQuizAutoOpen" onchange="saveSettingsPref\(this\)"><b>Open Daily Quiz automatically<\/b><span>เปิดควิซประจำวันอัตโนมัติ 데일리 퀴즈 자동 열기<\/span><\/label>[\s\S]*id="settings-save-status"/.test(html), 'R14: ⚙ Settings has the Daily Quiz auto-open box (EN / TH / KO)');
+assert.ok(/function later\(\) \{\s*if \(blocked\(\) \|\| S\.cur\) return;\s*if \(!autoOn\(\)\) return;/.test(js), 'R14: later() stops first when auto-open is off');
 
 const D = 864e5;
 async function boot(browser, width) {
@@ -100,7 +103,17 @@ async function boot(browser, width) {
     // ---- the popup
     const r = await page.evaluate(async () => {
       const out = {}, wait = ms => new Promise(res => setTimeout(res, ms)), today = dailyQuiz._bkkDay(Date.now());
-      window.myUserDoc = { id: 'U1', group: 'EXTERN', division: 'RSU', startDate: '2026-09-01' };
+      // R14 (V101.584): never set / false / not exactly true = no popup at all, and no dailyQuizPopDay written
+      out.autoOff = [];
+      for (const v of [undefined, false, 'true', 1]) {
+        window.myUserDoc = { id: 'U1', group: 'EXTERN', division: 'RSU', startDate: '2026-09-01' }; if (v !== undefined) window.myUserDoc.dailyQuizAutoOpen = v;
+        dailyQuiz.later(); await wait(30);
+        out.autoOff.push([dailyQuiz.autoOn(), !!document.getElementById('dq-sheet'), window.myUserDoc.dailyQuizPopDay === undefined, !__writes.some(w => w[2] && w[2].dailyQuizPopDay)]);
+      }
+      // R14: opening by hand still works with auto-open off, without spending the day's popup
+      dailyQuiz.open(); await wait(10); out.handOpen = [!!document.getElementById('dq-sheet'), window.myUserDoc.dailyQuizPopDay === undefined];
+      dailyQuiz.close(); await wait(10); out.handClosed = !document.getElementById('dq-sheet');
+      window.myUserDoc = { id: 'U1', group: 'EXTERN', division: 'RSU', startDate: '2026-09-01', dailyQuizAutoOpen: true };   // the box in ⚙ Settings ticked
       out.owed = dailyQuiz.owed();
       out.artOff = internArticles._popupOn();
       // waits for another popup
@@ -193,6 +206,8 @@ async function boot(browser, width) {
       st0.click(); out.clampBack = st0.getAttribute('aria-expanded');
       return Object.assign(out, { e: JSON.parse(JSON.stringify(e)) });
     });
+    assert.deepEqual(r.autoOff, [[false, false, true, true], [false, false, true, true], [false, false, true, true], [false, false, true, true]], 'R14: auto-open off unless dailyQuizAutoOpen === true — no sheet, no dailyQuizPopDay');
+    assert.deepEqual([r.handOpen, r.handClosed], [[true, true], true], 'R14: opening by hand still works and does not spend the day\'s popup');
     assert.equal(r.owed, true, 'R7: the "still to do" sheet sees today\'s quiz as owed');
     assert.equal(r.artOff, false, 'R7: the 📰 article popup is off');
     assert.equal(r.busy, false, 'R1: never on top of another popup');
@@ -443,6 +458,6 @@ async function boot(browser, width) {
     assert.ok(fit.goH >= 44 && fit.optH >= 44, 'R8: tap targets ≥ 44 px: ' + JSON.stringify(fit));
     assert.deepEqual(small.errors, [], 'no page errors at 320 px: ' + small.errors.join(' | '));
     await small.ctx.close();
-    console.log('PASS: 🧠 Daily Quiz — R13 open round (no choices, Skip/Next/‹, kept locally only) → choices → You wrote · You chose · Answer; pool (ended + tagged, explained single-answer), same 3 for everyone a day, full round before repeats, once a day, waits for other popups and the 🔔 sheet, locks + key/red + explanation, saved per day, Continue, +1 Beri via awardAct, History rows + chip, past days read-only, TH/KO, Reduce Motion, 320 px; 📰 popup off');
+    console.log('PASS: 🧠 Daily Quiz — R13 open round (no choices, Skip/Next/‹, kept locally only) → choices → You wrote · You chose · Answer; pool (ended + tagged, explained single-answer), same 3 for everyone a day, full round before repeats, once a day, waits for other popups and the 🔔 sheet, locks + key/red + explanation, saved per day, Continue, +1 Beri via awardAct, History rows + chip, past days read-only, TH/KO, Reduce Motion, 320 px; 📰 popup off; R14 no popup unless ⚙ Settings → Open Daily Quiz automatically');
   } finally { await browser.close(); }
 })().catch(e => { console.error('FAIL:', e.message); process.exit(1); });

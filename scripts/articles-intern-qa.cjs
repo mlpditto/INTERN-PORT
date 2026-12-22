@@ -11,7 +11,7 @@ const html = fs.readFileSync('public/index.html', 'utf8').replace(/\r\n/g, '\n')
 assert.ok(/<title>Internship Portfolio \(V101\.\d+\)<\/title>/.test(html));
 assert.ok(/<script src="articles\.js\?v=V101\.\d+" defer><\/script>/.test(html), 'the module is loaded');
 assert.ok(/fwOnUserDoc\(da\.floodWatch\);[^\n]*\n\s*if \(window\.internArticles\) internArticles\.onUserDoc\(\);/.test(html), 'the users/{uid} snapshot hands over to articles.js');
-assert.ok(/mapLinkSuggestionsToUnified\(\), window\.internArticles \? internArticles\.historyItems\(\) : \[\], window\.dailyQuiz \? dailyQuiz\.historyItems\(\) : \[\], window\.internMessages \? internMessages\.historyItems\(\) : \[\](, window\.bugReport \? bugReport\.historyItems\(\) : \[\])?\)/.test(html), 'History includes the article rows (V101.247: and the messages to admin after them · V101.583: then 🐞 bug reports)');
+assert.ok(/mapLinkSuggestionsToUnified\(\), window\.internArticles \? internArticles\.historyItems\(\) : \[\], window\.dailyQuiz \? dailyQuiz\.historyItems\(\) : \[\], window\.internMessages \? internMessages\.historyItems\(\) : \[\](, window\.bugReport \? bugReport\.historyItems\(\) : \[\])?\)/.test(html), 'History includes the article rows (V101.247: and the messages to admin after them · V101.589: then 🐞 bug reports)');
 assert.ok(/content_review: 0, article: 0, daily_quiz: 0, message: 0 \}/.test(html), 'History counts the 📰 type (V101.247: and ✉️)');
 const lean = fs.readFileSync('public/history-lean.js', 'utf8'), remind = fs.readFileSync('public/quiz-feedback-remind.js', 'utf8');
 assert.ok(/article: \{ e: '📰', n: 'Article' \}/.test(lean) && /'content_review', 'article', 'daily_quiz', 'message'(, 'bug')?\]/.test(lean), 'history-lean knows the 📰 type and gives it a chip');

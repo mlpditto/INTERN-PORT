@@ -1,4 +1,4 @@
-// V101.583 🐞 functions/bug-report.js (reportBug / bugPublish / bugIssueSync) on an in-memory Firestore with a fake GitHub and a fake
+// V101.589 🐞 functions/bug-report.js (reportBug / bugPublish / bugIssueSync) on an in-memory Firestore with a fake GitHub and a fake
 // piiMask — never a real network call: http / https / fetch are trapped and the test fails if anything tries to go out.
 // Checks docs/features/bug-report.md B7–B15: login, validation, JPEG only, 3 a Bangkok day, scrub + mask before the public Issue
 // (sample name / HN / phone / email / LINE id / token never in the body), salted reporter hash, @ and links broken, two labels,
@@ -74,7 +74,7 @@ function mk(store, over) {
 const GOOGLE = { firebase: { sign_in_provider: 'google.com' } }, ANON = { firebase: { sign_in_provider: 'anonymous' } };
 const req = (uid, data, token) => ({ auth: uid ? { uid, token: token || GOOGLE } : null, data });
 const code = async (p) => { try { await p; } catch (e) { return (e.details && e.details.code) || e.code; } return 'ok'; };
-const META = { ver: 'V101.583', lang: 'th', screen: '390×844 @3x', ua: 'LINE 14.19 · iOS 18', errors: ['TypeError: x is undefined at https://www.mlp-int.work/sealed.js?v=V101.583#L3 token eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0NTY3 end'] };
+const META = { ver: 'V101.589', lang: 'th', screen: '390×844 @3x', ua: 'LINE 14.19 · iOS 18', errors: ['TypeError: x is undefined at https://www.mlp-int.work/sealed.js?v=V101.589#L3 token eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0NTY3 end'] };
 const PRIVATE = ['สมชาย', 'Somchai', 'HN 1234567', '1234567', '081-234-5678', '0812345678', 'nurse.a@example.com', 'U4af4980629e1a2b3c4d5e6f7a8b9c0d1', 'ghp_', 'eyJ', 'uid-intern-1', 'test-salt'];
 const textOf = (o) => JSON.stringify(o);
 
@@ -90,7 +90,7 @@ const textOf = (o) => JSON.stringify(o);
   const s2 = R.scrub('โทร ๐๘๑-๒๓๔-๕๖๗๘ | ０８１２３４５６７８ | 08\u200b1-234-5678 | (081) 234.5678 | 02/123/4567 | id 1 2345 67890 12 3 | HN: 12-34567 | HN9876543 | acct 12345678');
   ['๐๘๑', '０８', '234-5678', '234.5678', '123/4567', '67890', '34567', '9876543', '12345678'].forEach((x) => assert.ok(!s2.includes(x), 'scrub removes ' + x + ' → ' + s2));
   assert.equal(s2.split('[phone]').length - 1, 5, 'five phones in five spellings → ' + s2);
-  const keep = 'V101.583 round 3 at 12:30, score 9,500 in 2026, code 12345, sealed.js:12345:67 ทำให้น้ำค้าง';
+  const keep = 'V101.589 round 3 at 12:30, score 9,500 in 2026, code 12345, sealed.js:12345:67 ทำให้น้ำค้าง';
   assert.equal(R.scrub(keep), keep, 'ordinary words and short numbers stay (and Thai ำ is not split)');
   assert.equal(R.validate({ text: 'the screen froze after round 3', meta: { ua: 'Somchai iPhone 0812345678' } }).meta.ua, '?', 'ua: only what uaShort() makes');
   assert.equal(R.validate({ text: 'the screen froze after round 3', meta: { ua: 'Chrome 131 · Android 14' } }).meta.ua, 'Chrome 131 · Android 14');
@@ -128,7 +128,7 @@ const textOf = (o) => JSON.stringify(o);
   assert.ok(!iss.body.includes('TypeError'), 'console errors stay with the team');
   assert.equal(rep.image, 'bug-shots/uid-intern-1/' + r1.id + '.jpg'); assert.ok(D.saved[rep.image] > 0, 'the screenshot is saved to Storage');
   assert.ok(Array.isArray(rep.errorsTeam) && rep.errorsTeam.length === 1 && !rep.errorsTeam[0].includes('eyJ') && !rep.errorsTeam[0].includes('?v='), 'errorsTeam is scrubbed too');
-  assert.equal(rep.masked, true); assert.equal(rep.status, 'open'); assert.equal(rep.uid, 'uid-intern-1'); assert.equal(rep.page, 'game:sb'); assert.equal(rep.ver, 'V101.583');
+  assert.equal(rep.masked, true); assert.equal(rep.status, 'open'); assert.equal(rep.uid, 'uid-intern-1'); assert.equal(rep.page, 'game:sb'); assert.equal(rep.ver, 'V101.589');
   assert.deepEqual(Object.keys(st).sort(), ['authUid', 'createdAt', 'createdAtMs', 'dup', 'fixed', 'issue', 'page', 'status'], 'bug_status carries no text, no image, no errors');
   assert.equal(st.authUid, 'uid-intern-1');
 

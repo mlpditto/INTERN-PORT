@@ -1,4 +1,4 @@
-/* 🐞 Report a bug — the shared rules (V101.583, docs/features/bug-report.md). The SAME file is functions/bug-report-rules.js
+/* 🐞 Report a bug — the shared rules (V101.589, docs/features/bug-report.md). The SAME file is functions/bug-report-rules.js
    (bug-report-check.cjs compares them): the page scrubs before sending, the server scrubs again, validates and builds the Issue.
    The repo is public: nothing here may put a name, an id, an email, a phone number or a token into the Issue. */
 (function (root, make) {
@@ -32,7 +32,7 @@
             .replace(/[\u0e50-\u0e59]/g, function (c) { return String(c.charCodeAt(0) - 0x0e50); });
     }
     /** remove what must never leave the phone / reach the public Issue: URL query + hash, tokens, emails, phones, LINE ids,
-     *  ID-card / HN / long numbers (V101.583 review: Thai / full-width digits, spaces, dots, brackets and slashes between digits) */
+     *  ID-card / HN / long numbers (V101.589 review: Thai / full-width digits, spaces, dots, brackets and slashes between digits) */
     function scrub(s) {
         s = plain(s).replace(/\r/g, '');
         s = s.replace(/\b(https?:\/\/[^\s?#"'<>]+)[?#][^\s"'<>]*/gi, '$1');                       // URL ?query / #hash
