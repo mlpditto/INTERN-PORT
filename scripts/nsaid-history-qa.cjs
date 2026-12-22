@@ -93,6 +93,19 @@ H.act(P, 'multi', 'contra', 'preg_20_29'); H.act(P, 'go', '', 4);
 ok(P.solved.C2 === undefined && /Answer every step first/.test(H.html(P, 'en')) && !/nh-cmp (hit|miss)/.test(H.html(P, 'en')), 'V101.592 practice: a half-answered case is not judged (no ✓ / ✗), it asks to answer every step');
 H.act(P, 'one', 'ind', 'muscle'); H.act(P, 'one', 'dur', 'lt3'); H.act(P, 'none', 'comorbid'); H.act(P, 'none', 'coMeds'); H.act(P, 'multi', 'nsaids', 'naproxen'); H.act(P, 'go', '', 4);
 ok(P.solved.C2 === true && /nh-cmp hit/.test(H.html(P, 'en')), 'every step answered with the right colour marks the case ✓ (this session only)');
+// V101.592 owner K80-D: the case answer (colour + reason) stays hidden until every step is answered — on every step, the bar, SOAP and all 3 languages
+{ const leaks = [];
+  for (const c of H.CASES) {
+    const Q = Object.assign(H.fresh(), { practice: true, solved: {}, caseId: c.id });
+    for (const st of [0, 1, 2, 3, 4]) { Q.step = st; for (const L of H.LANGS) { const h = H.html(Q, L), ans = H.t3 ? H.t3(c.answer, L) : c.answer[H.LANGS.indexOf(L)];
+      if (h.includes(ans.slice(0, 18)) || /data-answer="shown"/.test(h) || H.soap(Q, L).includes(ans.slice(0, 18))) leaks.push(c.id + '/' + st + '/' + L); } }
+    Q.step = 4; ok(/data-answer="hidden"/.test(H.html(Q, 'th')) && /ตอบให้ครบทุกขั้นก่อน จึงจะเปิดเฉลย/.test(H.html(Q, 'th')), `${c.id}: before any answer, step 5 shows only 🔒 + "answer every step first" (TH)`);
+    const pick = c.pick; Object.assign(Q, { ind: pick.ind, dur: pick.dur, contra: new Set(pick.contra || []), comorbid: new Set(pick.comorbid || []), coMeds: new Set(pick.coMeds || []), nsaids: new Set(pick.nsaids || []), none: Object.assign({ contra: false, comorbid: false, coMeds: false }, pick.none) });
+    const done = H.LANGS.every((L, i) => H.html(Q, L).includes(c.answer[i].slice(0, 18).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]))) && /data-answer="shown"/.test(H.html(Q, L)));
+    ok(done && /nh-cmp hit/.test(H.html(Q, 'en')), `${c.id}: every step answered → the answer opens (TH / EN / KR) and is compared`);
+  }
+  ok(leaks.length === 0, 'no case answer on steps 1–5, the bar or the SOAP note before every step is answered, in TH / EN / KR ' + leaks.join(','));
+  ok(H.CASES.every(c => !/whammy|위미/i.test(c.label.join(' '))), 'case names do not give the answer away (C1 is "knee pain, 68", not "triple whammy")'); }
 H.act(P, 'nextcase'); ok(P.caseId === 'C3' && P.contra.size === 0 && P.step === 0 && P.solved.C2, 'Next case → C3, empty, the ✓ kept');
 H.act(P, 'reset'); ok(P.practice && P.caseId === 'C3' && P.step === 0, 'start over in practice keeps the case, clears the answers');
 ok(/🎓 NSAID triage practice/.test(H.html(P, 'en')) && /✓ 1 \/ 5 matched/.test(H.html(P, 'en')) && /ฝึกคัดกรอง NSAIDs/.test(H.html(P, 'th')) && /NSAID 선별 연습/.test(H.html(P, 'kr')), 'practice header in EN / TH / KR with the ✓ count');
@@ -255,14 +268,14 @@ const chipSel = (g, k) => `#nh-sheet .nh-chip[data-g="${g}"][data-k="${k}"]`;
         await page.click('#nh-sheet .nh-seg[data-k="2"]'); await page.click(chipSel('comorbid', 'none'));
         await page.click('#nh-sheet .nh-seg[data-k="3"]'); await page.click(chipSel('coMeds', 'antiplatelet')); await page.click(chipSel('nsaids', 'ibuprofen'));
         await page.click('#nh-sheet .nh-bar'); await page.waitForTimeout(80);
-        ok(/Matches/.test(await page.$eval('#nh-sheet .nh-cmp', c => c.textContent)) && await page.$eval('#nh-sheet .nh-res', x => x.dataset.level) === 'amber', 'tapping the live bar jumps to step 5; the case answer is shown and compared (🟡 matches)');
+        ok(/Matches/.test(await page.$eval('#nh-sheet .nh-cmp', c => c.textContent)) && await page.$eval('#nh-sheet .nh-res', x => x.dataset.level) === 'amber', 'tapping the live bar jumps to step 5; every step answered, so the case answer opens and is compared (🟡 matches)');
         ok(/Next case/.test(await page.$eval('#nh-sheet .nh-foot .nh-nav.next', b => b.textContent)) && /✓ 1 \/ 5/.test(await page.$eval('#nh-sheet .nh-sub', s => s.textContent)), 'practice step 5: "Next case →" and ✓ 1 / 5 matched');
         await page.click('#nh-sheet .nh-foot .nh-nav.next'); await page.waitForTimeout(80);
         ok(/1 \/ 5/.test(await meta()) && /\(C5\)/.test(await page.$eval('#nh-sheet .nh-vig', v => v.textContent)), 'Next case → C5 at step 1');
         await page.click('#nh-sheet .nh-lb[data-k="th"]'); await page.waitForTimeout(60);
         const pTh = [];
         for (const k of [0, 1, 2, 3, 4]) { await page.click(`#nh-sheet .nh-seg[data-k="${k}"]`); await page.waitForTimeout(40); pTh.push(...await leftover(/[A-Za-z]{2,}/g)); }
-        ok(pTh.length === 0 && /ฝึกคัดกรอง NSAIDs/.test(await page.$eval('#nh-title', t => t.textContent)) && /ตอบให้ครบทุกขั้นก่อน/.test(await page.$eval('#nh-sheet .nh-cmp', c => c.textContent)) && await page.evaluate(() => NsaidHistory.mode === 'practice' && NsaidHistory.pstate.caseId === 'C5'),
+        ok(pTh.length === 0 && /ฝึกคัดกรอง NSAIDs/.test(await page.$eval('#nh-title', t => t.textContent)) && /ตอบให้ครบทุกขั้นก่อน/.test(await page.$eval('#nh-sheet .nh-cmp', c => c.textContent)) && await page.evaluate(() => NsaidHistory.mode === 'practice' && NsaidHistory.pstate.caseId === 'C5' && document.querySelector('#nh-sheet .nh-vig.ans').dataset.answer === 'hidden' && !/ไข้เลือดออก ใช้ Paracetamol/.test(document.querySelector('#nh-sheet .nh-card').innerText)),
             '🎮 practice in TH (header switch): title, case, steps, answer and "answer every step first" all Thai; C5 not judged while half done ' + [...new Set(pTh)].join(','));
         await page.click('#nh-sheet .nh-seg[data-k="0"]'); await page.click('#nh-sheet .nh-lb[data-k="en"]'); await page.waitForTimeout(40);
         await page.evaluate(() => NsaidHistory.act(NsaidHistory.pstate, 'multi', 'nsaids', 'mystery'));

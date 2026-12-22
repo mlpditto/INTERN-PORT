@@ -191,13 +191,13 @@
         missing: ['ยังไม่ได้ตอบขั้น', 'Not answered yet: step', '미응답 단계'],
         partial: ['ยังตอบไม่ครบทุกขั้น', 'not all steps answered yet', '아직 모든 단계 미응답'],
         goStep: ['ไปขั้น', 'Go to step', '단계로 이동'],
-        judgeLater: ['⚪ ตอบให้ครบทุกขั้นก่อน จึงจะเทียบกับเฉลยได้', '⚪ Answer every step first, then it is compared with the answer', '⚪ 모든 단계를 답한 뒤 정답과 비교'],
+        judgeLater: ['⚪ ตอบให้ครบทุกขั้นก่อน จึงจะเปิดเฉลยและเทียบผลได้', '⚪ Answer every step first, then the answer opens and is compared', '⚪ 모든 단계를 답하면 정답이 열리고 비교됩니다'],
         sPend: ['ยังประเมินไม่ครบ', 'not fully assessed', '평가 미완료']
     };
 
     // 5 made-up practice cases (no real patients). `level` = the expected triage colour.
     const CASES = [
-        { id: 'C1', level: 'red', label: ['เคส 1 · Triple Whammy', 'Case 1 · Triple whammy', '사례 1 · 트리플 위미'],
+        { id: 'C1', level: 'red', label: ['เคส 1 · ปวดเข่า 68 ปี', 'Case 1 · Knee pain, 68', '사례 1 · 무릎 통증 68세'],
           text: ['ชาย 68 ปี ปวดเข่า 10 วัน กิน Enalapril + HCTZ อยู่ ขอซื้อ Ibuprofen กินเพิ่มกับ Diclofenac ที่มีที่บ้าน', 'Man, 68, knee pain for 10 days, takes enalapril + HCTZ, wants ibuprofen on top of the diclofenac he has at home', '68세 남성, 무릎 통증 10일, 에날라프릴 + HCTZ 복용 중, 집에 있는 디클로페낙에 이부프로펜을 추가로 원함'],
           answer: ['🔴 แดง: Triple Whammy (ACEi/ARB + ยาขับปัสสาวะ + NSAID) + NSAIDs ซ้ำซ้อน + อายุ ≥ 65 ปี', '🔴 Red: triple whammy (ACEi/ARB + diuretic + NSAID) + duplicate NSAIDs + age ≥ 65', '🔴 빨강: 트리플 위미 + NSAID 중복 + 65세 이상'],
           pick: { ind: 'joint', dur: 'gt7', comorbid: ['age65'], coMeds: ['acei', 'diuretic'], nsaids: ['ibuprofen', 'diclofenac'], none: { contra: true } } },
@@ -346,9 +346,10 @@
                 : `<div class="nh-res ${r.level}" data-level="${r.level}"><span class="nh-badge">${esc(msg(r.badge, lang))}</span><div class="nh-rt" id="nh-q">${esc(msg(r.title, lang))}</div>${miss}` +
                 blk('av', 'blkAv', r.avoids) + blk('wa', 'blkWa', r.warns) + blk('ok', 'blkOk', r.oks) + blk('rf', 'blkRf', r.refers) + `</div>`) +
                 `<div class="nh-flags" role="note"><b>${esc(L('flagsH'))}</b> ${esc(L('flags'))}</div>` +
-                (c ? `<div class="nh-vig ans"><b>${esc(L('answer'))} ${c.id}:</b> ${esc(t3(c.answer, lang))}` + (p.complete
-                    ? `<div class="nh-cmp ${c.level === r.level ? 'hit' : 'miss'}">${esc(L('yours'))}: ${esc(msg(r.badge, lang))} · ${esc(c.level === r.level ? L('match') : L('miss'))}</div>`
-                    : `<div class="nh-cmp pend">${esc(L('judgeLater'))}</div>`) + `</div>` : '') +
+                // V101.592 (owner K80-D): the case answer (colour + reason) stays hidden until every step is answered
+                (c ? (p.complete
+                    ? `<div class="nh-vig ans" data-answer="shown"><b>${esc(L('answer'))} ${c.id}:</b> ${esc(t3(c.answer, lang))}<div class="nh-cmp ${c.level === r.level ? 'hit' : 'miss'}">${esc(L('yours'))}: ${esc(msg(r.badge, lang))} · ${esc(c.level === r.level ? L('match') : L('miss'))}</div></div>`
+                    : `<div class="nh-vig ans" data-answer="hidden"><b>${esc(L('answer'))} ${c.id}: 🔒</b><div class="nh-cmp pend">${esc(L('judgeLater'))}</div></div>`) : '') +
                 `<textarea class="nh-soap" readonly rows="9" aria-label="SOAP">${esc(soap(S, lang, r))}</textarea>` +
                 `<div class="nh-copyrow"><button type="button" class="nh-nav next" data-act="copy">${esc(L('copy'))}</button><span class="nh-toast" role="status" aria-live="polite">${S.copied === 'ok' ? esc(L('copied')) : S.copied === 'fail' ? esc(L('copyFail')) : ''}</span></div>` +
                 `<div class="nh-note">${esc(L('note'))}</div>`;
