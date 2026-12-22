@@ -1,4 +1,4 @@
-// V101.529 (+ V101.531 🔊 the voiced booth V1–V8, V101.582 every line read aloud) 📈 Signal Market · 👀 Watch bots + 🎙️ commentary (docs/features/signal-watch.md), no browser. Each assert's message
+// V101.529 (+ V101.531 🔊 the voiced booth V1–V8, V101.588 every line read aloud) 📈 Signal Market · 👀 Watch bots + 🎙️ commentary (docs/features/signal-watch.md), no browser. Each assert's message
 // quotes its rule in the doc: the booth in public/signal-commentary.js (C1–C6: the pools, every template filled in EN/TH/KO, no
 // back-to-back repeat over 300 picks, ≤ 1 big-trade line a round, ≤ 4 lines a close, the hidden rule never named), seeded watch
 // nights through the real engine (C2 every event type fires; W3 the market is the same with or without the booth), and
@@ -139,7 +139,7 @@ function night(levels, rounds, seed, withBooth) {
   assert.ok(mv.th.startsWith('รอบนี้: ') && mv.th.includes('Cat ถือรอ') && mv.ko.startsWith('이번 라운드: ') && mv.ko.includes('Cat 관망'), 'M1: Thai รอบนี้ … ถือรอ · Korean 이번 라운드 … 관망');
   assert.ok(ls[1].key === 'recap' && ls.slice(2).length <= 4, 'C5 + D3: the moves line and the recap line are extra to the ≤ 4 event lines');
   assert.ok(booth.moves[0][2] === 2 && booth.moves[1][4] === 1 && booth.round.every((a) => a.every((q) => q === 0)), 'M3: the round book is kept for the chips (booth.moves) and the live book resets for the next round');
-  { const cm = C.clipFor({}, mv, 1); assert.ok(cm && cm.v === 'M' && cm.say[0] === 'รอบนี้' && cm.say.includes('ฟ็อกซ์') && cm.say.includes('ถือรอ') && cm.say.includes(C.STOCK_TH[2]), 'V101.582 M2: the moves line is read aloud at 1x (names, buy, stock, shares, ถือรอ) — ' + cm.say.join(' | ')); }
+  { const cm = C.clipFor({}, mv, 1); assert.ok(cm && cm.v === 'M' && cm.say[0] === 'รอบนี้' && cm.say.includes('ฟ็อกซ์') && cm.say.includes('ถือรอ') && cm.say.includes(C.STOCK_TH[2]), 'V101.588 M2: the moves line is read aloud at 1x (names, buy, stock, shares, ถือรอ) — ' + cm.say.join(' | ')); }
   { const b5 = C.create(g, 8); C.botAct(b5, g, 2, () => R.trade(g, 2, 1, 2), R); C.botAct(b5, g, 2, () => R.trade(g, 2, 1, -1), R); C.botAct(b5, g, 3, () => R.trade(g, 3, 0, 1), R); C.botAct(b5, g, 3, () => R.trade(g, 3, 0, -1), R);
     const m5 = C.closeLines(b5, g, o, 0, R)[0];
     assert.ok(m5.en.includes('Cat +1' + I(1)) && m5.en.includes('Bear holds') && m5.k === 1, 'M1: net = bought − sold (buy 2, sell 1 → +1; buy 1, sell 1 → holds)');
@@ -202,9 +202,9 @@ function night(levels, rounds, seed, withBooth) {
   const big = C.botAct(bb, gb, 0, () => R.trade(gb, 0, 2, 4), R, true);
   assert.ok(big.length === 2 && big[0].key === 'trade' && big[0].vkey === 'buy' && big[1].key === 'buy' && big[1].who === 'ana', 'D4: a big trade = the Max trade line (vkey buy) + Mai\'s big-trade line');
   { const cb = C.clipFor({}, big[0], 1), cm = C.clipFor({}, big[1], 1);
-    assert.ok(cb.v === 'M' && cb.say[0] === 'ฟ็อกซ์' && cb.say.includes('ซื้อ') && cb.say.includes(C.STOCK_TH[2]) && cb.say.includes('สี่') && cm.v === 'F', 'V101.582 D4: the big trade is read aloud — Max: who, buy, the stock, how many; then Mai\'s big-trade line — ' + cb.say.join(' | ')); }
+    assert.ok(cb.v === 'M' && cb.say[0] === 'ฟ็อกซ์' && cb.say.includes('ซื้อ') && cb.say.includes(C.STOCK_TH[2]) && cb.say.includes('สี่') && cm.v === 'F', 'V101.588 D4: the big trade is read aloud — Max: who, buy, the stock, how many; then Mai\'s big-trade line — ' + cb.say.join(' | ')); }
   assert.equal(C.clipFor({}, big[0], 2), null, 'D4 + V5: no trade voice at 2x');
-  assert.ok(C.clipFor({}, t1[0], 1).say.length > 3, 'V101.582 D4: a small trade line is read aloud too');
+  assert.ok(C.clipFor({}, t1[0], 1).say.length > 3, 'V101.588 D4: a small trade line is read aloud too');
   // D3 the recap
   const gr = mk(), br = C.create(gr, 4);
   gr.cash = [100, 520, 310, 505]; gr.hold[0][0] = 4; gr.hold[2][3] = 2;
@@ -215,7 +215,7 @@ function night(levels, rounds, seed, withBooth) {
   assert.ok(!rc.en.includes('Bear'), 'D3: a bot whose place did not change is not listed (unless it gained / lost most)');
   const r0 = C.recapLine(br, gr, { round: 1, pct: [0, 0, 0, 0, 0, 0, 0], from: o.from, to: o.from }, R);
   assert.ok(r0.en === 'Recap: no bot’s wealth moved this close.' && TH.test(r0.th) && KO.test(r0.ko), 'D3: nobody\'s wealth moved → the no-change line');
-  { const cr = C.clipFor({}, rc, 1); assert.ok(cr.v === 'F' && cr.say[0] === 'สรุปรอบ' && cr.say.includes('ฟ็อกซ์') && cr.say.includes('สามสิบหก') && cr.say.includes('อันดับ') && cr.say.at(-1) === 'ค่ะ', 'V101.582 D4: the recap is read aloud by Mai — ' + cr.say.join(' | ')); assert.equal(C.clipFor({}, rc, 2), null, 'V5: no recap voice at 2x'); }
+  { const cr = C.clipFor({}, rc, 1); assert.ok(cr.v === 'F' && cr.say[0] === 'สรุปรอบ' && cr.say.includes('ฟ็อกซ์') && cr.say.includes('สามสิบหก') && cr.say.includes('อันดับ') && cr.say.at(-1) === 'ค่ะ', 'V101.588 D4: the recap is read aloud by Mai — ' + cr.say.join(' | ')); assert.equal(C.clipFor({}, rc, 2), null, 'V5: no recap voice at 2x'); }
   // C5 the queue: ≤ 8 wait, the oldest trade lines drop first
   const tr = (i) => ({ key: 'trade', who: 'pbp', i }), ev = (k) => ({ key: k, who: 'ana' });
   const q = C.sayQueue(new Array(7).fill(0).map((x, i) => tr(i)), [ev('moves'), ev('recap'), ev('up')]);
@@ -355,7 +355,7 @@ function boot(store) {
   assert.equal(B.K().get('sgWatchMix'), '1', 'W2: the 🎲 Mixed pick is kept');
 }
 {
-  // ---- V101.582 🔊 the whole booth read aloud (docs/features/signal-watch.md V2–V5) ------------------------------------------
+  // ---- V101.588 🔊 the whole booth read aloud (docs/features/signal-watch.md V2–V5) ------------------------------------------
   // V2 numbers in Thai words, one piece per place
   assert.deepEqual([0, 7, 11, 21, 40, 101, 134, 1240, 35000].map((n) => C.thaiNum(n).join('|')),
     ['ศูนย์', 'เจ็ด', 'สิบเอ็ด', 'ยี่สิบเอ็ด', 'สี่สิบ', 'หนึ่งร้อย|เอ็ด', 'หนึ่งร้อย|สามสิบสี่', 'หนึ่งพัน|สองร้อย|สี่สิบ', 'สามหมื่น|ห้าพัน'], 'V2: numbers are read as Thai words (หมื่น · พัน · ร้อย · 1–99 pieces)');

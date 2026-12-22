@@ -51,7 +51,7 @@
    ≥ 900 px + mouse: its own column (C7). N1/N2: log() is null, no K.record, no awardAct, no db — watching saves nothing.
    V101.531 🔊 the voiced booth (owner 2026-12-12 "เสียงจาก Microsoft พอใช้ได้", doc V1–V9): each shown booth line may add one short
    Thai clip (public/signal-booth-voice/, Microsoft Niwat = Max · Premwadee = Mai), one at a time, ≤ 2 waiting — vSay / vNext / vTick.
-   V101.582 (owner 2026-12-20 "ยังพากย์ไม่เต็มระบบ"): every booth line is read aloud from short pieces (names, stocks, numbers
+   V101.588 (owner 2026-12-20 "ยังพากย์ไม่เต็มระบบ"): every booth line is read aloud from short pieces (names, stocks, numbers
    too), the same two Microsoft voices; a voiced line waits for the one being read (V4). */
 (function () {
     'use strict';
@@ -289,11 +289,11 @@
         ui.q = C().sayQueue(ui.q, lines);
         if (!ui.say.pbp && !ui.say.ana) wShow();
     }
-    /** one line onto the booth — held while paused / the sheet is open / ❓ (W5). V101.582 V4: at 1x a voiced line waits until the
+    /** one line onto the booth — held while paused / the sheet is open / ❓ (W5). V101.588 V4: at 1x a voiced line waits until the
      *  line being read has finished (≤ VOICE_HOLD), so the text on screen and the voice stay together; 2x / 4x never wait */
     function wShow() {
         if (!ui || !ui.watch || demo || frozen() || !ui.q.length) return;
-        if ((ui.speed || 1) < 2 && (vc.on || vc.q.length) && sndOk() && C().voiced(ui.q[0].key, 1) && Date.now() - vc.since < VOICE_HOLD) return;   // V101.582 V4 only 1x waits; 2x / 4x never hold the text
+        if ((ui.speed || 1) < 2 && (vc.on || vc.q.length) && sndOk() && C().voiced(ui.q[0].key, 1) && Date.now() - vc.since < VOICE_HOLD) return;   // V101.588 V4 only 1x waits; 2x / 4x never hold the text
         var ln = ui.q.shift();
         ui.say[ln.who] = ln; ui.last = ln.who; ui.log.push(ln); if (ui.log.length > 240) ui.log.shift();   // V101.543 the D1 trade lines make the log longer
         vSay(ln);   // V101.531 V2 / V3 the line's clip joins the voice queue as the line shows (V4: the text never waits for it)
@@ -304,13 +304,13 @@
     function wPump() { if (pump) clearInterval(pump); pump = setInterval(wShow, Math.max(900, Math.round(2600 / ((ui && ui.speed) || 1)))); }
     function wStop() { if (pump) { clearInterval(pump); pump = null; } }
 
-    // ---- V101.531 🔊 the voiced booth (docs/features/signal-watch.md V1–V8) · V101.582 every line read aloud ------------------
+    // ---- V101.531 🔊 the voiced booth (docs/features/signal-watch.md V1–V8) · V101.588 every line read aloud ------------------
     // ONE reused <audio> (V8: the 👀 Watch bots tap unlocks it, so iPhone / LINE plays the clips that follow). A line's clip joins
     // when the line shows (V2 / V3 signal-commentary.js clipFor = the line's Thai pieces), ≤ 2 wait (V4 voiceQueue); its pieces
     // play back to back (onended → the next piece); a 0.4 s watcher holds it while frozen (V6), stops it on 🔇 (V7) and starts
     // the next; the music ducks under it (K.duck). vStop() on ⬅ Lobby / ✕ / a new match / hidden page.
     function sndOk() { return !K.soundOn || K.soundOn(); }
-    var VOICE_HOLD = 30000;   // V101.582 one limit for V4 + V10: the longest line (a 10-bot recap) reads in about 24 s; a voice stuck longer than this holds nothing
+    var VOICE_HOLD = 30000;   // V101.588 one limit for V4 + V10: the longest line (a 10-bot recap) reads in about 24 s; a voice stuck longer than this holds nothing
     var vc = { el: null, on: false, q: [], last: {}, heard: {}, log: [], unlock: null, timer: null, cur: null, pi: 0, since: 0 };
     function vUrl(c, k) { return C().VOICE_DIR + c.v + '/' + c.parts[k] + '.mp3'; }
     function vAudio() { if (!vc.el && typeof Audio !== 'undefined') { try { vc.el = new Audio(); vc.el.preload = 'auto'; } catch (e) { vc.el = null; } } return vc.el; }
@@ -376,7 +376,7 @@
     // ---- the night's own loop: ONE clock the ⏸ / ❓ / 📜 all freeze (rule 46) -----------------------------------------------------
     function stopTick() { if (tick) { clearInterval(tick); tick = null; } }
     function frozen() { return !ui || ui.paused || ui.sheet || K.touring(); }
-    /** V101.582 V10 at 1x the match waits for the booth: while a line is still waiting or being read (the voice on), the clock,
+    /** V101.588 V10 at 1x the match waits for the booth: while a line is still waiting or being read (the voice on), the clock,
      *  the bots and the prices hold, so every line is shown and read (a whole line takes 3–14 s; a round has 31 s). 2x / 4x and
      *  🔇 never wait. A voice that hangs > VOICE_HOLD no longer holds anything. */
     function boothBusy() {
@@ -395,7 +395,7 @@
     function step() {
         if (demo || !g || !ui || frozen()) return;   // V101.471 the tutorial (❓ mid-night) holds the clock, the bots and the prices
         // V101.529 W4: a watch match runs the close and the break on the same loop (3 game-seconds each, ⏸ / speed apply)
-        if (boothBusy()) return drawClock();   // V101.582 V10 the clock waits for the booth (1x)
+        if (boothBusy()) return drawClock();   // V101.588 V10 the clock waits for the booth (1x)
         if (ui.watch && (ui.phase === 'close' || ui.phase === 'read')) { if (--ui.wait > 0) return; return ui.phase === 'close' ? afterClose() : beginRound(); }
         if (ui.phase !== 'trade') return;
         ui.left--;
@@ -607,7 +607,7 @@
     }
     function boothHtml() { return '<section class="sg-booth" id="sg-booth" aria-live="polite" aria-label="Commentary">' + sayHtml('pbp') + sayHtml('ana') + '</section>'; }
     /** V101.535 U1 the row's seconds: "12 s" while trading, the close / the break otherwise */
-    function wSecTxt() { return '· ' + (ui.phase === 'trade' ? Math.max(0, ui.left) + ' s' : ui.phase === 'close' ? 'close' : ui.phase === 'read' ? 'break' : '') + (boothBusy() ? ' 🎙️' : ''); }   // V101.582 V10 🎙️ = the clock waits for the booth
+    function wSecTxt() { return '· ' + (ui.phase === 'trade' ? Math.max(0, ui.left) + ' s' : ui.phase === 'close' ? 'close' : ui.phase === 'read' ? 'break' : '') + (boothBusy() ? ' 🎙️' : ''); }   // V101.588 V10 🎙️ = the clock waits for the booth
     /** V101.535 U1 ONE control row: the ring clock IS ⏸ / ▶ (W5) · Round n/R · seconds · the 1x 2x 4x pill (W6) · 📜; paused = ▶ in
      *  a blinking yellow ring, a yellow edge on the row and a small "⏸ Paused" tag (no full-width Pause bar) */
     function wbarHtml() {
@@ -718,7 +718,7 @@
             K.put(WSPEED_KEY, String(x));
             if (!ui || !ui.watch || ui.phase === 'end') return;
             ui.speed = x; ui.tickMs = 1000 / x;
-            vc.q = vc.q.filter(function (c) { return C().voiced(c.key, x); });   // V101.582 V4 the clips the new speed does not read drop
+            vc.q = vc.q.filter(function (c) { return C().voiced(c.key, x); });   // V101.588 V4 the clips the new speed does not read drop
             if (vc.cur && !C().voiced(vc.cur.key, x)) { if (vc.el) try { vc.el.pause(); } catch (e) { } vDone(); }
             if (tick) { stopTick(); tick = setInterval(step, ui.tickMs); }
             wPump(); K.render();

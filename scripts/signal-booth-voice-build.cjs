@@ -1,4 +1,4 @@
-// V101.582 🔊 Signal Market · the whole booth read aloud — records the voice pieces (docs/features/signal-watch.md V2–V3).
+// V101.588 🔊 Signal Market · the whole booth read aloud — records the voice pieces (docs/features/signal-watch.md V2–V3).
 // 1. lists every piece the booth can say: the numbers (0 – 999,999), the 9 bot names, the 7 stock words, and every Thai phrase of
 //    the lines of many seeded watch matches (4–10 bots × 12–24 rounds) → public/signal-booth-voice/pieces.json { M: […], F: […] }
 // 2. records the missing ones with the free Microsoft voices (python -m edge_tts): 🎙️ Max = th-TH-NiwatNeural +10 %,

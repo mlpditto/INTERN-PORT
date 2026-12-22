@@ -1,6 +1,6 @@
 /* V101.529 📈 Signal Market · 👀 Watch bots + 🎙️ the commentary team (owner 2026-12-12 "เพิ่ม Version ดูบอต แข่งแล้วมีทีมบรรยายให้ฟัง",
    docs/features/signal-watch.md). Pure — no DOM, no Firestore, no awardAct: event detection + line picking for the booth, so
-   scripts/signal-commentary-check.cjs can run whole watch nights in node. V101.582 every line is read aloud (speech / clipFor below).
+   scripts/signal-commentary-check.cjs can run whole watch nights in node. V101.588 every line is read aloud (speech / clipFor below).
    Two voices: 🎙️ Max (pbp, play-by-play) · 📊 Mai (ana, analyst). Each line = { who, key, i, en, th, ko } — English first, the Thai
    line under it, Korean on hover (signal.js draws it).
    Doc rule → code: C2 events (startLines · botAct big trade · closeLines move/calm · hint · lead · read · endLines) · C3 the
@@ -424,7 +424,7 @@
         return [pick(booth, 'end', 'pbp', d), pick(booth, 'end', 'ana', d)];
     }
 
-    // ---- V101.582 🔊 the whole booth read aloud (owner 2026-12-20 "ยังพากย์ไม่เต็มระบบ", docs/features/signal-watch.md V2–V5) ----
+    // ---- V101.588 🔊 the whole booth read aloud (owner 2026-12-20 "ยังพากย์ไม่เต็มระบบ", docs/features/signal-watch.md V2–V5) ----
     // Every booth line is spoken as it reads: names, stocks and numbers too. The Thai line is cut into short pieces — a phrase of
     // fixed words, a bot name, a stock word, a number (หมื่น · พัน · ร้อย · 1–99) — and the pieces play back to back in the one
     // reused <audio> (the owner picked "ต่อเป็นวลี", 2026-12-12). Same two Microsoft voices as before (no other system mixed in):

@@ -6,7 +6,7 @@
 // 8 random cases a game), K5 a whole game played (right / wrong / time-up feedback with the source line, the result page with the
 // sources box), K6 fit at 320 / 390 / 768 / 1024 with nothing sideways and every button ≥ 44 px, K7 no network request and no page
 // error, K8 UI v2 (cream page, sea-green bar, orange main buttons, the 3 small AI pictures load, 4 rule chips + the full rules, an icon on
-// every choice, ✓ / ✗ on the answer and the rest dimmed, no eGFR colour bar, a big score + best streak on the result), K9 sound (V101.580): a chime on a right
+// every choice, ✓ / ✗ on the answer and the rest dimmed, no eGFR colour bar, a big score + best streak on the result), K9 sound (V101.580) + K10 music (V101.586): a chime on a right
 // answer, a buzz on a wrong one and on time up (Web Audio, no files), ▶ Start wakes the sound on a phone, 🔊 / 🔇 in the bar remembered on this device.
 // KIDNEY_SHOTS=<dir> saves screens.
 const assert = require('node:assert/strict');
@@ -24,7 +24,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 // CONTENT = the block from "/* Answer keys" to the UI v2 words (A, REFS, T, S): byte for byte the block of the reviewed prototype v2 + the
 // 2026-12-20 review fixes (page lock 1ed0b93f…, V101.566). UI v2 (owner 2026-12-20) changed only the look around it.
 const CONTENT_LOCK = '12c801c2ca6ec0c55e143401afc6ce51933d2606cba1ae0a0692d26b55fd87e7';
-const LOCK = '0a8e5d2650b3939e881b976eda479fbf97b354a17eba4be800a56c16d52746a1';   // sha256 of the whole page without <title>, LF: V101.580 🔊 sounds + UI v2 (cream page, sea-green bar, orange buttons, hero / patient / win art, rule chips, choice icons, no eGFR colour bar)
+const LOCK = '64169d03930b1ee34bf36c8f70dc7459071d03a5b31f916c07eb89850ca96b51';   // sha256 of the whole page without <title>, LF: V101.586 🎵 music + V101.580 🔊 sounds + UI v2 (cream page, sea-green bar, orange buttons, hero / patient / win art, rule chips, choice icons, no eGFR colour bar)
 const page0 = read('public/kidney-rescue.html'), lf0 = page0.replace(/\r\n/g, '\n');
 const block = lf0.slice(lf0.indexOf('/* Answer keys'), lf0.indexOf('/* UI v2 words only'));
 assert.ok(block.length > 10000 && /^\/\* Answer keys/.test(block) && /\n\];\n$/.test(block), 'K1: the content block is where it should be');
@@ -38,6 +38,7 @@ assert.ok(/<script src="kidney-rescue-open\.js\?v=V101\.\d+" defer><\/script>/.t
 assert.ok(!/fetch\(|XMLHttpRequest|sessionStorage|firebase|<script src=|<link [^>]*href="http/.test(page0), 'K7: the game page loads nothing');
 assert.deepEqual([...new Set((page0.match(/localStorage\.\w+\(('[^']*')?/g) || []).map((m) => m.replace(/^localStorage\./, '')))].sort(), ['getItem(\'kidneySound\'', 'removeItem(\'kidneySound\'', 'setItem(\'kidneySound\''], 'K7/K9: the only thing the page saves is the 🔊 choice (kidneySound)');
 assert.ok(fs.existsSync(path.join(ROOT, 'docs/features/kidney-rescue-sources.md')), 'K1: the source check ships with it');
+{ const b = fs.readFileSync(path.join(ROOT, 'public/assets/sounds/kidney-bgm.mp3')); assert.ok(b.length > 100000 && b.length < 400000 && (b.toString('latin1', 0, 3) === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)) && /new Audio\('assets\/sounds\/kidney-bgm\.mp3\?v=V101\.\d+'\)/.test(page0), 'K10: the owner-picked music file (' + b.length + ' bytes) and the page plays it'); }
 
 const TIP = 'Kidney Rescue · ไตกู้ภัย เลือกทางของยาเมทฟอร์มินจากค่า eGFR\n신장 구조대 · eGFR 보고 메트포르민 결정하기\n👥 1';
 
@@ -72,7 +73,7 @@ const TIP = 'Kidney Rescue · ไตกู้ภัย เลือกทาง�
   const fr = async () => { const h = await page.$('#kidney-frame'); const f = await h.contentFrame(); await f.waitForSelector('#b_start'); await f.waitForFunction(() => document.getElementById('b_start').textContent.length > 0); return f; };
   let f = await fr();
   const sheet = await page.evaluate(() => { const m = document.getElementById('kidneyModal'), r = m.getBoundingClientRect(), x = document.getElementById('kidney-close').getBoundingClientRect(); return { role: m.getAttribute('role'), modal: m.getAttribute('aria-modal'), full: r.width === innerWidth && r.height === innerHeight, z: getComputedStyle(m).zIndex, x: [Math.round(x.width) >= 44, Math.round(x.height) >= 44], back: document.getElementById('kidney-close').textContent.trim(), lock: document.body.style.overflow, src: document.getElementById('kidney-frame').getAttribute('src') }; });
-  assert.deepEqual(sheet, { role: 'dialog', modal: 'true', full: true, z: '10000', x: [true, true], back: '✕ Back', lock: 'hidden', src: 'kidney-rescue.html?v=V101.580&lang=en' }, 'K3: a full-screen sheet, ✕ Back ≥ 44 px, page scroll locked, the game in EN');
+  assert.deepEqual(sheet, { role: 'dialog', modal: 'true', full: true, z: '10000', x: [true, true], back: '✕ Back', lock: 'hidden', src: 'kidney-rescue.html?v=V101.586&lang=en' }, 'K3: a full-screen sheet, ✕ Back ≥ 44 px, page scroll locked, the game in EN');
   assert.ok(await page.evaluate(() => [...document.body.children].filter((el) => el.id !== 'kidneyModal' && el.tagName !== 'SCRIPT').every((el) => el.inert) && !document.getElementById('kidneyModal').inert), 'K3: aria-modal — the page behind the sheet is inert (Tab stays in the sheet)');
   assert.equal(await f.evaluate(() => [document.documentElement.lang, document.getElementById('t_title').textContent, document.querySelector('#lang .on').textContent].join()), 'en,Kidney Rescue,EN', 'K3: the game opens in the site language');
   assert.ok(/^Kidney Rescue \(V101\.\d+\)$/.test(await f.evaluate(() => document.title)), 'K1: after the game draws, its title keeps the version (not "(prototype v2)")');
@@ -89,6 +90,10 @@ const TIP = 'Kidney Rescue · ไตกู้ภัย เลือกทาง�
   await f.click('#b_start');
   // K9 (V101.580): ▶ Start is the tap that wakes the sound on a phone
   assert.deepEqual(await f.evaluate(async () => { await new Promise((r) => setTimeout(r, 50)); return [!!ac, ac && ac.state, document.getElementById('b_snd').textContent, document.getElementById('b_snd').getAttribute('aria-pressed'), document.getElementById('b_snd').getAttribute('aria-label')]; }), [true, 'running', '🔊', 'true', 'Sound'], 'K9: Start wakes the AudioContext; 🔊 on by default');
+  // K10 (V101.586, owner pick B): ▶ Start starts the looped background music, quiet (0.13), from the game's own file
+  const bgmNow = () => f.evaluate(() => bgm ? [!bgm.paused, bgm.loop, Math.round(bgm.volume * 100) / 100, /\/assets\/sounds\/kidney-bgm\.mp3\?v=V101\.\d+$/.test(bgm.src)] : null);
+  await f.waitForFunction(() => bgm && !bgm.paused && bgm.currentTime > 0, null, { timeout: 5000 });
+  assert.deepEqual(await bgmNow(), [true, true, 0.13, true], 'K10: the music plays from Start, looped, at 0.13');
   assert.deepEqual(await f.evaluate(() => [document.getElementById('total').textContent, document.querySelectorAll('#choices .btn').length, new Set(order.map((s) => s.id)).size]), ['8', 4, 8], 'K4: 8 different random cases, 4 choices each');
   for (let k = 0; k < 8; k++) {
     const want = await f.evaluate(() => st.cur.a);
@@ -101,6 +106,10 @@ const TIP = 'Kidney Rescue · ไตกู้ภัย เลือกทาง�
     await f.click('#b_next');
   }
   assert.deepEqual(await f.evaluate(() => window.__krCues), ['right', 'wrong', 'wrong', 'right', 'right', 'right', 'right', 'right'], 'K9: a chime on every right answer, a buzz on a wrong pick and on time up');
+  // K10: the music dips under a sound and comes back; it pauses while the app is in the background
+  assert.deepEqual(await f.evaluate(async () => { cue('right'); const a = Math.round(bgm.volume * 100) / 100; await new Promise((r) => setTimeout(r, 800)); return [a, Math.round(bgm.volume * 100) / 100, !bgm.paused]; }), [0.04, 0.13, true], 'K10: 0.04 under a right / wrong sound, back to 0.13 after it');
+  assert.deepEqual(await f.evaluate(async () => { const d = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden'); Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); const away = bgm.paused;
+    delete document.hidden; Object.defineProperty(Document.prototype, 'hidden', d); document.dispatchEvent(new Event('visibilitychange')); await new Promise((r) => setTimeout(r, 300)); return [away, !bgm.paused]; }), [true, true], 'K10: paused in the background, playing again when back');
   const res = await f.evaluate(() => ({ shown: !document.getElementById('s_result').classList.contains('hide'), score: +document.getElementById('r_score').textContent, refs: document.querySelectorAll('#refs2 li a').length, ok: st.ok }));
   assert.deepEqual([res.shown, res.ok, res.refs, res.score > 0], [true, 6, 6, true], 'K5: the result page (6 of 8 right) with the sources box');
   assert.ok(await f.evaluate(() => [...document.querySelectorAll('#refs2 li a')].every((a) => a.textContent === 'open ↗' && /^\[[A-Z0-9]+\] .+ \(open\)$/.test(a.getAttribute('aria-label')))), 'K5: each source link says what it opens (not a bare "link")');
@@ -110,12 +119,18 @@ const TIP = 'Kidney Rescue · ไตกู้ภัย เลือกทาง�
   // ---- K9 (V101.580, owner 2026-12-22 "ขาดเสียง เมื่อตอบผิด หรือถูก"): 🔊 / 🔇 in the bar, remembered on this device ------------------------
   await f.click('#b_snd');
   assert.deepEqual(await f.evaluate(() => [document.getElementById('b_snd').textContent, document.getElementById('b_snd').getAttribute('aria-pressed'), localStorage.getItem('kidneySound')]), ['🔇', 'false', 'off'], 'K9: 🔊 → 🔇 turns the sounds off and remembers it');
+  assert.equal(await f.evaluate(() => bgm.paused), true, 'K10: the one 🔇 stops the music too');
   await f.evaluate(() => { window.__krCues = []; }); await f.click('#b_start'); await f.evaluate(() => { clearInterval(timer); answer(st.cur.a); next(); clearInterval(timer); answer(null); });
   assert.deepEqual(await f.evaluate(() => window.__krCues), ['right:off', 'wrong:off'], 'K9: muted = no chime and no buzz');
   await page.evaluate(() => kidneyClose()); await page.evaluate(() => kidneyOpen()); f = await fr();
   assert.equal(await f.$eval('#b_snd', (b) => b.textContent), '🔇', 'K9: still 🔇 the next time the game opens');
   await f.click('#b_snd');
   assert.deepEqual(await f.evaluate(() => [document.getElementById('b_snd').textContent, localStorage.getItem('kidneySound')]), ['🔊', null], 'K9: 🔇 → 🔊 back on, nothing left saved');
+  assert.equal(await f.evaluate(() => bgm), null, 'K10: 🔊 on the start page does not start the music — it waits for ▶ Start');
+  await f.click('#b_start'); await f.evaluate(() => clearInterval(timer)); await f.waitForFunction(() => bgm && !bgm.paused, null, { timeout: 5000 });
+  await page.evaluate(() => kidneyClose());
+  assert.equal(await page.evaluate(() => !!document.getElementById('kidney-frame')), false, 'K10: ✕ removes the game page, so its music stops with it');
+  await page.evaluate(() => kidneyOpen()); f = await fr();
   // ---- K3 close: ✕ and Esc, focus back ------------------------------------------------------------------------------------------------
   await page.click('#kidney-close');
   assert.deepEqual(await page.evaluate(() => [!!document.getElementById('kidneyModal'), document.body.style.overflow, document.activeElement && document.activeElement.id]), [false, '', 'sch-kidney-btn'], 'K3: ✕ closes, scroll back, focus back on the door');

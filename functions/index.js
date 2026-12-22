@@ -1115,6 +1115,10 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
             const aliases = aiModelRegistry.adminClaudeAliases || {};
             if (Object.hasOwn(aliases, model)) model = aliases[model];
         }
+        // V102.789: stale Nika tabs still holding retired Astra IDs route straight to gpt-6.3-astra.
+        if (callerIsAdmin && provider === 'openai' && (model === 'gpt-6.2-astra' || model === 'gpt-6-astra')) {
+            model = 'gpt-6.3-astra';
+        }
         let registeredModel = aiModelRegistry.models.find(m => m.id === model);
         if (!registeredModel && provider === 'anthropic' && callerIsAdmin && !model.includes('haiku')) {
             if (!/opus|sonnet|^claude$/.test(model)) return res.status(400).json({ error: 'Unknown Claude model' });
