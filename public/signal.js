@@ -50,7 +50,9 @@
    (🎙️ Max + 📊 Mai, lines from signal-commentary.js) is docked in the page flow — phone: between the controls and the cards; PC
    ≥ 900 px + mouse: its own column (C7). N1/N2: log() is null, no K.record, no awardAct, no db — watching saves nothing.
    V101.531 🔊 the voiced booth (owner 2026-12-12 "เสียงจาก Microsoft พอใช้ได้", doc V1–V9): each shown booth line may add one short
-   Thai clip (public/signal-booth-voice/, Microsoft Niwat = Max · Premwadee = Mai), one at a time, ≤ 2 waiting — vSay / vNext / vTick. */
+   Thai clip (public/signal-booth-voice/, Microsoft Niwat = Max · Premwadee = Mai), one at a time, ≤ 2 waiting — vSay / vNext / vTick.
+   V101.588 (owner 2026-12-20 "ยังพากย์ไม่เต็มระบบ"): every booth line is read aloud from short pieces (names, stocks, numbers
+   too), the same two Microsoft voices; a voiced line waits for the one being read (V4). */
 (function () {
     'use strict';
     var R = function () { return window.SignalRules; };
@@ -287,9 +289,11 @@
         ui.q = C().sayQueue(ui.q, lines);
         if (!ui.say.pbp && !ui.say.ana) wShow();
     }
-    /** one line onto the booth — held while paused / the sheet is open / ❓ (W5) */
+    /** one line onto the booth — held while paused / the sheet is open / ❓ (W5). V101.588 V4: at 1x a voiced line waits until the
+     *  line being read has finished (≤ VOICE_HOLD), so the text on screen and the voice stay together; 2x / 4x never wait */
     function wShow() {
         if (!ui || !ui.watch || demo || frozen() || !ui.q.length) return;
+        if ((ui.speed || 1) < 2 && (vc.on || vc.q.length) && sndOk() && C().voiced(ui.q[0].key, 1) && Date.now() - vc.since < VOICE_HOLD) return;   // V101.588 V4 only 1x waits; 2x / 4x never hold the text
         var ln = ui.q.shift();
         ui.say[ln.who] = ln; ui.last = ln.who; ui.log.push(ln); if (ui.log.length > 240) ui.log.shift();   // V101.543 the D1 trade lines make the log longer
         vSay(ln);   // V101.531 V2 / V3 the line's clip joins the voice queue as the line shows (V4: the text never waits for it)
@@ -300,32 +304,54 @@
     function wPump() { if (pump) clearInterval(pump); pump = setInterval(wShow, Math.max(900, Math.round(2600 / ((ui && ui.speed) || 1)))); }
     function wStop() { if (pump) { clearInterval(pump); pump = null; } }
 
-    // ---- V101.531 🔊 the voiced booth (docs/features/signal-watch.md V1–V8): short Thai clips, one at a time -------------------
-    // ONE reused <audio> (V8: the 👀 Watch bots tap unlocks it, so iPhone / LINE plays the clips that follow). A clip joins when
-    // its line shows (V2 / V3 signal-commentary.js clipFor), ≤ 2 wait (V4 voiceQueue); a 0.4 s watcher holds it while frozen (V6),
-    // stops it on 🔇 (V7) and starts the next; the music ducks under it (K.duck). vStop() on ⬅ Lobby / ✕ / a new match / hidden page.
+    // ---- V101.531 🔊 the voiced booth (docs/features/signal-watch.md V1–V8) · V101.588 every line read aloud ------------------
+    // ONE reused <audio> (V8: the 👀 Watch bots tap unlocks it, so iPhone / LINE plays the clips that follow). A line's clip joins
+    // when the line shows (V2 / V3 signal-commentary.js clipFor = the line's Thai pieces), ≤ 2 wait (V4 voiceQueue); its pieces
+    // play back to back (onended → the next piece); a 0.4 s watcher holds it while frozen (V6), stops it on 🔇 (V7) and starts
+    // the next; the music ducks under it (K.duck). vStop() on ⬅ Lobby / ✕ / a new match / hidden page.
     function sndOk() { return !K.soundOn || K.soundOn(); }
-    var vc = { el: null, on: false, q: [], last: {}, heard: {}, log: [], unlock: null, timer: null };
+    var VOICE_HOLD = 30000;   // V101.588 one limit for V4 + V10: the longest line (a 10-bot recap) reads in about 24 s; a voice stuck longer than this holds nothing
+    var vc = { el: null, on: false, q: [], last: {}, heard: {}, log: [], unlock: null, timer: null, cur: null, pi: 0, since: 0 };
+    function vUrl(c, k) { return C().VOICE_DIR + c.v + '/' + c.parts[k] + '.mp3'; }
     function vAudio() { if (!vc.el && typeof Audio !== 'undefined') { try { vc.el = new Audio(); vc.el.preload = 'auto'; } catch (e) { vc.el = null; } } return vc.el; }
     /** V8 inside the 👀 tap: play the reused element once, muted, so later clips may start without a tap */
     function vUnlock() {
         var el = vAudio(); if (!el) return;
         var u = vc.unlock = {};
-        try { el.muted = true; el.src = C().VOICE_DIR + 'M01.mp3'; var p = el.play(); var fin = function () { if (vc.unlock === u) { vc.unlock = null; try { el.pause(); } catch (e) { } } el.muted = false; }; if (p && p.then) p.then(fin, fin); else fin(); } catch (e) { el.muted = false; }
+        try { el.muted = true; el.src = C().VOICE_DIR + 'M/' + C().pieceId('ครับ') + '.mp3'; var p = el.play(); var fin = function () { if (vc.unlock === u) { vc.unlock = null; try { el.pause(); } catch (e) { } } el.muted = false; }; if (p && p.then) p.then(fin, fin); else fin(); } catch (e) { el.muted = false; }
     }
-    function vDone() { if (!vc.on) return; vc.on = false; K.duck(false); vNext(); }
+    function vDone() { if (!vc.on) return; vc.on = false; vc.cur = null; K.duck(false); vNext(); if (ui && ui.watch) wShow(); }   // the queued clip starts first (fresh vc.since), then the next text may show
+    /** the next piece of the line being read; after its last piece the line is done */
+    function vPiece() {
+        var el = vc.el, c = vc.cur; if (!el || !c) return vDone();
+        if (vc.pi >= c.parts.length) return vDone();
+        var url = vUrl(c, vc.pi);
+        try { el.src = url; var p = el.play(); if (p && p.catch) p.catch(function (e) { if (vPaused(e)) return; if (vc.cur === c && el.src.indexOf(c.parts[vc.pi]) >= 0) vDone(); }); } catch (e) { vDone(); }
+        if (vc.pi + 1 < c.parts.length) vWarm(vUrl(c, vc.pi + 1));
+    }
+    /** a play() refused because ⏸ / 📜 / ❓ paused it while loading: the line stays, the watcher plays it again on ▶ */
+    function vPaused(e) { return frozen() || !!(e && e.name === 'AbortError'); }
+    /** fetch a piece ahead so it starts without a gap (the browser cache serves the <audio>) */
+    function vWarm(url) { try { if (window.fetch && location.protocol !== 'file:') fetch(url).catch(function () { }); } catch (e) { } }
     function vNext() {
         if (!ui || !ui.watch || vc.on || !vc.q.length || !sndOk() || frozen()) return vArm();
         var el = vAudio(), c = vc.q.shift(); if (!el) { vc.q = []; return; }
-        vc.unlock = null; el.muted = false; el.onended = vDone; el.onerror = vDone;   // V8 a clip that fails is skipped, nothing waits on it
-        try { el.src = C().VOICE_DIR + c.id + '.mp3'; vc.on = true; K.duck(true); vc.log.push(c.id); if (vc.log.length > 60) vc.log.shift(); var p = el.play(); if (p && p.catch) p.catch(function () { if (el.src.indexOf(c.id) >= 0) vDone(); }); } catch (e) { vDone(); }
+        vc.unlock = null; el.muted = false;
+        el.onended = function () { if (vc.cur !== c) return; vc.pi++; vPiece(); };
+        el.onerror = function () { if (vc.cur === c) vDone(); };   // V8 a piece that fails ends the line, nothing waits on it
+        vc.cur = c; vc.pi = 0; vc.on = true; vc.since = Date.now(); K.duck(true); vc.log.push(c.id); if (vc.log.length > 600) vc.log.shift();
+        vPiece();
         vArm();
     }
     /** the watcher: V7 🔇 stops at once · V6 ⏸ / 📜 / ❓ hold the clip, ▶ goes on · then the next clip */
     function vTick() {
         if (!sndOk()) return vStop();
         var el = vc.el;
-        if (vc.on && el) { if (frozen()) { if (!el.paused) try { el.pause(); } catch (e) { } } else if (el.paused) { try { var p = el.play(); if (p && p.catch) p.catch(vDone); } catch (e) { vDone(); } } }
+        if (vc.on && el) {
+            if (frozen()) { if (!el.paused) try { el.pause(); } catch (e) { } vc.since = Date.now(); }
+            else if (Date.now() - vc.since >= VOICE_HOLD) { try { el.pause(); } catch (e) { } vDone(); }   // V8 a stuck <audio> (no ended / error) ends its line, the next lines still play
+            else if (el.paused) { try { var p = el.play(); if (p && p.catch) p.catch(function (e) { if (!vPaused(e)) vDone(); }); } catch (e) { vDone(); } }
+        }
         if (!vc.on) vNext();
         if (!vc.on && !vc.q.length && vc.timer) { clearInterval(vc.timer); vc.timer = null; }
     }
@@ -333,13 +359,16 @@
     /** a shown booth line → its clip in the queue (V1 watch only · V7 nothing queues while 🔇) */
     function vSay(ln) {
         if (!ui || !ui.watch || demo || !sndOk()) return;
-        vc.q = C().voiceQueue(vc.q, C().clipFor(vc.last, ln, ui.speed || 1, null, vc.heard));
+        var c = C().clipFor(vc.last, ln, ui.speed || 1, null, vc.heard);
+        if (c && c.parts.length) vWarm(vUrl(c, 0));
+        vc.q = C().voiceQueue(vc.q, c);
         vNext();
     }
     function vStop() {
         vc.q = []; vc.unlock = null;
         if (vc.timer) { clearInterval(vc.timer); vc.timer = null; }
         if (vc.el) { vc.el.onended = null; vc.el.onerror = null; try { vc.el.pause(); } catch (e) { } }
+        vc.cur = null;
         if (vc.on) { vc.on = false; K.duck(false); }
     }
     if (document.addEventListener) document.addEventListener('visibilitychange', function () { if (document.hidden) vStop(); });
@@ -347,6 +376,13 @@
     // ---- the night's own loop: ONE clock the ⏸ / ❓ / 📜 all freeze (rule 46) -----------------------------------------------------
     function stopTick() { if (tick) { clearInterval(tick); tick = null; } }
     function frozen() { return !ui || ui.paused || ui.sheet || K.touring(); }
+    /** V101.588 V10 at 1x the match waits for the booth: while a line is still waiting or being read (the voice on), the clock,
+     *  the bots and the prices hold, so every line is shown and read (a whole line takes 3–14 s; a round has 31 s). 2x / 4x and
+     *  🔇 never wait. A voice that hangs > VOICE_HOLD no longer holds anything. */
+    function boothBusy() {
+        if (!ui || !ui.watch || (ui.speed || 1) >= 2 || !sndOk()) return false;
+        return ui.q.length > 0 || ((vc.on || vc.q.length > 0) && Date.now() - vc.since < VOICE_HOLD);
+    }
     function beginRound() {
         ui.phase = 'trade'; ui.left = ui.sec;
         // rule 40: each bot acts at its own random moments inside the round (2 moments when the round is long enough)
@@ -359,6 +395,7 @@
     function step() {
         if (demo || !g || !ui || frozen()) return;   // V101.471 the tutorial (❓ mid-night) holds the clock, the bots and the prices
         // V101.529 W4: a watch match runs the close and the break on the same loop (3 game-seconds each, ⏸ / speed apply)
+        if (boothBusy()) return drawClock();   // V101.588 V10 the clock waits for the booth (1x)
         if (ui.watch && (ui.phase === 'close' || ui.phase === 'read')) { if (--ui.wait > 0) return; return ui.phase === 'close' ? afterClose() : beginRound(); }
         if (ui.phase !== 'trade') return;
         ui.left--;
@@ -570,7 +607,7 @@
     }
     function boothHtml() { return '<section class="sg-booth" id="sg-booth" aria-live="polite" aria-label="Commentary">' + sayHtml('pbp') + sayHtml('ana') + '</section>'; }
     /** V101.535 U1 the row's seconds: "12 s" while trading, the close / the break otherwise */
-    function wSecTxt() { return '· ' + (ui.phase === 'trade' ? Math.max(0, ui.left) + ' s' : ui.phase === 'close' ? 'close' : ui.phase === 'read' ? 'break' : ''); }
+    function wSecTxt() { return '· ' + (ui.phase === 'trade' ? Math.max(0, ui.left) + ' s' : ui.phase === 'close' ? 'close' : ui.phase === 'read' ? 'break' : '') + (boothBusy() ? ' 🎙️' : ''); }   // V101.588 V10 🎙️ = the clock waits for the booth
     /** V101.535 U1 ONE control row: the ring clock IS ⏸ / ▶ (W5) · Round n/R · seconds · the 1x 2x 4x pill (W6) · 📜; paused = ▶ in
      *  a blinking yellow ring, a yellow edge on the row and a small "⏸ Paused" tag (no full-width Pause bar) */
     function wbarHtml() {
@@ -660,7 +697,7 @@
         _speed: function (sec, ms) { if (ui) { ui.sec = sec; ui.left = Math.min(ui.left, sec); ui.tickMs = ms || ui.tickMs; ui.plan.forEach(function (p) { p.at = Math.min(p.at, Math.max(1, sec - 1)); }); if (tick && ui.phase === 'trade') { stopTick(); tick = setInterval(step, ui.tickMs); } } },
         _close: function () { closeRound(); },
         /** V101.531 the voiced booth's state (tests): the clip playing, the queue, the clips started */
-        _voice: function () { return { on: vc.on, paused: !!(vc.el && vc.el.paused), src: vc.el && vc.el.src ? vc.el.src.replace(/^.*\//, '') : '', q: vc.q.map(function (c) { return c.id; }), log: vc.log.slice() }; },
+        _voice: function () { return { on: vc.on, paused: !!(vc.el && vc.el.paused), src: vc.el && vc.el.src ? vc.el.src.replace(/^.*signal-booth-voice\//, '') : '', q: vc.q.map(function (c) { return c.id; }), log: vc.log.slice(), cur: vc.cur ? vc.cur.say.slice() : [], piece: vc.pi }; },
         rounds: function (n) { if (R().ROUNDS.indexOf(n) >= 0) { K.put(ROUNDS_KEY, String(n)); K.render(); } },
         buy: function (j) { if (demo) return demo.tap && demo.tap('buy', j); if (!trading()) return; if (R().trade(g, 0, j, 1).ok) { K.cue('trade'); K.render(); } },
         sell: function (j) { if (demo) return demo.tap && demo.tap('sell', j); if (!trading()) return; if (R().trade(g, 0, j, -1).ok) { K.cue('trade'); K.render(); } },
@@ -681,6 +718,8 @@
             K.put(WSPEED_KEY, String(x));
             if (!ui || !ui.watch || ui.phase === 'end') return;
             ui.speed = x; ui.tickMs = 1000 / x;
+            vc.q = vc.q.filter(function (c) { return C().voiced(c.key, x); });   // V101.588 V4 the clips the new speed does not read drop
+            if (vc.cur && !C().voiced(vc.cur.key, x)) { if (vc.el) try { vc.el.pause(); } catch (e) { } vDone(); }
             if (tick) { stopTick(); tick = setInterval(step, ui.tickMs); }
             wPump(); K.render();
         },

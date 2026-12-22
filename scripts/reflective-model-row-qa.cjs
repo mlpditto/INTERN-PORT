@@ -96,9 +96,9 @@ for (const id of ['ai-model-review', 'ai-model-grammar', 'rr-providers', 'rr-gra
         assert.equal(await openTab(p, 'rr-grammar-providers'), 'Grok');
         // a catalogue pick clears the trial key
         await p.locator('#rr-providers .audit-provider[data-provider="Claude"]').click();
-        await p.locator('#rr-model-row .text-ai-chips > button:not([hidden])', { hasText: 'Sonnet 5.5' }).click();
+        await p.locator('#rr-model-row .text-ai-chips > button:not([hidden])', { hasText: 'Sonnet 5.6' }).click();
         assert.equal(await p.evaluate(() => localStorage.getItem('ai_rr_trial_ai-model-review')), null);
-        assert.equal(await p.locator('#ai-model-review').inputValue(), 'claude-sonnet-5-5');
+        assert.equal(await p.locator('#ai-model-review').inputValue(), 'claude-sonnet-5-6');
         // rrSyncModelRow (modal open) follows a programmatic value
         await p.evaluate(() => { document.getElementById('ai-model-review').value = 'as/gemini-helium'; window.rrSyncModelRow('ai-model-review', 'rr-providers'); });
         assert.equal(await openTab(p, 'rr-providers'), 'Gemini');

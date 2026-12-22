@@ -48,7 +48,7 @@ fs.writeFileSync(tmp, `<!DOCTYPE html><html><head><meta charset="utf-8"><link re
     assert.equal(await page.locator('#bm').count(), 1, 'B: the hidden input / ids are kept');
 
     // 2 · style C (textAIChipsHtml: every model on one long rail) → vendor-first
-    await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<div id="c" style="width:900px">' + textAIChipsHtml('', 'claude-opus-5-5', '', TEXT_AI_TRIAL_MODELS) + '</div>'); });
+    await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<div id="c" style="width:900px">' + textAIChipsHtml('', 'claude-opus-5-6', '', TEXT_AI_TRIAL_MODELS) + '</div>'); });
     await wait();
     g = await geo('#c .text-ai-chips');
     assert.equal(await page.locator('#c .mr-vendor').count(), 9, 'C: 9 vendor icons (7 + Grok + Ollama)');

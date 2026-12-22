@@ -1,4 +1,4 @@
-# 🫘 Kidney Rescue · ไตกู้ภัย · 신장 구조대 (V101.574)
+# 🫘 Kidney Rescue · ไตกู้ภัย · 신장 구조대 (V101.574, sounds V101.580, music V101.586)
 
 Game key `kidney` · the **22nd game** · K64.
 
@@ -27,13 +27,21 @@ K3. **The sheet.** `public/kidney-rescue-open.js` adds `#kidneyModal` (role dial
 K4. **The data** (from the page itself): 14 cases, choices `go · reduce · hold · stop`, every case has a TH · EN · KO event and answer note and a source, and every choice is the right answer in at least one case. 6 references with https links. 8 different cases per game.
 K5. **A whole game** (right / time-up / wrong feedback with the note and its source, the result page with the sources box).
 K6. **Fit** at 320 / 390 / 768 / 1024 in TH · EN · KO (start, play, feedback): nothing sideways, every button ≥ 44 px.
-K7. **No network, no saved data, no page error.** The page loads nothing and writes nothing: no score, no `game_plays`, no Top 5, no pts / beri (the 💊 games give no rewards, owner 2026-12-04).
+K7. **No network, no saved data, no page error.** The page loads nothing and writes nothing (V101.580: except the 🔊 choice, K9): no score, no `game_plays`, no Top 5, no pts / beri (the 💊 games give no rewards, owner 2026-12-04).
 K8. **UI v2** (owner 2026-12-20: "เกมดูขาดสีสัน ทำภาพจาก AI มาเสนอ UI ด้วยครับ" → mockup v2 → "UI ดีขึ้นมากครับ" → "ok"): cream page `#fffaf0`, sea-green bar `#0b7476` (the sheet bar a shade darker), orange main buttons `#d9452f` (white text, 19 px bold), the three AI pictures (Nano Banana 3, no text in them) as small webp files under 40 KB each (`kidney-rescue-hero.webp` 720×406, `-patient.webp` 192×192, `-win.webp` 320×320), 4 rule chips with the full rules kept, an icon on every choice, ✓ / ✗ and the rest dimmed, a big score and the best streak. The mockup's eGFR colour bar is **left out** until a pharmacist sets its cut-offs. The new words (chips, "Full rules", "Best streak") sit outside the content block and carry no drug content.
+K9. **Sounds** (V101.580, owner 2026-12-22: "ขาดเสียง เมื่อตอบผิด หรือถูก"): a short rising chime on a right answer, a low buzz on a wrong pick and on ⏱ time up.
+   Made with Web Audio in the page (no sound files, no paid voice, no TTS), quiet next to the site music. **🔊 / 🔇** at the right of the score bar turns them off and on;
+   this device remembers it (`localStorage kidneySound = 'off'`, the page's only saved value). Phones play sound only after a tap, so **▶ Start** (and 🔊) wakes the sound;
+   the time-up buzz then plays without a tap. The button name is TH เสียง · EN Sound · KO 소리, 44 px.
+K10. **Music** (V101.586, owner 2026-12-22 picked **B `bgm-b-brisk-rescue`**: 124 BPM, a 15.5 s loop made on our own machine, no licence): `public/assets/sounds/kidney-bgm.mp3`,
+   the owner's file unchanged (it loops cleanly: both ends at zero; re-encoding would add a gap). It starts on **▶ Start** and loops. It measures −18.5 LUFS, 5.8 dB louder than
+   the other games' music (−24.3 LUFS at GameKit's 0.25), so it plays at **0.13** (as loud as theirs) and dips to **0.04 for 0.6 s** under each right / wrong sound (K9).
+   The same **🔊 / 🔇** stops music and sounds together (one control, `kidneySound`). It pauses while the app is in the background (`visibilitychange`) and stops when ✕ closes the sheet.
 
 ## Not in this version
 
 - No score saving, Top 5 or history row (the prototype has none. Add it later only if the owner asks).
-- No sound or music.
+- No separate music switch: 🔊 / 🔇 controls music and sounds together.
 - The site's EN / TH toggle is read when the sheet opens. Switching the site language while the game is open does not change the game (use its own buttons).
 
 ## Files
@@ -41,7 +49,7 @@ K8. **UI v2** (owner 2026-12-20: "เกมดูขาดสีสัน ทำ
 - `public/kidney-rescue.html`: the game (prototype v2 content, UI v2 look).
 - `public/kidney-rescue-{hero,patient,win}.webp`: the UI v2 pictures (from the owner-approved mockup, resized and compressed).
 - `public/kidney-rescue-open.js`: the sheet.
-- `public/index.html`: the 3 doors and the script, version V101.574.
+- `public/index.html`: the 3 doors and the script, version V101.574 (V101.580: the sounds, `kidney-rescue-open.js?v=`).
 - `public/game-lock.js`: LV.1, order, solo badge.
 - `public/christmas.js`: `kidneyModal` added to the quiet / no-snow lists.
 - `docs/features/kidney-rescue-sources.md`: PO's source check (copied as is).

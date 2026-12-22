@@ -34,10 +34,10 @@ const LONG2 = 'ACFrOgBBzz9i8NjUNJW3VtEluwlmOs7aqVf945_7_wARdTEYhqjliAFtqaRbWuLcX
                 { id: 'd1', name: LONG, size: 166912, contentType: 'application/pdf', uploadedAt: ts(1e12) },
                 { id: 'd3', name: 'CV_Natt.pdf', size: 4096, contentType: 'application/pdf', uploadedAt: ts(3e12) },
             ] };
-            localStorage.setItem('ai_text_apd-model-a', 'gpt-6-luna'); localStorage.setItem('ai_text_apd-model-b', 'claude-opus-5-5');
+            localStorage.setItem('ai_text_apd-model-a', 'gpt-6-luna'); localStorage.setItem('ai_text_apd-model-b', 'claude-opus-5-6');
             const data = { summary: 's', strengths: ['a'], gaps: ['b'], questions: ['c'], suggestions: ['x1', 'x2', 'x3', 'x4'] };
-            const run = { id: 'r1', preUserId: 'PRE1', docId: 'd1', docName: LONG, by: 'admin@x', at: { toDate: () => new Date() }, models: ['gpt-6-luna', 'claude-opus-5-5'], mode: 'pharmacy', lang: 'th',
-                results: [{ model: 'gpt-6-luna', data }, { model: 'claude-opus-5-5', data }], done: { '0_0': true, '0_1': true, '1_2': true },
+            const run = { id: 'r1', preUserId: 'PRE1', docId: 'd1', docName: LONG, by: 'admin@x', at: { toDate: () => new Date() }, models: ['gpt-6-luna', 'claude-opus-5-6'], mode: 'pharmacy', lang: 'th',
+                results: [{ model: 'gpt-6-luna', data }, { model: 'claude-opus-5-6', data }], done: { '0_0': true, '0_1': true, '1_2': true },
                 summary: { points: [{ text: 'p1', from: 'AB' }, { text: 'p2', from: 'B' }], verdict: 'v' } };
             window.__updates = [];
             window.db = { collection: () => ({ where: () => ({ get: async () => ({ docs: [{ id: 'r1', data: () => run }] }) }), add: async () => ({ id: 'x' }), doc: id => ({ update: async p => { __updates.push([id, p]); } }) }) };
@@ -66,8 +66,8 @@ const LONG2 = 'ACFrOgBBzz9i8NjUNJW3VtEluwlmOs7aqVf945_7_wARdTEYhqjliAFtqaRbWuLcX
         assert.equal(await page.$eval('#apd-ab', e => [...e.children].map(c => c.className).join(' | ')), 'apd-ab-row | apd-swap | apd-ab-row');
         await page.click('#apd-ab .apd-swap');
         assert.deepEqual(await page.evaluate(() => [document.getElementById('apd-model-a').value, document.getElementById('apd-model-b').value, localStorage.getItem('ai_text_apd-model-a'), localStorage.getItem('ai_text_apd-model-b')]),
-            ['claude-opus-5-5', 'gpt-6-luna', 'claude-opus-5-5', 'gpt-6-luna'], 'A and B swapped and saved');
-        assert.equal(await page.$eval('#apd-ab .apd-ab-row .text-ai-chips button.active', e => e.dataset.value), 'claude-opus-5-5', 'rail A redrawn on the new pick');
+            ['claude-opus-5-6', 'gpt-6-luna', 'claude-opus-5-6', 'gpt-6-luna'], 'A and B swapped and saved');
+        assert.equal(await page.$eval('#apd-ab .apd-ab-row .text-ai-chips button.active', e => e.dataset.value), 'claude-opus-5-6', 'rail A redrawn on the new pick');
         await page.click('#apd-ab .apd-swap');
 
         // ④ same vendor → hint; same model → its own hint; another vendor → gone
@@ -76,7 +76,7 @@ const LONG2 = 'ACFrOgBBzz9i8NjUNJW3VtEluwlmOs7aqVf945_7_wARdTEYhqjliAFtqaRbWuLcX
         assert.equal(await page.$eval('#apd-vwarn', e => e.hidden), false); assert.match(await page.$eval('#apd-vwarn', e => e.innerText), /same vendor.*เลือกคนละค่าย/, 'both languages visible');
         await pickB('gpt-6-luna');
         assert.match(await page.$eval('#apd-vwarn', e => e.textContent), /same model — only one review/);
-        await page.evaluate(() => { const row = document.querySelectorAll('#apd-ab .apd-ab-row')[1]; browseAuditProvider(row.querySelector('.audit-provider[data-provider="Claude"]')); row.querySelector('.text-ai-chips button[data-value="claude-opus-5-5"]').click(); });
+        await page.evaluate(() => { const row = document.querySelectorAll('#apd-ab .apd-ab-row')[1]; browseAuditProvider(row.querySelector('.audit-provider[data-provider="Claude"]')); row.querySelector('.text-ai-chips button[data-value="claude-opus-5-6"]').click(); });
         assert.equal(await page.$eval('#apd-vwarn', e => e.hidden), true, 'hint gone after another vendor');
 
         // ⑤ progress
