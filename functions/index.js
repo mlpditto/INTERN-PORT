@@ -1027,7 +1027,8 @@ function orVideoUrl(data, id) {
  * 🤖 AI Proxy Function (V89.19)
  * Handles: Gemini, OpenAI, Anthropic, OpenRouter, AI Studio, ThaiLLM, Typhoon, Cloud TTS, iApp Chinda TTS
  */
-exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "TYPHOON_API_KEY", "THAILLM_API_KEY", "JEV_AI_API_KEY", "IAPP_API_KEY", "PAXA_API_KEY", "PII_MASK_KEY", "META_MODEL_API_KEY"], timeoutSeconds: 540, memory: "512MiB" }, async (req, res) => { // V101.09: 300 -> 540, see postWithRetry
+// V102.788: META_MODEL_API_KEY unbound until set in Secret Manager (docs/OWNER_ACTIONS.md MUSE-KEY); provider "meta" returns 503 while absent.
+exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "TYPHOON_API_KEY", "THAILLM_API_KEY", "JEV_AI_API_KEY", "IAPP_API_KEY", "PAXA_API_KEY", "PII_MASK_KEY"], timeoutSeconds: 540, memory: "512MiB" }, async (req, res) => { // V101.09: 300 -> 540, see postWithRetry
     try {
         // 1. Auth: Firebase ID token (replaces the public x-mlp-secret gate).
         const decoded = await verifyIdTokenFromHeader(req, res);
