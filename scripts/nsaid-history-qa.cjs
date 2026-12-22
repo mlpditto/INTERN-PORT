@@ -3,6 +3,8 @@
 //     low-dose aspirin spacing, dengue, eGFR, CV, lithium / MTX, the 5 practice cases, a complete SOAP note, EN / TH / KR text for every key;
 //  2. the real intern page at 320 / 390 / 768 px: 🩺 in the Codex toolbar (one row), the 5-step popup, live bar, ≥ 44 px chips, copy + fallback,
 //     the ⚠️ EAACI sheet keeps the answers, the NSAID page link ticks its drug, dark mode, EN / TH / KR, nothing saved or sent.
+//  V101.591: AI icons on the 5 indication chips (local 128 px WebP, framed, light + dark), no Christmas snow over the helper / its sheets,
+//     the 5 practice cases left the helper for a 🎮 Games door (phone row, PC section, PC menu → NsaidHistory.openPractice, its own state).
 const path = require('node:path'), assert = require('node:assert/strict'), fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -51,8 +53,18 @@ H.act(S, 'multi', 'comorbid', 'egfr_u30'); H.act(S, 'multi', 'comorbid', 'egfr_3
 H.act(S, 'none', 'contra'); ok(S.contra.size === 0 && S.none.contra, '"None" clears the step');
 H.act(S, 'multi', 'contra', 'lactation'); ok(!S.none.contra && S.contra.has('lactation'), 'a chip after "None" turns "None" off');
 H.act(S, 'one', 'ind', 'fever'); H.act(S, 'one', 'ind', 'fever'); ok(S.ind === '', 'tapping the picked indication again un-picks it');
-H.act(S, 'practice'); H.act(S, 'case', '', 'C2'); ok(S.practice && S.caseId === 'C2' && S.contra.size === 0 && S.step === 0, 'loading a practice case starts empty (the intern ticks the chips)');
-H.act(S, 'reset'); ok(S.practice && !S.caseId && S.step === 0, 'start over keeps practice mode, clears the case');
+ok(!/data-act="practice"|data-act="case"/.test(H.html(H.fresh(), 'en')) && !/data-act="case"/.test(H.html(S, 'th')), 'V101.591 the live helper has no practice switch and no case chips');
+const P = H.pstate;
+ok(P !== H.state && P.practice, 'practice runs on its own state (live answers never mix with a case)');
+H.act(P, 'case', '', 'C2'); ok(P.caseId === 'C2' && P.contra.size === 0 && P.step === 0, 'loading a practice case starts empty (the intern ticks the chips)');
+H.act(P, 'multi', 'contra', 'preg_20_29'); H.act(P, 'go', '', 4); ok(P.solved.C2 === true, 'reaching step 5 with the right colour marks the case ✓ (this session only)');
+H.act(P, 'nextcase'); ok(P.caseId === 'C3' && P.contra.size === 0 && P.step === 0 && P.solved.C2, 'Next case → C3, empty, the ✓ kept');
+H.act(P, 'reset'); ok(P.practice && P.caseId === 'C3' && P.step === 0, 'start over in practice keeps the case, clears the answers');
+ok(/🎓 NSAID triage practice/.test(H.html(P, 'en')) && /✓ 1 \/ 5 matched/.test(H.html(P, 'en')) && /ฝึกคัดกรอง NSAIDs/.test(H.html(P, 'th')) && /NSAID 선별 연습/.test(H.html(P, 'kr')), 'practice header in EN / TH / KR with the ✓ count');
+const ICONF = { muscle: 'muscle-pain', joint: 'joint-gout', dysmen: 'period-cramps', headtooth: 'headache-toothache', fever: 'fever-dengue' };
+ok(H.IND.every(([k]) => fs.existsSync('public/assets/nsaid-history/' + ICONF[k] + '.webp')) &&
+   fs.readdirSync('public/assets/nsaid-history').every(f => fs.statSync('public/assets/nsaid-history/' + f).size < 20000), 'the 5 step-1 icons are local WebP files, each < 20 kB');
+ok((H.html(H.fresh(), 'en').match(/<img src="assets\/nsaid-history\/[a-z-]+\.webp" width="40" height="40" alt=""/g) || []).length === 5, 'step 1: 5 indication chips carry their icon (decorative, alt="")');
 ok(H.preselect(H.fresh(), 'Mefenamic acid') === 'mefenamic' && H.preselect(H.fresh(), 'metformin') === '', 'a Codex NSAID name ticks its chip; other drugs tick nothing');
 // SOAP completeness
 const big = { ind: 'joint', dur: 'regular', contra: ['preg_30'], comorbid: ['gi_ulcer', 'egfr_u30', 'chf'], coMeds: ['acei', 'diuretic', 'mtx_li'], nsaids: ['ibuprofen', 'diclofenac', 'mystery'] };
@@ -156,17 +168,40 @@ const chipSel = (g, k) => `#nh-sheet .nh-chip[data-g="${g}"][data-k="${k}"]`;
         ok(await page.$eval('#dc-nh-btn .nh-lbl', e => getComputedStyle(e, '::after').content) === '"문진"', 'KR toolbar label 문진');
         await setLang(page, 'th'); ok(await page.$eval('#dc-nh-btn .nh-lbl', e => getComputedStyle(e, '::after').content) === '"ซักประวัติ"', 'TH toolbar label ซักประวัติ');
         await setLang(page, 'en');
-        // start over, practice
+        // start over; icons; practice moved to 🎮 Games
         await page.click('#nh-sheet .nh-foot .nh-nav.next'); await page.waitForTimeout(80);
         ok(/1 \/ 5/.test(await meta()) && await page.evaluate(() => NsaidHistory.state.nsaids.size === 0), 'Start over → step 1, empty');
-        ok(!(await page.$('#nh-sheet [data-act="case"]')), 'practice cases stay hidden until "Practice" is switched on');
-        await page.click('#nh-sheet [data-act="practice"]'); ok((await page.$$('#nh-sheet [data-act="case"]')).length === 5, '🎓 Practice shows 5 made-up cases');
+        ok(!(await page.$('#nh-sheet [data-act="case"]')) && !(await page.$('#nh-sheet [data-act="practice"]')), 'V101.591 the Drug Codex helper has no practice switch');
+        await page.waitForTimeout(200);
+        const icons = await page.$$eval('#nh-sheet .nh-chip.ic img', im => im.map(i => [i.complete && i.naturalWidth, Math.round(i.getBoundingClientRect().width), getComputedStyle(i).borderRadius]));
+        ok(icons.length === 5 && icons.every(([w, d, r]) => w === 128 && d === 40 && r === '10px'), 'the 5 icons load (128 px art shown at 40 px, 10 px rounded frame)');
+        const doors = await page.evaluate(() => ['gs-nsaid', 'sch-nsaid-btn', 'u-nsaid-chip'].map(id => { const b = document.getElementById(id); return b && b.getAttribute('onclick') + '|' + /NSAID Triage/.test(b.title) + '|' + /ฝึกคัดกรอง/.test(b.title) + '|' + /선별 연습/.test(b.title) + '|' + /👥 1$/.test(b.title); }));
+        ok(doors.every(d => d === 'nsaidPracticeOpen()|true|true|true|true'), '🎮 3 doors (PC Games section, phone row, PC menu) open the practice, hover line EN / TH / KR + 👥 1');
+        ok(await page.evaluate(() => { const a = [...document.querySelectorAll('#section-games .gs-tile')].map(b => b.id); return a.indexOf('gs-nsaid') === a.indexOf('gs-kidney') + 1; }), 'the Games tile sits after 🫘 Kidney Rescue (the learning games)');
+        await page.click('#nh-sheet [data-act="close"]');
+        await page.evaluate(() => { NsaidHistory.act(NsaidHistory.state, 'one', 'ind', 'muscle'); nsaidPracticeOpen(); });
+        ok(await page.evaluate(() => NsaidHistory.mode === 'practice' && document.getElementById('nh-sheet').classList.contains('practice')) && /NSAID triage practice/.test(await page.$eval('#nh-title', t => t.textContent)) && (await page.$$('#nh-sheet [data-act="case"]')).length === 5, 'the Games door opens 🎓 NSAID triage practice with the 5 made-up cases');
+        ok(/Pick a case/.test(await page.$eval('#nh-sheet .nh-cases .nh-hint', h => h.textContent)) && await page.evaluate(() => NsaidHistory.pstate.ind === ''), 'practice starts asking for a case; the live answers did not leak in');
         await page.click('#nh-sheet [data-act="case"][data-k="C4"]');
         ok(/aspirin 81 mg/.test(await page.$eval('#nh-sheet .nh-vig', v => v.textContent)), 'a case shows its vignette');
         await page.click(chipSel('ind', 'headtooth')); await page.click(chipSel('dur', 'lt3'));
         await page.click('#nh-sheet .nh-seg[data-k="3"]'); await page.click(chipSel('coMeds', 'antiplatelet')); await page.click(chipSel('nsaids', 'ibuprofen'));
         await page.click('#nh-sheet .nh-bar'); await page.waitForTimeout(80);
         ok(/Matches/.test(await page.$eval('#nh-sheet .nh-cmp', c => c.textContent)) && await page.$eval('#nh-sheet .nh-res', x => x.dataset.level) === 'amber', 'tapping the live bar jumps to step 5; the case answer is shown and compared (🟡 matches)');
+        ok(/Next case/.test(await page.$eval('#nh-sheet .nh-foot .nh-nav.next', b => b.textContent)) && /✓ 1 \/ 5/.test(await page.$eval('#nh-sheet .nh-sub', s => s.textContent)), 'practice step 5: "Next case →" and ✓ 1 / 5 matched');
+        await page.click('#nh-sheet .nh-foot .nh-nav.next'); await page.waitForTimeout(80);
+        ok(/1 \/ 5/.test(await meta()) && /\(C5\)/.test(await page.$eval('#nh-sheet .nh-vig', v => v.textContent)), 'Next case → C5 at step 1');
+        await page.click('#nh-sheet [data-act="close"]'); await page.evaluate(() => NsaidHistory.open());
+        ok(await page.evaluate(() => NsaidHistory.mode === 'live' && NsaidHistory.state.ind === 'muscle') && !(await page.$('#nh-sheet [data-act="case"]')), 'back in the Drug Codex: the live helper with its own answers');
+        // V101.591 no Christmas snow over the helper, its allergy sheet or the 7-group map
+        await page.evaluate(() => { document.documentElement.classList.add('xm'); if (!document.querySelector('.xm-snow')) { const s = document.createElement('div'); s.className = 'xm-snow'; s.innerHTML = '<i></i>'; document.body.appendChild(s); } });
+        const snowOn = () => page.evaluate(() => [...document.querySelectorAll('.xm-snow')].some(s => getComputedStyle(s).display !== 'none'));
+        ok(!(await snowOn()), 'helper open (Christmas theme): no snow over it');
+        await page.click('#nh-sheet .nh-nav.next'); await page.click('#nh-sheet .nh-eaaci'); ok(!(await snowOn()), 'allergy sheet open: no snow');
+        await page.evaluate(() => NsaidHistory.closeEaaci()); await page.evaluate(() => NsaidHistory.close()); await page.waitForTimeout(500);
+        ok(await snowOn(), 'helper closed: the snow is back');
+        await page.evaluate(() => NsaidCheck.openMap()); await page.waitForTimeout(450); ok(!(await snowOn()), '🧪 7-group map open: no snow'); await page.evaluate(() => NsaidCheck.closeMap()); await page.waitForTimeout(450); ok(await snowOn(), 'map closed: snow back');
+        await page.evaluate(() => document.documentElement.classList.remove('xm')); await page.evaluate(() => NsaidHistory.open());
         // Esc + reopen keeps answers; NSAID page link
         await page.keyboard.press('Escape'); ok(await page.$eval('#nh-sheet', m => m.hidden), 'Esc closes the popup');
         await page.evaluate(() => dcOpenDetail('met')); await page.waitForTimeout(200); ok(!(await page.$('#dc-detail-body .nh-link')), 'a non-NSAID page has no 🩺 link');
@@ -182,7 +217,7 @@ const chipSel = (g, k) => `#nh-sheet .nh-chip[data-g="${g}"][data-k="${k}"]`;
         const dk = await boot(browser, 390, { colorScheme: 'dark' });
         await dk.page.evaluate(() => NsaidHistory.open()); await dk.page.waitForTimeout(120);
         const bg = await dk.page.$eval('#nh-sheet .nh-card', c => getComputedStyle(c).backgroundColor);
-        const chipC = await dk.page.$eval(chipSel('ind', 'muscle'), c => [getComputedStyle(c).color, getComputedStyle(c).backgroundColor]);
+        const chipC = await dk.page.$eval(chipSel('dur', 'lt3'), c => [getComputedStyle(c).color, getComputedStyle(c).backgroundColor]);
         ok(bg === 'rgb(17, 26, 43)' && chipC[0] === 'rgb(241, 245, 249)', 'dark mode: dark card, light text (' + bg + ')');
         await dk.page.close();
         const lt = await boot(browser, 390); await lt.page.evaluate(() => NsaidHistory.open());

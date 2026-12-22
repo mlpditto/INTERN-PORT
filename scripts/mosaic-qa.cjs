@@ -45,7 +45,7 @@ assert.match(read('public/mosaic.js'), /mosaic-voice\/t/, 'the tour voice mosaic
 
   // ---- the doorway: 16th tile, hover, menu + PC tile, 🔒 LV.5 --------------------------------------------------------------------
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
-  assert.equal(tiles.length, 22); const last = tiles[15];   // V101.478 ⛵ is the 17th
+  assert.equal(tiles.length, 23); const last = tiles[15];   // V101.478 ⛵ is the 17th
   assert.equal(last.id, 'sch-mosaic-btn', 'Games grid ▸ ◈ Mosaic Auction (16th tile, after 📈)'); assert.equal(last.t, '◈Mosaic'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
   assert.ok(tip.length === 3 && /^Mosaic Auction · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 6–8', 'rule 25: hover = English · Thai, Korean, 👥 🤖 6–8');

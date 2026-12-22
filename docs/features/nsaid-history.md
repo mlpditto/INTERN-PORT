@@ -1,6 +1,6 @@
 # 🩺 NSAID history-taking helper (intern Drug Codex)
 
-V101.590 · owner pick Q1-A (Option A placement, EN / TH / KR) · mockup `intern-port-mockups/nsaid-history-helper-ux-v2.html`
+V101.590 · owner pick Q1-A · V101.591 follow-up (owner Q1-A: AI icons, no snow over the popup, practice moved to 🎮 Games) (Option A placement, EN / TH / KR) · mockup `intern-port-mockups/nsaid-history-helper-ux-v2.html`
 (reviewed by HP-GPT-UXUI, Claude Duet, Gemini Carbon). Status: **Draft — the clinical rules need a pharmacist's sign-off before merge.**
 
 ## How to get to it (user POV)
@@ -13,7 +13,8 @@ V101.590 · owner pick Q1-A (Option A placement, EN / TH / KR) · mockup `intern
 
 A 5-step popup (bottom sheet on phones, centred card from 600 px):
 
-1. Indication (incl. fever / suspected dengue) and duration
+1. Indication (incl. fever / suspected dengue) and duration. V101.591: the 5 indication chips carry the owner's AI icons
+   (`public/assets/nsaid-history/*.webp`, 128 px, ~1 kB each, shown at 40 px in a 10 px rounded frame, 2 columns; decorative, `alt=""`)
 2. Contraindications: past NSAID reaction, asthma + nasal polyps, asthma only, pregnancy < 20 / 20–29 / ≥ 30 wk (one choice), breastfeeding.
    **↗ ⚠️ NSAID allergy?** opens the existing EAACI card (`nsaid-check.js`) in a sheet over the helper; the answers stay.
 3. Comorbidities: past GI ulcer / bleed, age ≥ 65, eGFR < 30 or 30–59 (one choice), dehydration, MI / stroke / CABG, CHF, uncontrolled BP, cirrhosis / ascites
@@ -21,7 +22,13 @@ A 5-step popup (bottom sheet on phones, centred card from 600 px):
 5. Traffic-light result (🔴 / 🟡 / 🟢) with ⛔ avoid · ⚠️ caution · ✅ safer options · 🏥 refer, 🚨 red flags, and a full SOAP note (📋 copy, "Copied ✓", LINE WebView fallback: the note box is selected for a long-press copy)
 
 A live triage bar under steps 1–4 shows the current colour and reason; tapping it jumps to step 5.
-**🎓 Practice (5 made-up cases)** is a separate switch on step 1; a case shows its vignette, the intern ticks the chips, step 5 shows the answer and whether the colour matches.
+**🩺 NSAID Triage (🎮 Games, game 23, LV.1, solo 👤 1, after 🫘 Kidney Rescue)** — V101.591 moved the 5 made-up practice cases out of the
+Drug Codex helper (it stays fast and clean for real screening). The Games door (`nsaidPracticeOpen()`: phone row, PC section, PC 🎮 menu) opens
+the same wizard as **🎓 NSAID triage practice** on its own state: pick a case → vignette → tick the chips → live bar → step 5 shows the answer,
+whether the colour matches, "Next case →", and ✓ n / 5 matched for the session (not saved).
+
+The Christmas snow and the 🎵 hint bubble (christmas.css, z-index 2147483000+, above every overlay) hide while the helper, its ⚠️ allergy
+sheet or the 🧪 7-group map is open (CSS at once + christmas.js's game list).
 
 Nothing is saved or sent: no patient name or ID, no Firestore, no local storage. Dark mode follows the phone setting (the intern page has no app-wide dark switch) or `body.dark-mode`.
 
@@ -68,6 +75,7 @@ Nothing is saved or sent: no patient name or ID, no Firestore, no local storage.
 
 ## Scripts that drive it
 
-- `nsaid-history-qa` — 87 checks: every rule above (triple / double whammy, unknown mix, duplicates, topical apart, GI, pregnancy 20 / 30 wk, lactation, low-dose aspirin, dengue, eGFR, CV, MTX / lithium), the 5 practice cases, a complete SOAP note in TH / EN / KR, TH / EN / KR text for every key, nothing saved or sent; on the real page at 320 / 390 / 768 px: toolbar on one row, popup fits, every tap target ≥ 44 px, live bar, EAACI sheet keeps the answers, copy + LINE fallback, language switch while open, practice mode, Esc, the NSAID-page link, dark and light mode
+- `nsaid-history-qa` — 106 checks (V101.591: icons, practice state and the 3 Games doors, Next case, no snow over the helper / allergy sheet / map): every rule above (triple / double whammy, unknown mix, duplicates, topical apart, GI, pregnancy 20 / 30 wk, lactation, low-dose aspirin, dengue, eGFR, CV, MTX / lithium), the 5 practice cases, a complete SOAP note in TH / EN / KR, TH / EN / KR text for every key, nothing saved or sent; on the real page at 320 / 390 / 768 px: toolbar on one row, popup fits, every tap target ≥ 44 px, live bar, EAACI sheet keeps the answers, copy + LINE fallback, language switch while open, practice mode, Esc, the NSAID-page link, dark and light mode
+- game lists (`games-section-qa`, `games-row-qa`, `game-lock-qa`, `game-names-qa`, `christmas-snow-music-qa`, …) — 🩺 NSAID Triage is game 23
 - `pk-deck-qa` — the search row with 🧪, 🩺 and 🧠 (🩺 as an icon chip when 🧠 is shown)
 - `nsaid-check-qa` — the EAACI card still works on drug pages

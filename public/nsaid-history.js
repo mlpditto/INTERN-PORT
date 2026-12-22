@@ -5,6 +5,9 @@
 //  Sources checked for this PR (see docs/features/nsaid-history.md): FDA DSC 15 Oct 2020 (pregnancy 20 / 30 wk), FDA 2006 (ibuprofen + low-dose
 //  aspirin spacing), KDIGO 2012 CKD (eGFR < 30 avoid · < 60 no prolonged use · lithium · RAAS), ACG 2009 (Lanza, GI risk), WHO / CDC dengue,
 //  EAACI 2013 (the ⚠️ NSAID allergy card in nsaid-check.js, opened from step 2). Every rule still needs a pharmacist's check before interns rely on it.
+//  V101.591 (owner Q1-A follow-up): AI icons on the step-1 indication chips (assets/nsaid-history/*.webp, 128 px), the Christmas snow hides while
+//  the helper is open (christmas.js), and the 5 practice cases left the helper for a 🎮 Games door: NsaidHistory.openPractice() runs the same
+//  wizard on a separate practice state (live screening answers are never mixed with a case).
 //  UMD: the QA loads the pure parts (compute, soap) in Node.
 (function (root, factory) {
     const m = factory();
@@ -22,6 +25,9 @@
         ['headtooth', ['ปวดหัว / ปวดฟัน', 'Headache / toothache', '두통 / 치통']],
         ['fever', ['ไข้ / สงสัยไข้เลือดออก', 'Fever / suspected dengue', '발열 / 뎅기열 의심'], 'red']
     ];
+    // step-1 icons (owner-supplied AI art, no text; 128 px WebP)
+    const ICON = { muscle: 'muscle-pain', joint: 'joint-gout', dysmen: 'period-cramps', headtooth: 'headache-toothache', fever: 'fever-dengue' };
+    const ICON_DIR = 'assets/nsaid-history/';
     const DUR = [
         ['lt3', ['< 3 วัน', '< 3 days', '3일 미만']],
         ['d3_7', ['3–7 วัน', '3–7 days', '3–7일']],
@@ -158,6 +164,11 @@
         flagsH: ['🚨 ส่งต่อฉุกเฉินทันทีถ้ามี', '🚨 Send to emergency at once if', '🚨 즉시 응급 의뢰'],
         flags: ['ถ่ายดำ / อาเจียนเป็นเลือด · ปัสสาวะลดลง / บวม · แน่นหน้าอก / แขนขาอ่อนแรงครึ่งซีก · หายใจลำบาก / หน้าปากบวม / ลมพิษทั้งตัว', 'black stools / vomiting blood · passing little urine / swelling · chest pain / one-sided weakness · trouble breathing / swollen face or lips / hives all over', '흑색변·토혈 · 소변 감소·부종 · 흉통·편측 마비 · 호흡곤란·얼굴/입술 부종·전신 두드러기'],
         practice: ['🎓 โหมดฝึก (5 เคสสมมติ)', '🎓 Practice (5 made-up cases)', '🎓 연습 모드 (가상 사례 5개)'],
+        pTitle: ['ฝึกคัดกรอง NSAIDs', 'NSAID triage practice', 'NSAID 선별 연습'],
+        pSub: ['5 เคสสมมติ · ไม่มีผู้ป่วยจริง', '5 made-up cases · no real patients', '가상 사례 5개 · 실제 환자 없음'],
+        pPick: ['👆 เลือกเคสก่อนเริ่ม', '👆 Pick a case to start', '👆 먼저 사례를 고르세요'],
+        nextCase: ['เคสถัดไป →', 'Next case →', '다음 사례 →'],
+        solved: ['ตอบตรง', 'matched', '일치'],
         practiceHint: ['เลือกเคส แล้วกดชิปเองทีละขั้น ก่อนดูเฉลยที่ขั้น 5', 'Pick a case, tick the chips yourself, then compare at step 5', '사례를 고르고 직접 선택한 뒤 5단계에서 정답과 비교'],
         caseTag: ['🧪 เคสสมมติ', '🧪 Made-up case', '🧪 가상 사례'],
         answer: ['เฉลย', 'Answer', '정답'], yours: ['ผลของคุณ', 'Your result', '내 결과'],
@@ -266,11 +277,17 @@
     // ---- view (strings only; the DOM part is below) ----
     const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fresh = () => ({ step: 0, ind: '', dur: '', contra: new Set(), comorbid: new Set(), coMeds: new Set(), nsaids: new Set(), none: { contra: false, comorbid: false, coMeds: false }, practice: false, caseId: '', copied: '' });
-    const state = fresh();
+    const state = fresh();   // live screening (Drug Codex 🩺)
+    const pstate = Object.assign(fresh(), { practice: true, solved: {} });   // 🎮 practice game: its own answers
+    let cur = state;
 
     function chip(act, group, key, label, on, tone, lay) {
         return `<button type="button" class="nh-chip${tone ? ' ' + tone : ''}${lay ? ' col' : ''}" data-act="${act}" data-g="${group}" data-k="${esc(key)}" aria-pressed="${on ? 'true' : 'false'}">` +
             `<span>${on ? '✓ ' : ''}${esc(label)}</span>${lay ? `<span class="lay">${esc(lay)}</span>` : ''}</button>`;
+    }
+    function iconChip(key, label, on, tone) {
+        return `<button type="button" class="nh-chip ic${tone ? ' ' + tone : ''}" data-act="one" data-g="ind" data-k="${esc(key)}" aria-pressed="${on ? 'true' : 'false'}">` +
+            `<img src="${ICON_DIR}${ICON[key]}.webp" width="40" height="40" alt="" aria-hidden="true" decoding="async"><span>${on ? '✓ ' : ''}${esc(label)}</span></button>`;
     }
     function bodyHtml(S, lang) {
         const L = k => ui(k, lang), c = S.caseId && CASES.find(x => x.id === S.caseId), r = compute(S);
@@ -279,9 +296,8 @@
         if (S.step < 4) h += `<div class="nh-q" id="nh-q">${esc(t3(UI.q[S.step], lang))}</div><div class="nh-hint">${esc(t3(UI.hint[S.step], lang))}` +
             (S.step === 1 ? ` <button type="button" class="nh-eaaci" data-act="eaaci">${esc(L('eaaci'))}</button>` : '') + `</div>`;
         if (S.step === 0) {
-            h += `<div class="nh-prac"><button type="button" class="nh-chip sm" data-act="practice" aria-pressed="${S.practice}">${S.practice ? '✓ ' : ''}${esc(L('practice'))}</button></div>`;
-            if (S.practice) h += `<div class="nh-cases"><div class="nh-hint">${esc(L('practiceHint'))}</div>${CASES.map(x => `<button type="button" class="nh-chip sm" data-act="case" data-k="${x.id}" aria-pressed="${S.caseId === x.id}">${S.caseId === x.id ? '✓ ' : ''}${esc(t3(x.label, lang))}</button>`).join('')}</div>`;
-            h += `<div class="nh-sh">${esc(L('indH'))}</div><div class="nh-chips">${IND.map(([k, l, tone]) => chip('one', 'ind', k, t3(l, lang), S.ind === k, tone)).join('')}</div>` +
+            if (S.practice) h = `<div class="nh-cases"><div class="nh-hint">${esc(S.caseId ? L('practiceHint') : L('pPick'))}</div>${CASES.map(x => `<button type="button" class="nh-chip sm${S.solved && S.solved[x.id] ? ' green' : ''}" data-act="case" data-k="${x.id}" aria-pressed="${S.caseId === x.id}">${S.caseId === x.id || (S.solved && S.solved[x.id]) ? '✓ ' : ''}${esc(t3(x.label, lang))}</button>`).join('')}</div>` + h;
+            h += `<div class="nh-sh">${esc(L('indH'))}</div><div class="nh-chips ic2">${IND.map(([k, l, tone]) => iconChip(k, t3(l, lang), S.ind === k, tone)).join('')}</div>` +
                 `<div class="nh-sh">${esc(L('durH'))}</div><div class="nh-chips">${DUR.map(([k, l]) => chip('one', 'dur', k, t3(l, lang), S.dur === k)).join('')}</div>`;
         } else if (S.step === 1) h += multi('contra', CONTRA);
         else if (S.step === 2) h += multi('comorbid', COMORBID);
@@ -305,31 +321,36 @@
         S = S || state; const L = k => ui(k, lang), r = compute(S);
         const prog = [0, 1, 2, 3, 4].map(i => `<button type="button" class="nh-seg${i === S.step ? ' cur' : i < S.step ? ' done' : ''}" data-act="go" data-k="${i}" aria-label="${esc(t3(UI.steps[i], lang))}"${i === S.step ? ' aria-current="step"' : ''}></button>`).join('');
         return `<div class="nh-card" data-lang="${lang}">
-            <div class="nh-head"><div class="nh-top"><b id="nh-title">🩺 ${esc(L('title'))}</b>
+            <div class="nh-head"><div class="nh-top"><b id="nh-title">${S.practice ? '🎓 ' + esc(L('pTitle')) : '🩺 ' + esc(L('title'))}</b>
                 <button type="button" class="nh-ib" data-act="reset" title="${esc(L('restart'))}" aria-label="${esc(L('restart'))}">↻</button>
                 <button type="button" class="nh-ib" data-act="close" aria-label="${esc(L('close'))}">✕</button></div>
-                <div class="nh-sub">${esc(L('sub'))}</div><div class="nh-prog">${prog}</div>
+                <div class="nh-sub">${esc(S.practice ? L('pSub') + (S.solved ? ` · ✓ ${Object.values(S.solved).filter(Boolean).length} / ${CASES.length} ${L('solved')}` : '') : L('sub'))}</div><div class="nh-prog">${prog}</div>
                 <div class="nh-meta"><span>${esc(t3(UI.steps[S.step], lang))}</span><span>${S.step + 1} / 5</span></div></div>
             <div class="nh-body">${bodyHtml(S, lang)}</div>
             ${S.step < 4 ? `<button type="button" class="nh-bar ${r.level}" data-act="go" data-k="4" aria-live="polite"><span>${esc(msg(r.badge, lang))} · ${esc(msg(r.title, lang))}</span><span>${esc(L('view'))}</span></button>` : ''}
             <div class="nh-foot">${S.step > 0 ? `<button type="button" class="nh-nav" data-act="go" data-k="${S.step - 1}">${esc(L('prev'))}</button>` : ''}
-                ${S.step < 4 ? `<button type="button" class="nh-nav next" data-act="go" data-k="${S.step + 1}">${esc(S.step === 3 ? L('seeRes') : L('next'))}</button>` : `<button type="button" class="nh-nav next" data-act="reset">${esc(L('restart'))}</button>`}</div>
+                ${S.step < 4 ? `<button type="button" class="nh-nav next" data-act="go" data-k="${S.step + 1}">${esc(S.step === 3 ? L('seeRes') : L('next'))}</button>` : (S.practice ? `<button type="button" class="nh-nav next" data-act="nextcase">${esc(L('nextCase'))}</button>` : `<button type="button" class="nh-nav next" data-act="reset">${esc(L('restart'))}</button>`)}</div>
         </div>`;
     }
 
     // ---- state changes (pure on the given state) ----
     function act(S, a, g, k) {
         S.copied = '';
-        if (a === 'go') S.step = Math.max(0, Math.min(4, +k || 0));
+        if (a === 'go') {
+            S.step = Math.max(0, Math.min(4, +k || 0));
+            const c = S.practice && S.step === 4 && S.caseId && CASES.find(x => x.id === S.caseId);
+            if (c && S.solved) S.solved[c.id] = compute(S).level === c.level;   // this session only, never saved
+        }
         else if (a === 'one') S[g] = S[g] === k ? '' : k;
         else if (a === 'multi') {
             S.none[g] = false;
             if (S[g].has(k)) S[g].delete(k);
             else { (EXCLUSIVE[g] || []).forEach(grp => { if (grp.includes(k)) grp.forEach(x => S[g].delete(x)); }); S[g].add(k); }
         } else if (a === 'none') { S.none[g] = !S.none[g]; if (S.none[g]) S[g].clear(); }
-        else if (a === 'practice') { S.practice = !S.practice; if (!S.practice) S.caseId = ''; }
-        else if (a === 'case') { const keep = S.practice; Object.assign(S, fresh(), { practice: keep, caseId: S.caseId === k ? '' : k }); }
-        else if (a === 'reset') { const keep = S.practice; Object.assign(S, fresh(), { practice: keep }); }
+        else if (a === 'case' || a === 'nextcase') {
+            const i = CASES.findIndex(x => x.id === S.caseId), id = a === 'nextcase' ? CASES[(i + 1) % CASES.length].id : (S.caseId === k ? '' : k);
+            Object.assign(S, fresh(), { practice: S.practice, solved: S.solved, caseId: id });
+        } else if (a === 'reset') Object.assign(S, fresh(), { practice: S.practice, solved: S.solved, caseId: S.practice ? S.caseId : '' });
         return S;
     }
     // pre-tick the NSAID of the Codex page the helper was opened from (adds; never wipes earlier answers)
@@ -349,13 +370,13 @@
     function paint(focusQ) {
         const m = el(); if (!m) return;
         const scroller = m.querySelector('.nh-body'), y = scroller ? scroller.scrollTop : 0;
-        m.innerHTML = html(state, docLang());
+        m.innerHTML = html(cur, docLang());
         const b = m.querySelector('.nh-body'); if (b && !focusQ) b.scrollTop = y;
         if (focusQ) { const q = m.querySelector('#nh-q'); if (q) { q.setAttribute('tabindex', '-1'); q.focus({ preventScroll: true }); } }
     }
     function copy() {
-        const box = el() && el().querySelector('.nh-soap'), text = soap(state, docLang());
-        const done = ok => { state.copied = ok ? 'ok' : 'fail'; paint(); if (!ok) { const t = el() && el().querySelector('.nh-soap'); if (t) { t.focus(); t.select(); } } };
+        const box = el() && el().querySelector('.nh-soap'), text = soap(cur, docLang());
+        const done = ok => { cur.copied = ok ? 'ok' : 'fail'; paint(); if (!ok) { const t = el() && el().querySelector('.nh-soap'); if (t) { t.focus(); t.select(); } } };
         const legacy = () => { try { const ta = box || document.createElement('textarea'); if (!box) { ta.value = text; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); } ta.focus(); ta.select(); const ok = document.execCommand('copy'); if (!box) ta.remove(); return ok; } catch (e) { return false; } };
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(true), () => done(legacy()));
         else done(legacy());   // LINE / old WebViews: no async clipboard
@@ -370,7 +391,7 @@
             });
             document.body.appendChild(s);
         }
-        if (!eaaciDrug) { const first = NSAIDS.find(x => x[2] && state.nsaids.has(x[0])); eaaciDrug = first ? first[2] : 'Ibuprofen'; }
+        if (!eaaciDrug) { const first = NSAIDS.find(x => x[2] && cur.nsaids.has(x[0])); eaaciDrug = first ? first[2] : 'Ibuprofen'; }
         paintEaaci(); s.hidden = false; const back = s.querySelector('[data-ea="back"]'); if (back) back.focus();
     }
     function paintEaaci() {
@@ -389,8 +410,8 @@
         if (a === 'close') return close();
         if (a === 'eaaci') return openEaaci();
         if (a === 'copy') return copy();
-        const was = state.step, g = b.dataset.g || '', k = b.dataset.k || ''; act(state, a, g, k);
-        const moved = a === 'go' && state.step !== was || a === 'reset' || a === 'case';
+        const was = cur.step, g = b.dataset.g || '', k = b.dataset.k || ''; act(cur, a, g, k);
+        const moved = a === 'go' && cur.step !== was || a === 'reset' || a === 'case' || a === 'nextcase';
         paint(moved);
         if (!moved) {   // keep keyboard focus on the chip that was pressed (the card is repainted)
             const same = [...m.querySelectorAll(`[data-act="${a}"]`)].find(x => (x.dataset.g || '') === g && (x.dataset.k || '') === k);
@@ -403,8 +424,9 @@
         if (map && !map.hidden) return;   // the 7-group map closes first (its own ✕)
         if (ea && !ea.hidden) closeEaaci(); else if (el() && !el().hidden) close();
     }
-    function open(genericName) {
+    function open(genericName, practice) {
         if (typeof document === 'undefined') return;
+        cur = practice === true ? pstate : state;
         let m = el();
         if (!m) {
             m = document.createElement('div'); m.id = 'nh-sheet'; m.className = 'lang-no-toggle'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'nh-title');
@@ -416,7 +438,8 @@
                 const go = NsaidCheck.go; NsaidCheck.go = function (id) { close(); closeEaaci(); return go.apply(this, arguments); }; NsaidCheck.go._nh = true;
             }
         }
-        if (genericName) preselect(state, genericName);
+        if (genericName && cur === state) preselect(state, genericName);
+        m.classList.toggle('practice', cur === pstate);
         lastFocus = document.activeElement;
         m.hidden = false; document.body.classList.add('nh-open'); paint(true);
         const x = m.querySelector('[data-act="close"]'); if (x && !genericName) x.focus();
@@ -427,5 +450,8 @@
         if (lastFocus && lastFocus.focus && lastFocus.isConnected) lastFocus.focus();
     }
 
-    return { LANGS, IND, DUR, CONTRA, COMORBID, COMEDS, NSAIDS, CASES, M, UI, compute, soap, html, act, preselect, fresh, state, msg, open, close, openEaaci, closeEaaci };
+    // 🎮 Games door: the 5 practice cases (V101.591 — they left the Drug Codex helper)
+    function openPractice() { open('', true); }
+    if (typeof window !== 'undefined') { window.nsaidPracticeOpen = openPractice; window.nsaidPracticeClose = close; }
+    return { pstate, openPractice, get mode() { return cur === pstate ? 'practice' : 'live'; }, LANGS, IND, DUR, CONTRA, COMORBID, COMEDS, NSAIDS, CASES, M, UI, compute, soap, html, act, preselect, fresh, state, msg, open, close, openEaaci, closeEaaci };
 });

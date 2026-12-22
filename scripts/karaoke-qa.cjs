@@ -50,7 +50,7 @@ for (const s of ['label', 'course', 'ask']) assert.ok(fs.statSync(path.resolve(H
 
   // ---- the doorway: the 19th tile, hover, 👤 1, menu + PC tile, 🔒 LV.2 -------------------------------------------------------------
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
-  assert.equal(tiles.length, 22); const last = tiles[18];
+  assert.equal(tiles.length, 23); const last = tiles[18];
   assert.equal(last.id, 'sch-karaoke-btn', 'user POV 1: Games row ▸ 🎤 KARA-O (the 19th tile, after 🧪)'); assert.equal(tiles[17].id, 'sch-fume-btn'); assert.equal(last.t, '🎤KARA-O'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
   assert.ok(tip.length === 3 && /^KARA-O · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 1', 'K14 + user POV 1: hover = English · Thai, Korean, 👥 1');

@@ -48,7 +48,7 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
 
   // ---- the doorway: 18th tile, hover, menu + PC tile, 🔒 LV.6 --------------------------------------------------------------------
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
-  assert.equal(tiles.length, 22); const last = tiles[17];
+  assert.equal(tiles.length, 23); const last = tiles[17];
   assert.equal(last.id, 'sch-fume-btn', 'user POV 1: Games grid ▸ 🧪 Fume Hall (18th tile, after ⛵)'); assert.equal(tiles[16].id, 'sch-tide-btn'); assert.equal(last.t, '🧪Fume'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
   assert.ok(tip.length === 3 && /^Fume Hall · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 3–6', 'rule 17: hover = English · Thai, Korean, 👥 🤖 3–6');
