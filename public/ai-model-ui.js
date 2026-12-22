@@ -17,9 +17,9 @@
         { id: 'gpt-6.2-sol', label: 'GPT 6.2 Sol', short: 'Sol 6.2', hint: 'GPT สำหรับงานที่ต้องการรายละเอียดมากขึ้น' },
         { id: 'gpt-6.3-astra', label: 'GPT 6.3 Astra', short: 'Astra 6.3', hint: 'GPT รุ่นใหญ่ ใช้เมื่อต้องการความสามารถสูง' },
         { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', short: 'Haiku 5.5', hint: 'Claude รุ่นประหยัด สำหรับงานสั้น' },
-        // V102.61: Sonnet 5.5 replaces Sonnet 5 (same price, $2/$10 per MTok); saved Sonnet 5 picks move to it.
-        { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', short: 'Sonnet 5.5', hint: 'Claude สำหรับงานเขียนและวิเคราะห์' },
-        { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', short: 'Opus 5.5', hint: 'Claude รุ่นใหญ่ ถูกกว่า Fable สำหรับงานวิเคราะห์ที่ซับซ้อน' },
+        // V102.788: new picks use 5.6. Keep the previous labels for history.
+        { id: 'claude-sonnet-5-6', label: 'Claude Sonnet 5.6', short: 'Sonnet 5.6', hint: 'Claude สำหรับงานเขียนและวิเคราะห์' },
+        { id: 'claude-opus-5-6', label: 'Claude Opus 5.6', short: 'Opus 5.6', hint: 'Claude รุ่นใหญ่ ถูกกว่า Fable สำหรับงานวิเคราะห์ที่ซับซ้อน' },
         { id: 'claude-fable-5-2', label: 'Claude Fable 5.2', short: 'Fable 5.2', hint: 'Claude สำหรับงานที่ต้องการรายละเอียดมากขึ้น' },
         { id: 'or/qwen/qwen4-35b-a3b', label: 'Qwen 4 35B A3B', short: 'Qwen 4 35B', hint: 'Qwen 4 รุ่นประหยัดที่สุด ($0.02 / $0.15 ต่อล้านโทเค็น) รับภาพ ผ่าน OpenRouter · 가장 저렴한 Qwen 4, 이미지 입력, OpenRouter 경유' },   // V102.774: replaces Qwen 3.8 Flash
         // V102.518: Qwen 3.8 Omni Flash (OpenRouter 2026-09-21, $0.15/$0.47 per MTok, 1M ctx, text + image + audio + video in) — the cheap multimodal chip
@@ -57,7 +57,7 @@
     // billing account; `or/google/…` is billed by OpenRouter. The chip shows it (text-ai-chips.css).
     // V102.463: the chips that READ THAI IN A PICTURE get a Thai-flag border (text-ai-chips.css). Only models measured with Thai image text
     // (2026-09-25 smoke: exact Thai transcription incl. a hard set; Gemma 4 probe 2026-10-15) — an untested model stays plain, and Luna 6 invents Thai (0/3).
-    window.THAI_IMAGE_OK = ['gemini-3.8-flash', 'as/gemini-3.5-flash-lite', 'or/google/gemma-4-26b-a4b-it', 'claude-opus-5-5'];
+    window.THAI_IMAGE_OK = ['gemini-3.8-flash', 'as/gemini-3.5-flash-lite', 'or/google/gemma-4-26b-a4b-it'];
     window.readsThaiImage = id => window.THAI_IMAGE_OK.indexOf(String(id || '')) >= 0;
     window.isGoogleBilledModel = id => /^(gemini-|as\/)/.test(String(id || ''));
     // V102.528 (owner): the blue dot now says the call is paid by the Google Cloud credits first (Developer Program credits cover the Gemini API,
@@ -67,8 +67,17 @@
     // V4.1 Flash lists ["text","image"] and read Thai 2/3 in the 2026-09-25 smoke — it stays.
     window.isTextOnlyAIModel = id => /^(or\/deepseek\/deepseek-v4-pro|ol\/)/.test(String(id || ''));   // V102.76: + local Ollama (text only here)
     // V101.64: GPT-6 Luna/Sol replace 5.6, DeepSeek V4 Pro moves to its 0813 GA snapshot — saved picks move to their successor, not to the default.
-    // V102.61: Claude Sonnet 5 → Sonnet 5.5.
-    const RETIRED_TEXT_AI_MODELS = { 'gpt-5.6-luna': 'gpt-6-luna', 'gpt-5.6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4-pro': 'or/deepseek/deepseek-v4-pro-0813', 'claude-sonnet-5': 'claude-sonnet-5-5', 'claude-fable-5-1': 'claude-fable-5-2',
+    // Migrate only Nika's explicit model preferences. Some pickers compare raw stored IDs.
+    const claudeAliases = window.AI_MODEL_REGISTRY?.adminClaudeAliases || {};
+    try {
+        for (const key of ['ai_default_analyzer_model', 'ai_default_qfp_model', 'ai_default_translate_model', 'ai_default_review_model',
+            'ai_default_codex_vision_model', 'ai_default_drug_codex_model', 'ai_default_disease_codex_model', 'ai_sugg_score_model',
+            'ai_review_feedback_model', 'articleDraftModel', 'articleQModel', 'rankAiModel', 'quizTagAiModel', 'quiz_scene_ai_model']) {
+            const id = localStorage.getItem(key);
+            if (Object.hasOwn(claudeAliases, id)) localStorage.setItem(key, claudeAliases[id]);
+        }
+    } catch (_) { /* storage may be blocked */ }
+    const RETIRED_TEXT_AI_MODELS = { 'gpt-5.6-luna': 'gpt-6-luna', 'gpt-5.6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4-pro': 'or/deepseek/deepseek-v4-pro-0813', ...claudeAliases, 'claude-fable-5-1': 'claude-fable-5-2',
         'claude-haiku-4-5': 'claude-haiku-5-5', 'gpt-6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4.1-flash': 'or/deepseek/deepseek-v4.1-flash-1214', 'or/deepseek/deepseek-v4.1-flash-1017': 'or/deepseek/deepseek-v4.1-flash-1214',
         'gpt-5.6-terra': 'gpt-6.1-terra', 'gpt-6.1-sol': 'gpt-6.2-sol', 'gpt-6-astra': 'gpt-6.3-astra', 'gpt-6.2-astra': 'gpt-6.3-astra', 'or/qwen/qwen3.8-max-0902': 'or/qwen/qwen4-max', 'as/gemini-4-argon': 'as/gemini-helium', 'as/gemini-4-neon': 'as/gemini-helium', 'as/gemini-4-carbon': 'as/gemini-helium', 'gemini-3.8-flash': 'as/gemini-helium', 'as/gemini-3.5-flash-lite': 'as/gemini-helium', 'or/qwen/qwen3.8-flash': 'or/qwen/qwen4-35b-a3b' };   // V102.774: the four older Gemini → Helium · Qwen 3.8 Flash → Qwen 4 35B · DeepSeek Flash → the 1214 snapshot   // V102.726: Argon → Neon   // V102.689: Qwen 3.8 Max → Qwen 4 Max   // V102.688: Sol 6.1 / Astra 6 → 6.2 (2026-11-18)   // V102.516: Terra 5.6 → 6.1   // V102.365: Haiku 4.5 → 5.5 · Sol 6 → 6.1 · DeepSeek Flash → the 1017 snapshot
     window.normalizeTextAIModel = value => { value = RETIRED_TEXT_AI_MODELS[value] || value; return models.some(m => m.id === value) ? value : 'gpt-6-luna'; };
@@ -76,7 +85,10 @@
     window.resolveTrialTextAIModel = value => trialModels.some(m => m.id === value) ? value : window.normalizeTextAIModel(value);
     window.isTrialTextAIModel = value => trialModels.some(m => m.id === value);
     // V102.726: retired models that old records still name — never offered, only read back (history chips, compare badges)
-    const legacyModels = window.LEGACY_TEXT_AI_MODELS = [{ id: 'as/gemini-4-argon', label: 'Gemini 4 Argon', short: 'Argon 4', hint: 'Gemini 4 Argon (retired 2026-12-15)' }, { id: 'gpt-6.2-astra', label: 'GPT 6.2 Astra', short: 'Astra 6.2', hint: 'GPT 6.2 Astra (retired 2026-12-16)' },
+    const legacyModels = window.LEGACY_TEXT_AI_MODELS = [
+        { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', short: 'Sonnet 5.5' },
+        { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', short: 'Opus 5.5' },
+        { id: 'as/gemini-4-argon', label: 'Gemini 4 Argon', short: 'Argon 4', hint: 'Gemini 4 Argon (retired 2026-12-15)' }, { id: 'gpt-6.2-astra', label: 'GPT 6.2 Astra', short: 'Astra 6.2', hint: 'GPT 6.2 Astra (retired 2026-12-16)' },
         // V102.774: off the rails 2026-12-19, still named by old records
         { id: 'as/gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', short: 'Lite 3.5', hint: 'Gemini 3.5 Flash-Lite (off the rails 2026-12-19)' }, { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash', short: 'Flash 3.8', hint: 'Gemini 3.8 Flash (off the rails 2026-12-19)' },
         { id: 'as/gemini-4-neon', label: 'Gemini 4 Neon', short: 'Neon 4', hint: 'Gemini 4 Neon (off the rails 2026-12-19)' }, { id: 'as/gemini-4-carbon', label: 'Gemini 4 Carbon', short: 'Carbon 4', hint: 'Gemini 4 Carbon (off the rails 2026-12-19)' },

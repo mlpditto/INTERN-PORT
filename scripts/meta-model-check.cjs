@@ -59,8 +59,8 @@ const run = (ax, extra) => M.handle(Object.assign({ axios: ax, apiKey: 'test-key
     assert.equal((await run(ax)).status, 502, 'no image data → 502');
 
     out = await M.handle({ axios: fakeAxios([]), apiKey: '', model: M.IMAGE_MODEL, prompt: 'x' });
-    assert.equal(out.status, 500);
-    assert.match(out.json.error, /META_MODEL_API_KEY is not configured/);
+    assert.equal(out.status, 503);
+    assert.match(out.json.error, /not enabled yet.*META_MODEL_API_KEY/);
     ax = fakeAxios([]);
     out = await run(ax, { model: 'muse-spark-1.3' });
     assert.equal(out.status, 400, 'only the two models are served');
@@ -103,7 +103,7 @@ const run = (ax, extra) => M.handle(Object.assign({ axios: ax, apiKey: 'test-key
     assert.equal(ax.calls.length, 1, 'a failed submit is not retried (a retry is a second paid render)');
 
     // ---------- wiring: callAIProxy ----------
-    assert.match(backend, /exports\.callAIProxy = onRequest\(\{[^}]*"META_MODEL_API_KEY"/, 'callAIProxy binds the secret');
+    assert.doesNotMatch(backend, /exports\.callAIProxy = onRequest\(\{[^}]*"META_MODEL_API_KEY"/, 'callAIProxy does not bind META_MODEL_API_KEY while the secret is pending (so deploy succeeds without a fake key)');
     const gate = backend.indexOf('if (!callerIsAdmin && provider !== "typhoon")'), branch = backend.indexOf('if (provider === "meta")');
     assert.ok(gate > 0 && branch > gate, 'the Meta branch runs after the admin-only gate');
     assert.ok(!/LLM_[A-Za-z0-9]{8,}/.test(backend + fs.readFileSync('functions/meta-model.js', 'utf8') + admin), 'no Meta key in the repo');
@@ -111,6 +111,8 @@ const run = (ax, extra) => M.handle(Object.assign({ axios: ax, apiKey: 'test-key
     // ---------- wiring: admin.html ----------
     assert.match(admin, /modelName\.startsWith\('mm\/'\)\) \{\s*proxyProvider = "meta";/, 'mm/<model> → provider "meta"');
     assert.match(admin, /\|\| proxyProvider === 'meta'/, 'Muse has no local-key fallback');
+    assert.equal((admin.match(/data-value="mm\/[^"]+"[^>]*aria-disabled="true"[^>]*data-api-pending="/g) || []).length, 4, 'all 4 Muse chips are greyed out and carry a hover tooltip while waiting for the API key');
+    assert.match(admin, /window\.API_PENDING_MODELS = new Set\(\['mm\/muse-image-2\.0', 'mm\/muse-video-2\.0'\]\)/, 'pending Muse models are guarded in JS');
     const chips = (from, to) => { const i = admin.indexOf(from), j = admin.indexOf(to, i); assert.ok(i > 0 && j > i, 'rail found: ' + from); return [...admin.slice(i, j).matchAll(/data-value="([^"]+)"/g)].map(m => m[1]); };
     const design = chips('aria-label="Engine quick switch"', 'id="design-engine"');
     assert.equal(design[design.indexOf('as/gemini-nano-banana-3') + 1], 'mm/muse-image-2.0', 'Design: Muse Image 2 right after Nano Banana 3');
