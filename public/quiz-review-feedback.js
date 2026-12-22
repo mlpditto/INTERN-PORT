@@ -7,14 +7,14 @@
 // never the student, their score or cheat data.
 (function () {
     const FLAG = 'rv_fb_on', MODEL_KEY = 'ai_review_feedback_model', USAGE_KEY = 'rv_fb_usage';
-    const MODELS = { 'claude-haiku-5-5': [0.10, 0.50], 'claude-sonnet-5-5': [2, 10] };   // USD per 1M tokens (input, output), platform.claude.com pricing
+    const MODELS = { 'claude-haiku-5-5': [0.10, 0.50], 'claude-sonnet-5-6': [2, 10] };   // USD per 1M tokens (input, output), platform.claude.com pricing
     const DEFAULT_MODEL = 'claude-haiku-5-5';
     try {
         const p = new URLSearchParams(location.search).get('rvfb');
         if (p === '0') localStorage.removeItem(FLAG);
         else if (p === '1' || p === 'haiku' || p === 'sonnet') {
             localStorage.setItem(FLAG, '1');
-            if (p !== '1') localStorage.setItem(MODEL_KEY, 'claude-' + p + '-5-5');
+            if (p !== '1') localStorage.setItem(MODEL_KEY, p === 'sonnet' ? 'claude-sonnet-5-6' : DEFAULT_MODEL);
         }
     } catch (e) { /* no storage: stays off */ }
 

@@ -1,4 +1,4 @@
-# 🐞 Report a bug → GitHub Issue (intern V101.577)
+# 🐞 Report a bug → GitHub Issue (intern V101.583)
 
 Status: **built, waiting for the owner's "Merge" and the deploy steps below.** Owner order 2026-12-19: "ทำบอทแจ้งบั๊ก INTERN-PORT เปิด Issue ให้เอง".
 Owner picks (2026-12-19): 1 server callable · 2 screenshot + console errors for the team only (Nika) · 3 open the Issue at once · 4 the owner's fine-grained token · 5 keep 3 a day and the 24 h duplicate window · 6 **"ดูใน Nika ก่อน 1 สัปดาห์"**: the first week is a dry run — reports land in Nika only, nothing on GitHub, until the owner says to go public · 7 the team makes `BUG_HASH_SALT` and reuses `PII_MASK_KEY`.

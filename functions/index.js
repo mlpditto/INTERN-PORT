@@ -1027,7 +1027,8 @@ function orVideoUrl(data, id) {
  * 🤖 AI Proxy Function (V89.19)
  * Handles: Gemini, OpenAI, Anthropic, OpenRouter, AI Studio, ThaiLLM, Typhoon, Cloud TTS, iApp Chinda TTS
  */
-exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "TYPHOON_API_KEY", "THAILLM_API_KEY", "JEV_AI_API_KEY", "IAPP_API_KEY", "PAXA_API_KEY", "PII_MASK_KEY", "META_MODEL_API_KEY"], timeoutSeconds: 540, memory: "512MiB" }, async (req, res) => { // V101.09: 300 -> 540, see postWithRetry
+// V102.788: META_MODEL_API_KEY unbound until set in Secret Manager (docs/OWNER_ACTIONS.md MUSE-KEY); provider "meta" returns 503 while absent.
+exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "TYPHOON_API_KEY", "THAILLM_API_KEY", "JEV_AI_API_KEY", "IAPP_API_KEY", "PAXA_API_KEY", "PII_MASK_KEY"], timeoutSeconds: 540, memory: "512MiB" }, async (req, res) => { // V101.09: 300 -> 540, see postWithRetry
     try {
         // 1. Auth: Firebase ID token (replaces the public x-mlp-secret gate).
         const decoded = await verifyIdTokenFromHeader(req, res);
@@ -1108,7 +1109,21 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
             prompt = pii.text;
         }
 
-        const registeredModel = aiModelRegistry.models.find(m => m.id === model);
+        // Stale Nika tabs use the same Messages adapter as the current picker.
+        if (callerIsAdmin && provider === 'anthropic') {
+            if (typeof model !== 'string' || !model) return res.status(400).json({ error: 'Missing model' });
+            const aliases = aiModelRegistry.adminClaudeAliases || {};
+            if (Object.hasOwn(aliases, model)) model = aliases[model];
+        }
+        let registeredModel = aiModelRegistry.models.find(m => m.id === model);
+        if (!registeredModel && provider === 'anthropic' && callerIsAdmin && !model.includes('haiku')) {
+            if (!/opus|sonnet|^claude$/.test(model)) return res.status(400).json({ error: 'Unknown Claude model' });
+            // The old unregistered path chose Opus for an Opus alias and Sonnet otherwise.
+            // Keep that family choice, but never send 5.6 through the temperature-based Haiku path.
+            model = model.includes('opus') ? 'claude-opus-5-6' : 'claude-sonnet-5-6';
+            registeredModel = aiModelRegistry.models.find(m => m.id === model);
+            if (!registeredModel) return res.status(400).json({ error: 'Claude registry unavailable' });
+        }
         if (registeredModel && ['responses', 'messages'].includes(registeredModel.adapter)) {
             if (provider !== registeredModel.provider) return res.status(400).json({ error: 'Model/provider mismatch' });
             const result = await runModernAI({ model, prompt, isJson, visionData, generationOptions }, postWithRetry, process.env);
@@ -1428,28 +1443,13 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
             });
         }
 
-        // --- 🔴 Anthropic (Claude 3.5 Sonnet / Haiku) (V87.54) ---
+        // --- 🔴 Anthropic (legacy Haiku) (V87.54) ---
         if (provider === "anthropic") {
             const apiKey = process.env.ANTHROPIC_API_KEY;
             if (!apiKey) return res.status(500).json({ error: "Anthropic API Key not configured on server." });
 
-            // Robust model mapping (V88.40 + Claude 4 family routing)
-            // 2026-05-25: Defaults bumped to Claude 4.x — verified that 3-5-sonnet-20241022
-            // (and other 3.x dated ids) now 404 on Anthropic API. AI Refine in admin (default
-            // chip = "claude-3-5-sonnet-latest") was breaking because it fell through to the
-            // 3-5-sonnet-20241022 fallback below. New defaults match the Claude 4 family the
-            // explicit branch already uses, so behavior is unified: any Claude request lands
-            // on a current model id regardless of legacy aliasing.
-            let actualModel = "claude-sonnet-4-6";
-            // Claude 4 family — checked first so "claude-4-haiku" routes to 4.x haiku, not 3.5
-            if (model.includes('claude-4') || model.includes('sonnet-4') || model.includes('haiku-4') || model.includes('opus-4')) {
-                if (model.includes('haiku')) actualModel = "claude-haiku-4-5";
-                else if (model.includes('opus')) actualModel = "claude-opus-4-7";
-                else actualModel = "claude-sonnet-4-6"; // default Claude 4 = Sonnet 4.6
-            }
-            // Legacy 3.x aliases route to Claude 4 equivalents — the 3.x dated ids are gone.
-            else if (model.includes('haiku')) actualModel = "claude-haiku-4-5";
-            else if (model.includes('opus')) actualModel = "claude-opus-4-7";
+            // Only legacy Haiku aliases reach this endpoint from Nika.
+            const actualModel = "claude-haiku-4-5";
 
             // If isJson is true, we must NOT use response_format for Claude. 
             // Instead, we ensure the prompt includes JSON instructions.
@@ -2555,7 +2555,8 @@ exports.readCaseFile = onCall({ secrets: ['GEMINI_API_KEY', 'ANTHROPIC_API_KEY',
     if (!reader.allowedPath(file.path, c.authUid)) return { skipped: true, reason: 'no-file' };
     if (c.caseFileRead && !(callerAdmin && retry)) return { skipped: true, reason: 'already-read' };
     const stamp = () => admin.firestore.FieldValue.serverTimestamp();
-    const model = callerAdmin && retry && reader.READERS[request.data.model] ? request.data.model : reader.IAPP;
+    const requested = aiModelRegistry.adminClaudeAliases[request.data.model] || request.data.model;
+    const model = callerAdmin && retry && Object.hasOwn(reader.READERS, requested) ? requested : reader.IAPP;
     await ref.update({ caseFileRead: { status: 'reading', model, at: stamp() } });
     try {
         const obj = admin.storage().bucket('intern-port-edfa7.firebasestorage.app').file(file.path);

@@ -1,4 +1,4 @@
-// 🐞 Report a bug → GitHub Issue (V101.577, docs/features/bug-report.md). Owner 2026-12-19: through the server (callable), screenshot +
+// 🐞 Report a bug → GitHub Issue (V101.583, docs/features/bug-report.md). Owner 2026-12-19: through the server (callable), screenshot +
 // raw errors for the team only (Nika), open the Issue at once, the owner's fine-grained token, 3 a day, duplicates in 24 h become comments.
 // The repo is PUBLIC: the Issue gets only text that was scrubbed (bug-report-rules.js) AND masked by piiMask, plus version / page /
 // language / screen / browser. The reporter is a salted short hash. Two docs per report, one id:

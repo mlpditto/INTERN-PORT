@@ -57,7 +57,7 @@ const SHOT = process.env.SHOT; let pass = 0; const ok = (c, m) => { assert.ok(c,
         ok(v.panel && v.after === 2 && v.label === '', 'tap 🪄 → the panel opens right under that line (no "n lines" label)');
         ok(v.asks === '🔢 fix numbers* | ✂ shorter | 💬 plainer', 'the line has ⚠️ → 🔢 fix numbers is picked for you');
         ok(v.rail > 0, 'the house model rail is in the panel: ' + v.rail + ' buttons');
-        const chip = await page.evaluate(() => { const c = [...document.querySelectorAll('#qws-fix .text-ai-chips button[data-value]')].find(b => b.dataset.value === 'claude-sonnet-5-5') || document.querySelector('#qws-fix .text-ai-chips button[data-value]'); c.click(); return c.dataset.value; });
+        const chip = await page.evaluate(() => { const c = [...document.querySelectorAll('#qws-fix .text-ai-chips button[data-value]')].find(b => b.dataset.value === 'claude-sonnet-5-6') || document.querySelector('#qws-fix .text-ai-chips button[data-value]'); c.click(); return c.dataset.value; });
         ok(await page.evaluate(c => localStorage.getItem('ai_watch_fix_model') === c && document.getElementById('qws-fix-model').value === c, chip), 'a model chip → kept in ai_watch_fix_model: ' + chip);
         await shot('fix-panel');
         await page.evaluate(() => { window.__reply = 'Sure!\nL3: Deficiency is under 20 ng/mL\n'; });

@@ -1,5 +1,5 @@
-// V101.577 🐞 Report a bug sheet (public/bug-report.js + bug-report-rules.js; owner 2026-12-19, docs/features/bug-report.md B1–B6).
-// Proves: 🐞 sits right after 📍 in Settings with EN · TH · KO label, the scripts load at V101.577, History + heatmap + GameKit ❓ are
+// V101.583 🐞 Report a bug sheet (public/bug-report.js + bug-report-rules.js; owner 2026-12-19, docs/features/bug-report.md B1–B6).
+// Proves: 🐞 sits right after 📍 in Settings with EN · TH · KO label, the scripts load at V101.583, History + heatmap + GameKit ❓ are
 // wired; the sheet: counter (Send off under 10), the short hint, the page / game chooser prefilled (escape → esc), the folded details
 // are exactly what is sent (version, page, language, screen, LINE · iOS, last 5 console errors scrubbed), an image is shrunk to a
 // ≤ 1280 px JPEG and a non-image is refused, the text is scrubbed before it leaves (email / phone / token / URL query), every state
@@ -24,11 +24,11 @@ const SHOT_DIR = 'docs/features/img';
 (async () => {
     // ── wiring in the page ──
     const li = HTML.indexOf('id="btn-lost-phone"'), bi = HTML.indexOf('id="btn-bug"');
-    assert.ok(li > 0 && bi > li && bi - li < 700 && HTML.slice(li, bi).includes('<!-- V101.577'), '🐞 sits right after 📍 in Settings');
+    assert.ok(li > 0 && bi > li && bi - li < 700 && HTML.slice(li, bi).includes('<!-- V101.583'), '🐞 sits right after 📍 in Settings');
     const bm = HTML.slice(bi, HTML.indexOf('</button>', bi) + 9);
     assert.ok(bm.includes(`onclick="openBugReport('settings')"`) && bm.includes('title="Report a bug · แจ้งปัญหา · 버그 신고"') && bm.includes('aria-label="Report a bug · แจ้งปัญหา · 버그 신고"') && bm.includes('>🐞</button>'), '🐞 has EN · TH · KO title and aria-label');
-    assert.ok(/<script src="bug-report-rules\.js\?v=V101\.577"><\/script><script src="bug-report\.js\?v=V101\.577"><\/script>/.test(HTML), 'the rules load before the sheet, at V101.577');
-    assert.ok(/<title>[^<]*V101\.(\d+)/.exec(HTML)[1] >= 577, 'title V101.577 or later');
+    assert.ok(/<script src="bug-report-rules\.js\?v=V101\.583"><\/script><script src="bug-report\.js\?v=V101\.583"><\/script>/.test(HTML), 'the rules load before the sheet, at V101.583');
+    assert.ok(/<title>[^<]*V101\.(\d+)/.exec(HTML)[1] >= 583, 'title V101.583 or later');
     assert.ok(HTML.includes("window.bugReport ? bugReport.historyItems() : []"), 'History takes the 🐞 rows');
     assert.ok(HTML.includes('if (window.bugReport) bugReport.onUserDoc();'), 'the bug_status listener arms with the users doc');
     assert.ok(HTML.includes("it.submissionType === 'bug')) return;"), 'a bug report never lights a Schedule day');
@@ -42,7 +42,7 @@ const SHOT_DIR = 'docs/features/img';
         const p = await ctx.newPage();
         const errs = [], extra = [];
         p.on('pageerror', (e) => errs.push(String(e)));
-        await p.route('https://mlpditto.github.io/**', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Internship Portfolio (V101.577)</title><style>body{font-family:system-ui,sans-serif;margin:0}button{width:100%;padding:12px;border-radius:10px;border:none;font-weight:600;cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:center;gap:5px}</style></head><body><div id="unified-timeline"></div></body></html>' }));
+        await p.route('https://mlpditto.github.io/**', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Internship Portfolio (V101.583)</title><style>body{font-family:system-ui,sans-serif;margin:0}button{width:100%;padding:12px;border-radius:10px;border:none;font-weight:600;cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:center;gap:5px}</style></head><body><div id="unified-timeline"></div></body></html>' }));
         await p.goto('https://mlpditto.github.io/INTERN-PORT/');
         p.on('request', (r) => { if (!/^https:\/\/mlpditto\.github\.io\//.test(r.url()) && !/^(data|blob):/.test(r.url())) extra.push(r.url()); });
         await p.evaluate((signedIn) => {
@@ -66,7 +66,7 @@ const SHOT_DIR = 'docs/features/img';
 
     // ── 390 px, LINE on iPhone, from Sealed Bid's ❓ ──
     let { p, errs, extra, ctx } = await page(UA_LINE, 390, 844);
-    await p.evaluate(() => { console.error('TypeError: x is undefined at https://www.mlp-int.work/sealed.js?v=V101.577#L3 mail a.b@example.com tok eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0NTY3'); });
+    await p.evaluate(() => { console.error('TypeError: x is undefined at https://www.mlp-int.work/sealed.js?v=V101.583#L3 mail a.b@example.com tok eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0NTY3'); });
     await p.evaluate(() => window.openBugReport('game:sb')); await p.waitForTimeout(300);
     let m = await p.evaluate(() => {
         const o = document.querySelector('#bugOverlay'), s = document.querySelector('#bg-send');
@@ -79,7 +79,7 @@ const SHOT_DIR = 'docs/features/img';
     assert.equal(m.head, '🐞 Report a bug'); assert.equal(m.headKo, '버그 신고');
     assert.equal(m.page, 'game:sb', 'the chooser starts on the game it was opened from');
     assert.equal(m.send, true, 'Send is off with no text'); assert.equal(m.sendText, 'Send'); assert.equal(m.count, '0 / 10 min');
-    assert.deepEqual([m.ver, m.mpage, m.lang, m.screen, m.ua], ['V101.577', '💰 Sealed Bid', 'English', '390×844 @3x', 'LINE 14.20 · iOS 18'], 'the folded details');
+    assert.deepEqual([m.ver, m.mpage, m.lang, m.screen, m.ua], ['V101.583', '💰 Sealed Bid', 'English', '390×844 @3x', 'LINE 14.20 · iOS 18'], 'the folded details');
     assert.equal(m.errs.length, 1, 'the console error is kept for the team');
     ['?v=', '#L3', 'a.b@example.com', 'eyJ'].forEach((x) => assert.ok(!m.errs[0].includes(x), 'the kept error is scrubbed of ' + x + ': ' + m.errs[0]));
     await shot(p, '390-empty');
@@ -120,7 +120,7 @@ const SHOT_DIR = 'docs/features/img';
     ['nurse.a@example.com', '081-234-5678', '?uid'].forEach((x) => assert.ok(!d.text.includes(x), 'scrubbed before sending: ' + x));
     assert.ok(d.text.includes('[email]') && d.text.includes('[phone]'));
     assert.equal(d.page, 'game:sb'); assert.equal(d.steps, 'Tapped 👀 Watch bots then Next');
-    assert.deepEqual([d.meta.ver, d.meta.lang, d.meta.screen, d.meta.ua, d.meta.errors.length], ['V101.577', 'en', '390×844 @3x', 'LINE 14.20 · iOS 18', 1], 'what is sent = what the details showed');
+    assert.deepEqual([d.meta.ver, d.meta.lang, d.meta.screen, d.meta.ua, d.meta.errors.length], ['V101.583', 'en', '390×844 @3x', 'LINE 14.20 · iOS 18', 1], 'what is sent = what the details showed');
     assert.ok(d.image.startsWith('/9j/'));
     assert.equal(m.h, 'Sent · #1234'); assert.equal(m.back, true, 'from a game: Back to the game'); assert.equal(m.hist, false); assert.equal(m.draft, null); assert.equal(m.focus, 'bg-done-h', 'focus moves to the result');
     await shot(p, '390-sent');
@@ -231,5 +231,5 @@ const SHOT_DIR = 'docs/features/img';
         await ctx.close();
     }
     await browser.close();
-    console.log('bug-report-qa: OK — 🐞 after 📍 (EN · TH · KO), scripts V101.577, History / heatmap / GameKit wired; counter + short hint; page chooser (escape → esc); details = payload (LINE · iOS, errors scrubbed); image → 1280 px JPEG, non-image refused; scrubbed before sending; sent #n · added to #n · received · limit · failed + retry + draft · offline; Thai visible in EN mode; History rows (Fixed / Open / Received / Closed); 🐞 under rules only signed in; no network; 320 / 390 / 768 fit');
+    console.log('bug-report-qa: OK — 🐞 after 📍 (EN · TH · KO), scripts V101.583, History / heatmap / GameKit wired; counter + short hint; page chooser (escape → esc); details = payload (LINE · iOS, errors scrubbed); image → 1280 px JPEG, non-image refused; scrubbed before sending; sent #n · added to #n · received · limit · failed + retry + draft · offline; Thai visible in EN mode; History rows (Fixed / Open / Received / Closed); 🐞 under rules only signed in; no network; 320 / 390 / 768 fit');
 })().catch((e) => { console.error(e); process.exit(1); });

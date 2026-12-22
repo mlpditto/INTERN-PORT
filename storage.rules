@@ -166,7 +166,7 @@ service firebase.storage {
         && request.resource.contentType.matches('image/.*');
     }
 
-    // 🐞 Report a bug screenshots (V101.577, docs/features/bug-report.md): bug-shots/<uid>/<reportId>.jpg, saved by the reportBug
+    // 🐞 Report a bug screenshots (V101.583, docs/features/bug-report.md): bug-shots/<uid>/<reportId>.jpg, saved by the reportBug
     // callable (admin SDK). Team only — the admin looks at them in Nika; the reporter, other interns and the public Issue never.
     match /bug-shots/{uid}/{fileName} {
       allow read, delete: if isAdmin();
