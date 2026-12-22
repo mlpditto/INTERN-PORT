@@ -22,7 +22,7 @@ const rgb = async (page, sel, prop, want) => { await page.waitForFunction(([s, p
         await page.addScriptTag({ content: html.slice(syncStart, html.indexOf('\n        };', syncStart) + 11) });
         await page.evaluate(() => {
             window.updateModelDescription = window.showToast = () => {};
-            window.DCA_AI_LS_KEY = 'ai_default_drug_codex_model'; window.DCA_AI_FALLBACK_MODEL = 'claude-opus-5-5';
+            window.DCA_AI_LS_KEY = 'ai_default_drug_codex_model'; window.DCA_AI_FALLBACK_MODEL = 'claude-opus-5-6';
             window.__back = 0; window.dcaBackToList = () => { window.__back++; };
             window.dcaNdiSyncBtnState = () => {};   // the Generic Name field's inline oninput (Thai-FDA lookup button) — not under test
         });
@@ -133,12 +133,12 @@ const rgb = async (page, sel, prop, want) => { await page.waitForFunction(([s, p
         await page.evaluate(() => { document.getElementById('dca-form-mode-label').textContent = 'Edit · Baloxavir marboxil'; });
         await page.waitForTimeout(30);
         assert.equal(await page.locator('#dca-form-mode-label').innerText(), '✏️ Baloxavir marboxil');
-        await page.evaluate(() => { const b = document.getElementById('dca-form-ai-badge'); b.style.display = 'inline-flex'; b.textContent = '🤖 AI-drafted by claude-opus-5-5 · verify before save'; });
+        await page.evaluate(() => { const b = document.getElementById('dca-form-ai-badge'); b.style.display = 'inline-flex'; b.textContent = '🤖 AI-drafted by claude-opus-5-6 · verify before save'; });
         await page.waitForTimeout(30);
         // the drafter is a logo + ✍️ avatar — its NAME is not printed (the model chip carries a name), and the full text is the tooltip
         assert.equal(await page.locator('#dca-form-ai-badge .dfu-ai').count(), 1);
         assert.equal((await page.locator('#dca-form-ai-badge').innerText()).trim(), '', 'no model name text in the badge');
-        assert.match(await page.locator('#dca-form-ai-badge').getAttribute('title'), /claude-opus-5-5 · verify before save/);
+        assert.match(await page.locator('#dca-form-ai-badge').getAttribute('title'), /claude-opus-5-6 · verify before save/);
         assert.equal((await page.locator('#dca-form-ai-badge .dfu-ai').boundingBox()).width, 30);
         await page.evaluate(() => { const b = document.getElementById('dca-form-ai-badge'); b.textContent = '🤖 AI-drafted · verify before save'; });
         await page.waitForTimeout(30);

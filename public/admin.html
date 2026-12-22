@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.786)</title>
+    <title>Nika Admin (V102.788)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
@@ -9183,8 +9183,8 @@
     <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
     <!-- V93.08: cache-bust on taxonomy.js for the LP Firestore overlay rollout -->
-    <script src="ai-model-registry.js?v=V102.761"></script>
-    <script src="ai-model-ui.js?v=V102.786"></script>
+    <script src="ai-model-registry.js?v=V102.788"></script>
+    <script src="ai-model-ui.js?v=V102.788"></script>
     <script src="pii-mask.js?v=V102.728"></script>
     <script defer src="lnr-ai.js?v=V102.728"></script>
     <script src="ollama-local.js?v=V102.109"></script>
@@ -9194,7 +9194,7 @@
 <script src="pk-card-batch.js?v=V102.654"></script>
 <script src="dxa-ai-trail.js?v=V102.726"></script>
 <script src="case-review-ai.js?v=V102.728"></script>
-<script src="case-file-review.js?v=V102.713"></script>
+<script src="case-file-review.js?v=V102.788"></script>
 <link rel="stylesheet" href="case-import.css?v=V102.560">
 <link rel="stylesheet" href="case-jev-system.css?v=V102.565">
 <script src="case-jev-system.js?v=V102.565"></script>
@@ -9254,7 +9254,7 @@
 <link rel="stylesheet" href="audit-toolbar.css?v=V102.590">
 <link rel="stylesheet" href="quiz-curate.css?v=V102.692">
 <script src="quiz-revision.js?v=V100.07"></script>
-<script src="quiz-review-feedback.js?v=V102.786"></script>
+<script src="quiz-review-feedback.js?v=V102.788"></script>
 <script src="ai-usage-overview.js?v=V102.786"></script>
 <link rel="stylesheet" href="ai-usage-overview.css?v=V102.528">
 <script src="quiz-curate-history.js?v=V100.08"></script>
@@ -9278,7 +9278,7 @@
 <script src="clip-captions.js?v=V102.366"></script>
 <script src="holidays-admin.js?v=V102.786"></script>
 <script src="nika-think-admin.js?v=V102.632"></script>
-<script src="articles-admin.js?v=V102.703"></script>
+<script src="articles-admin.js?v=V102.788"></script>
 <link rel="stylesheet" href="quiz-qimage.css?v=V102.523">
 <script src="quiz-qimage.js?v=V102.741"></script>
 <link rel="stylesheet" href="quiz-more-popover.css?v=V100.47">
@@ -10510,8 +10510,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                         <option value="gpt-4o-mini">GPT-4o Mini (Efficient)</option>
                                     </optgroup>
                                     <optgroup label="Anthropic">
-                                        <option value="claude-4-sonnet">Claude 4 Sonnet (Pro Writing)</option>
-                                        <option value="claude-4-sonnet-latest">Claude Sonnet 4.6 (Latest)</option>
+                                        <option value="claude-sonnet-5-6">Claude Sonnet 5.6</option>
                                     </optgroup>
                                     <optgroup label="Google AI (Stable 1.5)">
                                         <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
@@ -10748,7 +10747,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                                         <select id="tts-polish-model" style="font-size:0.8em; padding:6px 12px 6px 32px; border-radius:10px; border:1.5px solid #e2e8f0; background:white; outline:none; height:36px; color:#1e293b; appearance:none; cursor:pointer; min-width:150px; font-weight:600; transition:0.2s; box-shadow:0 1px 2px rgba(0,0,0,0.05);">
                                                             <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
                                                             <option value="gpt-4o-mini">GPT-4o Mini</option>
-                                                            <option value="claude-3-5-sonnet-latest">Claude 3.5 Sonnet</option>
+                                                            <option value="claude-sonnet-5-6">Claude Sonnet 5.6</option>
                                                         </select>
                                                     </div>
                                                     <button class="laboon-primary-btn" style="padding:0 16px; font-size:0.8em; height:36px; border-radius:8px; display:flex; align-items:center; gap:8px; background:#0f172a; border:none; color:white; font-weight:700; cursor:pointer; transition:background 0.15s ease;" type="button" onclick="polishTranscript()" id="btn-polish-transcript">
@@ -11464,11 +11463,8 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     case 'gpt-4o-mini':
                         desc = "⚡ <b>GPT-4o Mini:</b> Fast and economical, good for general tasks and basic Q&A เร็วและประหยัด เหมาะกับงานทั่วไปและตอบคำถามเบื้องต้น";
                         break;
-                    case 'claude-4-sonnet':
-                        desc = "🎭 <b>Claude 4 Sonnet:</b> Advanced writing and analysis, great for academic and creative work การเขียนและวิเคราะห์ขั้นสูง เหมาะกับงานวิชาการและสร้างสรรค์";
-                        break;
-                    case 'claude-4-sonnet-latest':
-                        desc = "🚀 <b>Claude Sonnet 4.6:</b> Latest version, fully capable across all domains รุ่นล่าสุด ความสามารถครบครันในทุกด้าน";
+                    case 'claude-sonnet-5-6':
+                        desc = "🎭 <b>Claude Sonnet 5.6:</b> Advanced writing and analysis, great for academic and creative work การเขียนและวิเคราะห์ขั้นสูง เหมาะกับงานวิชาการและสร้างสรรค์";
                         break;
                     case 'meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo':
                     case 'meta-llama/Llama-3.3-70B-Instruct-Turbo':
@@ -14281,7 +14277,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     <div class="lt-head-row">
                         <div class="audit-toolbar lt-model-bar"><div class="audit-model-row">
                             <div class="audit-providers" id="lt-providers" role="group" aria-label="Browse model providers"></div>
-                            <select id="laughtale-ai-model" onchange="syncStorytellerModel(this.value); ltSyncProviderTab()"><option value="gemini-3.8-flash">Gemini 3.8 Flash</option><option value="gpt-6.2-astra">GPT-6.2 Astra</option><option value="gpt-6.1-terra">GPT-6.1 Terra</option><option value="claude-fable-5-2">Claude Fable 5.2</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5</option></select>
+                            <select id="laughtale-ai-model" onchange="syncStorytellerModel(this.value); ltSyncProviderTab()"><option value="gemini-3.8-flash">Gemini 3.8 Flash</option><option value="gpt-6.2-astra">GPT-6.2 Astra</option><option value="gpt-6.1-terra">GPT-6.1 Terra</option><option value="claude-fable-5-2">Claude Fable 5.2</option><option value="claude-sonnet-5-6">Claude Sonnet 5.6</option></select>
                         </div></div>
                         <div class="lt-actions">
                             <button class="lt-icon" onclick="analyzeLaughTaleReflections()" title="Analysis" aria-label="Analysis">📖</button>
@@ -14864,7 +14860,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     <!-- AI Model Selection -->
                     <div style="display:flex; align-items:center; gap:10px;">
                         <label style="font-size:0.8em; opacity:0.9;">Model:</label>
-                        <select id="storyteller-model-select" onchange="syncStorytellerModel(this.value)"><option value="gemini-3.8-flash">Gemini 3.8 Flash</option><option value="gpt-6.2-astra">GPT-6.2 Astra</option><option value="gpt-6.1-terra">GPT-6.1 Terra</option><option value="claude-fable-5-2">Claude Fable 5.2</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5</option></select>
+                        <select id="storyteller-model-select" onchange="syncStorytellerModel(this.value)"><option value="gemini-3.8-flash">Gemini 3.8 Flash</option><option value="gpt-6.2-astra">GPT-6.2 Astra</option><option value="gpt-6.1-terra">GPT-6.1 Terra</option><option value="claude-fable-5-2">Claude Fable 5.2</option><option value="claude-sonnet-5-6">Claude Sonnet 5.6</option></select>
                     </div>
                 </div>
                 <div class="lang-no-toggle" id="ai-storyteller-content" style="background:rgba(255,255,255,0.1); backdrop-filter:blur(10px); padding:25px; border-radius:20px; margin-top:20px; min-height:300px; max-height:500px; overflow-y:auto;">
@@ -17543,13 +17539,13 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                             <div class="glass-toggle-item" data-value="gemini-3.6-flash" onclick="dcaSelectAutoDraftModel(this)">3.6</div>
                             <div class="glass-toggle-item" data-value="gpt-4o" onclick="dcaSelectAutoDraftModel(this)">GPT</div>
                             <!-- V96.95: default chip moved here from Pro (user request). -->
-                            <div class="glass-toggle-item active" data-value="claude-4-sonnet-latest" onclick="dcaSelectAutoDraftModel(this)">Claude</div>
+                            <div class="glass-toggle-item active" data-value="claude-sonnet-5-6" onclick="dcaSelectAutoDraftModel(this)">Claude</div>
                             <div class="glass-toggle-item" data-value="typhoon-v2.5-30b-a3b-instruct" onclick="dcaSelectAutoDraftModel(this)" title="Typhoon">🌀</div>
                             <!-- V94.37: Xiaomi MiMo-V2.5 via OpenRouter. `or/` prefix is stripped by callUniversalAI router (admin.html:13511) so OpenRouter receives `xiaomi/mimo-v2.5(-pro)`. Both verified via Phase 0 OpenRouter playground smoke test 2026-05-27 (Metformin prompt + temp 0.3 + JSON FORMAT CONTRACT pass + Thai patientCounseling pass). Default chip stays gemini-2.5-pro. -->
                             <div class="glass-toggle-item" data-value="or/xiaomi/mimo-v2.5-pro" onclick="dcaSelectAutoDraftModel(this)" title="MiMo-V2.5-Pro via OpenRouter — frontier-level benchmarks at ≈50% of Gemini Pro token cost. Verified Phase 0 smoke 2026-05-27.">MiMo Pro</div>
                             <div class="glass-toggle-item" data-value="or/xiaomi/mimo-v2.5" onclick="dcaSelectAutoDraftModel(this)" title="MiMo-V2.5 base via OpenRouter — $0.14/$0.28 per 1M tokens (cheaper than Gemini Flash). Slightly less clinical depth than Pro; admin reviews before save.">MiMo</div>
                         </div>
-                        <input type="hidden" id="dca-ai-model-val" value="claude-4-sonnet-latest">
+                        <input type="hidden" id="dca-ai-model-val" value="claude-sonnet-5-6">
                         <button type="button" id="dca-ai-go-btn" class="dca-ai-go-btn" onclick="dcaAutoDraftGo()">✨ Generate</button>
                     </div>
                     <div id="dca-ai-error" class="dca-ai-error" style="display:none;"></div>
@@ -17965,7 +17961,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     <div class="glass-toggle-container dca-ai-chip-rail" hidden id="dxa-ai-chip-rail">
                             <div class="glass-toggle-item active" data-value="gemini-3.6-flash" onclick="dxaSelectAutoDraftModel(this)">3.6</div>
                             <div class="glass-toggle-item" data-value="gpt-4o" onclick="dxaSelectAutoDraftModel(this)">GPT</div>
-                            <div class="glass-toggle-item" data-value="claude-4-sonnet-latest" onclick="dxaSelectAutoDraftModel(this)">Claude</div>
+                            <div class="glass-toggle-item" data-value="claude-sonnet-5-6" onclick="dxaSelectAutoDraftModel(this)">Claude</div>
                             <div class="glass-toggle-item" data-value="typhoon-v2.5-30b-a3b-instruct" onclick="dxaSelectAutoDraftModel(this)" title="Typhoon">🌀</div>
                             <div class="glass-toggle-item" data-value="or/xiaomi/mimo-v2.5-pro" onclick="dxaSelectAutoDraftModel(this)" title="MiMo-V2.5-Pro via OpenRouter">MiMo Pro</div>
                             <div class="glass-toggle-item" data-value="or/xiaomi/mimo-v2.5" onclick="dxaSelectAutoDraftModel(this)" title="MiMo-V2.5 base via OpenRouter">MiMo</div>
@@ -19143,7 +19139,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                 <div class="ais-mrow"><span class="ais-mi" aria-hidden="true">🌐</span><span class="ais-mn">Translate</span><span class="ais-rail"><select id="default-translate-model" onchange="syncModelDefault('toolbar-ai-translate-model',this.value)" style="width:100%; padding:5px; border:1px solid #ddd; border-radius:6px; font-size:0.8em; box-sizing:border-box;">
                                 <option value="gpt-4o">GPT-4o</option>
                                 <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
-                                <option value="claude-4-sonnet-latest">Claude Sonnet</option>
+                                <option value="claude-sonnet-5-6">Claude Sonnet 5.6</option>
                                 <option value="typhoon-v2.5-30b-a3b-instruct">Typhoon 🌀</option>
                                 <option value="thaillm-openthaigpt">ThaiLLM</option>
                                 <option value="meta-llama/Llama-3.3-70B-Instruct-Turbo">Llama 3.3 🦙</option>
@@ -19153,7 +19149,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                 <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
                                 <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
                                 <option value="gpt-4o">GPT-4o</option>
-                                <option value="claude-4-sonnet-latest">Claude Sonnet</option>
+                                <option value="claude-sonnet-5-6">Claude Sonnet 5.6</option>
                                 <option value="typhoon-v2.5-30b-a3b-instruct">Typhoon 🌀</option>
                                 <option value="meta-llama/Llama-3.3-70B-Instruct-Turbo">Llama 3.3 🦙</option>
                             </select></span><button type="button" class="ais-more" aria-label="Change AI Analyzer model"><i class="fa-solid fa-chevron-down"></i></button></div>
@@ -19161,7 +19157,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                 <option value="gpt-4o">GPT-4o (Frontier)</option>
                                 <option value="gpt-4o-mini">GPT-4o mini</option>
                                 <option value="gemini-3.5-flash">Gemini Flash</option>
-                                <option value="claude-3-5-sonnet-latest">Claude 3.5</option>
+                                <option value="claude-sonnet-5-6">Claude Sonnet 5.6</option>
                                 <option value="meta-llama/Llama-3.3-70B-Instruct-Turbo">Llama 3.3 🦙</option>
                             </select></span><button type="button" class="ais-more" aria-label="Change Reflective Review model"><i class="fa-solid fa-chevron-down"></i></button></div>
                 <div class="ais-mrow"><span class="ais-mi" aria-hidden="true">🗡️</span><span class="ais-mn">Quiz Feedback</span><span class="ais-rail"><select id="default-qfp-model" onchange="syncModelDefault('ai-model-selector',this.value)" style="width:100%; padding:5px; border:1px solid #ddd; border-radius:6px; font-size:0.8em; box-sizing:border-box;">
@@ -19172,8 +19168,8 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                 <option value="as/gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
                                 <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
                                 <option value="claude-haiku-5-5">Claude Haiku 5.5</option>
-                                <option value="claude-sonnet-5-5">Claude Sonnet 5.5</option>
-                                <option value="claude-opus-5-5">Claude Opus 5.5</option>
+                                <option value="claude-sonnet-5-6">Claude Sonnet 5.6</option>
+                                <option value="claude-opus-5-6">Claude Opus 5.6</option>
                                 <option value="claude-fable-5-2">Claude Fable 5.2</option>
                             </select></span><button type="button" class="ais-more" aria-label="Change Quiz Feedback model"><i class="fa-solid fa-chevron-down"></i></button></div>
 
@@ -19461,7 +19457,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
             const googleModel = googlePrefix ? modelName.slice(3) : modelName;
             if (googleModelAliases[googleModel]) modelName = googlePrefix + googleModelAliases[googleModel];
             // V101.64: GPT-6 Luna/Sol replace 5.6 — ids saved in settings or on documents follow them.
-            modelName = ({ 'gpt-5.6-luna': 'gpt-6-luna', 'gpt-5.6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4-pro': 'or/deepseek/deepseek-v4-pro-0813', 'claude-sonnet-5': 'claude-sonnet-5-5', 'claude-fable-5-1': 'claude-fable-5-2', 'claude-haiku-4-5': 'claude-haiku-5-5', 'gpt-6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4.1-flash': 'or/deepseek/deepseek-v4.1-flash-1214', 'or/deepseek/deepseek-v4.1-flash-1017': 'or/deepseek/deepseek-v4.1-flash-1214', 'or/qwen/qwen3.8-flash': 'or/qwen/qwen4-35b-a3b', 'gpt-6.1-sol': 'gpt-6.2-sol', 'gpt-6-astra': 'gpt-6.3-astra', 'gpt-6.2-astra': 'gpt-6.3-astra', 'or/qwen/qwen3.8-max-0902': 'or/qwen/qwen4-max' })[modelName] || modelName; // V102.61: + Sonnet 5 → 5.5 · V102.365: + Haiku 4.5 → 5.5, Sol 6 → 6.1, DeepSeek Flash → 1017
+            modelName = ({ 'gpt-5.6-luna': 'gpt-6-luna', 'gpt-5.6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4-pro': 'or/deepseek/deepseek-v4-pro-0813', ...window.AI_MODEL_REGISTRY?.adminClaudeAliases, 'claude-fable-5-1': 'claude-fable-5-2', 'claude-haiku-4-5': 'claude-haiku-5-5', 'gpt-6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4.1-flash': 'or/deepseek/deepseek-v4.1-flash-1214', 'or/deepseek/deepseek-v4.1-flash-1017': 'or/deepseek/deepseek-v4.1-flash-1214', 'or/qwen/qwen3.8-flash': 'or/qwen/qwen4-35b-a3b', 'gpt-6.1-sol': 'gpt-6.2-sol', 'gpt-6-astra': 'gpt-6.3-astra', 'gpt-6.2-astra': 'gpt-6.3-astra', 'or/qwen/qwen3.8-max-0902': 'or/qwen/qwen4-max' })[modelName] || modelName; // V102.61: + Sonnet 5 → 5.5 · V102.365: + Haiku 4.5 → 5.5, Sol 6 → 6.1, DeepSeek Flash → 1017
             // V102.76: Ollama on this computer — called straight from the browser (ollama-local.js), never through the proxy.
             if (modelName.startsWith('ol/')) {
                 return window.callOllamaLocal(modelName, prompt, isJson, visionData, generationOptions);
@@ -19523,6 +19519,9 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     ? `${chipName} declined this request — the provider's safety filter stopped it before any output. It can flag pathogen, toxin or weapon-related topics even in medical teaching. Pick another model and run again.\n\n(${raw})`
                     : raw;
             const modernModel = window.AI_MODEL_REGISTRY?.models.find(m => m.id === modelName && ['responses', 'messages'].includes(m.adapter));
+            if (/^claude-(sonnet|opus)-5-6$/.test(modelName) && !modernModel) {
+                throw new Error('Claude 5.6 needs the updated model registry. Refresh before running AI.');
+            }
             if (modernModel && proxyProvider === modernModel.provider) {
                 const response = await fetch(PROXY_URL, {
                     method: 'POST', headers: await window._aiAuthHeaders(),
@@ -34675,7 +34674,7 @@ ${qs}`;
                 'gemini-3.5-flash': '⚡ <b>Gemini Flash:</b> Fast and economical, ideal for general tasks and quick summaries รวดเร็วและประหยัด เหมาะกับงานทั่วไปและสรุปข้อมูลเบื้องต้นอย่างฉับไว',
                 'gemini-3.6-flash': '🧠 <b>Gemini 3.6 Flash:</b> High-end analytical power, excellent with large documents and fine details พลังการวิเคราะห์ระดับสูง รองรับเอกสารจำนวนมากได้ดีเยี่ยม แม่นยำทุกรายละเอียด',
                 'gemini-2.0-flash': '💡 <b>Gemini 2.0:</b> Latest version focused on speed and more precise responses รุ่นใหม่ล่าสุดที่เน้นความเร็วและการตอบสนองที่แม่นยำยิ่งขึ้น',
-                'claude-4-sonnet-latest': '🖋️ <b>Claude Sonnet:</b> Natural-flowing writing, ideal for article composition or polished research summaries เขียนงานได้อย่างเป็นธรรมชาติและไหลลื่น เหมาะกับการเรียบเรียงบทความหรือสรุปวิจัยให้สวยงาม',
+                'claude-sonnet-5-6': '🖋️ <b>Claude Sonnet 5.6:</b> Natural-flowing writing, ideal for article composition or polished research summaries เขียนงานได้อย่างเป็นธรรมชาติและไหลลื่น เหมาะกับการเรียบเรียงบทความหรือสรุปวิจัยให้สวยงาม',
                 'gpt-4o': '🚀 <b>GPT-4o:</b> Flagship model with stable, world-class quality answers โมเดลเรือธงให้คุณภาพคำตอบที่เสถียรและมาตรฐานสูงในระดับสากล',
                 'typhoon-v2.5-30b-a3b-instruct': '🇹🇭 <b>Typhoon v2.5:</b> Thai-language specialist with deeper Thai-context understanding than other world-class models (Flagship) ผู้เชี่ยวชาญด้านภาษาไทย เข้าใจบริบทไทยได้ลึกซึ้งกว่าโมเดลระดับโลกอื่นๆ'
             };
@@ -42503,7 +42502,7 @@ They can connect again from LINE.
         // V102.247: 📄 Import CV. The admin picks a PDF or an image of a CV; the text (pdf.js) or the picture (vision) goes to the AI, which returns the profile fields. Nothing is written here:
         // Apply only fills the User Hub inputs and fires the card's own oninput, so the normal "Save N changes" row (and its single users update) stays the one write path.
         // A field is ticked by default only when it is empty today; a different value is shown amber and left unticked; a CV name that differs from the user's is a warning, never a block.
-        const GS_CV_MODEL = 'claude-opus-5-5';   // V102.248: the sheet names the model that read the CV. V102.313: the default of the rail; the pick is kept in ai_text_gs-cv-model
+        const GS_CV_MODEL = 'claude-opus-5-6';   // V102.248: the sheet names the model that read the CV. V102.313: the default of the rail; the pick is kept in ai_text_gs-cv-model
         function gsCvModel() {
             let id = ((document.getElementById('gs-cv-model') || {}).value) || '';
             if (!id) { try { id = localStorage.getItem('ai_text_gs-cv-model') || ''; } catch (_) { /* storage may be blocked */ } }
@@ -42514,7 +42513,7 @@ They can connect again from LINE.
         // the ghost under the rail: which models suit a text PDF / a scan; Luna 6 invents Thai text when it reads an image
         function gsCvHint(id) {
             if (id === 'gpt-6-luna') return { warn: true, text: '⚠️ GPT 6 Luna misreads Thai in scans / photos — fine for a text PDF only · อ่านภาษาไทยจากรูปไม่แม่น' };
-            return { warn: false, text: 'Text PDF: Sonnet 5.5 · Gemini 3.8 Flash are enough · Scan / photo: Opus 5.5 · GPT 6.1 Sol' };
+            return { warn: false, text: 'Text PDF: Sonnet 5.6 · Gemini 3.8 Flash are enough · Scan / photo: Opus 5.6 · GPT 6.1 Sol' };
         }
         function gsCvPickModel(btn) {
             document.getElementById('gs-cv-model').value = btn.dataset.value;
@@ -47144,7 +47143,7 @@ They can connect again from LINE.
         }
         async function refineAlabastaCaseCardPromptWithSelectedModel() {
             const modelSelect = document.getElementById('alabasta-case-card-refine-model');
-            const modelName = modelSelect ? modelSelect.value : 'claude-3-5-sonnet-latest';
+            const modelName = modelSelect ? modelSelect.value : 'claude-sonnet-5-6';
             await refineAlabastaCaseCardPromptWithModel(modelName);
         }
 
@@ -52424,7 +52423,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
         // FORMAT CONTRACT leads, language rule explicit per-field, SELF-CHECK at end.
         // ===================================================================
         const DCA_AI_LS_KEY = 'ai_default_drug_codex_model';
-        const DCA_AI_FALLBACK_MODEL = 'claude-4-sonnet-latest'; // V96.95: default moved from gemini-3.6-flash (user request)
+        const DCA_AI_FALLBACK_MODEL = 'claude-sonnet-5-6'; // V96.95: default moved from gemini-3.6-flash (user request)
 
         // V94.45: friendly labels for AI fill provenance — match the Auto-Draft
         // chip-rail names so admin sees the same label as the chip they picked.
@@ -52433,7 +52432,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
             'gemini-3.5-flash':              'Gemini 3.6 Flash',
             'gemini-3.6-flash':                'Gemini 3.6 Flash',
             'gpt-4o':                        'GPT-4o',
-            'claude-4-sonnet-latest':        'Claude Sonnet',
+            'claude-sonnet-5-6':        'Claude Sonnet 5.6',
             'typhoon-v2.5-30b-a3b-instruct': 'Typhoon',
             'or/xiaomi/mimo-v2.5-pro':       'MiMo-V2.5 Pro',
             'or/xiaomi/mimo-v2.5':           'MiMo-V2.5',
