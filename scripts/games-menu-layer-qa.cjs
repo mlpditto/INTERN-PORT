@@ -39,12 +39,17 @@ const settle = (page) => page.waitForTimeout(1200);
     await page.evaluate(() => scrollTo(0, 0));
     await page.click('#u-games-chip');
     assert.equal(await page.isVisible('#u-games-menu'), true, `${w}×${h}: 🎮 opens the menu`);
-    const a = await free();
-    await page.$eval('#u-games-menu', (m) => { m.scrollTop = m.scrollHeight; });
-    const b = await free();
+    await page.$eval('#u-games-menu', (m) => { m.scrollTop = 0; });   // the menu keeps its own scroll from the last time it was open
+    const a = await free(), b = { under: [], seen: [] };
+    // walk the menu's own scroll half a window at a time to the end (fonts differ by OS, so the middle rows are not always in the first or last view)
+    for (let k = 0; k < 40; k++) {
+      const more = await page.$eval('#u-games-menu', (m) => { const was = m.scrollTop; m.scrollTop = was + Math.max(40, m.clientHeight / 2); return m.scrollTop > was; });
+      if (!more) break;
+      const v = await free(); b.under.push(...v.under); b.seen.push(...v.seen);
+    }
     assert.equal(a.z, '20', 'the profile card sits above the sections');
     assert.deepEqual([...a.under, ...b.under], [], `${w}×${h}: no game in the menu is covered by the page under it`);
-    assert.equal(new Set([...a.seen, ...b.seen].map((s) => s.split(' ')[0])).size, a.n, `${w}×${h}: all ${a.n} games reachable (top + scrolled to the end)`);
+    assert.equal(new Set([...a.seen, ...b.seen].map((s) => s.split(' ')[0])).size, a.n, `${w}×${h}: all ${a.n} games reachable (scrolling the menu to the end)`);
     assert.ok(a.bottom <= a.vh, `${w}×${h}: the menu ends inside the window (${a.top}–${a.bottom} of ${a.vh})`);
     console.log(`  ${w}×${h}: menu ${a.top}–${a.bottom} px of ${a.vh}, ${a.n} games, none covered`);
     if (process.env.GMENU_SHOTS) { await page.$eval('#u-games-menu', (m) => { m.scrollTop = 0; }); await page.screenshot({ path: path.join(process.env.GMENU_SHOTS, `after-${w}x${h}.png`) }); }
