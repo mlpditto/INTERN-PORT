@@ -85,5 +85,5 @@ const settle = (page) => page.waitForTimeout(1200);
   assert.equal(v.shown, 'none', 'phone: the section hides'); assert.equal(await page.$eval('#u-games-row', (r) => getComputedStyle(r).display), 'grid', 'phone: the games row stays');
   assert.deepEqual(errors, []);
   await browser.close();
-  console.log('games-section-qa: OK — PC: 🎮 Games under History, open, 22 tiles (3 a row) (name + what it is, 🌐 on 13 — badge, screen-reader name and hover agree, TH + KR hover, nothing cut), same handlers, each opens its game; fold by click / Enter / Space, remembered, not closed by other sections; 🎮 menu kept; 900 px 2 a row; phone: hidden, row stays');
+  console.log('games-section-qa: OK — PC: 🎮 Games under History, open, 23 tiles (3 a row) (name + what it is, 🌐 on 13 — badge, screen-reader name and hover agree, TH + KR hover, nothing cut), same handlers, each opens its game; fold by click / Enter / Space, remembered, not closed by other sections; 🎮 menu kept; 900 px 2 a row; phone: hidden, row stays');
 })().catch((e) => { console.error(e); process.exit(1); });

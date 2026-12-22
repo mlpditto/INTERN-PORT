@@ -42,6 +42,17 @@ ok(['cv_major', 'chf', 'htn_unc'].every(k => C({ ...base, comorbid: [k] }).avoid
 ok(['mtx_li', 'tdf_calc'].every(k => C({ ...base, coMeds: [k] }).avoids.includes('av_tox')), 'methotrexate / lithium, TDF / ciclosporin / tacrolimus → 🔴');
 ok(['allergy_cross', 'asthma_polyp'].every(k => { const x = C({ ...base, contra: [k] }); return x.level === 'red' && x.warns.includes('wa_eaaci'); }) && C({ ...base, contra: ['asthma_only'] }).level === 'amber', 'past NSAID reaction / asthma + polyps → 🔴 + EAACI hint · asthma alone → 🟡');
 ok(C({ ...base, dur: 'gt7' }).warns.includes('wa_long') && C({ ...base, dur: 'regular' }).level === 'amber', '> 7 days / regular use alone → 🟡');
+// V101.591 regression (owner screenshot on V101.590): muscle pain + > 7 days showed 🔴 unknown mix — a step-4 tick carried over
+r = C({ ind: 'muscle', dur: 'gt7' });
+ok(r.level === 'amber' && r.title === 't_amber' && r.warns.join() === 'wa_long' && !r.mystery && !r.avoids.length, 'muscle pain + > 7 days alone → 🟡 (> 7 days), never 🔴 unknown mix');
+{ const S = H.fresh(); H.act(S, 'one', 'ind', 'muscle'); H.act(S, 'one', 'dur', 'gt7');
+  ok(H.compute(S).level === 'amber' && !/nh-carry/.test(H.html(S, 'th')) && /🟡/.test(H.html(S, 'th')), 'the same 2 taps on a fresh form: bar 🟡, no carried-over notice');
+  H.act(S, 'go', '', '3'); H.act(S, 'multi', 'nsaids', 'mystery'); H.act(S, 'go', '', '0');
+  const th = H.html(S, 'th');
+  ok(/nh-carry/.test(th) && th.includes('ยาชุด / ไม่ทราบชื่อ') && /data-act="reset"/.test(th) && /nh-carry/.test(H.html(S, 'en')) && /nh-carry/.test(H.html(S, 'kr')), 'back on step 1 with a step-4 tick: the notice names it (TH / EN / KR) with a one-tap clear');
+  H.act(S, 'reset'); H.act(S, 'one', 'ind', 'muscle'); H.act(S, 'one', 'dur', 'gt7');
+  ok(H.compute(S).level === 'amber' && !/nh-carry/.test(H.html(S, 'th')), 'clear → the same 2 taps give 🟡 again');
+  H.act(H.pstate, 'multi', 'nsaids', 'mystery'); ok(!H.state.nsaids.has('mystery'), 'a practice tick never reaches the live helper state'); H.act(H.pstate, 'reset'); }
 for (const c of H.CASES) {
     const lv = C(c.pick).level; ok(lv === c.level, `practice ${c.id}: the intended answers give ${c.level}`);
 }
@@ -171,6 +182,15 @@ const chipSel = (g, k) => `#nh-sheet .nh-chip[data-g="${g}"][data-k="${k}"]`;
         // start over; icons; practice moved to 🎮 Games
         await page.click('#nh-sheet .nh-foot .nh-nav.next'); await page.waitForTimeout(80);
         ok(/1 \/ 5/.test(await meta()) && await page.evaluate(() => NsaidHistory.state.nsaids.size === 0), 'Start over → step 1, empty');
+        // V101.591 regression: owner's V101.590 screenshot (muscle + > 7 d showed 🔴 unknown mix from an earlier step-4 tick)
+        await page.click(chipSel('ind', 'muscle')); await page.click(chipSel('dur', 'gt7'));
+        ok(await bar() === 'amber' && !/Unlabelled/.test(await page.$eval('#nh-sheet .nh-bar', b => b.textContent)) && !(await page.$('#nh-sheet .nh-carry')), 'fresh: muscle pain + > 7 days → bar 🟡 (> 7 days), not 🔴 unknown mix');
+        await page.click('#nh-sheet .nh-seg[data-k="3"]'); await page.click(chipSel('nsaids', 'mystery')); await page.click('#nh-sheet .nh-seg[data-k="0"]'); await page.waitForTimeout(60);
+        ok(await bar() === 'red' && /Unlabelled mix/.test(await page.$eval('#nh-sheet .nh-carry', c => c.textContent)), 'a step-4 tick still counts on step 1, but now the notice names it');
+        await page.click('#nh-sheet .nh-carry [data-act="reset"]'); await page.waitForTimeout(60);
+        await page.click(chipSel('ind', 'muscle')); await page.click(chipSel('dur', 'gt7'));
+        ok(await bar() === 'amber' && !(await page.$('#nh-sheet .nh-carry')) && await page.evaluate(() => NsaidHistory.state.nsaids.size === 0), 'one tap on ↻ clear → the same 2 taps give 🟡');
+        await page.click('#nh-sheet .nh-ib[data-act="reset"]'); await page.waitForTimeout(60);
         ok(!(await page.$('#nh-sheet [data-act="case"]')) && !(await page.$('#nh-sheet [data-act="practice"]')), 'V101.591 the Drug Codex helper has no practice switch');
         await page.waitForTimeout(200);
         const icons = await page.$$eval('#nh-sheet .nh-chip.ic img', im => im.map(i => [i.complete && i.naturalWidth, Math.round(i.getBoundingClientRect().width), getComputedStyle(i).borderRadius]));
@@ -191,8 +211,9 @@ const chipSel = (g, k) => `#nh-sheet .nh-chip[data-g="${g}"][data-k="${k}"]`;
         ok(/Next case/.test(await page.$eval('#nh-sheet .nh-foot .nh-nav.next', b => b.textContent)) && /✓ 1 \/ 5/.test(await page.$eval('#nh-sheet .nh-sub', s => s.textContent)), 'practice step 5: "Next case →" and ✓ 1 / 5 matched');
         await page.click('#nh-sheet .nh-foot .nh-nav.next'); await page.waitForTimeout(80);
         ok(/1 \/ 5/.test(await meta()) && /\(C5\)/.test(await page.$eval('#nh-sheet .nh-vig', v => v.textContent)), 'Next case → C5 at step 1');
+        await page.evaluate(() => NsaidHistory.act(NsaidHistory.pstate, 'multi', 'nsaids', 'mystery'));
         await page.click('#nh-sheet [data-act="close"]'); await page.evaluate(() => NsaidHistory.open());
-        ok(await page.evaluate(() => NsaidHistory.mode === 'live' && NsaidHistory.state.ind === 'muscle') && !(await page.$('#nh-sheet [data-act="case"]')), 'back in the Drug Codex: the live helper with its own answers');
+        ok(await page.evaluate(() => NsaidHistory.mode === 'live' && NsaidHistory.state.ind === 'muscle' && !NsaidHistory.state.nsaids.has('mystery')) && !(await page.$('#nh-sheet [data-act="case"]')), 'back in the Drug Codex: the live helper with its own answers');
         // V101.591 no Christmas snow over the helper, its allergy sheet or the 7-group map
         await page.evaluate(() => { document.documentElement.classList.add('xm'); if (!document.querySelector('.xm-snow')) { const s = document.createElement('div'); s.className = 'xm-snow'; s.innerHTML = '<i></i>'; document.body.appendChild(s); } });
         const snowOn = () => page.evaluate(() => [...document.querySelectorAll('.xm-snow')].some(s => getComputedStyle(s).display !== 'none'));

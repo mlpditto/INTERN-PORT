@@ -168,6 +168,8 @@
         pSub: ['5 เคสสมมติ · ไม่มีผู้ป่วยจริง', '5 made-up cases · no real patients', '가상 사례 5개 · 실제 환자 없음'],
         pPick: ['👆 เลือกเคสก่อนเริ่ม', '👆 Pick a case to start', '👆 먼저 사례를 고르세요'],
         nextCase: ['เคสถัดไป →', 'Next case →', '다음 사례 →'],
+        carried: ['⚠️ ยังมีคำตอบจากขั้นถัดไปค้างอยู่ และนับรวมในผลด้านล่าง:', '⚠️ Answers from later steps are still ticked and count in the result below:', '⚠️ 다음 단계의 답이 남아 있으며 아래 결과에 포함됩니다:'],
+        carriedClear: ['↻ ล้างแล้วเริ่มใหม่', '↻ Clear and start over', '↻ 지우고 다시 시작'],
         solved: ['ตอบตรง', 'matched', '일치'],
         practiceHint: ['เลือกเคส แล้วกดชิปเองทีละขั้น ก่อนดูเฉลยที่ขั้น 5', 'Pick a case, tick the chips yourself, then compare at step 5', '사례를 고르고 직접 선택한 뒤 5단계에서 정답과 비교'],
         caseTag: ['🧪 เคสสมมติ', '🧪 Made-up case', '🧪 가상 사례'],
@@ -289,12 +291,21 @@
         return `<button type="button" class="nh-chip ic${tone ? ' ' + tone : ''}" data-act="one" data-g="ind" data-k="${esc(key)}" aria-pressed="${on ? 'true' : 'false'}">` +
             `<img src="${ICON_DIR}${ICON[key]}.webp" width="40" height="40" alt="" aria-hidden="true" decoding="async"><span>${on ? '✓ ' : ''}${esc(label)}</span></button>`;
     }
+    // V101.591: answers ticked on a later step stay in the result (e.g. after going back, or reopening the helper).
+    // Name them on the earlier step so the bar is never a surprise (owner screenshot: muscle + > 7 d showed 🔴 unknown mix).
+    function carried(S, lang) {
+        const out = [], add = (st, set, list) => { if (S.step < st) set.forEach(k => out.push(labelOf(list, k, lang))); };
+        add(1, S.contra, CONTRA); add(2, S.comorbid, COMORBID); add(3, S.coMeds, COMEDS); add(3, S.nsaids, NSAIDS);
+        return out;
+    }
     function bodyHtml(S, lang) {
         const L = k => ui(k, lang), c = S.caseId && CASES.find(x => x.id === S.caseId), r = compute(S);
         let h = c ? `<div class="nh-vig"><b>${esc(L('caseTag'))} (${c.id})</b>${esc(t3(c.text, lang))}</div>` : '';
         const multi = (g, list) => `<div class="nh-chips">${chip('none', g, 'none', L('none'), S.none[g])}${list.map(([k, l, lay, tone]) => chip('multi', g, k, t3(l, lang), S[g].has(k), tone, lay && t3(lay, lang))).join('')}</div>`;
         if (S.step < 4) h += `<div class="nh-q" id="nh-q">${esc(t3(UI.q[S.step], lang))}</div><div class="nh-hint">${esc(t3(UI.hint[S.step], lang))}` +
             (S.step === 1 ? ` <button type="button" class="nh-eaaci" data-act="eaaci">${esc(L('eaaci'))}</button>` : '') + `</div>`;
+        const left = S.step < 4 ? carried(S, lang) : [];
+        if (left.length) h += `<div class="nh-carry" role="note">${esc(L('carried'))} <b>${esc(left.slice(0, 4).join(', '))}${left.length > 4 ? ' +' + (left.length - 4) : ''}</b> <button type="button" class="nh-chip sm" data-act="reset">${esc(L('carriedClear'))}</button></div>`;
         if (S.step === 0) {
             if (S.practice) h = `<div class="nh-cases"><div class="nh-hint">${esc(S.caseId ? L('practiceHint') : L('pPick'))}</div>${CASES.map(x => `<button type="button" class="nh-chip sm${S.solved && S.solved[x.id] ? ' green' : ''}" data-act="case" data-k="${x.id}" aria-pressed="${S.caseId === x.id}">${S.caseId === x.id || (S.solved && S.solved[x.id]) ? '✓ ' : ''}${esc(t3(x.label, lang))}</button>`).join('')}</div>` + h;
             h += `<div class="nh-sh">${esc(L('indH'))}</div><div class="nh-chips ic2">${IND.map(([k, l, tone]) => iconChip(k, t3(l, lang), S.ind === k, tone)).join('')}</div>` +

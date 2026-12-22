@@ -22,6 +22,10 @@ A 5-step popup (bottom sheet on phones, centred card from 600 px):
 5. Traffic-light result (🔴 / 🟡 / 🟢) with ⛔ avoid · ⚠️ caution · ✅ safer options · 🏥 refer, 🚨 red flags, and a full SOAP note (📋 copy, "Copied ✓", LINE WebView fallback: the note box is selected for a long-press copy)
 
 A live triage bar under steps 1–4 shows the current colour and reason; tapping it jumps to step 5.
+The bar counts every answer, also those ticked on a later step. V101.591 fix (owner screenshot on V101.590: muscle pain + > 7 days showed
+🔴 unknown mix): when later-step answers are still ticked, the current step names them in an amber note with **↻ Clear and start over**.
+Cause: answers stay in the helper after going back, reopening, or (V101.590 only) switching practice mode off after a case. The triage rules
+were right: muscle pain + > 7 days alone is 🟡 (> 7 days). Practice now has its own state, so a case never reaches the live helper.
 **🩺 NSAID Triage (🎮 Games, game 23, LV.1, solo 👤 1, after 🫘 Kidney Rescue)** — V101.591 moved the 5 made-up practice cases out of the
 Drug Codex helper (it stays fast and clean for real screening). The Games door (`nsaidPracticeOpen()`: phone row, PC section, PC 🎮 menu) opens
 the same wizard as **🎓 NSAID triage practice** on its own state: pick a case → vignette → tick the chips → live bar → step 5 shows the answer,
@@ -75,7 +79,7 @@ Nothing is saved or sent: no patient name or ID, no Firestore, no local storage.
 
 ## Scripts that drive it
 
-- `nsaid-history-qa` — 106 checks (V101.591: icons, practice state and the 3 Games doors, Next case, no snow over the helper / allergy sheet / map): every rule above (triple / double whammy, unknown mix, duplicates, topical apart, GI, pregnancy 20 / 30 wk, lactation, low-dose aspirin, dengue, eGFR, CV, MTX / lithium), the 5 practice cases, a complete SOAP note in TH / EN / KR, TH / EN / KR text for every key, nothing saved or sent; on the real page at 320 / 390 / 768 px: toolbar on one row, popup fits, every tap target ≥ 44 px, live bar, EAACI sheet keeps the answers, copy + LINE fallback, language switch while open, practice mode, Esc, the NSAID-page link, dark and light mode
+- `nsaid-history-qa` — 114 checks (V101.591: icons, practice state and the 3 Games doors, Next case, no snow over the helper / allergy sheet / map): every rule above (triple / double whammy, unknown mix, duplicates, topical apart, GI, pregnancy 20 / 30 wk, lactation, low-dose aspirin, dengue, eGFR, CV, MTX / lithium), the 5 practice cases, a complete SOAP note in TH / EN / KR, TH / EN / KR text for every key, nothing saved or sent; on the real page at 320 / 390 / 768 px: toolbar on one row, popup fits, every tap target ≥ 44 px, live bar, EAACI sheet keeps the answers, copy + LINE fallback, language switch while open, practice mode, Esc, the NSAID-page link, dark and light mode
 - game lists (`games-section-qa`, `games-row-qa`, `game-lock-qa`, `game-names-qa`, `christmas-snow-music-qa`, …) — 🩺 NSAID Triage is game 23
 - `pk-deck-qa` — the search row with 🧪, 🩺 and 🧠 (🩺 as an icon chip when 🧠 is shown)
 - `nsaid-check-qa` — the EAACI card still works on drug pages
