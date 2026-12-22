@@ -40,7 +40,7 @@ assert.ok(/'midnight', 'sealed'(, 'liar')?(, 'grid')?(, 'house')?(, 'escape')?(,
 
   // the doorway: the 9th tile, 3 rows of 3, English first, Thai + Korean on hover; the PC 🎮 Games tile and 🎮 menu too
   const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ t: x.textContent.replace(/\s+/g, ''), y: Math.round(x.getBoundingClientRect().top), w: x.scrollWidth <= x.clientWidth + 1, title: x.title })));
-  assert.equal(tiles.length, 22); assert.match(tiles[8].t, /^💰Sealed$/);
+  assert.equal(tiles.length, 23); assert.match(tiles[8].t, /^💰Sealed$/);
   assert.deepEqual([0, 3, 6].map((i) => new Set(tiles.slice(i, i + 3).map((x) => x.y)).size), [1, 1, 1], '3 rows of 3'); assert.ok(tiles[3].y > tiles[0].y && tiles[6].y > tiles[3].y);
   assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   assert.ok(/^Sealed Bid · /.test(tiles[8].title) && TH.test(tiles[8].title) && KO.test(tiles[8].title), 'hover: Thai + Korean');

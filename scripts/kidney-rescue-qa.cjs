@@ -59,12 +59,12 @@ const TIP = 'Kidney Rescue · ไตกู้ภัย เลือกทาง�
 
   // ---- K2 the doors -----------------------------------------------------------------------------------------------------------------
   const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, on: x.getAttribute('onclick') })));
-  assert.equal(tiles.length, 22); const last = tiles[21];
+  assert.equal(tiles.length, 23); const last = tiles[21];
   assert.deepEqual([last.id, last.t, last.title, last.on, tiles[20].id], ['sch-kidney-btn', '🫘Kidney', TIP, 'kidneyOpen()', 'sch-ich-btn'], 'K2: phone row ▸ 🫘 Kidney, the 22nd tile after 🚨, hover EN · TH · KO + 👥 1, the 👤 1 badge');
   assert.deepEqual(await page.$eval('#sch-kidney-btn .solo-n', (e) => [e.dataset.seats, !!e.closest('.u-game')]), ['1', true], 'K2: the grey solo badge');
   assert.deepEqual(await page.$eval('#gs-kidney', (e) => [e.title, e.getAttribute('onclick'), e.querySelector('b').textContent, e.querySelector('small').textContent]), [TIP, 'kidneyOpen()', 'Kidney Rescue', 'metformin & eGFR'], 'K2: the PC section tile');
   assert.deepEqual(await page.$eval('#u-kidney-chip', (e) => [e.title, e.getAttribute('onclick'), e.getAttribute('role')]), [TIP, 'kidneyOpen()', 'menuitem'], 'K2: the PC 🎮 menu item');
-  assert.ok(/kidney: 1, kidney|kidney: 1 \}/.test(read('public/game-lock.js')) && /'ich', 'kidney'/.test(read('public/game-lock.js')), 'K2: LV.1, after 🚨 in the doors order');
+  assert.ok(/kidney: 1, kidney|kidney: 1(, nsaid: 1)? \}/.test(read('public/game-lock.js')) && /'ich', 'kidney'/.test(read('public/game-lock.js')), 'K2: LV.1, after 🚨 in the doors order');
 
   // ---- K3 the sheet, EN (the site default) -----------------------------------------------------------------------------------------
   await page.focus('#sch-kidney-btn');

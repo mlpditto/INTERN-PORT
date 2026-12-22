@@ -44,7 +44,7 @@ assert.match(read('public/tide.js'), /tide-voice\/t/, 'the tour voice tide-voice
 
   // ---- the doorway: 17th tile, hover, menu + PC tile, 🔒 LV.6 --------------------------------------------------------------------
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
-  assert.equal(tiles.length, 22); const last = tiles[16];
+  assert.equal(tiles.length, 23); const last = tiles[16];
   assert.equal(last.id, 'sch-tide-btn', 'user POV 1: Games grid ▸ ⛵ Tide Vault (17th tile, after ◈)'); assert.equal(last.t, '⛵Tide'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
   assert.ok(tip.length === 3 && /^Tide Vault · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 3–6', 'rule 21: hover = English · Thai, Korean, 👥 🤖 3–6');

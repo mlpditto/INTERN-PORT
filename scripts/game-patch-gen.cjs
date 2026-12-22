@@ -49,6 +49,7 @@ const GAMES = {
     snap: ['public/snap*'],   // V101.534 💊 (no BGM yet)
     ich: ['public/code-ich*'],   // V101.572 🚨 (the game page + its sheet; no BGM)
     kidney: ['public/kidney-rescue*'],   // V101.574 🫘 (the game page + its sheet; no BGM)
+    nsaid: ['public/nsaid-history*', 'public/assets/nsaid-history/*'],   // V101.591 🩺 NSAID Triage (the helper's practice cases + the step-1 icons; no BGM)
 };
 
 /** the only manual part: a new major for a game from a Bangkok day on (its patch counts again from 1), e.g.

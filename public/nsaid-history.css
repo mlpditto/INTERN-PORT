@@ -103,3 +103,20 @@ body.lang-kr-on .nh-lbl::after { content: attr(data-kr); }
 body.lang-th-on .nh-lbl::after { content: attr(data-th); }
 .nh-link { display: inline-flex; align-items: center; gap: 4px; width: auto !important; min-height: 44px; margin: 10px 0 0 !important; padding: 6px 12px; border-radius: 10px;
     border: 1.5px solid #bfdbfe; background: #eff6ff; color: #1e40af; font: inherit; font-size: 0.84em; font-weight: 800; cursor: pointer; }
+/* V101.591 (owner Q1-A follow-up): AI icons on the 5 indication chips — 2 columns, the 5th (fever / dengue) spans both; the art is dark slate, so it sits
+   in a 10 px rounded frame that reads on the light and the dark card alike */
+.nh-chips.ic2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nh-chip.ic { width: 100% !important; min-height: 56px; padding: 7px 10px; gap: 9px; }
+.nh-chips.ic2 .nh-chip.ic:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.nh-chip.ic img { flex: none; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--nh-bd); background: #1e293b; object-fit: cover; }
+.nh-chip.ic[aria-pressed="true"] img { border-color: rgba(255,255,255,.7); }
+.nh-chip.ic span { min-width: 0; }
+/* the Christmas snow (christmas.css: z-index 2147483000, over every overlay) is hidden at once while the helper, its allergy sheet or the
+   7-group map is open; christmas.js also lists them (its 400 ms sync and the candy-cane tape) */
+html.xm body.nh-open .xm-snow, html.xm:has(#nh-eaaci:not([hidden])) .xm-snow, html.xm:has(#nx-map:not([hidden])) .xm-snow { display: none !important; }
+html.xm body.nh-open .xm-hint, html.xm body.nh-open .xm-hint-pulse { display: none !important; }   /* the one-time 🎵 music hint bubble sat over the card too */
+/* 🎓 practice (🎮 Games door): the case chips sit on top of step 1 */
+#nh-sheet.practice .nh-cases { padding: 0 0 8px; margin: 0 0 10px; border-bottom: 1px dashed var(--nh-bd); }
+/* V101.591: answers carried over from later steps, named on the earlier step (with a one-tap clear) */
+#nh-sheet .nh-carry { margin: 0 0 10px; padding: 8px 10px; border-radius: 12px; background: var(--nh-a-bg); border: 1px solid var(--nh-a-bd); color: var(--nh-a-ink); font-size: 12.5px; line-height: 1.45; }
+#nh-sheet .nh-carry .nh-chip { margin-top: 6px; display: flex; width: fit-content; }
