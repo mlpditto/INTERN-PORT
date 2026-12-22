@@ -1,0 +1,73 @@
+# 🩺 NSAID history-taking helper (intern Drug Codex)
+
+V101.590 · owner pick Q1-A (Option A placement, EN / TH / KR) · mockup `intern-port-mockups/nsaid-history-helper-ux-v2.html`
+(reviewed by HP-GPT-UXUI, Claude Duet, Gemini Carbon). Status: **Draft — the clinical rules need a pharmacist's sign-off before merge.**
+
+## How to get to it (user POV)
+
+- Intern: home ▸ DD Codex ▸ **🩺 History / ซักประวัติ / 문진** next to 🧪 in the search row.
+  On a phone where the 🧠 PK-deck button is also in the row, 🩺 shows as an icon (its name stays in the tooltip and screen-reader label).
+- On any NSAID page (the 7 EAACI groups): **🩺 NSAID history before dispensing →** at the bottom of the ⚠️ NSAID allergy section opens the helper with that drug ticked.
+
+## What it does
+
+A 5-step popup (bottom sheet on phones, centred card from 600 px):
+
+1. Indication (incl. fever / suspected dengue) and duration
+2. Contraindications: past NSAID reaction, asthma + nasal polyps, asthma only, pregnancy < 20 / 20–29 / ≥ 30 wk (one choice), breastfeeding.
+   **↗ ⚠️ NSAID allergy?** opens the existing EAACI card (`nsaid-check.js`) in a sheet over the helper; the answers stay.
+3. Comorbidities: past GI ulcer / bleed, age ≥ 65, eGFR < 30 or 30–59 (one choice), dehydration, MI / stroke / CABG, CHF, uncontrolled BP, cirrhosis / ascites
+4. Co-medicines (warfarin / DOAC, antiplatelet / low-dose aspirin, steroid / SSRI, ACEi / ARB, diuretic, methotrexate / lithium, TDF / ciclosporin / tacrolimus) and the NSAIDs taken or asked for (oral vs topical kept apart; "unlabelled mix / unknown" = red at once)
+5. Traffic-light result (🔴 / 🟡 / 🟢) with ⛔ avoid · ⚠️ caution · ✅ safer options · 🏥 refer, 🚨 red flags, and a full SOAP note (📋 copy, "Copied ✓", LINE WebView fallback: the note box is selected for a long-press copy)
+
+A live triage bar under steps 1–4 shows the current colour and reason; tapping it jumps to step 5.
+**🎓 Practice (5 made-up cases)** is a separate switch on step 1; a case shows its vignette, the intern ticks the chips, step 5 shows the answer and whether the colour matches.
+
+Nothing is saved or sent: no patient name or ID, no Firestore, no local storage. Dark mode follows the phone setting (the intern page has no app-wide dark switch) or `body.dark-mode`.
+
+## Rules (public/nsaid-history.js `compute`)
+
+| Finding | Level |
+|---|---|
+| Unlabelled mix / unknown drug · suspected dengue · ≥ 2 oral NSAIDs | 🔴 |
+| Pregnant 20–29 wk (avoid; only if prescribed, lowest dose, shortest time, > 48 h ultrasound) · ≥ 30 wk (contraindicated) | 🔴 |
+| Pregnant < 20 wk | 🟡 |
+| Past NSAID reaction · asthma + nasal polyps | 🔴 (+ EAACI card) |
+| Asthma only | 🟡 |
+| Breastfeeding | not raised (short-term ibuprofen suggested) |
+| eGFR < 30 · dehydration · cirrhosis | 🔴 |
+| eGFR 30–59 | 🟡 |
+| ACEi/ARB + diuretic (triple whammy) | 🔴 |
+| ACEi/ARB or diuretic alone (double whammy) | 🟡 |
+| MI / stroke / CABG · CHF · uncontrolled BP | 🔴 |
+| Past GI ulcer / bleed · warfarin / DOAC · age ≥ 65 + steroid / SSRI | 🔴 |
+| Age ≥ 65 or steroid / SSRI alone | 🟡 (PPI) |
+| Methotrexate / lithium · TDF / ciclosporin / tacrolimus | 🔴 |
+| Low-dose aspirin | 🟡 (ibuprofen ≥ 30 min after IR aspirin or ≥ 8 h before; PPI) |
+| > 7 days / regular use, nothing else | 🟡 |
+
+## Reference check (22 Dec 2026)
+
+| Point | Source | Result |
+|---|---|---|
+| Pregnancy: avoid from 20 wk (fetal renal dysfunction / oligohydramnios); if needed 20–30 wk lowest dose, shortest time, ultrasound if > 48 h; avoid ≥ 30 wk (ductus arteriosus); low-dose 81 mg aspirin exempt | FDA Drug Safety Communication, 15 Oct 2020 | ✓ matches |
+| Ibuprofen + low-dose aspirin: ibuprofen ≥ 30 min after IR (non-enteric-coated) aspirin or ≥ 8 h before; no advice possible for enteric-coated aspirin; occasional use unlikely to matter | FDA, Sept 2006 | ✓ matches (wording says "immediate-release") |
+| CKD: avoid NSAIDs with GFR < 30; prolonged use not advised with GFR < 60; avoid with lithium; avoid with RAAS blockers | KDIGO 2012 CKD guideline (via NKF / KDIGO-derived tables; primary PDF not opened) | ✓ thresholds match · ⚠️ see note 2 |
+| GI risk tiers: high = past complicated ulcer or > 2 risk factors; moderate = 1–2 of age > 65, high-dose NSAID, past uncomplicated ulcer, aspirin / corticosteroid / anticoagulant | ACG 2009 (Lanza et al., Am J Gastroenterol 104:728) — full text paywalled, tiers taken from secondary summaries | ⚠️ unverified against full text · see note 1 |
+| Dengue: no aspirin / NSAIDs, paracetamol for fever | CDC clinical care page, MSF guideline, WHO 2009 dengue guideline (title page) | ✓ matches |
+| NSAID allergy phenotypes | EAACI 2013 (existing `nsaid-check.js`, V101.324) | unchanged |
+
+### Points for the pharmacist / owner
+
+1. **GI rules are stricter than ACG 2009.** The prototype makes a past *uncomplicated* ulcer, warfarin / DOAC alone, and age ≥ 65 + steroid (2 factors) 🔴; ACG calls those moderate (high = complicated ulcer or *more than 2* factors). Kept as the approved prototype (safer for a screening aid); the result text does not claim "ACG high risk". SSRI is not an ACG factor (it is grouped with steroids here).
+2. **KDIGO says avoid NSAIDs with RAAS blockers in CKD.** Here eGFR 30–59 + ACEi/ARB stays 🟡 unless a diuretic is added. A rule "CKD + ACEi/ARB → 🔴" may be wanted.
+3. **Low-dose methotrexate** (e.g. RA) is often given with an NSAID under monitoring; here any methotrexate is 🔴.
+4. **Added beyond the prototype (text only):** an ⛔ line for a past NSAID reaction (the prototype had only a caution), the FDA 81 mg aspirin note on every pregnancy choice, the > 48 h ultrasound note, "immediate-release" on the aspirin spacing, the antiplatelet line now also says "adds GI-bleed risk, consider a PPI", and WHO-style warning signs on the dengue referral.
+5. The ⚠️ EAACI card opened from step 2 is Thai-only (as it is on drug pages since V101.324).
+6. The Korean and English clinical wording was written for this PR; a native check of the Korean is still open.
+
+## Scripts that drive it
+
+- `nsaid-history-qa` — 87 checks: every rule above (triple / double whammy, unknown mix, duplicates, topical apart, GI, pregnancy 20 / 30 wk, lactation, low-dose aspirin, dengue, eGFR, CV, MTX / lithium), the 5 practice cases, a complete SOAP note in TH / EN / KR, TH / EN / KR text for every key, nothing saved or sent; on the real page at 320 / 390 / 768 px: toolbar on one row, popup fits, every tap target ≥ 44 px, live bar, EAACI sheet keeps the answers, copy + LINE fallback, language switch while open, practice mode, Esc, the NSAID-page link, dark and light mode
+- `pk-deck-qa` — the search row with 🧪, 🩺 and 🧠 (🩺 as an icon chip when 🧠 is shown)
+- `nsaid-check-qa` — the EAACI card still works on drug pages
