@@ -1,0 +1,193 @@
+// V101.590 (owner pick Q1-A, mockup nsaid-history-helper-ux-v2): 🩺 NSAID history-taking helper (public/nsaid-history.js + .css).
+//  1. clinical triage rules (pure, in Node): triple / double whammy, unknown "ยาชุด", duplicates, GI risk, pregnancy 20 / 30 wk, lactation,
+//     low-dose aspirin spacing, dengue, eGFR, CV, lithium / MTX, the 5 practice cases, a complete SOAP note, EN / TH / KR text for every key;
+//  2. the real intern page at 320 / 390 / 768 px: 🩺 in the Codex toolbar (one row), the 5-step popup, live bar, ≥ 44 px chips, copy + fallback,
+//     the ⚠️ EAACI sheet keeps the answers, the NSAID page link ticks its drug, dark mode, EN / TH / KR, nothing saved or sent.
+const path = require('node:path'), assert = require('node:assert/strict'), fs = require('node:fs');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const H = require(path.resolve('public/nsaid-history.js'));
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };
+const C = s => H.compute(s);
+
+// --- 1. clinical rules ---
+const base = { ind: 'muscle', dur: 'lt3', nsaids: ['ibuprofen'] };
+ok(C(base).level === 'green' && C(base).title === 't_green' && C(base).oks.includes('ok_default'), 'muscle pain < 3 days + ibuprofen, nothing else → 🟢 green, paracetamol / topical offered');
+let r = C({ ...base, ind: 'joint', dur: 'gt7', comorbid: ['age65'], coMeds: ['acei', 'diuretic'], nsaids: ['ibuprofen', 'diclofenac'] });
+ok(r.level === 'red' && r.triple && r.title === 't_triple' && r.avoids.includes('av_triple') && r.avoids.includes('av_dup'), 'Triple whammy (ACEi/ARB + diuretic + NSAID) → 🔴 red, titled triple whammy, duplicates listed too');
+ok(r.oks.includes('ok_gout'), 'joint / gout with a red result → colchicine / steroid via the doctor, not paracetamol alone');
+r = C({ ...base, coMeds: ['acei'] }); ok(r.level === 'amber' && r.double && r.warns.includes('wa_double'), 'ACEi/ARB alone + NSAID → 🟡 double whammy');
+r = C({ ...base, coMeds: ['diuretic'] }); ok(r.level === 'amber' && r.double, 'diuretic alone + NSAID → 🟡 double whammy');
+r = C({ ind: 'joint', dur: 'regular', nsaids: ['mystery'] }); ok(r.level === 'red' && r.title === 't_mystery' && r.avoids[0] === 'av_mystery' && r.refers.includes('rf_mystery'), 'ยาชุด / unknown drug alone → 🔴 red at once');
+r = C({ ...base, nsaids: ['ibuprofen', 'topical'] }); ok(r.level === 'green' && !r.dup && r.oralCount === 1, 'oral + topical gel is not a duplicate (topical kept apart)');
+r = C({ ...base, nsaids: ['naproxen', 'meloxicam'] }); ok(r.level === 'red' && r.dup && r.title === 't_dup', 'two oral NSAIDs → 🔴 duplicate');
+ok(C({ ...base, comorbid: ['gi_ulcer'] }).avoids.includes('av_gi') && C({ ...base, comorbid: ['gi_ulcer'] }).level === 'red', 'past GI ulcer / bleed → 🔴 high GI risk');
+ok(C({ ...base, coMeds: ['warfarin'] }).level === 'red' && C({ ...base, coMeds: ['warfarin'] }).title === 't_gi', 'warfarin / DOAC → 🔴 high GI-bleed risk');
+ok(C({ ...base, comorbid: ['age65'], coMeds: ['steroid_ssri'] }).level === 'red', 'age ≥ 65 + steroid / SSRI → 🔴 (prototype rule, see PR notes vs ACG 2009)');
+r = C({ ...base, comorbid: ['age65'] }); ok(r.level === 'amber' && r.warns.includes('wa_gi') && /PPI/.test(H.msg('wa_gi', 'en')), 'age ≥ 65 alone → 🟡 moderate GI risk, PPI advised');
+r = C({ ...base, contra: ['preg_20_29'] }); ok(r.level === 'red' && r.title === 't_preg' && r.avoids.includes('av_preg20') && r.refers.includes('rf_preg20') && /48/.test(H.msg('rf_preg20', 'en')), 'pregnant 20–29 wk → 🔴 avoid; only if prescribed, lowest dose, > 48 h ultrasound (FDA 2020)');
+r = C({ ...base, contra: ['preg_30'] }); ok(r.level === 'red' && r.avoids.includes('av_preg30') && !r.avoids.includes('av_preg20') && /ductus/.test(H.msg('av_preg30', 'en')), 'pregnant ≥ 30 wk → 🔴 contraindicated (ductus arteriosus)');
+r = C({ ...base, contra: ['preg_u20'] }); ok(r.level === 'amber' && r.warns.includes('wa_preg_u20'), 'pregnant < 20 wk → 🟡 amber');
+ok(['preg_u20', 'preg_20_29', 'preg_30'].every(k => C({ ...base, contra: [k] }).warns.includes('wa_preg_asa')) && /81/.test(H.msg('wa_preg_asa', 'th')), 'any pregnancy: prescribed low-dose aspirin 81 mg is not covered by the warning (FDA 2020)');
+r = C({ ...base, contra: ['lactation'] }); ok(r.level === 'green' && r.oks[0] === 'ok_lact' && /ibuprofen/i.test(H.msg('ok_lact', 'en')), 'breastfeeding is NOT red → 🟢, short-term ibuprofen suggested');
+r = C({ ind: 'headtooth', dur: 'lt3', coMeds: ['antiplatelet'], nsaids: ['ibuprofen'] });
+ok(r.level === 'amber' && r.warns.includes('wa_asa') && /30 min after/.test(H.msg('wa_asa', 'en')) && /8 h before/.test(H.msg('wa_asa', 'en')) && /immediate-release/.test(H.msg('wa_asa', 'en')), 'low-dose aspirin + ibuprofen → 🟡, ≥ 30 min after IR aspirin or ≥ 8 h before (FDA 2006)');
+r = C({ ind: 'fever', dur: 'd3_7', nsaids: ['ibuprofen'] });
+ok(r.level === 'red' && r.title === 't_dengue' && r.avoids[0] === 'av_dengue' && r.oks.includes('ok_dengue') && r.refers.includes('rf_dengue'), 'fever / suspected dengue → 🔴 no NSAIDs or aspirin, paracetamol + refer');
+ok(C({ ...base, comorbid: ['egfr_u30'] }).level === 'red' && C({ ...base, comorbid: ['egfr_30_59'] }).level === 'amber', 'eGFR < 30 → 🔴 · eGFR 30–59 → 🟡 (KDIGO 2012)');
+ok(['dehyd', 'cirrhosis'].every(k => C({ ...base, comorbid: [k] }).avoids.includes('av_renal')), 'dehydration / cirrhosis → 🔴 no oral NSAIDs');
+ok(['cv_major', 'chf', 'htn_unc'].every(k => C({ ...base, comorbid: [k] }).avoids.includes('av_cv')), 'MI / stroke / CABG, CHF, uncontrolled BP → 🔴 avoid systemic NSAIDs');
+ok(['mtx_li', 'tdf_calc'].every(k => C({ ...base, coMeds: [k] }).avoids.includes('av_tox')), 'methotrexate / lithium, TDF / ciclosporin / tacrolimus → 🔴');
+ok(['allergy_cross', 'asthma_polyp'].every(k => { const x = C({ ...base, contra: [k] }); return x.level === 'red' && x.warns.includes('wa_eaaci'); }) && C({ ...base, contra: ['asthma_only'] }).level === 'amber', 'past NSAID reaction / asthma + polyps → 🔴 + EAACI hint · asthma alone → 🟡');
+ok(C({ ...base, dur: 'gt7' }).warns.includes('wa_long') && C({ ...base, dur: 'regular' }).level === 'amber', '> 7 days / regular use alone → 🟡');
+for (const c of H.CASES) {
+    const lv = C(c.pick).level; ok(lv === c.level, `practice ${c.id}: the intended answers give ${c.level}`);
+}
+// state changes
+const S = H.fresh();
+H.act(S, 'multi', 'contra', 'preg_20_29'); H.act(S, 'multi', 'contra', 'preg_30');
+ok(S.contra.has('preg_30') && !S.contra.has('preg_20_29'), 'pregnancy weeks are one choice: 30 wk replaces 20–29 wk');
+H.act(S, 'multi', 'comorbid', 'egfr_u30'); H.act(S, 'multi', 'comorbid', 'egfr_30_59'); ok(S.comorbid.has('egfr_30_59') && !S.comorbid.has('egfr_u30'), 'eGFR bands are one choice');
+H.act(S, 'none', 'contra'); ok(S.contra.size === 0 && S.none.contra, '"None" clears the step');
+H.act(S, 'multi', 'contra', 'lactation'); ok(!S.none.contra && S.contra.has('lactation'), 'a chip after "None" turns "None" off');
+H.act(S, 'one', 'ind', 'fever'); H.act(S, 'one', 'ind', 'fever'); ok(S.ind === '', 'tapping the picked indication again un-picks it');
+H.act(S, 'practice'); H.act(S, 'case', '', 'C2'); ok(S.practice && S.caseId === 'C2' && S.contra.size === 0 && S.step === 0, 'loading a practice case starts empty (the intern ticks the chips)');
+H.act(S, 'reset'); ok(S.practice && !S.caseId && S.step === 0, 'start over keeps practice mode, clears the case');
+ok(H.preselect(H.fresh(), 'Mefenamic acid') === 'mefenamic' && H.preselect(H.fresh(), 'metformin') === '', 'a Codex NSAID name ticks its chip; other drugs tick nothing');
+// SOAP completeness
+const big = { ind: 'joint', dur: 'regular', contra: ['preg_30'], comorbid: ['gi_ulcer', 'egfr_u30', 'chf'], coMeds: ['acei', 'diuretic', 'mtx_li'], nsaids: ['ibuprofen', 'diclofenac', 'mystery'] };
+const rb = C(big);
+for (const L of H.LANGS) {
+    const note = H.soap(big, L);
+    ok(rb.avoids.length >= 8 && rb.avoids.every(k => note.includes(H.msg(k, L))) && rb.warns.every(k => note.includes(H.msg(k, L))) && rb.refers.every(k => note.includes(H.msg(k, L))) && rb.oks.every(k => note.includes(H.msg(k, L))),
+        `SOAP (${L}): all ${rb.avoids.length} avoids + every caution / option / referral, joined with " / " (never only the first)`);
+}
+const enNote = H.soap(big, 'en');
+ok(/^\[NSAID screening · no patient ID\]/.test(enNote) && /^S: /m.test(enNote) && /^O: /m.test(enNote) && /^A: /m.test(enNote) && /^P · /m.test(enNote) && !/\bHN\b|name:/i.test(enNote), 'SOAP has S / O / A / P lines and no patient ID');
+// i18n
+const hasTh = s => /[\u0E00-\u0E7F]/.test(s), hasKr = s => /[\uAC00-\uD7A3]/.test(s);
+ok(Object.entries(H.M).every(([, a]) => a.length === 3 && a.every(x => x && x.trim()) && hasTh(a[0]) && hasKr(a[2])), `all ${Object.keys(H.M).length} result messages exist in TH / EN / KR`);
+const uiFlat = Object.values(H.UI).flatMap(v => Array.isArray(v[0]) ? v : [v]);
+ok(uiFlat.every(a => a.length === 3 && a.every(x => x && String(x).trim())), 'every UI label exists in TH / EN / KR');
+ok([H.IND, H.DUR, H.CONTRA, H.COMORBID, H.COMEDS, H.NSAIDS].every(list => list.every(o => o[1].length === 3 && o[1].every(Boolean) && (!o[2] || !Array.isArray(o[2]) || o[2].length === 3))), 'every option label (and its hint) exists in TH / EN / KR');
+ok(H.CASES.every(c => [c.label, c.text, c.answer].every(a => a.length === 3 && hasTh(a[0]) && hasKr(a[2]))), 'the 5 practice cases exist in TH / EN / KR');
+const src = fs.readFileSync('public/nsaid-history.js', 'utf8');
+ok(!/firestore|firebase|fetch\(|localStorage|sessionStorage|indexedDB|XMLHttpRequest|sendBeacon/.test(src), 'nsaid-history.js saves and sends nothing (no Firestore, storage or network)');
+
+// --- 2. the real intern page ---
+const IBU = { _id: 'ibu', genericName: 'Ibuprofen', atcCode: 'M01AE01', class: 'NSAID', indication: 'Pain', dosing: '400 mg', status: 'published' };
+const MET = { _id: 'met', genericName: 'metformin', atcCode: 'A10BA02', class: 'Biguanide', indication: 'T2DM', dosing: '500 mg', status: 'published' };
+async function boot(browser, width, opts) {
+    const page = await browser.newPage({ viewport: { width, height: 800 }, ...(opts || {}) }); const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await page.addInitScript(() => { const any = new Proxy(function () {}, { get: (t, k) => k === 'then' ? undefined : any, apply: () => any }); window.firebase = any; });
+    await page.route('**/*', q => (q.request().url().startsWith('file:') ? q.continue() : q.abort()));
+    await page.goto(pathToFileURL(path.resolve('public/index.html')).href); await page.waitForTimeout(600);
+    await page.evaluate(ds => {
+        document.getElementById('main-app').style.setProperty('display', 'block', 'important');
+        const ov = document.getElementById('loading-overlay'); if (ov) ov.style.setProperty('display', 'none', 'important');
+        dcState.codex = ds; dcLangState.selectedLang = 'orig'; window.copied = null; window.dcCopyText = t => { window.copied = t; };
+        const sec = document.getElementById('dc-view-browse'); let p = sec; while (p) { if (p.style) { p.hidden = false; if (getComputedStyle(p).display === 'none') p.style.setProperty('display', 'block', 'important'); } p = p.parentElement; }
+    }, [IBU, MET]);
+    return { page, errors };
+}
+const setLang = (page, l) => page.evaluate(l => { const b = document.body.classList; b.remove('lang-th-on', 'lang-kr-on'); if (l === 'th') b.add('lang-th-on'); if (l === 'kr') b.add('lang-kr-on'); }, l);
+const chipSel = (g, k) => `#nh-sheet .nh-chip[data-g="${g}"][data-k="${k}"]`;
+(async () => {
+    const browser = await chromium.launch();
+    try {
+        // toolbar fits 320 / 390 / 768 on one row
+        for (const w of [320, 390, 768]) {
+            const { page } = await boot(browser, w);
+            const g = await page.evaluate(() => {
+                const q = id => document.getElementById(id).getBoundingClientRect();
+                const s = q('dc-search-input'), a = q('dc-nsaid-map-btn'), b = q('dc-nh-btn');
+                return { s: s.width, sameRow: Math.abs(s.top - b.top) < 12 && Math.abs(a.top - b.top) < 4, inside: b.right <= document.documentElement.clientWidth, label: getComputedStyle(document.querySelector('#dc-nh-btn .nh-lbl'), '::after').content };
+            });
+            ok(g.sameRow && g.inside && g.s >= (w < 360 ? 100 : 140) && g.label === '"History"', `${w}px: 🩺 History sits next to 🧪 on one row, search box ${Math.round(g.s)}px wide`);
+            await page.evaluate(() => NsaidHistory.open()); await page.waitForTimeout(150);
+            const lay = await page.evaluate(() => {
+                const card = document.querySelector('#nh-sheet .nh-card').getBoundingClientRect(), vw = document.documentElement.clientWidth;
+                const small = [...document.querySelectorAll('#nh-sheet .nh-chip, #nh-sheet .nh-nav, #nh-sheet .nh-ib, #nh-sheet .nh-bar')].filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim().slice(0, 20));
+                const body = document.querySelector('#nh-sheet .nh-body'); return { fits: card.left >= 0 && card.right <= vw + 0.5, small, scrollX: body.scrollWidth <= body.clientWidth + 1 };
+            });
+            ok(lay.fits && lay.scrollX && lay.small.length === 0, `${w}px: the popup fits the screen, no sideways scroll, every tap target ≥ 44 px ${lay.small.join(',')}`);
+            await page.close();
+        }
+        const { page, errors } = await boot(browser, 390);
+        ok(await page.evaluate(() => !!window.NsaidHistory && typeof NsaidHistory.open === 'function' && !!window.NsaidCheck), 'nsaid-history.js is loaded next to nsaid-check.js');
+        await page.click('#dc-nh-btn'); await page.waitForTimeout(150);
+        ok(await page.$eval('#nh-sheet', m => !m.hidden && m.getAttribute('role') === 'dialog' && m.getAttribute('aria-modal') === 'true'), '🩺 opens the popup as a modal dialog');
+        const meta = () => page.$eval('#nh-sheet .nh-meta', m => m.textContent.replace(/\s+/g, ' ').trim());
+        const bar = () => page.$eval('#nh-sheet .nh-bar', b => b.className.replace('nh-bar', '').trim());
+        ok(/1 \/ 5/.test(await meta()) && (await page.$$('#nh-sheet .nh-seg')).length === 5 && await bar() === 'green', 'step 1 / 5, a 5-part progress bar, live bar starts 🟢');
+        await page.click(chipSel('ind', 'joint')); await page.click(chipSel('dur', 'gt7'));
+        ok(await page.$eval(chipSel('ind', 'joint'), b => b.getAttribute('aria-pressed') === 'true' && b.textContent.startsWith('✓')) && await bar() === 'amber', 'a picked chip shows aria-pressed + ✓; > 7 days turns the live bar 🟡');
+        await page.click('#nh-sheet .nh-nav.next'); ok(/2 \/ 5/.test(await meta()), 'Next → step 2');
+        await page.click('#nh-sheet .nh-eaaci'); await page.waitForTimeout(150);
+        ok(await page.$eval('#nh-eaaci', s => !s.hidden) && await page.$('#nh-eaaci .nx') !== null && /Ibuprofen|3 · Propionic/.test(await page.$eval('#nh-eaaci .nx-grp', g => g.textContent)), '↗ ⚠️ NSAID allergy? opens the existing EAACI card over the helper');
+        await page.click('#nh-eaaci .nx-c[data-v="acute"]'); await page.click('#nh-eaaci .nx-c[data-v="airway_asthma"]');
+        ok(/^NERD/.test(await page.$eval('#nh-eaaci .nx-res', x => x.textContent.trim())), 'the EAACI card works inside the sheet (acute + asthma → NERD) for a drug without a Codex page');
+        await page.click('#nh-eaaci [data-ea="drug"][data-k="Diclofenac"]'); ok(/4 · Acetic/.test(await page.$eval('#nh-eaaci .nx-b.g', b => b.textContent)), 'the culprit drug can be switched (Diclofenac → group 4)');
+        await page.click('#nh-eaaci .nh-ea-in > .nh-nav'); await page.waitForTimeout(100);
+        ok(await page.$eval('#nh-eaaci', s => s.hidden) && /2 \/ 5/.test(await meta()) && await page.evaluate(() => NsaidHistory.state.ind === 'joint' && NsaidHistory.state.dur === 'gt7'), 'back from the EAACI sheet: still step 2, earlier answers kept');
+        await page.click(chipSel('contra', 'lactation')); ok(await bar() === 'amber', 'breastfeeding does not turn the bar red');
+        await page.click('#nh-sheet .nh-nav.next'); await page.click(chipSel('comorbid', 'age65')); await page.click('#nh-sheet .nh-nav.next');
+        await page.click(chipSel('coMeds', 'acei')); ok(await bar() === 'amber', 'ACEi alone: 🟡 double whammy');
+        await page.click(chipSel('coMeds', 'diuretic')); ok(await bar() === 'red' && /Triple/i.test(await page.$eval('#nh-sheet .nh-bar', b => b.textContent)), 'ACEi + diuretic: the live bar turns 🔴 Triple whammy at once');
+        await page.click(chipSel('nsaids', 'ibuprofen')); await page.click(chipSel('nsaids', 'diclofenac'));
+        ok(/Duplicate oral NSAIDs \(2\)/.test(await page.$eval('#nh-sheet .nh-body', b => b.textContent)), 'two oral NSAIDs: inline duplicate warning');
+        await page.click('#nh-sheet .nh-nav.next'); await page.waitForTimeout(100);
+        ok(/5 \/ 5/.test(await meta()) && await page.$eval('#nh-sheet .nh-res', x => x.dataset.level) === 'red' && !(await page.$('#nh-sheet .nh-bar')), 'step 5: 🔴 result card (the bar is replaced by the result)');
+        const blocks = await page.$$eval('#nh-sheet .nh-blk', b => b.map(x => x.classList[1]));
+        ok(['av', 'wa', 'ok', 'rf'].every(k => blocks.includes(k)) && await page.$('#nh-sheet .nh-flags') !== null, 'four blocks (avoid · caution · safer options · refer) + 🚨 red flags');
+        const soapTxt = await page.$eval('#nh-sheet .nh-soap', t => t.value);
+        ok(/Triple whammy/.test(soapTxt) && /Stop duplicate NSAIDs/.test(soapTxt) && soapTxt.includes(' / '), 'the SOAP box shows every avoid, joined with " / "');
+        await page.evaluate(() => { window.__clip = null; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: t => { window.__clip = t; return Promise.resolve(); } } }); });
+        await page.click('#nh-sheet [data-act="copy"]'); await page.waitForTimeout(100);
+        ok(/^\[NSAID screening/.test(await page.evaluate(() => window.__clip)) && /Copied ✓/.test(await page.$eval('#nh-sheet .nh-toast', t => t.textContent)), '📋 copies the SOAP note and shows "Copied ✓"');
+        await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }); window.__exec = 0; document.execCommand = () => { window.__exec++; return false; }; });
+        await page.click('#nh-sheet [data-act="copy"]'); await page.waitForTimeout(100);
+        ok(await page.evaluate(() => window.__exec) === 1 && /long-press/.test(await page.$eval('#nh-sheet .nh-toast', t => t.textContent)) && await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('nh-soap')), 'LINE WebView fallback: execCommand tried; if it fails the SOAP box is selected with a long-press hint');
+        // EN / TH / KR
+        await setLang(page, 'th'); await page.waitForTimeout(100);
+        ok(/ผลคัดกรอง/.test(await meta()) && /เลี่ยง/.test(await page.$eval('#nh-sheet .nh-blk.av', b => b.textContent)) && /^\[คัดกรอง NSAIDs/.test(await page.$eval('#nh-sheet .nh-soap', t => t.value)), 'TH: the open popup repaints in Thai (labels, result, SOAP)');
+        await setLang(page, 'kr'); await page.waitForTimeout(100);
+        ok(/위험도/.test(await meta()) && /[\uAC00-\uD7A3]/.test(await page.$eval('#nh-sheet .nh-blk.av', b => b.textContent)), 'KR: the popup repaints in Korean');
+        ok(await page.$eval('#dc-nh-btn .nh-lbl', e => getComputedStyle(e, '::after').content) === '"문진"', 'KR toolbar label 문진');
+        await setLang(page, 'th'); ok(await page.$eval('#dc-nh-btn .nh-lbl', e => getComputedStyle(e, '::after').content) === '"ซักประวัติ"', 'TH toolbar label ซักประวัติ');
+        await setLang(page, 'en');
+        // start over, practice
+        await page.click('#nh-sheet .nh-foot .nh-nav.next'); await page.waitForTimeout(80);
+        ok(/1 \/ 5/.test(await meta()) && await page.evaluate(() => NsaidHistory.state.nsaids.size === 0), 'Start over → step 1, empty');
+        ok(!(await page.$('#nh-sheet [data-act="case"]')), 'practice cases stay hidden until "Practice" is switched on');
+        await page.click('#nh-sheet [data-act="practice"]'); ok((await page.$$('#nh-sheet [data-act="case"]')).length === 5, '🎓 Practice shows 5 made-up cases');
+        await page.click('#nh-sheet [data-act="case"][data-k="C4"]');
+        ok(/aspirin 81 mg/.test(await page.$eval('#nh-sheet .nh-vig', v => v.textContent)), 'a case shows its vignette');
+        await page.click(chipSel('ind', 'headtooth')); await page.click(chipSel('dur', 'lt3'));
+        await page.click('#nh-sheet .nh-seg[data-k="3"]'); await page.click(chipSel('coMeds', 'antiplatelet')); await page.click(chipSel('nsaids', 'ibuprofen'));
+        await page.click('#nh-sheet .nh-bar'); await page.waitForTimeout(80);
+        ok(/Matches/.test(await page.$eval('#nh-sheet .nh-cmp', c => c.textContent)) && await page.$eval('#nh-sheet .nh-res', x => x.dataset.level) === 'amber', 'tapping the live bar jumps to step 5; the case answer is shown and compared (🟡 matches)');
+        // Esc + reopen keeps answers; NSAID page link
+        await page.keyboard.press('Escape'); ok(await page.$eval('#nh-sheet', m => m.hidden), 'Esc closes the popup');
+        await page.evaluate(() => dcOpenDetail('met')); await page.waitForTimeout(200); ok(!(await page.$('#dc-detail-body .nh-link')), 'a non-NSAID page has no 🩺 link');
+        await page.evaluate(() => dcOpenDetail('ibu')); await page.waitForTimeout(250);
+        ok(await page.$('#dc-detail-body [data-section-key="nsaid"] .nh-link') !== null, 'an NSAID page has the 🩺 quick link in its ⚠️ section');
+        await page.evaluate(() => NsaidHistory.act(NsaidHistory.state, 'reset'));
+        await page.click('#dc-detail-body .nh-link'); await page.waitForTimeout(150);
+        ok(await page.$eval('#nh-sheet', m => !m.hidden) && await page.evaluate(() => NsaidHistory.state.nsaids.has('ibuprofen')), 'the link opens the helper with Ibuprofen already ticked');
+        await page.click('#nh-sheet [data-act="close"]');
+        ok(errors.filter(e => /nsaid|Nsaid|nh-|nx|dc/i.test(e)).length === 0, 'no page errors: ' + errors.join(' | '));
+        await page.close();
+        // dark mode (phone setting)
+        const dk = await boot(browser, 390, { colorScheme: 'dark' });
+        await dk.page.evaluate(() => NsaidHistory.open()); await dk.page.waitForTimeout(120);
+        const bg = await dk.page.$eval('#nh-sheet .nh-card', c => getComputedStyle(c).backgroundColor);
+        const chipC = await dk.page.$eval(chipSel('ind', 'muscle'), c => [getComputedStyle(c).color, getComputedStyle(c).backgroundColor]);
+        ok(bg === 'rgb(17, 26, 43)' && chipC[0] === 'rgb(241, 245, 249)', 'dark mode: dark card, light text (' + bg + ')');
+        await dk.page.close();
+        const lt = await boot(browser, 390); await lt.page.evaluate(() => NsaidHistory.open());
+        ok(await lt.page.$eval('#nh-sheet .nh-card', c => getComputedStyle(c).backgroundColor) === 'rgb(255, 255, 255)', 'light mode: white card');
+        await lt.page.close();
+        console.log(`\nnsaid-history-qa: ${n} checks passed`);
+    } finally { await browser.close(); }
+})().catch(e => { console.error('FAIL', e && e.message); process.exit(1); });

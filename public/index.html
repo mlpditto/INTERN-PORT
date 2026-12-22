@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.589)</title>
+    <title>Internship Portfolio (V101.590)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -2658,7 +2658,7 @@
 <link rel="stylesheet" href="case-insight-rail.css?v=V101.59">
 <script src="quiz-cover.js?v=V101.282"></script>
 <script src="activity-rewards.js?v=V101.84"></script><link rel="stylesheet" href="activity-rewards.css?v=V101.299">
-<script src="peds-dosing.js?v=V101.62"></script><script src="ir-calc.js?v=V101.323"></script><script src="nsaid-check.js?v=V101.324"></script><script src="flood-watch.js?v=V101.486"></script><script src="history-news.js?v=V101.137"></script><link rel="stylesheet" href="flood-watch.css?v=V101.486"><link rel="stylesheet" href="icon-motion.css?v=V101.587"><script src="icon-motion.js?v=V101.587" defer></script>
+<script src="peds-dosing.js?v=V101.62"></script><script src="ir-calc.js?v=V101.323"></script><script src="nsaid-check.js?v=V101.324"></script><script src="nsaid-history.js?v=V101.590"></script><link rel="stylesheet" href="nsaid-history.css?v=V101.590"><script src="flood-watch.js?v=V101.486"></script><script src="history-news.js?v=V101.137"></script><link rel="stylesheet" href="flood-watch.css?v=V101.486"><link rel="stylesheet" href="icon-motion.css?v=V101.587"><script src="icon-motion.js?v=V101.587" defer></script>
 </head>
 
 <body>
@@ -5041,6 +5041,7 @@
                             <div class="dc-toolbar">
                                 <input type="text" id="dc-search-input" placeholder="🔍 Name, brand, ATC…" data-th-placeholder="ค้นหาชื่อยา" data-kr-placeholder="약 이름 검색" oninput="dcRenderList()">
                                 <button type="button" id="dc-nsaid-map-btn" class="lang-no-toggle" onclick="NsaidCheck.openMap()" title="NSAIDs: 7 chemical groups" data-th-title="NSAIDs 7 กลุ่มเคมี" data-kr-title="NSAIDs 7개 화학군" aria-label="NSAIDs 7 groups">🧪</button>
+                                <button type="button" id="dc-nh-btn" class="lang-no-toggle" onclick="NsaidHistory.open()" title="NSAID history-taking helper (5 steps)" data-th-title="ตัวช่วยซักประวัติการใช้ NSAIDs (5 ขั้น)" data-kr-title="NSAID 복약력 문진 도우미 (5단계)" aria-label="NSAID history helper">🩺 <span class="nh-lbl" data-en="History" data-th="ซักประวัติ" data-kr="문진"></span></button>
                                 <button type="button" id="dc-pk-deck-btn" class="lang-no-toggle" hidden onclick="PkDeck.open()" title="PK flash cards" data-th-title="การ์ดท่อง PK" data-kr-title="PK 암기 카드" aria-label="PK flash cards">🧠 <b>0</b></button>
                             </div>
                             <div class="dc-az-rail" id="dc-az-rail"></div>
@@ -21541,7 +21542,7 @@
         };
         // V101.324 (owner pick C + A): ⚠️ NSAID allergy check — a chip answers one question and repaints the card (answers belong to the drug on screen)
         const dcNsaidCard = function (box) {
-            const drug = box && dcState.codex.find(d => d.genericName === box.dataset.drug); if (!drug || !window.NsaidCheck) return;
+            const drug = box && (dcState.codex.find(d => d.genericName === box.dataset.drug) || (window.NsaidCheck && NsaidCheck.groupOf(box.dataset.drug) ? { genericName: box.dataset.drug } : null)); if (!drug || !window.NsaidCheck) return;   // V101.590: the 🩺 helper's allergy sheet shows a card for a drug with no Codex page
             box.outerHTML = NsaidCheck.cardHtml(drug);
         };
         window.dcNsaidPick = function (btn) {
@@ -21688,12 +21689,12 @@
                 }
             ];
             const html = sections.filter(Boolean).map(sec => {
-                if (sec.nsaid) {
+                if (sec.nsaid) {   // V101.590: + 🩺 a quick link that opens the NSAID history helper with this drug ticked
                     if (NsaidCheck.state.drug !== drug.genericName) { NsaidCheck.state.when = NsaidCheck.state.what = NsaidCheck.state.other = ''; NsaidCheck.state.drug = drug.genericName; }   // another drug = start again
                     return `
                         <details class="dc-detail-section" data-section-key="nsaid" ${sec.open ? 'open' : ''}>
                             <summary>${sec.title}</summary>
-                            <div class="dc-detail-section-body lang-no-toggle">${NsaidCheck.cardHtml(drug)}</div>
+                            <div class="dc-detail-section-body lang-no-toggle">${NsaidCheck.cardHtml(drug)}${window.NsaidHistory ? `<button type="button" class="nh-link" data-drug="${String(drug.genericName).replace(/[&<>"']/g, '')}" onclick="NsaidHistory.open(this.dataset.drug)">🩺 ${['ซักประวัติก่อนจ่าย NSAIDs', 'NSAID history before dispensing', 'NSAID 투약 전 문진'][['th', 'en', 'kr'].indexOf(window.uiLang ? window.uiLang() : 'en')] || 'NSAID history before dispensing'} →</button>` : ''}</div>
                         </details>`;
                 }
                 if (sec.ir) {
