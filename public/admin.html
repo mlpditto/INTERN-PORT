@@ -10,8 +10,8 @@
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
     <link rel="stylesheet" href="drug-list-ui.css?v=V102.710">
     <link rel="stylesheet" href="mypath-ui.css?v=V102.143">
-    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.786">
-    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.786">
+    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.788">
+    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.788">
     <!-- Release: 2026-04-28 21:00 UTC+7 (V91.69: Auto-sync version badge from title — prevents drift) -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -9199,15 +9199,15 @@
 <link rel="stylesheet" href="case-jev-system.css?v=V102.565">
 <script src="case-jev-system.js?v=V102.565"></script>
 <script src="case-import.js?v=V102.560"></script>
-<script src="up-next.js?v=V102.786"></script>
+<script src="up-next.js?v=V102.788"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.786"></script>
-<script src="game-admin.js?v=V102.786"></script>
-<script src="profile-log-admin.js?v=V102.786"></script>
-<script src="nika-snap-report.js?v=V102.786"></script>
-<script src="rj-gallery.js?v=V102.786"></script>
-<script src="nika-dashboard-v2.js?v=V102.786"></script>
-<script src="nika-zine-yearbook.js?v=V102.786"></script>
+<script src="game-top-rank.js?v=V102.788"></script>
+<script src="game-admin.js?v=V102.788"></script>
+<script src="profile-log-admin.js?v=V102.788"></script>
+<script src="nika-snap-report.js?v=V102.788"></script>
+<script src="rj-gallery.js?v=V102.788"></script>
+<script src="nika-dashboard-v2.js?v=V102.788"></script>
+<script src="nika-zine-yearbook.js?v=V102.788"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9216,8 +9216,8 @@
     <link rel="stylesheet" href="text-ai-chips.css?v=V102.687">
     <link rel="stylesheet" href="ai-settings-ui.css?v=V102.589">
     <link rel="stylesheet" href="quiz-resource-cards.css?v=V102.344">
-    <link rel="stylesheet" href="case-split-studio.css?v=V102.786">
-    <script src="case-studio-steps.js?v=V102.786" defer></script>
+    <link rel="stylesheet" href="case-split-studio.css?v=V102.788">
+    <script src="case-studio-steps.js?v=V102.788" defer></script>
     <script src="case-card-ask-next.js?v=V102.728" defer></script>
     <script src="case-studio-tour.js?v=V102.597" defer></script>
     <script src="quiz-term-ai.js?v=V102.405" defer></script>
@@ -9255,7 +9255,7 @@
 <link rel="stylesheet" href="quiz-curate.css?v=V102.692">
 <script src="quiz-revision.js?v=V100.07"></script>
 <script src="quiz-review-feedback.js?v=V102.788"></script>
-<script src="ai-usage-overview.js?v=V102.786"></script>
+<script src="ai-usage-overview.js?v=V102.788"></script>
 <link rel="stylesheet" href="ai-usage-overview.css?v=V102.528">
 <script src="quiz-curate-history.js?v=V100.08"></script>
 <script src="quiz-curate.js?v=V102.692"></script>
@@ -9273,10 +9273,10 @@
      hidden. -->
 <link rel="stylesheet" href="image-model-prices.css?v=V102.488">
 <link rel="stylesheet" href="quiz-cover.css?v=V102.494">
-<script src="image-model-prices.js?v=V102.786"></script>
+<script src="image-model-prices.js?v=V102.788"></script>
 <script src="quiz-cover.js?v=V102.741"></script>
 <script src="clip-captions.js?v=V102.366"></script>
-<script src="holidays-admin.js?v=V102.786"></script>
+<script src="holidays-admin.js?v=V102.788"></script>
 <script src="nika-think-admin.js?v=V102.632"></script>
 <script src="articles-admin.js?v=V102.788"></script>
 <link rel="stylesheet" href="quiz-qimage.css?v=V102.523">
@@ -19457,7 +19457,8 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
             const googleModel = googlePrefix ? modelName.slice(3) : modelName;
             if (googleModelAliases[googleModel]) modelName = googlePrefix + googleModelAliases[googleModel];
             // V101.64: GPT-6 Luna/Sol replace 5.6 — ids saved in settings or on documents follow them.
-            modelName = ({ 'gpt-5.6-luna': 'gpt-6-luna', 'gpt-5.6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4-pro': 'or/deepseek/deepseek-v4-pro-0813', ...window.AI_MODEL_REGISTRY?.adminClaudeAliases, 'claude-fable-5-1': 'claude-fable-5-2', 'claude-haiku-4-5': 'claude-haiku-5-5', 'gpt-6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4.1-flash': 'or/deepseek/deepseek-v4.1-flash-1214', 'or/deepseek/deepseek-v4.1-flash-1017': 'or/deepseek/deepseek-v4.1-flash-1214', 'or/qwen/qwen3.8-flash': 'or/qwen/qwen4-35b-a3b', 'gpt-6.1-sol': 'gpt-6.2-sol', 'gpt-6-astra': 'gpt-6.3-astra', 'gpt-6.2-astra': 'gpt-6.3-astra', 'or/qwen/qwen3.8-max-0902': 'or/qwen/qwen4-max' })[modelName] || modelName; // V102.61: + Sonnet 5 → 5.5 · V102.365: + Haiku 4.5 → 5.5, Sol 6 → 6.1, DeepSeek Flash → 1017
+            if (modelName.startsWith('claude-')) modelName = window.AI_MODEL_REGISTRY?.adminClaudeAliases?.[modelName] || modelName;
+            modelName = ({ 'gpt-5.6-luna': 'gpt-6-luna', 'gpt-5.6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4-pro': 'or/deepseek/deepseek-v4-pro-0813', 'claude-fable-5-1': 'claude-fable-5-2', 'claude-haiku-4-5': 'claude-haiku-5-5', 'gpt-6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4.1-flash': 'or/deepseek/deepseek-v4.1-flash-1214', 'or/deepseek/deepseek-v4.1-flash-1017': 'or/deepseek/deepseek-v4.1-flash-1214', 'or/qwen/qwen3.8-flash': 'or/qwen/qwen4-35b-a3b', 'gpt-6.1-sol': 'gpt-6.2-sol', 'gpt-6-astra': 'gpt-6.3-astra', 'gpt-6.2-astra': 'gpt-6.3-astra', 'or/qwen/qwen3.8-max-0902': 'or/qwen/qwen4-max' })[modelName] || modelName; // V102.365: + Haiku 4.5 → 5.5, Sol 6 → 6.1, DeepSeek Flash → 1017
             // V102.76: Ollama on this computer — called straight from the browser (ollama-local.js), never through the proxy.
             if (modelName.startsWith('ol/')) {
                 return window.callOllamaLocal(modelName, prompt, isJson, visionData, generationOptions);
