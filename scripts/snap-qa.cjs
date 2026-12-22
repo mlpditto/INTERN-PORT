@@ -88,13 +88,15 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
     prev: document.getElementById('snap-prev').children.length, prevTxt: document.getElementById('snap-prev').textContent,
     lv: [...document.querySelectorAll('#snapModal [id^="snap-lv"]')].map((b) => b.textContent.replace(/\s+/g, '')),
     top: !!document.querySelector('#snapModal [data-gtop="snap1"]'), start: !!document.getElementById('snap-start'), clock: document.getElementById('snap-clock').textContent }));
-  assert.ok(lob.banner && lob.banner.includes('ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ'), 'S14: while SNAP_CHECKED is false the lobby shows the orange banner');
+  assert.ok(!lob.banner, 'S14 V101.593 (owner K39, 2026-12-23): 🥄 Easy deals only the 24 pharmacist-read cards → no sample banner in the lobby');
   assert.equal(lob.prev, 4, 'S1 + user POV 3: the 4 seats (You + 3 bots)');
   assert.ok(/Fox/.test(lob.prevTxt) && /Owl/.test(lob.prevTxt) && /Cat/.test(lob.prevTxt), 'user POV 3: You + 🦊 Fox · 🦉 Owl · 🐱 Cat');
   assert.equal(lob.lv.length, 3); assert.ok(/Easy/.test(lob.lv[0]) && /Medium/.test(lob.lv[1]) && /Hard/.test(lob.lv[2]), 'user POV 3: 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard');
   assert.ok(lob.top && lob.start, 'user POV 3: 🏆 Top 5 of the picked level, ▸ Start');
   assert.match(lob.clock, /10 s a card · wrong = −1 \+ 🔒 2 s · 24 cards \(Hard 32\)/, 'S2 + S5 + S8 in the lobby note');
   await p.click('#snap-lv2'); assert.ok(await p.$('#snapModal [data-gtop="snap2"]'), 'S13: the 🏆 board follows the level');
+  assert.ok(!(await p.$('#snap-banner')), 'S14 V101.593: 🥄🥄 Medium (the same 24 read cards) → no sample banner');
+  await p.click('#snap-lv3'); assert.ok((await txt('#snap-banner')).includes('ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ'), 'S14 V101.593: 🥄🥄🥄 Hard deals the 9 ★ cards nobody has read yet → the orange banner stays');
   await p.click('#snap-lv1');
   await H.fit(t, { key: 'snap', sizes: [[320, 568], [390, 844], [768, 1024]] });
   await shot('lobby');
@@ -143,12 +145,13 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   const want1 = await p.evaluate(() => SnapCards.get(SNAP._g().round.card).checked.join(' '));
   const bdg = await p.$eval('#snap-bnote-ic', (e) => ({ by: e.dataset.by, rv: e.dataset.rv, svg: e.querySelectorAll('svg').length, txt: e.textContent.trim(), col: getComputedStyle(e).color, w: e.querySelector('svg').getBoundingClientRect().width }));
   assert.ok(bdg.by === want1 && bdg.rv === (rv1 ? '1' : '0') && bdg.svg === want1.split(' ').length + (rv1 ? 1 : 0) && bdg.txt === '✓', 'S14: the badge = ✓ + rocket + three dots (+ cloud on a Claude-ruled card) (+ person once a pharmacist read it), in check order, no text but ✓ ' + bdg.by);
-  // V101.570 S14: one card a pharmacist read (cala) and one not yet (para-tab), straight from the badge maker
-  const two = await p.evaluate(() => ['cala', 'para-tab'].map((id) => { const d = document.createElement('div'); d.innerHTML = SNAP._chk(SnapCards.get(id), 'x-' + id); const ic = d.querySelector('.ic');
+  // V101.570 S14: one card a pharmacist read (cala) and one not yet, straight from the badge maker; V101.593: para-tab is read now, mtx (★) is not
+  const two = await p.evaluate(() => ['cala', 'mtx', 'para-tab'].map((id) => { const d = document.createElement('div'); d.innerHTML = SNAP._chk(SnapCards.get(id), 'x-' + id); const ic = d.querySelector('.ic');
     return { svg: ic.querySelectorAll('svg').length, rv: ic.dataset.rv, warn: !!d.querySelector('.snap-warn'), text: d.textContent, tip: ic.title }; }));
   assert.ok(two[0].rv === '1' && two[0].svg === 3 && !two[0].warn && !two[0].text.includes('ยังไม่ผ่าน'), 'S14: a pharmacist-read card (cala) = ✓ rocket · dots · person, no "ยังไม่ผ่านการตรวจโดยเภสัชกร" ' + JSON.stringify(two[0]));
-  assert.ok(two[1].rv === '0' && two[1].svg === 3 && two[1].warn && two[1].text.includes('ยังไม่ผ่านการตรวจโดยเภสัชกร'), 'S14: a card not read yet (para-tab, Claude ruled) = ✓ rocket · dots · cloud + "ยังไม่ผ่านการตรวจโดยเภสัชกร" ' + JSON.stringify(two[1]));
-  assert.ok(!/grok|gpt|openai|xai|claude|duet/i.test(two[0].text + two[1].text), 'S14: no model name on either badge');
+  assert.ok(two[1].rv === '0' && two[1].svg === 2 && two[1].warn && two[1].text.includes('ยังไม่ผ่านการตรวจโดยเภสัชกร'), 'S14: a ★ card not read yet (mtx) = ✓ rocket · dots + "ยังไม่ผ่านการตรวจโดยเภสัชกร" ' + JSON.stringify(two[1]));
+  assert.ok(two[2].rv === '1' && two[2].svg === 4 && !two[2].warn && !two[2].text.includes('ยังไม่ผ่าน'), 'S14 V101.593 (owner K39): para-tab (Claude ruled) is pharmacist-read now = ✓ rocket · dots · cloud · person, no "ยังไม่ผ่านการตรวจโดยเภสัชกร" ' + JSON.stringify(two[2]));
+  assert.ok(!/grok|gpt|openai|xai|claude|duet/i.test(two[0].text + two[1].text + two[2].text), 'S14: no model name on any badge');
   assert.ok(bdg.col === 'rgb(154, 163, 184)' && Math.round(bdg.w) === 15, 'S14: badge icons 15 px, colour #9aa3b8');
   assert.ok(!/grok|gpt|openai|xai|claude/i.test(await txt('#snap-back')), 'S14: never a model or company name as text on the card back');
   assert.equal(g.board[s0] !== g.round.card && !!g.board[s0], true, 'S3: the taken card is replaced from the deck');
@@ -218,7 +221,7 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
     pile: document.querySelectorAll('#snap-pile button').length, banner2: !!document.getElementById('snap-banner2') }));
   assert.equal(end.rows, 4, 'S11 + user POV 6: the places of all 4 seats');
   assert.equal(end.pile, g.pile.length, 'user POV 6: my pile of cards');
-  assert.ok(end.banner2, 'S14: the sample-data banner on the end too');
+  assert.ok(!end.banner2, 'S14 V101.593: an Easy game (24 read cards) ends with no sample banner');
   await p.click('#snap-p0');
   assert.ok(await p.$('#snap-pback'), 'user POV 6: tap a pile card to re-read its back');
   assert.ok((await txt('#snap-pback')).includes('ยังไม่ผ่านการตรวจโดยเภสัชกร') === !cards.get(g.pile[0]).reviewed && (await p.$eval('#snap-pchk-ic', (e) => e.dataset.by + '/' + e.dataset.rv)) === cards.get(g.pile[0]).checked.join(' ') + '/' + (cards.get(g.pile[0]).reviewed ? 1 : 0), 'S14: the re-read back carries the badge and the pharmacist line too (person icon instead once a pharmacist read it)');

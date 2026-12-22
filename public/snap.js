@@ -55,7 +55,7 @@
         cues: { grab: [[784, .05], [1047, .1]], wrong: [[196, .16]], lost: [[440, .05], [349, .08]], miss: [[300, .08], [250, .12]] },
         css: CSS,
         board: function (K) { return 'snap' + (g ? g.lv : K.cfg.lv); },
-        lobby: function (K) { return banner('snap-banner') + preview(); },
+        lobby: function (K) { return banner('snap-banner', K.cfg.lv) + preview(); },
         note: function (K) { return '<div class="snap-note" id="snap-clock" title="' + K.tt('', 'การ์ดละ 10 วินาที · แตะผิด −1 และล็อก 2 วินาที · 24 ใบ (ยาก 32 ใบ)', '카드마다 10초 · 틀리면 −1 + 2초 잠김 · 24장 (어려움 32장)') + '">⏱ 10 s a card · wrong = −1 + 🔒 2 s · 24 cards (Hard 32)</div>'; },
         reset: function () { halt(); g = null; ui = null; },
         onClose: function () { halt(); if (g && g.phase !== 'over') { g = null; ui = null; } },   // S13: left early = no log
@@ -148,8 +148,8 @@
     }
 
     // ---- the lobby extras: S14 banner + the 4 seats (S1) --------------------------------------------------------------------------
-    function banner(id) {
-        if (C().SNAP_CHECKED) return '';
+    function banner(id, lv) {
+        if (C().SNAP_CHECKED || (C().reviewedDeck && C().reviewedDeck(lv))) return '';   // V101.593: no sample banner when every card of this level was read by a pharmacist
         return '<div class="snap-banner" id="' + id + '" title="' + K.tt('Sample data, not yet checked by a pharmacist', 'ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ', '샘플 데이터 · 아직 검토 전') + '">⚠️ Sample data, not yet checked · ' + esc(C().NOTE) + '</div>';
     }
     function preview() {
@@ -250,7 +250,7 @@
             + pback;
         var me = pl[0];
         var inner = '<div class="snap-res' + (me === 1 ? ' win' : '') + '" id="snap-res">' + (me === 1 ? '🏆 You win!' : 'Place ' + me + ' of 4') + '<small>' + LVN[g.lv - 1] + ' · ' + g.seats[0].score + ' points</small></div>'
-            + '<div class="snap-rev" id="snap-rev">' + rows + '</div>' + pile + banner('snap-banner2');
+            + '<div class="snap-rev" id="snap-rev">' + rows + '</div>' + pile + banner('snap-banner2', g.lv);
         return K.endHtml('💊 ' + (me === 1 ? 'All cards taken 🎉' : 'All cards taken'), inner);
     }
     function pile(i) { if (!g || g.phase !== 'over') return; ui.pick = ui.pick === i ? -1 : i; if (ui.rep.open && ui.rep.open !== reads()[ui.pick]) ui.rep = repNew(null); K.render(); }
