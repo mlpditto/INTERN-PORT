@@ -1,4 +1,4 @@
-// V101.529 (+ V101.531 🔊 the voiced booth V1–V8) 📈 Signal Market · 👀 Watch bots + 🎙️ commentary (docs/features/signal-watch.md), no browser. Each assert's message
+// V101.529 (+ V101.531 🔊 the voiced booth V1–V8, V101.588 every line read aloud) 📈 Signal Market · 👀 Watch bots + 🎙️ commentary (docs/features/signal-watch.md), no browser. Each assert's message
 // quotes its rule in the doc: the booth in public/signal-commentary.js (C1–C6: the pools, every template filled in EN/TH/KO, no
 // back-to-back repeat over 300 picks, ≤ 1 big-trade line a round, ≤ 4 lines a close, the hidden rule never named), seeded watch
 // nights through the real engine (C2 every event type fires; W3 the market is the same with or without the booth), and
@@ -139,17 +139,15 @@ function night(levels, rounds, seed, withBooth) {
   assert.ok(mv.th.startsWith('รอบนี้: ') && mv.th.includes('Cat ถือรอ') && mv.ko.startsWith('이번 라운드: ') && mv.ko.includes('Cat 관망'), 'M1: Thai รอบนี้ … ถือรอ · Korean 이번 라운드 … 관망');
   assert.ok(ls[1].key === 'recap' && ls.slice(2).length <= 4, 'C5 + D3: the moves line and the recap line are extra to the ≤ 4 event lines');
   assert.ok(booth.moves[0][2] === 2 && booth.moves[1][4] === 1 && booth.round.every((a) => a.every((q) => q === 0)), 'M3: the round book is kept for the chips (booth.moves) and the live book resets for the next round');
-  assert.equal(C.clipFor({}, mv, 1), null, 'M2: no moves clip when fewer than 3 bots traded');
+  { const cm = C.clipFor({}, mv, 1); assert.ok(cm && cm.v === 'M' && cm.say[0] === 'รอบนี้' && cm.say.includes('ฟ็อกซ์') && cm.say.includes('ถือรอ') && cm.say.includes(C.STOCK_TH[2]), 'V101.588 M2: the moves line is read aloud at 1x (names, buy, stock, shares, ถือรอ) — ' + cm.say.join(' | ')); }
   { const b5 = C.create(g, 8); C.botAct(b5, g, 2, () => R.trade(g, 2, 1, 2), R); C.botAct(b5, g, 2, () => R.trade(g, 2, 1, -1), R); C.botAct(b5, g, 3, () => R.trade(g, 3, 0, 1), R); C.botAct(b5, g, 3, () => R.trade(g, 3, 0, -1), R);
     const m5 = C.closeLines(b5, g, o, 0, R)[0];
     assert.ok(m5.en.includes('Cat +1' + I(1)) && m5.en.includes('Bear holds') && m5.k === 1, 'M1: net = bought − sold (buy 2, sell 1 → +1; buy 1, sell 1 → holds)');
     const m6 = C.closeLines(b5, g, o, 0, R)[0];
     assert.ok(m6.k === 0 && m6.en === 'All bots held this round.' && TH.test(m6.th) && KO.test(m6.ko), 'M1: nobody traded → "All bots held this round"');
     assert.ok(b5.moves.every((a) => a.every((q) => q === 0)), 'M3: a quiet round leaves no chip'); }
-  { const c3 = C.clipFor({}, { key: 'moves', who: 'pbp', k: 3 }, 1, () => 0.1);
-    assert.ok(c3 && /^M(19|20)$/.test(c3.id), 'M2: ≥ 3 bots traded → a Max moves clip (M19 / M20) at 1x');
-    assert.equal(C.clipFor({}, { key: 'moves', who: 'pbp', k: 5 }, 2), null, 'M2 + V5: no moves clip at 2x');
-    assert.equal(C.clipFor({}, { key: 'moves', who: 'pbp', k: 5 }, 4), null, 'M2 + V5: no moves clip at 4x'); }
+  { assert.equal(C.clipFor({}, mv, 2), null, 'M2 + V5: no moves voice at 2x');
+    assert.equal(C.clipFor({}, mv, 4), null, 'M2 + V5: no moves voice at 4x'); }
   assert.ok(ls.some((l) => l.key === 'readUp' && l.en.includes('Fox')) && ls.some((l) => l.key === 'readKnow'), 'C2 read: Max names the bot, Mai says it looks like a cracked rule');
   assert.ok(ls.every((l) => !l.en.includes(R.sentence(g, 2)) && !RULE_NAME[g.deal[2]].test(l.en)), 'C6: a "read" line only says the bot played the stock right — no rule text');
   // a big trade: one trade worth ≥ 400 🪙 — and only one line per round
@@ -203,9 +201,10 @@ function night(levels, rounds, seed, withBooth) {
   const gb = mk(), bb = C.create(gb, 3);
   const big = C.botAct(bb, gb, 0, () => R.trade(gb, 0, 2, 4), R, true);
   assert.ok(big.length === 2 && big[0].key === 'trade' && big[0].vkey === 'buy' && big[1].key === 'buy' && big[1].who === 'ana', 'D4: a big trade = the Max trade line (vkey buy) + Mai\'s big-trade line');
-  assert.ok(/^M(09|10)$/.test(C.clipFor({}, big[0], 1, () => 0).id) && /^F1[01]$/.test(C.clipFor({}, big[1], 1, () => 0).id), 'D4: the big buy plays M09 / M10 (Max) and F10 / F11 (Mai) — the same 36 clips');
-  assert.equal(C.clipFor({}, big[0], 2), null, 'D4 + V5: no big-trade clip at 2x');
-  assert.equal(C.clipFor({}, t1[0], 1), null, 'D4: a small trade line is text only');
+  { const cb = C.clipFor({}, big[0], 1), cm = C.clipFor({}, big[1], 1);
+    assert.ok(cb.v === 'M' && cb.say[0] === 'ฟ็อกซ์' && cb.say.includes('ซื้อ') && cb.say.includes(C.STOCK_TH[2]) && cb.say.includes('สี่') && cm.v === 'F', 'V101.588 D4: the big trade is read aloud — Max: who, buy, the stock, how many; then Mai\'s big-trade line — ' + cb.say.join(' | ')); }
+  assert.equal(C.clipFor({}, big[0], 2), null, 'D4 + V5: no trade voice at 2x');
+  assert.ok(C.clipFor({}, t1[0], 1).say.length > 3, 'V101.588 D4: a small trade line is read aloud too');
   // D3 the recap
   const gr = mk(), br = C.create(gr, 4);
   gr.cash = [100, 520, 310, 505]; gr.hold[0][0] = 4; gr.hold[2][3] = 2;
@@ -216,7 +215,7 @@ function night(levels, rounds, seed, withBooth) {
   assert.ok(!rc.en.includes('Bear'), 'D3: a bot whose place did not change is not listed (unless it gained / lost most)');
   const r0 = C.recapLine(br, gr, { round: 1, pct: [0, 0, 0, 0, 0, 0, 0], from: o.from, to: o.from }, R);
   assert.ok(r0.en === 'Recap: no bot’s wealth moved this close.' && TH.test(r0.th) && KO.test(r0.ko), 'D3: nobody\'s wealth moved → the no-change line');
-  assert.equal(C.clipFor({}, rc, 1), null, 'D4: the recap is text only');
+  { const cr = C.clipFor({}, rc, 1); assert.ok(cr.v === 'F' && cr.say[0] === 'สรุปรอบ' && cr.say.includes('ฟ็อกซ์') && cr.say.includes('สามสิบหก') && cr.say.includes('อันดับ') && cr.say.at(-1) === 'ค่ะ', 'V101.588 D4: the recap is read aloud by Mai — ' + cr.say.join(' | ')); assert.equal(C.clipFor({}, rc, 2), null, 'V5: no recap voice at 2x'); }
   // C5 the queue: ≤ 8 wait, the oldest trade lines drop first
   const tr = (i) => ({ key: 'trade', who: 'pbp', i }), ev = (k) => ({ key: k, who: 'ana' });
   const q = C.sayQueue(new Array(7).fill(0).map((x, i) => tr(i)), [ev('moves'), ev('recap'), ev('up')]);
@@ -236,11 +235,13 @@ const AUDIOS = [];
 class FakeAudio { constructor() { this.paused = true; this.src = ''; this.muted = false; this.plays = []; AUDIOS.push(this); }
   play() { this.paused = false; this.plays.push(this.src.replace(/^.*\//, '')); return { then: (a) => { a && a(); return this; }, catch: () => this }; }
   pause() { this.paused = true; } end() { this.paused = true; if (this.onended) this.onended(); } }
+const CLOCK = { off: 0 };   // moves Date.now() inside signal.js (a stuck <audio>, V8)
+class FDate extends Date {} FDate.now = () => Date.now() + CLOCK.off;
 function boot(store) {
   const spies = { record: 0, endHtml: 0, award: 0, db: 0, logs: [], views: [], duck: 0 };
   const timers = new Map(); let tid = 0;
   const ctx = {
-    console, Math, Date, JSON, String, Number, Object, Array, Boolean, Error, RegExp,
+    console, Math, Date: FDate, JSON, String, Number, Object, Array, Boolean, Error, RegExp,
     setInterval: (fn, ms) => { timers.set(++tid, { fn, ms }); return tid; },
     clearInterval: (id) => timers.delete(id), setTimeout: () => 0, clearTimeout: () => {},
     document: { getElementById: () => null, querySelectorAll: () => [], addEventListener: () => {} }, navigator: {},
@@ -354,98 +355,162 @@ function boot(store) {
   assert.equal(B.K().get('sgWatchMix'), '1', 'W2: the 🎲 Mixed pick is kept');
 }
 {
-  // ---- V101.531 🔊 the voiced booth (docs/features/signal-watch.md V1–V8) -------------------------------------------------------
-  const ids = C.voiceIds();
-  assert.equal(ids.length, 36, 'V3: 36 clips — 🎙️ Max M01–M20 (M19 · M20 the moves line) · 📊 Mai F01–F16');
-  for (const id of ids) {
-    const f = path.resolve('public/signal-booth-voice/' + id + '.mp3');
-    assert.ok(fs.existsSync(f) && fs.statSync(f).size > 2000, 'V3: the clip file is there — public/signal-booth-voice/' + id + '.mp3');
+  // ---- V101.588 🔊 the whole booth read aloud (docs/features/signal-watch.md V2–V5) ------------------------------------------
+  // V2 numbers in Thai words, one piece per place
+  assert.deepEqual([0, 7, 11, 21, 40, 101, 134, 1240, 35000].map((n) => C.thaiNum(n).join('|')),
+    ['ศูนย์', 'เจ็ด', 'สิบเอ็ด', 'ยี่สิบเอ็ด', 'สี่สิบ', 'หนึ่งร้อย|เอ็ด', 'หนึ่งร้อย|สามสิบสี่', 'หนึ่งพัน|สองร้อย|สี่สิบ', 'สามหมื่น|ห้าพัน'], 'V2: numbers are read as Thai words (หมื่น · พัน · ร้อย · 1–99 pieces)');
+  // V2 a line is read as it reads: names, stocks, numbers, signs, ▲▼
+  assert.deepEqual(C.speech('ระฆังดังแล้วครับ สำหรับ Fox · Owl · Cat · Bear!', 'pbp'), ['ระฆังดังแล้วครับ สำหรับ', 'ฟ็อกซ์', 'อาวล์', 'แคท', 'แบร์'], 'V2: the opening names every bot (the screenshot line, owner 2026-12-20); ครับ is not said twice');
+  assert.deepEqual(C.speech('บอท 4 ตัว กฎลับชุดเดียวกัน ใครถอดได้ก่อน คนนั้นคุมเกมค่ะ', 'ana'), ['บอท', 'สี่', 'ตัว กฎลับชุดเดียวกัน ใครถอดได้ก่อน คนนั้นคุมเกมค่ะ'], 'V2: Mai reads the count too');
+  assert.deepEqual(C.speech('ปิดรอบ 3 ✈️ ท่องเที่ยว พุ่ง 12% เป็น 134 🪙 ครับ!', 'pbp'), ['ปิดรอบ', 'สาม', 'ท่องเที่ยว', 'พุ่ง', 'สิบสอง', 'เปอร์เซ็นต์', 'เป็น', 'หนึ่งร้อย', 'สามสิบสี่', 'เหรียญ', 'ครับ'], 'V2: the round, the stock word, % and 🪙 are spoken');
+  assert.deepEqual(C.speech('รอบนี้: Fox +1✈️ −2⚡ · Owl ถือรอ', 'pbp'), ['รอบนี้', 'ฟ็อกซ์', 'ซื้อ', 'ท่องเที่ยว', 'หนึ่ง', 'ขาย', 'พลังงาน', 'สอง', 'อาวล์', 'ถือรอ', 'ครับ'], 'V2: a moves chip +1✈️ reads "ซื้อ ท่องเที่ยว หนึ่ง"; Max ends with ครับ when the line has none');
+  assert.deepEqual(C.speech('📍 วิเคราะห์ช่วง 50%: 💻 เทคโนโลยี +18% จากตอนเปิด · 🍜 อาหาร −7% · คำใบ้กฎ (อังกฤษ): “Rises after a fall”', 'ana'),
+    ['วิเคราะห์ช่วง', 'ห้าสิบ', 'เปอร์เซ็นต์', 'เทคโนโลยี', 'บวก', 'สิบแปด', 'เปอร์เซ็นต์', 'จากตอนเปิด', 'อาหาร', 'ลบ', 'เจ็ด', 'เปอร์เซ็นต์', 'ดูคำใบ้กฎบนจอค่ะ'], 'V2: the 📍 check is read; the English rule clue is not (Mai points to the screen)');
+  assert.deepEqual(C.speech('Zed ขึ้นนำ', 'pbp'), ['บอท', 'ขึ้นนำ', 'ครับ'], 'V2: a name the voice does not know is read as "บอท"');
+  assert.deepEqual(C.speech('Yak ขึ้นนำ', 'pbp'), ['แยค', 'ขึ้นนำ', 'ครับ'], 'V2: Yak, the 10th seat of a full table, is read by name');
+  assert.deepEqual(C.speech('ขึ้น 12.5% ครับ', 'pbp'), ['ขึ้น', 'สิบสอง', 'จุด', 'ห้า', 'เปอร์เซ็นต์', 'ครับ'], 'V2: a decimal reads สิบสอง · จุด · ห้า');
+  assert.deepEqual(C.speech('Fox “x”', 'pbp'), ['ฟ็อกซ์', 'ดูคำใบ้กฎบนจอครับ'], 'V2: quoted text in a Max line → his own clue piece (M), never Mai\'s');
+  { const PJ0 = JSON.parse(fs.readFileSync(path.resolve('public/signal-booth-voice/pieces.json'), 'utf8')), TT = [];
+    for (const k of Object.keys(C.T)) for (const w of Object.keys(C.T[k])) C.T[k][w].forEach((t) => TT.push(t[1]));
+    Object.keys(C.WHY).forEach((w) => TT.push(C.WHY[w][1]));
+    assert.ok(TT.concat(PJ0.M, PJ0.F).every((t) => !t.includes('คืน')), 'V2: no booth line or voice piece says "คืน" (owner rule, any sense)'); }
+  // V3 the pieces on disk: pieces.json lists them, every file is there, Max = M (Niwat), Mai = F (Premwadee)
+  const PJ = JSON.parse(fs.readFileSync(path.resolve('public/signal-booth-voice/pieces.json'), 'utf8'));
+  assert.ok(PJ.M.length > 150 && PJ.F.length > 150, 'V3: pieces.json lists the pieces of both voices');
+  for (const v of ['M', 'F']) {
+    const have = new Set(fs.readdirSync(path.resolve('public/signal-booth-voice', v)));
+    PJ[v].forEach((t) => assert.ok(have.has(C.pieceId(t) + '.mp3') && fs.statSync(path.resolve('public/signal-booth-voice', v, C.pieceId(t) + '.mp3')).size > 600, 'V3: the piece file is there — ' + v + '/' + C.pieceId(t) + '.mp3 «' + t + '»'));
+    assert.equal(have.size, PJ[v].length, 'V3: no piece file is left over in ' + v + '/');
   }
-  const used = new Set();
-  for (const k of Object.keys(C.T).concat('moves')) for (const who of Object.keys(C.T[k] || { pbp: 1 })) {
-    const pool = C.VOICE[k] && C.VOICE[k][who];
-    assert.ok(pool && pool.length, 'V3: every booth event has a clip for its voice — ' + k + '.' + who);
-    pool.forEach((id) => { assert.ok(ids.includes(id), 'V3: the table names real clips — ' + id); assert.equal(id[0], who === 'pbp' ? 'M' : 'F', 'V3: Max speaks M clips, Mai speaks F clips — ' + k + '.' + who); used.add(id); });
-  }
-  assert.equal(used.size, 36, 'V3: every one of the 36 clips is used by the table');
-  for (const k of Object.keys(C.VOICE)) for (const who of Object.keys(C.VOICE[k])) {
-    const last = {}, rnd = C.mulberry(k.length * 7 + who.length); let prev = null;
-    for (let i = 0; i < 200; i++) {
-      const c = C.clipFor(last, { key: k, who, k: 9 }, 1, rnd);
-      if (C.VOICE[k][who].length > 1) { assert.ok(c && c.id !== prev, 'V3: never the same clip twice in a row for a voice — ' + k + '.' + who); prev = c.id; }
-      else if (i > 0 && !/^end/.test(k)) assert.equal(c, null, 'V3: a one-clip event stays silent rather than repeat the voice\'s last clip — ' + k + '.' + who);
-      else if (/^end/.test(k)) assert.ok(c && c.end, 'V4: the end is always voiced — ' + k + '.' + who);
+  assert.ok(fs.readdirSync(path.resolve('public/signal-booth-voice')).every((f) => !/^[MF]\d\d\.mp3$/.test(f)), 'V3: the 36 fixed reaction clips are gone (every line is read now)');
+  // V3 every line of many seeded matches (4–10 bots, 12–24 rounds) can be spoken from the pieces on disk
+  {
+    const has = { M: new Set(PJ.M), F: new Set(PJ.F) }, NM = Object.keys(C.NAME_TH);
+    let lines = 0, spoken = 0;
+    for (let seed = 501; seed <= 560; seed++) {
+      const n = 4 + (seed % 7), lv = C.mixLevels(n, R.rng(seed));
+      const g = R.create(lv.map((l, i) => ({ id: 'b' + i, name: NM[i % NM.length], bot: true, level: l })), R.ROUNDS[seed % R.ROUNDS.length], seed);
+      const booth = C.create(g, seed), say = (ls) => ls.forEach((ln) => {
+        lines++; const c = C.clipFor({}, ln, 1);
+        assert.ok(c && c.say.length, 'V3: at 1x every booth line is voiced — ' + ln.key + '.' + ln.who);
+        assert.equal(c.v, ln.who === 'pbp' ? 'M' : 'F', 'V3: Max reads with M pieces, Mai with F pieces');
+        c.say.forEach((t) => assert.ok(has[c.v].has(t), 'V3: piece recorded — ' + c.v + ' «' + t + '» in «' + ln.th + '»'));
+        spoken++;
+      });
+      say(C.startLines(booth, g));
+      const order = R.rng(seed + 991);
+      while (!g.over) {
+        g.players.map((p, s) => s).sort(() => order() - 0.5).forEach((s) => say(C.botAct(booth, g, s, () => R.botTrades(g, s, () => R.rand(g)), R, true)));
+        const before = R.revealLevel(g), o = R.close(g), rv = R.revealLevel(g) > before;
+        say(C.closeLines(booth, g, o, rv ? 25 * (R.revealLevel(g) - 1) : 0, R));
+      }
+      say(C.endLines(booth, g, R));
     }
+    assert.ok(lines > 1000 && spoken === lines, 'V3: ' + spoken + ' of ' + lines + ' booth lines spoken');
   }
   // V5 the speed filter
-  for (const k of Object.keys(C.VOICE)) {
-    assert.ok(C.voiced(k, 1), 'V5: at 1x every event is voiced — ' + k);
-    assert.equal(C.voiced(k, 2), k !== 'buy' && k !== 'sell' && k !== 'moves', 'V5: at 2x the big buy / sell and the moves clips are skipped — ' + k);
+  const KALL = Object.keys(C.T).concat(['moves', 'trade', 'recap', 'check']);
+  for (const k of KALL) {
+    assert.ok(C.voiced(k, 1), 'V5: at 1x every line is voiced — ' + k);
+    assert.equal(C.voiced(k, 2), !['buy', 'sell', 'moves', 'trade', 'recap', 'check'].includes(k), 'V5: at 2x the trade lines, the recap and the check are not voiced — ' + k);
     assert.equal(C.voiced(k, 4), ['start', 'lead', 'leadNew', 'end', 'endTie'].includes(k), 'V5: at 4x only the opening, lead changes and the end — ' + k);
   }
-  assert.equal(C.clipFor({}, { key: 'buy', who: 'pbp' }, 2), null, 'V5: no big-buy clip at 2x');
   // V4 the queue
   const cl = (id, end) => ({ id, end: !!end });
-  let q = []; ['M03', 'F03', 'M05', 'F05', 'M07'].forEach((id) => { q = C.voiceQueue(q, cl(id)); });
-  assert.deepEqual(q.map((c) => c.id), ['F05', 'M07'], 'V4: at most 2 clips wait, the oldest waiting drops');
-  q = C.voiceQueue(C.voiceQueue([], cl('M16', 1)), cl('F16', 1)); q = C.voiceQueue(q, cl('M03'));
-  assert.deepEqual(q.map((c) => c.id), ['M16', 'F16'], 'V4: the end clips never drop');
-  assert.equal(C.voiceQueue(q, null), q, 'V4: a line with no clip leaves the queue alone');
+  let q = []; ['a', 'b', 'c', 'd', 'e'].forEach((id) => { q = C.voiceQueue(q, cl(id)); });
+  assert.deepEqual(q.map((c) => c.id), ['d', 'e'], 'V4: at most 2 lines wait, the oldest waiting drops');
+  q = C.voiceQueue(C.voiceQueue([], cl('end.pbp', 1)), cl('end.ana', 1)); q = C.voiceQueue(q, cl('up.pbp'));
+  assert.deepEqual(q.map((c) => c.id), ['end.pbp', 'end.ana'], 'V4: the end lines never drop');
+  assert.equal(C.voiceQueue(q, null), q, 'V4: a line with no voice leaves the queue alone');
 
-  // the player (signal.js) on the stand-in <audio>
+  // the player (signal.js) on the stand-in <audio>: a line = its pieces back to back
   AUDIOS.length = 0;
   const store = { sgSeats: '6', sgLevel: '2', sgRounds: '12', sgWatchSpeed: '1' };
   const B = boot(store), SG = B.SG;
   B.K().start(55);
   for (let i = 0; i < 60; i++) B.tick(1);
-  assert.equal(SG._voice().log.length, 0, 'V1: watch mode only — a play game starts no clip');
+  assert.equal(SG._voice().log.length, 0, 'V1: watch mode only — a play game starts no voice');
   SG.watch();
   const el = AUDIOS[0];
+  const endLine = () => { const id = SG._voice().cur.join('|'); for (let n = 0; n < 99 && SG._voice().on && SG._voice().cur.join('|') === id; n++) el.end(); };
   let v = SG._voice();
-  assert.ok(el && v.on && /^M0[12]$/.test(v.log[0]) && el.src.endsWith('signal-booth-voice/' + v.log[0] + '.mp3'), 'V3 / V8: the opening line starts Max\'s opening clip at once (inside the 👀 tap)');
-  assert.equal(AUDIOS.length, 1, 'V8: one reused <audio> for every clip (the tap unlocked it)');
-  assert.equal(B.spies.duck, 1, 'V7: the music ducks while a clip plays');
+  assert.ok(el && v.on && v.log[0] === 'start.pbp' && v.piece === 0 && el.src.endsWith('signal-booth-voice/M/' + C.pieceId(v.cur[0]) + '.mp3'), 'V3 / V8: the opening line starts Max reading it at once (inside the 👀 tap), first piece «' + v.cur[0] + '»');
+  assert.ok(v.cur.length >= 4 && SG._g().players.some((p) => v.cur.includes(C.NAME_TH[p.name] || 'บอท')), 'V2: Max reads the line with the bots\' names — ' + v.cur.join(' | '));
+  assert.equal(AUDIOS.length, 1, 'V8: one reused <audio> for every piece (the tap unlocked it)');
+  assert.equal(B.spies.duck, 1, 'V7: the music ducks while a line is read');
+  el.end(); v = SG._voice();
+  assert.ok(v.on && v.piece === 1 && el.src.endsWith('/M/' + C.pieceId(v.cur[1]) + '.mp3'), 'V3: the next piece plays when one ends');
   B.tick(1); v = SG._voice();
-  assert.ok(v.on && v.log.length === 1 && v.q.length === 1 && /^F0[12]$/.test(v.q[0]), 'V4: one voice at a time — Mai\'s opening waits for Max to finish');
+  assert.ok(v.on && v.log.length === 1 && SG._ui().q[0] && SG._ui().q[0].who === 'ana' && SG._ui().q[0].key === 'start', 'V4: one voice at a time — Mai\'s opening line waits until Max has finished');
+  { const l0 = SG._ui().left; B.tick(4); assert.ok(SG._ui().left === l0 && SG._voice().on, 'V10: at 1x the clock, the bots and the prices wait while the booth is reading'); }
+  endLine(); v = SG._voice();
+  assert.ok(v.on && v.log.at(-1) === 'start.ana' && el.src.includes('/F/') && SG._ui().say.ana && SG._ui().say.ana.key === 'start', 'V4: as Max ends, Mai\'s line shows and she reads it (F pieces)');
   SG.pause(); B.vTick();
-  assert.ok(el.paused && SG._voice().on, 'V6: ⏸ Pause pauses the clip');
-  el.onended && el.onended.call(el); el.paused = true;   // (a stray end while paused: nothing new starts)
-  B.vTick(); assert.equal(SG._voice().on, false, 'V6: while paused the queue waits');
-  assert.deepEqual(SG._voice().q.length, 1, 'V6: …and keeps the waiting clip');
-  SG.pause(); B.vTick(); v = SG._voice();
-  assert.ok(v.on && !el.paused && /^F0[12]$/.test(v.log.at(-1)), 'V6: ▶ Resume goes on with the next clip');
-  el.end(); B.vTick();
+  assert.ok(el.paused && SG._voice().on, 'V6: ⏸ Pause pauses the line');
+  for (let i = 0; i < 5; i++) { B.tick(1); B.vTick(); }
+  assert.ok(el.paused && SG._voice().on && SG._voice().log.length === 2, 'V6: while paused nothing new starts');
+  SG.pause(); B.vTick();
+  assert.ok(SG._voice().on && !el.paused, 'V6: ▶ Resume goes on with the same line');
+  { // V6 ⏸ while a piece is still loading: play() is refused (AbortError) — the line stays and goes on after ▶
+    const id0 = SG._voice().log.at(-1), play0 = el.play;
+    el.play = function () { this.paused = true; return { then: () => this, catch: (f) => { f({ name: 'AbortError' }); return this; } }; };
+    if (SG._voice().cur.length > SG._voice().piece + 1) el.end();
+    el.play = play0;
+    assert.ok(SG._voice().on && SG._voice().log.at(-1) === id0, 'V6: a piece refused with AbortError (⏸ while loading) keeps the line');
+    B.vTick(); assert.ok(SG._voice().on && !el.paused, 'V6: the watcher plays the refused piece again');
+  }
+  { // V8 a stuck <audio> (no ended, no error) ends its line after VOICE_HOLD; the voice does not die for the match
+    const id0 = SG._voice().log.at(-1), n0 = SG._voice().log.length;
+    CLOCK.off += 31000; B.vTick();
+    assert.ok(SG._voice().log.length > n0 || !SG._voice().on, 'V8: a line stuck > 30 s ends (' + id0 + ')');
+    for (let i = 0; i < 90 && SG._voice().log.length === n0; i++) { B.tick(1); B.vTick(); }
+    assert.ok(SG._voice().log.length > n0, 'V8: after a stuck line the next lines still play');
+  }
+  endLine(); B.vTick();
   store.sgSound = 'off';
   for (let i = 0; i < 40; i++) { B.tick(1); B.vTick(); }
   v = SG._voice();
-  assert.ok(!v.on && v.q.length === 0, 'V7: 🔇 = silent — no clip plays, nothing queues');
-  const n7 = v.log.length;
+  assert.ok(!v.on && v.q.length === 0, 'V7: 🔇 = silent — nothing plays, nothing queues');
   store.sgSound = 'on';
-  // to the end at 1x, every clip ending as soon as the next tick comes
-  for (let i = 0; i < 4000 && SG._ui().phase !== 'end'; i++) { B.tick(1); if (SG._voice().on && i % 3 === 0) el.end(); B.vTick(); }
-  for (let i = 0; i < 6; i++) { if (SG._voice().on) el.end(); B.vTick(); }
+  // to the end at 1x, each line read to its end at every tick: EVERY line that shows is read (owner "ยังพากย์ไม่เต็มระบบ")
+  const shown0 = SG._ui().log.length, voiced0 = SG._voice().log.length;
+  let shownLog = SG._ui().log.slice(), heardN = 0;
+  for (let i = 0; i < 4000 && SG._ui().phase !== 'end'; i++) { B.tick(1); B.vTick(); while (SG._voice().on) { endLine(); B.vTick(); } }
+  for (let i = 0; i < 9; i++) { while (SG._voice().on) endLine(); B.vTick(); }
   v = SG._voice();
-  assert.ok(v.log.length > n7 + 5, 'V3: the match is voiced as it goes');
+  const shown = SG._ui().log.length - shown0, said = v.log.length - voiced0;
+  assert.ok(shown > 30, 'the match shows its lines (' + shown + ')');
+  assert.ok(said >= shown, 'V3: every booth line that shows is read aloud at 1x (' + said + ' read · ' + shown + ' shown)');
+  assert.ok(v.log.some((x) => x === 'trade.pbp') && v.log.some((x) => x === 'recap.ana') && v.log.some((x) => x === 'moves.pbp'), 'V3: the trade, moves and recap lines are read too');
   const tail = v.log.slice(-2);
-  assert.ok(/^M1[678]$/.test(tail[0]) && tail[1] === 'F16', 'V4: the end clips always play — Max\'s call, then Mai\'s summary (' + tail.join(' ') + ')');
-  for (let i = 1; i < v.log.length; i++) if (v.log[i][0] === v.log[i - 1][0] && !/^(M1[678]|F16)$/.test(v.log[i])) assert.notEqual(v.log[i], v.log[i - 1], 'V3: no clip twice in a row for a voice');
-  assert.equal(B.spies.duck, 0, 'V7: the music comes back up after the last clip');
+  assert.ok(/^end(Tie)?\.pbp$/.test(tail[0]) && /^end(Tie)?\.ana$/.test(tail[1]), 'V4: the end lines always play — Max\'s call, then Mai\'s summary (' + tail.join(' ') + ')');
+  assert.equal(B.spies.duck, 0, 'V7: the music comes back up after the last line');
   // V6 leaving stops the voice
   SG.watch(); assert.ok(SG._voice().on, 'a new watch match speaks again');
   B.K().lobby(); v = SG._voice();
   assert.ok(!v.on && v.q.length === 0 && el.paused && B.spies.duck === 0, 'V6: ⬅ Lobby stops the voice and clears the queue');
   SG.watch(); B.tick(1); B.K().spec.onClose(B.K());
   assert.ok(!SG._voice().on && SG._voice().q.length === 0 && el.paused, 'V6: ✕ stops the voice and clears the queue');
+  // V10 at 2x the clock never waits for the voice
+  store.sgWatchSpeed = '2'; SG.watch();
+  { const l0 = SG._ui().left; assert.ok(SG._voice().on, 'the 2x opening is read'); B.tick(1);
+    assert.ok(SG._voice().log.length === 1 && SG._ui().say.ana && SG._ui().say.ana.key === 'start', 'V4: at 2x the text never waits for the voice — Mai\'s line shows while Max still reads');
+    B.tick(2); assert.ok(SG._ui().left < l0, 'V10: at 2x the clock goes on while a line is read'); }
+  B.K().lobby();
+  // V4 1x → 4x mid-line: the line and the waiting clips the new speed does not read drop
+  store.sgWatchSpeed = '1'; SG.watch();
+  const k1 = () => SG._voice().log.at(-1).split('.')[0];
+  for (let i = 0; i < 400 && !(SG._voice().on && !C.voiced(k1(), 4)); i++) { if (SG._voice().on) endLine(); B.tick(1); B.vTick(); }
+  { const k = SG._voice().log.at(-1); assert.ok(SG._voice().on && !C.voiced(k1(), 4), 'a 1x-only line is being read (' + k + ')');
+    SG.speed(4); const v4 = SG._voice();
+    assert.ok((!v4.on || v4.log.at(-1) !== k) && v4.q.every((id) => C.voiced(id.split('.')[0], 4)), 'V4: switching to 4x stops the 1x-only line and drops the waiting clips 4x does not read (' + k + ' → ' + v4.q.join(' ') + ')'); }
+  B.K().lobby();
   // V5 at 4x: only the opening, lead changes and the end
   store.sgWatchSpeed = '4'; SG.watch();
-  for (let i = 0; i < 4000 && SG._ui().phase !== 'end'; i++) { B.tick(1); if (SG._voice().on) el.end(); B.vTick(); }
-  for (let i = 0; i < 6; i++) { if (SG._voice().on) el.end(); B.vTick(); }
-  const ok4 = new Set([].concat(...['start', 'lead', 'leadNew', 'end', 'endTie'].map((k) => C.VOICE[k].pbp.concat(C.VOICE[k].ana))));
-  assert.ok(SG._voice().log.length >= 3 && SG._voice().log.every((id) => ok4.has(id)), 'V5: at 4x only the opening, lead changes and the end are voiced');
+  const from4 = SG._voice().log.length - 1;
+  for (let i = 0; i < 4000 && SG._ui().phase !== 'end'; i++) { B.tick(1); while (SG._voice().on) endLine(); B.vTick(); }
+  for (let i = 0; i < 9; i++) { while (SG._voice().on) endLine(); B.vTick(); }
+  const l4 = SG._voice().log.slice(from4);
+  assert.ok(l4.length >= 3 && l4.every((id) => /^(start|lead|leadNew|end|endTie)\./.test(id)), 'V5: at 4x only the opening, lead changes and the end are voiced (' + l4.join(' ') + ')');
 }
-// one heard map per match: no clip twice, except the end which never goes silent
-{ const last = {}, heard = {}, got = []; for (let i = 0; i < 40; i++) { const c = C.clipFor(last, { key: 'up', who: 'pbp' }, 1, null, heard); if (c) got.push(c.id); }
-  assert.equal(got.length, new Set(got).size, 'a match never replays a clip');
-  assert.equal(got.length, C.VOICE.up.pbp.length);
-  assert.ok(C.clipFor(last, { key: 'end', who: 'pbp' }, 1, null, { M16: 1, M17: 1 }), 'the end is always voiced'); }
 console.log('signal-commentary-check: all passed');
