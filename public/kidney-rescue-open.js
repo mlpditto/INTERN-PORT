@@ -6,7 +6,7 @@
    window.kidneyOpen / window.kidneyClose. */
 (function () {
     'use strict';
-    var VER = 'V101.580', ID = 'kidneyModal', back = null, prevOverflow = '', inerted = [];
+    var VER = 'V101.586', ID = 'kidneyModal', back = null, prevOverflow = '', inerted = [];
     function lang() {
         var b = document.body || { classList: { contains: function () { return false; } } };
         return b.classList.contains('lang-kr-on') ? 'ko' : b.classList.contains('lang-th-on') ? 'th' : 'en';
