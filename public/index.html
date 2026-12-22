@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.588)</title>
+    <title>Internship Portfolio (V101.589)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -753,6 +753,9 @@
         #personalInfoModal .pi-settings-row { grid-column:2; grid-row:1 / span 2; display:flex; align-items:center; gap:4px; }
         #personalInfoModal .pi-settings-row button { width:36px; height:36px; min-height:0; margin:0; padding:0; border:1px solid #e2e8f0; border-radius:10px; background:#fff; color:#475569; font-family:inherit; font-size:1em; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
         @media (pointer: coarse) { #personalInfoModal .pi-settings-row button { width:44px; height:44px; } }
+        /* V101.589: 🐞 made it five icons — on a phone they sit 3 + 2 (📖 📌 📍 / 🐞 🔄) so the opt-out lines keep more room than with four in a row;
+           a short phone (< 640 px tall) keeps one row — the popup must still fit there without scrolling (info-compact-qa 375×597) */
+        @media (max-width: 520px) and (min-height: 640px) { #personalInfoModal .pi-settings-row { display:grid; grid-template-columns:repeat(3, auto); justify-content:end; } }
         #personalInfoModal #settings-save-status { justify-self:end; font-size:.74em; color:#10b981; font-weight:600; }
         /* 🔔 V101.458 Telegram alerts row (docs/features/telegram-notify.md): Link → a one-time code → t.me; ✓ Linked · Unlink. */
         #personalInfoModal .pi-tg-row { display:flex; align-items:center; gap:8px; min-width:0; margin-top:2px; padding:3px 4px 3px 8px; border:1px solid #d6e9f8; border-radius:10px; background:#eff8ff; }
@@ -6799,6 +6802,8 @@
                     <button type="button" id="btn-home-tip" onclick="openHomeTip()" title="Add to Home Screen · เพิ่มไปหน้าจอโฮม · 홈 화면에 추가" aria-label="Add to Home Screen">📌</button>
                     <!-- V101.560 (owner 2026-12-19): 📍 find a lost phone, ring it even on silent (public/lost-phone.js) -->
                     <button type="button" id="btn-lost-phone" onclick="openLostPhone()" title="Find a lost phone · ตามหามือถือหาย · 분실 휴대폰 찾기" aria-label="Find a lost phone · ตามหามือถือหาย · 분실 휴대폰 찾기">📍</button>
+                    <!-- V101.589 (owner 2026-12-19): 🐞 report a bug → a public GitHub Issue through the reportBug callable (public/bug-report.js) -->
+                    <button type="button" id="btn-bug" onclick="openBugReport('settings')" title="Report a bug · แจ้งปัญหา · 버그 신고" aria-label="Report a bug · แจ้งปัญหา · 버그 신고">🐞</button>
                     <!-- The 🔄 left the profile rail; the reload lives here. -->
                     <button type="button" id="settings-reload-btn" onclick="window.location.reload(true)" title="Reload · โหลดใหม่ · 새로고침" aria-label="Reload"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i></button>
                 </div>
@@ -9468,6 +9473,7 @@
                     if (window.dailyQuiz) dailyQuiz.onUserDoc(); // V101.487: 🧠 Daily Quiz popup once a day (daily-quiz.js) — arms once, then keeps History in step
                     if (window.ktNudge) { ktNudge.arm(); ktNudge.paintC(); } // V101.214: 🧭 Know thyself nudges (knowthyself-nudge.js) — gone once it is done
                     if (window.owedRemind) owedRemind.arm(); // V101.228: 🔔 'still to do' sheet on open (owed-remind.js) — holds the day's one popup slot
+                    if (window.bugReport) bugReport.onUserDoc(); // V101.589 🐞 own bug_status → History rows
                     if (window.internMessages) internMessages.onUserDoc(); // V101.247: ✉️ own copy of the messages to admin (intern-messages.js) → History rows + the reply
 
                     // Render Special Awards (Support multiple V78.91)
@@ -17279,7 +17285,7 @@
             const map = {};
             const items = (typeof getUnifiedAllItems === 'function') ? getUnifiedAllItems() : [];
             items.forEach(it => {
-                if (it && it.submissionType === 'message') return;   // V101.247: a message to admin is not activity — it never lights a day
+                if (it && (it.submissionType === 'message' || it.submissionType === 'bug')) return;   // V101.247: a message to admin is not activity — it never lights a day · V101.589 nor a 🐞 bug report
                 const d = schToDate(it && it.timestamp);
                 if (!d) return;
                 const k = schDateKey(d);
@@ -26626,7 +26632,7 @@ async function archiveDoneCard(cardId) {
 
         // V95.16: Single source for the unified timeline — submissions + quiz attempts.
         function getUnifiedAllItems() {
-            const _all = (unifiedSubmissionsCache || []).concat(mapQuizAttemptsToUnified(), mapLinkSuggestionsToUnified(), window.internArticles ? internArticles.historyItems() : [], window.dailyQuiz ? dailyQuiz.historyItems() : [], window.internMessages ? internMessages.historyItems() : []);   // V101.176: + 📰 articles · V101.247: + ✉️ the intern's own copy of each message to admin (score 0, never pending)
+            const _all = (unifiedSubmissionsCache || []).concat(mapQuizAttemptsToUnified(), mapLinkSuggestionsToUnified(), window.internArticles ? internArticles.historyItems() : [], window.dailyQuiz ? dailyQuiz.historyItems() : [], window.internMessages ? internMessages.historyItems() : [], window.bugReport ? bugReport.historyItems() : []);   // V101.176: + 📰 articles · V101.247: + ✉️ the intern's own copy of each message to admin (score 0, never pending)
             // V101.121: in the Content (CAFE) UI the History is about CONTENT only — the posts and their review / score; never quiz, journal, case or explore entries (this also feeds the header totals, chips, sparkline and the empty state)
             if (!(typeof window.isContentCreator === 'function' && window.isContentCreator())) return _all;
             // V101.124: split by role — own content posts (a creator), plus the reviews filed (an Audit member: window.cafeContentHistoryItems)
@@ -28671,7 +28677,7 @@ async function archiveDoneCard(cardId) {
 <script src="liar.js?v=V101.443" defer></script>
 <script src="liar-anim.js?v=V101.460" defer></script>
 <script src="liar-online.js?v=V101.479" defer></script>
-<script src="game-kit.js?v=V101.550" defer></script>
+<script src="game-kit.js?v=V101.589" defer></script>
 <script src="grid-rules.js?v=V101.454" defer></script>
 <script src="grid.js?v=V101.547" defer></script>
 <script src="grid-online.js?v=V101.540" defer></script>
@@ -28714,11 +28720,12 @@ async function archiveDoneCard(cardId) {
 <script src="intern-guide.js?v=V101.136" defer></script>
 <script src="home-tip.js?v=V101.476" defer></script>
 <script src="lost-phone.js?v=V101.561" defer></script>   <!-- V101.560 📍 Find a lost phone sheet in Settings · V101.561 Thai always shown -->
+<script src="bug-report-rules.js?v=V101.589"></script><script src="bug-report.js?v=V101.589"></script>   <!-- V101.589 🐞 Report a bug sheet (Settings + GameKit ❓) + History rows -->
 <script src="google-nudge.js?v=V101.484" defer></script>   <!-- V101.483 🔗 Connect Google nudge (owner pick C) -->
 <script src="complete-moments.js?v=V101.212" defer></script>
 <script src="articles.js?v=V101.487" defer></script><script src="daily-quiz.js?v=V101.584" defer></script>   <!-- V101.487 🧠 Daily Quiz replaces the 📰 daily popup (docs/features/daily-quiz.md) -->
 <script src="cafe-content.js?v=V101.525" defer></script>
-<script src="intern-messages.js?v=V101.247"></script><script src="ln-plan.js?v=V101.298"></script><script src="history-lean.js?v=V101.558"></script><script src="history-compact.js?v=V101.189"></script><script src="delete-requests.js?v=V101.114"></script>
+<script src="intern-messages.js?v=V101.247"></script><script src="ln-plan.js?v=V101.298"></script><script src="history-lean.js?v=V101.589"></script><script src="history-compact.js?v=V101.189"></script><script src="delete-requests.js?v=V101.114"></script>
 <script>   /* V101.378 🎮 PC games menu (owner pick A) */
 function toggleGamesMenu(e, force) {
     var m = document.getElementById('u-games-menu'), c = document.getElementById('u-games-chip'); if (!m || !c) return;
