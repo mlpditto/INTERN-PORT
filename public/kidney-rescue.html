@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kidney Rescue / ไตกู้ภัย / 신장 구조대 (V101.580)</title>
+<title>Kidney Rescue / ไตกู้ภัย / 신장 구조대 (V101.586)</title>
 <style>
 /* UI v2 (owner 2026-12-20 "UI ดีขึ้นมากครับ" → "ok"): cream page, sea-green bar, orange main buttons, AI art (hero / patient / win, no text in the pictures) */
 :root{--bg:#fffaf0;--card:#fff;--ink:#17323a;--mut:#4a636c;--teal:#0b7476;--line:#d7e3e0;--soft:#e3f4f1;--go:#d9452f;--ok:#1f9e86;--okbg:#e3f8f2;--bad:#e5484d;--badbg:#fdecec;--sun:#ffd23f;color-scheme:light}
@@ -140,9 +140,17 @@ const ICON={go:'▶️',reduce:'⬇️',hold:'⏸️',stop:'⛔'};
 const SFX={right:[[523,.07],[659,.07],[784,.14]],wrong:[[220,.12],[165,.2]]},SND={th:'เสียง',en:'Sound',ko:'소리'};let ac=null;
 function sndOn(){try{return localStorage.getItem('kidneySound')!=='off'}catch(e){return true}}
 function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
-function cue(k){if(window.__krCues)window.__krCues.push(sndOn()?k:k+':off');if(!sndOn())return;try{unlock();if(!ac)return;let t=ac.currentTime;const sq=k==='wrong';SFX[k].forEach(p=>{const o=ac.createOscillator(),v=ac.createGain();o.type=sq?'square':'sine';o.frequency.value=p[0];v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(sq?.05:.09,t+.01);v.gain.exponentialRampToValueAtTime(.0001,t+p[1]);o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+p[1]+.02);t+=p[1]})}catch(e){/* no sound on this device */}}
+function cue(k){if(window.__krCues)window.__krCues.push(sndOn()?k:k+':off');if(!sndOn())return;duckBgm();try{unlock();if(!ac)return;let t=ac.currentTime;const sq=k==='wrong';SFX[k].forEach(p=>{const o=ac.createOscillator(),v=ac.createGain();o.type=sq?'square':'sine';o.frequency.value=p[0];v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(sq?.05:.09,t+.01);v.gain.exponentialRampToValueAtTime(.0001,t+p[1]);o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+p[1]+.02);t+=p[1]})}catch(e){/* no sound on this device */}}
 function renderSnd(){const b=$('b_snd'),on=sndOn();b.textContent=on?'🔊':'🔇';b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',SND[lang]);b.title=SND[lang]+' · Sound · เสียง · 소리'}
-function toggleSnd(){try{if(sndOn())localStorage.setItem('kidneySound','off');else localStorage.removeItem('kidneySound')}catch(e){}if(sndOn())unlock();renderSnd()}
+/* V101.586 (owner 2026-12-22 picked B "bgm-b-brisk-rescue", 124 BPM, a 15.5 s loop made on our own machine, no licence): background music from ▶ Start,
+   looped. The file is the owner's pick unchanged (−18.5 LUFS; re-encoding would add a gap at the loop), so it plays at 0.13 — as loud as the other games'
+   −24.3 LUFS music at GameKit's 0.25 — and dips to 0.04 for 0.6 s under each right / wrong sound. The one 🔊 / 🔇 stops music and sounds together;
+   the music also pauses while the app is in the background (visibilitychange). Closing the sheet removes the page, so the music stops with it. */
+const BGM_VOL=.13,BGM_DUCK=.04;let bgm=null,bgmWant=false,duckT=null;
+function music(){if(!bgmWant||!sndOn()||document.hidden){if(bgm)try{bgm.pause()}catch(e){}return}try{if(!bgm){bgm=new Audio('assets/sounds/kidney-bgm.mp3?v=V101.586');bgm.loop=true;bgm.preload='auto';bgm.volume=BGM_VOL}const p=bgm.play();if(p&&p.catch)p.catch(()=>{})}catch(e){/* no music on this device */}}
+function duckBgm(){if(!bgm)return;bgm.volume=BGM_DUCK;clearTimeout(duckT);duckT=setTimeout(()=>{if(bgm)bgm.volume=BGM_VOL},600)}
+document.addEventListener('visibilitychange',music);
+function toggleSnd(){try{if(sndOn())localStorage.setItem('kidneySound','off');else localStorage.removeItem('kidneySound')}catch(e){}if(sndOn())unlock();music();renderSnd()}
 let lang=(new URLSearchParams(location.search).get('lang'))||'th',st={},timer=null,order=[];
 if(!T[lang])lang='th';
 const $=id=>document.getElementById(id);
@@ -163,7 +171,7 @@ function mark(b,cls,sym){b.classList.add(cls);const i=b.querySelector('.ic');i.t
 function showFb(a){const s=st.cur,x=t(),ok=a===s.a;document.querySelectorAll('#choices .btn').forEach(b=>{b.disabled=true;if(b.dataset.a===s.a)mark(b,'right','✓');else if(b.dataset.a===a)mark(b,'wrong','✗');else b.classList.add('dim')});$('fbcard').classList.remove('hide');$('fbhead').firstChild.textContent=ok?'✅ '+x.right:(a===null?'⏱️ '+x.timeout:x.wrongH);$('fbtxt').textContent=s.why[lang];$('fbsrc').textContent='📚 '+x.ref+': '+s.src;if(!window.__noFocus)$('b_next').focus()}
 function finish(){st.view='result';show('result');renderResult()}
 function renderResult(){const x=t();$('r_score').textContent=st.score;const r=st.ok/st.n;$('r_msg').textContent=x.rm[r>=.9?2:r>=.6?1:0];$('r_stats').textContent=x.rs(st.ok,st.n);$('r_chips').innerHTML=chipsHtml(['🔥 '+u().best+' '+(st.best||0)])}
-$('b_start').onclick=()=>{unlock();start()};$('b_snd').onclick=toggleSnd;$('b_next').onclick=next;$('b_again').onclick=()=>{clearInterval(timer);st={view:'start'};$('score').textContent=0;$('round').textContent=0;$('streak').textContent=0;show('start')};
+$('b_start').onclick=()=>{unlock();bgmWant=true;music();start()};$('b_snd').onclick=toggleSnd;$('b_next').onclick=next;$('b_again').onclick=()=>{clearInterval(timer);st={view:'start'};$('score').textContent=0;$('round').textContent=0;$('streak').textContent=0;show('start')};
 document.documentElement.lang=lang;renderLang();renderStatic();show('start');st={view:'start'};
 // test hooks (?demo=play|feedback|wrong|result)
 const q=new URLSearchParams(location.search);

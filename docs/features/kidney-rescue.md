@@ -1,4 +1,4 @@
-# 🫘 Kidney Rescue · ไตกู้ภัย · 신장 구조대 (V101.574, sounds V101.580)
+# 🫘 Kidney Rescue · ไตกู้ภัย · 신장 구조대 (V101.574, sounds V101.580, music V101.586)
 
 Game key `kidney` · the **22nd game** · K64.
 
@@ -33,11 +33,15 @@ K9. **Sounds** (V101.580, owner 2026-12-22: "ขาดเสียง เมื�
    Made with Web Audio in the page (no sound files, no paid voice, no TTS), quiet next to the site music. **🔊 / 🔇** at the right of the score bar turns them off and on;
    this device remembers it (`localStorage kidneySound = 'off'`, the page's only saved value). Phones play sound only after a tap, so **▶ Start** (and 🔊) wakes the sound;
    the time-up buzz then plays without a tap. The button name is TH เสียง · EN Sound · KO 소리, 44 px.
+K10. **Music** (V101.586, owner 2026-12-22 picked **B `bgm-b-brisk-rescue`**: 124 BPM, a 15.5 s loop made on our own machine, no licence): `public/assets/sounds/kidney-bgm.mp3`,
+   the owner's file unchanged (it loops cleanly: both ends at zero; re-encoding would add a gap). It starts on **▶ Start** and loops. It measures −18.5 LUFS, 5.8 dB louder than
+   the other games' music (−24.3 LUFS at GameKit's 0.25), so it plays at **0.13** (as loud as theirs) and dips to **0.04 for 0.6 s** under each right / wrong sound (K9).
+   The same **🔊 / 🔇** stops music and sounds together (one control, `kidneySound`). It pauses while the app is in the background (`visibilitychange`) and stops when ✕ closes the sheet.
 
 ## Not in this version
 
 - No score saving, Top 5 or history row (the prototype has none. Add it later only if the owner asks).
-- No music (sound effects only, K9).
+- No separate music switch: 🔊 / 🔇 controls music and sounds together.
 - The site's EN / TH toggle is read when the sheet opens. Switching the site language while the game is open does not change the game (use its own buttons).
 
 ## Files
