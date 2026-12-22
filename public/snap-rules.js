@@ -29,6 +29,7 @@
     var BOARD = [8, 12, 12], ROW = 4, BLUR = 500, ROUND = 10000, LOCK = 2000, GUARD = 300, BACK = 3000, MISS = 1500;
     var BOT_T = [[3500, 6000], [2500, 4500], [1600, 3200]], BOT_WRONG = [0.2, 0.12, 0.06], ORDER_SALT = 0x5A17C0DE;
     var DECOY_SALT = 0x0DEC0715, EN_SALT = 0x0E7C1E5A, EN_SHARE = 0.25;   // S3b · S19: EN_SHARE = the share of English rounds (0 = off)
+    var OPT_SALT = 0x0B7E0A5E, EN_OPT = 0.5;   // S19b: EN_OPT = the share of English rounds whose card names are English too (0 = off)
 
     function rng(seed) { var a = seed >>> 0 || 1; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
     function shuffle(a, r) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
@@ -43,7 +44,7 @@
             deck = [].concat.apply([], shuffle(pairs, r));
         } else deck = shuffle(cards.map(function (c) { return c.id; }), r);
         var size = BOARD[lv - 1], board = deck.splice(0, size);
-        var g = { lv: lv, rnd: r, ornd: rng(((seed || 1) ^ ORDER_SALT) >>> 0), drnd: rng(((seed || 1) ^ DECOY_SALT) >>> 0), ernd: rng(((seed || 1) ^ EN_SALT) >>> 0), gone: [], decoy: {}, by: by, total: cards.length, deck: deck, board: board, queue: shuffle(board.slice(), r), taken: 0, takers: [],
+        var g = { lv: lv, rnd: r, ornd: rng(((seed || 1) ^ ORDER_SALT) >>> 0), drnd: rng(((seed || 1) ^ DECOY_SALT) >>> 0), ernd: rng(((seed || 1) ^ EN_SALT) >>> 0), prnd: rng(((seed || 1) ^ OPT_SALT) >>> 0), gone: [], decoy: {}, by: by, total: cards.length, deck: deck, board: board, queue: shuffle(board.slice(), r), taken: 0, takers: [],
             seats: [], phase: 'ready', round: null, k: 0, until: 0, last: null, log: [] };
         for (var s = 0; s < n; s++) g.seats.push({ bot: s > 0, score: 0, rights: 0, wrongs: 0, pile: [], lock: 0, tap: -1e9, plan: null });
         return g;
@@ -70,6 +71,7 @@
         if (g.k > 1) reorder(g);
         var id = g.queue[0];
         g.round = { k: g.k, card: id, t0: t, sharp: t + BLUR, end: t + BLUR + ROUND, by: null, en: !!(g.by[id] && g.by[id].clueEn) && g.ernd() < EN_SHARE };
+        g.round.enOpt = g.round.en && g.prnd() < EN_OPT;   // S19b (owner 2026-12-23 "เพิ่มความท้าทาย โจทย์บางข้อ ตัวเลือกจะเปลี่ยนตามภาษาโจทย์ด้วย"): the cards show their English names
         g.phase = 'clue';
         for (var s = 0; s < g.seats.length; s++) if (g.seats[s].bot) g.seats[s].plan = plan(g, g.round.sharp);
     }
@@ -163,6 +165,6 @@
     /** the look-alike slot next to slot i on Hard (the pair-mate), else -1 */
     function mate(g, i) { return g.lv === 3 ? i ^ 1 : -1; }
 
-    return { EN_SHARE: EN_SHARE, BOARD: BOARD, ROW: ROW, BLUR: BLUR, ROUND: ROUND, LOCK: LOCK, GUARD: GUARD, BACK: BACK, MISS: MISS, BOT_T: BOT_T, BOT_WRONG: BOT_WRONG,
+    return { EN_SHARE: EN_SHARE, EN_OPT: EN_OPT, BOARD: BOARD, ROW: ROW, BLUR: BLUR, ROUND: ROUND, LOCK: LOCK, GUARD: GUARD, BACK: BACK, MISS: MISS, BOT_T: BOT_T, BOT_WRONG: BOT_WRONG,
         rng: rng, create: create, start: start, tap: tap, step: step, next: next, places: places, mate: mate };
 });

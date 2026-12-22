@@ -178,7 +178,7 @@ ok(JSON.stringify(play(2, 42).g.takers) !== JSON.stringify(play(2, 43).g.takers)
 // ---- S3b the board stays full · S19 English rounds (V101.594) ------------------------------------------------------------------
 for (let lv = 1; lv <= 3; lv++) {
     const size = [8, 12, 12][lv - 1];
-    let enR = 0, allR = 0, enNoText = 0;
+    let enR = 0, allR = 0, enNoText = 0, optR = 0, optBad = 0;
     for (let seed = 1; seed <= 200; seed++) {
         const g = R.start(R.create(DECK(lv), lv, seed, 4), 0); g.seats.forEach(x => { x.plan = null; });
         let t = 0, guard = 0;
@@ -188,7 +188,7 @@ for (let lv = 1; lv <= 3; lv++) {
             ok1(new Set(g.board.filter(Boolean)).size === g.board.filter(Boolean).length, 'S3b ' + LV0[lv - 1] + ': no card twice on the board');
             ok1(g.gone.indexOf(g.round.card) < 0, 'S3b ' + LV0[lv - 1] + ': a decoy (a taken card) is never asked');
             if (lv === 3) ok1(g.board.every((id, i) => !id || !g.board.includes(g.by[id].partner) || g.board[i ^ 1] === g.by[id].partner), 'S3b + S4 Hard: decoys keep look-alikes side by side');
-            allR++; if (g.round.en) { enR++; if (!g.by[g.round.card].clueEn) enNoText++; }
+            allR++; if (g.round.en) { enR++; if (!g.by[g.round.card].clueEn) enNoText++; if (g.round.enOpt) optR++; } else if (g.round.enOpt) optBad++;
             const d = g.board.findIndex(x => x && g.gone.indexOf(x) >= 0);
             if (d >= 0) { const sc = g.seats[0].score; t = Math.max(t + 600, g.round.sharp, g.seats[0].lock, g.seats[0].tap + R.GUARD); ok1(R.tap(g, 0, g.board[d], t) === 'wrong' && g.seats[0].score === sc - 1, 'S3b ' + LV0[lv - 1] + ': tapping a decoy is a wrong tap (−1)'); }
             t = Math.max(t + 600, g.round.sharp, g.seats[0].lock, g.seats[0].tap + R.GUARD); R.tap(g, 0, g.round.card, t); t += R.BACK + 100; R.step(g, t);
@@ -196,10 +196,13 @@ for (let lv = 1; lv <= 3; lv++) {
         ok1(g.phase === 'over' && g.taken === g.total, 'S3b ' + LV0[lv - 1] + ': every card is still taken once');
     }
     ok(enNoText === 0, 'S19 ' + LV0[lv - 1] + ': an English round only for a card with an English line');
+    ok(optBad === 0, 'S19b ' + LV0[lv - 1] + ': English card names only on an English round');
+    ok(optR / enR > 0.4 && optR / enR < 0.6, 'S19b ' + LV0[lv - 1] + ': about half the English rounds show English card names (' + (optR / enR * 100).toFixed(1) + ' %)');
     const share = enR / allR;
     ok(lv === 3 ? share > 0.12 && share < 0.25 : share > 0.2 && share < 0.3, 'S19 ' + LV0[lv - 1] + ': about ' + Math.round(R.EN_SHARE * 100) + ' % English rounds (' + (share * 100).toFixed(1) + ' %)');
 }
-ok(R.EN_SHARE === 0.25 && SC.EN_CHECKED === false, 'S19 EN_SHARE 0.25 and the English lines are marked not yet checked');
+ok(SC.list.every(c => c.en && c.en.length <= 28), 'S19b every card has an English name (short enough for a card)');
+ok(R.EN_OPT === 0.5 && R.EN_SHARE === 0.25 && SC.EN_CHECKED === false, 'S19 EN_SHARE 0.25 and the English lines are marked not yet checked');
 ok(SC.list.filter(c => c.clueEn).length === 24 && SC.list.filter(c => c.clueEn).every(c => !c.special), 'S19 English lines for the 24 basic cards only');
 
 console.log((fails ? 'FAILED ' + fails : 'ALL PASS') + ' · ' + n + ' checks');

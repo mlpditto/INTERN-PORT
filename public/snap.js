@@ -25,7 +25,7 @@
         + '#snapModal .snap-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:900;font-size:.8em;color:#7dd3fc;white-space:nowrap}'
         + '#snapModal .snap-bar{height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}#snapModal .snap-bar u{display:block;height:100%;background:#fbbf24;border-radius:999px}#snapModal .snap-bar.low u{background:#ef4444}'
         + '#snapModal .snap-frame{position:relative;border:3px solid #d4a017;border-radius:14px;background:linear-gradient(#fffbea,#fef3c7);color:#3b2a06;min-height:104px;box-sizing:border-box;padding:8px 10px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;text-align:center;box-shadow:inset 0 0 0 2px #fde68a,0 0 0 1px #7c5a0a}'
-        + '#snapModal .snap-clue{display:flex;flex-direction:column;align-items:center;gap:2px;transition:filter .15s}#snapModal .snap-clue.blur{filter:blur(7px)}#snapModal .snap-en{font-size:11px;font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:1px 8px;margin-top:2px}#snapModal .snap-pic{font-size:1.7em;line-height:1.15}#snapModal .snap-line{font-size:max(15px,1.05em);font-weight:800;line-height:1.4;overflow-wrap:anywhere}'
+        + '#snapModal .snap-clue{display:flex;flex-direction:column;align-items:center;gap:2px;transition:filter .15s}#snapModal .snap-clue.blur{filter:blur(7px)}#snapModal .snap-card .snap-en-name{font-size:.62em;overflow-wrap:normal;word-break:normal;hyphens:auto}#snapModal .snap-en{font-size:11px;font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:1px 8px;margin-top:2px}#snapModal .snap-pic{font-size:1.7em;line-height:1.15}#snapModal .snap-line{font-size:max(15px,1.05em);font-weight:800;line-height:1.4;overflow-wrap:anywhere}'
         + '#snapModal .snap-frame small{font-size:.74em;font-weight:800;color:#7c5a0a}#snapModal .snap-cback{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%}#snapModal .snap-cback .who{font-weight:900;font-size:.82em;color:#166534}#snapModal .snap-cback .who.bot{color:#9a3412}'
         + '#snapModal .snap-cback .nm{font-weight:900;font-size:.95em}#snapModal .snap-cback .tp{font-size:.86em;font-weight:700;line-height:1.4;overflow-wrap:anywhere}#snapModal .snap-cback .tp b{color:#0e7490}#snapModal .snap-warn{font-size:.72em!important;color:#c2410c!important;font-weight:900}'
         + '#snapModal .snap-next{position:absolute;right:6px;bottom:6px;border:0;border-radius:10px;background:#0e7490;color:#fff;font-weight:900;padding:4px 10px;min-height:32px}'
@@ -207,8 +207,8 @@
         var glow = g.phase === 'miss' && g.last ? g.last.id : null;
         return '<div class="snap-board" id="snap-board" role="group" aria-label="Medicine cards">' + g.board.map(function (id, i) {
             if (!id) return '<div class="snap-card off" id="snap-c' + i + '" aria-hidden="true"></div>';
-            var c = g.by[id], cl = (id === glow ? ' glow' : '') + (i === ui.bad ? ' bad' : '');
-            return '<button type="button" class="snap-card' + cl + '" id="snap-c' + i + '" data-id="' + id + '" onclick="SNAP.tap(' + i + ')" title="' + K.tt(c.en, c.th, '') + '">' + art(c) + '<span>' + esc(c.short) + '</span></button>';
+            var c = g.by[id], cl = (id === glow ? ' glow' : '') + (i === ui.bad ? ' bad' : ''), eo = !!(g.round && g.round.enOpt && c.en);   // S19b: English card names this round
+            return '<button type="button" class="snap-card' + cl + '" id="snap-c' + i + '" data-id="' + id + '" onclick="SNAP.tap(' + i + ')" title="' + K.tt(c.en, c.th, '') + '">' + art(c) + '<span' + (eo ? ' lang="en" class="snap-en-name"' : '') + '>' + esc(eo ? c.en : c.short) + '</span></button>';
         }).join('') + '</div>';
     }
     function playHtml() {
