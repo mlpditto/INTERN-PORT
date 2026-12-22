@@ -89,13 +89,42 @@
         { id: 'colch', th: 'ยาโคลชิซีน (เกาต์กำเริบ)', en: 'Colchicine (gout flare)', short: 'โคลชิซีน', art: ['tab', '#e9d5ff', '#7c3aed'], pic: '🦶⏱️', clue: 'เกาต์กำเริบ: 1.2 มก. + 0.6 มก. อีก 1 ชม.',
             back: 'เม็ด 0.6 มก. (ฉลาก COLCRYS สหรัฐฯ): เริ่มมีอาการกิน 1.2 มก. อีก 1 ชม. กิน 0.6 มก. รวมไม่เกิน 1.8 มก. ต่อชุด มีโรคไต โรคตับ หรือใช้ยาอื่น ให้ถามแพทย์หรือเภสัชกรก่อน', src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a80036fe-3016-4541-aa42-6c06cf37ae55', partner: 'ec-pill', special: true }
     ];
+    // V101.594 S19 (owner 2026-12-23 "สุ่มให้มีโจทย์วิธีใช้ยาภาษาอังกฤษบ้าง"): an English draft of each basic card's label line (`clue`), a
+    // close translation made by Claude, NOT checked by a pharmacist (EN_CHECKED false → an English round carries "ยังไม่ผ่านการตรวจ").
+    // It sits apart from the card objects, so the 24 pharmacist-read Thai texts are untouched; the ★ cards have none yet.
+    var EN_DRAFT = {
+        'para-tab': 'Swallow: 500 mg tablet, no more than 8 tablets a day',
+        'para-syr': 'Child fever syrup: dose by body weight',
+        'ors': 'Mix with clean water as stated on the sachet',
+        'cala': 'Anti-itch lotion: shake before applying',
+        'antacid': 'Antacid liquid: take it apart from other medicines',
+        'eye-drop': 'Use the number of drops stated',
+        'eye-oint': 'Apply inside the lower eyelid',
+        'ear-drop': 'For the ears only, never in the eyes',
+        'nasal-dec': 'Decongestant nasal spray: no more than 3 days in a row',
+        'nasal-ster': 'Anti-inflammatory nasal spray every day as directed',
+        'inh-ster': 'Rinse your mouth after using it',
+        'inh-rel': 'Inhale to relieve wheeze when symptoms start',
+        'supp': 'Rectal suppository: do not swallow',
+        'vag-tab': 'Insert into the vagina at bedtime',
+        'abx-cap': 'Capsule: finish the full course as prescribed',
+        'abx-dry': 'Powder in the bottle: add water as labelled before use',
+        'cpm': 'May cause drowsiness',
+        'nsaid': 'Pain and inflammation tablet: take with food',
+        'ster-cream': 'Anti-inflammatory cream: apply thinly as directed',
+        'fung-cream': 'Antifungal cream: use for the full course as directed',
+        'lozenge': 'Sore-throat lozenge: let it dissolve slowly in the mouth',
+        'ntg': 'Dissolve under the tongue; keep in the original bottle, tightly closed',
+        'insulin': 'Unopened pen: keep in the fridge, do not freeze',
+        'effer': 'Effervescent tablet: dissolve fully in water before drinking'
+    };
     Object.freeze(REV); Object.freeze(REV2);
-    var by = {}; list.forEach(function (c) { by[c.id] = c; if (!c.pending) c.checked = c.ruled ? ['grok', 'gpt', 'claude'] : ['grok', 'gpt']; });
+    var by = {}; list.forEach(function (c) { by[c.id] = c; if (!c.pending) c.checked = c.ruled ? ['grok', 'gpt', 'claude'] : ['grok', 'gpt']; if (EN_DRAFT[c.id]) c.clueEn = EN_DRAFT[c.id]; });
     /** the cards dealt at level lv: never a pending card; the special cards on 🥄🥄🥄 Hard only; Hard deals whole look-alike pairs, so a
         card whose partner points elsewhere (abx-dry: 33 is odd) sits Hard out (S2) */
     function mutual(c) { var p = by[c.partner]; return !!p && !p.pending && p.partner === c.id; }
     function deck(lv) { return list.filter(function (c) { return !c.pending && (lv === 3 ? mutual(c) : !c.special); }); }
-    return { SNAP_CHECKED: false, DATA_VER: 'v7-2026-12-20', NOTE: 'ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ', NOTE_EN: 'Sample data, not yet checked',
+    return { EN_CHECKED: false, EN_NOTE: 'คำแปลอังกฤษยังไม่ผ่านการตรวจ', SNAP_CHECKED: false, DATA_VER: 'v7-2026-12-20', NOTE: 'ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ', NOTE_EN: 'Sample data, not yet checked',
         PHARM: 'ยังไม่ผ่านการตรวจโดยเภสัชกร', list: list, deck: deck, get: function (id) { return by[id] || null; },
         /** V101.593 true when every card a level deals has been read by a pharmacist (Easy / Medium: the 24 basic cards) */
         reviewedDeck: function (lv) { var d = deck(lv); return d.length > 0 && d.every(function (c) { return !!c.reviewed; }); } };

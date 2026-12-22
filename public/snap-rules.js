@@ -16,13 +16,19 @@
    S6  blur 0.5 s · S7 right first = +1, the back 3 s · S8 wrong = −1 + 🔒 2 s · S9 one tap a seat per 300 ms
    S10 nobody right 10 s after the blur → nobody scores, the clue goes to the bottom, the card stays (a 1.5 s ⏱ pause, then on)
    S12 🤖 reaction after the blur Easy 3.5–6 s · Medium 2.5–4.5 s · Hard 1.6–3.2 s; wrong 20 / 12 / 6 % (a wrong 🤖 tap = a random
-       other card on the board, then its 2 s lock and a fresh try). window.SnapRules (module.exports for the checks). */
+       other card on the board, then its 2 s lock and a fresh try). window.SnapRules (module.exports for the checks).
+   S3b V101.594 (owner 2026-12-23 "ตัวเลือกไม่ควรลดลง"): once the deck is empty (Hard: also a slot waiting for its pair-mate), a freed slot gets a decoy instead of staying empty — a card
+       already taken this game (never asked again; a tap on it is a wrong tap like any other card), picked on its own seeded stream, so the
+       board keeps 8 / 12 / 12 choices to the last card and the 🤖 times and orders of a seed stay the same.
+   S19 V101.594 (owner "สุ่มให้มีโจทย์วิธีใช้ยาภาษาอังกฤษบ้าง"): about 1 round in 4 (EN_SHARE) shows the English label line when the card has
+       one (`clueEn`), decided on its own seeded stream. */
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.SnapRules = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
     var BOARD = [8, 12, 12], ROW = 4, BLUR = 500, ROUND = 10000, LOCK = 2000, GUARD = 300, BACK = 3000, MISS = 1500;
     var BOT_T = [[3500, 6000], [2500, 4500], [1600, 3200]], BOT_WRONG = [0.2, 0.12, 0.06], ORDER_SALT = 0x5A17C0DE;
+    var DECOY_SALT = 0x0DEC0715, EN_SALT = 0x0E7C1E5A, EN_SHARE = 0.25;   // S3b · S19: EN_SHARE = the share of English rounds (0 = off)
 
     function rng(seed) { var a = seed >>> 0 || 1; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
     function shuffle(a, r) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
@@ -37,7 +43,7 @@
             deck = [].concat.apply([], shuffle(pairs, r));
         } else deck = shuffle(cards.map(function (c) { return c.id; }), r);
         var size = BOARD[lv - 1], board = deck.splice(0, size);
-        var g = { lv: lv, rnd: r, ornd: rng(((seed || 1) ^ ORDER_SALT) >>> 0), by: by, total: cards.length, deck: deck, board: board, queue: shuffle(board.slice(), r), taken: 0, takers: [],
+        var g = { lv: lv, rnd: r, ornd: rng(((seed || 1) ^ ORDER_SALT) >>> 0), drnd: rng(((seed || 1) ^ DECOY_SALT) >>> 0), ernd: rng(((seed || 1) ^ EN_SALT) >>> 0), gone: [], decoy: {}, by: by, total: cards.length, deck: deck, board: board, queue: shuffle(board.slice(), r), taken: 0, takers: [],
             seats: [], phase: 'ready', round: null, k: 0, until: 0, last: null, log: [] };
         for (var s = 0; s < n; s++) g.seats.push({ bot: s > 0, score: 0, rights: 0, wrongs: 0, pile: [], lock: 0, tap: -1e9, plan: null });
         return g;
@@ -63,7 +69,7 @@
         g.k++;
         if (g.k > 1) reorder(g);
         var id = g.queue[0];
-        g.round = { k: g.k, card: id, t0: t, sharp: t + BLUR, end: t + BLUR + ROUND, by: null };
+        g.round = { k: g.k, card: id, t0: t, sharp: t + BLUR, end: t + BLUR + ROUND, by: null, en: !!(g.by[id] && g.by[id].clueEn) && g.ernd() < EN_SHARE };
         g.phase = 'clue';
         for (var s = 0; s < g.seats.length; s++) if (g.seats[s].bot) g.seats[s].plan = plan(g, g.round.sharp);
     }
@@ -71,21 +77,32 @@
     function plan(g, from) { var T = BOT_T[g.lv - 1]; return { at: from + T[0] + g.rnd() * (T[1] - T[0]), wrong: g.rnd() < BOT_WRONG[g.lv - 1] }; }
     function start(g, t) { begin(g, t); return g; }
 
+    /** S3b: a decoy for a freed slot once the deck is empty: a card already taken and not on the board (own seeded stream), else null */
+    function decoy(g, i) {
+        var free = function (x) { return x != null && g.gone.indexOf(x) >= 0 && g.board.indexOf(x) < 0; };
+        if (g.lv === 3) {   // S4 holds for decoys too: a look-alike only ever sits beside its pair-mate
+            var nb = g.board[i ^ 1], p = nb != null && g.by[nb] ? g.by[nb].partner : null;
+            if (free(p)) { g.decoy[p] = 1; return p; }   // the neighbour's look-alike (already taken) comes back beside it
+        }
+        var c = g.gone.filter(function (x) { return free(x) && (g.lv !== 3 || g.board.indexOf((g.by[x] || {}).partner) < 0); });
+        if (!c.length) return null;
+        var id = c[Math.floor(g.drnd() * c.length)]; g.decoy[id] = 1; return id;
+    }
     function take(g, s, t) {
         var R = g.round, id = R.card, S = g.seats[s], i = g.board.indexOf(id);
-        S.score++; S.rights++; S.pile.push(id); g.taken++; g.takers.push(s);
+        S.score++; S.rights++; S.pile.push(id); g.taken++; g.takers.push(s); g.gone.push(id);
         R.by = s; g.queue.shift();
         if (g.lv === 3) {
             var m = i ^ 1;
             g.board[i] = null;
-            if (g.board[m] == null && g.deck.length) {   // both slots of the pair are free: the next pair fills them
+            if ((g.board[m] == null || g.gone.indexOf(g.board[m]) >= 0) && g.deck.length) {   // both slots free (a decoy counts as free): the next pair fills them
                 var a = g.deck.shift(), b = g.deck.shift();
                 g.board[i] = a; g.board[m] = b;
                 g.queue = g.queue.concat(shuffle([a, b], g.rnd));
-            }
+            } else g.board[i] = decoy(g, i);   // S3b: the slot waits for its pair-mate (or no pair is left): a decoy keeps the 12 choices
         } else {
             var nx = g.deck.length ? g.deck.shift() : null;
-            g.board[i] = nx;
+            g.board[i] = nx || decoy(g, i);                        // S3b
             if (nx) g.queue.push(nx);
         }
         g.phase = 'back'; g.until = t + BACK;
@@ -146,6 +163,6 @@
     /** the look-alike slot next to slot i on Hard (the pair-mate), else -1 */
     function mate(g, i) { return g.lv === 3 ? i ^ 1 : -1; }
 
-    return { BOARD: BOARD, ROW: ROW, BLUR: BLUR, ROUND: ROUND, LOCK: LOCK, GUARD: GUARD, BACK: BACK, MISS: MISS, BOT_T: BOT_T, BOT_WRONG: BOT_WRONG,
+    return { EN_SHARE: EN_SHARE, BOARD: BOARD, ROW: ROW, BLUR: BLUR, ROUND: ROUND, LOCK: LOCK, GUARD: GUARD, BACK: BACK, MISS: MISS, BOT_T: BOT_T, BOT_WRONG: BOT_WRONG,
         rng: rng, create: create, start: start, tap: tap, step: step, next: next, places: places, mate: mate };
 });

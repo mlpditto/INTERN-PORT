@@ -109,7 +109,8 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   assert.equal(await p.$$eval('#snap-seats .snap-seat', (s) => s.length), 4, 'S1: You + 3 bots at the table');
   assert.equal(await txt('#snap-k'), '🃏 Card 1 / 24', 'S11: round x / 24 on Easy');
   assert.ok(await p.$('#snap-pic'), 'S16: Easy shows the pictogram in the frame');
-  assert.ok(H.TH.test(await txt('#snap-line')), 'S16: the clue line is Thai');
+  if (g.round.en) assert.ok(!H.TH.test(await txt('#snap-line')) && !!(await p.$('#snap-en')), 'S19: an English round shows the English line + the draft tag');
+  else assert.ok(H.TH.test(await txt('#snap-line')) && !(await p.$('#snap-en')), 'S16: the clue line is Thai (no EN tag on a Thai round)');
   assert.ok(await p.$eval('#snap-clue', (e) => e.classList.contains('blur')), 'S6: the clue is blurred for the first 0.5 s');
   const s0 = slotOf(g, g.round.card), wrong0 = g.board.findIndex((x, i) => x && i !== s0);
   await p.click('#snap-c' + s0);
@@ -196,10 +197,15 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
 
   // ---- play on to the end: bots take some, I take the rest ------------------------------------------------------------------------
   const fin = await p.evaluate(() => {
-    let guard = 0, botTook = 0, botFlag = null;
+    let guard = 0, botTook = 0, botFlag = null, minB = 99, en = 0, th = 0;
+    const enBad = [];
     while (SNAP._g() && SNAP._g().phase !== 'over' && guard++ < 2000) {
       const g = SNAP._g(), t = SNAP._now();
       if (g.phase === 'clue') {
+        minB = Math.min(minB, g.board.filter(Boolean).length);   // S3b: the board never shrinks
+        { const L = document.getElementById('snap-line'), tag = document.getElementById('snap-en'), c = SnapCards.get(g.round.card);   // S16 / S19 on every card
+          if (g.round.en) { en++; if (!tag || L.lang !== 'en' || L.textContent !== c.clueEn || !/คำแปลอังกฤษยังไม่ผ่านการตรวจ/.test(tag.textContent)) enBad.push(c.id); }
+          else { th++; if (tag || L.textContent !== c.clue) enBad.push('th:' + c.id); } }
         if (g.k % 3 === 0) {   // let the bots race; the first card a bot takes I mark 🚩 on its back (S18b)
           const before = g.taken, end = g.round.end;
           if (!botFlag) { while (SNAP._g().phase === 'clue' && SNAP._now() < end) SNAP._at(SNAP._now() + 100); const h = SNAP._g(); if (h.phase === 'back' && h.round.by !== 0) { SNAP.flag(); botFlag = h.round.card; } }
@@ -211,11 +217,14 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
         if (SNAP._g().phase === 'clue') { SNAP.tap(g.board.indexOf(g.round.card)); continue; }
       } else SNAP.next();
     }
-    return { guard, botTook, botFlag };
+    return { guard, botTook, botFlag, minB, en, th, enBad };
   });
   g = await G();
   assert.equal(g.phase, 'over', 'S11: the game ends');
   assert.equal(g.taken, 24, 'S11: when all 24 Easy cards are taken');
+  assert.equal(fin.minB, 8, 'S3b: Easy keeps 8 cards on the board to the last card (decoys once the deck is empty)');
+  assert.deepEqual(fin.enBad, [], 'S16 + S19: a Thai round shows the Thai line and no tag; an English round the English draft + "คำแปลอังกฤษยังไม่ผ่านการตรวจ"');
+  assert.ok(fin.en > 0 && fin.th > fin.en, 'S19: some English rounds, most rounds Thai (EN_SHARE ' + cards.EN_CHECKED + ')');
   assert.ok(fin.botTook > 0, 'the bots take cards too (S12)');
   const end = await p.evaluate(() => ({ res: document.getElementById('snap-res').textContent, rows: document.querySelectorAll('#snap-rev > div').length,
     pile: document.querySelectorAll('#snap-pile button').length, banner2: !!document.getElementById('snap-banner2') }));
