@@ -7,7 +7,7 @@ Size **S** from the concept doc (`Shared\intern-port\daily-log\daily-log-concept
 1. "A ขนาดเล็ก (S) ก่อน": size S (this PR).
 2. "A ในหน้า Today": a card in Schedule ▸ Today, no home icon.
 3. "A เห็นแค่จำนวนวัน": entries stay in the intern's own `fin/<uid>` doc (owner-only rule, the admin cannot read it). The admin sees one number, `dlogDays` on `users/<uid>` (R12). Nothing goes to AI.
-4. "B มีรูป เก็บในเครื่องเท่านั้น": **stopped, not in this PR** (see "Photos: stopped" below). No upload path was added instead.
+4. "B มีรูป เก็บในเครื่องเท่านั้น": **stopped, not in this PR** (see "Photos: stopped" below). No upload path was added instead. Owner's follow-up answer 2026-12-23 (via PO), replacing item 4: "A ไม่มีรูป (Recommended)" → this version has no photos at all.
 5. "A ไม่ให้ในรอบแรก": no Beri.
 6. "A ไม่มี ใช้ของเช็กอินเดิม": no new streak; the head says "Logged x of 7 days · บันทึกแล้ว x จาก 7 วัน".
 7. "A Day log · บันทึกวันนี้": the card name.
