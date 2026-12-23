@@ -14,7 +14,7 @@
    Magnate), 3–6 seats at the picked 🥄 level or 🎲 Mixed (sbWatchMix), beat by beat — prize → one seal per bot → one open per
    envelope (lowest bid first) → result — with a text narrator box above the board (EN lead + TH under + KO hover, no audio at all),
    ⏸/▶ · 1x 2x 4x (sbWatchSpeed) · ⏭ · ⏩. log()/GameLog.see is skipped and record() is never called — nothing is saved.
-   V101.604 K68 (owner "เสียงผู้ชาย ms เสียงผู้หญิง vox", draft): 4 short voice reactions in watch mode, sealed-voice/w1…w4.mp3 —
+   V101.618 K68 (owner "เสียงผู้ชาย ms เสียงผู้หญิง vox"; preview passed 2026-12-23 "ผ่าน"): 4 short voice reactions in watch mode, sealed-voice/w1…w4.mp3 —
    odd = Max (Microsoft th-TH-NiwatNeural), even = Mai (VoxCPM2); 🔊/🔇 #sb-wsnd uses sbSound (sealed-watch.md V1–V6).
    window.SB, window.sealedOpen, window.sealedWatch. */
 (function () {
@@ -79,7 +79,7 @@
         if (!pod) { pod = new Audio('sealed-voice/podcast.mp3'); pod.onended = function () { duck(false); podPaint(); }; }
         duck(true); var p = pod.play(); if (p && p.catch) p.catch(function () { duck(false); podPaint(); }); podPaint();
     }
-    document.addEventListener('visibilitychange', function () { music(!document.hidden); if (document.hidden) wHush(); });   // V101.604 V3: no voice in the background
+    document.addEventListener('visibilitychange', function () { music(!document.hidden); if (document.hidden) wHush(); });   // V101.618 V3: no voice in the background
 
     // ---- ❓ the tour: the rules only, one page, silent until 🔈 Listen (V101.411); the voice reads line after line --------------
     function ear(on) { return '<button type="button" class="sb-x sb-ear" id="sb-voice" onclick="SB.voice()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>'; }
@@ -150,7 +150,7 @@
     function wSpeed() { var x = +get(WSPEED_KEY); return [1, 2, 4].indexOf(x) >= 0 ? x : 1; }
     function wMixed() { return get(WMIX_KEY) === '1'; }
     function wSay(en, th, ko) { var w = ui.watch; w.lines.push({ en: en, th: th, ko: ko }); if (w.lines.length > 80) w.lines.shift(); }
-    // V101.604 V1–V6: wBeat only marks the reaction (w.vo = 1…4); the caller speaks it, so ⏩ Result can skip without a word.
+    // V101.618 V1–V6: wBeat only marks the reaction (w.vo = 1…4); the caller speaks it, so ⏩ Result can skip without a word.
     // 1 Max·MS "มาดูซิจะเปิดเจออะไรครับ" (odd round, first open) · 2 Mai·Vox "ลุ้นมากตอนเปิดซองค่ะ" (even round, last open)
     // 3 Max·MS "ยินดีด้วยที่ประมูลได้ครับ" (a winner) · 4 Mai·Vox "เสียใจด้วยที่ประมูลแพ้ค่ะ" (a tie at the top)
     var wvo = null;
@@ -240,7 +240,7 @@
         var title = round ? L('👀 Watch · Round ' + round + '/' + R().rounds(g), '👀 ดูบอทเล่น · รอบ ' + round + '/' + R().rounds(g)) : L('👀 Watch · 💰 Sealed Bid', '👀 ดูบอทเล่น · 💰 Sealed Bid');
         return '<div class="sb-top sb-wtop"><h3 title="' + tt('Watch mode · every seat a bot', 'โหมดดูบอทเล่น · ทุกที่นั่งเป็นบอท', '관전 모드 · 모든 자리가 봇') + '">' + title + '</h3>'
             + (round ? '<span class="sb-wrnd" id="sb-wrnd" title="' + tt('Round ' + g.round + ' of ' + R().rounds(g), 'รอบ ' + g.round + ' จาก ' + R().rounds(g), '라운드 ' + g.round + '/' + R().rounds(g)) + '">' + L('R ', 'รอบ ') + g.round + '/' + R().rounds(g) + '</span>' : '')
-            + '<button type="button" class="sb-x" id="sb-wsnd" onclick="SB.wsound()" aria-pressed="' + sndOn() + '" aria-label="' + (sndOn() ? L('Voice on · tap to mute', 'เสียงพากย์เปิด · แตะเพื่อปิด') : L('Voice off · tap to turn on', 'เสียงพากย์ปิด · แตะเพื่อเปิด')) + '" title="' + tt('Voice on / off', 'เปิด / ปิดเสียงพากย์', '음성 켜기 / 끄기') + '">' + (sndOn() ? '🔊' : '🔇') + '</button>'   // V101.604 V3
+            + '<button type="button" class="sb-x" id="sb-wsnd" onclick="SB.wsound()" aria-pressed="' + sndOn() + '" aria-label="' + (sndOn() ? L('Voice on · tap to mute', 'เสียงพากย์เปิด · แตะเพื่อปิด') : L('Voice off · tap to turn on', 'เสียงพากย์ปิด · แตะเพื่อเปิด')) + '" title="' + tt('Voice on / off', 'เปิด / ปิดเสียงพากย์', '음성 켜기 / 끄기') + '">' + (sndOn() ? '🔊' : '🔇') + '</button>'   // V101.618 V3
             + (end ? '' : '<button type="button" class="sb-x" id="sb-wback" onclick="SB.lobby()" aria-label="' + L('Lobby', 'ล็อบบี้') + '" title="' + tt('Lobby', 'กลับล็อบบี้', '로비로') + '">⬅</button>') + '</div>';
     }
     /** W5: ⏸/▶ · 1x 2x 4x · ⏭ · ⏩, every button ≥ 44 px */
@@ -529,7 +529,7 @@
                 watch: { levels: ps.map(function (p) { return p.level; }), speed: wSpeed(), paused: false, lines: [], stage: 'prize', t: 0, sealed: 0, opened: 0, order: null, showRes: false, pre: null, stake: 0, nextPr: 0, potIn: 0 } };
             wBeat(); render(); wSpeak(); wArm();
         },
-        wsound: function () { put('sbSound', sndOn() ? 'off' : 'on'); if (!sndOn()) wHush(); render(); },   // V101.604 V3: the game's own switch
+        wsound: function () { put('sbSound', sndOn() ? 'off' : 'on'); if (!sndOn()) wHush(); render(); },   // V101.618 V3: the game's own switch
         wMix: function (v) { put(WMIX_KEY, v ? '1' : '0'); render(); },
         wpause: function () {
             var w = ui && ui.watch; if (!w || !watchOn() || ui.phase === 'end') return;

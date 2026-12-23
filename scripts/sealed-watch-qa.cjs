@@ -30,7 +30,7 @@ async function open(browser, width, height, th) {
     const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 15000) return 0; return st.call(this, fn, ms, ...a); };
     // count every sound object: watch mode must create none
     window.__snd = 0;
-    const A = window.Audio; window.__auds = []; window.Audio = function (...a) { if (!/sealed-voice\/w[1-4]\.mp3$/.test(String(a[0] || ''))) window.__snd++; const x = new A(...a); window.__auds.push(x); return x; };   // V101.604: the 4 voice reactions are allowed (sealed-watch-voice-qa) window.Audio.prototype = A.prototype;
+    const A = window.Audio; window.__auds = []; window.Audio = function (...a) { if (!/sealed-voice\/w[1-4]\.mp3$/.test(String(a[0] || ''))) window.__snd++; const x = new A(...a); window.__auds.push(x); return x; };   // V101.618: the 4 voice reactions are allowed (sealed-watch-voice-qa) window.Audio.prototype = A.prototype;
     const AC = window.AudioContext; if (AC) { window.AudioContext = function (...a) { window.__snd++; return new AC(...a); }; window.AudioContext.prototype = AC.prototype; }
     window.webkitAudioContext = window.AudioContext;
   }, [TOURS, !!th]);

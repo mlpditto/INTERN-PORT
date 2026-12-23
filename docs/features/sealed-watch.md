@@ -1,4 +1,4 @@
-# 💰 Sealed Bid · 👀 Watch bots (V101.562 · voice reactions V101.604 draft)
+# 💰 Sealed Bid · 👀 Watch bots (V101.562 · voice reactions V101.618)
 
 Status: **ordered by the owner 2026-12-19** — "เริ่มทำเกมต่อไปได้เลย Mode ดูบอท" (start the next game's watch-bots mode); Organizer picked 💰 Sealed Bid. Mockup: `C:\Users\HP\OpenBot\Shared\ux-sealed-watch\sealed-watch-mockup.html`. Text commentary only, **no audio at all** (owner is still comparing Microsoft vs VoxCPM2 for any voice later; watch mode must never play `sealed-voice` or new commentary clips).
 
@@ -43,7 +43,7 @@ W5. **Controls.**
    - **⏩ Result** plays the rest of the run at once and shows the end page.
    - Every control is at least 44 px tall.
 W6. **Entry points and lock.** The lobby's **👀 Watch bots** (`#sb-watch`) starts a watch run. The game cards carry a small round **👀** in the top-right corner — phone `#sch-sb-watch`, PC `#gs-sb-watch`, sibling of the card button, `data-game="sealed"`, `onclick="event.stopPropagation();sealedWatch()"`, label `Watch bots · ดูบอทเล่น · 봇 관전` — and `sealedWatch()` skips the lobby, tour and animated tutorial to start the watch run at once. A locked game (`GameLock.locked('sb')`) hides its 👀 (`.gl-lock + .gw-watch`) and `sealedWatch()` returns without opening; tapping the card itself still opens the normal lobby as before.
-W7. **No music and no cues; only the 4 voice reactions (V101.604, see V1–V6).** Watch mode plays no cues and no background music: no `AudioContext` is created, starting a watch run stops any music, and the play tour clips `sealed-voice/t1…t5.mp3` never play. The only sound is the short voice reactions `sealed-voice/w1…w4.mp3` below. *(V101.562–V101.603: no audio at all.)*
+W7. **No music and no cues; only the 4 voice reactions (V101.618, see V1–V6).** Watch mode plays no cues and no background music: no `AudioContext` is created, starting a watch run stops any music, and the play tour clips `sealed-voice/t1…t5.mp3` never play. The only sound is the short voice reactions `sealed-voice/w1…w4.mp3` below. *(V101.562–V101.603: no audio at all.)*
 W8. **Nothing is saved.** `render()` skips `GameLog.see` in watch mode (no `game_plays` row: no score, no res, no win/loss), `record()` is never called (the 🏆 "won X of Y" `sbStats` count stays as it was), no `awardAct`, no Firestore write, no points or beri, no 🏆 Top 3 / Top 5 board.
 W9. **Fits a phone.** At 320 and 390 px the narrator box sits above the board (in the page flow, never sticky/over the board), the controls, box, seats and prize card fit on screen without scrolling, and nothing scrolls sideways. At 768 px the same layout: one column inside the modal.
 
@@ -54,9 +54,9 @@ C2. **Real game numbers only.** Lines name the real round, prize/stake, next pri
 C3. **No spoilers.** A seal beat only says that the bot sealed an envelope (not the amount); each bid value appears on its own open beat, lowest first, highest last.
 C4. **The narrator follows the site's language switch** for the interface labels (buttons, end page, lobby watch row): English by default, Thai when `body.lang-th-on` is on; a `lang-changed` event redraws an open watch screen and every line already shown. The commentary line itself always keeps English lead + Thai underneath + Korean on hover.
 
-### 🎙️ Voice reactions (V101.604 · K68, Draft)
+### 🎙️ Voice reactions (V101.618 · K68)
 
-Owner 2026-12-23 (K68, after listening to both systems): "เสียงผู้ชาย ms เสียงผู้หญิง vox" — Max (male) is Microsoft `th-TH-NiwatNeural`, Mai (female) is VoxCPM2 (the K02 v3 voice); "ทำเป็นฉบับร่าง 1 เกมก่อน" — a draft in one game first. Sealed Bid is the one: it is the only one of the six K68 games (blind, carry, house, midnight, party, sealed) with a 👀 watch-bots mode. Two systems are mixed **per speaker** by the owner's choice (the old no-mixing rule is about Gemini TTS vs Botnoi). Lines drafted by Gemma on the Mac (K68 RESULT); they are spoken only, not shown in the narrator box.
+Owner 2026-12-23 (K68, after listening to both systems): "เสียงผู้ชาย ms เสียงผู้หญิง vox" — Max (male) is Microsoft `th-TH-NiwatNeural`, Mai (female) is VoxCPM2 (the K02 v3 voice); "ทำเป็นฉบับร่าง 1 เกมก่อน" — a draft in one game first. Owner 2026-12-23 ~22:15 after the preview file: "ผ่าน" and "ขึ้นเมื่อทดสอบผ่านครบ" → released as V101.618. Sealed Bid is the one: it is the only one of the six K68 games (blind, carry, house, midnight, party, sealed) with a 👀 watch-bots mode. Two systems are mixed **per speaker** by the owner's choice (the old no-mixing rule is about Gemini TTS vs Botnoi). Lines drafted by Gemma on the Mac (K68 RESULT); they are spoken only, not shown in the narrator box.
 
 | file | speaker · system | line | when |
 |---|---|---|---|
@@ -85,7 +85,7 @@ These details were not fixed by the order; each follows the closest Signal / Fum
 - **Beat length** is 2.2 s at 1x (Signal line pace 2.6 s, Fume beat 2.6 s).
 - **Single narrator** (no 🎙️ Max + 📊 Mai style pair); text only, no voice.
 - **Commentary box** always shows EN lead + Thai underneath + KO hover (like Signal's booth); interface labels switch EN/TH with the site switch (like Fume).
-- ~~**No sound button** in the watch header; watch is silent.~~ V101.604: 🔊 / 🔇 in the watch header for the 4 voice reactions (V3).
+- ~~**No sound button** in the watch header; watch is silent.~~ V101.618: 🔊 / 🔇 in the watch header for the 4 voice reactions (V3).
 
 ## Scripts that drive it
 
@@ -102,7 +102,7 @@ These details were not fixed by the order; each follows the closest Signal / Fum
 
 - **"You" sneaking back in.** `seats()` draws seat 0 as `You` with my face; in watch mode seat 0 must be a bot's name and its own face, and no row is highlighted as me.
 - **A game_plays row from a re-render.** `render()` logs through `GameLog.see`; watch mode must skip it on every draw, including the end page, and never call `record()`.
-- **Audio sneaking in from the play engine.** `cue()` / `music()` / `seal()` / `reveal()` belong to play mode; watch mode reuses only the engine (`SealedRules.bid/next/botBid`) and must not start the bgm, create an `AudioContext`, or play `sealed-voice/t*` (only `w1…w4`, V1–V6). A clip still talking after ✕ / Lobby / ⏸ is the V101.604 trap: `stop()` and ⏸ must end it.
+- **Audio sneaking in from the play engine.** `cue()` / `music()` / `seal()` / `reveal()` belong to play mode; watch mode reuses only the engine (`SealedRules.bid/next/botBid`) and must not start the bgm, create an `AudioContext`, or play `sealed-voice/t*` (only `w1…w4`, V1–V6). A clip still talking after ✕ / Lobby / ⏸ is the V101.618 trap: `stop()` and ⏸ must end it.
 - **A bid revealed while sealing.** The engine resolves as soon as the last bid is placed; the narrator must keep the value hidden until that bot's open beat.
 - **A timer that keeps running after ✕ / Lobby / Watch again.** Beats run on one watch timer that stops with the screen and with ⏸; resuming continues from the same beat.
 - **A commentary box that covers the board on a phone.** It stays in the page flow above the seats and prize card; never sticky or floating.

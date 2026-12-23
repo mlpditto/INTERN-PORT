@@ -66,8 +66,12 @@ const roster = Y.buildRoster(users, 2026, null);
 assert.equal(roster.length, 12, '12 members of 2026 (the 2025 one stays out)');
 assert.ok(!roster.some(e => e.userId === 'u99'), '2025 member excluded');
 assert.equal(roster.filter(e => e.isIgnored).length, 6, 'finished members (isIgnored) are in the roster');
-assert.ok(roster.every(e => !e.included), 'V102.769 opt-in: nobody is in the book until the admin switches them on');
-assert.equal(Y.buildRoster(users, 2026, { entries: [{ userId: 'u01', included: true }] }).filter(e => e.included).map(e => e.userId).join(), 'u01', 'a saved draft keeps its switches');
+const selectedIds = rows => rows.filter(e => e.included).map(e => e.userId).sort().join();
+assert.equal(selectedIds(roster), 'u01,u02,u03,u04,u05,u06,u07,u08', 'new book: only INTERN, EXTERN and JUNIOR start checked');
+const saved = { entries: [{ userId: 'u01', included: false }, { userId: 'u09', included: true }],
+    memberOverrides: { u01: { included: true }, u12: { included: true }, u03: { included: false } } };
+assert.equal(selectedIds(Y.buildRoster(users, 2026, saved)), 'u01,u09,u12', 'saved switches win and a saved book gains no extra members');
+assert.equal(selectedIds(Y.buildRoster(users, 2026, { entries: [] })), '', 'a saved empty book stays empty');
 roster.forEach(e => { e.included = true; });   // the admin has everyone's OK: the rest of the checks run on a full book
 assert.deepEqual([...new Set(roster.map(e => e.group))], ['INTERN', 'EXTERN', 'JUNIOR', 'PHARMACISTS', 'CONTENT CREATOR', 'PUBLIC'], 'chapter order, empty group → PUBLIC last');
 // V102.769 timeline: inside a chapter the training start month runs upward, no start month last (not Active-first, not by name)
@@ -182,8 +186,8 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
         assert.ok(b.mode.includes('ทำเนียบรุ่น'), 'EN-only keeps the Thai mode label: ' + b.mode);
         assert.ok(b.privacy.includes('ไม่แสดงเบอร์โทร'), 'privacy note visible in EN-only');
         assert.equal(b.tiles, 12, 'every member of the year has a tile');
-        assert.equal(b.off, 12, 'V102.769 opt-in: nobody in the book at first (all tiles faded)');
-        assert.ok(/^0\s/.test(b.bar.trim()), 'the bar counts 0 in the book: ' + b.bar);
+        assert.equal(b.off, 4, 'other roles stay available but faded');
+        assert.ok(/^8\s/.test(b.bar.trim()), 'the bar counts 8 in the book: ' + b.bar);
         assert.ok(!b.toolbar, 'the embedded book has no toolbar of its own');
         assert.deepEqual(b.gone, [], 'no member list, Preview button, headline field, book strip or group chips');
         Object.values(FAKE_PII).forEach(v => assert.ok(!b.body.includes(v), 'builder shows nothing of ' + v));
@@ -207,9 +211,12 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
         assert.ok(tileW >= 110, '320 px: a photo is wide enough to tap (' + tileW + 'px)');
 
         await page.setViewportSize({ width: 1440, height: 900 });
-        // V102.769 privacy defaults: an empty book (opt-in) and the narrowest readers
+        // A new book keeps the narrowest readers and the consent reminder
         const start = await page.evaluate(() => ({ n: window.NikaZineYearbook.getCurrentModel().stats.includedCount, scope: document.querySelector('.zyb-scope-opt.active').getAttribute('data-zyb-scope'), note: /ยินยอม/.test(document.getElementById('zyb-mount').innerText) }));
-        assert.deepEqual(start, { n: 0, scope: 'included_only', note: true }, 'a new yearbook starts with nobody in it, readers = in-book only, and the consent note');
+        assert.deepEqual(start, { n: 8, scope: 'included_only', note: true }, 'a new yearbook starts with three groups, readers = in-book only, and the consent note');
+
+        await page.click('#zyb-clear-filtered');
+        assert.equal(await inBook(), 0, 'clear all still clears the preselection');
 
         // tap a photo = in / out; the bar and the chapter heading follow
         await bk.locator('.yb-card[data-uid="u03"] .yb-avatar').click();
@@ -256,14 +263,39 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
         assert.ok(ed.onTile.includes('คำโปรยจากหน้าสร้าง'), 'the tile shows the new quote');
         assert.ok(ed.reader.includes('รุ่นทดสอบ 2026') && !/contenteditable|data-uid|yb-tg|yb-ck|data-yb-/.test(ed.reader) && (ed.reader.match(/class="yb-stat"/g) || []).length === 3, 'the reader book has the new text, three numbers, and none of the edit controls or user ids');
 
-        // 28 members: every tile is there and the frame still fits
-        await page.evaluate(() => {
-            const base = window.usersData.filter(u => u.id !== 'u99');
-            for (let i = 13; i <= 28; i++) window.usersData.push(Object.assign({}, base[i % base.length], { id: 'u' + i, displayName: 'LINE-u' + i, createdAt: base[0].createdAt + i * 86400000 }));
-            window.NikaZineYearbook.render(document.getElementById('zyb-mount'), { year: 2026 });
-        });
-        await page.waitForSelector('#zyb-book-frame');
-        await bk.locator('.yb-card[data-uid]').first().waitFor();
+        // 2026 example: all 28 cards are editable, only 2 + 17 + 5 start in the book.
+        const roles = ['INTERN', 'EXTERN', 'JUNIOR', 'PHARMACISTS', 'PUBLIC'];
+        const sample = [2, 17, 5, 3, 1].flatMap((n, g) => Array.from({ length: n }, (_, i) => ({
+            id: 'demo-' + g + '-' + i, group: roles[g], createdAt: MS2026, displayName: 'Demo ' + 'IEJPS'[g] + (i + 1),
+            startDate: '2026-0' + (1 + Math.floor(i / 3)) + '-01', pictureUrl: svgAvatar(...PAL[g], String(i + 1))
+        })));
+        await page.evaluate(async u => {
+            window.usersData = u;
+            await window.NikaZineYearbook.render(document.getElementById('zyb-mount'), { year: 2026 });
+        }, sample);
+        await bk.locator('.yb-card[data-uid="demo-4-0"]').waitFor();
+        for (const [i, role] of roles.entries()) {
+            const pressed = await bk.locator('.yb-card[data-group="' + role + '"] .yb-tg').evaluateAll(els => els.map(el => el.getAttribute('aria-pressed')));
+            assert.deepEqual(pressed, Array([2, 17, 5, 3, 1][i]).fill(String(i < 3)), role);
+        }
+        assert.equal(await inBook(), 24);
+        assert.match(await page.locator('#zyb-bar').innerText(), /24\s+ในเล่ม\s+~4 หน้า A4/);
+        assert.match(await bk.locator('.yb-meta-chip').nth(1).innerText(), /24 สมาชิก · 3 กลุ่ม/);
+        assert.match(await bk.locator('.yb-toc-head').innerText(), /3 บท · 24 การ์ดสมาชิก/);
+        assert.equal(await bk.locator('.yb-stat-sub').nth(1).innerText(), 'INTERN · EXTERN · JUNIOR');
+        const model = await page.evaluate(() => window.NikaZineYearbook.getCurrentModel());
+        for (const layout of ['book', 'wall', 'timeline']) {
+            const print = layout === 'book' ? Y.buildYearbookDocumentHtml(model, {}) : Y.buildOnePageHtml(model, layout, {});
+            assert.ok(print.includes('24 สมาชิก · 3 กลุ่ม'), layout + ' totals');
+            assert.equal((print.match(/class="(?:yb-card|op-m)"/g) || []).length, 24, layout + ' cards');
+            assert.ok(!/Demo [PS]\d/.test(print), layout + ' no excluded names');
+            if (OUT) {
+                const sheet = await browser.newPage();
+                await sheet.setContent(print);
+                await sheet.pdf({ path: path.join(OUT, 'defaults-' + layout + '.pdf'), preferCSSPageSize: true, printBackground: true });
+                await sheet.close();
+            }
+        }
         for (const w of [1440, 390]) {
             await page.setViewportSize({ width: w, height: 900 });
             await page.waitForTimeout(250);
@@ -272,6 +304,15 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
             const f = await fits();
             assert.ok(f.inner <= 1 && f.side <= 0, w + 'px, 28 members: the frame fits ' + JSON.stringify(f));
         }
+        await bk.locator('.yb-card[data-group="PUBLIC"] .yb-avatar').click();
+        assert.match(await bk.locator('.yb-toc-name').last().innerText(), /บทที่ 5 · PUBLIC/, 'the editor still shows chapter 4 for opt-in');
+        await bk.locator('.yb-card[data-group="PHARMACISTS"] .yb-avatar').first().click();
+        assert.equal(await inBook(), 26, 'both optional groups can be added individually');
+        await page.click('#zyb-refresh-roster');
+        assert.equal(await inBook(), 26, 'refresh keeps manual choices');
+        await page.click('#zyb-select-filtered');
+        assert.equal(await inBook(), 28);
+        assert.match(await bk.locator('.yb-meta-chip').nth(1).innerText(), /28 สมาชิก · 5 กลุ่ม/);
         // wording follows the owner's "no real names" rule (15 Dec 2026)
         const words = await page.evaluate(() => document.querySelector('.zyb-privacy-foot').textContent) + ' | ' + await bk.locator('#yb-search').getAttribute('placeholder');
         assert.ok(!/ชื่อ-สกุล|ชื่อจริงตาม/.test(words), 'no "full name" wording: ' + words);
@@ -285,6 +326,12 @@ const title = (html.match(/<title>[^<]*(V\d+\.\d+)[^<]*<\/title>/) || [])[1];
         assert.ok(/1 หน้า A4/.test(await page.locator('#zyb-bar').innerText()), 'one-page layout → the bar says 1 sheet');
         await page.click('[data-zyb-pdf="book"]');
         assert.ok(/~\d+ หน้า A4/.test(await page.locator('#zyb-bar').innerText()), 'back to the book estimate');
+        await page.evaluate(async () => {
+            window.db = { collection: () => ({ doc: () => ({ get: async () => { throw new Error('offline'); } }) }) };
+            await window.NikaZineYearbook.render(document.getElementById('zyb-mount'), { year: 2026 });
+        });
+        assert.match(await page.locator('#zyb-mount').innerText(), /เปิดทำเนียบรุ่นไม่ได้/);
+        assert.equal(await page.locator('#zyb-btn-draft').count(), 0, 'a failed read never offers to overwrite a draft');
         assert.deepEqual(errs, [], 'no page errors in builder: ' + errs.join(' | '));
         await page.close();
 

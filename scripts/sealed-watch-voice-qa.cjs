@@ -1,4 +1,4 @@
-// V101.604 K68 💰 Sealed Bid · 👀 Watch bots · 🎙️ voice reactions (docs/features/sealed-watch.md V1–V6) on the REAL index.html.
+// V101.618 K68 💰 Sealed Bid · 👀 Watch bots · 🎙️ voice reactions (docs/features/sealed-watch.md V1–V6) on the REAL index.html.
 // Proves: the 4 clips sealed-voice/w1…w4.mp3 play at their moments over full runs — odd = Max (Microsoft), even = Mai (VoxCPM2);
 // one clip at a time; ⏸ / ⬅ Lobby / ✕ stop it; ⏩ Result speaks nothing; 🔇 (sbSound off, #sb-wsnd) = no clip; the page hidden
 // = no clip; the files exist, mono, ≤ 20 KB; play mode, t1…t5 and the other games' voice folders are untouched.

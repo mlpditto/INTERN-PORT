@@ -1,7 +1,7 @@
 // V102.560: Import PDF in Chromium with a fake pdf.js page: bars are burnt into a new JPEG, only that goes out, a warning blocks the card, sensitive lines stay out by default, the card has no points. 1024 and 390 px.
 const assert = require('node:assert/strict'), fs = require('node:fs');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const css = fs.readFileSync('public/case-import.css', 'utf8'), js = fs.readFileSync('public/case-cover.js', 'utf8') + '\n' + fs.readFileSync('public/case-import.js', 'utf8');
+const css = fs.readFileSync('public/case-import.css', 'utf8'), js = fs.readFileSync('public/pdf-open.js', 'utf8') + '\n' + fs.readFileSync('public/case-cover.js', 'utf8') + '\n' + fs.readFileSync('public/case-import.js', 'utf8');
 
 (async () => {
     const browser = await chromium.launch();
@@ -14,7 +14,7 @@ const css = fs.readFileSync('public/case-import.css', 'utf8'), js = fs.readFileS
             await page.evaluate(() => {
                 window.ALLOWED_EMAIL = 'a@x'; window.__toast = []; window.showToast = m => window.__toast.push(m); window.__sent = []; window.__docs = [];
                 window.__read = { title: 'Annual check', basics: { age: '40', sex: '', heightCm: '', weightKg: '', bmi: '', bp: '118/76', pulse: '' }, labs: [{ test: 'LDL', value: '142', unit: 'mg/dL', range: '<130', flag: 'high' }], notes: ['CXR normal'], sensitive: ['Pap smear: negative'], warnings: [] };
-                window.pdfjsLib = { getDocument: () => ({ promise: Promise.resolve({ numPages: window.__pages || 2, destroy() { window.__destroyed = true; }, getPage: async () => ({ getViewport: () => ({ width: 400, height: 500 }), render: ({ canvasContext: x }) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 500); return { promise: Promise.resolve() }; } }) }) }) };
+                window.pdfjsLib = { GlobalWorkerOptions: {}, getDocument: () => ({ promise: Promise.resolve({ numPages: window.__pages || 2, loadingTask: { destroy() { window.__destroyed = true; } }, getPage: async () => ({ getViewport: () => ({ width: 400, height: 500 }), render: ({ canvasContext: x }) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 500); return { promise: Promise.resolve() }; } }) }) }) };
                 window.adminApp = { functions: () => ({ httpsCallable: n => async d => { window.__sent.push([n, d]); return { data: { read: window.__read } }; } }) };
                 window.firebase = { auth: () => ({ currentUser: { uid: 'admin1' } }), firestore: { FieldValue: { serverTimestamp: () => 'TS' } } };
                 window.db = { collection: n => ({ add: async d => { window.__docs.push([n, d]); return { id: 'x' }; } }) };
