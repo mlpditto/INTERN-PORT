@@ -89,7 +89,7 @@
         if (m.both) { try { localStorage.setItem(modeKey(), 'intern'); } catch (_) { /* storage may be blocked */ } }
         else document.body.classList.add('cafe-peek');
     }
-    function getMode(m) { try { var v = localStorage.getItem(modeKey()); if (v === 'content' || v === 'intern') return v; } catch (_) { /* storage may be blocked */ } return (m.primaryCreator || isReviewer()) ? 'content' : 'intern'; }   // V101.124: an Audit member is never an intern — no remembered choice → the CAFE UI
+    function getMode(m) { try { var v = localStorage.getItem(modeKey()); if (v === 'content' || v === 'intern') return v; } catch (_) { /* storage may be blocked */ } return 'intern'; }   // V101.525 (owner 2026-12-12): a user with BOTH UIs and no remembered choice opens in Intern, so a new browser or domain never shows CAFE points (0) in place of the intern score; a remembered choice still wins, and Audit/creator-only users (no intern group) never reach here — isCafe() keeps them in CAFE
     function isCafe() { try { var m = memberships(); applyQuizDeepLink(m); return m.creator && (!m.both || getMode(m) === 'content'); } catch (_) { return false; } }
     var switchSig = '';
     function paintSwitch() {

@@ -11,9 +11,10 @@
     var G = {
         cerealModal: [560, 680], wolfModal: [430, 580], countModal: [400, 705], bwModal: [440, 480], snModal: [420, 505],
         r13Modal: [440, 535], spModal: [440, 712], mmModal: [440, 700], sbModal: [440, 556], llModal: [440, 565],
-        bgrModal: [440, 740], hrModal: [440, 675], escModal: [440, 745], ptModal: [440, 610], sgModal: [440, 720]
+        bgrModal: [440, 760], hrModal: [440, 675], escModal: [440, 745], ptModal: [440, 610], sgModal: [440, 720]
     };
     // V101.492 🎲 House Rule 515 → 675: its play screen now shows the 💡 Rules panel open (docs/features/house-rule.md rule 28); measured in Chromium.
+    // V101.540 ♟ Blind Grid 740 → 760 (771 measured; the 3 % slack covers it, and 760 keeps ×1.01 on an 820 px tall screen): the goal line under the header and the bigger Lock row (docs/features/blind-grid.md); measured in Chromium (771 in both ไทย and English).
     var MAX = 1.8, W_SHARE = 0.88, H_PAD = 24, H_SLACK = 1.03;
     function zoomFor(id, vw, vh) {
         var g = G[id]; if (!g) return 1;

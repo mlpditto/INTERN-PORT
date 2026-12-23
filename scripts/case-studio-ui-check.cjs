@@ -22,6 +22,7 @@ const extract = (start, end) => html.slice(html.indexOf(start), html.indexOf(end
         await page.goto('https://studio.test/');
         await page.setContent('<style>' + styles.join('\n') + '</style>' + modal);
         // its own <style>, like the page's own <link>: an unclosed block at the end of another sheet must not swallow it
+        await page.addScriptTag({ path: path.join(dir, 'pii-mask.js') });
         await page.addStyleTag({content: fs.readFileSync(path.join(dir, 'case-split-studio.css'), 'utf8')});
         await page.evaluate(() => {
             window.rebuilds = 0; window.requests = []; window.writes = []; window.failImage = false;
@@ -92,7 +93,7 @@ const extract = (start, end) => html.slice(html.indexOf(start), html.indexOf(end
         // V102.435: no text Close button (✕ is the one way out)
         assert.deepEqual(await page.evaluate(()=>({ btn: !!document.querySelector('.alabasta-casecard-header [onclick="closeAlabastaCaseCardModal()"]') || !!document.querySelector('.alabasta-casecard-action-group [onclick="closeAlabastaCaseCardModal()"]'), x: !!document.querySelector('#alabastaCaseCardModal .close-modal[onclick="closeAlabastaCaseCardModal()"]') })), { btn: false, x: true }, 'Close button gone, ✕ stays');
         assert.deepEqual([lean.genInHeader, lean.genInView, lean.footShown, lean.shellScrolls], [true, true, false, false], 'actions on the header, no footer, the modal does not scroll: ' + JSON.stringify(lean));
-        assert.deepEqual(await page.locator('#cs-model-lbl + .cs-seg button').evaluateAll(els=>els.map(e=>e.textContent.trim().replace(/\s*★$/,''))),['3','2 Lite','Pro','Flare','Sunburst','Grok 2.0'],'short model names');
+        assert.deepEqual(await page.locator('#cs-model-lbl + .cs-seg button').evaluateAll(els=>els.map(e=>e.textContent.trim().replace(/\s*★$/,''))),['3','2 Lite','Pro','Image 2','Flare','Sunburst','Grok 2.0'],'short model names');
         assert.ok((await page.locator('#cs-model-lbl + .cs-seg button[data-value="as/gemini-nano-banana-3"]').getAttribute('title')).includes('Nano Banana 3'),'the full name stays in the tooltip');
         await page.evaluate(()=>{ document.getElementById('alabasta-case-card-step-2').open = true; });
         await page.waitForFunction(()=>document.getElementById('alabasta-case-card-step-2').open);
@@ -103,10 +104,10 @@ const extract = (start, end) => html.slice(html.indexOf(start), html.indexOf(end
         await page.waitForFunction(()=>document.getElementById('alabasta-case-card-step-2').open);
         assert.equal(await page.evaluate(()=>document.querySelector('.alabasta-casecard-details').open),false,'and the other way round');
         await page.evaluate(()=>{ document.getElementById('alabasta-case-card-step-2').open = false; });
-        assert.equal(await page.locator('#cs-model-lbl + .cs-seg button').count(),6,'five Gemini / GPT chips + Grok Imagine');
+        assert.equal(await page.locator('#cs-model-lbl + .cs-seg button').count(),7,'five Gemini / GPT chips + Muse Image 2 + Grok Imagine');
         // V102.429 style 5: the models sit in one pill per maker, the logo once at its start (no logo inside a chip)
         assert.deepEqual(await page.locator('#cs-model-lbl + .cs-seg > .cs-maker').evaluateAll(gs=>gs.map(g=>[g.dataset.owner, g.firstElementChild.matches('.cs-logo[data-owner="'+g.dataset.owner+'"]'), [...g.querySelectorAll('button')].map(b=>b.textContent.trim().replace(/\s*★$/,''))])),
-            [['gemini',true,['3','2 Lite','Pro']],['openai',true,['Flare','Sunburst']],['grok',true,['Grok 2.0']]],'Gemini · OpenAI · Grok, one logo each');
+            [['gemini',true,['3','2 Lite','Pro']],['meta',true,['Image 2']],['openai',true,['Flare','Sunburst']],['grok',true,['Grok 2.0']]],'Gemini · Meta · OpenAI · Grok, one logo each');
         assert.equal(await page.locator('#cs-model-lbl + .cs-seg button .cs-logo').count(),0,'no logo repeated inside the chips');
         // layout rail: Infographic (default) | Minimal; the HTML-overlay mode forces minimal and locks the rail
         assert.equal(await page.locator('#cs-layout-lbl').innerText(),'Template');

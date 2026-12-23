@@ -27,9 +27,9 @@ function colRef(p, filters, lim) {
 }
 const db = { collection: (n) => colRef(n), runTransaction: async (fn) => { const w = []; const tx = { get: (r) => r.get(), set: (r, v) => w.push(() => r.set(v)), update: (r, v) => w.push(() => r.update(v)) }; const out = await fn(tx); for (const f of w) await f(); return out; } };
 class HttpsError extends Error { constructor(code, msg, details) { super(msg); this.code = code; this.details = details; } }
-for (const [a, u, n] of [['authA', 'UA', 'Mint'], ['authB', 'UB', 'Poom']]) { store.set('user_auth_links/' + a, { effectiveUserId: u }); store.set('users/' + u, { nickName: n }); }
-store.set('user_auth_links/authC', { effectiveUserId: 'UC', displayName: 'Fern' });   // guests: a LINE link, no users doc
-store.set('user_auth_links/authD', { effectiveUserId: 'UD', displayName: 'Dew' });
+for (const [a, u, n] of [['authA', 'UA', 'Mint'], ['authB', 'UB', 'Poom']]) { store.set('user_auth_links/' + a, { effectiveUserId: u, verified: true, verifiedUserId: u }); store.set('users/' + u, { nickName: n }); }
+store.set('user_auth_links/authC', { effectiveUserId: 'UC', verified: true, verifiedUserId: 'UC', displayName: 'Fern' });   // guests: a LINE link, no users doc
+store.set('user_auth_links/authD', { effectiveUserId: 'UD', verified: true, verifiedUserId: 'UD', displayName: 'Dew' });
 let seed = 11; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 async function phone(browser, auth, w) {

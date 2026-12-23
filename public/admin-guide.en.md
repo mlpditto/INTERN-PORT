@@ -46,6 +46,8 @@ The **Admin Portal** page has 3 ways in — use any one:
 | 📊 **Dashboard** | Home: work queue + Kanban + stats | Look at the numbers on the chip bar at the top — any chip that is not 0 means work is waiting |
 | 📦 **Assignments** | Manage Quizzes, exams, restaurant-review links, the reward shop | A **red badge** on the tab = Quizzes waiting to be reviewed |
 | 👥 **User Hub** | Intern list, scores, ranking, groups | Search an intern → see their history and scores |
+| 📰 **Zine** | The monthly intern-group magazine: story review queue + issue builder + Publish | A **red badge** on the tab = stories waiting for review |
+| 🐞 **Bugs** | Bug reports, newest first | **Refresh** to check the latest status |
 | 🏴‍☠️ **Grand Line Deck** | AI tools for the team (chat, image generation, Podcast Studio) | Use when needed — nothing waiting here |
 | 🏝️ **Laugh Tale** | Review interns' **Reflections** and **Quiz feedback** | Open the feedback the AI marked "Needs a fix" |
 | 🏜️ **Alabasta** | Review queue for **Case** (patient cases) and **Product** (product listings) | Filter Pending → review one by one |
@@ -80,6 +82,17 @@ The **Admin Portal** page has 3 ways in — use any one:
   - ⚠️ In the same bar, the icons (✏️ Rename · ⇄ Merge · 👁 Visibility · 🗑 Delete, marked ⚡) acts on the **group itself** and **takes effect at once**, not on Save — Delete removes the group everywhere
   - Chip counts are active people only (hidden / not-yet-registered are left out) · division names the code treats specially: **Content Creator** (or the old name CAFE)
 
+### 📰 Zine
+- Pick a **group** and a **month** → the queue of intern stories: ✅ approve · ✏️ edit · ↩ send back with a note (the writer sees the note and can resend)
+- **Issue**: cover headline, closing date, ✅ We decided (optional), pick approved stories ≤ 8, 🔢 group numbers computed from real game data (no per-person score)
+- ▶ **Publish** copies stories + numbers + the reader list into the issue and **freezes** it · 🔄 refresh readers for late joiners · ⏸ Unpublish to edit
+
+### 🐞 Bugs
+- Expand a report for steps and team-only screenshots and errors. Select its # to open the GitHub Issue.
+- **Test mode** keeps reports in Nika. Check the **Would post** preview for personal details in the proposed title and text.
+- Enable **🌐 Post to GitHub · เปิดสาธารณะ** only with owner approval. Confirm the change to allow public posts. The switch stays off until changed manually. Saved previews stay private and turning the switch off leaves existing posts in place.
+- With public posting on, **Held** means publication is pending. Review the text and steps, select **Create Issue now**, then **Publish to GitHub** to confirm. The server checks for personal information again before posting publicly. If the result is unclear, check GitHub before retrying.
+
 ### 🏝️ Laugh Tale
 - 📓 **Reflections** (reflective notes) and 🧠 **Quiz** (feedback on Quizzes) each have the tabs **Needs a fix · Analysis · Patterns · Comments**
 - Pick the AI model used for analysis with the provider-logo chips
@@ -105,7 +118,7 @@ The **Admin Portal** page has 3 ways in — use any one:
 
 ### 🔍 Reviewing an attempt
 - The header is one line: the status sits beside the name. Until approved, choose **🍎 100%** (full marks) or **🍇 points** (actual score); after that the fruit you chose stays as the status
-- 📰 **Personal review** (the newspaper icon, shown when there are wrong answers): tap the flag for the language, pick a model, press **✨** — nothing runs before that, and the intern's name is not sent. Edit, then **📨 Send**: it appears on their quiz result and in History. `**bold**` shows as a highlight
+- 📰 **Personal review** (the newspaper icon, shown when there are wrong answers): tap the flag for the language, pick a model, press **✨** — nothing runs before that, and the intern's name is not sent. Edit, then **📨 Send**: it appears on their quiz result and in History. `**bold**` shows as a highlight. A sent review also prints in the 📄 Incorrect Questions PDF; an unsent draft does not. The AI tags each block `[Q2]`, `[GENERAL]` or `[REFERENCES]`: in the PDF a `[Q2]` block sits under question 2, and the overview and references print once at the end. An untagged (older) review prints at the top (under Quiz/Student/Date) as before. Edit freely, but keep the tags
 
 ### 📰 Articles
 - ➕ **Create ▸ Article**. **✨ Draft** turns pasted notes or a link into a short story of up to 2,000 characters, and a link becomes the intern's **Source** line. If a site blocks the reader, paste the page text in the box; **✨ Episode 2** carries on where it stopped

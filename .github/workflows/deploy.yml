@@ -32,15 +32,8 @@ jobs:
           fetch-depth: 0   # V101.459: full history — game-patch-gen.cjs dates each game by its last commit
 
       # V101.459 🕒 "Update 261203" on the Games tiles: the last commit (Bangkok day) that touched each game's own files
-      # (before the regex fix below, so its local auto-commit cannot redate a game)
       - name: Generate game patch dates
         run: node scripts/game-patch-gen.cjs
-
-      # 🔥 Fix regex corruption before deploy
-      - name: Fix Regex Corruption
-        run: |
-          python scripts/fix-regex.py || echo "No corruption found or script not available"
-          git diff --quiet || (git config user.name "github-actions" && git config user.email "actions@github.com" && git add -A && git commit -m "ci: Auto-fix regex corruption" || true)
 
       - name: Check generated AI model registry
         run: node scripts/build-ai-model-registry.cjs --check
@@ -59,3 +52,19 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+      # V101.524 (owner 2026-12-12): the same build also goes to the backup copy https://intern-port.pages.dev (Cloudflare Pages
+      # project intern-port), so the backup never falls behind. Runs after GitHub Pages and can never fail the real deploy.
+      # Same secret + variable as preview.yml. Files over 24 MB (the on-device AI model) are left out. docs/features/cf-backup.md
+      - name: Sync backup to Cloudflare Pages
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "no CLOUDFLARE_API_TOKEN, skipped"; exit 0; fi
+          rm -rf _cf && cp -r public _cf
+          find _cf -type f -size +24M -print -delete
+          printf '/*\n  X-Robots-Tag: noindex, nofollow\n' >> _cf/_headers
+          touch _cf/.nojekyll
+          npx --yes wrangler@4 pages deploy _cf --project-name=intern-port --branch=production --commit-hash="${{ github.sha }}" --commit-dirty=true

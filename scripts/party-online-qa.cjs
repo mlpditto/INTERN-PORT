@@ -27,8 +27,8 @@ let q = Promise.resolve();
 const db = { collection: (n) => colRef(n), runTransaction: (fn) => { const run = q.then(async () => { const w = []; const tx = { get: (r) => r.get(), set: (r, v) => w.push(() => r.set(v)), update: (r, v) => w.push(() => r.update(v)) }; const out = await fn(tx); for (const f of w) await f(); return out; }); q = run.then(() => {}, () => {}); return run; } };
 class HttpsError extends Error { constructor(code, msg, details) { super(msg); this.code = code; this.details = details; } }
 const THAI = ['ณัฐธิดาประเสริฐวงศ์ศรีสุข', 'พิมพ์ชนกเจริญรุ่งเรืองกิจ', 'กิตติพัฒน์วรวิทย์สกุลชัย', 'ธนวัฒน์ศักดิ์สิทธิ์มงคล', 'ปภาวรินทร์อัครเดชาวงศ์'];
-for (const [a, u, n] of [['authA', 'UA', 'Mint'], ['authB', 'UB', 'Poom'], ['authD', 'UD', THAI[0]], ['authE', 'UE', THAI[1]], ['authF', 'UF', THAI[2]], ['authG', 'UG', THAI[3]], ['authH', 'UH', THAI[4]]]) { store.set('user_auth_links/' + a, { effectiveUserId: u }); store.set('users/' + u, { nickName: n }); }
-store.set('user_auth_links/authC', { effectiveUserId: 'UC', displayName: 'Fern' });   // a guest
+for (const [a, u, n] of [['authA', 'UA', 'Mint'], ['authB', 'UB', 'Poom'], ['authD', 'UD', THAI[0]], ['authE', 'UE', THAI[1]], ['authF', 'UF', THAI[2]], ['authG', 'UG', THAI[3]], ['authH', 'UH', THAI[4]]]) { store.set('user_auth_links/' + a, { effectiveUserId: u, verified: true, verifiedUserId: u }); store.set('users/' + u, { nickName: n }); }
+store.set('user_auth_links/authC', { effectiveUserId: 'UC', verified: true, verifiedUserId: 'UC', displayName: 'Fern' });   // a guest
 let seed = 7; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const ref = (auth, data) => R.handle({ auth: { uid: auth }, data: Object.assign({ game: 'party' }, data) }, { db, HttpsError, now: Date.now(), rand });
 

@@ -1,3 +1,5 @@
 public/models/** -text
 *.sh text eol=lf
 public/*.pdf binary
+public/libs/pdfjs/** -text
+scripts/fixtures/pdfjs/*.pdf binary

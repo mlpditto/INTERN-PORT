@@ -18,8 +18,8 @@ function colRef(p, f, lim) {
 }
 const db = { collection: (n) => colRef(n), runTransaction: async (fn) => { const w = []; const tx = { get: (r) => r.get(), set: (r, v) => w.push(() => r.set(v)), update: (r, v) => w.push(() => r.update(v)) }; const out = await fn(tx); for (const x of w) await x(); return out; } };
 class HttpsError extends Error { constructor(code, msg, details) { super(msg); this.code = code; this.details = details; } }
-store.set('user_auth_links/authK', { effectiveUserId: 'Ukiller' }); store.set('users/Ukiller', { nickName: 'Pond' });
-store.set('user_auth_links/authD', { effectiveUserId: 'Udet' }); store.set('users/Udet', { nickName: 'Mint' });
+store.set('user_auth_links/authK', { effectiveUserId: 'Ukiller', verified: true, verifiedUserId: 'Ukiller' }); store.set('users/Ukiller', { nickName: 'Pond' });
+store.set('user_auth_links/authD', { effectiveUserId: 'Udet', verified: true, verifiedUserId: 'Udet' }); store.set('users/Udet', { nickName: 'Mint' });
 
 async function open(browser, authUid) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, timezoneId: 'Asia/Bangkok' });
@@ -49,7 +49,7 @@ async function open(browser, authUid) {
         const ov = document.getElementById('loading-overlay'); if (ov) ov.style.setProperty('display', 'none', 'important');
         // live listeners → polling the node store; any direct write is counted (there must be none)
         window.__writes = 0;
-        const poll = (fn, cb) => { let last = ''; const tick = async () => { const s = await fn(); if (s !== last) { last = s; cb(s); } }; tick(); const h = setInterval(tick, 120); return () => clearInterval(h); };
+        const poll = (fn, cb) => { let last = '', off = false, busy = false; const tick = async () => { if (busy) return; busy = true; try { const s = await fn(); if (!off && s !== last) { last = s; cb(s); } } finally { busy = false; } }; tick(); const h = setInterval(tick, 120); return () => { off = true; clearInterval(h); }; };   // like Firestore: nothing after unsubscribe, one question at a time
         const wr = () => { window.__writes++; return Promise.resolve(); };
         db.collection = (name) => ({
             where: (f, op, uid) => ({ onSnapshot: (cb) => poll(() => window.__mine(uid), (s) => cb({ docs: JSON.parse(s).map(x => ({ id: x.__id, data: () => { const y = Object.assign({}, x); delete y.__id; return y; } })) })) }),
@@ -63,7 +63,7 @@ const cell = id => `#cerealModal .ck-cell[data-id="${id}"]`;
 const txt = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; }, sel);
 const until = (page, fn, arg, msg) => page.waitForFunction(fn, arg, { timeout: 5000 }).catch((e) => { throw new Error('timed out: ' + msg + ' โ€” ' + e.message); });
 
-store.set('user_auth_links/authL', { effectiveUserId: 'Ulola' }); store.set('users/Ulola', { nickName: 'Doggo' });
+store.set('user_auth_links/authL', { effectiveUserId: 'Ulola', verified: true, verifiedUserId: 'Ulola' }); store.set('users/Ulola', { nickName: 'Doggo' });
 
 (async () => {
     const browser = await chromium.launch({ headless: true });

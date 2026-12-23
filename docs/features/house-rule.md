@@ -93,6 +93,7 @@ Later (ทำทีหลัง): 🌐 friends rooms 2–6 with one shared secre
 22. 🔒 opens at **LV.8** (ORDER gets `house` after `grid`).
 23. 🎵 `public/assets/sounds/house-bgm.mp3`, 0.25 / 0.08 under a voice / 🔇 kept / hidden page / ✕, as 🃏 🌙.
 24. ❓ tour: one page, 5 lines, voice `public/house-voice/t1…t5.mp3` (Kore), silent until 🔈 Listen; rules only.
+    - **🎧 Podcast (V101.567, owner 2026-12-20):** a lobby button `#hr-pod` plays `public/house-voice/podcast.mp3` (a NotebookLM Audio Overview, Thai, 5:19, 48 kbps mono, about −17 LUFS); the next tap pauses; the music ducks under it; ▸ Start, ❓ and ✕ stop it. No seek bar. `house-qa` checks it with the fake `Audio` (not by ear). **The owner listens to the episode before the merge.**
 
     | # | Line (EN) | Thai (voice) |
     |---|---|---|

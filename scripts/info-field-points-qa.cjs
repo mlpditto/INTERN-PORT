@@ -15,7 +15,7 @@ const A = require(path.join(__dirname, '..', 'functions', 'award-act.js'));
   const ups = [];
   const ref = { get: async () => ({ exists: true, data: () => JSON.parse(JSON.stringify(doc)) }) };
   const db = {
-    collection: (n) => ({ doc: () => (n === 'user_auth_links' ? { get: async () => ({ exists: true, data: () => ({ effectiveUserId: 'U1' }) }) } : ref) }),
+    collection: (n) => ({ doc: () => (n === 'user_auth_links' ? { get: async () => ({ exists: true, data: () => ({ effectiveUserId: 'U1', verified: true, verifiedUserId: 'U1' }) }) } : ref) }),
     runTransaction: async (f) => f({ get: (r) => r.get(), update: (r, v) => { ups.push(JSON.parse(JSON.stringify(v))); doc.infoPts = v.infoPts; } })
   };
   const FieldValue = { increment: (n) => ({ inc: n }), serverTimestamp: () => 'TS' };

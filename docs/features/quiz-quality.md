@@ -25,6 +25,10 @@ Admin: Quiz Engine ▸ a quiz ▸ Review / Compare.
 - `jev-quiz-check` — Jev check engine: what is asked, thresholds, stale translations, cache, languages present, no quizId = questions on screen
 - `jev-quiz-check-qa` — Jev check box: matrix (questions × 💡 + languages), runs before the first Save (🌐 after Save), Compare side by side, inline timer
 - `quiz-cleanup-qa` — duplicate cleanup: multi-quiz marking, whole-quiz removal
+- `compare-model-label-qa` — the Compare modal's model badge names trial models instead of the generic "AI"
+- `jev-repeats-check` — Jev check against other quizzes: pairs need a rare shared word, capped list, only "same fact" shown
+- `review-rank-qa` — the Review tools are Rank-aware (rewrite prompts, Quality Audit)
+- `scorecard-toolbar-2-lines-qa` — the Scorecard (Quality Audit) toolbar is 2 lines at most in its 780 px popup
 
 ## What usually lies
 

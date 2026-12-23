@@ -73,8 +73,21 @@ assert.ok(/personal-profile-tabs\.css\?v=V101\.19[2-9]|personal-profile-tabs\.cs
     assert.equal(upd.length, 1); assert.equal(upd[0].id, 'U1');
     assert.deepEqual(upd[0].u, { internHoursTarget: 200, timeName: '__DELETE__' }, 'goal saved; timeName equal to fullName is not stored');
     s = await st();
+    // V101 (admin V102.763, owner 2026-12-16): a name no admin approved yet → "waiting for admin approval", not "after tonight's sync"
+    assert.equal(s.label, '⏳ ⏱ waiting for admin approval', 'pending label: ' + s.label); assert.equal(s.cls, 'warn');
+    assert.ok(/Waiting for an admin to approve your time-clock name/.test(s.text) && /Saved/.test(s.text) && !!(await page.$('#ip-h-name')), 'pending body keeps the name field: ' + s.text);
+    // the same save with the approved name already on file → the old "after tonight's sync"
+    await page.evaluate(() => { myUserDoc.timeNameApproved = 'ภัทราพร สุนทรินทร์'; window._ipHoursNameSaved = false; ipHoursRender(); });
+    s = await st();
     assert.equal(s.label, "⏱ goal 200 h · after tonight's sync", 'waiting label: ' + s.label); assert.equal(s.cls, ''); assert.equal(s.fill, '0%'); assert.equal(s.trackShown, true, 'the empty bar shows once the goal is set');
-    assert.ok(/tonight's sync/.test(s.text) && /Saved/.test(s.text), 'waiting body: ' + s.text);
+    assert.ok(/tonight's sync/.test(s.text), 'waiting body: ' + s.text);
+    // the sync marked it pending (name changed after approval) → hours already counted stay on the head
+    await page.evaluate(() => { window._ipHoursWaiting = false; myUserDoc.timeName = 'Test Intern A'; myUserDoc.internHours = { status: 'pending', total: 32, days: 4 }; ipHoursRender(); });
+    s = await st();
+    assert.equal(s.label, '⏳ ⏱ 32 / 200 h · waiting for admin approval', 'pending with hours: ' + s.label); assert.equal(s.cls, 'warn');
+    assert.ok(/Hours already counted stay/.test(s.text), s.text);
+    if (process.env.SHOT) await page.screenshot({ path: 'output/intern-hours-pending.png' });
+    await page.evaluate(() => { delete myUserDoc.internHours; myUserDoc.timeName = undefined; window._ipHoursWaiting = true; ipHoursRender(); });
 
     // 2. set once — a second save of the goal is ignored
     await page.evaluate(() => { window._ipHoursWaiting = false; myUserDoc.internHoursTarget = 200; ipHoursSave(false); });

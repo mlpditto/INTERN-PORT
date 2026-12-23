@@ -15,7 +15,7 @@ assert.ok(!/Title ชื่องาน<\/label>/.test(html) && !/upload the fil
 assert.ok(html.includes('accept="application/pdf,image/jpeg,image/png,image/webp"') && /#adminLogWorkModal \.alw-save \{/.test(html), 'file input accepts what applicant-docs accepts; Save has its own style');
 assert.ok(/else if \(work\.fileDoc && work\.fileDoc\.docId\)/.test(html) && /openApplicantDoc\('\$\{escapeHtml\(work\.fileDoc\.docId\)\}', '\$\{escapeHtml\(work\.fileDoc\.owner \|\| work\.userId\)\}'\)/.test(html), 'kanban: a file-backed work opens its document');
 assert.ok(/else if \(m\.fileDoc && m\.fileDoc\.docId\) a \+= '<span class="hl-ib" title="File · held by admin/.test(hl), 'intern History: 📎 held by admin');
-assert.ok(/match \/works\/\{workId\} \{\s*allow read, create: if isSignedIn\(\);/.test(rules), 'works create needs no new rule (no field list)');
+assert.ok(/match \/works\/\{workId\} \{[\s\S]{0,400}?allow create: if isSignedIn\(\);/.test(rules), 'works create needs no new rule (no field list)');   // V101.548: read is owner / admin now, create unchanged
 assert.ok(/match \/applicant_docs\/\{docId\}/.test(rules), 'applicant_docs rule exists (admin-only store the file lands in)');
 
 (async () => {

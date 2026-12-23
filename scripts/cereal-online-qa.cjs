@@ -27,8 +27,8 @@ function colRef(p, f, lim) {
 }
 const db = { collection: (n) => colRef(n), runTransaction: async (fn) => { const w = []; const tx = { get: (r) => r.get(), set: (r, v) => w.push(() => r.set(v)), update: (r, v) => w.push(() => r.update(v)) }; const out = await fn(tx); for (const x of w) await x(); return out; } };
 class HttpsError extends Error { constructor(code, msg, details) { super(msg); this.code = code; this.details = details; } }
-store.set('user_auth_links/authK', { effectiveUserId: 'Ukiller' }); store.set('users/Ukiller', { nickName: 'Pond' });
-store.set('user_auth_links/authD', { effectiveUserId: 'Udet' }); store.set('users/Udet', { nickName: 'Mint' });
+store.set('user_auth_links/authK', { effectiveUserId: 'Ukiller', verified: true, verifiedUserId: 'Ukiller' }); store.set('users/Ukiller', { nickName: 'Pond' });
+store.set('user_auth_links/authD', { effectiveUserId: 'Udet', verified: true, verifiedUserId: 'Udet' }); store.set('users/Udet', { nickName: 'Mint' });
 
 async function open(browser, authUid) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, timezoneId: 'Asia/Bangkok' });
@@ -60,11 +60,11 @@ async function open(browser, authUid) {
         const ov = document.getElementById('loading-overlay'); if (ov) ov.style.setProperty('display', 'none', 'important');
         // live listeners → polling the node store; any direct write is counted (there must be none)
         window.__writes = 0;
-        const poll = (fn, cb) => { let last = ''; const tick = async () => { const s = await fn(); if (s !== last) { last = s; cb(s); } }; tick(); const h = setInterval(tick, 120); return () => clearInterval(h); };
+        const poll = (fn, cb) => { let last = '', off = false, busy = false; const tick = async () => { if (busy) return; busy = true; try { const s = await fn(); if (!off && s !== last) { last = s; cb(s); } } finally { busy = false; } }; tick(); const h = setInterval(tick, 120); return () => { off = true; clearInterval(h); }; };   // like Firestore: nothing after unsubscribe, one question at a time
         const wr = () => { window.__writes++; return Promise.resolve(); };
         db.collection = (name) => ({
             where: (f, op, uid) => ({ onSnapshot: (cb) => poll(() => window.__mine(uid), (s) => cb({ docs: JSON.parse(s).map(x => ({ id: x.__id, data: () => { const y = Object.assign({}, x); delete y.__id; return y; } })) })) }),
-            doc: (id) => ({ onSnapshot: (cb) => poll(() => window.__doc(name + '/' + id), (s) => { const v = JSON.parse(s); cb({ id, exists: !!v, data: () => v }); }), set: name === 'user_auth_links' ? (d) => { (window.__links = window.__links || []).push(id + '>' + d.effectiveUserId); return Promise.resolve(); } : wr, update: wr, get: () => Promise.resolve({ exists: false, data: () => ({}) }) }),
+            doc: (id) => ({ onSnapshot: (cb) => { const on = (s) => { const v = JSON.parse(s); cb({ id, exists: !!v, data: () => v }); }; if (name === 'cereal_games') window.__late = async () => on(await window.__doc(name + '/' + id)); return poll(() => window.__doc(name + '/' + id), on); }, set: name === 'user_auth_links' ? (d) => { (window.__links = window.__links || []).push(id + '>' + d.effectiveUserId); return Promise.resolve(); } : wr, update: wr, get: () => Promise.resolve({ exists: false, data: () => ({}) }) }),
             add: name === 'game_plays' ? (d) => { (window.__plays = window.__plays || []).push(d); return Promise.resolve(); } : wr   // V101.370 game-log.js: the one allowed write
         });
     });
@@ -128,6 +128,9 @@ const until = (page, fn, arg, msg) => page.waitForFunction(fn, arg, { timeout: 2
         await D.page.evaluate(() => CK.lobby());
         await until(D.page, () => /ตาคุณ/.test(document.getElementById('cerealModal').innerText), null, 'my games list says ตาคุณ');
         assert.equal(await txt(D.page, '#ck-tab-online .ck-badge'), '1', 'tab badge = 1 game waiting for me');
+        // V101.587 a game answer that lands after leave() (slow network) must not draw the room over the lobby
+        await D.page.evaluate(() => window.__late());
+        assert.ok(await D.page.evaluate(() => !!document.querySelector('#cerealModal .ck-game.mine')), 'a late game answer leaves the lobby alone');
         if (process.env.QA_SHOTS) await D.page.screenshot({ path: process.env.QA_SHOTS + '/on-list.png' });
         await D.page.click('#cerealModal .ck-game.mine');
         await until(D.page, () => document.querySelectorAll('#cerealModal .ck-cell:not([disabled])').length > 0, null, 'detective turn');

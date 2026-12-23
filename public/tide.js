@@ -11,11 +11,12 @@
    reaches the page before the step settles.
    game_plays: game 'tide', mode '<n>p-l<lv>', rounds = the 4 dives, score = my 🏦, win 'w' on a (shared) 1st place, res = each dive's
    banked pearls or 'x' on a flood. Opens at LV.6 (game-lock.js, owner 2026-12-07).
+   V101.495: the step tutorial (tide-anim.js) draws on this screen through TV._demo; ❓ outside a game replays it.
    window.tideOpen, window.TV (tests). Stage 2 (own PR): 🌐 friends rooms with the picks kept server-side. */
 (function () {
     'use strict';
     var R = function () { return window.TideRules; };
-    var g = null, ui = null, rulesOpen = false;
+    var g = null, ui = null, rulesOpen = false, demo = null;   // V101.495 demo = the step tutorial (tide-anim.js) while it shows
     var MS = { gap: 450 }, SEC = { step: 15 };
     var PICK = { push: ['🤿', 'Push', 'ดำต่อ', '계속 잠수'], anchor: ['⚓', 'Anchor', 'ทอดสมอ', '닻 내리기'], vent: ['🫧', 'Vent', 'ระบายฟอง', '배출'] };
     var TOUR = [
@@ -63,17 +64,19 @@
         css: CSS,
         note: function (K) { return '<div class="tv-note" id="tv-clock" title="' + K.tt('', 'ขั้นละ 15 วินาที · หมดเวลาทอดสมอให้ · ดำน้ำ 4 รอบ ราว 4–6 นาที', '단계당 15초 · 시간 초과 = 닻 · 4번 잠수 약 4–6분') + '">⏱ 15 s a step · out of time = ⚓ Anchor · 4 dives · about 4–6 min</div>'; },
         startWith: function (K) { return '<button type="button" class="tv-btn ghost" id="tv-rules" onclick="TV.rules()" title="' + K.tt('The rules page', 'กติกา', '규칙') + '">📄 Rules</button>'; },
-        reset: function () { g = null; ui = null; rulesOpen = false; },
-        onClose: function () { rulesOpen = false; },
+        reset: function () { quit(); g = null; ui = null; rulesOpen = false; },
+        onClose: function () { rulesOpen = false; if (window.TVAnim && TVAnim.active()) TVAnim.stop(true); demo = null; },   // V101.495 ✕ ends the tutorial for good (tvAnimSeen)
+        tutorial: function () { return !!(!g && window.TVAnim && TVAnim.start()); },   // V101.495 the first open (tvAnimSeen) and ❓ outside a game
+        after: function () { if (demo && demo.after && !rulesOpen) demo.after(); },
         start: function (K, seed) {
             rulesOpen = false;
             g = R().create(K.players(), seed);
             ui = { id: K.newId(), phase: 'choose', panel: '', rec: false, t: 0, ending: false };
             beginStep();
         },
-        view: function (K) { if (rulesOpen) return rulesHtml(); return !g ? '' : ui.phase === 'end' ? endHtml() : playHtml(); },
+        view: function (K) { if (rulesOpen) return rulesHtml(); if (demo) return demo.html(); return !g ? '' : ui.phase === 'end' ? endHtml() : playHtml(); },
         log: function (K) {
-            if (!g) return null; var over = g.phase === 'over', v = v0(), pl = over ? v.over.places[0] : 0;
+            if (!g || demo) return null; var over = g.phase === 'over', v = v0(), pl = over ? v.over.places[0] : 0;
             return { id: ui.id, n: g.dives.length, done: ui.phase === 'end', mode: K.mode(), win: over ? (pl === 1 ? 'w' : 'l') : null,
                 score: String(g.banked[0]), res: v.seats[0].res.map(String) };
         }
@@ -81,6 +84,7 @@
     var esc = K.esc;
     function v0() { return R().view(g, 0); }
     function live() { return g && ui && ui.phase !== 'end'; }
+    function quit() { if (demo && window.TVAnim && TVAnim.active()) TVAnim.stop(true); demo = null; }   // V101.495 the tutorial ends, quietly
     function tok(t) { return R().tokenText(t); }
     function nm(s) { return K.name(s, g.players); }
     function names(list) { return list.map(nm).join(', '); }
@@ -215,7 +219,7 @@
         var v = v0(), body;
         if (ui.panel === 'log') body = '<div class="tv-panel" id="tv-plog">' + logHtml(v) + '<button type="button" class="tv-btn ghost" id="tv-back" onclick="TV.panel(\'\')">Back to the dive</button></div>';
         else body = ui.phase === 'choose' ? startLine(v) + chooseHtml(v) : revealHtml(v);
-        return '<div class="tv tv-play">' + K.top('⛵ Tide Vault') + head(v) + (ui.phase === 'choose' && v.seats[0].state === 'in' ? K.clockHtml() : '') + tideHtml(v) + bagHtml(v) + chambersHtml(v) + seatsHtml(v) + body + tabs() + '</div>';
+        return '<div class="tv tv-play">' + K.top('⛵ Tide Vault') + head(v) + (ui.phase === 'choose' && v.seats[0].state === 'in' ? K.clockHtml(demo ? ui.clk : undefined) : '') + tideHtml(v) + bagHtml(v) + chambersHtml(v) + seatsHtml(v) + body + tabs() + '</div>';
     }
     function rulesHtml() {
         return '<div class="tv tv-rulespage">' + K.top('📄 Rules') + '<ol class="tv-rules" id="tv-rulelist">' + TOUR.map(function (x) { return '<li title="' + esc(x[2]) + '"><b>' + esc(x[1]) + '</b><small>' + esc(x[0]) + '</small></li>'; }).join('') + '</ol>'
@@ -224,7 +228,7 @@
 
     // ---- the end (rules 12–14) ----------------------------------------------------------------------------------------------------------
     function ordinal(n) { return n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'); }
-    function endHtml() {
+    function endHtml(bare) {   // bare = the tutorial's end picture: the result and the places only
         var v = v0(), o = v.over, pl = o.places, me = pl[0], mine = v.seats[0];
         var res = '<div class="tv-res' + (me === 1 ? ' win' : '') + '" id="tv-final">' + (me === 1 ? (o.win.length > 1 ? '🤝 You share 1st' : '🏆 You win') : 'You ' + ordinal(me))
             + '<small id="tv-score">🏦 ' + mine.banked + ' pearls banked · ' + mine.res.map(function (x) { return x === 'x' ? '💥0' : '+' + x; }).join(' · ') + '</small></div>';
@@ -232,6 +236,7 @@
         var table = '<div class="tv-h">Places</div><table class="tv-tbl" id="tv-places"><thead><tr><th style="width:2.2em">#</th><th class="nm" style="width:32%">Player</th><th>🏦</th><th>💥</th><th style="width:34%">Dives</th></tr></thead><tbody>'
             + ord.map(function (s) { var x = v.seats[s]; return '<tr class="' + (s ? '' : 'me') + '"><td>' + pl[s] + '</td><td class="nm">' + nm(s) + '</td><td>' + x.banked + '</td><td>' + x.floods + '</td><td title="' + x.res.map(function (y) { return y === 'x' ? '💥0' : '+' + y; }).join(' · ') + '">' + x.res.map(function (y) { return y === 'x' ? '💥' : y; }).join(' ') + '</td></tr>'; }).join('') + '</tbody></table>'
             + '<div class="tv-sub">Most 🏦 wins · equal → fewest 💥 floods · still equal → a shared place</div>';
+        if (bare) return '<div class="tv tv-end">' + K.top('⛵ ' + (me === 1 ? 'You win' : 'Result')) + res + table + '</div>';
         return K.endHtml('⛵ ' + (me === 1 ? 'You win' : 'Result'), res + table);
     }
 
@@ -241,11 +246,24 @@
         _ms: function (o) { Object.assign(MS, o || {}); return MS; },
         /** tests: the step seconds (the kit's _clock sets the tick length) */
         _sec: function (o) { Object.assign(SEC, o || {}); return SEC; },
-        pick: function (k) { if (!live() || g.phase !== 'choose' || ui.phase !== 'choose') return; if (R().pick(g, 0, k).ok) { K.cue('lock'); K.render(); stepDone(); } },
-        next: function () { if (!live() || ui.phase !== 'reveal') return; next(); },
-        panel: function (p) { if (!live()) return; ui.panel = p === 'log' ? p : ''; K.render(); },
+        pick: function (k) { if (demo) return demo.tap && demo.tap('pick', k); if (!live() || g.phase !== 'choose' || ui.phase !== 'choose') return; if (R().pick(g, 0, k).ok) { K.cue('lock'); K.render(); stepDone(); } },
+        next: function () { if (demo) return demo.tap && demo.tap('next'); if (!live() || ui.phase !== 'reveal') return; next(); },
+        panel: function (p) { if (demo) return demo.tap && demo.tap('panel', p); if (!live()) return; ui.panel = p === 'log' ? p : ''; K.render(); },
         rules: function () { rulesOpen = true; K.render(); },
-        rulesEnd: function () { rulesOpen = false; K.render(); }
+        rulesEnd: function () { rulesOpen = false; K.render(); },
+        _demo: {   // V101.495 for tide-anim.js (the step tutorial on the shared engine game-tutor.js)
+            set: function (d) { demo = d; rulesOpen = false; K.render(); }, render: function () { K.render(); }, duck: K.duck, cue: K.cue,
+            put: function (k, v) { K.put(k, String(v)); },
+            resume: function () { demo = null; rulesOpen = false; K.render(); },   // ▸ Play / ✕: back to the lobby
+            tap: function (k, v) { if (demo && demo.tap) return demo.tap(k, v); },
+            rules: function () { rulesOpen = true; K.render(); },   // 📄 Rules: the rules page; its Back returns to the tutorial
+            view: function (s) {   // the real screen drawn from the tutorial's state (the game's own playHtml / endHtml)
+                var og = g, ou = ui;
+                g = s.g; ui = s.ui;
+                try { return ui.phase === 'end' ? endHtml(true) : playHtml(); }
+                finally { g = og; ui = ou; }
+            }
+        }
     };
     window.tideOpen = function () { K.open(); };
 })();

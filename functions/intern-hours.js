@@ -87,10 +87,23 @@ async function syncInternHours(db, timeDb, FieldValue, onlyUid) {
         if (onlyUid && doc.id !== onlyUid) continue;
         const u = doc.data();
         const name = normName(u.timeName || u.fullName);
+        // V102.763 (owner 2026-12-16): the name links an intern to someone's clock-ins, and the intern can type it, so hours count only
+        // for the name an admin approved (users.timeNameApproved — admin / server write only, firestore.rules). A new or changed name
+        // is 'pending': nothing is counted, the hours already synced stay as they were. Migration: a user whose link already works
+        // (status 'ok', no timeNameApproved yet) is approved as-is on the first run, so nobody's hours disappear — but only while the
+        // name still points at the same clock person it counted (internHours.timeUserId): a name changed between deploy and that run waits.
+        const ih0 = u.internHours || {};
+        const grandfather = u.timeNameApproved === undefined && ih0.status === 'ok' && !!ih0.timeUserId && ids.get(name) === ih0.timeUserId;
+        const extra = grandfather ? { timeNameApproved: name } : {};
+        if (!grandfather && normName(u.timeNameApproved) !== name) {
+            await doc.ref.update({ 'internHours.status': 'pending', 'internHours.syncedAt': FieldValue.serverTimestamp() });
+            results.push({ id: doc.id, name, status: 'pending' });
+            continue;
+        }
         const timeUserId = ids.get(name);
         if (!timeUserId) {
             const status = ids.has(name) ? 'ambiguous' : 'no-match';
-            await doc.ref.update({ 'internHours.status': status, 'internHours.syncedAt': FieldValue.serverTimestamp() });
+            await doc.ref.update(Object.assign({ 'internHours.status': status, 'internHours.syncedAt': FieldValue.serverTimestamp() }, extra));
             results.push({ id: doc.id, name, status });
             continue;
         }
@@ -100,12 +113,12 @@ async function syncInternHours(db, timeDb, FieldValue, onlyUid) {
             .filter((a) => a.timestamp && a.timestamp.toDate)
             .map((a) => ({ type: a.type, timestamp: a.timestamp.toDate() }));
         const { total, onSite, days, daily } = sumInternHours(logs, String(u.startDate || '').slice(0, 10), String(u.endDate || '').slice(0, 10));
-        await doc.ref.update({
+        await doc.ref.update(Object.assign({
             internHours: { status: 'ok', total, onSite, days, daily, timeUserId, syncedAt: FieldValue.serverTimestamp() }
-        });
+        }, extra));
         results.push(onlyUid ? { id: doc.id, name, status: 'ok', total, onSite, days, daily } : { id: doc.id, name, status: 'ok', total, onSite, days });
     }
     return { synced: results.filter((r) => r.status === 'ok').length, results };
 }
 
-module.exports = { sumInternHours, timeIdsByName, syncInternHours, BREAK_H, DAY_H };
+module.exports = { sumInternHours, timeIdsByName, syncInternHours, normName, BREAK_H, DAY_H };

@@ -14,6 +14,9 @@
 // V101.513 R13 (owner: "Daily Quiz 3 ข้อ ให้ตอบแบบ Open ก่อน ไม่เห็นตัวเลือก หลังครบ ให้ตอบอีกครั้งแบบมีตัวเลือก"): Round 1 = the 3 questions without choices,
 //   a text box each (Skip / Next, ‹ back, nothing marked); then Round 2 = the choices as before. Only the choices count (score, Beri, History).
 //   Typed answers stay in this browser (localStorage dqOpen_<uid>_<day>), never in Firestore; the score page / History show You wrote · You chose · Answer.
+// V101.584 R14 (owner 2026-12-22: "Daily Quiz ให้ปิดการเปิด แบบ auto หากต้องการให้เปิด auto ต้องให้ user เปิดเองที่ setting"): the sheet no longer opens
+//   by itself unless users/{uid}.dailyQuizAutoOpen === true (⚙ Settings in Info → "Open Daily Quiz automatically"; missing = off, so nobody gets it
+//   on by default). Opening it by hand (History ▶ Continue, the 🔔 "still to do" row) works as before.
 (function () {
     'use strict';
     var N = 3, TAG = 'daily-quiz', BKK = 7 * 3600e3;
@@ -115,7 +118,7 @@
     function fetchTr(k, q, l) {
         var id = trId(k, l); if (PEND[id] || !canTr()) return;
         PEND[id] = 1; S.trFail = false;
-        var pre = prebuilt(k, q, l), one = function (t) { return String(t || '').trim() ? Promise.resolve(window.qtTranslateText(String(t), l, 'intern_quiz_translate')).then(function (r) { return (r && r.text) || t; }) : Promise.resolve(t || ''); };
+        var pre = prebuilt(k, q, l), one = function (t) { return String(t || '').trim() ? Promise.resolve(window.qtTranslateText(String(t), l, 'intern_quiz_translate', String(k).split('#')[0])).then(function (r) { return (r && r.text) || t; }) : Promise.resolve(t || ''); };
         Promise.all([pre ? pre.q : one(qText(q)), pre && pre.content != null ? pre.content : one(q.content),
             Promise.all(q.options.map(function (o, j) { return pre && String(pre.options[j] || '').trim() ? pre.options[j] : one(optText(o)); })), one(q.explanation)])
             .then(function (r) {
@@ -382,9 +385,12 @@
         var g = document.getElementById('internGuideOverlay'); if (g && g.classList.contains('open')) return true;
         return Array.prototype.some.call(document.querySelectorAll('.modal'), function (m) { var d = m.style.display; return d === 'flex' || d === 'block' || m.classList.contains('open') || m.classList.contains('show'); });
     }
+    // R14 (V101.584): auto-open is opt-in — a missing field or anything but true = off
+    function autoOn() { return me().dailyQuizAutoOpen === true; }
     // R1: once a Bangkok day, when nothing else holds the slot
     function later() {
         if (blocked() || S.cur) return;
+        if (!autoOn()) return;   // R14: only when the intern turned it on in ⚙ Settings
         if (!quizzes()) { if (S.tries++ < 30) setTimeout(later, 2000); return; }
         var day = today(); if (me().dailyQuizPopDay === day) return;
         var t = todays(); if (!t || t.e.done) return;
@@ -440,7 +446,7 @@
             if (!S.armed) { S.armed = true; if (!blocked()) setTimeout(later, 2500); }
             else refreshHistory();
         },
-        open: open, close: close, more: more, answer: answer, next: next, prev: prev, type: typed, openNext: openNext, openPrev: openPrev, owed: owed, later: later, lang: setLang,
+        open: open, close: close, more: more, answer: answer, next: next, prev: prev, type: typed, openNext: openNext, openPrev: openPrev, owed: owed, later: later, lang: setLang, autoOn: autoOn,
         historyItems: historyItems, pillHtml: pillHtml, detailHtml: detailHtml,
         // pure part for the test
         _pool: pool, _pickDay: pickDay, _usable: usable, _eligible: eligible, _keyOf: keyOf, _bkkDay: bkkDay, _okCount: okCount, _srcLang: srcLang, _S: S, N: N, TAG: TAG

@@ -38,14 +38,14 @@ const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.to
         await page.addScriptTag({ content: `
             window.__calls = []; window.renderLpFeed = () => {}; window.selectLpEntry = id => __calls.push('select:' + id); window.openDrugCodexAdmin = () => __calls.push('drugs'); window.openDiseaseCodexAdmin = () => __calls.push('diseases');
             window.openAlabastaInbox = () => __calls.push('cases'); window.lpSetView = v => __calls.push('view:' + v);
-            window.aiModelShortName = id => ({ 'claude-opus-5-5': 'Opus 5.5', 'gpt-6-luna': 'Luna 6' }[id] || id); window.aiModelLogoHtml = () => '<span class="text-ai-logo"></span>';
+            window.aiModelShortName = id => ({ 'claude-opus-5-6': 'Opus 5.6', 'gpt-6-luna': 'Luna 6' }[id] || id); window.aiModelLogoHtml = () => '<span class="text-ai-logo"></span>';
             var casesData = [{ status: 'pending' }, { status: 'pending' }, { status: 'approved' }, { status: 'pending', isArchived: true }];
             var eventsCache = [{ id: 'e1', title: 'Journal club', eventDate: '${day(-2)}', badge: { x: 1 } }, { id: 'e2', title: 'Old workshop', eventDate: '${day(-40)}', badge: { x: 1 } }, { id: 'e3', title: 'No badge', eventDate: '${day(-1)}' }];
             const mk = (n, atc, cls, brands, fill) => { const extras = DCA_FIELD_KEYS.filter(k => !['genericName', 'brandNames', 'atcCode', 'class'].includes(k)); const d = { _id: n, genericName: n, atcCode: atc, class: cls, brandNames: brands }; extras.slice(0, fill).forEach(k => { d[k] = DCA_ARRAY_FIELDS[k] ? ['x'] : 'x'; }); return d; };
             var FAKE = { drug_codex: [mk('Amoxicillin', 'J01CA04', 'Aminopenicillin', ['Amoxil'], 6), mk('Atorvastatin', '', 'Statin', [], 1), mk('Metformin', 'A10BA02', 'Biguanide', ['Glucophage'], 99)],
                 disease_codex: [{ diseaseName: 'Hordeolum', thaiName: 'ตากุ้งยิง', icd10: 'H00.0', category: 'Eyelid' }, { diseaseName: 'Glaucoma', icd10: 'H40', category: 'Optic nerve' }] };
             var db = { collection: n => ({ get: () => Promise.resolve({ docs: (FAKE[n] || []).map(d => ({ id: d._id || d.diseaseName, data: () => d })) }) }) };
-            document.getElementById('lp-ai-model').value = 'claude-opus-5-5';
+            document.getElementById('lp-ai-model').value = 'claude-opus-5-6';
             const row = document.getElementById('lp-ai-model').parentElement; row.insertAdjacentHTML('beforeend', '<div class="text-ai-chips"><button type="button" data-value="gpt-6-luna" onclick="document.getElementById(\\'lp-ai-model\\').value=this.dataset.value">Luna</button></div>');
         ` });
         await page.addScriptTag({ path: 'public/mypath-ui.js' });
@@ -127,7 +127,7 @@ const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.to
         assert.equal(await page.inputValue('#lp-entry-title'), 'Atorvastatin — ', 'the first invitation is the least complete drug');
 
         // ---- the AI model rail folds behind one chip ----
-        assert.match(await txt('#lpn-model'), /Opus 5\.5/);
+        assert.match(await txt('#lpn-model'), /Opus 5\.6/);
         assert.equal(await page.locator('#lp-model-row').isVisible(), false, 'the rail is folded by default');
         await page.locator('#lpn-model').click();
         assert.equal(await page.locator('#lp-model-row').isVisible(), true); assert.equal(await page.locator('#lpn-model').getAttribute('aria-expanded'), 'true');

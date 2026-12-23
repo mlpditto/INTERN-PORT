@@ -105,7 +105,7 @@
     function add(sel, cls) { var e = document.querySelector('#mosModal ' + sel); if (e) e.classList.add(cls); return e; }
     function mark(T) {   // what this step is about, on the real screen
         var sc = T.scene(), st = T.st(), g = st.g, ui = st.ui, hl = T.hl;
-        if (sc === 'head') { hl('.mos-head'); hl('#mos-tm'); }
+        if (sc === 'head') hl('#mos-rcard');   // V101.536: one frame round the whole header card (was two frames flush on the text)
         if (sc === 'board') { hl('#mos-board'); if (ui.ln > 0) R().LINES[ui.ln - 1].forEach(function (i) { add('#mos-cell' + i, 'mosa-ln'); }); }
         if (sc === 'seats') hl('#mos-seats');
         if (sc === 'shapes') { hl(g.choice[0] >= 0 ? '#mos-seat0' : '.mos-shapes'); if (ui.sel >= 0 && g.choice[0] < 0) hl('#mos-lock'); }

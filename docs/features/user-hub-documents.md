@@ -25,6 +25,10 @@ Intern: ⋯ on the profile card ▸ the 🏅 ring on the month row turns into �
 - `cert-name-row-qa` — Name row pick A (V102.623): one row, icons in the boxes, 🖨️ = print box, ✂️ → editable First / Last + ✓ Save (no confirm), Thai in EN = amber + ⚠️, both layouts
 - `cert-approve-task-done-qa` — Approve moves the intern's 📝 Certificate Request card(s) to Done (V102.625)
 - `cert-issue-deliver-qa` — Certificate Request card = one row (V102.634 pick E: 🎓 name = Hub · ⏳ n d / ✅ running no. · 🎓 / ✓ Done / 📥 · ⋯ 📄 💬 🗑); intern 🎓✓ → sheet ⬇️ PDF via `getMyCertificate` (LINE ID token) + 📤 verify-link share
+- `cert-hours-skills-qa` — Certificate: hours mode + skills line
+- `cert-modal-layout-qa` — the Certificate window fits one screen with no scroll, in both looks
+- `cert-name-english-flag-qa` — a "Certificate name (English)" that is not English is highlighted as waiting for a fix
+- `cert-progress-stages-qa` — certificate by progress + 🏅 badges row
 
 ## What usually lies
 

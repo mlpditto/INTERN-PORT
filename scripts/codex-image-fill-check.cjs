@@ -31,16 +31,17 @@ const ctx = {
 };
 ctx.window = sharedWindow;
 const names = Object.keys(ctx);
-const api = new Function(...names, index.slice(a, b) + '\nreturn { DD_IMAGE_FORMS, ddBuildVisionPrompt, ddParseVisionLines, ddApplyVisionFields, ddSourceImageFields, ddSetSourceImageFromDraft, ddImageClear };')(...names.map(n => ctx[n]));
+const api = new Function(...names, index.slice(a, b) + '\nreturn { DD_IMAGE_FORMS, ddParseVisionLines, ddApplyVisionFields, ddSourceImageFields, ddSetSourceImageFromDraft, ddImageClear };')(...names.map(n => ctx[n]));
 
 const checks = [];
 const check = (name, got, want) => checks.push([name, got, want]);
 
-// prompt
-const p = api.ddBuildVisionPrompt('dx');
+// prompt — V101.550: written by the server (functions/intern-ai-tasks.js), the page sends only the task name
+const tasks = require('../functions/intern-ai-tasks'), IMG = { image_base64: 'AAAA', image_mimetype: 'image/jpeg' };
+const p = tasks.build(api.DD_IMAGE_FORMS.dx.feature, {}, IMG).body.prompt;
 check('disease prompt lists every field key + UNSURE', ['NAME_EN:', 'NAME_TH:', 'ICD10:', 'CATEGORY:', 'SYMPTOMS:', 'DIAGNOSIS:', 'TREATMENT:', 'UNSURE:'].every(k => p.includes(k)), true);
 check('prompt forbids invented codes', /Never invent codes, doses or facts/.test(p) && /ONLY if it is printed/.test(p), true);
-check('drug prompt has BRANDS / ATC / DOSING', /BRANDS:[\s\S]*ATC:[\s\S]*DOSING:/.test(api.ddBuildVisionPrompt('dc')), true);
+check('drug prompt has BRANDS / ATC / DOSING', /BRANDS:[\s\S]*ATC:[\s\S]*DOSING:/.test(tasks.build(api.DD_IMAGE_FORMS.dc.feature, {}, IMG).body.prompt), true);
 
 // parser
 const keys = Object.keys(api.DD_IMAGE_FORMS.dx.fields);
@@ -81,13 +82,13 @@ check('apply: maxlength respected', (() => { mk('dx-s-icd10').value = ''; api.dd
     check('open: both forms clear the image; edit-pending restores it', /ddImageClear\('dx'\); \/\/ V100\.87/.test(index) && /ddImageClear\('dc'\); \/\/ V100\.87/.test(index) && /ddSetSourceImageFromDraft\('dx', draft\)/.test(index) && /ddSetSourceImageFromDraft\('dc', draft\)/.test(index), true);
     check('markup: image row + file input on both forms', ['dx', 'dc'].every(k => index.includes(`id="${k}-image-input" accept="image/jpeg,image/png,image/webp" hidden onchange="ddImagePicked(event, '${k}')"`)), true);
     check('upload path is content-addressed under the uid', /'codex-sources\/' \+ uid \+ '\/' \+ hash \+ '\.jpg'/.test(index), true);
-    check('AI call: typhoon, visionData, feature tags', /provider: 'typhoon', prompt: ddBuildVisionPrompt\(kind\), isJson: false,/.test(index) && /intern_disease_vision/.test(index) && /intern_drug_vision/.test(index), true);
+    check('AI call: a task + visionData, nothing else', /body: JSON\.stringify\(\{ task: DD_IMAGE_FORMS\[kind\]\.feature, visionData: \{ image_base64, image_mimetype: 'image\/jpeg' \} \}\)/.test(index) &&/intern_disease_vision/.test(index) && /intern_drug_vision/.test(index), true);
     check('storage.rules: codex-sources block (owner create ≤2MB image, admin read)', /match \/codex-sources\/\{ownerUid\}\/\{fileName\} \{\n\s*allow read: if isAdmin\(\) \|\| \(isSignedIn\(\) && request\.auth\.uid == ownerUid\);\n\s*allow create: if isSignedIn\(\) && request\.auth\.uid == ownerUid\n\s*&& request\.resource\.size < 2 \* 1024 \* 1024\n\s*&& request\.resource\.contentType\.matches\('image\/\(jpeg\|png\|webp\)'\);\n\s*allow update, delete: if isAdmin\(\);/.test(rules), true);
     check('admin: both review banners show the image and do not early-return on it', (admin.match(/if \(!hasNotes && !hasTarget && !hasImage\)/g) || []).length === 2 && (admin.match(/parts\.push\(ddaSourceImageHtml\(draft\.sourceImageUrl, d[cx]aEscapeHtml(, 'd[cx]a')?\)\)/g) || []).length === 2, true);
     check('admin: both queues show the 📷 chip', (admin.match(/📷 Source image attached/g) || []).length, 2);
     check('admin: approve copies only field keys (image never published)', !/sourceImageUrl/.test(admin.slice(admin.indexOf('function dcaApproveDraft'), admin.indexOf('function dcaApproveDraft') + 4000)) && !/sourceImageUrl/.test(admin.slice(admin.indexOf('function dxaApproveDraft'), admin.indexOf('function dxaApproveDraft') + 4000)), true);
     check('titles bumped', /Internship Portfolio \(V\d+\.\d+\)/.test(index) && /Nika Admin \(V\d+\.\d+\)/.test(admin), true);
-    check('intern delegates prompt + parser to codex-vision.js', /window\.CodexVision\.buildPrompt\(DD_IMAGE_FORMS\[kind\]\.subject\)/.test(index) && /window\.CodexVision\.parseLines\(text, keys\)/.test(index) && /<script src="codex-vision\.js\?v=V\d+\.\d+"><\/script>/.test(index), true);
+    check('intern delegates the parser to codex-vision.js', /window\.CodexVision\.parseLines\(text, keys\)/.test(index) && /<script src="codex-vision\.js\?v=V\d+\.\d+"><\/script>/.test(index), true);
 
     let fail = 0;
     checks.forEach(([name, got, want]) => {

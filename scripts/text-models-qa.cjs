@@ -37,7 +37,7 @@ const { chromium } = require('playwright');
             // V101.34: the toolbar analyzer rail is gone — #ai-analyzer-model-val is a data-native-model
             // Settings default (value + persistence, no chips); only the Translate popover keeps a rail.
             assert.equal(await page.locator('[data-model-input="ai-analyzer-model-val"]').count(), 0);
-            for (const value of ['gemini-3.8-flash', 'gpt-6-luna']) {
+            for (const value of ['as/gemini-helium', 'gpt-6-luna']) {
                 await page.evaluate(v => syncModelDefault('ai-analyzer-model-val', v), value);
                 assert.equal(await page.locator('#ai-analyzer-model-val').inputValue(), value);
                 assert.equal(await page.locator('#default-analyzer-model').inputValue(), value);
@@ -45,7 +45,7 @@ const { chromium } = require('playwright');
             }
             for (const id of ['toolbar-ai-translate-model']) {
                 const rail = page.locator(`[data-model-input="${id}"]`);
-                for (const value of ['as/gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gpt-6-luna']) {
+                for (const value of ['as/gemini-4-hydrogen', 'as/gemini-helium', 'gpt-6-luna']) {
                     await rail.locator(`[data-value="${value}"]`).evaluate(b => b.click());
                     assert.equal(await rail.locator('.active').count(), 1);
                     assert.equal(await rail.locator('[data-value][aria-pressed="true"]').count(), 1);   // V102.487: the vendor tab is pressed too
@@ -58,7 +58,7 @@ const { chromium } = require('playwright');
             }
         }
         const ids = await page.evaluate(() => TEXT_AI_MODELS.map(m => m.id));
-        assert.equal(ids.length, 20); // V102.689: + Gemini 4 Carbon; V102.588: + Kimi K3.1 Pro (out of the trial list); V102.518: + Qwen 3.8 Omni Flash; V102.365: + Gemini 4 Argon; // V102.268: + Muse Spark Open; V101.05: + Qwen 3.8 Flash/Max, DeepSeek V4.1 Flash/V4 Pro; V101.64: + Claude Opus 5.5; V102.61: Sonnet 5 → 5.5; V102.242: + Gemma 4 26B A4B
+        assert.equal(ids.length, 19); // V102.774: Gemini 4 older out, Helium + Hydrogen + Muse Ember 1.1 in; V102.689: + Gemini 4 Carbon; V102.588: + Kimi K3.1 Pro (out of the trial list); V102.518: + Qwen 3.8 Omni Flash; V102.365: + Gemini 4 Argon; // V102.268: + Muse Spark Open; V101.05: + Qwen 3.8 Flash/Max, DeepSeek V4.1 Flash/V4 Pro; V101.64: + Claude Opus 5.5; V102.61: Sonnet 5 → 5.5; V102.242: + Gemma 4 26B A4B
         const controls = ['toolbar-ai-translate-model', 'ai-tagging-model-val', 'ai-model-grammar', 'dxa-ai-model-val', 'ai-model-review', 'research-model-select', 'tts-polish-model', 'laughtale-ai-model', 'storyteller-model-select', 'lp-ai-model', 'case-note-ai-model', 'default-translate-model', 'default-analyzer-model', 'default-review-model', 'default-qfp-model'];
         assert.equal(await page.locator('#ai-model-review').inputValue(), 'gpt-6-luna');
         for (const id of controls) {

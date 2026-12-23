@@ -78,7 +78,9 @@ const HAVE = VOICES.every((f) => fs.existsSync(path.resolve('public/mosaic-voice
     s = await v(); assert.equal(s.i, k, 'step ' + (k + 1)); order.push(s.voice);
     assert.ok(/[฀-๿]/.test(await page.$eval('#mosa-cap', (e) => e.title)), 'step ' + (k + 1) + ': Thai on hover');
     if (k === 0) {
-      assert.ok(await hl('.mos-head') && await hl('#mos-tm'), 'step 1 marks the header + ⏱');
+      assert.ok(await hl('#mos-rcard') && await page.$eval('#mosa #mos-rcard', (e) => !!e.querySelector('.mos-head') && !!e.querySelector('#mos-tm')), 'step 1 marks the header + ⏱');
+      assert.equal(await page.$$eval('#mosa .mosa-hl', (n) => n.length), 1, 'V101.536: ONE frame round the header card, not two');
+      assert.ok(await page.evaluate(() => { const box = document.querySelector('#mosa #mos-rcard').getBoundingClientRect(), t = document.querySelector('#mosa #mos-title').getBoundingClientRect(), s = document.querySelector('#mosa #mos-tm .t').getBoundingClientRect(), ph = document.querySelector('#mosa #mos-phase'); return t.left - box.left >= 12 && box.right - Math.max(s.right, ph.getBoundingClientRect().right) >= 12 && ph.scrollWidth <= ph.clientWidth + 1; }), 'V101.536: ≥ 12 px inside the frame on both sides, "Choose a shape" not cut');
       assert.match(await txt('.mos-head'), /^Round 1 of 7 ?Choose a shape/, '"Round 1 of 7 · Choose a shape"');
     }
     if (k === 1) {

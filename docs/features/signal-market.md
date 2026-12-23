@@ -21,6 +21,7 @@ Status: **APPROVED by the owner "Ok" 2026-12-05** (ชื่อเกม · เ�
 Stage 1 (this doc, one PR): ▸ play **you + 3–9 🤖** (4–10 seats, owner 2026-12-05; the engine takes 2–10 for stage 2), 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard 🧠 — on the 🧰 game kit; the pool of 22 rules; hints + 🔍 peeks; ⏸ solo pause; ❓ one-page rules + voice refs · 🎵 music · 🏆 Top 5 · `game_plays` · 🔒 LV.4.
 Stage 2 (own PR, after the owner tries stage 1): 🌐 **friends rooms** (`functions/room-signal.js`) **with the group pause of rules 47–48** — not built in stage 1.
 Later (owner picks): more rules for the pool, one small PR each (a new rule never touches an old one).
+**V101.529 👀 Watch bots + 🎙️ commentary** (owner 2026-12-12 "เพิ่ม Version ดูบอต แข่งแล้วมีทีมบรรยายให้ฟัง"): a spectator mode on the same engine — see [signal-watch.md](signal-watch.md).
 
 ## How to get to it (user POV)
 

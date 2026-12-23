@@ -49,7 +49,7 @@ async function handle(request, deps) {
 
     async function me() {   // the LINE identity behind the anonymous Firebase user (as cerealAct / askNika)
         const link = await db.collection('user_auth_links').doc(authUid).get();
-        const uid = link.exists && (link.data() || {}).effectiveUserId;
+        const uid = link.exists && require('./trusted-link').trustedUserId(link.data(), request);   // 🔐 stage A: verified or Google links only
         if (!uid) throw new HttpsError('permission-denied', 'Open the app from LINE first');
         const u = await db.collection('users').doc(uid).get();
         if (!u.exists) {   // 👥 a LINE user who has not registered in the app plays as a guest (owner 2026-12-03: "ให้เล่นได้แบบแขก")
