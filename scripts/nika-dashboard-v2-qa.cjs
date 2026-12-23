@@ -260,6 +260,29 @@ const FIX_ZINE = [
     assert.equal(await page.$eval('#ndv2-menu-badge', (e) => e.hidden), false, 'mobile menu warning badge visible at 82%');
     assert.ok(await page.$eval('#ndv2-quota-breakdown', (e) => e.textContent.includes('ส่งนอกระบบ / OA Manager')), 'OA Manager drift row shown');
 
+    // V102.801 (owner): Patch notes and LINE quota start folded — the head keeps the short facts, which the open card says itself
+    const pq = () => page.evaluate(() => { const v = (id) => !!document.getElementById(id).offsetParent, x = (id) => document.getElementById(id).getAttribute('aria-expanded'); return { patch: [v('ndv2-patch-list'), x('ndv2-patch-fold'), v('ndv2-patch-latest'), v('ndv2-patch-game')], quota: [v('ndv2-quota-body'), x('ndv2-quota-fold'), v('ndv2-quota-sum'), v('ndv2-quota-reset')] }; });
+    const FOLDED = [false, 'false', true, true], OPEN = [true, 'true', false, true];
+    assert.deepEqual(await pq(), { patch: FOLDED, quota: FOLDED }, 'both are folded on load, the short facts show');
+    assert.match(await page.textContent('#ndv2-patch-latest'), /^ล่าสุด \d+ \S+ \d\d$/);
+    assert.equal(await page.textContent('#ndv2-quota-sum'), '⚠️ 246/300 (82%)', 'use on the folded head, ⚠️ from 80%');
+    assert.equal(await page.textContent('#ndv2-patch-fold') + '|' + await page.textContent('#ndv2-quota-fold'), 'เปิด Patch notes|เปิด โควตาข้อความ LINE');
+    await page.click('#ndv2-patch-fold'); await page.click('#ndv2-quota-fold');
+    assert.deepEqual(await pq(), { patch: OPEN, quota: OPEN }, 'the fold buttons open them; no number twice');
+    await page.click('#ndv2-patch-list details:nth-of-type(2) > summary'); await page.click('#ndv2-patch-fold'); await page.click('#ndv2-patch-fold');
+    assert.equal(await page.$eval('#ndv2-patch-list details:nth-of-type(2)', (d) => d.open), true, 'an open note stays open through a fold');
+    await page.evaluate(() => window.nikaDashV2._setTestData({}));
+    assert.deepEqual(await pq(), { patch: OPEN, quota: OPEN }, 'new data does not fold them');
+    await page.click('#ndv2-patch-fold'); await page.click('#ndv2-quota-fold');
+    assert.deepEqual(await pq(), { patch: FOLDED, quota: FOLDED }, 'and they fold again');
+    await page.selectOption('#ndv2-patch-game', { index: 1 }); assert.deepEqual((await pq()).patch.slice(0, 2), [true, 'true'], 'a game pick opens Patch notes');
+    await page.selectOption('#ndv2-patch-game', 'all'); await page.click('#ndv2-patch-fold');
+    for (const go of ['#ndv2-metrics .ndv2-metric:nth-child(6)', '#nika-line']) {
+      await page.evaluate((s) => document.querySelector(s).click(), go);
+      assert.deepEqual([(await pq()).quota, await page.evaluate(() => document.activeElement.id)], [OPEN, 'ndv2-quota-h'], go + ' opens LINE quota');
+      await page.click('#ndv2-quota-fold');
+    }
+
     // V102.775 (owner): Up next starts folded — the head keeps the counts, the fold button opens and closes the list, a filter tap opens it
     const fold = () => page.evaluate(() => ({ hidden: document.getElementById('ndv2-upnext-body').hidden, shown: !!document.getElementById('ndv2-queue').offsetParent, exp: document.getElementById('ndv2-upnext-fold').getAttribute('aria-expanded'), count: document.querySelector('#ndv2-queue-filters [data-count="all"]').textContent }));
     let fd = await fold();
@@ -401,6 +424,7 @@ const FIX_ZINE = [
     const openPatches = await page.$$eval('#ndv2-patch-list details.ndv2-patch', (ds) => ds.filter((d) => d.open).map((d) => d.textContent));
     assert.equal(openPatches.length, 1, 'Search opens ONLY the selected patch note');
     assert.ok(openPatches[0].includes('ตาบอดสี'));
+    assert.deepEqual((await pq()).patch, OPEN, 'the search hit opened the folded card');
 
     // Esc closes dialog and returns focus to opener!
     await page.click('#ndv2-search-btn');
@@ -490,6 +514,7 @@ const FIX_ZINE = [
       await r.page.keyboard.press('Escape');
       await r.page.click('.ndv2-an-tools button:text("Patch notes")');
       assert.equal(await r.page.evaluate(() => document.activeElement.id), 'ndv2-patch-h');
+      assert.equal(await r.page.isVisible('#ndv2-patch-list'), true, 'the Patch notes button opens the folded card');
 
       if (vw <= 390) {
         // 2 unmatched requests + 35 local drafts must all show, even on a small screen.
