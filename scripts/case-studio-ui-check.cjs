@@ -22,6 +22,7 @@ const extract = (start, end) => html.slice(html.indexOf(start), html.indexOf(end
         await page.goto('https://studio.test/');
         await page.setContent('<style>' + styles.join('\n') + '</style>' + modal);
         // its own <style>, like the page's own <link>: an unclosed block at the end of another sheet must not swallow it
+        await page.addScriptTag({ path: path.join(dir, 'pii-mask.js') });
         await page.addStyleTag({content: fs.readFileSync(path.join(dir, 'case-split-studio.css'), 'utf8')});
         await page.evaluate(() => {
             window.rebuilds = 0; window.requests = []; window.writes = []; window.failImage = false;

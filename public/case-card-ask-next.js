@@ -52,7 +52,9 @@
         try { return JSON.parse(t.slice(i, j + 1)); } catch (e) { return null; }
     }
     async function draft() {
-        var sum = clean(($('alabasta-case-card-safe-summary') || {}).value, 4000);
+        var item = caseItem();
+        if (!item) { status('Case not found'); return; }
+        var sum = clean(window.piiAi.caseText(($('alabasta-case-card-safe-summary') || {}).value, item), 4000);
         if (sum.length < 20) { status('Write the summary first'); return; }
         if (hasAny() && typeof confirm === 'function' && !confirm('Replace the list with a new AI draft?')) return;
         busy = true; paint(); status('Drafting…');
