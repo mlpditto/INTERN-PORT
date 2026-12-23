@@ -2544,6 +2544,8 @@ exports.importCaseRead = onCall({ secrets: ['GEMINI_API_KEY'], timeoutSeconds: 1
     return { read: out.read };
 });
 
+// V102.793: ⏸ no attached case file goes to an AI service until names and HN can be covered first. To read again: false, then deploy readCaseFile.
+const CASE_FILE_READ_PAUSED = true;
 // V102.713: the read after Send = iApp OCR → Gemini on the text (names hidden); a case file may be a photo (JPEG / PNG / WebP)
 exports.readCaseFile = onCall({ secrets: ['GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'IAPP_API_KEY'], timeoutSeconds: 300, memory: '512MiB' }, async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'Login required');
@@ -2555,6 +2557,7 @@ exports.readCaseFile = onCall({ secrets: ['GEMINI_API_KEY', 'ANTHROPIC_API_KEY',
     if (!snap.exists) return { skipped: true, reason: 'case-not-found' };
     const c = snap.data() || {};
     if (!callerAdmin && c.authUid !== request.auth.uid) throw new HttpsError('permission-denied', 'Not your case');
+    if (CASE_FILE_READ_PAUSED) return { skipped: true, reason: 'paused' };   // before the file is opened and before any write
     const file = c.caseFile || {};
     const reader = require('./case-file-read');
     if (!reader.allowedPath(file.path, c.authUid)) return { skipped: true, reason: 'no-file' };

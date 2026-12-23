@@ -139,8 +139,13 @@
         else if (a === 'next') go(1);
         else if (a === 'fix') openFix(c);
         else if (a === 'retry') {
+            const before = c.caseFileRead;
             c.caseFileRead = { status: 'reading', model: model || 'iapp-gemini', at: { toMillis: () => Date.now() } }; render();   // no model named = the server's default, iApp
-            adminApp.functions().httpsCallable('readCaseFile')({ caseDocId: c.id, retry: true, ...(model ? { model } : {}) }).catch(e => console.warn('readCaseFile', e));
+            adminApp.functions().httpsCallable('readCaseFile')({ caseDocId: c.id, retry: true, ...(model ? { model } : {}) }).then(r => {
+                if (!r || !r.data || r.data.reason !== 'paused') return;   // V102.793: nothing was sent and nothing was written
+                c.caseFileRead = before; if (current === c) render();
+                toast('⏸ AI reading is paused. The file was not sent. Open it to read it yourself.', 'info');
+            }).catch(e => console.warn('readCaseFile', e));
         } else if (a === 'clear') await db.collection('cases').doc(c.id).update({ 'caseFileRead.identifiersCleared': true });
         else if (a === 'delete') {
             if (!confirm('Delete this file? The case and its score stay.')) return;
