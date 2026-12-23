@@ -91,20 +91,20 @@ async function open(browser) {
 
         // ---- V101.93 lean TODAY: no count badge, tiles ~64px with the reward as a corner pill, no "🔥0"
         const lean = await page.evaluate(() => {
-            const head = document.querySelector('#sch-agenda > div'), kids = [...head.children].map(e => e.className.includes('act-streak') ? 'pill' : 'label');
+            const head = document.querySelector('#sch-agenda > div'), kids = [...head.children].map(e => e.className.includes('act-streak') ? 'pill' : e.className.includes('sch-today-date') ? 'date' : e.className.includes('sch-today-n') ? 'done' : 'label');
             const tile = document.querySelector('#sch-agenda .sch-tile'), tr = tile.getBoundingClientRect(), hasReward = !!tile.querySelector('.tg');
             return { kids, headText: head.textContent.replace(/\s+/g, ' ').trim(), tileH: Math.round(tr.height), hasReward };
         });
-        assert.deepEqual(lean.kids, ['label', 'pill'], 'TODAY header = label + pill, no count badge: ' + JSON.stringify(lean));
+        assert.deepEqual(lean.kids, ['label', 'date', 'pill', 'done'], 'TODAY header = label + date + pill + Journal/Case done (V101.617 B2 "0 / 2"), no to-do count badge: ' + JSON.stringify(lean));
         assert.ok(lean.tileH >= 44 && lean.tileH <= 90, 'tile as tall as its content (V101.191 compact ~50; was 116): ' + lean.tileH);
         assert.equal(lean.hasReward, false, 'V101.161: the +0.1 reward pill is gone from the tile: ' + JSON.stringify(lean));
         // streak 0 + checked in → no pill (and no lonely TODAY label when nothing else is due)
         await page.evaluate(() => { window.computeEngagementStreak = () => ({ streak: 0, doneToday: true }); schRenderAgenda(); });
         assert.equal(await page.locator('#sch-agenda .act-streak').count(), 0, 'no "🔥0" pill');
-        assert.deepEqual(await page.evaluate(() => [...document.querySelector('#sch-agenda > div').children].map(e => e.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean)), ['Today วันนี้'], 'TODAY header is just its label (no badge): ');
+        assert.deepEqual(await page.evaluate(() => [...document.querySelector('#sch-agenda > div').children].map(e => e.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean)), ['Today วันนี้', 'Wed 23 Dec', '0 / 2'].slice(0, 1).concat(await page.evaluate(() => [new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' }), document.querySelector('#sch-agenda .sch-today-n').textContent])), 'TODAY header = label + date + Journal/Case done (V101.617 B2), no pill / to-do badge: ');
         await page.evaluate(() => { const real = schAgendaItems; window.__realItems0 = real; schAgendaItems = () => [{ id: 'x', title: 'Only later', due: new Date(Date.now() + 5 * 864e5), icon: '📌', type: 'other' }]; schRenderAgenda(); });
         // V101.613: the Day log card's own English name ("📒 Day log · Today's log") is not the TODAY header, so it is left out here
-        assert.ok(!/Today/.test(await page.evaluate(() => { const a = document.querySelector('#sch-agenda').cloneNode(true); a.querySelectorAll('#dl-card').forEach(e => e.remove()); return a.textContent; })), 'nothing due + no pill → no lonely TODAY label');
+        assert.ok(await page.evaluate(() => { const h = document.querySelector('#sch-agenda > div'); return /^Today/.test(h.textContent) && !!h.querySelector('.sch-today-date') && h.nextElementSibling && h.nextElementSibling.id === 'dl-card'; }), 'nothing due + no pill → the TODAY head still shows (date + done count) with the Day log card under it (V101.617 B2: it is no longer a lonely label)');
         await page.evaluate(() => { schAgendaItems = window.__realItems0; window.computeEngagementStreak = () => ({ streak: 12, doneToday: true }); schRenderAgenda(); });
         assert.equal(await page.locator('#sch-agenda .act-streak.done').count(), 1, 'streak ≥ 1: the pill is back');
 
@@ -142,10 +142,11 @@ async function open(browser) {
                 fits: links.scrollWidth <= links.clientWidth + 1, aria: document.getElementById('sch-fin-btn').getAttribute('aria-label'),
                 goalsText: document.getElementById('sch-goals-btn').textContent.trim(), heatText: document.getElementById('sch-heat-btn').textContent.trim() };
         });
-        assert.equal(box.text, '💰', 'icon only');
-        assert.ok(box.sameRow && box.right, '💰 on the Goals row: ' + JSON.stringify(box));
-        assert.ok(box.stacked && box.fits, 'V101.205: the Heatmap calendar tile sits left of the 🎯 💰 column, nothing clipped: ' + JSON.stringify(box));
-        assert.equal(box.goalsText, '🎯', 'V101.205: Goals is an icon button'); assert.ok(/^[A-Z]{3}\d{1,2}[A-Za-z]{3}$/.test(box.heatText), 'V101.205: the Heatmap button is the calendar tile (MON + day + weekday): ' + box.heatText);
+        // V101.617 B2: Goals · Heatmap · FIN · Listen = drawn icon + word, one row (English always; TH / KR words hidden until that language is on)
+        assert.equal(box.text, 'FINแผนเงิน돈 계획', 'FIN = icon + word');
+        assert.ok(box.sameRow && box.right, 'FIN on the Goals row, right of it: ' + JSON.stringify(box));
+        assert.ok(box.fits, 'nothing clipped: ' + JSON.stringify(box));
+        assert.equal(box.goalsText, 'Goals' + 'เป้าหมาย' + '목표', 'Goals = icon + word'); assert.equal(box.heatText, 'Heatmap' + 'กิจกรรมย้อนหลัง' + '활동 기록', 'the Heatmap button = icon + word (was the calendar tile)');
         assert.ok(/FIN/.test(box.aria));
         await page.locator('#sch-goals-btn').click();
         assert.equal(await page.evaluate(() => document.getElementById('sch-pane-goals').style.display !== 'none'), true, 'Goals still expands');

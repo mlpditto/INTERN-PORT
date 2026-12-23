@@ -58,10 +58,10 @@ async function open(browser, o = {}) {
     try {
         // ---- 1. month card
         let { page, ctx, errors } = await open(browser);
-        assert.equal(await page.evaluate(() => [document.getElementById('sch-cal-m').textContent, document.getElementById('sch-cal-d').textContent].join(' ')), await page.evaluate(() => new Date().toLocaleDateString('en-GB', { month: 'short', timeZone: 'Asia/Bangkok' }).toUpperCase() + ' ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', timeZone: 'Asia/Bangkok' })), 'V101.205: the month/day header is the calendar tile inside the card (no "📊 Oct 2026" line)');
+        assert.equal(await page.textContent('#sch-gb-mname'), await page.evaluate(() => new Date().toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'Asia/Bangkok' })), 'V101.617 B2: the card names its month beside "This month" (the calendar tile is now the Heatmap button)');
         assert.ok(!(await page.textContent('#sch-gb-month')).includes('📊'), 'V101.205: the month line carries chips only');
-        assert.equal(await page.evaluate(() => document.getElementById('sch-goals-box').classList.contains('zero')), true, 'all zero → one line');
-        assert.equal((await page.textContent('#sch-goalbars')).trim(), 'Quiz 0/30 · Journal 0/12 · Case 0/8');
+        assert.equal(await page.evaluate(() => document.getElementById('sch-goals-box').classList.contains('zero')), true, 'all zero → the card is marked zero');
+        assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#sch-goalbars .sch-bar')].map(b => b.textContent.trim() + ' ' + b.getAttribute('aria-label'))), ['0/30 Quiz · submitted this month 0 of target 30', '0/12 Journal · submitted this month 0 of target 12', '0/8 Case · submitted this month 0 of target 8'], 'V101.617 B2: zero counts are icon + number too, the name in aria-label');
         assert.equal(await page.isVisible('#sch-goals-btn') && await page.isVisible('#sch-heat-btn') && await page.isVisible('#sch-fin-btn'), true, 'V101.205: 🎯 💰 and the calendar tile (Heatmap) stay'); assert.equal(await page.isVisible('#sch-play-btn'), true, 'V101.205: ▶ beside them');
 
         // ---- 2. MISSED: last 30 days, older behind a button, reset on reopen

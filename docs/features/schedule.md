@@ -6,8 +6,28 @@ The intern Schedule page (week strip, month card, agenda buckets, check-in pill,
 
 Intern: home ▸ Schedule. Admin: Events form ▸ 🎌 Holidays panel; Dashboard 🗓 strip.
 
+## B2 layout (V101.617)
+
+Owner 2026-12-23 via PO: "B / ปรับให้สวยงาม ลดข้อความซ้ำซ้อน / AI icon ลดการใช้ text" → picked "ใช้ B2 ส่งทีมทำฉบับร่าง". Language rule, owner's answer: "อังกฤษ + ภาษารอง (Recommended)" — every new label is English bold on top with the chosen second language (TH / KR) small underneath; English is always shown. Look and placement only: every button keeps its id, its handler and what it saves.
+
+Top to bottom:
+
+- B1. Header: drawn calendar + **Schedule**, ⓘ (44 px), **＋ Event** (`#sch-invite-btn`, TH กิจกรรม, KR 이벤트), × — one row at 320 px.
+- B2. Week row: ‹ dates › · day note · ✎ (unchanged).
+- B3. ONE day strip: today purple, ⭐ checked in, count, orange overdue bar, ring = kinds. NEW: a small green dot (`.sch-dl`) = a 📒 Day log entry that day — it replaces the M–S strip that sat inside the Day log card. A tap or undo on the card lights / clears the dot at once.
+- B4. **Today** head: date, 🔥 check-in pill, "done / 2" (Journal + Case done today). Always shown (the Day log card sits under it). Today tiles are 2 per row: icon | name | status circle (empty = not done, green ✓ = done today; `aria-label` "Not done yet" / "Done today").
+- B5. **Day log · บันทึกวันนี้** card (name unchanged): chips "x / 7 days" (`#dl-days`, same count as before) and "Optional", 4 icon buttons in one row (Ate, Drink, +1 glass, Moved — same words as before), the Mood → Journal row, Same again / last entry / meal / Undo / name box / sync line unchanged, the privacy line with a lock icon (same words, always shown).
+- B6. **This month** card (`#sch-goals-box`) moved under the Day log card (it sat above Today). Quiz / Journal / Case = icon + number chips (44 px); the name is in `aria-label` / `title`, and a tap writes it on one line under the header (`#sch-gb-tip`). 4 labelled icon buttons: Goals (`#sch-goals-btn`), Heatmap (`#sch-heat-btn`, was the date tile), FIN (`#sch-fin-btn`, the red due dot stays), Listen (`#sch-play-btn`, ▶ read aloud). Their panes open under the card as before. The month name ("Dec 2026") sits beside the header.
+- B7. This week / Next week / Later / **Missed** (folded) unchanged, under the month card.
+- B8. 320 / 390 px, EN / TH / KR: no sideways scroll, every button ≥ 44 px (the 7 day buttons too — at ≤ 360 px the panel uses the full width), no text outside its button. The intern page has no dark theme; with the phone in dark mode the panel stays light.
+
+New words for the owner to check: TH เป้าหมาย (Goals), กิจกรรมย้อนหลัง (Heatmap, from the 6-month activity chart's label), แผนเงิน (FIN), ฟังสรุป (Listen), "x / 7 วัน"; KR 목표, 활동 기록, 돈 계획, 듣기, "7일 중 x일", 이번 달. Kept from the site: กิจกรรม / 이벤트 (Event), ออกกำลังแล้ว (Moved — not "ขยับ"), ไม่บังคับ / 선택 (Optional), เดือนนี้ (This month).
+
+QA: `schedule-b2-qa` (every point above, the old handlers still run, 320 / 390 × EN / TH / KR + dark).
+
 ## Scripts that drive it
 
+- `schedule-b2-qa` — V101.617 B2 layout: one strip with Day log dots, Today tiles with status circles, Day log chips + icon buttons, This month under Today with 4 labelled buttons, 44 px, 320 / 390 × EN / TH / KR + dark
 - `schedule-ui-qa` — one-page Schedule: range row, week strip rings, month card, agenda list, tiles
 - `schedule-s1-qa` — month card names its month and folds (clock pinned to Thu 22 Oct 2026)
 - `schedule-s2-qa` — "Day N / M" bar + days left under the title (clock pinned)

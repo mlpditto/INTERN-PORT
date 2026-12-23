@@ -60,7 +60,7 @@ const S = page => page.evaluate(() => {
         ate: txt('#dl-ate'), water: txt('#dl-water'), move: txt('#dl-move'), last: txt('.dl-last > span'), undo: !!q('#dl-undo'), name: vis(q('#dl-name')),
         again: [...card.querySelectorAll('.dl-chip')].map(c => c.textContent.trim()), days: q('#dl-days') ? q('#dl-days').dataset.n + '/7' : '', daysText: txt('#dl-days'), head: (q('.dl-head > b') || {}).innerText || '', headTh: txt('.dl-head > b .l1-th'), mood: txt('#dl-mood'), own: txt('.dl-own'),
         photo: !!card.querySelector('input[type=file], img, video, canvas, [capture], [accept*=image]') || /data:image|blob:/.test(card.innerHTML + localStorage.getItem(dlKey())), moodPicker: !!card.querySelector('.mood-btn, #mood-picker'),
-        dots: [...card.querySelectorAll('.dl-dots i')].map(i => (i.classList.contains('on') ? '1' : '0') + (i.classList.contains('now') ? '*' : '')).join(' '),
+        dots: [...document.querySelectorAll('#sch-week .sch-wd')].map(b => (b.querySelector('.sch-dl') ? '1' : '0') + (b.classList.contains('today') ? '*' : '')).join(' '),   // V101.617 B2: the green dots on the Schedule day strip (the card's own M–S row is gone)
         inAgenda: !!(card && card.closest('#sch-agenda')), award: window.__award,
         sw: document.documentElement.scrollWidth, cardR: card ? card.getBoundingClientRect().right : 0, btnH: Math.min(...[...card.querySelectorAll('.dl-btn')].map(b => b.getBoundingClientRect().height)),
         lastH: q('.dl-last > span') ? Math.round(q('.dl-last > span').getBoundingClientRect().height) : 0, undoW: q('#dl-undo') ? Math.round(q('#dl-undo').getBoundingClientRect().width) : 0,
@@ -87,7 +87,7 @@ const S = page => page.evaluate(() => {
                 ok(heads.th.t === '📒 Day log · บันทึกวันนี้' && heads.th.n === 1 && heads.both.t === heads.th.t, `R15 + Q7 ${w}: TH on shows the owner's name exactly "📒 Day log · บันทึกวันนี้" (${heads.th.t} · both on: ${heads.both.t})`);
                 ok(heads.kr.t === '📒 Day log · 오늘 기록' && heads.kr.n === 1, `R15 ${w}: KR on (TH off) shows "📒 Day log · 오늘 기록" (${heads.kr.t})`);
             }
-            ok(/Logged 2 of 7 days/.test(s.daysText) && /บันทึกแล้ว 2 จาก 7 วัน/.test(s.daysText) && /7일 중 2일/.test(s.daysText) && !/streak|🔥/i.test(s.daysText), `Q6 + R7 ${w}: "บันทึกแล้ว x จาก 7 วัน" (EN / KR too), no streak (${s.daysText})`);
+            ok(/2 \/ 7 days/.test(s.daysText) && /2 \/ 7 วัน/.test(s.daysText) && /7일 중 2일/.test(s.daysText) && !/streak|🔥/i.test(s.daysText) && !(await page.textContent('#dl-card')).includes('Logged'), `Q6 + R7 ${w}: the chip "x / 7 days" (TH "x / 7 วัน", KR "7일 중 x일" — V101.617 B2), no streak (${s.daysText})`);
             ok(/Mood → Journal/.test(s.mood) && !s.moodPicker, `Q8 + R11 ${w}: 🙂 Mood → Journal, and no mood picker of its own in the card (${s.mood})`);
             ok(/admin sees only the number of days/.test(s.own) && /แอดมินเห็นแค่จำนวนวัน/.test(s.own), `Q3 ${w}: the card says the admin sees only the number of days (${s.own})`);
             ok(!s.photo, `Q4 stopped + R9 ${w}: no photo button, file input, camera, image or blob in the card or its device data`);
@@ -98,7 +98,7 @@ const S = page => page.evaluate(() => {
             ok(s.today.length === 1 && s.today[0].k === 'ate' && s.today[0].d === '2026-12-23', `R1 ${w}: one tap on 🍚 = one entry for today, saved on the device`);
             ok(s.today[0].m === 'l' && /Lunch/.test(s.last) && /12:30/.test(s.last), `R2 ${w}: 12:30 Bangkok → Lunch (${s.last})`);
             ok(/×1/.test(s.ate) && s.undo && s.name, `R3 + R4 + R5 ${w}: 🍚 shows ×1, Undo shows, the optional name box opens`);
-            ok(s.days === '3/7' && /บันทึกแล้ว 3 จาก 7 วัน/.test(s.daysText) && s.dots === '1 1 1* 0 0 0 0', `R7 ${w}: today lights up → 3 of 7`);
+            ok(s.days === '3/7' && /3 \/ 7 วัน/.test(s.daysText) && s.dots === '1 1 1* 0 0 0 0', `R7 ${w}: today lights up → 3 of 7`);
             await page.fill('#dl-name', 'ข้าวกะเพรา <b>ไก่</b>'); await page.keyboard.press('Enter'); s = await S(page);
             ok(s.today[0].t === 'ข้าวกะเพรา <b>ไก่</b>' && !s.name, `R5 ${w}: Enter saves the name on that entry and closes the box`);
             ok(s.again[0] === '🍚 ข้าวกะเพรา <b>ไก่</b>' && s.again.length === 3, `R6 + R10 ${w}: the new name leads Same again (max 3), shown as typed and escaped (${s.again.join('|')})`);
@@ -171,11 +171,11 @@ const S = page => page.evaluate(() => {
             // R11: a Journal entry today with a mood → its emoji on the button; a tap opens the Journal's own picker (Schedule closes)
             await page.evaluate(() => { window.myReflectiveLogsCache = [{ id: 'r1', mood: '😊', clientSubmittedAt: Date.now() - 3600e3 }, { id: 'r0', mood: '😭', clientSubmittedAt: Date.now() - 2 * 864e5 }]; schRenderAgenda(); });
             s = await S(page);
-            ok(/^😊 Mood today/.test(s.mood), `R11 ${w}: today's Journal mood shows on the button, yesterday's does not (${s.mood})`);
+            ok(/^😊 ?Mood today/.test(s.mood), `R11 ${w}: today's Journal mood shows on the button, yesterday's does not (${s.mood})`);
             if (SHOT) { await page.locator('#dl-card').screenshot({ path: path.join(SHOT, `day-log-v2-used-${w}.png`) }); await page.screenshot({ path: path.join(SHOT, `day-log-v2-screen-${w}.png`) }); }
             await page.evaluate(() => { document.body.classList.add('lang-th-on'); schRenderAgenda(); });
             const thHead = await page.evaluate(() => document.querySelector('#dl-card .dl-head').innerText.replace(/\s+/g, ' '));
-            ok(/บันทึกวันนี้/.test(thHead) && /บันทึกแล้ว 3 จาก 7 วัน/.test(thHead), `Q6 + Q7 ${w}: with TH on, the head reads "บันทึกวันนี้" and "บันทึกแล้ว 3 จาก 7 วัน" (${thHead})`);
+            ok(/บันทึกวันนี้/.test(thHead) && /3 \/ 7 วัน/.test(thHead), `Q6 + Q7 ${w}: with TH on, the head reads "บันทึกวันนี้" and "3 / 7 วัน" (${thHead})`);
             {   // R15: the Thai loanword "ซิงก์" in the sync note stays whole (one line box) with TH on
                 const nb = await page.evaluate(() => { dlState = 'local'; schRenderAgenda(); const e = document.querySelector('#dl-card .dl-sync .dl-nb'); return e ? { t: e.textContent, boxes: e.getClientRects().length } : null; });
                 ok(nb && nb.t === 'ซิงก์ทีหลัง' && nb.boxes === 1, `R15 ${w}: with TH on, "ซิงก์ทีหลัง" does not break inside the word (${JSON.stringify(nb)})`);
@@ -216,8 +216,8 @@ const S = page => page.evaluate(() => {
                     drink: card.querySelector('#dl-drink').innerText.replace(/\s+/g, ' ').trim() };
             });
             let l = await L();
-            ok(l.ids === 'dl-ate,dl-drink,dl-water,dl-move' && l.cols === 2 && l.row1, `R14 ${w}: 4 buttons in 2 × 2, 🥤 Drink beside 🍚 Ate (${l.ids}, ${l.cols} cols)`);
-            ok(l.h >= 44 && l.fit && l.sw <= w && /^🥤 Drink/.test(l.drink), `R14 + R10 ${w}: every button ≥ 44 px, inside the card, nothing cut, no side scroll (${Math.round(l.h)} px, page ${l.sw}, "${l.drink}")`);
+            ok(l.ids === 'dl-ate,dl-drink,dl-water,dl-move' && l.cols === 4 && l.row1, `R14 ${w}: 4 buttons in one row (V101.617 B2 icons; was 2 × 2), 🥤 Drink beside 🍚 Ate (${l.ids}, ${l.cols} cols)`);
+            ok(l.h >= 44 && l.fit && l.sw <= w && /^Drink/.test(l.drink), `R14 + R10 ${w}: every button ≥ 44 px, inside the card, nothing cut, no side scroll (${Math.round(l.h)} px, page ${l.sw}, "${l.drink}")`);
             if (DSHOT) await page.locator('#dl-card').screenshot({ path: path.join(DSHOT, `day-log-drink-start-en-${w}.png`) });
             await page.click('#dl-drink'); let s = await S(page);
             const dr = s.today.filter(x => x.k === 'drink');

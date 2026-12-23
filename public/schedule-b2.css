@@ -1,0 +1,127 @@
+/* V101.617 🗓 Schedule B2 (owner 2026-12-23 via PO: "B / ปรับให้สวยงาม ลดข้อความซ้ำซ้อน / AI icon ลดการใช้ text" → "ใช้ B2 ส่งทีมทำฉบับร่าง").
+   Look and placement only: every button keeps its id and handler (docs/features/schedule.md § B2 layout).
+   Labels: English bold on top, the chosen second language (TH / KR) small underneath (owner: "อังกฤษ + ภาษารอง (Recommended)"). */
+
+/* icon tile + two-line label */
+.sb2-ic { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 11px; }
+.sb2-ic svg { width: 24px; height: 24px; display: block; }
+.sb2-lb { display: inline-flex; flex-direction: column; align-items: center; min-width: 0; line-height: 1.15; }
+.sb2-lb > b { font-weight: 800; white-space: nowrap; }
+.sb2-lb > .lang-th, .sb2-lb > .lang-kr { font-size: .8em; font-weight: 600; opacity: .82; white-space: nowrap; }
+body.lang-th-on .sb2-lb > .lang-th, body.lang-kr-on .sb2-lb > .lang-kr { display: block; }
+.sb2-lb.l { align-items: flex-start; text-align: left; }
+
+/* header: calendar mark, ⓘ and "+ Event" at 44 px */
+#scheduleModal .sch-title { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 1.05em; color: #6d28d9; }
+#scheduleModal .sch-title svg { width: 24px; height: 24px; flex: none; }
+#scheduleModal .ip-help-button { min-width: 44px; min-height: 44px; }
+#scheduleModal #sch-invite-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 44px !important; padding: 2px 12px !important; font-size: .74em !important; }
+#scheduleModal #sch-invite-btn .sb2-plus { font-size: 1.3em; line-height: 1; }
+#scheduleModal .sch-header-actions button[aria-label="Close Schedule"] { width: 44px !important; height: 44px !important; min-height: 44px; }
+
+/* day strip: a small green dot = a Day log entry that day (the Day log card's own M–S strip is gone) */
+#scheduleModal #sch-week .sch-dl { position: absolute; left: -3px; bottom: -3px; width: 10px; height: 10px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
+#scheduleModal #sch-week .sch-wd { min-width: 44px; }
+
+/* TODAY head: date + done count */
+#scheduleModal #sch-agenda .sch-today-date { font-size: .68em; color: #64748b; font-weight: 600; }
+#scheduleModal #sch-agenda .sch-today-n { margin-left: auto; font-size: .68em; font-weight: 800; color: #b45309; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+#scheduleModal #sch-agenda .sch-today-n.all { color: #15803d; background: #f0fdf4; border-color: #bbf7d0; }
+
+/* Today tiles: 2 side by side, icon + name + status circle */
+#scheduleModal #sch-agenda .sch-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#scheduleModal #sch-agenda .sch-tile.b2 { flex-direction: row; align-items: center; text-align: left; gap: 8px; min-height: 56px; padding: 8px 9px; font-size: .8em; border-radius: 14px; }
+#scheduleModal #sch-agenda .sch-tile.b2 .ti { font-size: 1.25em; }
+#scheduleModal #sch-agenda .sch-tile.b2 .sb2-ic { width: 34px; height: 34px; }
+#scheduleModal #sch-agenda .sch-tile.b2 .tbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+#scheduleModal #sch-agenda .sch-tile.b2 .tt { -webkit-line-clamp: 2; }
+#scheduleModal #sch-agenda .sch-tile.b2 .tg { position: static; align-self: flex-start; font-size: .78em; padding: 0 6px; }
+#scheduleModal #sch-agenda .sch-tile.b2 .tw { margin-top: 0; font-size: .78em; }
+#scheduleModal #sch-agenda .sch-tile.b2 .tst { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #d6b38f; box-sizing: border-box; display: grid; place-items: center; color: #fff; font-size: 13px; font-weight: 900; line-height: 1; }
+#scheduleModal #sch-agenda .sch-tile.b2.done { opacity: .75; filter: none; }
+#scheduleModal #sch-agenda .sch-tile.b2.done .tst { background: #16a34a; border-color: #16a34a; }
+#scheduleModal #sch-agenda .sch-tile.b2 .tgo { min-height: 32px; }
+
+/* Day log card */
+#scheduleModal #sch-agenda .dl-card { border-left: 5px solid #22c55e; background: #fbfefc; }
+#scheduleModal #sch-agenda .dl-head { align-items: center; }
+#scheduleModal #sch-agenda .dl-name { flex: 1 1 auto; min-width: 0; font-size: 1.08em; }
+#scheduleModal #sch-agenda .dl-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+#scheduleModal #sch-agenda .dl-wk.b2 { display: inline-flex; align-items: baseline; gap: 3px; font-size: .86em; font-weight: 800; color: #15803d; background: #dcfce7; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+#scheduleModal #sch-agenda .dl-opt { font-size: .82em; color: #15803d; border: 1px solid #bbf7d0; border-radius: 999px; padding: 0 7px; white-space: nowrap; }
+#scheduleModal #sch-agenda .dl-btns.b2 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+#scheduleModal #sch-agenda .dl-btns.b2 .dl-btn { flex-direction: column; flex-wrap: nowrap; min-height: 72px; padding: 6px 2px; gap: 3px; border-color: #d1e7da; font-size: .7em; }
+#scheduleModal #sch-agenda .dl-btns.b2 .dl-btn .sb2-lb > b, #scheduleModal #sch-agenda .dl-btns.b2 .dl-btn .sb2-lb > span, #scheduleModal #sch-goals-box .sch-gb-btns .sb2-lb > b, #scheduleModal #sch-goals-box .sch-gb-btns .sb2-lb > span { white-space: normal; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+#scheduleModal #sch-agenda .dl-mood.b2 { display: flex; align-items: center; gap: 8px; text-align: left; border-color: #d1e7da; background: #fff; color: #1f2937; min-height: 48px; }
+#scheduleModal #sch-agenda .dl-mood.b2 .sb2-ic { width: 30px; height: 30px; }
+#scheduleModal #sch-agenda .dl-mood.b2 .sb2-lb { flex: 1; }
+#scheduleModal #sch-agenda .dl-mood.b2 .dl-go { margin-left: auto; color: #94a3b8; font-size: 1.2em; }
+#scheduleModal #sch-agenda .dl-own.b2 { display: flex; align-items: flex-start; gap: 5px; }
+#scheduleModal #sch-agenda .dl-own.b2 svg { width: 13px; height: 13px; flex: none; margin-top: 1px; }
+#scheduleModal #sch-agenda .dl-own.b2 .sb2-lb > b { font-weight: 600; white-space: normal; }
+#scheduleModal #sch-agenda .dl-own.b2 .sb2-lb > .lang-th, #scheduleModal #sch-agenda .dl-own.b2 .sb2-lb > .lang-kr { white-space: normal; }
+
+/* This month card: sits under the Day log card (moved into #sch-month-slot) */
+#scheduleModal #sch-agenda #sch-goals-box { margin: 10px 0 6px; }
+#scheduleModal #sch-goals-box .sch-gb-main.b2 { display: block; padding: 10px; }
+#scheduleModal #sch-goals-box .sch-gb-hd { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+#scheduleModal #sch-goals-box .sch-gb-hd h4 { margin: 0; flex: 1 1 auto; font-size: .86em; color: #4c1d95; }
+#scheduleModal #sch-goals-box .sch-gb-main.b2 .sch-gb-mid { margin-top: 6px; }
+#scheduleModal #sch-goals-box .sch-gb-main.b2 #sch-gb-month { margin: 0 0 6px; }
+#scheduleModal #sch-goals-box .sch-gb-main.b2 .sch-bars { display: flex; gap: 5px; flex: 0 0 auto; }
+#scheduleModal #sch-goals-box .sch-gb-main.b2 .sch-bar { flex: 0 0 auto; display: inline-flex; flex-direction: row; align-items: center; gap: 3px; min-height: 44px; min-width: 44px; box-sizing: border-box; padding: 2px 7px !important; border: 1px solid #e2e8f0 !important; border-radius: 12px; background: #fff; position: relative; cursor: pointer; }
+#scheduleModal #sch-goals-box .sch-gb-mname { font-size: .78em; font-weight: 700; color: #94a3b8; }
+#scheduleModal #sch-goals-box .sch-gb-hd h4 { display: flex; align-items: center; gap: 6px; }
+#scheduleModal #sch-goals-box .sch-gb-tip { margin-top: 6px; padding: 4px 8px; border-radius: 8px; background: #f5f3ff; color: #5b21b6; font-size: .72em; font-weight: 700; }
+#scheduleModal #sch-goals-box .sch-gb-tip[hidden] { display: none; }
+#scheduleModal #sch-goals-box .sch-gb-main.b2 .sch-bar .sb2-ic { width: 20px; height: 20px; background: none !important; }
+#scheduleModal #sch-goals-box .sch-gb-main.b2 .sch-bar .sb2-ic svg { width: 18px; height: 18px; }
+#scheduleModal #sch-goals-box .sch-gb-main.b2 .sch-bar b { font-size: .9em; }
+#scheduleModal #sch-goals-box .sch-gb-main.b2 .sch-bar .sch-tr { position: absolute; left: 6px; right: 6px; bottom: 1px; margin: 0; height: 2px; }
+#scheduleModal #sch-goals-box .sch-gb-btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; gap: 6px; margin-top: 8px; padding: 0; }
+#scheduleModal #sch-goals-box .sch-gb-btns > button { position: relative; width: 100% !important; height: auto !important; min-height: 72px !important; margin: 0; padding: 6px 2px !important; border: 1px solid #e2e8f0 !important; border-radius: 14px !important; background: #fff !important; color: #1f2937 !important;
+    display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: inherit; font-size: .7em !important; cursor: pointer; box-shadow: none; animation: none; }
+#scheduleModal #sch-goals-box .sch-gb-btns > button[aria-expanded="true"] { border-color: #7c3aed !important; box-shadow: 0 0 0 2px #ddd6fe; }
+#scheduleModal #sch-goals-box .sch-gb-btns .sch-gb-fin.has-due::after { top: 6px; right: 10px; }
+#scheduleModal #sch-goals-box .sch-gb-btns .sch-play .p-b { display: none; height: 24px; align-items: center; justify-content: center; }
+#scheduleModal #sch-goals-box .sch-gb-btns .sch-play .p-b i { background: #7c3aed; }
+#scheduleModal #sch-goals-box .sch-gb-btns .sch-play.playing { border-color: #7c3aed !important; }
+#scheduleModal #sch-goals-box .sch-gb-btns .sch-play.playing .p-i { display: none; }
+#scheduleModal #sch-goals-box .sch-gb-btns .sch-play.playing .p-b { display: flex; width: 36px; }
+
+/* phones: the panel uses the full width at 320 so the 7 day buttons are 44 px wide */
+@media (max-width: 360px) {
+    #scheduleModal .modal-content { width: 100%; border-radius: 16px; }
+    #scheduleModal #sch-pane-agenda { padding-left: 12px !important; padding-right: 12px !important; }
+    #scheduleModal #sch-week .sch-wk-row { margin: 0 -6px; }
+    #scheduleModal #sch-agenda .dl-btns.b2 { gap: 4px; }
+    #scheduleModal #sch-agenda .dl-card { padding: 10px 8px; }
+    #scheduleModal #sch-goals-box .sch-gb-btns { gap: 4px; }
+    .sb2-ic { width: 32px; height: 32px; }
+    .sb2-ic svg { width: 22px; height: 22px; }
+}
+
+/* the old calendar-tile / round-icon rules must not size the new labels */
+#scheduleModal #sch-goals-box .sch-gb-btns .sb2-lb > b { display: block; font-size: 1em; line-height: 1.15; color: inherit; font-weight: 800; }
+#scheduleModal #sch-goals-box .sch-gb-btns .sb2-lb > .lang-th, #scheduleModal #sch-goals-box .sch-gb-btns .sb2-lb > .lang-kr { font-size: .82em; }
+/* header stays one row at 320: title + ⓘ | + Event + × */
+#scheduleModal .sch-modal-header > div:first-child { flex-wrap: nowrap !important; gap: 2px !important; }
+#scheduleModal .sch-modal-header .sch-header-actions { gap: 4px; }
+#scheduleModal #sch-goals-box .sch-gb-hd h4 .sb2-lb { align-items: flex-start; }
+@media (max-width: 360px) {
+    #scheduleModal .sch-title { font-size: .98em; gap: 4px; }
+    #scheduleModal .sch-title svg { width: 22px; height: 22px; }
+    #scheduleModal #sch-invite-btn { padding: 2px 9px !important; }
+}
+/* every tap target in the panel is at least 44 × 44 px (B8) */
+#scheduleModal #sch-week .sch-nv { width: 44px; }
+#scheduleModal #sch-week .sch-rg { min-width: 0; }
+#scheduleModal #sch-week .sch-rg h4 { flex: 0 1 auto; min-width: 0; }
+#scheduleModal #sch-week .sch-day-note:not(.sch-dn) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* the 🔥 check-in button keeps its small look; its 44 px tap area is the existing invisible ::after (V101.184) */
+#scheduleModal #sch-agenda .dl-chip { min-height: 44px; }
+#scheduleModal #sch-agenda > div[role="button"] { min-height: 44px; margin-top: 6px !important; margin-bottom: 2px !important; }
+@media (max-width: 360px) {
+    #scheduleModal #sch-week .sch-nv { width: 44px; }
+    #scheduleModal #sch-week .sch-rg h4 { font-size: 1.15em; }
+}
