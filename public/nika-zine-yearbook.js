@@ -227,7 +227,7 @@
             institute: institute,
             periodLabel: formatPeriodLabel(u),
             isIgnored: !!(u && u.isIgnored),
-            included: typeof ov.included === 'boolean' ? ov.included : false,   // V102.769 opt-in: off until the admin has the member's OK
+            included: typeof ov.included === 'boolean' ? ov.included : false,
             customName: String(ov.customName || '').trim(),
             customQuote: String(ov.customQuote || '').trim().slice(0, 220),
             badges: badges
@@ -254,7 +254,8 @@
             const prev = entryMap[id] || {};
             const ov = Object.assign(
                 {
-                    included: typeof prev.included === 'boolean' ? prev.included : false,
+                    // Preselect trainees only for a new book. Never expand a saved roster.
+                    included: savedDoc ? prev.included === true : ['INTERN', 'EXTERN', 'JUNIOR'].includes(normalizeGroup(u.group)),
                     customName: prev.customName || '',
                     customQuote: prev.customQuote || '',
                     badges: Array.isArray(prev.badges) ? prev.badges : []
@@ -348,6 +349,7 @@
         const on = k => !!(o.edit || showStats[k]);                // …and every number, so one that is off can be switched on
         const stats = model.stats || computeYearbookStats(model.entries || [], model.monthlyZineCount || 0);
         const chapters = orderGroups(shown.map(e => e.group));
+        const inBook = orderGroups(entries.map(e => e.group));
 
         const statCards = [];
         if (on('members')) {
@@ -365,7 +367,7 @@
                 num: stats.groupCount + ' กลุ่ม',
                 color: '#ea580c',
                 label: 'บทบาทในคอมมูนิตี',
-                sub: chapters.slice(0, 5).map(g => g === 'CONTENT CREATOR' ? 'CC' : (g === 'PHARMACISTS' ? 'Pharm' : g)).join(' · ') || '—'
+                sub: inBook.slice(0, 5).map(g => g === 'CONTENT CREATOR' ? 'CC' : (g === 'PHARMACISTS' ? 'Pharm' : g)).join(' · ') || '—'
             });
         }
         if (on('institutes')) {
@@ -387,7 +389,8 @@
             });
         }
 
-        const tocHtml = chapters.map((g, idx) => {
+        const tocHtml = inBook.map(g => {
+            const idx = chapters.indexOf(g);
             const gm = groupMeta(g);
             const cnt = entries.filter(e => e.group === g).length;
             return '<div class="yb-toc-item">' +
@@ -622,7 +625,7 @@
                         '</div>' +
                         '<div class="yb-collage">' + collageHtml + '</div>' +
                     '</section>' +
-                    (chapters.length ? '<section class="yb-toc"><div class="yb-toc-head"><h3>สารบัญบททำเนียบรุ่น ' + year + '</h3><span style="font-size:12px;color:var(--muted);font-weight:700;">' + chapters.length + ' บท · ' + entries.length + ' การ์ดสมาชิก</span></div><div class="yb-toc-grid">' + tocHtml + '</div></section>' : '') +
+                    (inBook.length ? '<section class="yb-toc"><div class="yb-toc-head"><h3>สารบัญบททำเนียบรุ่น ' + year + '</h3><span style="font-size:12px;color:var(--muted);font-weight:700;">' + inBook.length + ' บท · ' + entries.length + ' การ์ดสมาชิก</span></div><div class="yb-toc-grid">' + tocHtml + '</div></section>' : '') +
                 '</div>' +
                 '<div class="yb-filterbar no-print">' +
                     '<div class="yb-fpills" id="yb-fpills">' + filterPillsHtml + '</div>' +
@@ -886,15 +889,9 @@
         if (typeof window.db !== 'undefined' && window.db && typeof window.db.collection === 'function') {
             const col = window.db.collection('zine_issues');
             if (typeof col.doc === 'function') {
-                try {
-                    const snap = await col.doc(state.docId).get();
-                    if (snap && snap.exists && typeof snap.data === 'function') {
-                        docData = snap.data();
-                    }
-                } catch (e) {
-                    // Propagate permission errors cleanly to caller
-                    if (e && /permission/i.test(String(e.message || e.code || ''))) throw e;
-                }
+                // A failed read must not turn a saved roster into a new preselected book.
+                const snap = await col.doc(state.docId).get();
+                if (snap.exists) docData = snap.data();
             }
             // Optional count of published monthly zines for that year (best-effort, never blocks builder)
             try {
@@ -1259,7 +1256,7 @@
                             '</div>' +
                             '<iframe id="zyb-book-frame" class="zyb-book-frame" data-key="' + esc(key) + '" title="ทำเนียบรุ่น ' + state.year + '"></iframe>' +
                             '<div class="zyb-privacy-foot">' +
-                                '🔒 <b>ความเป็นส่วนตัว:</b> แตะรูปเพื่อใส่ในเล่ม เฉพาะคนที่ยินยอมให้ลงทำเนียบแล้ว (รวมไฟล์ PDF ที่ส่งต่อได้) · การ์ดทำเนียบแสดงเฉพาะรูป LINE, ชื่อที่แสดง (ไม่ใช้ชื่อจริง), ชื่อเล่น, กลุ่ม/สถาบัน/ช่วงเดือนที่ฝึก และคำโปรย — ไม่แสดงเบอร์โทร อีเมล วันเกิด ที่อยู่ หรือเลขใบอนุญาต' +
+                                '🔒 <b>ความเป็นส่วนตัว:</b> แตะรูปเพื่อเลือกหรือเอาออก ตรวจให้เหลือเฉพาะคนที่ยินยอมให้ลงทำเนียบแล้ว (รวมไฟล์ PDF ที่ส่งต่อได้) · การ์ดทำเนียบแสดงเฉพาะรูป LINE, ชื่อที่แสดง (ไม่ใช้ชื่อจริง), ชื่อเล่น, กลุ่ม/สถาบัน/ช่วงเดือนที่ฝึก และคำโปรย — ไม่แสดงเบอร์โทร อีเมล วันเกิด ที่อยู่ หรือเลขใบอนุญาต' +
                             '</div>' +
                         '</div>' +
                         '<div class="zn-card zyb-settings-card"></div>' +

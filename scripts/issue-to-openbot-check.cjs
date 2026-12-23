@@ -72,12 +72,13 @@ const hmac = (ts, id, body) => 'sha256=' + crypto.createHmac('sha256', SECRET).u
   { const out = run({ OPENBOT_WEBHOOK_SECRET: SECRET, OPENBOT_WEBHOOK_URL: 'https://127.0.0.1:9/never', ISSUE_NUMBER: '5', ISSUE_LABELS: '["bug"]' });
     assert.ok(/no from-app label — nothing sent/.test(out) && !out.includes(SECRET), 'P5: an Issue without from-app is not sent'); }
 
-  // P6 the workflow: issues opened / labeled, from-app only, no PRs, the off switch, the secret only through env, read-only token
+  // P6 the workflow: issues opened / labeled, from-app only, no PRs, off by default, the secret only through env, read-only token
   const wf = fs.readFileSync(path.resolve('.github/workflows/issue-to-openbot.yml'), 'utf8');
+  assert.ok(!/^[<>=]{4,}/m.test(wf), 'P6: no leftover merge marker (it makes the YAML invalid: every push shows a failed run and no Issue is ever sent)');
   assert.ok(/on:\s*\n\s*issues:\s*\n\s*types: \[ opened, labeled \]/.test(wf), 'P6: runs on issues opened / labeled only');
   assert.ok(wf.includes("contains(github.event.issue.labels.*.name, 'from-app')") && wf.includes("github.event.label.name == 'from-app'"), 'P6: only Issues with the from-app label (opened with it, or given it)');
   assert.ok(wf.includes('github.event.issue.pull_request == null'), 'P6: never for a pull request');
-  assert.ok(wf.includes("vars.OPENBOT_ISSUES_OFF != '1'"), 'P6: the off switch OPENBOT_ISSUES_OFF = 1 stops it');
+  assert.ok(/if: >-\s*\n[^|]*&&\s*\n\s*vars\.OPENBOT_ISSUES_ON == '1' &&/.test(wf), 'P6: off by default: runs only while the owner has set OPENBOT_ISSUES_ON = 1');
   assert.ok(/permissions:\s*\n\s*contents: read\s*\n/.test(wf) && !/write/.test(wf.split('jobs:')[0]), 'P6: the job token is read-only');
   assert.ok(/OPENBOT_WEBHOOK_SECRET: \$\{\{ secrets\.OPENBOT_WEBHOOK_SECRET \}\}/.test(wf) && (wf.match(/secrets\./g) || []).length === 1, 'P6: the secret is used once, through env');
   assert.ok(!/run:[^\n]*\$\{\{/.test(wf), 'P6: no ${{ }} inside a run line (the Issue title is untrusted — it goes through env)');
@@ -86,5 +87,5 @@ const hmac = (ts, id, body) => 'sha256=' + crypto.createHmac('sha256', SECRET).u
   assert.ok(wf.includes('cancel-in-progress: false') && wf.includes('issue-to-openbot-${{ github.event.issue.number }}'), 'P6: one run at a time per Issue');
 
   assert.equal(outbound, 0, 'no real network request was made');
-  console.log('issue-to-openbot-check: OK — P1 three fields only (no title, no body, link rebuilt, no URL in the repo) · P2 issue_opened + timestamp / issue-<n> / HMAC over "<ts>.<id>.<body>" · P3 503/504/network retried with the same id (fresh signature), 401 not, ≤ 4 tries · P4 no secret in the log · P5 no secret / no URL / no from-app → nothing sent · P6 the workflow (from-app only, no PRs, off switch, read-only, secret via env, no ${{ }} in run, pinned SHA)');
+  console.log('issue-to-openbot-check: OK — P1 three fields only (no title, no body, link rebuilt, no URL in the repo) · P2 issue_opened + timestamp / issue-<n> / HMAC over "<ts>.<id>.<body>" · P3 503/504/network retried with the same id (fresh signature), 401 not, ≤ 4 tries · P4 no secret in the log · P5 no secret / no URL / no from-app → nothing sent · P6 the workflow (from-app only, no PRs, off by default, read-only, secret via env, no ${{ }} in run, pinned SHA)');
 })().catch((e) => { console.error(e); process.exit(1); });
