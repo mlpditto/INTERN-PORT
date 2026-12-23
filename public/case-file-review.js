@@ -146,6 +146,8 @@
         }
         if (still()) caseCover.start({ pages, key: path, to: (OTHERS.find(o => o[0] === model) || [0, 'iApp and Google'])[1], send: images => sendCovered(c, model, images) });
     }
+    // why the server read nothing, in the words that fit
+    const SKIPPED = { 'no-file': 'This case has no file to read any more.', 'case-not-found': 'This case was deleted. Nothing was read.', paused: 'AI reading is paused. Nothing was read.' };
     async function sendCovered(c, model, images) {
         caseCover.close();
         const before = c.caseFileRead, mine = () => current && current.id === c.id;
@@ -154,7 +156,7 @@
         toast('Covered pages sent');
         try {
             const r = (await adminApp.functions().httpsCallable('readCaseFile', { timeout: 300000 })({ caseDocId: c.id, images, ...(model ? { model } : {}) })).data || {};
-            if (!r.ok) back(r.skipped ? 'This case has no file to read any more.' : 'AI could not read the covered pages. Try again or open the file.');
+            if (!r.ok) back(r.skipped ? SKIPPED[r.reason] || 'Nothing was read. Reload this page and try again.' : 'AI could not read the covered pages. Try again or open the file.');
         } catch (e) { console.warn('readCaseFile', e && e.message); back('The covered pages could not be sent. Please try again.'); }
     }
 

@@ -2,7 +2,7 @@
 // The file stays in this browser. Every page needs a bar or a tick that it holds nothing private, then every finished picture is looked at,
 // and only those exact pictures are handed to send(). A page that was not checked cannot go out.
 (function () {
-    const SCALE = 1.6, SIDE = 1900, QUALITY = [0.82, 0.7, 0.6, 0.5], MAX_B64 = 2 * 1024 * 1024, MAX_TOTAL = 18 * 1024 * 1024;   // the same limits as functions/case-file-read.js
+    const SCALE = 2, SIDE = 1900, QUALITY = [0.82, 0.7, 0.6, 0.5], MAX_B64 = 2 * 1024 * 1024, MAX_TOTAL = 18 * 1024 * 1024;   // the same limits as functions/case-file-read.js
     const kept = {};   // bars of a file closed halfway: this tab's memory only, never the pictures
     let box, st = null, opening = null;
 

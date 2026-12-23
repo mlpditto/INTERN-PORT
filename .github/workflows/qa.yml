@@ -44,11 +44,11 @@ jobs:
         with:
           node-version: 22
 
-      # Playwright is the only non-builtin module the scripts need. Installed outside the
+      # Playwright, and the pdf.js version the pages load (case-cover-qa reads a real PDF with it), are the only non-builtin modules the scripts need. Installed outside the
       # repo so the root package.json / lockfile are not touched.
       - name: Install Playwright + Chromium
         run: |
-          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.56.1
+          npm install --no-save --no-audit --no-fund --omit=optional --prefix "$RUNNER_TEMP/pw" playwright@1.56.1 pdfjs-dist@3.11.174
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
 
       - name: Run QA scripts

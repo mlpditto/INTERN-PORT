@@ -7,6 +7,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const load = Module._load;
 const sent = [];
+let tick = () => {};   // a test can let time pass with each request
 // V102.713: iApp OCR answers Markdown per page; __ocr sets what it says (or makes it fail) for the next read
 let __ocr = { markdown: '', pages: [{ page: 1, markdown: '**CC** ไอมา 3 วัน ผู้ป่วยนายสมชาย ใจดี HN 123456 · **PMH** เบาหวาน' }], iapp: { page: 1, char: 60 } };
 const reply = u => u.includes('iapp.co.th') ? (() => { if (__ocr instanceof Error) throw __ocr; return __ocr; })()
@@ -14,7 +15,7 @@ const reply = u => u.includes('iapp.co.th') ? (() => { if (__ocr instanceof Erro
     : u.includes('openai') ? { output: [{ content: [{ type: 'output_text', text: ANSWER }] }], usage: { input_tokens: 3, output_tokens: 4, total_tokens: 7 } }
     : { candidates: [{ content: { parts: [{ text: ANSWER }] } }], usageMetadata: { totalTokenCount: 7 } };
 const ANSWER = '{"pages":1,"rows":[{"page":1,"label":"CC","text":"cough"}]}';
-Module._load = (id, ...a) => id === 'axios' ? { post: async (u, b, o) => { sent.push({ u, b, o }); return { data: reply(u) }; } } : load(id, ...a);
+Module._load = (id, ...a) => id === 'axios' ? { post: async (u, b, o) => { sent.push({ u, b, o }); tick(u); return { data: reply(u) }; } } : load(id, ...a);
 const { allowedPath, parseRead, validImages, validParts, partRead, applySplit, READERS, readPages, IAPP, MODEL, MAX_PAGES, TEXT_PROMPT } = require('../functions/case-file-read.js');
 Module._load = load;
 
@@ -110,6 +111,16 @@ const readerCheck = async () => {
     out = await readPages(two, { gemini: 'g', iapp: 'K' }); assert.deepEqual([out.model, pics(sent)], [MODEL, two]);
     __ocr = Object.assign(new Error('503'), { response: { status: 503 } }); sent.length = 0;
     out = await readPages(two, { gemini: 'g', iapp: 'K' }); assert.deepEqual([out.model, pics(sent)], [MODEL, two]);
+    // V102.796: one failed page stops the rest (nothing more goes to iApp), and iApp never uses up the function's 300 s
+    const many = Array(30).fill(A);
+    sent.length = 0; out = await readPages(many, { gemini: 'g', iapp: 'K' }); assert.ok(sent.length <= 5 && out.model === MODEL, 'four in flight, then Gemini: ' + sent.length);
+    __ocr = { pages: [{ page: 1, markdown: 'ไอมา 3 วัน '.repeat(10) }] }; sent.length = 0;
+    const now = Date.now; let clock = 1e12, calls = 0;
+    Date.now = () => clock; tick = u => { clock += u.includes('iapp') ? (++calls, 14000) : 0; };   // 56 s per four pages = 420 s for 30
+    try { out = await readPages(many, { gemini: 'g', iapp: 'K' }); } finally { Date.now = now; tick = () => {}; }
+    const ask = sent[sent.length - 1];
+    assert.ok(calls < 16 && out.model === MODEL && pics(sent).length === 30, 'out of time: Gemini reads all the pictures, iApp got ' + calls);
+    assert.ok(ask.o.timeout >= 90000 && ask.o.timeout + (clock - 1e12) <= 270000, 'and everything ends inside 270 s: ' + ask.o.timeout);
     sent.length = 0; out = await readPages(two, { gemini: 'g' }); assert.deepEqual([sent.length, out.model], [1, MODEL], 'no iApp key → Gemini');
 };
 
@@ -205,6 +216,13 @@ window.confirm = () => true; window.showToast = () => {};
             await p.evaluate(() => { window.said = []; window.showToast = m => window.said.push(m); window.answer({ ok: false }); });
             await p.waitForFunction(() => window.said.length === 1);
             assert.doesNotMatch(await p.textContent(box), /is reading/, 'a read that failed does not stay on reading');
+            // V102.796: the server read nothing → the message says why, not always "no file"
+            for (const [reason, want] of [['no-file', /no file to read/], ['paused', /paused/], ['cover-first', /Reload this page/], ['case-not-found', /deleted/]]) {
+                await p.evaluate(f => { window.said = []; window.answer = null; window.push({ caseFile: f, caseFileRead: null }); }, file);
+                await p.click(box + ' .crf-done [data-a="retry"]:not([data-m])'); await p.waitForFunction(() => window.answer);
+                await p.evaluate(reason => { window.said = []; window.answer({ skipped: true, reason }); }, reason); await p.waitForFunction(() => window.said.length === 1);
+                assert.match((await p.evaluate(() => window.said))[0], want, reason); assert.match(await p.textContent(box), /Not read yet/);
+            }
             await p.evaluate(f => window.push({ caseFile: f, caseFileRead: { status: 'failed', model: 'gpt-6-sol' } }), file);
             assert.match(await p.textContent(box), /Sol 6 could not read/);
 
