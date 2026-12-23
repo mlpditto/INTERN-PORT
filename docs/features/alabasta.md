@@ -19,7 +19,7 @@ Admin: Dashboard ▸ Alabasta.
 - `case-edit-hn-name-qa` — Edit Case Note: HN and the patient's name can be corrected, every change logged (editHistory)
 - `case-edit-lean-qa` — Edit Case Note: lean layout
 - `case-import-check` — Import PDF, server side: flags, identifiers reported, only JPEGs pass, admin only
-- `case-import-qa` — Import PDF in the browser: bars burnt into a new JPEG, only that goes out, a warning blocks the card
+- `case-import-qa` — Import PDF in the browser: every page needs a bar or a tick, every finished picture is looked at before Send (V102.794), bars burnt into a new JPEG, only that goes out, a warning blocks the card
 - `case-jev-system-check` — Jev suggests a case's system: identifiers stay out of the request, only sure answers that differ
 - `case-jev-system-qa` — the Jev suggestion row: ✓ saves the system, ✕ hides
 - `case-merge-qa` — Merge with a preview: both notes and systems stay, the other case folds with 0 points, Undo restores both
