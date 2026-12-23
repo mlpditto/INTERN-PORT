@@ -227,8 +227,7 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   assert.equal(g.taken, 24, 'S11: when all 24 Easy cards are taken');
   assert.equal(fin.minB, 8, 'S3b: Easy keeps 8 cards on the board to the last card (decoys once the deck is empty)');
   assert.deepEqual(fin.enBad, [], 'S16 + S19: a Thai round shows the Thai line and no tag; an English round the English draft + "คำแปลอังกฤษยังไม่ผ่านการตรวจ"');
-  assert.ok(fin.en > 0 && fin.enOpt === fin.en, 'S19b: on every English round the cards show their English names');
-  assert.ok(fin.en > 0 && fin.th > fin.en, 'S19: some English rounds, most rounds Thai (EN_SHARE ' + cards.EN_CHECKED + ')');
+  assert.ok(fin.en === 0 && fin.enOpt === 0 && fin.th > 0, 'S19 off (EN_SHARE 0, owner "ขึ้นเว็บ แต่ปิดโจทย์อังกฤษไว้ก่อน"): every round is Thai, no English card names (' + fin.th + ' Thai rounds)');
   assert.ok(fin.botTook > 0, 'the bots take cards too (S12)');
   const end = await p.evaluate(() => ({ res: document.getElementById('snap-res').textContent, rows: document.querySelectorAll('#snap-rev > div').length,
     pile: document.querySelectorAll('#snap-pile button').length, banner2: !!document.getElementById('snap-banner2') }));

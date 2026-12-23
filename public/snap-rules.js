@@ -28,7 +28,7 @@
     'use strict';
     var BOARD = [8, 12, 12], ROW = 4, BLUR = 500, ROUND = 10000, LOCK = 2000, GUARD = 300, BACK = 3000, MISS = 1500;
     var BOT_T = [[3500, 6000], [2500, 4500], [1600, 3200]], BOT_WRONG = [0.2, 0.12, 0.06], ORDER_SALT = 0x5A17C0DE;
-    var DECOY_SALT = 0x0DEC0715, EN_SALT = 0x0E7C1E5A, EN_SHARE = 0.25;   // S3b · S19: EN_SHARE = the share of English rounds (0 = off)
+    var DECOY_SALT = 0x0DEC0715, EN_SALT = 0x0E7C1E5A, EN_SHARE = 0;   // S3b · S19: EN_SHARE = the share of English rounds (0 = off). OFF on the live site (owner 2026-12-23 "ขึ้นเว็บ แต่ปิดโจทย์อังกฤษไว้ก่อน") until the owner checks the 24 English lines; the plan is 0.25
     var OPT_SALT = 0x0B7E0A5E, EN_OPT = 1;   // S19b: EN_OPT = the share of English rounds whose card names are English too (owner 2026-12-23 "โจทย์ภาษาอังกฤษ ตัวเลือกต้องภาษาอังกฤษด้วย" = every English round; 0 = off)
 
     function rng(seed) { var a = seed >>> 0 || 1; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
