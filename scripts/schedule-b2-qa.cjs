@@ -99,7 +99,7 @@ const audit = (page, w) => page.evaluate(w => {
                     strips: document.querySelectorAll('#scheduleModal .sch-wk-row').length, cardDots: !!card.querySelector('.dl-dots'),
                     dl22: !!document.querySelector('#sch-week [data-schday="2026-12-22"] .sch-dl'), dl21: !!document.querySelector('#sch-week [data-schday="2026-12-21"] .sch-dl'),
                     dl24: !!document.querySelector('#sch-week [data-schday="2026-12-24"] .sch-dl'), dl22label: document.querySelector('#sch-week [data-schday="2026-12-22"]').getAttribute('aria-label'),
-                    today: [...ag.querySelectorAll('span')].some(s => s.textContent === 'Wed 23 Dec'), todayN: (ag.querySelector('.sch-today-n') || {}).textContent,
+                    today: /^Wed,? 23 Dec$/.test((ag.querySelector('.sch-today-date') || {}).textContent || ''), todayN: (ag.querySelector('.sch-today-n') || {}).textContent,
                     tiles: [...ag.querySelectorAll('.sch-tile')].map(t => ({ t: t.querySelector('.tt').textContent, st: t.querySelector('.tst') ? t.querySelector('.tst').getAttribute('aria-label') : null, svg: !!t.querySelector('.ti svg'), click: t.getAttribute('onclick') })),
                     chip: document.getElementById('dl-days').innerText.replace(/\s+/g, ' ').trim(), chipN: document.getElementById('dl-days').dataset.n, opt: (card.querySelector('.dl-opt') || {}).innerText,
                     logged: /Logged/.test(card.innerText), btnTops: ['dl-ate', 'dl-drink', 'dl-water', 'dl-move'].map(id => Math.round(document.getElementById(id).getBoundingClientRect().top)),
