@@ -1,4 +1,4 @@
-// V101.600 FIN C (docs/features/fin-lessons.md, owner 2026-12-23 via PO: E3 "A ครบ 5 เรื่อง", E4 "B ปิดไว้ก่อน"): ⏱ price in work hours on Today,
+// V101.610 FIN C (docs/features/fin-lessons.md, owner 2026-12-23 via PO: E3 "A ครบ 5 เรื่อง", E4 "B ปิดไว้ก่อน"): ⏱ price in work hours on Today,
 // ⭐ Worth it? for the last 7 days + the low-rated share on Month, 📘 5 short lessons with one question each and no Beri.
 // The REAL index.html, clock pinned to Wed 23 Dec 2026 10:00 Bangkok, network blocked. FIN_SHOTS=<dir> also saves 320 / 390 screenshots.
 const assert = require('node:assert/strict');
@@ -120,7 +120,7 @@ async function shot(page, sel, name) {
         // C4 no numbers that are not in the draft / sources; no names
         const nums = await page.evaluate(() => [...new Set(JSON.stringify(FIN_LESSONS.map(L => [L.t, L.lines, L.q, L.opts, L.why])).match(/\d+(?:–\d+)?%?/g))].sort());
         ok(JSON.stringify(nums) === JSON.stringify(['1', '10%', '2021', '20–30%', '3%', '3–6', '4']), 'C4 the only numbers in the lessons are the draft\'s (10%, 20–30%, 1 in 4, 3–6, 1 April 2021, 3%): ' + nums.join(' '));
-        const blk = SRC.slice(SRC.indexOf('// ===== V101.600 FIN C'), SRC.indexOf('function finLessonOpen('));
+        const blk = SRC.slice(SRC.indexOf('// ===== V101.610 FIN C'), SRC.indexOf('function finLessonOpen('));
         ok(!/kbank|kasikorn|scb|krungthai|krungsri|bangkok bank|ttb|gsb|ออมสิน|promptpay|truemoney|line ?pay|shopee/i.test(blk) && !/\b(5|8)%/.test(blk), 'C4 no bank, fund, product or app name, and not the 5 % / 8 % minimum-payment figures (2022 / 2023 only)');
         // C1 hours in the money-check form
         await page.click('#finModal .fin-prof-chip');

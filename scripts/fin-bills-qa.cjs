@@ -1,4 +1,4 @@
-// V101.598 FIN A (docs/features/fin-bills.md, owner 2026-12-23 via PO: D1–D4 all "A"): bills that repeat every month with an in-app reminder,
+// V101.608 FIN A (docs/features/fin-bills.md, owner 2026-12-23 via PO: D1–D4 all "A"): bills that repeat every month with an in-app reminder,
 // Paid ✓ / Not this month, this week vs budget, the Weeks card, the Schedule agenda row + 💰 dot. The REAL index.html, clock pinned to
 // Wed 23 Dec 2026 10:00 Bangkok, network blocked, nothing leaves the page.
 const assert = require('node:assert/strict');

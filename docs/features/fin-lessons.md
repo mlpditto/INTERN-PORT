@@ -1,4 +1,4 @@
-# FIN · ⏱ Price in work hours, ⭐ Worth it?, 📘 5 short lessons (FIN C, V101.600)
+# FIN · ⏱ Price in work hours, ⭐ Worth it?, 📘 5 short lessons (FIN C, V101.610)
 
 Status: **Draft PR, stacked on FIN B (#2770), which is stacked on FIN A (#2768).** Owner 2026-12-23 via PO, from `fin-B-C-content-draft.md`:
 **E1 "A ถาม แบบไม่บังคับ"** (income, and here work hours, are optional and stay in the intern's own FIN), **E3 "A ครบ 5 เรื่อง"** (all 5 lessons) and

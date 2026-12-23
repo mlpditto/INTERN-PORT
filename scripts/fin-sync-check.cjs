@@ -316,7 +316,7 @@ fin.finState.month = '2026-09';   // finOpen() normally sets this; the mutators 
     check('11aj. the orphaned .fin-card.hero and .fin-kv CSS is gone',
         /#finModal \.fin-card\.hero \{/.test(index) || /#finModal \.fin-kv \{/.test(index), false);
 
-    // ---- 12. V101.598 FIN A: bills travel with the rest (docs/features/fin-bills.md R11) ----
+    // ---- 12. V101.608 FIN A: bills travel with the rest (docs/features/fin-bills.md R11) ----
     {
         const KB = 'fin_v1_U-intern-1', A = {}, B = {}; remoteDoc = null;
         const T0 = Date.now() - 1000;
@@ -344,7 +344,7 @@ fin.finState.month = '2026-09';   // finOpen() normally sets this; the mutators 
         check('12e2. nothing changed → no write', writes, 0);
     }
 
-    // ---- 13. V101.599 FIN B: prof (income + fund) travels too (docs/features/fin-checkup.md K7) ----
+    // ---- 13. V101.609 FIN B: prof (income + fund) travels too (docs/features/fin-checkup.md K7) ----
     {
         const KB = 'fin_v1_U-intern-1', A = {}, B = {}; remoteDoc = null;
         const T0 = Date.now() - 5000;
@@ -360,7 +360,7 @@ fin.finState.month = '2026-09';   // finOpen() normally sets this; the mutators 
         check('13d. an old doc without prof still syncs (prof starts empty)', JSON.stringify(stateOf(C).prof), '{}');
     }
 
-    // ---- 14. V101.600 FIN C: lesson answers and ⭐ ratings travel too (docs/features/fin-lessons.md C5) ----
+    // ---- 14. V101.610 FIN C: lesson answers and ⭐ ratings travel too (docs/features/fin-lessons.md C5) ----
     {
         const KB = 'fin_v1_U-intern-1', A = {}, B = {}; remoteDoc = null;
         const T0 = Date.now() - 5000;
