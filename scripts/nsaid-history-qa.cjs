@@ -83,8 +83,10 @@ H.act(S, 'multi', 'comorbid', 'egfr_u30'); H.act(S, 'multi', 'comorbid', 'egfr_3
 H.act(S, 'none', 'contra'); ok(S.contra.size === 0 && S.none.contra, '"None" clears the step');
 H.act(S, 'multi', 'contra', 'lactation'); ok(!S.none.contra && S.contra.has('lactation'), 'a chip after "None" turns "None" off');
 H.act(S, 'one', 'ind', 'fever'); H.act(S, 'one', 'ind', 'fever'); ok(S.ind === '', 'tapping the picked indication again un-picks it');
-{ const h = H.html(H.fresh(), 'th'); const b = h.match(/<button type="button" class="nh-lb"[^>]*>/g) || [];
-  ok(b.length === 3 && /data-k="th"[^>]*lang="th"[^>]*aria-pressed="true"/.test(b[0]) && /data-k="en"[^>]*lang="en"[^>]*aria-pressed="false"/.test(b[1]) && /data-k="kr"[^>]*lang="ko"/.test(b[2]), 'V101.592 header: TH / EN / KR switch, the shown language pressed, lang attributes th / en / ko'); }
+{ const one = (l) => { const h = H.html(H.fresh(), l); return { b: h.match(/<button type="button" class="nh-lb"[^>]*>/g) || [], f: (h.match(/<span class="nh-flag" data-emoji="([^"]+)"[^>]*><svg/) || [])[1] }; };
+  const th = one('th'), en = one('en'), kr = one('kr');
+  ok([th, en, kr].every((x) => x.b.length === 1) && /data-k="en" data-cur="th" lang="th" aria-label="ภาษา: ภาษาไทย · แตะเพื่อเปลี่ยนเป็น English"/.test(th.b[0]) && /data-k="kr" data-cur="en" lang="en"/.test(en.b[0]) && /data-k="th" data-cur="kr" lang="ko"/.test(kr.b[0])
+    && th.f === '🇹🇭' && en.f === '🇺🇸' && kr.f === '🇰🇷', 'V101.596 header: ONE language chip with the flag of the language in use (🇹🇭 / 🇺🇸 / 🇰🇷 drawn as SVG); a tap goes EN → KR → TH → EN like the app toggle; the name stays in aria-label / title'); }
 ok(!/data-act="practice"|data-act="case"/.test(H.html(H.fresh(), 'en')) && !/data-act="case"/.test(H.html(S, 'th')), 'V101.591 the live helper has no practice switch and no case chips');
 const P = H.pstate;
 ok(P !== H.state && P.practice, 'practice runs on its own state (live answers never mix with a case)');
@@ -224,14 +226,15 @@ const chipSel = (g, k) => `#nh-sheet .nh-chip[data-g="${g}"][data-k="${k}"]`;
         const leftover = (re) => page.evaluate(({ src, flags, ok }) => { const t = document.querySelector('#nh-sheet .nh-card').innerText + ' ' + ((document.querySelector('#nh-sheet .nh-soap') || {}).value || '');
             return [...new Set((t.replace(new RegExp(ok.src, ok.flags), ' ').match(new RegExp(src, flags)) || []))]; }, { src: re.source, flags: re.flags, ok: { src: LATIN_OK.source, flags: LATIN_OK.flags } });
         const step5 = () => page.$eval('#nh-sheet .nh-res', x => x.dataset.level);
-        await page.click('#nh-sheet .nh-lb[data-k="th"]'); await page.waitForTimeout(80);
+        const pickLang = async (k) => { for (let i = 0; i < 3; i++) { if (await page.$eval('#nh-sheet .nh-lb', b => b.dataset.cur) === k) return; await page.click('#nh-sheet .nh-lb'); await page.waitForTimeout(40); } };   // V101.596 one chip: tap until it shows k
+        await pickLang('th'); await page.waitForTimeout(80);
         ok(/5 \/ 5/.test(await meta()) && /ผลคัดกรอง/.test(await meta()) && await step5() === 'red' && /^\[คัดกรอง NSAIDs/.test(await page.$eval('#nh-sheet .nh-soap', t => t.value)) && await page.evaluate(() => NsaidHistory.lang === 'th' && !document.body.classList.contains('lang-th-on') && NsaidHistory.state.coMeds.has('diuretic')),
             'TH in the header: still step 5, same 🔴 result, SOAP in Thai, answers kept; the site stays EN (this window only)');
-        ok(await page.$eval('#nh-sheet .nh-lb[data-k="th"]', b => b.getAttribute('aria-pressed') === 'true' && document.activeElement === b), 'the pressed language button keeps focus and shows aria-pressed');
+        ok(await page.$eval('#nh-sheet .nh-lb', b => b.dataset.cur === 'th' && b.dataset.k === 'en' && b.querySelector('.nh-flag').dataset.emoji === '🇹🇭' && !!b.querySelector('svg') && document.activeElement === b && /ภาษาไทย/.test(b.title)), 'V101.596 the one chip keeps focus after a tap and shows 🇹🇭 (next: EN)');
         const thLeft = [];
         for (const k of [0, 1, 2, 3, 4]) { await page.click(`#nh-sheet .nh-seg[data-k="${k}"]`); await page.waitForTimeout(40); thLeft.push(...await leftover(/[A-Za-z]{2,}/g)); }
         ok(thLeft.length === 0, 'TH mode: steps 1–5, the result and the SOAP note are Thai (only drug names and abbreviations stay Latin) ' + [...new Set(thLeft)].join(','));
-        await page.click('#nh-sheet .nh-lb[data-k="kr"]'); await page.waitForTimeout(60);
+        await pickLang('kr'); await page.waitForTimeout(60);
         ok(/위험도/.test(await meta()) && await step5() === 'red' && /^\[NSAID 선별/.test(await page.$eval('#nh-sheet .nh-soap', t => t.value)), 'KR in the header: Korean result + SOAP, same step');
         const krLeft = [];
         for (const k of [0, 1, 2, 3, 4]) { await page.click(`#nh-sheet .nh-seg[data-k="${k}"]`); await page.waitForTimeout(40); krLeft.push(...await leftover(/[A-Za-z]{2,}|[\u0E00-\u0E7F]+/g)); }
@@ -272,12 +275,12 @@ const chipSel = (g, k) => `#nh-sheet .nh-chip[data-g="${g}"][data-k="${k}"]`;
         ok(/Next case/.test(await page.$eval('#nh-sheet .nh-foot .nh-nav.next', b => b.textContent)) && /✓ 1 \/ 5/.test(await page.$eval('#nh-sheet .nh-sub', s => s.textContent)), 'practice step 5: "Next case →" and ✓ 1 / 5 matched');
         await page.click('#nh-sheet .nh-foot .nh-nav.next'); await page.waitForTimeout(80);
         ok(/1 \/ 5/.test(await meta()) && /\(C5\)/.test(await page.$eval('#nh-sheet .nh-vig', v => v.textContent)), 'Next case → C5 at step 1');
-        await page.click('#nh-sheet .nh-lb[data-k="th"]'); await page.waitForTimeout(60);
+        await pickLang('th'); await page.waitForTimeout(60);
         const pTh = [];
         for (const k of [0, 1, 2, 3, 4]) { await page.click(`#nh-sheet .nh-seg[data-k="${k}"]`); await page.waitForTimeout(40); pTh.push(...await leftover(/[A-Za-z]{2,}/g)); }
         ok(pTh.length === 0 && /ฝึกคัดกรอง NSAIDs/.test(await page.$eval('#nh-title', t => t.textContent)) && /ตอบให้ครบทุกขั้นก่อน/.test(await page.$eval('#nh-sheet .nh-cmp', c => c.textContent)) && await page.evaluate(() => NsaidHistory.mode === 'practice' && NsaidHistory.pstate.caseId === 'C5' && document.querySelector('#nh-sheet .nh-vig.ans').dataset.answer === 'hidden' && !/ไข้เลือดออก ใช้ Paracetamol/.test(document.querySelector('#nh-sheet .nh-card').innerText)),
             '🎮 practice in TH (header switch): title, case, steps, answer and "answer every step first" all Thai; C5 not judged while half done ' + [...new Set(pTh)].join(','));
-        await page.click('#nh-sheet .nh-seg[data-k="0"]'); await page.click('#nh-sheet .nh-lb[data-k="en"]'); await page.waitForTimeout(40);
+        await page.click('#nh-sheet .nh-seg[data-k="0"]'); await pickLang('en'); await page.waitForTimeout(40);
         await page.evaluate(() => NsaidHistory.act(NsaidHistory.pstate, 'multi', 'nsaids', 'mystery'));
         await page.click('#nh-sheet [data-act="close"]'); await page.evaluate(() => NsaidHistory.open());
         ok(await page.evaluate(() => NsaidHistory.mode === 'live' && NsaidHistory.state.ind === 'muscle' && !NsaidHistory.state.nsaids.has('mystery')) && !(await page.$('#nh-sheet [data-act="case"]')), 'back in the Drug Codex: the live helper with its own answers');

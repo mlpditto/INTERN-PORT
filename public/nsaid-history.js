@@ -188,6 +188,7 @@
         sFoot: ['ช่วยคัดกรอง ไม่ใช่การวินิจฉัย · FDA 2020 · ACG 2009 · KDIGO 2012 · EAACI 2013', 'Screening aid, not a diagnosis · FDA 2020 · ACG 2009 · KDIGO 2012 · EAACI 2013', '선별 보조, 진단 아님 · FDA 2020 · ACG 2009 · KDIGO 2012 · EAACI 2013'],
         dash: ['-', '-', '-'],
         langH: ['ภาษา', 'Language', '언어'],
+        langTap: ['แตะเพื่อเปลี่ยนเป็น', 'tap to switch to', '눌러서 전환:'],
         missing: ['ยังไม่ได้ตอบขั้น', 'Not answered yet: step', '미응답 단계'],
         partial: ['ยังตอบไม่ครบทุกขั้น', 'not all steps answered yet', '아직 모든 단계 미응답'],
         goStep: ['ไปขั้น', 'Go to step', '단계로 이동'],
@@ -356,10 +357,19 @@
         }
         return h;
     }
-    const LANG_BTN = [['th', 'TH', 'th', 'ภาษาไทย'], ['en', 'EN', 'en', 'English'], ['kr', 'KR', 'ko', '한국어']];
+    // V101.596 (owner 2026-12-23 "ภาษาปรับเป็น one single chip + country emoticon flag"): one chip shows the flag of the language in use;
+    // a tap goes to the next one in the app's order 🇺🇸 EN → 🇰🇷 KR → 🇹🇭 TH (lang-toggle.js). The letters stay in aria-label / title.
+    // Drawn here as small SVG flags (the same picture as the emoji): Windows has no flag emoji and draws letters instead, and this page loads no twemoji.
+    const FLAG = {
+        en: '<svg viewBox="0 0 30 20" width="30" height="20" aria-hidden="true" focusable="false"><clipPath id="nhf-en"><rect width="30" height="20" rx="3"/></clipPath><g clip-path="url(#nhf-en)"><rect width="30" height="20" fill="#fff"/><rect y="0.000" width="30" height="1.538" fill="#b22234"/><rect y="3.077" width="30" height="1.538" fill="#b22234"/><rect y="6.154" width="30" height="1.538" fill="#b22234"/><rect y="9.231" width="30" height="1.538" fill="#b22234"/><rect y="12.308" width="30" height="1.538" fill="#b22234"/><rect y="15.385" width="30" height="1.538" fill="#b22234"/><rect y="18.462" width="30" height="1.538" fill="#b22234"/><rect width="13" height="10.77" fill="#3c3b6e"/><circle cx="2" cy="2.0" r=".55" fill="#fff"/><circle cx="5" cy="2.0" r=".55" fill="#fff"/><circle cx="8" cy="2.0" r=".55" fill="#fff"/><circle cx="11" cy="2.0" r=".55" fill="#fff"/><circle cx="2" cy="4.3" r=".55" fill="#fff"/><circle cx="5" cy="4.3" r=".55" fill="#fff"/><circle cx="8" cy="4.3" r=".55" fill="#fff"/><circle cx="11" cy="4.3" r=".55" fill="#fff"/><circle cx="2" cy="6.6" r=".55" fill="#fff"/><circle cx="5" cy="6.6" r=".55" fill="#fff"/><circle cx="8" cy="6.6" r=".55" fill="#fff"/><circle cx="11" cy="6.6" r=".55" fill="#fff"/><circle cx="2" cy="8.9" r=".55" fill="#fff"/><circle cx="5" cy="8.9" r=".55" fill="#fff"/><circle cx="8" cy="8.9" r=".55" fill="#fff"/><circle cx="11" cy="8.9" r=".55" fill="#fff"/></g><rect x=".5" y=".5" width="29" height="19" rx="2.5" fill="none" stroke="rgba(0,0,0,.25)"/></svg>',
+        kr: '<svg viewBox="0 0 30 20" width="30" height="20" aria-hidden="true" focusable="false"><clipPath id="nhf-kr"><rect width="30" height="20" rx="3"/></clipPath><g clip-path="url(#nhf-kr)"><rect width="30" height="20" fill="#fff"/><g transform="rotate(33.7 15 10)"><path d="M10 10a5 5 0 0 1 10 0z" fill="#cd2e3a"/><path d="M10 10a5 5 0 0 0 10 0z" fill="#0047a0"/><circle cx="12.5" cy="10" r="2.5" fill="#cd2e3a"/><circle cx="17.5" cy="10" r="2.5" fill="#0047a0"/></g><g transform="rotate(-56.3 6 4.4)" fill="#000"><rect x="3.8" y="2.5" width="4.4" height=".8"/><rect x="3.8" y="3.9" width="4.4" height=".8"/><rect x="3.8" y="5.3" width="4.4" height=".8"/></g><g transform="rotate(-56.3 24 15.6)" fill="#000"><rect x="21.8" y="13.7" width="4.4" height=".8"/><rect x="21.8" y="15.1" width="4.4" height=".8"/><rect x="21.8" y="16.5" width="4.4" height=".8"/></g><g transform="rotate(56.3 24 4.4)" fill="#000"><rect x="21.8" y="2.5" width="4.4" height=".8"/><rect x="21.8" y="3.9" width="4.4" height=".8"/><rect x="21.8" y="5.3" width="4.4" height=".8"/></g><g transform="rotate(56.3 6 15.6)" fill="#000"><rect x="3.8" y="13.7" width="4.4" height=".8"/><rect x="3.8" y="15.1" width="4.4" height=".8"/><rect x="3.8" y="16.5" width="4.4" height=".8"/></g></g><rect x=".5" y=".5" width="29" height="19" rx="2.5" fill="none" stroke="rgba(0,0,0,.25)"/></svg>',
+        th: '<svg viewBox="0 0 30 20" width="30" height="20" aria-hidden="true" focusable="false"><clipPath id="nhf-th"><rect width="30" height="20" rx="3"/></clipPath><g clip-path="url(#nhf-th)"><rect width="30" height="20" fill="#a51931"/><rect y="3.33" width="30" height="13.34" fill="#f4f5f8"/><rect y="6.67" width="30" height="6.66" fill="#2d2a4a"/></g><rect x=".5" y=".5" width="29" height="19" rx="2.5" fill="none" stroke="rgba(0,0,0,.25)"/></svg>'
+    };
+    const LANG_BTN = { en: ['🇺🇸', 'en', 'English'], kr: ['🇰🇷', 'ko', '한국어'], th: ['🇹🇭', 'th', 'ภาษาไทย'] }, LANG_NEXT = { en: 'kr', kr: 'th', th: 'en' };
     function html(S, lang) {
         S = S || state; const L = k => ui(k, lang), r = compute(S), p = progress(S), lv = shown(r, p);
-        const sw = `<div class="nh-lang" role="group" aria-label="${esc(L('langH'))}">${LANG_BTN.map(([k, t, hl, name]) => `<button type="button" class="nh-lb" data-act="lang" data-k="${k}" lang="${hl}" aria-label="${name}" aria-pressed="${lang === k}">${t}</button>`).join('')}</div>`;
+        const nx = LANG_NEXT[lang] || 'en', [flag, hl, name] = LANG_BTN[lang] || LANG_BTN.en, tip = `${L('langH')}: ${name} · ${L('langTap')} ${LANG_BTN[nx][2]}`;
+        const sw = `<div class="nh-lang"><button type="button" class="nh-lb" data-act="lang" data-k="${nx}" data-cur="${lang}" lang="${hl}" aria-label="${esc(tip)}" title="${esc(tip)}"><span class="nh-flag" data-emoji="${flag}" aria-hidden="true">${FLAG[lang] || FLAG.en}</span></button></div>`;
         const barTxt = lv === 'pending' ? `${msg('b_pending', lang)} · ${L('missing')} ${p.missing.join(', ')}` : `${msg(r.badge, lang)} · ${msg(r.title, lang)}${p.complete ? '' : ` (${L('partial')})`}`;
         const prog = [0, 1, 2, 3, 4].map(i => `<button type="button" class="nh-seg${i === S.step ? ' cur' : i < S.step ? ' done' : ''}" data-act="go" data-k="${i}" aria-label="${esc(t3(UI.steps[i], lang))}"${i === S.step ? ' aria-current="step"' : ''}></button>`).join('');
         return `<div class="nh-card" data-lang="${lang}">
@@ -457,7 +467,7 @@
         if (a === 'close') return close();
         if (a === 'eaaci') return openEaaci();
         if (a === 'copy') return copy();
-        if (a === 'lang') { setLang(b.dataset.k); const x = el().querySelector(`[data-act="lang"][data-k="${b.dataset.k}"]`); if (x) x.focus({ preventScroll: true }); return; }
+        if (a === 'lang') { setLang(b.dataset.k); const x = el().querySelector('[data-act="lang"]'); if (x) x.focus({ preventScroll: true }); return; }   // V101.596 one chip: focus stays on it
         const was = cur.step, g = b.dataset.g || '', k = b.dataset.k || ''; act(cur, a, g, k);
         const moved = a === 'go' && cur.step !== was || a === 'reset' || a === 'case' || a === 'nextcase';
         paint(moved);
