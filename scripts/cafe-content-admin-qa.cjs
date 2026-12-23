@@ -13,7 +13,7 @@ assert.ok(/<title>Nika Admin \(V102\.\d+\)<\/title>/.test(adminHtml));
 // the admin reads exactly what the intern side writes
 assert.ok(js.includes("where('kind', '==', 'social')") && /kind: 'social'/.test(internJs), 'same kind on both sides');
 for (const f of ['platform', 'ctype', 'postDate', 'caption', 'metrics', 'link']) assert.ok(js.includes(f) && internJs.includes(f), 'both sides use ' + f);
-assert.ok(/match \/works\/\{workId\} \{\s*allow read, create: if isSignedIn\(\)/.test(fs.readFileSync('firestore.rules', 'utf8')), 'works are readable by the admin');
+assert.ok(/match \/works\/\{workId\} \{[\s\S]{0,400}?allow read: if isAdmin\(\) \|\| isOwnDoc\(\) \|\| \(isSignedIn\(\) && resource\.data\.kind == 'social'\);/.test(fs.readFileSync('firestore.rules', 'utf8')), 'works are readable by the admin (V101.548: and social posts by a sign-in)');
 
 const harness = `<!doctype html><meta charset="utf-8"><title>Nika Admin (V9.9)</title>
 <style>.lr-admin button{min-height:44px}</style>

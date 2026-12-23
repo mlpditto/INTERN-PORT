@@ -41,7 +41,7 @@ const OPTS = ['ใช้การทดสอบแมนน์–วิทน�
             const c = document.getElementById('quiz-questions-container'); c.innerHTML = '';
             addQuestionUI({ q: STEM, type: 'choice', options: OPTS, correct: [1], timer: 75 });
             document.querySelector('.quiz-q-item').style.display = 'block';
-            document.querySelector('.quiz-q-item .q-primer-model').value = 'claude-sonnet-5-5';
+            document.querySelector('.quiz-q-item .q-primer-model').value = 'claude-sonnet-5-6';
             try { localStorage.removeItem('quiz_scene_ai_model'); } catch (_) { /* none */ }
             const cv = document.createElement('canvas'); cv.width = 40; cv.height = 30; const g = cv.getContext('2d'); g.fillStyle = '#3b82f6'; g.fillRect(0, 0, 40, 30);
             const PNG = cv.toDataURL('image/png');
@@ -78,7 +78,7 @@ const OPTS = ['ใช้การทดสอบแมนน์–วิทน�
         await page.waitForSelector('.qsc-chk.bad', { timeout: 8000 });
         const c1 = await page.evaluate(() => window.__calls);
         assert.deepEqual(c1.map(c => c.opts.feature), ['quiz_scene_brief', 'quiz_scene', 'quiz_scene_check']);
-        assert.equal(c1[0].model, 'claude-sonnet-5-5', 'the brief uses the Read first row\'s model');
+        assert.equal(c1[0].model, 'claude-sonnet-5-6', 'the brief uses the Read first row\'s model');
         assert.ok(c1[0].prompt.includes(STEM) && OPTS.every(o => c1[0].prompt.includes(o)), 'the brief prompt carries the stem and every option');
         assert.ok(!/✓|correct|keyed/i.test(c1[0].prompt), 'NO answer key in the brief prompt');
         assert.deepEqual([c1[1].model, c1[1].opts.imageApi, c1[1].opts.aspectRatio, c1[1].isJson], ['or/openai/gpt-image-2.6-flare', true, '4:3', false], 'the picked image model, Image API at 4:3');

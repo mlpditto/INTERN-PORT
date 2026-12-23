@@ -53,10 +53,10 @@ for (const id of ['ai-model-review', 'ai-model-grammar', 'rr-providers', 'rr-gra
         let p = await open(1000);
         for (const row of ['rr-providers', 'rr-grammar-providers']) assert.deepEqual(await tabs(p, row), ['Gemini', 'GPT', 'Claude', 'Qwen', 'DeepSeek', 'Muse', 'Kimi', 'Grok', 'Ollama'], row + ' tabs');
         assert.equal(await openTab(p, 'rr-providers'), 'GPT', 'review default is Luna → GPT tab');
-        assert.deepEqual(await visibleChips(p, 'rr-model-row'), ['Luna 6', 'Terra 6.1', 'Sol 6.2', 'Astra 6.2'], 'only GPT chips, names only');
+        assert.deepEqual(await visibleChips(p, 'rr-model-row'), ['Luna 6', 'Terra 6.1', 'Sol 6.2', 'Astra 6.3'], 'only GPT chips, names only');
         // the markup's stale `gemini-3.5-flash` default is not a catalogue id, so the registry normalises it to Luna (pre-existing, V94.18 → V101.64)
         assert.equal(await openTab(p, 'rr-grammar-providers'), 'GPT', 'grammar default normalises to Luna → GPT tab');
-        assert.deepEqual(await visibleChips(p, 'rr-grammar-model-row'), ['Luna 6', 'Terra 6.1', 'Sol 6.2', 'Astra 6.2']);
+        assert.deepEqual(await visibleChips(p, 'rr-grammar-model-row'), ['Luna 6', 'Terra 6.1', 'Sol 6.2', 'Astra 6.3']);
         assert.equal(await p.locator('#rr-model-row .text-ai-chips .text-ai-logo').evaluateAll(ns => ns.filter(n => getComputedStyle(n).display !== 'none').length), 0, 'chips carry no logo (the tab does)');
         assert.equal(await p.locator('#rr-providers .audit-provider[data-provider="Ollama"] .text-ai-logo').evaluate(n => getComputedStyle(n).backgroundImage.includes('ollama-white.svg') && getComputedStyle(n).filter.includes('invert')), true, 'Ollama tab is the inverted white mark');
         const geo = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { row: r('#rr-model-row'), label: r('.reflective-review-feedback .rr-row:nth-of-type(2) .rr-mini-label'), tabs: r('#rr-providers .audit-provider'), chips: r('#rr-model-row .text-ai-chips > button:not([hidden])') }; });
@@ -67,13 +67,13 @@ for (const id of ['ai-model-review', 'ai-model-grammar', 'rr-providers', 'rr-gra
 
         // picking a tab shows that provider's chips; picking a chip sets the select and the registry pref
         await p.locator('#rr-providers .audit-provider[data-provider="Qwen"]').click();
-        assert.deepEqual(await visibleChips(p, 'rr-model-row'), ['Qwen Flash 3.8', 'Qwen Omni Flash 3.8', 'Qwen Max 4']);
-        await p.locator('#rr-model-row .text-ai-chips > button:not([hidden])', { hasText: 'Qwen Flash 3.8' }).click();
-        assert.equal(await p.locator('#ai-model-review').inputValue(), 'or/qwen/qwen3.8-flash');
+        assert.deepEqual(await visibleChips(p, 'rr-model-row'), ['Qwen 4 35B', 'Qwen Omni Flash 3.8', 'Qwen Max 4']);
+        await p.locator('#rr-model-row .text-ai-chips > button:not([hidden])', { hasText: 'Qwen 4 35B' }).click();
+        assert.equal(await p.locator('#ai-model-review').inputValue(), 'or/qwen/qwen4-35b-a3b');
         assert.equal(await p.locator('#rr-model-row .text-ai-chips [aria-pressed="true"]').count(), 1);
         // .glass-toggle-item transitions `all 0.2s`, so read the colour once it has settled
         await p.waitForFunction(() => getComputedStyle(document.querySelector('#rr-model-row .text-ai-chips [aria-pressed="true"]')).color === 'rgb(255, 255, 255)', null, { timeout: 3000 }).catch(() => assert.fail('picked chip is the solid vendor colour (white name)'));
-        assert.equal(await p.evaluate(() => localStorage.getItem('ai_default_review_model')), 'or/qwen/qwen3.8-flash', 'catalogue pick is the review default');
+        assert.equal(await p.evaluate(() => localStorage.getItem('ai_default_review_model')), 'or/qwen/qwen4-35b-a3b', 'catalogue pick is the review default');
 
         // trial: Ollama tab → Ollama local + (V102.642) Inkling 2 Small; picking the first holds in the <select> (option added), is remembered under its own key, and reaches the AI call unnormalised
         await p.locator('#rr-providers .audit-provider[data-provider="Ollama"]').click();
@@ -81,7 +81,7 @@ for (const id of ['ai-model-review', 'ai-model-grammar', 'rr-providers', 'rr-gra
         await p.locator('#rr-model-row .text-ai-chips > button:not([hidden])').first().click();
         assert.equal(await p.locator('#ai-model-review').inputValue(), 'ol/local', 'select holds the trial id');
         assert.equal(await p.evaluate(() => localStorage.getItem('ai_rr_trial_ai-model-review')), 'ol/local');
-        assert.equal(await p.evaluate(() => localStorage.getItem('ai_default_review_model')), 'or/qwen/qwen3.8-flash', 'trial pick never becomes the Settings default');
+        assert.equal(await p.evaluate(() => localStorage.getItem('ai_default_review_model')), 'or/qwen/qwen4-35b-a3b', 'trial pick never becomes the Settings default');
         await p.locator('#rr-grammar-providers .audit-provider[data-provider="Grok"]').click();
         await p.locator('#rr-grammar-model-row .text-ai-chips > button:not([hidden])').click();
         assert.equal(await p.locator('#ai-model-grammar').inputValue(), 'or/x-ai/grok-4.7');
@@ -96,13 +96,13 @@ for (const id of ['ai-model-review', 'ai-model-grammar', 'rr-providers', 'rr-gra
         assert.equal(await openTab(p, 'rr-grammar-providers'), 'Grok');
         // a catalogue pick clears the trial key
         await p.locator('#rr-providers .audit-provider[data-provider="Claude"]').click();
-        await p.locator('#rr-model-row .text-ai-chips > button:not([hidden])', { hasText: 'Sonnet 5.5' }).click();
+        await p.locator('#rr-model-row .text-ai-chips > button:not([hidden])', { hasText: 'Sonnet 5.6' }).click();
         assert.equal(await p.evaluate(() => localStorage.getItem('ai_rr_trial_ai-model-review')), null);
-        assert.equal(await p.locator('#ai-model-review').inputValue(), 'claude-sonnet-5-5');
+        assert.equal(await p.locator('#ai-model-review').inputValue(), 'claude-sonnet-5-6');
         // rrSyncModelRow (modal open) follows a programmatic value
-        await p.evaluate(() => { document.getElementById('ai-model-review').value = 'gemini-3.8-flash'; window.rrSyncModelRow('ai-model-review', 'rr-providers'); });
+        await p.evaluate(() => { document.getElementById('ai-model-review').value = 'as/gemini-helium'; window.rrSyncModelRow('ai-model-review', 'rr-providers'); });
         assert.equal(await openTab(p, 'rr-providers'), 'Gemini');
-        assert.deepEqual(await visibleChips(p, 'rr-model-row'), ['Lite 3.5', 'Flash 3.8', 'Neon 4', 'Carbon 4', 'Gemma 4 26B']);   // V102.242: + Gemma under the Gemini tab; V102.365: + Argon 4
+        assert.deepEqual(await visibleChips(p, 'rr-model-row'), ['Helium', 'Hydrogen 4', 'Gemma 4 26B']);   // V102.242: + Gemma under the Gemini tab; V102.365: + Argon 4
         await p.close();
 
         // ---- phone ----

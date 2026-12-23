@@ -1,5 +1,7 @@
 // V101.511 ♟ Blind Grid · step tutorial QA (docs/features/grid-tutorial.md, public/grid-anim.js on public/game-tutor.js)
 // Checks every rule 1–12 under "Checkable rules" on the REAL public/index.html at 390×844, 320×568, and 820×1180 (iPad).
+// V101.540 one language (owner on PR #2674): the main run is Thai (bgrLang th: Thai buttons + captions only, the Thai voice);
+// an English run checks English-only text, no Thai voice (steps move on by a reading pause) and no 🔈 Listen.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -15,7 +17,7 @@ const VOICES = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9', 'b1', 'b2'
 const animSrc = fs.readFileSync(path.resolve('public/grid-anim.js'), 'utf8');
 for (const f of VOICES) assert.ok(animSrc.includes("'" + f + "'"), 'grid-anim.js wires voice ' + f);
 const HAVE = VOICES.every((f) => fs.existsSync(path.resolve('public/grid-voice/' + f + '.mp3')));
-const TH = /[\u0E00-\u0E7F]/, KO = /[\uAC00-\uD7AF]/;
+const TH = /[\u0E00-\u0E7F]/, KO = /[\uAC00-\uD7AF]/, TH_RE = TH;
 
 // Rule 5, 6, 7, 8: verify pure GridRules legality + deterministic Stage 2 clash across all 3 Stage-1 outcomes (A2, A4, B3)
 const GridRules = require(path.resolve('public/grid-rules.js'));
@@ -57,7 +59,7 @@ const GridRules = require(path.resolve('public/grid-rules.js'));
 
 (async () => {
   const browser = await chromium.launch();
-  const mk = async (vp, touch, refuseVoice, reducedMotion) => {
+  const mk = async (vp, touch, refuseVoice, reducedMotion, lang) => {
     const page = await browser.newPage({ viewport: vp || { width: 390, height: 844 }, isMobile: touch !== false, hasTouch: touch !== false });
     if (reducedMotion) await page.emulateMedia({ reducedMotion: 'reduce' });
     page.errors = []; page.on('pageerror', (e) => page.errors.push(e.message));
@@ -86,6 +88,7 @@ const GridRules = require(path.resolve('public/grid-rules.js'));
       let gl;
       Object.defineProperty(window, 'GameLog', { configurable: true, get: () => gl, set: (v) => { gl = v && Object.assign({}, v, { see: (game, x) => { window.__logged.push(game); return v.see(game, x); } }); } });
     }, !!refuseVoice);
+    await page.addInitScript((l) => { if (l === 'none') { if (!sessionStorage.getItem('qaLang')) { sessionStorage.setItem('qaLang', '1'); localStorage.removeItem('bgrLang'); } } else localStorage.setItem('bgrLang', l); }, lang || 'th');
     await page.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
     await page.goto(pathToFileURL(path.resolve('public/index.html')).href, { waitUntil: 'load' });
     await page.evaluate(() => {
@@ -95,13 +98,28 @@ const GridRules = require(path.resolve('public/grid-rules.js'));
     return page;
   };
 
+  // everything a player reads in the popup (text, aria-label, title) is in one language; names, A1…E5, digits, emoji are kept
+  const only = async (pg, l, where) => {
+    const all = await pg.evaluate(() => { const m = document.querySelector('#bgrModal .modal-content'); const out = [m.innerText];
+      m.querySelectorAll('[aria-label],[title]').forEach((e) => ['aria-label', 'title'].forEach((a) => e.getAttribute(a) && out.push(e.getAttribute(a)))); return out.join('\n'); });
+    const left = all.replace(/ภาษา · Language|ไทย|English|Blind Grid|Fox|Top 5|\b[A-E][1-5]?\b/g, ' ');
+    const bad = l === 'th' ? left.match(/[A-Za-z][A-Za-z ]*/g) : left.match(/[฀-๿][฀-๿ ]*/g);
+    assert.equal(bad, null, where + ' (' + l + '): leftovers in the other language ' + JSON.stringify(bad && bad.map((w) => left.slice(Math.max(0, left.indexOf(w) - 30), left.indexOf(w) + w.length + 30))));
+  };
   const page = await mk();
   await page.evaluate(() => { localStorage.removeItem('bgrAnimSeen'); gridOpen(); });
 
   // Rule 1: Paused start (V101.460)
   assert.ok(await page.isVisible('#bgra'), 'Rule 1 (Paused start): first open starts the step tutorial');
   assert.ok(await page.evaluate(() => document.getElementById('bgra').classList.contains('still') && BGRAnim._wait() && BGRAnim._paused() && BGRAnim._i() === 0), 'Rule 1 (Paused start): step 1 paused with class still');
-  assert.ok(await page.isVisible('#bgra-start') && await page.isVisible('#bgra-rules') && await page.isVisible('#bgra-skip'), 'Rule 1 (Paused start): ▶ Start tutorial, 📄 Rules, and ✕ visible');
+  assert.ok(await page.isVisible('#bgra-start') && await page.isVisible('#bgra-rules') && await page.isVisible('#bgra-skip'), 'Rule 1 (Paused start): ▶ เริ่มสอน, 📄 กติกา, and ข้าม visible');
+  assert.deepEqual(await page.evaluate(() => ['start', 'rules'].map((k) => document.getElementById('bgra-' + k).textContent)), ['▶ เริ่มสอน', '📄 กติกา'], 'Thai buttons');
+  await only(page, 'th', 'Coach step 1');
+  // doc (grid-tutorial.md, V101.540): 'in ♟ the leave button is a word (ข้าม in Thai, Skip in English), not a bare ✕ ... every Coach button is at least 44 × 44 px with 8 px between'
+  assert.equal(await page.textContent('#bgra-skip'), 'ข้าม', 'the Coach leave button says ข้าม (Thai only)');
+  const cb = await page.$$eval('#bgra .bgra-ctl button', (bs) => bs.filter((b) => b.offsetParent).map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.top), r.width, r.height]; }));
+  assert.ok(cb.length >= 2 && cb.every((r) => r[3] >= 44 && r[4] >= 44), 'Coach buttons ≥ 44 × 44 ' + JSON.stringify(cb));
+  assert.ok(cb.slice(1).every((r, i) => r[2] !== cb[i][2] || r[0] - cb[i][1] >= 8 - 1), 'Coach buttons 8 px apart ' + JSON.stringify(cb));
   await page.waitForTimeout(3100);
   assert.deepEqual(await page.evaluate(() => [BGRAnim._played(), BGRAnim._i(), BGRAnim._wait()]), [[], 0, true], 'Rule 1 (Paused start): 0 audio plays and step stays 0 for 3 s');
 
@@ -130,32 +148,33 @@ const GridRules = require(path.resolve('public/grid-rules.js'));
       return { en: cap ? cap.textContent : '', title: cap ? cap.title : '', hlOk };
     }, expectedHl[step]);
     assert.ok(info.hlOk, 'Rule 3 (Real screen + exact highlights): step ' + (step + 1) + ' highlights ' + expectedHl[step].join(', '));
-    assert.ok(info.en.length > 10 && TH.test(info.title) && KO.test(info.title), 'Step ' + (step + 1) + ' caption EN + TH/KO hover');
+    assert.ok(info.en.length > 10 && TH.test(info.en) && !info.title && !(await page.$('#bgra-cap small, #bgra-sub')), 'Step ' + (step + 1) + ' caption: Thai only, no second language under it or on hover');
+    await only(page, 'th', 'Coach step ' + (step + 1));
     if (step === 1) {
       await page.waitForTimeout(1350);
-      assert.equal(await page.textContent('#bgr-st1'), '✅', 'Rule 4 (No hidden information leaked): Fox #bgr-st1 turns ✅');
+      assert.equal(await page.textContent('#bgr-st1'), '✅ ล็อกแล้ว (ซ่อนอยู่)', 'Rule 4 (No hidden information leaked): Fox #bgr-st1 turns ✅ ล็อกแล้ว (ซ่อนอยู่)');
       assert.equal(await page.$$eval('#bgr-board .bgr-sq.op', (e) => e.length), 0, 'Rule 4 (No hidden information leaked): board stays blank while Fox sealed');
     }
     if (step === 2) {
       assert.equal(await page.textContent('#bgr-sec'), '⏱ 0:20', 'Step 3 shows real clock ⏱ 0:20');
-      assert.match(await page.textContent('#bgr-seal'), /🔒 Seal C3/, 'Step 3 shows 🔒 Seal C3');
+      assert.match(await page.textContent('#bgr-seal'), /🔒 ล็อก C3/, 'Step 3 shows 🔒 ล็อก C3 (Thai of "🔒 Lock C3")');
       await page.waitForTimeout(2550);
       assert.equal(await page.textContent('#bgr-sec'), '⏱ 0:17', 'Step 3 clock ticks 0:20 → 0:17');
     }
-    if (step === 3) assert.match(await page.textContent('#bgr-last'), /You took C3 · Fox took D2/, 'Step 4 flip text');
-    if (step === 4) assert.match(await page.textContent('#bgr-last'), /Clash at C2 → 🧱/, 'Step 5 clash wall');
+    if (step === 3) assert.match(await page.textContent('#bgr-last'), /เราได้ C3 · Fox ได้ D2/, 'Step 4 flip text');
+    if (step === 4) assert.match(await page.textContent('#bgr-last'), /ชนกันที่ C2 → 🧱/, 'Step 5 clash wall');
     if (step === 5) {
       await page.waitForTimeout(1650);
-      assert.match(await page.textContent('#bgr-last'), /Your 🛡 took B3/, 'Step 6 shield clash win');
+      assert.match(await page.textContent('#bgr-last'), /โล่ของเรายึด B3/, 'Step 6 shield clash win');
     }
     if (step === 6) {
       await page.waitForTimeout(1650);
-      assert.match(await page.textContent('#bgr-last'), /your 🛡 spent/, 'Step 7 shield spent without clash');
-      assert.match(await page.textContent('#bgr-side0'), /🛡 0/, 'Step 7 shows 🛡 0');
+      assert.match(await page.textContent('#bgr-last'), /โล่ของเราหมดไป/, 'Step 7 shield spent without clash');
+      assert.match(await page.textContent('#bgr-side0'), /🛡 เหลือ 0/, 'Step 7 shows 🛡 เหลือ 0');
     }
-    if (step === 7) assert.match(await page.textContent('#bgr-side0'), /▣ 3 · total 4/, 'Step 8 shows ▣ 3 · total 4');
+    if (step === 7) assert.match(await page.textContent('#bgr-side0'), /▣ ใหญ่สุด 3 · รวม 4/, 'Step 8 shows ▣ ใหญ่สุด 3 · รวม 4');
     if (step === 8) {
-      assert.equal(await page.textContent('#bgr-score'), 'You 8 · 🤖 Fox 5', 'Step 9 end score You 8 · 🤖 Fox 5');
+      assert.equal(await page.textContent('#bgr-score'), 'คุณ 8 · 🤖 Fox 5', 'Step 9 end score คุณ 8 · 🤖 Fox 5');
       assert.equal(await page.$('#bgra #bgr-again'), null, 'Step 9 bare end screen omits #bgr-again (single ▸ Play in Coach bar)');
       await page.evaluate(() => window.__end());
       assert.equal(await page.evaluate(() => window.__bgm() && window.__bgm().volume), 0.25, 'Rule 11 (Music ducking & reduced motion): bgm restores 0.08 → 0.25 after speech');
@@ -181,7 +200,7 @@ const GridRules = require(path.resolve('public/grid-rules.js'));
   await page.evaluate(() => { for (let k = BGRAnim._i(); k < 8; k++) BGRAnim.next(); });
   await page.click('#bgra-try');
   assert.equal(await page.evaluate(() => BGRAnim._try()), 0, 'Try it starts at stage 1');
-  assert.equal(await page.textContent('#bgr-st1'), '✅', 'Rule 4 (No hidden information leaked): Fox ✅ shown without revealing square');
+  assert.equal(await page.textContent('#bgr-st1'), '✅ ล็อกแล้ว (ซ่อนอยู่)', 'Rule 4 (No hidden information leaked): Fox ✅ shown without revealing square');
   // Stage 1: diagonal B2 (#bgr-c6) rejected → b3; orthogonal A2 (#bgr-c5) accepted → b2
   await page.click('#bgr-c6'); await page.click('#bgr-seal');
   assert.equal(await page.evaluate(() => [BGRAnim._try(), BGRAnim._miss(), BGRAnim._played().slice(-1)[0]]).then(JSON.stringify), JSON.stringify([0, 1, 'grid-voice/b3.mp3']), 'Rule 6 (Try-it Stage 1 multi-answer check): diagonal B2 rejected with b3');
@@ -192,7 +211,8 @@ const GridRules = require(path.resolve('public/grid-rules.js'));
   assert.equal(await page.evaluate(() => [BGRAnim._try(), BGRAnim._miss(), BGRAnim._played().slice(-1)[0]]).then(JSON.stringify), JSON.stringify([1, 1, 'grid-voice/b5.mp3']), 'Rule 7 (Try-it Stage 2 deterministic clash without cheating): D3 without shield rejected with b5');
   await page.click('#bgr-shield'); await page.click('#bgr-c13'); await page.click('#bgr-seal');
   assert.equal(await page.evaluate(() => [BGRAnim._try(), BGRAnim._played().slice(-1)[0]]).then(JSON.stringify), JSON.stringify([2, 'grid-voice/b4.mp3']), 'Rule 7 (Try-it Stage 2 deterministic clash without cheating): 🛡 + D3 wins clash → stage 3 (b4)');
-  assert.match(await page.textContent('#bgr-last'), /Your 🛡 took D3/, 'Rule 7 (Try-it Stage 2 deterministic clash without cheating): Your 🛡 took D3');
+  assert.match(await page.textContent('#bgr-last'), /โล่ของเรายึด D3/, 'Rule 7 (Try-it Stage 2 deterministic clash without cheating): โล่ของเรายึด D3');
+  await only(page, 'th', 'Try it stage 3');
   // Stage 3: isolated cell E5 (#bgr-c24, gain === 0) rejected → b7; A1 (#bgr-c0, gain > 0) accepted → b6
   await page.click('#bgr-c24'); await page.click('#bgr-seal');
   assert.equal(await page.evaluate(() => [BGRAnim._try(), BGRAnim._miss(), BGRAnim._played().slice(-1)[0]]).then(JSON.stringify), JSON.stringify([2, 1, 'grid-voice/b7.mp3']), 'Rule 8 (Try-it Stage 3 live GridRules.reach check): gain === 0 cell rejected with b7');
@@ -247,6 +267,46 @@ const GridRules = require(path.resolve('public/grid-rules.js'));
     await p.close();
   }
 
+  // ---- V101.540 English: English-only Coach, no Thai voice under English text, steps move on by a reading pause, no 🔈 Listen
+  {
+    const p = await mk(null, true, false, false, 'en');
+    await p.evaluate(() => { localStorage.removeItem('bgrAnimSeen'); gridOpen(); });
+    assert.deepEqual(await p.evaluate(() => ['start', 'rules', 'skip'].map((k) => document.getElementById('bgra-' + k).textContent)), ['▶ Start tutorial', '📄 Rules', 'Skip'], 'English buttons');
+    await only(p, 'en', 'Coach step 1 (English)');
+    await p.click('#bgra-start');
+    await p.waitForTimeout(300);
+    assert.deepEqual(await p.evaluate(() => [BGRAnim._played(), BGRAnim._deaf(), !!document.getElementById('bgra-listen')]), [[], false, false], 'English: no Thai voice, no 🔈 Listen');
+    assert.equal(await p.evaluate(() => window.__auds.filter((a) => /grid-voice/.test(a.src) && !a.paused).length), 0, 'English: no grid-voice clip plays');
+    const cap = await p.evaluate(() => { const c = document.getElementById('bgra-cap'); return [c.textContent, c.title]; });
+    assert.ok(cap[0].length > 10 && !TH_RE.test(cap[0]) && !cap[1], 'English caption only: ' + cap[0]);
+    await only(p, 'en', 'Coach step 1 playing (English)');
+    await p.waitForFunction(() => BGRAnim._i() >= 1, null, { timeout: 15000 });
+    assert.equal(await p.evaluate(() => BGRAnim._played().length), 0, 'English: step 2 came by the reading pause, still silent');
+    await p.click('#bgra-next'); await p.click('#bgra-next');
+    assert.ok(await p.evaluate(() => BGRAnim._i()) >= 3 && !TH_RE.test(await p.textContent('#bgr-seal')), 'later steps: the board buttons in English');
+    await only(p, 'en', 'Coach later step (English)');
+    assert.deepEqual(p.errors, []);
+    await p.close();
+  }
+
+  // ---- V101.540 the language comes first: before the Coach, the default = the app language, the choice is kept (bgrLang)
+  {
+    const p = await mk(null, true, false, false, 'none');
+    await p.evaluate(() => { localStorage.setItem('uiLangTH', '1'); document.body.classList.add('lang-th-on'); localStorage.removeItem('bgrAnimSeen'); gridOpen(); });
+    assert.ok(await p.isVisible('#bgr-langpick') && !(await p.$('#bgra')), 'the picker shows before the Coach');
+    assert.ok(await p.$eval('#bgr-lang-th', (b) => b.classList.contains('on') && b.getAttribute('aria-pressed') === 'true'), 'app in Thai: ไทย is the default');
+    await p.waitForTimeout(600);
+    assert.equal(await p.evaluate(() => window.__auds.filter((a) => /grid-voice/.test(a.src) && !a.paused).length), 0, 'no voice under the picker');
+    await p.click('#bgr-lang-th');
+    assert.equal(await p.evaluate(() => localStorage.getItem('bgrLang')), 'th', 'kept as bgrLang');
+    assert.ok(await p.isVisible('#bgra') && await p.evaluate(() => BGRAnim._wait()), 'then the Coach, paused at step 1');
+    assert.equal(await p.textContent('#bgra-skip'), 'ข้าม');
+    await p.evaluate(() => { BGRAnim.stop(true); BGR.K.close(); gridOpen(); });
+    assert.equal(await p.$('#bgr-langpick'), null, 'remembered: no picker on the next open');
+    assert.deepEqual(p.errors, []);
+    await p.close();
+  }
+
   // ---- Rule 11: Reduced motion adds .still
   {
     const p = await mk(null, true, false, true);
@@ -283,5 +343,5 @@ const GridRules = require(path.resolve('public/grid-rules.js'));
   }
 
   await browser.close();
-  console.log('grid-tutorial-qa: OK — all 12 checkable rules passed (320 / 390 / iPad)' + (HAVE ? '; all 16 voice files present' : ' (voice files pending)'));
+  console.log('grid-tutorial-qa: OK — all 12 checkable rules passed (320 / 390 / iPad)' + (HAVE ? '; all 16 voice files present' : ' (voice files pending)') + '; V101.540 Thai-only Coach + Thai voice, English-only Coach silent (reading pause, no 🔈 Listen)');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -30,10 +30,13 @@ const DAY7 = 7 * 24 * 3600000;
             var past = TS(new Date(Date.now() - 86400000)), future = TS(new Date(Date.now() + 3600000));
             var quizzesData = [{ id: 'plain', isActive: false }, { id: 'poll', isActive: false, isPoll: true }, { id: 'learn', isActive: false, quizType: 'read_only' },
                 { id: 'timed', isActive: false, deadline: future }, { id: 'old', isActive: false, deadline: past }];
+            quizzesData.forEach(q => q.coverUrl = 'https://example.com/cover.jpg');
+            quizzesData.push({ id: 'bare', isActive: false, title: 'No cover quiz' });
             var getSafeDate = t => t && t.toDate ? t.toDate() : null, QUIZ_TIMER_HOURS = [24, 168], quizTimerLabel = h => (h / 24) + 'd', closeQuizMoreMenus = () => {};
             window.quizLiveState = q => q.isActive ? { kind: 'live', dead: null } : { kind: 'off' };
             var form = {}; var getQuizFormData = () => form, convertDate = v => v ? TS(new Date(v)) : null;
             window.confirmQuizEditorTags = () => Promise.resolve(true); window.quizSystemFieldsFromEditor = () => ({});
+            var coverValue = 'https://example.com/cover.jpg', QuizCover = { value: () => coverValue };
             ${src}
             window.T = { toggleQuizStatus, repostQuiz, bulkSetQuizActive, goLiveNow };` });
         const run = (fn, args, ans) => page.evaluate(async ([fn, args, ans]) => { writes.length = 0; confirms.length = 0; toasts.length = 0; answer = ans !== false; const t0 = Date.now(); await T[fn](...args);
@@ -93,6 +96,23 @@ const DAY7 = 7 * 24 * 3600000;
         await page.evaluate(() => { form = { title: 'x' }; document.getElementById('quiz-deadline').value = ''; });
         r = await run('goLiveNow', [], false);
         ok(r.writes.length === 0 && await page.evaluate(() => !document.getElementById('quiz-deadline').value), 'cancel → nothing written, the box stays empty');
+        console.log('No cover warning');
+        r = await run('toggleQuizStatus', ['bare', false], false);
+        ok(r.writes.length === 0 && /No cover/.test(r.confirms[0]) && /No cover quiz/.test(r.confirms[0]), 'go live without a cover → asks first; cancel writes nothing');
+        r = await run('toggleQuizStatus', ['bare', false]);
+        ok(r.writes.length === 1 && r.writes[0].active === true, 'confirm → it still goes live (warn, not block)');
+        r = await run('toggleQuizStatus', ['plain', false]);
+        ok(r.confirms.length === 0, 'a quiz with a cover: no extra question');
+        r = await run('toggleQuizStatus', ['bare', true]);
+        ok(r.confirms.length === 0 && r.writes[0].active === false, 'ending a quiz without a cover: no warning');
+        r = await run('repostQuiz', ['bare'], false);
+        ok(r.writes.length === 0 && /No cover/.test(r.confirms[0]), 'repost without a cover warns');
+        await page.evaluate(() => { selectedQuizIds = new Set(['bare', 'plain']); });
+        r = await run('bulkSetQuizActive', [true], false);
+        ok(r.writes.length === 0 && /No cover\): 1\n/.test(r.confirms[0]), 'activate several: counts only the ones without a cover');
+        await page.evaluate(() => { coverValue = ''; form = { title: 'x' }; document.getElementById('quiz-deadline').value = ''; });
+        r = await run('goLiveNow', [], false);
+        ok(r.writes.length === 0 && /No cover/.test(r.confirms[0]), 'launch from the editor without a cover warns');
         ok(errors.length === 0, 'no page errors: ' + errors.join(' | '));
         // V102.677: Save on a NEW quiz creates it live — that path gets the 7 days too (it was missed in V102.655)
         const nl = await page.evaluate(() => { const now = new Date(2026, 10, 17, 12, 0, 0), ms = d => d ? d.ms - now.getTime() : null, in10 = TS(new Date(now.getTime() + 10 * 86400000)), was = TS(new Date(now.getTime() - 86400000));

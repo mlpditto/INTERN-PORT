@@ -6,7 +6,7 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null && (
         request.auth.token.admin == true ||
-        request.auth.token.email == 'medlifeplus@gmail.com'
+        (request.auth.token.email == 'medlifeplus@gmail.com' && request.auth.token.email_verified == true)
       );
     }
 
@@ -23,9 +23,18 @@ service cloud.firestore {
     // effectiveUserId to a different value (Joeylive scenario). Both fields
     // live on the same user_auth_links/{authUid} doc that's already upserted
     // on every LIFF login — no migration needed.
+    // 🔐 stage A switch (owner 2026-12-12): a link counts only when a Google sign-in made it (Connect Google code) or the server
+    // proved it with the LINE ID token (linkLine → verified). Call after the exists() of the caller's link.
+    function linkTrusted() {
+      let L = get(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)).data;
+      return request.auth.token.firebase.sign_in_provider == 'google.com'
+        || (L.get('verified', false) == true && L.get('verifiedUserId', '') == L.get('effectiveUserId', null));
+    }
+
     function hasLinkedEffectiveUserId() {
       return isSignedIn()
         && exists(/databases/$(database)/documents/user_auth_links/$(request.auth.uid))
+        && linkTrusted()
         && (
           get(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)).data.effectiveUserId == resource.data.userId
           || get(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)).data.rawLiffUserId == resource.data.userId
@@ -46,13 +55,14 @@ service cloud.firestore {
     function hasAuthLinkToUserId(userId) {
       return isSignedIn()
         && exists(/databases/$(database)/documents/user_auth_links/$(request.auth.uid))
+        && linkTrusted()
         && get(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)).data.effectiveUserId == userId;
     }
 
     match /assigned_goals/{goalId} {
       allow read: if isAdmin() || (isSignedIn() && (
         request.auth.uid in resource.data.recipientIds ||
-        (exists(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)) &&
+        (exists(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)) && linkTrusted() &&
          get(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)).data.effectiveUserId in resource.data.recipientIds)
       ));
       allow create: if isAdmin()
@@ -93,20 +103,34 @@ service cloud.firestore {
       // own doc. A new doc may start at score 0 at enrollment (claimEnrollment) and nothing else. beriShopUnlocked may only turn on
       // once the stored balance has reached 500 (the page persists "the shop never re-locks"). Admins keep every write.
       // 🔔 2026-12-04: tgLinked / tgLinkedAtMs (Telegram ✓) are set by the tgNotifyBot webhook only — an intern cannot claim them.
+      // ⏱ 2026-12-16 (owner): internHours (syncInternHours), decayLastDate (applyCheckinDecay) and timeNameApproved (the admin's ✅ on the
+      // time-clock name) are server / admin only — an intern can set timeName, but its hours count only after an admin approves it.
       allow create: if isAdmin() || (isSelfOrLinked(userId)
-        && !request.resource.data.keys().hasAny(['gm', 'beri', 'infoPts', 'checkinCurrentStreak', 'checkinBestStreak', 'checkinLastDate', 'checkinTotalCount', 'activityBonusLastDate', 'beriShopUnlocked', 'tgLinked', 'tgLinkedAtMs'])
+        && !request.resource.data.keys().hasAny(['gm', 'beri', 'infoPts', 'checkinCurrentStreak', 'checkinBestStreak', 'checkinLastDate', 'checkinTotalCount', 'activityBonusLastDate', 'beriShopUnlocked', 'tgLinked', 'tgLinkedAtMs', 'internHours', 'decayLastDate', 'timeNameApproved'])
         && (!request.resource.data.keys().hasAny(['score'])
             || (request.resource.data.score == 0 && request.resource.data.keys().hasAll(['enrollmentCode', 'createdAt']))));
       allow update: if isAdmin() || (isSelfOrLinked(userId)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['gm', 'score', 'beri', 'infoPts', 'checkinCurrentStreak', 'checkinBestStreak', 'checkinLastDate', 'checkinTotalCount', 'activityBonusLastDate', 'tgLinked', 'tgLinkedAtMs'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['gm', 'score', 'beri', 'infoPts', 'checkinCurrentStreak', 'checkinBestStreak', 'checkinLastDate', 'checkinTotalCount', 'activityBonusLastDate', 'tgLinked', 'tgLinkedAtMs', 'internHours', 'decayLastDate', 'timeNameApproved'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['beriShopUnlocked'])
-            || (request.resource.data.beriShopUnlocked == true && resource.data.get('beri', 0) >= 500)));
+            || (request.resource.data.beriShopUnlocked == true && resource.data.get('beri', 0) >= 500))
+        // 👥 2026-12-12 (owner: "แก้กลุ่ม ต้องให้ ADMIN จัดการให้"): group / division / memberships / extraGroups are an admin's —
+        // an intern's own write may set them only in the enrollment write itself (it stamps linkedByEnrollmentAt with the server time).
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['group', 'division', 'memberships', 'extraGroups'])
+            || request.resource.data.get('linkedByEnrollmentAt', null) == request.time));
       allow delete: if isAdmin();
     }
 
     // 2. Works
+    // 🔒 2026-12-16 (intern V101.548): an intern's own writing is read by that intern and admins only — it was any sign-in. The
+    // page already asks for these by its own userId (same shape as `cases`): works, quest_submissions, reflective_logs, submissions.
+    function isOwnDoc() {
+      return isOwnerByAuthUid() || hasLinkedEffectiveUserId() || (isSignedIn() && resource.data.userId == request.auth.uid);
+    }
+
     match /works/{workId} {
-      allow read, create: if isSignedIn();
+      // kind 'social' = Content Creator posts: reviewers list every member's (cafe-content.js), so those stay readable
+      allow read: if isAdmin() || isOwnDoc() || (isSignedIn() && resource.data.kind == 'social');
+      allow create: if isSignedIn();
       allow update, delete: if isAdmin() || (isSignedIn() && resource.data.authUid == request.auth.uid);
     }
 
@@ -118,7 +142,11 @@ service cloud.firestore {
 
     // 4. Quest Submissions
     match /quest_submissions/{subId} {
-      allow read, create, update: if isSignedIn();
+      allow read: if isAdmin() || isOwnDoc();
+      // 🔒 2026-12-16: was any sign-in — an answer is written by its own user, and never moved to another
+      allow create, update: if isAdmin() || (isSignedIn()
+        && isSelfOrLinked(request.resource.data.userId)
+        && (resource == null || resource.data.userId == request.resource.data.userId));
       allow delete: if isAdmin();
     }
 
@@ -146,6 +174,21 @@ service cloud.firestore {
     match /tester_codes/{code} {
       allow read, write: if isAdmin();
     }
+    // 🐞 Report a bug (V101.589, docs/features/bug-report.md): the reportBug callable (admin SDK) is the only writer.
+    // bug_reports = the team's copy (masked text, console errors, screenshot path, uid) — admins read it in Nika, no client writes.
+    // bug_status  = what the reporter sees in History (page, Issue number, status) — they read only their own.
+    // bug_limits  = the 3-a-day counter — no client access at all.
+    match /bug_reports/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /bug_status/{id} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.authUid == request.auth.uid);
+      allow write: if false;
+    }
+    match /bug_limits/{id} {
+      allow read, write: if false;
+    }
     // 🌐 rooms for 2-player games (2026-11-26, ไพ่เงา B/C): the roomAct callable is the only writer. Players read their own
     // room; the hands and the face-down tile sit in secret/hands, which no client may read.
     match /rooms/{roomId} {
@@ -167,7 +210,7 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && request.resource.data.authUid == request.auth.uid
         && isSelfOrLinked(request.resource.data.userId)
-        && request.resource.data.game in ['bw', 'count', 'cereal', 'wolf', 'secret', 'rock13', 'spot', 'midnight', 'sealed', 'liar', 'grid', 'house', 'escape', 'party', 'signal', 'mosaic', 'tide', 'fume', 'karaoke']
+        && request.resource.data.game in ['bw', 'count', 'cereal', 'wolf', 'secret', 'rock13', 'spot', 'midnight', 'sealed', 'liar', 'grid', 'house', 'escape', 'party', 'signal', 'mosaic', 'tide', 'fume', 'karaoke', 'snap']
         && request.resource.data.rounds is list && request.resource.data.rounds.size() <= 40
         && request.resource.data.keys().hasOnly(['userId', 'authUid', 'game', 'mode', 'rounds', 'from', 'sec', 'win', 'score', 'res', 'startedAt', 'endedAt', 'v', 'at'])
         && playShape(request.resource.data) && playClock(request.resource.data) && playRank(request.resource.data);
@@ -175,7 +218,7 @@ service cloud.firestore {
       // top a board. Shape: the known types and sizes. Clock: `at` is the server time; endedAt within 7 days before … 1 h after it;
       // one game ≤ 12 h; sec (time in the game) ≤ startedAt → endedAt. Rank: the values the boards use stay in range — 🧊 ยาก 5 questions
       // and ≥ 1 s a question, 🔢 1–999 🎫, 🔦 1–86400 s, 🎤 ≤ the top score of a song (scripts/game-plays-rules-check.cjs checks the
-      // ceilings against karaoke-songs.js). The win itself is still the phone's word; admins can delete a play.
+      // ceilings against karaoke-songs.js), 💊 ≤ 32 (one point a card, Hard deals 32). The win itself is still the phone's word; admins can delete a play.
       function playShape(d) {
         return d.mode is string && d.mode.size() <= 40 && d.score is string && d.score.size() <= 24
           && (d.win == null || d.win in ['w', 'l', 'd'])
@@ -192,7 +235,8 @@ service cloud.firestore {
         return (d.game != 'count' || !d.mode.matches('.* l3( .*)?') || (d.score.matches('[0-5]/5') && d.sec >= d.rounds.size()))
           && (d.game != 'secret' || d.win != 'w' || !d.mode.matches('h[0-9]+') || (d.score.matches('[0-9]{1,3}') && int(d.score) >= 1))
           && (d.game != 'escape' || d.win != 'w' || (d.score.matches('[0-9]{1,5}') && int(d.score) >= 1 && int(d.score) <= 86400))
-          && (d.game != 'karaoke' || (d.score.matches('[0-9]{1,5}') && int(d.score) <= (d.mode.matches('.*-l1') ? 460 : 1080)));
+          && (d.game != 'karaoke' || (d.score.matches('[0-9]{1,5}') && int(d.score) <= (d.mode.matches('.*-l1') ? 460 : 1080)))
+          && (d.game != 'snap' || (d.score.matches('[0-9]{1,2}') && int(d.score) <= 36) || d.score.matches('-[0-9]{1,3}'));   // V101.534 💊 the most cards a level deals = the cap (V101.594: Hard 36)
       }
       allow update: if false;
       allow delete: if isAdmin();
@@ -217,7 +261,7 @@ service cloud.firestore {
     match /checkin_logs/{logId} {
       // award-server round 2: point rows are awardAct's. The one client row left is exam-session.html's
       // 'exam_session_completed' (a record, it pays nothing: no amount).
-      allow read: if true;
+      allow read: if isSignedIn();   // 🔒 2026-12-16: was `if true` (every page that reads it signs in first)
       allow create: if isAdmin() || (isSignedIn() && request.resource.data.type == 'exam_session_completed' && !request.resource.data.keys().hasAny(['amount']));
       allow update, delete: if isAdmin();
     }
@@ -293,19 +337,45 @@ service cloud.firestore {
 
     // 6. Side Quests
     match /side_quests/{taskId} {
-      allow read: if true;
-      allow create, update: if true;
+      // 🔒 2026-12-16: was `if true` — a request with no sign-in at all could read and rewrite every card. The intern page signs in
+      // (anonymous) before it loads the board. Still open to any signed-in person: per-assignee rules are a later step.
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn();
       allow delete: if isAdmin();
-      
+
       match /comments/{commentId} {
-        allow read, create: if true;
+        allow read, create: if isSignedIn();
         allow update, delete: if isAdmin();
       }
     }
 
     // 7. Reports
+    // V101.534 💊 Label Snap S18: a player's "แจ้งข้อมูลผิด" report on one card (docs/features/label-snap.md S18d–e).
+    // Own uid only, the doc id snap_<cardId>_<dataVer>_<uid> (create only → one report per card per person per card-data
+    // version), exact fields + limits.
+    // Every other report type (access_request, …) keeps the old open create.
+    function snapReportOk(reportId) {
+      let d = request.resource.data;
+      return request.auth != null
+        && d.keys().hasOnly(['type', 'game', 'cardId', 'dataVer', 'part', 'text', 'source', 'uid', 'userId', 'lv', 'appVer', 'status', 'at'])
+        && d.keys().hasAll(['type', 'game', 'cardId', 'dataVer', 'part', 'text', 'source', 'uid', 'lv', 'status', 'at'])
+        && d.type == 'snap_card' && d.game == 'snap'
+        && d.uid == request.auth.uid
+        && d.cardId is string && d.cardId.matches('[a-z0-9-]{2,20}')
+        && d.dataVer is string && d.dataVer.matches('[a-z0-9.-]{1,20}')
+        && reportId == 'snap_' + d.cardId + '_' + d.dataVer + '_' + request.auth.uid
+        && d.part in ['clue', 'name', 'dose', 'tell', 'other']
+        && d.text is string && d.text.size() >= 4 && d.text.size() <= 200
+        && d.source is string && d.source.size() <= 120
+        && (!('userId' in d) || (d.userId is string && d.userId.size() <= 128))
+        && (!('appVer' in d) || (d.appVer is string && d.appVer.size() <= 16))
+        && d.lv in [1, 2, 3]
+        && d.status == 'รอดู'
+        && d.at == request.time;
+    }
     match /reports/{reportId} {
-      allow create: if true;
+      allow create: if (reportId.matches('snap_.*') || request.resource.data.get('type', '') == 'snap_card')
+        ? snapReportOk(reportId) : true;
       allow read, update, delete: if isAdmin();
     }
 
@@ -316,20 +386,48 @@ service cloud.firestore {
     }
 
     // 9. Quiz Attempts
+    // 🔒 2026-12-16: was `create, update: if isSignedIn()` — any sign-in could rewrite anyone's attempt (answers, correctCount, status).
+    // The page always writes quiz_attempts/{quizId}_{userId}, so the doc id says whose it is: the id must end in _<caller> (own
+    // uid or proven link) and a userId field, when there, must be the caller's. Read is unchanged.
+    // shortcut: exam-session.html writes exam-{session}-{LINE userId} and makes no link of its own, so `exam-` ids stay open to
+    // any sign-in; close it when that page calls linkLine. The owner can still write their own correctCount: grading is client-side.
+    function attemptIdIsFor(attemptId, id) {
+      return attemptId.size() > id.size() + 1
+        && attemptId[attemptId.size() - id.size() - 1:attemptId.size()] == '_' + id;
+    }
+    function ownsAttempt(attemptId) {
+      return attemptIdIsFor(attemptId, request.auth.uid)
+        || (exists(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)) && linkTrusted()
+            && attemptIdIsFor(attemptId, get(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)).data.effectiveUserId));
+    }
     match /quiz_attempts/{attemptId} {
-      allow create, update, read: if isSignedIn();
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() || (isSignedIn() && (
+        attemptId.matches('^exam-.*')
+        || (ownsAttempt(attemptId)
+            && (!('userId' in request.resource.data) || isSelfOrLinked(request.resource.data.userId)))));
       allow delete: if isAdmin();
     }
 
     // 10. Poll Responses
     match /poll_responses/{pollId} {
-      allow create: if true;
+      allow create: if isSignedIn();   // 🔒 2026-12-16: was `if true`
       allow read, update, delete: if isAdmin();
     }
 
     // 11. Pre Users
     match /pre_users/{docId} {
-      allow read, create, update: if true;
+      // 🔒 2026-12-16: was `read, create, update: if true`. Only an admin makes or edits a code. An intern's one write is the claim
+      // (index.html, enrollment): an unclaimed code → claimed by themselves, those five fields only — no un-claiming, no taking a
+      // code someone else holds, no editing its group / dates. Read needs a sign-in (the page looks a code up by its value);
+      // a signed-in person can still list codes — closing that needs a server-side claim.
+      allow read: if isSignedIn();
+      allow create: if isAdmin();
+      allow update: if isAdmin() || (isSignedIn()
+        && resource.data.get('claimed', false) != true
+        && request.resource.data.claimed == true
+        && isSelfOrLinked(request.resource.data.claimedBy)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimed', 'claimedBy', 'sourceUserId', 'claimedByName', 'claimedAt']));
       allow delete: if isAdmin();
     }
 
@@ -418,7 +516,7 @@ service cloud.firestore {
         ('createdByUid' in resource.data && resource.data.createdByUid == request.auth.uid) ||
         '__public__' in resource.data.targetGroups ||
         audienceMatches(request.auth.uid) ||
-        (exists(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)) &&
+        (exists(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)) && linkTrusted() &&
          audienceMatches(get(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)).data.effectiveUserId))
       ));
       allow create: if isAdmin() || (isSignedIn()
@@ -547,13 +645,14 @@ service cloud.firestore {
 
     // 12. Quiz Feedback
     match /quiz_feedback/{docId} {
-      allow read, create: if true;
+      allow read, create: if isSignedIn();   // 🔒 2026-12-16: was `if true`
       allow update, delete: if isAdmin();
     }
 
     // 13. Reflective Logs
     match /reflective_logs/{docId} {
-      allow read, create: if isSignedIn();
+      allow read: if isAdmin() || isOwnDoc();
+      allow create: if isSignedIn();
       // The mentor's bonus is collected by the awardAct 'claimReflective' callable (admin SDK), which flips pointsClaimed with the score in
       // one transaction (award-server round 2). A client edit would only lose the bonus, so no client update at all.
       allow update: if isAdmin();
@@ -701,16 +800,24 @@ service cloud.firestore {
       allow update, delete: if isAdmin() || (isSignedIn() && (resource.data.userId == request.auth.uid || hasAuthLinkToUserId(resource.data.userId)));
     }
 
+    // 📝 Profile change log (owner 2026-12-12): written only by the logProfileChange trigger (admin SDK); admins read it in admin.html.
+    match /profile_change_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // 21. Auth link registry for legacy data migration
     match /user_auth_links/{authUid} {
       allow read: if isAdmin() || (isSignedIn() && authUid == request.auth.uid);
       // V101.16: Google sign-ins (non-admin) need a Connect Google code, unless
       // the target user is unchanged (the LINE boot re-upserting its own link).
+      // 🔐 stage A switch: a LINE (anonymous) sign-in can no longer write its own link — linkLine writes it after checking the
+      // LIFF ID token. Google keeps the Connect Google code path; admins keep theirs.
       allow create, update: if isSignedIn()
         && authUid == request.auth.uid
+        && (isAdmin() || request.auth.token.firebase.sign_in_provider == 'google.com')
         && request.resource.data.authUid == request.auth.uid
-        && (request.auth.token.firebase.sign_in_provider != 'google.com'
-            || isAdmin()
+        && (isAdmin()
             || (resource != null && resource.data.effectiveUserId == request.resource.data.effectiveUserId)
             || validWebLinkCode(request.resource.data.get('linkCode', ''), request.resource.data));
       allow delete: if isAdmin();
@@ -773,7 +880,8 @@ service cloud.firestore {
     // submissions. Tightening would require allow-get/allow-list split or JS query
     // refactor (out of scope for this hotfix).
     match /submissions/{docId} {
-      allow read, create: if isSignedIn();
+      allow read: if isAdmin() || isOwnDoc();
+      allow create: if isSignedIn();
       // V97.43: an intern may ASK for a reviewed Learning Note to be removed. They
       // still cannot delete it (that is the rule below, gated on pending) because
       // the +0.1 has already reached users.score and only admin deleteLearningNote
@@ -1162,6 +1270,51 @@ service cloud.firestore {
     // in the app and should not gain one through the rules either.
     match /fin/{finUserId} {
       allow read, write: if isSignedIn() && (request.auth.uid == finUserId || hasAuthLinkToUserId(finUserId));
+    }
+
+    // 📰 Intern Zine (docs/features/intern-zine.md, owner 2026-12-12). zine_stories: an intern sends their own story as
+    // `pending` with the no-patient-data box ticked (tick == true), may edit it again only after an admin `returned` it
+    // (it goes back to `pending`), never approves it, and may delete it until it is approved. Stories are read by the
+    // writer and admins only — readers see a story through the issue's frozen copy.
+    function zineStoryOk(d) {
+      return d.tick == true && d.status == 'pending'
+        && d.category in ['case', 'counter', 'tip', 'photo']
+        && d.title is string && d.title.size() >= 1 && d.title.size() <= 60
+        && d.body is string && d.body.size() >= 1 && d.body.size() <= 600
+        && d.quote is string && d.quote.size() <= 120
+        && d.learned is list && d.learned.size() <= 3
+        && (d.learned.size() < 1 || (d.learned[0] is string && d.learned[0].size() <= 80))
+        && (d.learned.size() < 2 || (d.learned[1] is string && d.learned[1].size() <= 80))
+        && (d.learned.size() < 3 || (d.learned[2] is string && d.learned[2].size() <= 80))
+        && d.group is string && d.group.size() >= 1 && d.group.size() <= 60
+        && d.month is string && d.month.matches('^20[0-9]{2}-(0[1-9]|1[0-2])$')
+        && d.displayName is string && d.displayName.size() <= 60
+        && d.site is string && d.site.size() <= 60
+        && d.week is int && d.week >= 0 && d.week <= 60;
+    }
+    match /zine_stories/{storyId} {
+      allow read: if isAdmin() || (isSignedIn() && (resource.data.authUid == request.auth.uid || isSelfOrLinked(resource.data.userId)));
+      allow create: if isAdmin() || (isSignedIn()
+        && request.resource.data.authUid == request.auth.uid
+        && isSelfOrLinked(request.resource.data.userId)
+        && request.resource.data.keys().hasOnly(['userId', 'authUid', 'group', 'month', 'category', 'title', 'body', 'quote', 'learned', 'tick', 'displayName', 'site', 'week', 'status', 'createdAt', 'updatedAt'])
+        && zineStoryOk(request.resource.data));
+      allow update: if isAdmin() || (isSignedIn()
+        && resource.data.authUid == request.auth.uid
+        && resource.data.status == 'returned'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['category', 'title', 'body', 'quote', 'learned', 'tick', 'site', 'week', 'status', 'updatedAt'])
+        && zineStoryOk(request.resource.data));
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.authUid == request.auth.uid && resource.data.status != 'approved');
+    }
+    // zine_issues: written by admins only. An intern reads an issue once it is published and their user id is in `readers`
+    // (the group's members, copied by the admin at Publish). `readers` is used, not users.group: an intern can no longer edit
+    // their own group, but enrollment still sets it from an (open) pre_users code, so users.group is not proof of membership.
+    match /zine_issues/{issueId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.published == true && (
+        request.auth.uid in resource.data.readers
+        || (exists(/databases/$(database)/documents/user_auth_links/$(request.auth.uid))
+            && get(/databases/$(database)/documents/user_auth_links/$(request.auth.uid)).data.effectiveUserId in resource.data.readers)));
+      allow write: if isAdmin();
     }
   }
 }

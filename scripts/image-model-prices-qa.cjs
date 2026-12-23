@@ -46,10 +46,10 @@ assert(cover.includes('window.imagePriceHtml ? window.imagePriceHtml(model.id)')
 
             // vendor-first: one icon per vendor, opens on the picked model's vendor
             assert.equal(await rail.locator('.gm-vendors').count(), 1, 'one vendor bar');
-            assert.deepEqual(await rail.locator('.gm-vendor').evaluateAll(bs => bs.map(b => b.dataset.vendor)), ['gemini', 'openai', 'grok']);
+            assert.deepEqual(await rail.locator('.gm-vendor').evaluateAll(bs => bs.map(b => b.dataset.vendor)), ['gemini', 'meta', 'openai', 'grok']);
             assert.equal(await rail.locator('.gm-vendor[aria-pressed="true"]').getAttribute('data-vendor'), 'gemini');
             assert.deepEqual(await shown(), ['as/gemini-nano-banana-3', 'as/gemini-3.1-flash-lite-image', 'as/gemini-3-pro-image'], 'Gemini models only');
-            assert.equal(await rail.locator('button[data-value]').count(), 6, 'all six chips stay in the DOM');
+            assert.equal(await rail.locator('button[data-value]').count(), 7, 'all seven chips stay in the DOM (V102.776: + Muse Image 2)');
             assert.equal(await rail.locator('button[data-value] .text-ai-logo').count(), 0, 'no per-chip logo (the vendor icon carries it)');
             await rail.locator('.gm-vendor[data-vendor="openai"]').click();
             assert.deepEqual(await shown(), ['gpt-image-2.6-flare', 'gpt-image-2.6-sunburst'], 'OpenAI models only');

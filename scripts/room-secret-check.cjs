@@ -30,7 +30,7 @@ const truth = { gt: (n, a) => n > a, even: (n) => n % 2 === 0, div3: (n) => n % 
 (async () => {
   for (const [k, f] of Object.entries(truth)) for (let n = 1; n <= 100; n++) for (const a of [0, 3, 9, 50, 99]) assert.equal(S.QS[k].test(n, a, 40), f(n, a, 40), k + ' ' + n + ' ' + a);
   const db = fakeDb(); const U = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
-  U.forEach((x) => { db.store.set('user_auth_links/auth' + x, { effectiveUserId: 'U' + x }); db.store.set('users/U' + x, { nickName: 'N' + x }); });
+  U.forEach((x) => { db.store.set('user_auth_links/auth' + x, { effectiveUserId: 'U' + x, verified: true, verifiedUserId: 'U' + x }); db.store.set('users/U' + x, { nickName: 'N' + x }); });
   let T = 1e12, seed = 11; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const call = (x, data) => R.handle({ auth: { uid: 'auth' + x }, data: Object.assign({ game: 'secret' }, data) }, { db, HttpsError, now: T, rand });
   const refused = async (p, c) => { try { await p; } catch (e) { assert.equal((e.details && e.details.code) || e.code, c); return; } assert.fail('expected ' + c); };

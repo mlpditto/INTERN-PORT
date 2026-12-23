@@ -46,6 +46,10 @@ const GAMES = {
     tide: ['public/tide*'],   // V101.478 ⛵ (its BGM joins the list when the owner picks one)
     fume: ['public/fume*'],
     karaoke: ['public/karaoke*'],   // V101.519 🎤 (the songs' backing tracks live in public/karaoke/)   // V101.496 🧪 (its BGM joins the list when the owner picks one)
+    snap: ['public/snap*'],   // V101.534 💊 (no BGM yet)
+    ich: ['public/code-ich*'],   // V101.572 🚨 (the game page + its sheet; no BGM)
+    kidney: ['public/kidney-rescue*'],   // V101.574 🫘 (the game page + its sheet; no BGM)
+    nsaid: ['public/nsaid-history*', 'public/assets/nsaid-history/*'],   // V101.591 🩺 NSAID Triage (the helper's practice cases + the step-1 icons; no BGM)
 };
 
 /** the only manual part: a new major for a game from a Bangkok day on (its patch counts again from 1), e.g.

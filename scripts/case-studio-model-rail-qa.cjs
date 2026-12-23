@@ -26,8 +26,8 @@ const ADMIN = require('url').pathToFileURL(path.join(process.cwd(), 'public/admi
             };
         });
         assert.equal(r.blank, 0, 'no empty button in the model rail: ' + r.groups.join(' | '));
-        assert.deepEqual(r.groups, ['gemini:as/gemini-nano-banana-3,as/gemini-3.1-flash-lite-image,as/gemini-3-pro-image', 'openai:gpt-image-2.6-flare,gpt-image-2.6-sunburst', 'grok:or/x-ai/grok-imagine-image-2.0'], 'Gemini · OpenAI 2.6 · Grok 2.0, no blank group first');
-        assert.equal(r.options.length, 6, 'the hidden <select> holds the 6 models only: ' + r.options);
+        assert.deepEqual(r.groups, ['gemini:as/gemini-nano-banana-3,as/gemini-3.1-flash-lite-image,as/gemini-3-pro-image', 'meta:mm/muse-image-2.0', 'openai:gpt-image-2.6-flare,gpt-image-2.6-sunburst', 'grok:or/x-ai/grok-imagine-image-2.0'], 'Gemini · Meta (V102.776) · OpenAI 2.6 · Grok 2.0, no blank group first');
+        assert.equal(r.options.length, 7, 'the hidden <select> holds the 7 models only: ' + r.options);
         const no = await page.evaluate(() => {
             window.getAlabastaCaseById = () => ({ caseId: '26-31877' });
             document.getElementById('alabasta-case-card-id').value = 'doc1';

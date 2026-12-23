@@ -42,7 +42,7 @@ async function handle(request, deps) {
     }
 
     const link = await db.collection('user_auth_links').doc(request.auth.uid).get();
-    const L = link.exists ? link.data() || {} : {};
+    const L = link.exists ? require('./trusted-link').trustedLink(link.data(), request) : {};   // 🔐 stage A: verified or Google links only
     const uid = L.effectiveUserId;
     if (!uid) throw new HttpsError('permission-denied', 'Open the app from LINE first');
     const device = cleanDevice(d.device);

@@ -12,12 +12,12 @@ const assert = require('node:assert/strict'), { chromium } = require('playwright
         document.getElementById('rail').innerHTML = textAIChipsHtml('', 'gpt-6-luna', '');
         return [...document.querySelectorAll('#rail button[data-bill="google"]')].map(b => b.dataset.value);
     });
-    assert.deepEqual(billed, ['as/gemini-3.5-flash-lite', 'gemini-3.8-flash', 'as/gemini-4-neon', 'as/gemini-4-carbon']);   // V102.365: + Argon (AI Studio, Google-billed)
+    assert.deepEqual(billed, ['as/gemini-helium', 'as/gemini-4-hydrogen']);   // V102.365: + Argon (AI Studio, Google-billed)
     assert.equal(await page.evaluate(() => isGoogleBilledModel('or/google/gemini-3.1-flash-image-preview')), false);
     // V101.59: the spark names the owner (no "Gemini" in the chip text), the Thai tooltip explains the bar,
     // and the rail has no legend line.
-    assert.equal(await page.locator('#rail button[data-value="gemini-3.8-flash"]').innerText(), 'Flash 3.8');
-    assert.match(await page.locator('#rail button[data-value="gemini-3.8-flash"]').getAttribute('title'), /paid by Google Cloud credits first · จ่ายด้วยเครดิต Google Cloud ก่อนตัดบัตร/);
+    assert.equal(await page.locator('#rail button[data-value="as/gemini-helium"]').innerText(), 'Helium');
+    assert.match(await page.locator('#rail button[data-value="as/gemini-helium"]').getAttribute('title'), /paid by Google Cloud credits first · จ่ายด้วยเครดิต Google Cloud ก่อนตัดบัตร/);
     assert.equal(await page.locator('#rail button[data-value="gpt-6-luna"]').getAttribute('title').then(t => t.includes('Google Cloud')), false);
     assert.equal(await page.locator('#rail .text-ai-chips').evaluate(n => getComputedStyle(n, '::after').content), 'none');
 
@@ -25,7 +25,7 @@ const assert = require('node:assert/strict'), { chromium } = require('playwright
         const date = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
         const docs = [{ date, totalCount: 10, totalTokens: 1000, models: {
             a: { provider: 'gemini', model: 'gemini-3.5-flash', count: 3, tokens: 300 },
-            b: { provider: 'gemini-aistudio', model: 'gemini-3.8-flash', count: 2, tokens: 100 },
+            b: { provider: 'gemini-aistudio', model: 'as/gemini-helium', count: 2, tokens: 100 },
             c: { provider: 'openai', model: 'gpt-6-luna', count: 5, tokens: 600 } } }];
         window.db = { collection: () => ({ where: () => ({ orderBy: () => ({ get: async () => ({ docs: docs.map(d => ({ data: () => d })) }) }) }) }) };
     });

@@ -7,7 +7,7 @@ service firebase.storage {
     function isAdmin() {
       return request.auth != null && (
         request.auth.token.admin == true ||
-        request.auth.token.email == 'medlifeplus@gmail.com'
+        (request.auth.token.email == 'medlifeplus@gmail.com' && request.auth.token.email_verified == true)
       );
     }
 
@@ -155,6 +155,22 @@ service firebase.storage {
       allow create, update: if isAdmin()
         && request.resource.size < 2 * 1024 * 1024
         && request.resource.contentType.matches('audio/.*');
+    }
+
+    // 📰 Ranya Journal posts shown in the PONEGLYPH Gallery (admin V102.779) — one picture per post, content-addressed
+    // by SHA-256 (rj-posts/<sha256>.png). Admin only: uploaded and viewed in admin. 10 MB cap, images only.
+    match /rj-posts/{fileName} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // 🐞 Report a bug screenshots (V101.589, docs/features/bug-report.md): bug-shots/<uid>/<reportId>.jpg, saved by the reportBug
+    // callable (admin SDK). Team only — the admin looks at them in Nika; the reporter, other interns and the public Issue never.
+    match /bug-shots/{uid}/{fileName} {
+      allow read, delete: if isAdmin();
+      allow create, update: if false;
     }
 
     match /{allPaths=**} {

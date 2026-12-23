@@ -24,7 +24,8 @@
         ['ไม่มีใครถูกบอกว่าใครชนะ เห็นแค่ราคา และราคาที่แพงที่สุดของรอบจะเป็นความลับค่ะ', 'Nobody is told who won. Only the price shows — and the dearest price of the round stays Secret.', '누가 이겼는지 아무도 모름 · 가격만 공개 · 라운드 최고가는 비밀'],
         ['จบเกม ระบบวางแผ่นของเราให้ได้เส้นมากที่สุด ทั้งแนวนอน แนวตั้ง และแนวทแยงค่ะ', 'At the end your tiles are laid for the most lines (rows, columns, diagonals).', '끝나면 타일이 가장 많은 줄(가로·세로·대각선)이 되도록 놓여요'],
         ['เส้นมากที่สุดชนะ เท่ากันดูช่องที่เติม แล้วดูเหรียญที่เหลือค่ะ', 'Most lines → most cells → most coins left wins.', '줄 → 채운 칸 → 남은 코인 순으로 승리']];
-    var CSS = '#mosModal .mos-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:900;color:#f5d0a9;font-size:.92em;min-width:0}#mosModal .mos-head small{color:#9fb8cc;font-weight:800;font-size:.82em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    var CSS = '#mosModal .mos-rcard{display:flex;flex-direction:column;gap:6px;padding:8px 12px;background:#172a39;border:1px solid #2a4257;border-radius:14px;min-width:0;align-items:stretch;text-align:left}#mosModal .mos-rcard>*{width:100%;box-sizing:border-box}'   // V101.536: Round · phase · ⏱ in ONE padded card, so the Coach outline (outside it) never touches the text
+        + '#mosModal .mos-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:900;color:#f5d0a9;font-size:.92em;min-width:0}#mosModal .mos-head small{color:#9fb8cc;font-weight:800;font-size:.82em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
         + '#mosModal .mos-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'
         + '#mosModal .mos-seat .st{font-size:1.05em;line-height:1.1;min-height:1.1em}#mosModal .mos-seat .bs{font-size:.86em;color:#9fb8cc;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}#mosModal .mos-seat .bs.ok{color:#b7e59a}'
         + '#mosModal .sh0{color:' + SHC[0] + '}#mosModal .sh1{color:' + SHC[1] + '}#mosModal .sh2{color:' + SHC[2] + '}'
@@ -227,7 +228,7 @@
         if (ui.phase === 'placing') body = '<div class="mos-msg" id="mos-placing" style="padding:24px 0">Placing tiles…</div>';
         else if (ui.panel) body = panelHtml(v);
         else body = (ui.phase === 'choose' ? chooseHtml(v) : ui.phase === 'bid' ? bidHtml(v) : revealHtml(v));
-        return '<div class="mos mos-play">' + K.top('◈ Mosaic Auction') + head(v) + (ui.phase === 'choose' || ui.phase === 'bid' ? K.clockHtml(demo ? ui.clk : undefined) : '') + seatsHtml(v) + body + (ui.phase === 'placing' ? '' : tabs()) + '</div>';
+        return '<div class="mos mos-play">' + K.top('◈ Mosaic Auction') + '<div class="mos-rcard" id="mos-rcard">' + head(v) + (ui.phase === 'choose' || ui.phase === 'bid' ? K.clockHtml(demo ? ui.clk : undefined) : '') + '</div>' + seatsHtml(v) + body + (ui.phase === 'placing' ? '' : tabs()) + '</div>';
     }
     function rulesHtml() {
         return '<div class="mos mos-rulespage">' + K.top('📄 Rules') + '<ol class="mos-rules" id="mos-rulelist">' + TOUR.map(function (x) { return '<li title="' + esc(x[2]) + '"><b>' + esc(x[1]) + '</b><small>' + esc(x[0]) + '</small></li>'; }).join('') + '</ol>'

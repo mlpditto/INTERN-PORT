@@ -12,10 +12,45 @@
         'case_review_ai', 'case_note_translate', 'case_card_ask', 'case_article',
         'lnr_ai_review',
         'reflective_feedback', 'writing_analysis', 'learning_entry', 'learning_summary',
-        'case_to_quiz'
+        'case_to_quiz', 'laboon_brief', 'casecard_translate', 'casecard_prompt', 'casecard_image'
     ];
     var OFFLINE = '🔒 Name check is offline · AI not sent · try again in a minute';
     var BUSY = '🔒 ⏳ model reading…';
+
+    // Remove known values before truncation, local inference or network I/O. Unlike NER this
+    // also catches a bare bill number or the same patient repeated in an edited summary.
+    function caseText(text, item) {
+        const c = item || {};
+        const normalize = v => String(v == null ? '' : v).normalize('NFC').replace(/[\u200b\ufeff]/g, '');
+        const clean = v => normalize(v).trim();
+        let out = normalize(text);
+        const history = Array.isArray(c.editHistory) ? c.editHistory : [];
+        const previous = key => history.filter(e => e && e.field === key).flatMap(e => [e.from, e.to]);
+        const names = [c.customer, ...previous('customer')].map(clean).flatMap(name => {
+            const bare = name.replace(/^(?:นางสาว|นาง|นาย|คุณ|น\.ส\.|ด\.ช\.|ด\.ญ\.|Mr\.|Mrs\.|Ms\.)\s*/i, '');
+            return [name, bare, ...bare.split(/\s+/).filter(v => v.length >= 2)];
+        });
+        const refs = [c.caseId, c.caseIdPrev, c.caseGroup && c.caseGroup.base, ...previous('caseId')].map(clean);
+        const values = [
+            ...refs.concat(refs.map(v => v.replace(/^HN\s*[:#.-]?\s*(?=\d)/i, ''))).map(v => [v, '[case]']),
+            ...names.map(v => [v, '[patient]']),
+            ...[c.customerTel, c.email, c.phone, c.userId, c.displayName].map(clean).filter(v => v.length >= 2).map(v => [v, '[private]'])
+        ];
+        const seen = new Set();
+        for (const [v, label] of values.sort((a, b) => b[0].length - a[0].length)) {
+            if (!v || seen.has(v) || !/[\p{L}\d]/u.test(v)) continue;
+            seen.add(v);
+            let pattern = v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*');
+            const digits = v.replace(/[\s/-]/g, '');
+            if (/^\d{4,20}$/.test(digits)) pattern = digits.split('').join('[\\s/-]*');
+            // A short ID must not replace the 2 inside "120". Likewise for Latin initials inside words.
+            if (/^\d{1,3}$/.test(v)) pattern = '(?<!\\d)' + pattern + '(?!\\d)';
+            if (/^[a-z]{1,3}$/i.test(v)) pattern = '\\b' + pattern + '\\b';
+            out = out.replace(new RegExp(pattern, 'giu'), label);
+        }
+        // A labelled HN can also occur without a matching field in an imported note.
+        return out.replace(/(?<![a-z])HN\s*[:：.#-]?\s*\d(?:[\d/-]*\d)?/gi, '[case]');
+    }
 
     var css = document.createElement('style');
     css.textContent = '.pii-line{color:#9ca3af;font-size:11px;line-height:1.4;margin-top:4px}'
@@ -91,5 +126,5 @@
         box.querySelector('.pii-retry').onclick = function () { box.remove(); if (typeof retry === 'function') retry(); };
         return true;
     }
-    window.piiAi = { FEATURES: FEATURES, OFFLINE: OFFLINE, BUSY: BUSY, on: on, busy: busy, text: text, line: line, note: note, isOffline: isOffline, offline: offline, ask: ask };
+    window.piiAi = { caseText: caseText, FEATURES: FEATURES, OFFLINE: OFFLINE, BUSY: BUSY, on: on, busy: busy, text: text, line: line, note: note, isOffline: isOffline, offline: offline, ask: ask };
 })();

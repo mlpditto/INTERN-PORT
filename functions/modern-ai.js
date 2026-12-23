@@ -53,14 +53,8 @@ async function runModernAI({ model, prompt, isJson, visionData, generationOption
         if (!env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY is not configured on server.');
         const content = [{ type: 'text', text: textPrompt }];
         if (image) content.push({ type: 'image', source: { type: 'base64', media_type: image.mime, data: image.data } });
-        // V102.61: Claude Sonnet 5.5 declines (stop_reason "refusal") in more categories than
-        // Sonnet 5. Server-side fallback re-runs "cyber" / "frontier_llm" declines on Sonnet 5
-        // inside the same call; bio / reasoning_extraction / general_harms still come back as a
-        // refusal, which the finish-reason check below reports. No `thinking` field: omitted =
-        // adaptive thinking, which at effort low skips thinking on most simple requests.
-        // V102.627: Claude Fable 5.2 (replaces Fable 5.1) gets the same server-side fallback — a declined request re-runs inside the same call
-        // Opus 5.5 declined an Articles draft (2026-11-25): same fallback, so a declined request re-runs inside the call
-        const fallback = model === 'claude-sonnet-5-5' || model === 'claude-fable-5-2' || model === 'claude-opus-5-5';
+        // Single user turn, low effort. 5.6 requires adaptive thinking, so omit thinking and sampling controls.
+        const fallback = ['claude-sonnet-5-6', 'claude-opus-5-6', 'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-fable-5-2'].includes(model);
         ({ data } = await post('https://api.anthropic.com/v1/messages', {
             model, max_tokens: max, output_config: { effort: 'low' }, messages: [{ role: 'user', content }],
             ...(fallback ? { fallbacks: 'default' } : {})

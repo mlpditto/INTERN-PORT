@@ -60,7 +60,7 @@ assert.ok(/getMyDivision\(\)/.test(index) && /return "General Division"/.test(in
     assert.equal(JSON.stringify(ctx.getUnifiedAllItems().map(s => s.id)), JSON.stringify(['p1', 'rv_W9']), 'V101.124: an Audit member\'s History = own posts + the reviews filed');
     delete ctx.window.cafeContentHistoryItems;
     const hl = fs.readFileSync('public/history-lean.js', 'utf8'), dr = fs.readFileSync('public/delete-requests.js', 'utf8');
-    assert.ok(/content_review: \{ e: 'Ⓐ', n: 'Review' \}/.test(hl) && /'content_review', 'article', 'daily_quiz', 'message'\];/.test(hl), 'History knows the Review type (chip + order)');
+    assert.ok(/content_review: \{ e: 'Ⓐ', n: 'Review' \}/.test(hl) && /'content_review', 'article', 'daily_quiz', 'message'(, 'bug')?\];/.test(hl), 'History knows the Review type (chip + order)');
     assert.ok(/if \(!item \|\| item\.noDelete\) return;/.test(dr), 'a filed review has no delete menu');
     assert.ok(/explore_link: 0, content_review: 0, article: 0, daily_quiz: 0, message: 0 \}/.test(index), 'type counts include content_review');
     assert.ok(/id="intern-app-name"[^>]*>LINE LIFF Internship Management System<\/span><span id="intern-version-current">/.test(index), 'the footer name has its own span (the version stays)');
@@ -558,15 +558,19 @@ window.__review = (id, score) => { store.works[id].status = 'ตรวจแล�
         assert.equal(await page.$eval('#intern-app-name', e => e.textContent), 'LINE LIFF Internship Management System', 'footer name is back in the Intern UI');
         await page.click('#unified-fab-btn');
         assert.equal(await page.evaluate(() => window.__unified), before + 1, '＋ opens Submit New in the Intern UI');
-        // a creator-division primary group with an extra group outside it: default is the Content UI, and the switch can go back
+        // V101.525: a creator-division primary group with an extra group outside it has an intern group too → with no remembered choice it opens in Intern, and the switch goes to Content
         await page.evaluate(() => { localStorage.clear(); division = 'Content Creator'; window.myExtraGroups = ['Rx']; window.cafeContentSync(); });
-        assert.equal(await swBtns(), 'content', 'primary in the division → opens in Content');
-        assert.equal(await vis('#section-cafe-content'), true);
+        assert.equal(await swBtns(), 'intern', 'V101.525: both UIs + no remembered choice → opens in Intern (primary in the division)');
+        assert.equal(await vis('#section-cafe-content'), false); assert.equal(await vis('#section-kanban'), true);
+        await goMode('content'); assert.equal(await vis('#section-cafe-content'), true, 'can flip to the Content UI');
         await goMode('intern');
         assert.equal(await vis('#section-cafe-content'), false, 'can flip to the Intern UI'); assert.equal(await vis('#section-kanban'), true);
-        // V101.124: an Audit member is never an intern — no remembered choice → the CAFE UI; a remembered choice still wins; a non-Audit CAFE member still opens in Intern
+        // V101.525 (owner 2026-12-12): an Audit member who also has an intern group opens in Intern when nothing is remembered (a new browser / domain showed CAFE points 0); a remembered choice still wins; a non-Audit CAFE member still opens in Intern
         await page.evaluate(() => { localStorage.clear(); division = 'General Division'; window.myExtraGroups = ['Audit']; window.myMemberships = []; window.cafeContentSync(); });
-        assert.equal(await swBtns(), 'content', 'Audit → opens in the CAFE UI');
+        assert.equal(await swBtns(), 'intern', 'V101.525: Audit + an intern group, no remembered choice → opens in Intern');
+        assert.equal(await page.evaluate(() => window.isContentCreator()), false, 'V101.525: the header shows the intern score, not CAFE points');
+        await goMode('content'); assert.equal(await swBtns(), 'content');
+        await page.evaluate(() => window.cafeContentSync()); assert.equal(await swBtns(), 'content', 'a remembered choice (Content) still wins');
         await goMode('intern'); assert.equal(await swBtns(), 'intern', 'a remembered choice still wins');
         await page.evaluate(() => { localStorage.clear(); window.myExtraGroups = ['Social']; window.cafeContentSync(); });
         assert.equal(await swBtns(), 'intern', 'a non-Audit CAFE member still opens in Intern');

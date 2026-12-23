@@ -62,16 +62,24 @@
         timeout: ['out of time = a random card is played', 'หมดเวลา = สุ่มไพ่ในมือให้หนึ่งใบ', '시간 초과 = 손패에서 무작위 카드'],
         bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102']],
         css: CSS,
-        lobby: function (K) { return '<div class="hr-note" id="hr-lvnote" title="' + K.tt('🥄 one condition · 🥄🥄 two · 🥄🥄🥄 number + colour', 'ระดับ 🥄 ตั้งทั้งความยากของกฎและฝีมือบอท', '🥄 단계가 규칙 난이도와 봇 실력을 함께 정해요') + '">🥄 sets both: the rule and the bots</div>'; },
-        reset: function () { quit(); g = null; ui = null; },   // V101.492 ⬅ Players / ↻ Play again on the tutorial's end screen end it
-        onClose: function () { if (window.HRAnim && HRAnim.active()) HRAnim.stop(true); demo = null; },   // V101.485 ✕ ends the tutorial for good (hrAnimSeen)
-        tutorial: function () { return !!(!g && window.HRAnim && HRAnim.start()); },   // V101.485 the first open (hrAnimSeen) and ❓ outside a game
-        start: function (K, seed) { quit(); g = R().create(K.players(), seed, K.cfg.lv); ui = { id: K.newId(), sel: -1, guess: false, pick: -1, open: true, note: [], res: [], rec: false }; step(true); },   // V101.492 the panel open, no notes
+        lobby: function (K) { return '<div class="hr-note" id="hr-lvnote" title="' + K.tt('🥄 one condition · 🥄🥄 two · 🥄🥄🥄 number + colour', 'ระดับ 🥄 ตั้งทั้งความยากของกฎและฝีมือบอท', '🥄 단계가 규칙 난이도와 봇 실력을 함께 정해요') + '">🥄 sets both: the rule and the bots</div>'
+            + '<button type="button" class="hr-alt" id="hr-pod" style="width:100%;font-size:.85em" onclick="HR.pod()" title="' + K.tt('Listen to the 5-minute podcast about this game (Thai)', 'ฟังพอดแคสต์ของเกมนี้ 5 นาที', '이 게임의 5분 팟캐스트 듣기 (태국어)') + '">' + podLabel() + '</button>'; },
+        reset: function () { podStop(); quit(); g = null; ui = null; },   // V101.492 ⬅ Players / ↻ Play again on the tutorial's end screen end it
+        onClose: function () { podStop(); if (window.HRAnim && HRAnim.active()) HRAnim.stop(true); demo = null; },   // V101.485 ✕ ends the tutorial for good (hrAnimSeen)
+        tutorial: function () { podStop(); return !!(!g && window.HRAnim && HRAnim.start()); },   // V101.485 the first open (hrAnimSeen) and ❓ outside a game
+        start: function (K, seed) { podStop(); quit(); g =R().create(K.players(), seed, K.cfg.lv); ui = { id: K.newId(), sel: -1, guess: false, pick: -1, open: true, note: [], res: [], rec: false }; step(true); },   // V101.492 the panel open, no notes
         view: function (K) { return demo ? demo.html() : !g ? '' : g.over ? endHtml() : tableHtml(); },
         log: function (K) { if (!g || demo) return null; var w = won(); return { id: ui.id, n: g.turns, done: !!g.over, mode: K.mode(), win: g.over ? (w ? 'w' : 'l') : null, score: g.over ? String(w ? 0 : g.players[0].hand.length) : '', res: ui.res }; },
         after: function () { var r = document.getElementById('hr-row'); if (r) r.scrollLeft = r.scrollWidth; if (demo && demo.after) demo.after(); }
     });
     var esc = K.esc;
+    // V101.567 🎧 the game's podcast in the lobby (owner 2026-12-20; a NotebookLM Audio Overview, house-voice/podcast.mp3, Thai, 5:19):
+    // one tap plays, the next pauses; the 🎵 music ducks under it; ▸ Start, ❓, ✕ stop it. shortcut: no seek bar, add one if a longer episode ships.
+    var pod = null;
+    function podOn() { return !!(pod && !pod.paused && !pod.ended); }
+    function podLabel() { return podOn() ? '⏸ Podcast' : '🎧 Podcast · 5:19'; }
+    function podPaint() { var b = document.getElementById('hr-pod'); if (b) b.textContent = podLabel(); }
+    function podStop() { if (podOn()) { pod.pause(); K.duck(false); } podPaint(); }
     function quit() { if (demo && window.HRAnim && HRAnim.active()) HRAnim.stop(true); demo = null; }   // V101.492 the tutorial ends, quietly (no lobby paint)
     function won() { return !!(g && g.over && g.over.win.indexOf(0) >= 0); }
     function card(k, tag, extra) {
@@ -100,6 +108,11 @@
     function mine() { return g && !g.over && g.turn === 0; }
     var HR = window.HR = {
         _g: function () { return g; }, _ui: function () { return ui; }, K: K,
+        pod: function () {
+            if (podOn()) return podStop();
+            if (!pod) { pod = new Audio('house-voice/podcast.mp3'); pod.onended = function () { K.duck(false); podPaint(); }; }
+            K.duck(true); var p = pod.play(); if (p && p.catch) p.catch(function () { K.duck(false); podPaint(); }); podPaint();
+        },
         sel: function (i) { if (demo) return demo.tap && demo.tap('sel', i); if (!mine() || ui.guess) return; ui.sel = ui.sel === i ? -1 : i; K.cue('tap'); K.render(); },
         play: function () { if (demo) return demo.tap && demo.tap('play'); if (!mine() || ui.sel < 0) return; K.clockStop(); var r = R().play(g, 0, ui.sel); if (!r.ok) return; ui.res.push(r.fit ? 'p' : 'x'); after0(); },
         guess: function (on) { if (demo) return demo.tap && demo.tap('guess', on ? 1 : 0); if (!mine() || (on && g.players[0].hearts <= 0)) return; ui.guess = !!on; ui.pick = -1; ui.sel = -1; K.render(); },

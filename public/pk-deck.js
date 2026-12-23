@@ -6,8 +6,9 @@
 (function () {
     'use strict';
     var KEYS = ['a', 'd', 'm', 'e', 't'], STORE = 'pkDeck1';
+    var WORD = { a: 'Absorption', d: 'Distribution', m: 'Metabolism', e: 'Excretion', t: 'Toxicity' };   // V101.559 a covered line says what it hides
     var T = {
-        title: { en: 'PK cards', th: 'การ์ด PK', ko: 'PK 카드' },
+        title: { en: 'PK flash cards', th: 'การ์ดท่อง PK', ko: 'PK 암기 카드' },
         hint: { en: '👆 Tap a label to open', th: '👆 แตะป้ายเพื่อเปิด', ko: '👆 라벨을 눌러 열기' },
         all: { en: 'Open all', th: 'เปิดทั้งหมด', ko: '모두 열기' },
         again: { en: '🔁 Again', th: '🔁 อีกรอบ', ko: '🔁 다시' },
@@ -39,7 +40,9 @@
         '#pkdeck .foot{display:flex;gap:8px}#pkdeck .foot button{min-height:44px;border-radius:10px;font:inherit;font-weight:800;font-size:.9em;cursor:pointer;border:1.5px solid #e2e8f0;background:#fff;color:#1e293b;flex:1}' +
         '#pkdeck .foot .eye{flex:none;width:52px;background:#f1f5f9;border-color:#f1f5f9}#pkdeck .foot .ok{background:#16a34a;border-color:#16a34a;color:#fff}#pkdeck .foot .more{background:#4f46e5;border-color:#4f46e5;color:#fff}' +
         '#pkdeck .end{display:flex;gap:8px;margin:4px 0 10px}#pkdeck .end div{flex:1;border-radius:12px;padding:10px;text-align:center;font-size:.78em;font-weight:700}#pkdeck .end b{display:block;font-size:1.7em}' +
-        '#pkdeck .end .g{background:#dcfce7;color:#166534}#pkdeck .end .r{background:#fef3c7;color:#92400e}';
+        '#pkdeck .end .g{background:#dcfce7;color:#166534}#pkdeck .end .r{background:#fef3c7;color:#92400e}' +
+        // V101.559 a PC gets a dialog in the middle, not a phone sheet stuck to the bottom edge
+        '@media(min-width:768px){#pkdeck{align-items:center}#pkdeck .sheet{max-width:560px;border-radius:18px;padding:16px 18px}}';
 
     var st = null;   // { cards:[{d, lines, keys}], i, open:{}, noPic:{}, got, again:[] }
 
@@ -119,7 +122,7 @@
         var cell = function (k) {
             var shut = !st.open[k];
             return '<button type="button" class="' + (pic ? 'lab ' : 'slot ') + k + (shut ? ' shut' : '') + '" data-act="k" data-k="' + k + '" aria-label="' + k.toUpperCase() + '"><i>' + k.toUpperCase() + '</i>' +
-                '<span>' + (shut ? '?' : esc(c.lines[k])) + '</span></button>';
+                '<span>' + (shut ? WORD[k] + ' ?' : esc(c.lines[k])) + '</span></button>';
         };
         var body = pic ? '<div class="pic"><img src="' + esc(url) + '" alt="">' + c.keys.map(cell).join('') + '</div>' : c.keys.map(cell).join('');
         var opened = c.keys.filter(function (k) { return st.open[k]; }).length;

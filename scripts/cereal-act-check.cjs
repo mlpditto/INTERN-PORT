@@ -63,9 +63,9 @@ function fakeDb() {
 class HttpsError extends Error { constructor(code, msg, details) { super(msg); this.code = code; this.details = details; } }
 
 const db = fakeDb();
-db.store.set('user_auth_links/authK', { effectiveUserId: 'Ukiller' });
-db.store.set('user_auth_links/authD', { effectiveUserId: 'Udet' });
-db.store.set('user_auth_links/authX', { effectiveUserId: 'Uout' });
+db.store.set('user_auth_links/authK', { effectiveUserId: 'Ukiller', verified: true, verifiedUserId: 'Ukiller' });
+db.store.set('user_auth_links/authD', { effectiveUserId: 'Udet', verified: true, verifiedUserId: 'Udet' });
+db.store.set('user_auth_links/authX', { effectiveUserId: 'Uout', verified: true, verifiedUserId: 'Uout' });
 db.store.set('users/Ukiller', { nickName: 'Pond' });
 db.store.set('users/Udet', { nickName: 'Mint' });
 db.store.set('users/Uout', { nickName: 'Out' });

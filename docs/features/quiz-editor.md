@@ -14,8 +14,8 @@ Admin: Quiz Engine ▸ Edit / ＋ New quiz.
 - `quiz-editor-toolbar-lean-qa` — one strip: answer type | this question | whole quiz
 - `quiz-editor-toolbar-handlers-qa` — 🐑 clone and answer-type handlers do not throw
 - `bulk-paste-head-qa` — one-row Bulk Paste header + progress ring (V102.635: the tools wait for the first question)
-- `bulk-paste-hybrid-qa` — Bulk Paste on one screen (V102.635, owner pick: hybrid C + B + D): paste left, the list right as you type (no ✂️ Parse / ← back); one line per question, tap = stem + A B C D chips (tap = key, tap the stem = edit); keys / ticks / edits survive a re-parse (rows are keyed by stem without its number + options); the same stem again starts unticked (♊); lines no question took = ⚠️ L n (tap selects them in the text); filter chips ❔ → 🎯 n (E.V.I.E. on the no-key ones only) · 🤖 <80 → ☐ n · ♊ side by side ✓ keep; ⓘ = rules + one example ("Paste this" follows the text's numbering); 📂 JSON / 🧩 image rows sit after the text's rows; 🏷 one tag for the batch; ➕ Add n then ↶ Undo for 8 s (takes them out, reopens as it was); phone = one column
-- `bulk-paste-parser-qa` — parseBulkQuestions on pastes with options in own paragraphs
+- `bulk-paste-hybrid-qa` — Bulk Paste on one screen (V102.635, owner pick: hybrid C + B + D): paste left, the list right as you type (no ✂️ Parse / ← back); one line per question, tap = stem + A B C D chips (tap = key, tap the stem = edit); keys / ticks / edits survive a re-parse (rows are keyed by stem without its number + options); the same stem again starts unticked (♊); lines no question took = ⚠️ L n (tap selects them in the text); filter chips ❔ → 🎯 n (E.V.I.E. on the no-key ones only) · 🤖 <80 → ☐ n · ♊ side by side ✓ keep; ⓘ = rules + one example ("Paste this" follows the text's numbering); 📂 JSON / 🧩 image rows sit after the text's rows; 🏷 one tag for the batch; ➕ Add n then ↶ Undo for 8 s (takes them out, reopens as it was); phone = one column; V102.783: 🗃️ = the stem is already in a quiz (the open editor's questions + every other loaded quiz; 🔍 Compare's engine, ≥ 60% or the same stem) — flagged, still ticked; the 🗃️ chip shows pasted | existing side by side with ☐ n to untick them
+- `bulk-paste-parser-qa` — parseBulkQuestions on pastes with options in own paragraphs; V102.744 quiz-page copies ("ข้อ Nยังไม่ตอบ" as the only separator, options glued to their Thai letter) parse whole, with no invented answer key and no false ⚠️ lines; V102.783 a stem the number rule cannot read (zero-width char before "1.") or numbers that are not one run no longer leave "1. 1. …" on every row
 - `bulk-paste-insert-qa` — ➕ Add selected replaces the empty starter question
 - `quiz-resource-cards-qa` — one lean row per resource (domain chip, ✎, 💬, 🗑)
 - `materials-link-edit-qa` — 📎 materials modal edits the link too
@@ -29,11 +29,20 @@ Admin: Quiz Engine ▸ Edit / ＋ New quiz.
 - `read-first-dedupe-qa` — 📖 ✨ n = แก้ข้อหลัง n ข้อ (V102.698, owner pick C, mockup-read-first-dedupe): the first question keeps a repeated **term** / identical line / Jev pair, each later one goes to its own AI model (answer key never sent, "never point to another question" — quizzes shuffle); inline diff on the card (struck = cut, green = new) with ✕ / ✓ ใช้, ✓ writes the editor note and the count drops; a correct option in the new note is flagged; second press stops; Jev rows get ✨ Qn; labels like **แก่นสำคัญ:** are not repeats; another quiz starts clean.
 - `before-quiz-chip-qa` — V102.670 (owner pick A2): one chip beside 🛡 Review = 📖 n/N │ 🎬 m, colour = state (no ✓); one window with tabs 📖 Read first / 🎬 Watch first, reopens on the last tab; the Watch first block is parked out of ⚙ and moved into the 🎬 tab.
 - `quiz-system-select-check` — every CASE_SYSTEMS key has an intern icon + select option
+- `jev-primer-repeats-check` — Jev repeats in Read first: compares term lines across questions only, survives a failed batch
+- `jev-primer-repeats-qa` — Jev repeats in the browser: the list renders, a term opens its question, an empty result says so
+- `qe-audience-lean-qa` — "Audience & Categorization" lean: every saved field keeps its id
+- `quiz-cover-feedback-qa` — 👍 / 👎 on a generated quiz cover, counted per model in `_meta/cover_feedback`
+- `quiz-paste-glued-a-check` — Smart Split when the copy lost the line break before option A
+- `quiz-qimage-scene-qa` — ✨ Scene in the 🖼 panel: a picture of the stem's situation, never the answer
+- `rank-quiz-ai-qa` — "✨ Draft" for a Rank question
+- `read-first-head-lean-qa` — the READ FIRST box has one lean label, then the model select + ✨ ☰ ✨ All
 
 ## What usually lies
 
 - The toolbar swaps icons on `<i>` children that emoji buttons do not have — a stubbed button fixture must use the real markup or the clone handler cannot regress.
 - The "correct answer is never sent" check reads the prompt string; add new prompt fields to the same assertion.
+- A line starting with a Thai letter is NOT automatically an option: "ข้อใด…" starts with ข. Glued-letter options are only accepted as a full ก→ข→ค→ง run to the end of the block (V102.744) — a "simpler" prefix strip here cuts stems to "อใด…".
 
 ## Rank card — answer mode (V102.484)
 

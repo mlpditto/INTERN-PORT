@@ -14,22 +14,25 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await page.addInitScript(() => {
     for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'snAnimSeen', 'ptAnimSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
     window.__ev = []; window.__user = { uid: 'anonBoot', isAnonymous: true };
-    const doc = (p) => ({ set: (d) => { window.__ev.push('link:' + p + '>' + d.effectiveUserId); return Promise.resolve(); }, get: () => Promise.resolve({ exists: false, data: () => ({}) }), onSnapshot: () => () => {}, collection: (c) => col(p + '/' + c) });
+    const doc = (p) => ({ set: (d) => { window.__ev.push('write:' + p + '>' + d.effectiveUserId); return Promise.resolve(); }, get: () => Promise.resolve({ exists: false, data: () => ({}) }), onSnapshot: () => () => {}, collection: (c) => col(p + '/' + c) });
     const col = (c) => ({ doc: (id) => doc(c + '/' + id), where: () => col(c), orderBy: () => col(c), limit: () => col(c), get: () => Promise.resolve({ docs: [], empty: true, forEach() {} }), onSnapshot: (ok) => { if (c === 'rooms') setTimeout(() => ok({ docs: [], forEach() {} }), 0); return () => {}; }, add: () => Promise.resolve({ id: 'x' }) });
     window.firebase = { auth: () => ({ get currentUser() { return window.__user; }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }),
-      functions: () => ({ httpsCallable: (n) => (d) => { window.__ev.push('call:' + n + ':' + window.__user.uid); return Promise.reject(Object.assign(new Error('off'), { code: 'unavailable' })); } }),
+      functions: () => ({ httpsCallable: (n) => (d) => {   // V101.541 stage A switch: the server (linkLine) writes the LINE link, the page only asks
+        if (n === 'linkLine') { window.__ev.push('link:user_auth_links/' + window.__user.uid + '>' + d.effectiveUserId); return Promise.resolve({ data: { verified: true } }); }
+        window.__ev.push('call:' + n + ':' + window.__user.uid); return Promise.reject(Object.assign(new Error('off'), { code: 'unavailable' })); } }),
       firestore: Object.assign(() => ({ collection: col, batch: () => ({ set() {}, commit: () => Promise.resolve() }) }), { FieldValue: { serverTimestamp: () => 0, arrayUnion: () => 0 } }) };
     const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 15000) return 0; return st.call(this, fn, ms, ...a); };
   });
   await page.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
   await page.goto(pathToFileURL(path.resolve('public/index.html')).href, { waitUntil: 'load' });
-  await page.evaluate(() => { document.getElementById('main-app').style.setProperty('display', 'block', 'important'); userId = 'U_line'; userProfile = { userId: 'U_raw', displayName: 'มายด์' }; window.__ev = []; });
+  await page.evaluate(() => { document.getElementById('main-app').style.setProperty('display', 'block', 'important'); userId = 'U_line'; userProfile = { userId: 'U_raw', displayName: 'มายด์' }; window.liff = { getIDToken: () => 'idtok' }; window.__ev = []; });
 
   assert.equal(typeof (await page.evaluate(() => typeof window.ensureAuthLink)), 'string');
   await page.evaluate(() => ensureAuthLink());
   assert.deepEqual(await page.evaluate(() => window.__ev), ['link:user_auth_links/anonBoot>U_line'], 'links the current sign-in to this LINE user');
   await page.evaluate(() => ensureAuthLink());
   assert.equal((await page.evaluate(() => window.__ev)).length, 1, 'once per sign-in');
+  assert.ok(!(await page.evaluate(() => window.__ev)).some((x) => x.startsWith('write:')), 'V101.541: a LINE (anonymous) sign-in never writes its own link; linkLine does');
 
   // the boot sign-in failed; a later one has a new uid → each online game links it before calling the server
   for (const [label, fn] of [['bw', () => BWOnline.join('1234')], ['secret', () => SNOnline.join('1234')], ['cereal', () => CerealOnline && CerealOnline.join && CerealOnline.join('1234')]]) {

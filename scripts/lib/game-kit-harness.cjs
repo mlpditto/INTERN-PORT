@@ -18,10 +18,11 @@ const SEEN = ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourS
 const TH = /[฀-๿]/, KO = /[가-힯]/;
 
 /** opts: { files: [repo paths loaded after the kit], kit: true, local: { key: value }, viewport, script: 'JS run after the files',
- *  pc: true = a mouse screen (no touch → pointer: fine, as a PC browser; V101.472 Signal's wide PC layout) } */
+ *  pc: true = a mouse screen (no touch → pointer: fine, as a PC browser; V101.472 Signal's wide PC layout),
+ *  video: Playwright recordVideo { dir, size } (V101.529: a clip for the owner) } */
 async function open(opts = {}) {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: opts.viewport || { width: 390, height: 844 }, isMobile: !opts.pc, hasTouch: !opts.pc });
+  const page = await browser.newPage({ viewport: opts.viewport || { width: 390, height: 844 }, isMobile: !opts.pc, hasTouch: !opts.pc, recordVideo: opts.video });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(([seen, local]) => {
     localStorage.setItem('intern_theme', 'off');   // no season theme: 🎄 / 🎃 turn on by the date (music, photo hold)
@@ -61,12 +62,13 @@ async function open(opts = {}) {
 }
 
 /** the header: title (English · Thai · Korean hover), 🔊 kept as <key>Sound, ❓, ✕ */
-async function shell(t, { key, name }) {
+async function shell(t, { key, name, one }) {   // one: 'en' | 'th' = a game with spec.langs (V101.540): the hover is the name only
   const p = t.page, M = '#' + key + 'Modal';
   assert.ok(await p.isVisible(M), M + ' is open');
   const h = await p.$eval(M + ' .' + key + '-top h3', (e) => [e.textContent, e.title]);
   assert.ok(h[0].includes(name), 'the title says ' + name);
-  assert.ok(h[1].startsWith(name) && TH.test(h[1]) && KO.test(h[1]), 'the title hover is English · Thai · Korean');
+  if (one) assert.equal(h[1], name, 'one language: the hover is the name only');
+  else assert.ok(h[1].startsWith(name) && TH.test(h[1]) && KO.test(h[1]), 'the title hover is English · Thai · Korean');
   assert.ok(await p.isVisible('#' + key + '-snd') && await p.isVisible('#' + key + '-help') && await p.isVisible('#' + key + '-close'), 'the header has 🔊 ❓ ✕');
   const before = await p.textContent('#' + key + '-snd');
   await p.click('#' + key + '-snd');
@@ -76,20 +78,22 @@ async function shell(t, { key, name }) {
 }
 
 /** the ❓ page: n lines, English first + Thai under, silent until 🔈 Listen, then read line after line, ⏹ Stop stops */
-async function tour(t, { key, lines, voice }) {
+async function tour(t, { key, lines, voice, one }) {   // one: 'en' | 'th' = a game with spec.langs (V101.540): one line a rule in that language
   const p = t.page, R = '#' + key + '-tour .' + key + '-rule';
   assert.ok(await p.isVisible('#' + key + '-tour'), 'the tour is open');
   assert.equal(await p.$$eval(R, (r) => r.length), lines, lines + ' lines');
-  assert.ok(await p.$$eval(R, (r) => r.every((x) => !/[฀-๿]/.test(x.querySelector('b').textContent) && /[฀-๿]/.test(x.querySelector('small').textContent))), 'English line first, Thai under it');
+  if (one) assert.ok(await p.$$eval(R, (r, th) => r.every((x) => !x.querySelector('small') && !x.title && /[฀-๿]/.test(x.querySelector('b').textContent) === th), one === 'th'), 'one language a line: ' + one);
+  else assert.ok(await p.$$eval(R, (r) => r.every((x) => !/[฀-๿]/.test(x.querySelector('b').textContent) && /[฀-๿]/.test(x.querySelector('small').textContent))), 'English line first, Thai under it');
   if (!voice) return;
+  const LI = one === 'th' ? '🔈 ฟัง' : '🔈 Listen', ST = one === 'th' ? '⏹ หยุด' : '⏹ Stop';
   const n0 = (await t.played()).filter((s) => s.startsWith(voice)).length;
   assert.equal(n0, 0, 'silent until asked');
-  assert.equal(await p.textContent('#' + key + '-voice'), '🔈 Listen');
+  assert.equal(await p.textContent('#' + key + '-voice'), LI);
   await p.click('#' + key + '-voice');
-  assert.equal((await t.played()).slice(-1)[0], voice + '1.mp3', 'line 1 is read'); assert.equal(await p.textContent('#' + key + '-voice'), '⏹ Stop');
+  assert.equal((await t.played()).slice(-1)[0], voice + '1.mp3', 'line 1 is read'); assert.equal(await p.textContent('#' + key + '-voice'), ST);
   assert.equal(await p.$$eval(R, (r) => r.findIndex((x) => x.classList.contains('now'))), 0, 'line 1 is lit');
   await t.endClip(); assert.equal((await t.played()).slice(-1)[0], voice + '2.mp3', 'then line 2');
-  await p.click('#' + key + '-voice'); assert.equal(await p.textContent('#' + key + '-voice'), '🔈 Listen', '⏹ Stop stops');
+  await p.click('#' + key + '-voice'); assert.equal(await p.textContent('#' + key + '-voice'), LI, '⏹ Stop stops');
 }
 
 /** music as #2562: started by the open, loop, 0.25, 0.08 under a voice, 🔇 stops (kept) / 🔊 restarts, hidden pauses, ✕ stops */

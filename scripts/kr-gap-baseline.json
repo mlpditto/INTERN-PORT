@@ -1,13 +1,13 @@
 {
-  "labelsNoKorean": 303,
+  "labelsNoKorean": 304,
   "thOnlyUnits": 35,
   "attrGap": 0,
-  "inlineThaiNoKorean": 475,
+  "inlineThaiNoKorean": 477,
   "companion": {
     "peds-dosing.js": 57,
     "quiz-curate.js": 28,
     "quiz-cover.js": 27,
-    "ai-model-ui.js": 17,
+    "ai-model-ui.js": 14,
     "case-studio-steps.js": 10,
     "quiz-merge.js": 8,
     "flood-watch.js": 3,

@@ -32,15 +32,16 @@ document.addEventListener('DOMContentLoaded', () => {
     settings.innerHTML = '<h4>Image</h4><div class="cs-grp"><span class="cs-lbl" id="cs-layout-lbl">Template</span><div class="cs-seg" role="radiogroup" aria-labelledby="cs-layout-lbl"></div></div><div class="cs-grp"><span class="cs-lbl" id="cs-mode-lbl">Mode</span><div class="cs-seg" role="radiogroup" aria-labelledby="cs-mode-lbl"></div></div><div class="cs-grp"><span class="cs-lbl" id="cs-model-lbl" title="Image model">Model</span><div class="cs-seg" role="radiogroup" aria-labelledby="cs-model-lbl"></div></div>';
     settings.append(layout, mode, model);
     const [layoutRail, modeRail, modelRail] = settings.querySelectorAll('.cs-seg');
-    const ownerOf = id => (/gemini|nano/i.test(id) ? 'gemini' : /gpt|openai/i.test(id) ? 'openai' : /grok/i.test(id) ? 'grok' : '');
-    const seg = (rail, items, pick) => items.forEach(([value, label, title]) => {
+    const ownerOf = id => (/gemini|nano/i.test(id) ? 'gemini' : /muse/i.test(id) ? 'meta' : /gpt|openai/i.test(id) ? 'openai' : /grok/i.test(id) ? 'grok' : '');
+    const seg = (rail, items, pick) => items.forEach(([value, label, title, pending]) => {
         const b = document.createElement('button');
         b.type = 'button'; b.dataset.value = value; b.title = title || label; b.setAttribute('role', 'radio');
+        if (pending) { b.dataset.apiPending = pending; b.setAttribute('aria-disabled', 'true'); }
         const owner = pick.logos && ownerOf(value);
         if (owner) { const logo = document.createElement('span'); logo.className = 'cs-logo'; logo.dataset.owner = owner; logo.setAttribute('aria-hidden', 'true'); b.append(logo); }
         b.append(label);
         if (pick.logos && /^(gemini-|as\/)/.test(value)) { b.dataset.bill = 'google'; b.title += window.CREDIT_TIP || ''; }   // V102.528: the credits dot (text-ai-chips.css)
-        b.onclick = () => { if (busy || pick.sel.value === value) return; pick.sel.value = value; pick.sel.onchange(); };
+        b.onclick = () => { if (busy || b.dataset.apiPending || pick.sel.value === value) return; pick.sel.value = value; pick.sel.onchange(); };
         rail.append(b);
     });
     seg(layoutRail, [
@@ -53,8 +54,8 @@ document.addEventListener('DOMContentLoaded', () => {
     seg(modeRail, [['ai', 'AI image', 'AI image — AI draws the whole image'], ['html-overlay', 'HTML', 'Illustration + HTML — AI draws the illustration; the title and tags are real HTML text']], { sel: mode });
     // V102.417 lean: one single line of short names (the logo says the family — Gemini ◆ 3 · 2 Lite · Pro, OpenAI Flare · Sunburst, Grok; the full name is the tooltip)
     const fullName = Object.fromEntries(chips.map(chip => [chip.dataset.value, chip.textContent.trim()]));
-    const SHORT = { 'as/gemini-nano-banana-3': '3', 'as/gemini-3.1-flash-lite-image': '2 Lite', 'as/gemini-3-pro-image': 'Pro', 'gpt-image-2.6-flare': 'Flare', 'gpt-image-2.6-sunburst': 'Sunburst', 'or/x-ai/grok-imagine-image-2.0': 'Grok 2.0' };
-    seg(modelRail, chips.map(chip => [chip.dataset.value, SHORT[chip.dataset.value] || chip.textContent.trim(), chip.textContent.trim() + ' (' + chip.dataset.value + ')']), { sel: model, logos: true });
+    const SHORT = { 'as/gemini-nano-banana-3': '3', 'as/gemini-3.1-flash-lite-image': '2 Lite', 'as/gemini-3-pro-image': 'Pro', 'mm/muse-image-2.0': 'Image 2', 'gpt-image-2.6-flare': 'Flare', 'gpt-image-2.6-sunburst': 'Sunburst', 'or/x-ai/grok-imagine-image-2.0': 'Grok 2.0' };
+    seg(modelRail, chips.map(chip => [chip.dataset.value, SHORT[chip.dataset.value] || chip.textContent.trim(), chip.textContent.trim() + ' (' + chip.dataset.value + ')', chip.dataset.apiPending || '']), { sel: model, logos: true });
     // V102.429 (style 5, mockup pick 2026-10-26): one logo per maker, that maker's models as plain chips beside it (Gemini · OpenAI · Grok)
     [...modelRail.querySelectorAll('button')].forEach(b => {
         const logo = b.querySelector('.cs-logo'), owner = logo ? logo.dataset.owner : '';
@@ -83,7 +84,8 @@ document.addEventListener('DOMContentLoaded', () => {
         'as/gemini-3-pro-image': 'High quality · slower and pricier',
         'as/gemini-nano-banana-3': 'Good all-round · fast enough',
         'as/gemini-3.1-flash-lite-image': 'Fastest of the Google models · lower quality',
-        'or/x-ai/grok-imagine-image-2.0': 'About 1 minute · needs OpenRouter credit'
+        'or/x-ai/grok-imagine-image-2.0': 'About 1 minute · needs OpenRouter credit',
+        'mm/muse-image-2.0': 'New · cheapest · Thai text untested'   // V102.776
     };
     const SUGGEST = { infographic: 'gpt-image-2.6-sunburst', lifestyle: 'as/gemini-nano-banana-3', symptoms: 'as/gemini-3-pro-image', selfcare: 'gpt-image-2.6-flare', minimal: 'as/gemini-nano-banana-3' };
     const hintEl = document.createElement('div');
@@ -179,7 +181,8 @@ document.addEventListener('DOMContentLoaded', () => {
         modelRail.querySelectorAll('button').forEach(b => {
             const id = b.dataset.value, sug = SUGGEST[layout.value] === id, v = votes(id);
             b.classList.toggle('cs-sug', sug);
-            b.title = (fullName[id] || id) + (HINTS[id] ? ' — ' + HINTS[id] : '') + (sug ? ' · ★ suggested for this template' : '') + (v.up + v.down ? ' · 👍 ' + v.up + '/' + (v.up + v.down) + ' here' : '') + (b.dataset.bill === 'google' ? (window.CREDIT_TIP || '') : '');   // V102.528
+            const tip = (fullName[id] || id) + (HINTS[id] ? ' — ' + HINTS[id] : '') + (sug ? ' · ★ suggested for this template' : '') + (v.up + v.down ? ' · 👍 ' + v.up + '/' + (v.up + v.down) + ' here' : '') + (b.dataset.bill === 'google' ? (window.CREDIT_TIP || '') : '');   // V102.528
+            b.title = b.dataset.apiPending ? b.dataset.apiPending + ' — ' + tip : tip;
         });
         const cur = votes(model.value);
         hintEl.textContent = (HINTS[model.value] || '') + (SUGGEST[layout.value] === model.value ? ' · ★ suggested for this template' : '') + (cur.up + cur.down ? ' · 👍 ' + cur.up + '/' + (cur.up + cur.down) + ' here' : '');

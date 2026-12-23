@@ -142,6 +142,8 @@ Owner 2026-12-12 (via HP-Personal Organizer): "เพิ่มกระดาน
 ## Scripts that drive it
 - `scripts/game-top-qa.cjs`: M1–M3 in node (board `midnight`); the 🏆 line in the 🌙 lobby with a fake `gameTop`.
 - `scripts/midnight-qa.cjs`: the line fits a 320 × 568 lobby.
+- **🎧 Podcast (V101.568, owner 2026-12-20, as 🎲 House Rule):** a lobby button `#mm-pod` (`🎧 Podcast · 5:15`) plays `public/midnight-voice/podcast.mp3` (a NotebookLM Audio Overview, Thai, 48 kbps mono); the next tap pauses; the music ducks under it; ▸ Start, ❓ and ✕ stop it. No seek bar. `scripts/midnight-qa.cjs` checks it with the fake `Audio` (not by ear).
+- `midnight-coach-check` — 🧭 Coach (public/midnight-coach.js): a revealed heist becomes up to 4 short lines
 
 ## What usually lies
 - Needs `firebase deploy --only functions:gameTop` after merge, or the line stays empty.

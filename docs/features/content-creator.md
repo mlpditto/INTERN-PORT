@@ -6,6 +6,11 @@ The social-content division: intern post form, admin content board, separate CAF
 
 Intern (CAFE users): the ＋ opens the content form. Admin: Dashboard ▸ 📸 Content Creator.
 
+Users with both an intern group and a CAFE group (e.g. extra group Audit) get one round switch in the profile card (🎓 Intern ⇄ 🎬 Content). (V101.525)
+- No remembered choice in this browser/domain → opens in **Intern** (intern score in the header). เปิดเบราว์เซอร์/โดเมนใหม่ครั้งแรก = หน้า intern
+- A tap is remembered per user in this browser; the remembered choice always wins.
+- CAFE-only users (no intern group) stay in the Content UI with no switch.
+
 ## Scripts that drive it
 
 - `cafe-content-qa` — cafe-content.js: other users see nothing new; post form

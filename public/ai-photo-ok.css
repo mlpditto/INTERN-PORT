@@ -1,0 +1,15 @@
+/* V101.601 (owner 2026-12-23 via PO "A เพิ่มขั้นยืนยัน"): a picture is read by AI only after the intern sees it, ticks
+   "this picture has no patient data" and taps the AI button. Drug · Disease "Fill from image" and Product "Read label".
+   The tick and the button show ONE language, the one in use (TH when TH + KR are both on). */
+.ai-ok-row { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.ai-ok-row[hidden] { display: none; }
+.ai-ok { display: flex; align-items: flex-start; gap: 8px; min-height: 44px; padding: 8px 10px; border: 1px solid #fca5a5; border-radius: 10px;
+    background: #fff7f7; color: #7f1d1d; font-size: .78rem; line-height: 1.4; cursor: pointer; box-sizing: border-box; font-weight: 600; }
+.ai-ok input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: #dc2626; }
+.ai-ok-on .ai-ok { border-color: #86efac; background: #f0fdf4; color: #14532d; }
+.ai-ok-btn { align-self: flex-start; min-height: 40px; padding: 8px 14px; border: 0; border-radius: 10px; background: #4f46e5; color: #fff;
+    font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.ai-ok-btn:disabled, #p-vision-btn:disabled { opacity: .45; cursor: not-allowed; }
+.ai-ok-l1 .l1-kr, .ai-ok-l1 .l1-th { display: none; }
+body.lang-kr-on:not(.lang-th-on) .ai-ok-l1 .l1-kr, body.lang-th-on .ai-ok-l1 .l1-th { display: inline; }
+body.lang-kr-on .ai-ok-l1 .l1-en, body.lang-th-on .ai-ok-l1 .l1-en { display: none; }

@@ -9,6 +9,10 @@
      LV.4 also 📈 Signal Market (V101.470) · LV.5 also ◈ Mosaic Auction (V101.477, owner 2026-12-06; ORDER after 💰)
      LV.6 also ⛵ Tide Vault (V101.478, owner 2026-12-07; ORDER after 🃏) · 🧪 Fume Hall (V101.496, owner 2026-12-08; ORDER after ⛵)
      LV.2 also 🎤 KARA-O (V101.519, owner 2026-12-11; ORDER after 🪨, solo: a grey 👤 1 badge, no 🌐 / 🤖)
+     LV.1 also 💊 Label Snap (V101.534, owner 2026-12-12; ORDER after ⚫, a learning game for the start; a grey 🤖 4 badge)
+     LV.1 also 🚨 CODE ICH (V101.572, owner 2026-12-20; ORDER after 💊, a learning game; solo: a grey 👤 1 badge)
+     LV.1 also 🫘 Kidney Rescue (V101.574, K64 owner 2026-12-20; ORDER after 🚨, a learning game; solo: a grey 👤 1 badge)
+     LV.1 also 🩺 NSAID Triage (V101.591, owner Q1-A 2026-12-22; ORDER after 🫘, the 5 practice cases of the NSAID helper; solo: a grey 👤 1 badge)
    The lock sits on the doors only — the phone row (#u-games-row), the PC 🎮 Games section (#section-games) and the PC 🎮 menu:
    a locked tile is grey with "🔒 LV.n" (its label says "locked, opens at level n"), a tap opens a small sheet (the LV it needs, the points to go, ▸ Do a quiz = the Mission
    section) instead of the game. The game's own open function is untouched, so an invite link (?spot=, ?mm=, …) still joins a
@@ -21,9 +25,9 @@
    window.GameLock. */
 (function () {
     'use strict';
-    var NEED = { count: 1, sn: 1, bw: 1, r13: 2, cereal: 2, spot: 3, wolf: 3, mm: 4, sb: 5, liar: 6, grid: 7, house: 8, esc: 9, party: 3, signal: 4, mosaic: 5, tide: 6, fume: 6, karaoke: 2 };
-    var GAMES = { cereal: ['🥣', 'Cereal'], wolf: ['🐺', 'Werewolf'], count: ['🧊', 'Count Fast'], bw: ['⚫', 'Shadow tiles'], sn: ['🔢', 'Secret number'], r13: ['🪨', 'Carry 13'], spot: ['🪞', 'Memory Fracture'], mm: ['🌙', 'Midnight Market'], sb: ['💰', 'Sealed Bid'], liar: ['🃏', "Liar's Ledger"], grid: ['♟', 'Blind Grid'], house: ['🎲', 'House Rule'], esc: ['🔦', 'Half-Lit Room'], party: ['🎪', 'Party Night'], signal: ['📈', 'Signal Market'], mosaic: ['◈', 'Mosaic Auction'], tide: ['⛵', 'Tide Vault'], fume: ['🧪', 'Fume Hall'], karaoke: ['🎤', 'KARA-O'] };
-    var ORDER = ['count', 'sn', 'bw', 'r13', 'karaoke', 'cereal', 'spot', 'party', 'wolf', 'mm', 'signal', 'sb', 'mosaic', 'liar', 'tide', 'fume', 'grid', 'house', 'esc'], KEY = 'gameLvMax', PER = 10, KNOWN = 'gameKnown';   // V101.421: the doors' order (by LV) · V101.470 📈 LV.4 after 🌙 · V101.477 ◈ LV.5 after 💰 · V101.478 ⛵ LV.6 after 🃏 · V101.496 🧪 LV.6 after ⛵ · V101.519 🎤 LV.2 after 🪨
+    var NEED = { count: 1, sn: 1, bw: 1, r13: 2, cereal: 2, spot: 3, wolf: 3, mm: 4, sb: 5, liar: 6, grid: 7, house: 8, esc: 9, party: 3, signal: 4, mosaic: 5, tide: 6, fume: 6, karaoke: 2, snap: 1, ich: 1, kidney: 1, nsaid: 1 };
+    var GAMES = { cereal: ['🥣', 'Cereal'], wolf: ['🐺', 'Werewolf'], count: ['🧊', 'Count Fast'], bw: ['⚫', 'Shadow tiles'], sn: ['🔢', 'Secret number'], r13: ['🪨', 'Carry 13'], spot: ['🪞', 'Memory Fracture'], mm: ['🌙', 'Midnight Market'], sb: ['💰', 'Sealed Bid'], liar: ['🃏', "Liar's Ledger"], grid: ['♟', 'Blind Grid'], house: ['🎲', 'House Rule'], esc: ['🔦', 'Half-Lit Room'], party: ['🎪', 'Party Night'], signal: ['📈', 'Signal Market'], mosaic: ['◈', 'Mosaic Auction'], tide: ['⛵', 'Tide Vault'], fume: ['🧪', 'Fume Hall'], karaoke: ['🎤', 'KARA-O'], snap: ['💊', 'Label Snap'], ich: ['🚨', 'CODE ICH'], kidney: ['🫘', 'Kidney Rescue'], nsaid: ['🩺', 'NSAID Triage'] };
+    var ORDER = ['count', 'sn', 'bw', 'snap', 'ich', 'kidney', 'nsaid', 'r13', 'karaoke', 'cereal', 'spot', 'party', 'wolf', 'mm', 'signal', 'sb', 'mosaic', 'liar', 'tide', 'fume', 'grid', 'house', 'esc'], KEY = 'gameLvMax', PER = 10, KNOWN = 'gameKnown';   // V101.421: the doors' order (by LV) · V101.470 📈 LV.4 after 🌙 · V101.477 ◈ LV.5 after 💰 · V101.478 ⛵ LV.6 after 🃏 · V101.496 🧪 LV.6 after ⛵ · V101.519 🎤 LV.2 after 🪨 · V101.534 💊 LV.1 after ⚫
     var TILES = '#u-games-row .u-game, #section-games .gs-tile, #u-games-menu .btn-sm';
     // V101.425 friends badge E (owner 2026-12-02): the games with a friends room and the most players it takes (functions/room-*.js SEATS;
     // ⚫ is a duel, 🥣 2–3). Painted on the phone row and the PC section; a game gets it when its room ships.
@@ -31,8 +35,8 @@
     var FB_SVG = '<svg viewBox="0 0 24 16" aria-hidden="true"><circle cx="6" cy="5" r="2.6" fill="#a78bfa"/><path d="M1.5 14.5c0-2.8 2-4.6 4.5-4.6s4.5 1.8 4.5 4.6" fill="#a78bfa"/><circle cx="18" cy="5" r="2.6" fill="#a78bfa"/><path d="M13.5 14.5c0-2.8 2-4.6 4.5-4.6s4.5 1.8 4.5 4.6" fill="#a78bfa"/><circle cx="12" cy="4.2" r="3" fill="#7c3aed"/><path d="M6.8 15.5c0-3.3 2.3-5.4 5.2-5.4s5.2 2.1 5.2 5.4" fill="#7c3aed"/></svg>';
     // V101.512 (owner: "ยังมีเกม ที่ไม่ได้บอกจำนวนผู้เล่นอยู่ครับ"): the games without a friends room get a grey 🤖 badge with the most seats at the
     // bots table (the 👥 🤖 a–b hover line), so every door says how many play — and a grey 🤖 never claims a room
-    var BOTS = { house: 4, signal: 10, mosaic: 8, tide: 6, fume: 6 };
-    var SOLO = { karaoke: 1 };   // V101.519 🎤 a solo game: a grey 👤 1 badge (the 👥 1 hover line), no room, no bots
+    var BOTS = { house: 4, signal: 10, mosaic: 8, tide: 6, fume: 6, snap: 4 };
+    var SOLO = { karaoke: 1, ich: 1, kidney: 1, nsaid: 1 };   // V101.519 🎤 a solo game: a grey 👤 1 badge (the 👥 1 hover line), no room, no bots
     function badges() {
         document.querySelectorAll('#u-games-row .u-game, #section-games .gs-tile').forEach(function (el) {
             var k = keyOf(el), n = k && ROOM[k];
@@ -138,6 +142,7 @@
         var row = document.getElementById('u-games-row'), ph = document.getElementById('u-games-lv');
         if (row && !ph) { ph = document.createElement('div'); ph.id = 'u-games-lv'; ph.className = 'gl-line lang-no-toggle'; row.appendChild(ph); }   // inside the row (it spans the 4 columns), so the row stays right above the version line
         [pc, ph].forEach(function (e) { if (!e) return; e.hidden = !l; e.innerHTML = l ? l.text : ''; e.title = l ? l.title : ''; });
+        if (typeof window.hubFoldSum === 'function') window.hubFoldSum();   // V101.557 the folded Games bar: 🔓 open / all · ✨ new
     }
     function close() { var m = document.getElementById('gameLockModal'); if (m) m.style.display = 'none'; }
     /** a locked game was tapped: what it needs, and the way to it */
@@ -171,6 +176,9 @@
     }
     // the doors: a locked one shows the sheet and never reaches its own onclick
     document.addEventListener('click', function (e) {
+        // V101.550 K43: 👀 on the card opens the game too, so it also clears its ✨ NEW
+        var wb = e.target && e.target.closest ? e.target.closest('.gw-watch') : null;
+        if (wb) { var wk = wb.getAttribute('data-game'); if (wk && !locked(wk) && fresh().indexOf(wk) >= 0) { seen(wk); refresh(); } return; }
         var el = e.target && e.target.closest ? e.target.closest(TILES) : null, k = el && keyOf(el);
         if (k && !locked(k) && fresh().indexOf(k) >= 0) { seen(k); refresh(); }   // ✨ NEW goes once the game is opened
         if (!k || !locked(k)) return;

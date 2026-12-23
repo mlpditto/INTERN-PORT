@@ -89,7 +89,7 @@ The 🎬 step tutorial and its Thai voice come after stage 1 (script to the owne
 22. Phone 320 px: nothing sideways or cut; seat strip fits 3–6 seats cleanly (3–4 on 1 row, 5–6 on 2 rows if needed); tide bar + bag strip readable without horizontal scroll; buttons ≥ 44 px tall.
 23. Words: `"game"` and `"round"` (or `"dive"`) — never `"night"` / `"คืน"`.
 
-## The rules page (📄, 6 lines — voice recorded later)
+## The rules page (📄, 6 lines — voice `tide-voice/t1…t6`, GPT cedar, V101.533)
 1. 4 dives into a 6-chamber cave. Everyone starts in Chamber 1, then chooses at each step in secret.
 2. 🤿 Push to split the next chamber’s pearls. Any leftover pearls stay on the cave floor.
 3. ⚓ Anchor to leave safely, bank your pouch, and split the floor pearls — leave alone for a 🐚 +3 bonus.

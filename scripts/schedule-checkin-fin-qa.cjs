@@ -103,7 +103,8 @@ async function open(browser) {
         assert.equal(await page.locator('#sch-agenda .act-streak').count(), 0, 'no "🔥0" pill');
         assert.deepEqual(await page.evaluate(() => [...document.querySelector('#sch-agenda > div').children].map(e => e.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean)), ['Today วันนี้'], 'TODAY header is just its label (no badge): ');
         await page.evaluate(() => { const real = schAgendaItems; window.__realItems0 = real; schAgendaItems = () => [{ id: 'x', title: 'Only later', due: new Date(Date.now() + 5 * 864e5), icon: '📌', type: 'other' }]; schRenderAgenda(); });
-        assert.ok(!/Today/.test(await page.textContent('#sch-agenda')), 'nothing due + no pill → no lonely TODAY label');
+        // V101.613: the Day log card's own English name ("📒 Day log · Today's log") is not the TODAY header, so it is left out here
+        assert.ok(!/Today/.test(await page.evaluate(() => { const a = document.querySelector('#sch-agenda').cloneNode(true); a.querySelectorAll('#dl-card').forEach(e => e.remove()); return a.textContent; })), 'nothing due + no pill → no lonely TODAY label');
         await page.evaluate(() => { schAgendaItems = window.__realItems0; window.computeEngagementStreak = () => ({ streak: 12, doneToday: true }); schRenderAgenda(); });
         assert.equal(await page.locator('#sch-agenda .act-streak.done').count(), 1, 'streak ≥ 1: the pill is back');
 

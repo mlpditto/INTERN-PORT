@@ -24,7 +24,7 @@ function colRef(p, filters, lim) {
 }
 const db = { collection: (n) => colRef(n), runTransaction: async (fn) => { const w = []; const tx = { get: (r) => r.get(), set: (r, v) => w.push(() => r.set(v)), update: (r, v) => w.push(() => r.update(v)) }; const out = await fn(tx); for (const f of w) await f(); return out; } };
 class HttpsError extends Error { constructor(code, msg, details) { super(msg); this.code = code; this.details = details; } }
-for (const [a, u, n] of [['authA', 'UA', 'Mint'], ['authB', 'UB', 'Poom']]) { store.set('user_auth_links/' + a, { effectiveUserId: u }); store.set('users/' + u, { nickName: n }); }
+for (const [a, u, n] of [['authA', 'UA', 'Mint'], ['authB', 'UB', 'Poom']]) { store.set('user_auth_links/' + a, { effectiveUserId: u, verified: true, verifiedUserId: u }); store.set('users/' + u, { nickName: n }); }
 let seed = 7; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 async function phone(browser, auth) {
@@ -163,7 +163,7 @@ const shot = (X, n) => (process.env.LL_SHOTS ? X.locator('#llModal .modal-conten
   }
 
   // 👥 a guest (LINE link, no users doc) joins; the host ✕ in the waiting room; the removed phone goes back to the rooms
-  store.set('user_auth_links/authG', { effectiveUserId: 'UG', displayName: 'Guest Gal' });
+  store.set('user_auth_links/authG', { effectiveUserId: 'UG', verified: true, verifiedUserId: 'UG', displayName: 'Guest Gal' });
   const G = await phone(browser, 'authG'), KICKED = 'The host removed you from this room';
   if (await A.$('#ll-rooms')) await A.click('#ll-rooms');
   await until(A, () => !!document.getElementById('llo-new'));

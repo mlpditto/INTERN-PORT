@@ -15,6 +15,7 @@ Admin: User Hub ▸ badge popover ▸ ⬇ Export.
 - `badge-export-more-qa` — header closes up, singles left out, optional bottom line
 - `badge-export-quote-qa` — quote wraps per language (Intl.Segmenter), ≤ 3 lines
 - `badge-quote-draft-qa` — ✨ AI quote draft: kind + language reach the prompt
+- `badge-board-tier-qa` — badge board export: badges sorted by tier (Diamond → Gold → Silver → Bronze)
 
 ## What usually lies
 

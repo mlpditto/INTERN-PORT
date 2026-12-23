@@ -57,6 +57,24 @@ window.AI_MODEL_REGISTRY = {
       "rollout": "replaces gpt-5.6-terra everywhere gpt-5.6-terra was offered"
     },
     {
+      "id": "gpt-6.3-astra",
+      "label": "GPT-6.3 Astra",
+      "provider": "openai",
+      "adapter": "responses",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text",
+        "json"
+      ],
+      "selectable": true,
+      "access": "added-2026-12-16 (OpenRouter list: $8/$40 per MTok, same as 6.2)",
+      "validation": "not-probed-yet",
+      "rollout": "replaces gpt-6.2-astra everywhere gpt-6.2-astra was offered"
+    },
+    {
       "id": "gpt-6.2-astra",
       "label": "GPT-6.2 Astra",
       "provider": "openai",
@@ -69,10 +87,11 @@ window.AI_MODEL_REGISTRY = {
         "text",
         "json"
       ],
-      "selectable": true,
+      "selectable": false,
       "access": "verified-2026-11-18 (in GET /v1/models; OpenAI mail \"Meet GPT-6.2 Astra and Sol\")",
       "validation": "text-json-vision-pass",
-      "rollout": "trial-only-defaults-unchanged"
+      "rollout": "trial-only-defaults-unchanged",
+      "replacedBy": "gpt-6.3-astra"
     },
     {
       "id": "gpt-6-astra",
@@ -91,7 +110,7 @@ window.AI_MODEL_REGISTRY = {
       "access": "verified-2026-09-11",
       "validation": "text-json-vision-pass",
       "rollout": "trial-only-defaults-unchanged",
-      "replacedBy": "gpt-6.2-astra"
+      "replacedBy": "gpt-6.3-astra"
     },
     {
       "id": "gpt-6-luna",
@@ -147,6 +166,25 @@ window.AI_MODEL_REGISTRY = {
       "selectable": false,
       "access": "verified-2026-09-11",
       "validation": "text-json-vision-pass",
+      "rollout": "trial-only-defaults-unchanged",
+      "replacedBy": "claude-sonnet-5-6"
+    },
+    {
+      "id": "claude-sonnet-5-6",
+      "label": "Claude Sonnet 5.6",
+      "provider": "anthropic",
+      "adapter": "messages",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text",
+        "json"
+      ],
+      "selectable": true,
+      "access": "unverified",
+      "validation": "mock-only",
       "rollout": "trial-only-defaults-unchanged"
     },
     {
@@ -162,9 +200,28 @@ window.AI_MODEL_REGISTRY = {
         "text",
         "json"
       ],
-      "selectable": true,
+      "selectable": false,
       "access": "verified-2026-10-02",
       "validation": "text-json-vision-pass",
+      "rollout": "trial-only-defaults-unchanged",
+      "replacedBy": "claude-sonnet-5-6"
+    },
+    {
+      "id": "claude-opus-5-6",
+      "label": "Claude Opus 5.6",
+      "provider": "anthropic",
+      "adapter": "messages",
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text",
+        "json"
+      ],
+      "selectable": true,
+      "access": "unverified",
+      "validation": "mock-only",
       "rollout": "trial-only-defaults-unchanged"
     },
     {
@@ -180,10 +237,11 @@ window.AI_MODEL_REGISTRY = {
         "text",
         "json"
       ],
-      "selectable": true,
+      "selectable": false,
       "access": "verified-2026-09-25",
       "validation": "text-json-vision-pass",
-      "rollout": "trial-only-defaults-unchanged"
+      "rollout": "trial-only-defaults-unchanged",
+      "replacedBy": "claude-opus-5-6"
     },
     {
       "id": "claude-haiku-5-5",
@@ -219,7 +277,8 @@ window.AI_MODEL_REGISTRY = {
       "selectable": false,
       "access": "verified-2026-09-11",
       "validation": "vision-json-failed-twice",
-      "rollout": "trial-only-defaults-unchanged"
+      "rollout": "trial-only-defaults-unchanged",
+      "replacedBy": "claude-opus-5-6"
     },
     {
       "id": "claude-fable-5-2",
@@ -331,5 +390,21 @@ window.AI_MODEL_REGISTRY = {
       "rollout": "quiz-feedback",
       "replacedBy": "gpt-6-sol"
     }
-  ]
+  ],
+  "adminClaudeAliases": {
+    "claude-sonnet-5-5": "claude-sonnet-5-6",
+    "claude-sonnet-5": "claude-sonnet-5-6",
+    "claude-4-sonnet": "claude-sonnet-5-6",
+    "claude-4-sonnet-latest": "claude-sonnet-5-6",
+    "claude-3-5-sonnet-latest": "claude-sonnet-5-6",
+    "claude-sonnet-4-6": "claude-sonnet-5-6",
+    "claude-opus-5-5": "claude-opus-5-6",
+    "claude-opus-5": "claude-opus-5-6",
+    "claude-4-opus": "claude-opus-5-6",
+    "claude-4-opus-latest": "claude-opus-5-6",
+    "claude-3-5-opus-latest": "claude-opus-5-6",
+    "claude-opus-4-6": "claude-opus-5-6",
+    "claude-opus-4-7": "claude-opus-5-6",
+    "claude-opus-4-8": "claude-opus-5-6"
+  }
 };

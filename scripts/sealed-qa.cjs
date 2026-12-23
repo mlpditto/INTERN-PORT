@@ -14,7 +14,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 for (let i = 1; i <= 5; i++) assert.ok(fs.existsSync(path.resolve('public/sealed-voice/t' + i + '.mp3')), 'sealed-voice/t' + i + '.mp3 is there');
 const html = fs.readFileSync(path.resolve('public/index.html'), 'utf8');
 for (const f of ['sealed-rules.js', 'sealed.js']) assert.ok(html.includes('<script src="' + f + '?v=V'), f + ' is loaded with a version');
-assert.ok(/'midnight', 'sealed'(, 'liar')?(, 'grid')?(, 'house')?(, 'escape')?(, 'party')?(, 'signal')?(, 'mosaic')?(, 'tide')?(, 'fume')?(, 'karaoke')?]/.test(fs.readFileSync(path.resolve('firestore.rules'), 'utf8')), 'firestore.rules lets game_plays take game sealed');
+assert.ok(/'midnight', 'sealed'(, 'liar')?(, 'grid')?(, 'house')?(, 'escape')?(, 'party')?(, 'signal')?(, 'mosaic')?(, 'tide')?(, 'fume')?(, 'karaoke')?(, 'snap')?]/.test(fs.readFileSync(path.resolve('firestore.rules'), 'utf8')), 'firestore.rules lets game_plays take game sealed');
 
 (async () => {
   const browser = await chromium.launch();
@@ -40,7 +40,7 @@ assert.ok(/'midnight', 'sealed'(, 'liar')?(, 'grid')?(, 'house')?(, 'escape')?(,
 
   // the doorway: the 9th tile, 3 rows of 3, English first, Thai + Korean on hover; the PC 🎮 Games tile and 🎮 menu too
   const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ t: x.textContent.replace(/\s+/g, ''), y: Math.round(x.getBoundingClientRect().top), w: x.scrollWidth <= x.clientWidth + 1, title: x.title })));
-  assert.equal(tiles.length, 19); assert.match(tiles[8].t, /^💰Sealed$/);
+  assert.equal(tiles.length, 23); assert.match(tiles[8].t, /^💰Sealed$/);
   assert.deepEqual([0, 3, 6].map((i) => new Set(tiles.slice(i, i + 3).map((x) => x.y)).size), [1, 1, 1], '3 rows of 3'); assert.ok(tiles[3].y > tiles[0].y && tiles[6].y > tiles[3].y);
   assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   assert.ok(/^Sealed Bid · /.test(tiles[8].title) && TH.test(tiles[8].title) && KO.test(tiles[8].title), 'hover: Thai + Korean');
@@ -65,6 +65,14 @@ assert.ok(/'midnight', 'sealed'(, 'liar')?(, 'grid')?(, 'house')?(, 'escape')?(,
   // the lobby: players 3–6, bots 🥄 1–3, remembered; the clock is announced; English first
   assert.ok(await page.isVisible('#sb-start'));
   assert.match(await page.textContent('#sb-clock'), /20 s a round · out of time = bid 0/);
+  // V101.568 🎧 the podcast: a tap plays sealed-voice/podcast.mp3, the next pauses, leaving the lobby (stop()) ends it
+  const pod = () => page.evaluate(() => [document.getElementById('sb-pod').textContent, window.__played.slice(-1)[0]]);
+  assert.equal((await pod())[0], '🎧');
+  await page.click('#sb-pod'); assert.deepEqual(await pod(), ['⏸', 'sealed-voice/podcast.mp3'], 'plays');
+  await page.click('#sb-pod'); assert.deepEqual(await pod(), ['🎧', 'stop'], 'pauses');
+  await page.click('#sb-pod'); await page.click('#sb-n4'); assert.equal((await pod())[0], '⏸', 'a lobby pick keeps it playing');
+  await page.evaluate(() => SB.lobby()); assert.deepEqual(await pod(), ['🎧', 'stop'], 'stop() ends it');
+  assert.ok(fs.statSync(path.resolve(__dirname, '..', 'public', 'sealed-voice', 'podcast.mp3')).size > 1e6, 'the podcast file ships');
   await page.click('#sb-n6'); await page.click('#sb-lv3');
   assert.deepEqual(await page.evaluate(() => [localStorage.getItem('sbSeats'), localStorage.getItem('sbLevel')]), ['6', '3']);
   await page.click('#sb-n4'); await page.click('#sb-lv2');

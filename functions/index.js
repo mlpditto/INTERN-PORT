@@ -161,33 +161,9 @@ function lineFmtMoreCount(lang, n) {
     return `…and ${n} more`;
 }
 
-// === Quest Submission API: รองรับ field poneglyphRef/linkedPoneglyphs ===
-exports.questSubmission = onRequest(async (req, res) => {
-    if (req.method === "POST") {
-        const { userId, questId, answer, poneglyphRef, linkedPoneglyphs } = req.body;
-        if (!userId || !questId) return res.status(400).json({ error: "Missing userId or questId" });
-        const docRef = admin.firestore().collection("quest_submissions").doc(`${userId}_${questId}`);
-        await docRef.set({
-            userId, questId, answer,
-            poneglyphRef: poneglyphRef || null,
-            linkedPoneglyphs: linkedPoneglyphs || [],
-            updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-        return res.json({ success: true });
-    }
-    if (req.method === "GET") {
-        const { userId, questId } = req.query;
-        if (!userId || !questId) return res.status(400).json({ error: "Missing userId or questId" });
-        const doc = await admin.firestore().collection("quest_submissions").doc(`${userId}_${questId}`).get();
-        if (!doc.exists) return res.status(404).json({ error: "Not found" });
-        return res.json(doc.data());
-    }
-    return res.status(405).json({ error: "Method not allowed" });
-});
-
 // === Admin Security: Custom Claims Bootstrap (one-time) ===
 exports.setAdminClaim = onCall(async (request) => {
-    if (!request.auth || request.auth.token.email !== 'medlifeplus@gmail.com') {
+    if (!request.auth || request.auth.token.email !== 'medlifeplus@gmail.com' || request.auth.token.email_verified !== true) {
         throw new HttpsError('permission-denied', 'Admin only');
     }
     await admin.auth().setCustomUserClaims(request.auth.uid, { admin: true });
@@ -390,6 +366,23 @@ exports.gameTop = onCall({ timeoutSeconds: 30 }, async (request) => {
     return { week: ranked.week, games: gt.forIntern(ranked, String((request.data && request.data.userId) || ''), who) };
 });
 
+// V101.524 🛡️ (owner 2026-12-12): Cloudflare Turnstile → Firebase App Check token, monitor mode only (nothing is enforced).
+// A plain HTTPS endpoint, not onCall: the Functions SDK asks App Check for a token before every callable, so a callable here
+// would wait on itself. The Turnstile secret lives only in Secret Manager (TURNSTILE_SECRET). docs/features/app-check.md.
+exports.appCheckTurnstile = onRequest({ secrets: ['TURNSTILE_SECRET'], cors: require('./app-check-turnstile').ORIGINS, timeoutSeconds: 20, memory: '256MiB', maxInstances: 5 }, async (req, res) => {
+    if (req.method !== 'POST') { res.status(405).json({ error: 'POST only' }); return; }
+    const act = require('./app-check-turnstile');
+    const out = await act.exchange({
+        token: req.body && req.body.token,
+        ip: req.ip,
+        secret: process.env.TURNSTILE_SECRET,
+        fetchFn: (u, o) => fetch(u, o),
+        mintFn: (appId, o) => admin.appCheck().createToken(appId, o),
+    });
+    if (out.status !== 200) console.warn('appCheckTurnstile', out.status, out.body.error, (out.body.codes || []).join(','));
+    res.status(out.status).json(out.body);
+});
+
 // V101.297 (owner pick C + 1, 2026-11-09): the intern's 🎓✓ → ⬇️ PDF. The PDF stays admin-only in Storage; this hands back a
 // download URL for the caller's OWN issued certificate only. Identity = the LINE ID token (verified with LINE), because the
 // anonymous Firebase uid can be linked to any userId by the client. See functions/cert-download.js.
@@ -546,7 +539,8 @@ async function verifyIdTokenFromHeader(req, res) {
     }
 }
 function isAdminToken(decoded) {
-    return !!decoded && (decoded.admin === true || decoded.email === "medlifeplus@gmail.com");
+    // email_verified: an unverified email/password sign-up with this address is not the admin
+    return !!decoded && (decoded.admin === true || (decoded.email === "medlifeplus@gmail.com" && decoded.email_verified === true));
 }
 // Callable-side gate. The custom claim stays the primary check, but it is set
 // once per uid by setAdminClaim and nothing in the admin UI ever calls that, so
@@ -557,6 +551,10 @@ function isAdminToken(decoded) {
 // "Admin required". The HTTP endpoints have always accepted the admin email via
 // isAdminToken; use the same rule here so one missing claim cannot take the
 // whole admin surface down again.
+const internAiTasks = require('./intern-ai-tasks');   // 🔒 2026-12-16: the intern page's AI calls as named tasks, prompt written here
+const metaModel = require('./meta-model');   // ♾️ V102.776: Muse Image 2 / Muse Video 2, Meta Model API called directly
+const aiInternCap = require('./ai-intern-cap');   // 🔒 2026-12-16: callAIProxy — registered interns only, a daily count each
+const notifyOnce = require('./notify-once');   // 🔒 2026-12-16: owner check + one notification per doc for the intern-called notify callables
 function requireAdminCallable(request) {
     if (!request || !request.auth || !isAdminToken(request.auth.token)) {
         throw new HttpsError('permission-denied', 'Admin required');
@@ -944,7 +942,7 @@ exports.fetchLinkText = onRequest({ cors: true, timeoutSeconds: 60, memory: "256
 // slice and run them without the functions' node_modules. Docs: ai.google.dev/gemini-api/docs/omni
 // (POST /v1beta/interactions, response_format {type:"video", aspect_ratio, resolution, delivery};
 // the MP4 comes back inline as base64 or, with delivery "uri", as a files/{id}:download URL).
-const OMNI_VIDEO_MODEL = "gemini-omni-1.1-flash";
+const OMNI_VIDEO_MODEL = "gemini-omni-1.2-flash";   // admin V102.774: Google shut 1.1 on 2026-12-10 and routes it here
 const OMNI_API_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const OMNI_USD_PER_SECOND = 0.10;   // Clips Phase 5 · documented 720p price; the API reports no cost, so ai_usage books seconds × this as estCostUsd (admin.html's glcUsd uses the same figure)
 function omniVideoBody(prompt, video) {
@@ -1029,12 +1027,26 @@ function orVideoUrl(data, id) {
  * 🤖 AI Proxy Function (V89.19)
  * Handles: Gemini, OpenAI, Anthropic, OpenRouter, AI Studio, ThaiLLM, Typhoon, Cloud TTS, iApp Chinda TTS
  */
+// V102.788: META_MODEL_API_KEY unbound until set in Secret Manager (docs/OWNER_ACTIONS.md MUSE-KEY); provider "meta" returns 503 while absent.
 exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "TYPHOON_API_KEY", "THAILLM_API_KEY", "JEV_AI_API_KEY", "IAPP_API_KEY", "PAXA_API_KEY", "PII_MASK_KEY"], timeoutSeconds: 540, memory: "512MiB" }, async (req, res) => { // V101.09: 300 -> 540, see postWithRetry
     try {
         // 1. Auth: Firebase ID token (replaces the public x-mlp-secret gate).
         const decoded = await verifyIdTokenFromHeader(req, res);
         if (!decoded) return; // 401 already sent
         const callerIsAdmin = isAdminToken(decoded);
+
+        // 🔒 2026-12-16: an intern-page task — the server writes the prompt, model and reply size (intern-ai-tasks.js).
+        // Stage 2: a non-admin can ONLY call a task; its own prompt is never served.
+        if (req.body && typeof req.body.task === "string") {
+            // stage 3: a translate task takes only text that is in the quiz / drug / disease document it names
+            const notInDoc = await internAiTasks.fromDoc(admin.firestore(), req.body.task, req.body.input);
+            if (notInDoc) return res.status(400).json({ error: notInDoc });
+            const t = internAiTasks.build(req.body.task, req.body.input, req.body.visionData);
+            if (t.error) return res.status(400).json({ error: t.error });
+            req.body = t.body;
+        } else if (!callerIsAdmin) {
+            return res.status(403).json({ error: "This AI request is restricted to admins." });   // 403 as before for a non-admin naming another provider
+        }
 
         const { provider, isJson, visionData, generationOptions = {}, feature, state, questions } = req.body;
         let { model } = req.body;
@@ -1044,10 +1056,11 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
                 'gemini-2.5-flash': 'gemini-3.6-flash',
                 'gemini-3.5-flash': 'gemini-3.6-flash',
                 'gemini-2.5-flash-lite': 'gemini-3.6-flash',
-                'gemini-2.5-flash-image': 'gemini-nano-banana-2.1',
-                'gemini-2.5-flash-image-preview': 'gemini-nano-banana-2.1',
-                'gemini-3.1-flash-image-preview': 'gemini-nano-banana-2.1',
-                'gemini-3.1-flash-image': 'gemini-nano-banana-2.1'   // V102.293: Nano Banana 2 deprecated 2026-10-06 → 2.1 (GA, cheaper)
+                'gemini-2.5-flash-image': 'gemini-nano-banana-3',
+                'gemini-2.5-flash-image-preview': 'gemini-nano-banana-3',
+                'gemini-3.1-flash-image-preview': 'gemini-nano-banana-3',
+                'gemini-3.1-flash-image': 'gemini-nano-banana-3',   // V102.293: Nano Banana 2 deprecated 2026-10-06 → 2.1
+                'gemini-nano-banana-2.1': 'gemini-nano-banana-3'    // V102.762: owner 15 Dec 2026 — the whole project on Nano Banana 3
             };
             model = googleModelAliases[model] || model;
         }
@@ -1062,6 +1075,11 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
         if (!callerIsAdmin && provider !== "typhoon") {
             return res.status(403).json({ error: "This AI provider is restricted to admins." });
         }
+        // 🔒 2026-12-16: a non-admin must be a registered intern (trusted link) and has a daily count — ai-intern-cap.js
+        if (!callerIsAdmin) {
+            const cap = await aiInternCap.take(admin.firestore(), decoded, new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }));
+            if (!cap.ok) return res.status(cap.status).json({ error: cap.error });
+        }
 
         // V95.96: observability — record token usage on every SUCCESSFUL response via a
         // single interception of res.json (so we don't touch each provider branch).
@@ -1071,7 +1089,7 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
         // 🔒 PDPA: a masked call gets the real text back here, on the server; its counts (never the names) ride on the reply and the usage record.
         let pii = null;
         res.json = (payload) => {
-            if (pii) payload = piiMask.restoreReply(payload, pii, !!isJson, feature);   // case_article / case_card_ask / case_to_quiz keep the placeholders
+            if (pii) payload = piiMask.restoreReply(payload, pii, !!isJson, feature);   // shared case outputs keep the placeholders
             if (payload && !payload.error) {
                 recordAiUsage(usageProvider, payload.model || model, payload.tokens, callerIsAdmin, feature, pii ? { ...(payload.usage || {}), pii: pii.counts } : (payload.usage || {}));
             }
@@ -1081,9 +1099,10 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
         // 🔒 PDPA name mask before AI (docs/features/pdpa-mask.md): for the listed feature tags, names, HN, ID card and phone numbers
         // become [ชื่อ1] / [HN1] / [เลขบัตร1] / [โทร1] before the provider sees the prompt. Fail closed: piiMask down or slower
         // than 10 s = no provider call, a 503 with the offline message.
-        if (piiMask.FEATURES.includes(feature) && typeof prompt === "string" && prompt) {
+        if (piiMask.FEATURES.includes(feature)) {
+            if (typeof prompt !== "string" || !prompt.trim()) return res.status(400).json({ error: "Expected a text prompt" });
             try {
-                pii = await piiMask.mask(prompt, { key: process.env.PII_MASK_KEY, post: axios.post });
+                pii = await piiMask.mask(prompt, { feature, key: process.env.PII_MASK_KEY, post: axios.post });
             } catch (e) {
                 console.warn("piiMask failed, AI not sent:", e && e.message);
                 return res.status(503).json({ error: piiMask.OFFLINE, piiOffline: true });
@@ -1091,7 +1110,25 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
             prompt = pii.text;
         }
 
-        const registeredModel = aiModelRegistry.models.find(m => m.id === model);
+        // Stale Nika tabs use the same Messages adapter as the current picker.
+        if (callerIsAdmin && provider === 'anthropic') {
+            if (typeof model !== 'string' || !model) return res.status(400).json({ error: 'Missing model' });
+            const aliases = aiModelRegistry.adminClaudeAliases || {};
+            if (Object.hasOwn(aliases, model)) model = aliases[model];
+        }
+        // V102.789: stale Nika tabs still holding retired Astra IDs route straight to gpt-6.3-astra.
+        if (callerIsAdmin && provider === 'openai' && (model === 'gpt-6.2-astra' || model === 'gpt-6-astra')) {
+            model = 'gpt-6.3-astra';
+        }
+        let registeredModel = aiModelRegistry.models.find(m => m.id === model);
+        if (!registeredModel && provider === 'anthropic' && callerIsAdmin && !model.includes('haiku')) {
+            if (!/opus|sonnet|^claude$/.test(model)) return res.status(400).json({ error: 'Unknown Claude model' });
+            // The old unregistered path chose Opus for an Opus alias and Sonnet otherwise.
+            // Keep that family choice, but never send 5.6 through the temperature-based Haiku path.
+            model = model.includes('opus') ? 'claude-opus-5-6' : 'claude-sonnet-5-6';
+            registeredModel = aiModelRegistry.models.find(m => m.id === model);
+            if (!registeredModel) return res.status(400).json({ error: 'Claude registry unavailable' });
+        }
         if (registeredModel && ['responses', 'messages'].includes(registeredModel.adapter)) {
             if (provider !== registeredModel.provider) return res.status(400).json({ error: 'Model/provider mismatch' });
             const result = await runModernAI({ model, prompt, isJson, visionData, generationOptions }, postWithRetry, process.env);
@@ -1411,28 +1448,13 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
             });
         }
 
-        // --- 🔴 Anthropic (Claude 3.5 Sonnet / Haiku) (V87.54) ---
+        // --- 🔴 Anthropic (legacy Haiku) (V87.54) ---
         if (provider === "anthropic") {
             const apiKey = process.env.ANTHROPIC_API_KEY;
             if (!apiKey) return res.status(500).json({ error: "Anthropic API Key not configured on server." });
 
-            // Robust model mapping (V88.40 + Claude 4 family routing)
-            // 2026-05-25: Defaults bumped to Claude 4.x — verified that 3-5-sonnet-20241022
-            // (and other 3.x dated ids) now 404 on Anthropic API. AI Refine in admin (default
-            // chip = "claude-3-5-sonnet-latest") was breaking because it fell through to the
-            // 3-5-sonnet-20241022 fallback below. New defaults match the Claude 4 family the
-            // explicit branch already uses, so behavior is unified: any Claude request lands
-            // on a current model id regardless of legacy aliasing.
-            let actualModel = "claude-sonnet-4-6";
-            // Claude 4 family — checked first so "claude-4-haiku" routes to 4.x haiku, not 3.5
-            if (model.includes('claude-4') || model.includes('sonnet-4') || model.includes('haiku-4') || model.includes('opus-4')) {
-                if (model.includes('haiku')) actualModel = "claude-haiku-4-5";
-                else if (model.includes('opus')) actualModel = "claude-opus-4-7";
-                else actualModel = "claude-sonnet-4-6"; // default Claude 4 = Sonnet 4.6
-            }
-            // Legacy 3.x aliases route to Claude 4 equivalents — the 3.x dated ids are gone.
-            else if (model.includes('haiku')) actualModel = "claude-haiku-4-5";
-            else if (model.includes('opus')) actualModel = "claude-opus-4-7";
+            // Only legacy Haiku aliases reach this endpoint from Nika.
+            const actualModel = "claude-haiku-4-5";
 
             // If isJson is true, we must NOT use response_format for Claude. 
             // Instead, we ensure the prompt includes JSON instructions.
@@ -1472,6 +1494,12 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
                 tokens: (response.data.usage.input_tokens + response.data.usage.output_tokens) || 0,
                 model: actualModel
             });
+        }
+
+        // --- ♾️ Meta Model API, direct (admin V102.776): Muse Image 2 · Muse Video 2 — admin-only by the role gate above ---
+        if (provider === "meta") {
+            const out = await metaModel.handle({ axios, apiKey: process.env.META_MODEL_API_KEY, model, prompt, visionData, generationOptions });
+            return out.pending ? _sendJson(out.json) : res.status(out.status).json(out.json);   // a poll tick writes no usage row
         }
 
         // --- 🎬 Grand Line Clips: OpenRouter video (admin V102.306) — Veo 3.1 Lite · Kling 3.0 Std · HeyGen Video 1 · Seedance 2.5 ---
@@ -1589,7 +1617,7 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
             const apiKey = process.env.GEMINI_API_KEY;
             if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY is not configured on server." });
 
-            const asModel = geminiApiModel || model || "gemini-nano-banana-2.1";
+            const asModel = geminiApiModel || model || "gemini-nano-banana-3";   // V102.762: default Nano Banana 3
             const isImageRequest = /image|nano-banana/i.test(asModel);   // V102.293: the 2.1 id has no "image" in it
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${asModel}:generateContent?key=${apiKey}`;
 
@@ -1629,7 +1657,7 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
             const textConfig = {
                 ...(isJson ? { responseMimeType: "application/json" } : {}),
                 maxOutputTokens: Math.min(32768, Math.max(1, Number(generationOptions?.maxOutputTokens) || 8192)),
-                ...((asModel === "gemini-3.8-flash" || asModel === "gemini-4-argon" || asModel === "gemini-4-carbon" || asModel === "gemini-4-neon") ? { thinkingConfig: { thinkingLevel: "low" } } : {})   // V102.365: Argon defaults to medium — keep the same low effort · V102.689: + Carbon
+                ...((asModel === "gemini-3.8-flash" || asModel === "gemini-4-argon" || asModel === "gemini-4-carbon" || asModel === "gemini-4-neon" || asModel === "gemini-helium" || asModel === "gemini-4-hydrogen") ? { thinkingConfig: { thinkingLevel: "low" } } : {})   // V102.365: Argon defaults to medium — keep the same low effort · V102.689: + Carbon
             };
             const body = {
                 contents: [{ parts: asParts }],
@@ -2502,9 +2530,6 @@ const CASE_LINE_PUSH = false;
 const PRODUCT_LINE_PUSH = false;       // 🛒 new product (admin 1:1 + group)
 const QUIZ_SUBMIT_LINE_PUSH = false;   // ✅ quiz submitted (the 🔔 EVERY opt-in)
 const PURGE_LINE_PUSH = false;         // 🗑 notes about to be purged (admin 1:1, Mondays)
-// V102.547: Gemini reads the PDF on a Case right after Send (a callable from the page: Firestore triggers cannot deploy in this region).
-// The intern's call reads once; the admin's retry reads again. A failure leaves the case as it is and says so on it.
-// V102.550: the admin's retry may name another reader; the intern's call cannot.
 // V102.560: Import PDF in Alabasta. Covered JPEGs in, text out; nothing is stored here (case-import.js).
 exports.importCaseRead = onCall({ secrets: ['GEMINI_API_KEY'], timeoutSeconds: 150, memory: '512MiB' }, async (request) => {
     if (!request.auth || !isAdminToken(request.auth.token)) throw new HttpsError('permission-denied', 'Admin only');
@@ -2516,10 +2541,12 @@ exports.importCaseRead = onCall({ secrets: ['GEMINI_API_KEY'], timeoutSeconds: 1
     return { read: out.read };
 });
 
-// V102.713: the read after Send = iApp OCR → Gemini on the text (names hidden); a case file may be a photo (JPEG / PNG / WebP)
+// V102.547: the text of the file an intern attached to a Case. A failure leaves the case as it is and says so on it.
+// V102.794: only the pages an admin has covered (JPEGs from public/case-cover.js) are read; the stored file is never opened here.
+// The call the intern's page still makes after Send, and any call without covered pages, does nothing.
 exports.readCaseFile = onCall({ secrets: ['GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'IAPP_API_KEY'], timeoutSeconds: 300, memory: '512MiB' }, async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'Login required');
-    const { caseDocId, retry } = request.data || {};
+    const { caseDocId, images } = request.data || {};
     if (!caseDocId || typeof caseDocId !== 'string') throw new HttpsError('invalid-argument', 'caseDocId required');
     const callerAdmin = isAdminToken(request.auth.token);
     const ref = admin.firestore().collection('cases').doc(caseDocId);
@@ -2527,20 +2554,18 @@ exports.readCaseFile = onCall({ secrets: ['GEMINI_API_KEY', 'ANTHROPIC_API_KEY',
     if (!snap.exists) return { skipped: true, reason: 'case-not-found' };
     const c = snap.data() || {};
     if (!callerAdmin && c.authUid !== request.auth.uid) throw new HttpsError('permission-denied', 'Not your case');
+    if (!callerAdmin || images === undefined) return { skipped: true, reason: 'cover-first' };
     const file = c.caseFile || {};
     const reader = require('./case-file-read');
     if (!reader.allowedPath(file.path, c.authUid)) return { skipped: true, reason: 'no-file' };
-    if (c.caseFileRead && !(callerAdmin && retry)) return { skipped: true, reason: 'already-read' };
+    if (!reader.validImages(images)) throw new HttpsError('invalid-argument', 'Covered JPEG pages only');
     const stamp = () => admin.firestore.FieldValue.serverTimestamp();
-    const model = callerAdmin && retry && reader.READERS[request.data.model] ? request.data.model : reader.IAPP;
+    const requested = aiModelRegistry.adminClaudeAliases[request.data.model] || request.data.model;
+    const model = Object.hasOwn(reader.READERS, requested) ? requested : reader.IAPP;
     await ref.update({ caseFileRead: { status: 'reading', model, at: stamp() } });
     try {
-        const obj = admin.storage().bucket('intern-port-edfa7.firebasestorage.app').file(file.path);
-        const [meta] = await obj.getMetadata();
-        if (Number(meta.size) > reader.MAX_BYTES || !reader.TYPES[meta.contentType]) throw new Error('not a PDF or photo under the limit');
-        const [buf] = await obj.download();
-        const out = await reader.readFile(buf, { gemini: process.env.GEMINI_API_KEY, anthropic: process.env.ANTHROPIC_API_KEY, openai: process.env.OPENAI_API_KEY, iapp: process.env.IAPP_API_KEY }, model, meta.contentType);
-        const used = out.model || model;   // iApp → Gemini, or Gemini on the page when iApp gave too little text
+        const out = await reader.readPages(images, { gemini: process.env.GEMINI_API_KEY, anthropic: process.env.ANTHROPIC_API_KEY, openai: process.env.OPENAI_API_KEY, iapp: process.env.IAPP_API_KEY }, model);
+        const used = out.model || model;   // iApp → Gemini, or Gemini on the pictures when iApp gave too little text
         if (used === reader.IAPP) recordAiUsage('iapp_ocr', 'openthai-ocr-markdown', 0, callerAdmin, 'case_file_read', { pages: out.iappPages || 0 });
         recordAiUsage(used === reader.IAPP ? 'gemini-aistudio' : reader.READERS[used], used === reader.IAPP ? reader.MODEL : used, out.tokens, callerAdmin, 'case_file_read', { inputTokens: out.inputTokens, outputTokens: out.outputTokens });
         if (!out.read) throw new Error('unusable answer');
@@ -2608,6 +2633,10 @@ exports.notifyAdminOnNewCase = onCall(
         throw new HttpsError('internal', 'failed to read case');
     }
 
+    // 🔒 2026-12-16: only the sign-in that wrote the case (cases.authUid, pinned by the rules) or an admin announces it, once
+    if (caseData.authUid !== request.auth.uid && !isAdminToken(request.auth.token)) return { skipped: true, reason: 'not-owner' };
+    if (!(await notifyOnce.firstTime(admin.firestore(), 'case_' + caseDocId))) return { skipped: true, reason: 'already-notified' };
+
     const accessToken = process.env.LINE_CHANNEL_ACCESS_TOKEN;
     const adminLineId = process.env.ADMIN_LINE_USER_ID;
     const adminGroupId = process.env.ADMIN_LINE_GROUP_ID;
@@ -2629,7 +2658,6 @@ exports.notifyAdminOnNewCase = onCall(
     // Sanitize + truncate fields for the Flex Message.
     const displayName = String(caseData.displayName || 'Unknown').slice(0, 60);
     const caseRef = String(caseData.caseId || '').slice(0, 30);
-    const customer = String(caseData.customer || '').slice(0, 60);
     const disease = String(caseData.disease || '').slice(0, 80);
     const systemLabel = String(caseData.diseaseSystemLabel || '').slice(0, 60);
     const noteRaw = String(caseData.note || '').replace(/\s+/g, ' ').trim();
@@ -2639,8 +2667,7 @@ exports.notifyAdminOnNewCase = onCall(
     const adminUri = 'https://mlpditto.github.io/INTERN-PORT/admin.html';
 
     const subtitleParts = [];
-    if (caseRef) subtitleParts.push(`HN ${caseRef}`);
-    if (customer) subtitleParts.push(customer);
+    if (caseRef) subtitleParts.push(`Case ${caseRef}`);   // V101.597 owner "A ซ่อนชื่อ ใช้เลขเคส": the intern's own case no.; never the patient name
     const subtitle = subtitleParts.length ? subtitleParts.join(' · ') : 'New submission';
 
     const detailRows = [];
@@ -2730,8 +2757,7 @@ exports.notifyAdminOnNewCase = onCall(
     let mailed = false;
     try {
         const lines = [`${displayName} ส่ง Case ใหม่`, ''];
-        if (caseRef) lines.push(`HN / Ref: ${caseRef}`);
-        if (customer) lines.push(`ผู้ป่วย: ${customer}`);
+        if (caseRef) lines.push(`เลขเคส: ${caseRef}`);   // V101.597: the intern's own case no.; the patient name is never mailed
         if (disease) lines.push(`โรค: ${disease}`);
         if (systemLabel) lines.push(`ระบบ: ${systemLabel}`);
         lines.push(`Note: ${noteText}`, '', `เปิดหน้า admin: ${adminUri}`, '', 'ส่งอัตโนมัติจาก INTERN-PORT เมื่อ intern ส่ง Case');
@@ -2817,6 +2843,7 @@ exports.notifyAdminOnNewProduct = onCall(
         console.warn(`[notifyAdminOnNewProduct] caller ${request.auth.uid} does not own product ${productDocId}`);
         return { skipped: true, reason: 'not-owner' };
     }
+    if (!(await notifyOnce.firstTime(admin.firestore(), 'product_' + productDocId))) return { skipped: true, reason: 'already-notified' };   // 🔒 2026-12-16
 
     if (!process.env.LINE_CHANNEL_ACCESS_TOKEN) {
         console.warn(`[notifyAdminOnNewProduct] LINE_CHANNEL_ACCESS_TOKEN missing — skipping push for product=${productDocId}`);
@@ -2971,8 +2998,57 @@ exports.roomAct = onCall({ timeoutSeconds: 30 }, async (request) => {
     return require('./room-act').handle(request, { db: admin.firestore(), HttpsError, now: Date.now(), rand: Math.random });
 });
 
+// 📝 Profile change log (owner 2026-12-12): every users/{userId} update that changes a profile field → profile_change_logs, with the
+// editor (auth context) and `suspicious` when the editor is not a proven owner. Admin-read-only. See functions/profile-log.js.
+// The database is in asia-southeast3, where Cloud Functions refuses Firestore triggers ("Trigger region 'asia-southeast3' is not supported").
+// So this is NOT deployed by `firebase deploy`: it runs as the Cloud Run service `profile-change-log-run` (asia-southeast1) behind a
+// hand-made Eventarc trigger in asia-southeast3 — `bash scripts/deploy-profile-log-run.sh`. The export only exists inside that service
+// (PROFILE_LOG_RUN=1), so a full `firebase deploy --only functions` neither fails on it nor tries to create it.
+if (process.env.PROFILE_LOG_RUN === "1") exports.logProfileChange = require("firebase-functions/v2/firestore").onDocumentUpdatedWithAuthContext(
+    { document: "users/{userId}", region: "asia-southeast1", timeoutSeconds: 30, memory: "256MiB", maxInstances: 10 },
+    async (event) => {
+        const db = admin.firestore();
+        const one = async (col, id) => { const s = await db.collection(col).doc(id).get(); return s.exists ? s.data() : null; };
+        try {
+            await require("./profile-log").handle(event, {
+                getUser: async (uid) => { try { return await admin.auth().getUser(uid); } catch (_) { return null; } },
+                getVerification: (uid) => one("auth_link_verifications", uid),
+                getLink: (uid) => one("user_auth_links", uid),
+                ownerEmail: "medlifeplus@gmail.com",
+                now: () => require("firebase-admin/firestore").FieldValue.serverTimestamp(),
+                write: (doc) => db.collection("profile_change_logs").add(doc),
+            });
+        } catch (e) { console.error("logProfileChange", event.params && event.params.userId, e && e.message); }
+    });
+
+// 🔔 owner 2026-12-12 ("ส่งเข้า Telegram"): suspicious profile edits → the ADMIN Telegram chat, one digest message per edited user
+// every 10 minutes (functions/profile-log.js digest). Minimal content: time, nickname, field names, reasons + admin link. No LINE.
+exports.profileAlertDigest = onSchedule({ schedule: "every 10 minutes", timeZone: "Asia/Bangkok", region: "asia-southeast1", timeoutSeconds: 60, memory: "256MiB", secrets: [...TG_SECRETS] }, async () => {
+    const db = admin.firestore(), stateRef = db.collection("system_state").doc("profileAlertDigest");
+    try {
+        const r = await require("./profile-log").digest({
+            nowMs: Date.now(),
+            getState: async () => { const s = await stateRef.get(); return s.exists ? s.data() : null; },
+            setState: (v) => stateRef.set(v, { merge: true }),
+            listSuspicious: async (sinceMs) => (await db.collection("profile_change_logs").where("suspicious", "==", true)
+                .where("at", ">", admin.firestore.Timestamp.fromMillis(sinceMs)).orderBy("at", "desc").limit(200).get()).docs
+                .map((d) => { const x = d.data(); return { userId: x.userId, atMs: x.at && x.at.toMillis ? x.at.toMillis() : 0, changes: x.changes || [], reasons: x.reasons || [] }; }),
+            getUser: async (id) => { const s = await db.collection("users").doc(id).get(); return s.exists ? s.data() : null; },
+            send: (text) => sendTelegram("profileAlertDigest", text),
+        });
+        if (r.sent) console.log("profileAlertDigest sent", r.sent, "of", r.of);
+    } catch (e) { console.error("profileAlertDigest", e && e.message); }
+});
+
 // 🪙 Point awards on the server (owner 2026-11-30, round 1): the intern page asks, this decides the amount / caps / Bangkok date and writes
 // users.score / .beri with its ledger doc. One callable, `awardAct({ kind, ...ids })` — see functions/award-act.js, docs/features/award-server.md.
+// 🔐 Stage A (owner 2026-12-12): prove the LINE account behind an anonymous sign-in with the LIFF ID token and record it
+// (auth_link_verifications + user_auth_links.verified + claim lineUid). Dual-write: the page still writes its own link. See functions/link-line.js.
+exports.linkLine = onCall({ timeoutSeconds: 20 }, async (request) => {
+    const cd = require('./cert-download');
+    return require('./link-line').handle(request, { db: admin.firestore(), auth: admin.auth(), verify: (t) => cd.verifyLineIdToken(axios, t), HttpsError, FieldValue: admin.firestore.FieldValue });
+});
+
 exports.awardAct = onCall({ timeoutSeconds: 30 }, async (request) => {
     return require('./award-act').handle(request, { db: admin.firestore(), HttpsError, now: Date.now(), FieldValue: admin.firestore.FieldValue, Timestamp: admin.firestore.Timestamp });
 });
@@ -2980,6 +3056,33 @@ exports.awardAct = onCall({ timeoutSeconds: 30 }, async (request) => {
 // 🧪 Tester codes (owner 2026-11-27, pick B + C): a group code / LINE link → a minimal tester account, see functions/tester-claim.js.
 exports.claimTester = onCall({ timeoutSeconds: 30 }, async (request) => {
     return require('./tester-claim').handle(request, { db: admin.firestore(), HttpsError, now: Date.now(), FieldValue: admin.firestore.FieldValue });
+});
+
+// 🐞 Report a bug → GitHub Issue (owner 2026-12-19, docs/features/bug-report.md, functions/bug-report.js). The repo is public:
+// text is scrubbed + piiMasked before posting; screenshot + console errors stay in bug_reports / bug-shots for the team (Nika).
+// GITHUB_ISSUES_TOKEN = the owner's fine-grained token (this repo only, Issues read/write). All three secrets must exist BEFORE any
+// functions deploy. DRY RUN IS THE DEFAULT (owner 2026-12-19 "ดูใน Nika ก่อน 1 สัปดาห์"): nothing goes to GitHub until an admin sets
+// app_settings/bug_report { public: true } (no redeploy); BUG_ISSUE_DRY_RUN=1 forces dry run whatever the setting says.
+const BUG_SECRETS = ['GITHUB_ISSUES_TOKEN', 'PII_MASK_KEY', 'BUG_HASH_SALT'];
+async function bugDeps() {
+    const bug = require('./bug-report'), db = admin.firestore();
+    return {
+        db, HttpsError, now: Date.now(), FieldValue: admin.firestore.FieldValue, isAdmin: isAdminToken,
+        salt: process.env.BUG_HASH_SALT || '', dryRun: await bug.isDryRun(db, process.env),
+        mask: async (t) => (await piiMask.mask(t, { key: process.env.PII_MASK_KEY, post: axios.post })).text,
+        github: bug.github(process.env.GITHUB_ISSUES_TOKEN || '', axios.post, axios.get),
+        saveImage: (p, buf) => admin.storage().bucket('intern-port-edfa7.firebasestorage.app').file(p).save(buf, { contentType: 'image/jpeg', resumable: false })
+    };
+}
+exports.reportBug = onCall({ secrets: BUG_SECRETS, timeoutSeconds: 60, memory: '256MiB', maxInstances: 5 }, async (request) => {
+    return require('./bug-report').handle(request, await bugDeps());
+});
+exports.bugPublish = onCall({ secrets: BUG_SECRETS, timeoutSeconds: 60, memory: '256MiB', maxInstances: 2 }, async (request) => {
+    return require('./bug-report').publish(request, await bugDeps());
+});
+exports.bugIssueSync = onSchedule({ schedule: "every 30 minutes", timeZone: "Asia/Bangkok", region: "asia-southeast1", timeoutSeconds: 120, memory: "256MiB", secrets: BUG_SECRETS }, async () => {
+    const out = await require('./bug-report').sync(await bugDeps());
+    if (out.closed) console.log('bugIssueSync', out);
 });
 
 // 🔔 Intern notifications on Telegram (owner 2026-12-04, docs/features/telegram-notify.md) — bot @MLPint_bot, its own two secrets.
@@ -3718,6 +3821,12 @@ exports.notifyQuizSubmitted = onCall(
     }
 
     if (attemptData.isPractice === true) return { skipped: true, reason: 'practice' };
+
+    // 🔒 2026-12-16: any sign-in could name any attempt and repeat the call — each one a LINE push to that intern and a Telegram
+    // line to the admin. Only the attempt's own user (or an admin) announces it, and once per submission (its timestamp).
+    if (!isAdminToken(request.auth.token) && !(await notifyOnce.callerIs(db, request, userId))) return { skipped: true, reason: 'not-owner' };
+    const submittedAt = attemptData.timestamp && attemptData.timestamp.toMillis ? attemptData.timestamp.toMillis() : 0;
+    if (!(await notifyOnce.firstTime(db, `quiz_${attemptId}_${submittedAt}`))) return { skipped: true, reason: 'already-notified' };
 
     // Hoisted above the admin gates below because the intern's own push needs
     // the title and the score too, and one definition is what stops the two
