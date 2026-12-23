@@ -1,12 +1,11 @@
 // V102.794: 🖍 the file an intern attached to a Case, from the Dashboard's / Review's button to the call that leaves the browser.
 // The real case-cover.js + case-file-review.js, a drawn page with made-up details, stubbed Storage and callable. No real file, no AI. 1024 and 390 px.
-// Runs twice: with a stand-in for pdf.js, then on real PDFs through the real pdf.js (pdfjs-dist 3.11.174, or PDFJS_DIR=<its build folder>). CI must have it.
+// Runs twice: with a stand-in for pdf.js, then on real PDFs through the real pdf.js the page loads (public/libs/pdfjs/).
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const read = f => fs.readFileSync(f, 'utf8');
-const css = read('public/case-import.css'), js = read('public/case-cover.js') + '\n' + read('public/case-file-review.js'), admin = read('public/admin.html');
-let PDFJS = process.env.PDFJS_DIR;
-if (!PDFJS) try { PDFJS = path.dirname(require.resolve('pdfjs-dist/build/pdf.min.js')); } catch (_) { assert.ok(!process.env.GITHUB_ACTIONS, 'CI installs pdfjs-dist (qa.yml)'); }
+const css = read('public/case-import.css'), js = read('public/pdf-open.js') + '\n' + read('public/case-cover.js') + '\n' + read('public/case-file-review.js'), admin = read('public/admin.html');
+const PDFJS = 'public/libs/pdfjs';
 
 assert.ok(admin.indexOf('src="case-cover.js?v=') > 0 && admin.indexOf('src="case-cover.js?v=') < admin.indexOf('src="case-import.js?v='), 'admin.html loads the tool before Import PDF');
 assert.match(admin, /nikaDashV2\.onCases\(casesData\)/, 'the live case list feeds the Dashboard');
@@ -31,7 +30,7 @@ function pdf(n) {
 (async () => {
     const browser = await chromium.launch();
     try {
-        for (const REAL of [null, PDFJS].filter((x, i) => !i || x)) for (const width of [1024, 390]) {
+        for (const REAL of [null, PDFJS]) for (const width of [1024, 390]) {
             const page = await browser.newPage({ viewport: { width, height: 900 } }), errs = [], files = { 'long.pdf': pdf(8), 'huge.pdf': pdf(31), 'max.pdf': pdf(30), 'heavy.pdf': pdf(30) }, gone = [];
             page.on('pageerror', e => errs.push(e.message));
             await page.route('**/*', r => {
@@ -43,7 +42,7 @@ function pdf(n) {
                 gone.push(u.href); return r.fulfill({ status: 404, body: '' });
             });
             await page.goto('https://qa.test/a.html');
-            if (REAL) await page.addScriptTag({ url: 'https://qa.test/pdf.min.js' });
+            if (REAL) { await page.addScriptTag({ url: 'https://qa.test/libs/pdfjs/pdf.min.mjs', type: 'module' }); await page.waitForFunction(() => window.pdfjsLib); };
             await page.evaluate(real => {
                 window.__sent = []; window.__said = []; window.showToast = m => window.__said.push(m);
                 window.adminApp = {
@@ -52,7 +51,7 @@ function pdf(n) {
                 };
                 if (!real) window.pdfjsLib = { GlobalWorkerOptions: {}, getDocument: ({ data }) => {
                     const n = Number(/\/Count (\d+)/.exec(new TextDecoder('latin1').decode(data))[1]);
-                    return { promise: Promise.resolve({ numPages: n, destroy() {}, getPage: async i => ({ getViewport: ({ scale }) => ({ width: 595 * scale, height: 842 * scale, scale }), render: ({ canvasContext: x, viewport: v }) => {
+                    return { promise: Promise.resolve({ numPages: n, loadingTask: { destroy() {} }, getPage: async i => ({ getViewport: ({ scale }) => ({ width: 595 * scale, height: 842 * scale, scale }), render: ({ canvasContext: x, viewport: v }) => {
                         x.fillStyle = '#fff'; x.fillRect(0, 0, v.width, v.height); x.fillStyle = '#000'; x.font = 18 * v.scale + 'px sans-serif';
                         x.fillText('Name: TEST PERSON   HN: 000000', 60 * v.scale, 82 * v.scale); x.fillText('Page ' + i + ': cough for 3 days, no fever', 60 * v.scale, 142 * v.scale);
                         if (window.__noise) x.drawImage(window.__noise, 0, v.height * .3);   // scans that are hard to pack
@@ -158,6 +157,6 @@ function pdf(n) {
             assert.deepEqual(gone.map(u => path.basename(u)), ['missing.pdf']); assert.deepEqual(errs, []);
             await page.close();
         }
-        console.log('PASS case-cover-qa' + (PDFJS ? ' (stand-in + real pdf.js)' : ' (stand-in only: no pdfjs-dist here)'));
+        console.log('PASS case-cover-qa (stand-in + real pdf.js)');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

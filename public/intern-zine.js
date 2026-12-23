@@ -1,4 +1,4 @@
-// V101.612 📰 Intern Zine — intern side (docs/features/intern-zine.md; owner 2026-12-23 via PO "สร้างตัวอ่าน Zine ก่อน (Recommended)").
+// V101.615 📰 Intern Zine — intern side (docs/features/intern-zine.md; owner 2026-12-23 via PO "สร้างตัวอ่าน Zine ก่อน (Recommended)").
 // The admin side (admin.html ▸ 📰 Zine, V102.x) already queues stories and publishes issues; this file is what an intern sees:
 // • Home card #iz-card: the newest published issue of the intern's group (red "New" badge until it is opened), 📖 Read, ✍ Write my page,
 //   and the intern's own stories of this month (pending / sent back with the admin's note / approved).

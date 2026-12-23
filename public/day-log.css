@@ -1,8 +1,8 @@
-/* V101.607 📒 Day log card in Schedule ▸ Today (docs/features/day-log.md) */
+/* V101.607 📒 Day log card (V101.611: change the meal; V101.613: 🥤 drink button) in Schedule ▸ Today (docs/features/day-log.md) */
 #sch-agenda .dl-card { margin: 6px 0 10px; padding: 10px; border: 1px solid #bbf7d0; border-radius: 14px; background: #f0fdf4; }
 #sch-agenda .dl-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; font-size: .82em; color: #14532d; }
 #sch-agenda .dl-wk { font-size: .86em; font-weight: 700; color: #15803d; }
-#sch-agenda .dl-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+#sch-agenda .dl-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }   /* V101.613: 4 buttons in 2 × 2 (Ate | Drink, Water | Moved) so EN + TH fit at 320 */
 #sch-agenda .dl-btn { position: relative; min-height: 48px; margin: 0; padding: 6px 4px; border: 1px solid #86efac; border-radius: 12px; background: #fff; color: #14532d;
     font: inherit; font-size: .74em; font-weight: 800; line-height: 1.2; cursor: pointer;
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 0 4px; text-align: center; overflow-wrap: normal; word-break: normal; }   /* EN and TH / KR parts wrap as whole words (no "Mov ed") */
@@ -15,13 +15,25 @@
     max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 #sch-agenda .dl-last { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px; font-size: .72em; color: #166534; }
 #sch-agenda .dl-last > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-#sch-agenda .dl-undo { flex: none; width: auto; min-height: 36px; margin: 0; padding: 4px 10px; border: 1px solid #bbf7d0; border-radius: 10px; background: #fff; color: #166534; font: inherit; font-weight: 800; cursor: pointer; }
+#sch-agenda .dl-undo { flex: none; width: auto; min-width: 44px; min-height: 44px; margin: 0; padding: 4px 10px; border: 1px solid #bbf7d0; border-radius: 10px; background: #fff; color: #166534; font: inherit; font-weight: 800; cursor: pointer; }
 #sch-agenda .dl-namerow { display: flex; gap: 6px; margin-top: 6px; }
 #sch-agenda .dl-namerow input { flex: 1; min-width: 0; min-height: 36px; padding: 6px 10px; border: 1px solid #86efac; border-radius: 10px; font: inherit; font-size: .78em; box-sizing: border-box; }
-#sch-agenda .dl-ok { flex: none; width: 40px; min-height: 36px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: #16a34a; color: #fff; font-weight: 800; cursor: pointer; }
+#sch-agenda .dl-ok { flex: none; width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: #16a34a; color: #fff; font-weight: 800; cursor: pointer; }
 #sch-agenda .dl-dots { display: flex; gap: 4px; margin-top: 8px; }
 #sch-agenda .dl-dots i { flex: 1; min-width: 0; text-align: center; font-style: normal; font-size: .62em; font-weight: 800; padding: 3px 0; border-radius: 6px; background: #fff; color: #94a3b8; border: 1px solid #dcfce7; }
 #sch-agenda .dl-dots i.on { background: #22c55e; color: #fff; border-color: #22c55e; }
 #sch-agenda .dl-dots i.now { box-shadow: 0 0 0 2px #15803d inset; }
 #sch-agenda .dl-sync { margin-top: 6px; font-size: .66em; font-weight: 700; color: #b45309; }
 #sch-agenda .dl-own { margin-top: 6px; font-size: .62em; color: #64748b; }
+/* V101.611 R13: the meal on the last entry is a button; its 4 choices sit in a row of their own, each >= 44 px */
+#sch-agenda .dl-mealbtn { display: inline-flex; align-items: center; width: auto; max-width: 100%; min-height: 44px; margin: 0 2px; padding: 2px 10px; white-space: nowrap; overflow-wrap: normal; gap: 0 4px; border: 1px solid #86efac; border-radius: 10px; background: #fff; color: #14532d; font: inherit; font-weight: 800; vertical-align: middle; cursor: pointer; }
+#sch-agenda .dl-mealbtn[aria-expanded="true"] { background: #dcfce7; border-color: #16a34a; }
+#sch-agenda .dl-meals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }   /* 2 × 2: EN + TH + KR fit at 320 */
+#sch-agenda .dl-mealpick { width: 100%; min-height: 44px; margin: 0; padding: 4px 6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 0 4px; border: 1px solid #bbf7d0; border-radius: 10px; background: #fff; color: #14532d; font: inherit; font-size: .7em; font-weight: 800; line-height: 1.2; text-align: center; overflow-wrap: normal; word-break: keep-all; cursor: pointer; }
+#sch-agenda .dl-mealpick.on { background: #16a34a; border-color: #16a34a; color: #fff; }
+#sch-agenda .dl-nb { white-space: nowrap; }   /* keeps ซิงก์ทีหลัง in one piece */
+/* V101.613 (owner 2026-12-23 via PO "แก้รวมกับปุ่มเครื่องดื่ม"): one full card name per language mode — EN "Day log · Today's log", TH "Day log · บันทึกวันนี้" (the owner's name, unchanged), KR "Day log · 오늘 기록" */
+#sch-agenda .dl-name .l1-kr, #sch-agenda .dl-name .l1-th { display: none; }
+body.lang-kr-on:not(.lang-th-on) #sch-agenda .dl-name .l1-kr, body.lang-th-on #sch-agenda .dl-name .l1-th { display: inline; }
+body.lang-kr-on #sch-agenda .dl-name .l1-en, body.lang-th-on #sch-agenda .dl-name .l1-en { display: none; }
+/* V101.613 (owner, "แก้รวมใน #2784 (Recommended)"): ↶ Undo (was 36 px tall) and the name-box ✓ (was 40 px wide) are now at least 44 × 44 (R16) */

@@ -565,6 +565,8 @@
     selectedGame: 'count',
     gamesMoreOpen: false,
     reviewOpen: false,   // V102.782 (owner): profile edits start folded — the fold button, the period select, the metric jump or a search hit opens them
+    patchOpen: false,   // V102.801 (owner): Patch notes and LINE quota start folded too — the fold button, the game select, a jump (metric, menu, Patch notes button) or a search hit opens them
+    quotaOpen: false,
     gamesOpen: false,   // V102.778 (owner): game stats start folded — the fold button, the metric jump, a sort tap or a search hit opens them
     showLegacyGt: false,
     notesJson: null,
@@ -815,19 +817,22 @@
     );
 
     // Panel 4: Patch notes
-    els.patchH = el('h2', { id: 'ndv2-patch-h', tabindex: '-1' }, el('span', { class: 'ndv2-h-ic' }, icon('flag')), 'Patch notes');
+    els.patchH = el('h2', { id: 'ndv2-patch-h', tabindex: '-1' }, el('span', { class: 'ndv2-h-ic' }, icon('flag')), 'Patch notes ', els.patchLatest = el('span', { class: 'ndv2-chip', id: 'ndv2-patch-latest', hidden: true }));
     els.patchGame = el('select', { id: 'ndv2-patch-game' });
-    els.patchList = el('div', { class: 'ndv2-p-body', id: 'ndv2-patch-list' });
+    els.patchList = el('div', { class: 'ndv2-p-body', id: 'ndv2-patch-list', hidden: true });
+    els.patchFold = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-patch-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-patch-list' });
     var patchPanel = el('section', { class: 'ndv2-panel', id: 'ndv2-patches', 'aria-labelledby': 'ndv2-patch-h' },
       el('div', { class: 'ndv2-p-head' },
         els.patchH,
-        el('div', { class: 'ndv2-filter-row' }, el('label', { class: 'ndv2-sr', for: 'ndv2-patch-game', text: 'เลือกเกม' }), els.patchGame)
+        el('div', { class: 'ndv2-filter-row' }, el('label', { class: 'ndv2-sr', for: 'ndv2-patch-game', text: 'เลือกเกม' }), els.patchGame, els.patchFold)
       ),
       els.patchList
     );
 
     // Panel 5: LINE Quota
     els.quotaH = el('h2', { id: 'ndv2-quota-h', tabindex: '-1' }, el('span', { class: 'ndv2-h-ic' }, icon('msg')), 'โควตาข้อความ LINE');
+    els.quotaSum = el('span', { class: 'ndv2-chip', id: 'ndv2-quota-sum' });   // folded head only: the body says the same in words
+    els.quotaFold = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-quota-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-quota-body' });
     els.quotaReset = el('span', { class: 'ndv2-chip', id: 'ndv2-quota-reset' });
     els.quotaStatus = el('div', { class: 'ndv2-q-status', id: 'ndv2-quota-status' });
     els.quotaFill = el('i', { id: 'ndv2-quota-fill' });
@@ -836,8 +841,8 @@
     els.quotaBreakdown = el('ul', { class: 'ndv2-breakdown', id: 'ndv2-quota-breakdown' });
     els.quotaDigestBtn = el('button', { type: 'button', class: 'ndv2-btn small soft', id: 'ndv2-quota-digest-btn' }, icon('eye'), 'พรีวิว / ส่ง Digest LINE');
     var quotaPanel = el('section', { class: 'ndv2-panel green', id: 'ndv2-quota', 'aria-labelledby': 'ndv2-quota-h' },
-      el('div', { class: 'ndv2-p-head' }, els.quotaH, els.quotaReset),
-      el('div', { class: 'ndv2-p-body' },
+      el('div', { class: 'ndv2-p-head' }, els.quotaH, els.quotaSum, els.quotaReset, els.quotaFold),
+      els.quotaBody = el('div', { class: 'ndv2-p-body', id: 'ndv2-quota-body', hidden: true },
         els.quotaStatus,
         els.quotaMeter,
         els.quotaNote,
@@ -1013,7 +1018,7 @@
       { cls: 't-violet', ic: 'clock', label: 'นาทีเล่นวันนี้', val: fmtMin(an.todayMinutes), note: 'ทุกเกมรวมกัน',
         go: function () { state.gamesOpen = true; renderAnalytics(); scrollFocus(els.anH); } },
       { cls: qt, ic: 'msg', label: 'โควตา LINE', val: (q.loaded ? pct + '%' : '–'), note: (q.loaded ? (q.shown + '/' + q.cap + ' ข้อความ') : 'กำลังโหลด…'),
-        go: function () { scrollFocus(els.quotaH); } }
+        go: function () { openQuota(true); scrollFocus(els.quotaH); } }
     ];
 
     els.metrics.replaceChildren();
@@ -1484,11 +1489,30 @@
     if (!els.patchGame.value) { state.patchFilter = 'all'; els.patchGame.value = 'all'; }
   }
 
+  // Patch notes and LINE quota: opening or folding leaves the content as it was (an open note stays open)
+  function openPatches(open) {
+    state.patchOpen = open;
+    paintFold(els.patchFold, els.patchList, open, 'Patch notes');
+    els.patchLatest.hidden = open || !els.patchLatest.textContent;
+  }
+  function openQuota(open) {
+    state.quotaOpen = open;
+    paintFold(els.quotaFold, els.quotaBody, open, 'โควตาข้อความ LINE');
+    els.quotaSum.hidden = open;
+  }
+  function paintFold(btn, body, open, name) {
+    body.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.replaceChildren(icon('chev', 'ndv2-chev'), open ? 'พับ' : 'เปิด', el('span', { class: 'ndv2-sr', text: ' ' + name }));
+  }
+
   function renderPatches(openId) {
     if (!els.patchList) return;
     els.patchList.replaceChildren();
     var allP = getPatches();
     var list = allP.filter(function (p) { return state.patchFilter === 'all' || p.game === state.patchFilter; }).slice(0, 20);
+    els.patchLatest.textContent = list.length ? 'ล่าสุด ' + fmtDateStr(list[0].dateStr).split(' (')[0] : '';
+    openPatches(state.patchOpen);
     if (!list.length) {
       els.patchList.append(el('p', { class: 'ndv2-empty', text: state.notesJson ? 'ยังไม่มีบันทึกอัปเดตของเกมนี้' : 'กำลังโหลดบันทึกอัปเดต…' }));
       return;
@@ -1522,6 +1546,7 @@
   function openPatch(id) {
     state.patchFilter = 'all';
     if (els.patchGame) els.patchGame.value = 'all';
+    state.patchOpen = true;
     renderPatches(id);
     var d = document.getElementById('ndv2-patch-' + id);
     if (d) {
@@ -1559,6 +1584,11 @@
       statusMsg += ' · คาดสิ้นเดือน ~' + q.api.projected + (q.api.runOutDay ? (' (เต็มวันที่ ' + q.api.runOutDay + ')') : '');
     }
     els.quotaStatus.textContent = statusMsg;
+
+    els.quotaSum.textContent = (level ? '⚠️ ' : '') + used + '/' + cap + ' (' + pct + '%)';
+    els.quotaSum.className = 'ndv2-chip ' + (level === 'full' ? 'c-full' : level ? 'c-pending' : '');
+    els.quotaSum.title = statusMsg;
+    openQuota(state.quotaOpen);
 
     els.quotaMeter.className = 'ndv2-meter ' + level;
     els.quotaMeter.setAttribute('aria-valuenow', String(Math.min(100, pct)));
@@ -1688,7 +1718,7 @@
       title: 'โควตาข้อความ LINE',
       sub: state.lineQuota.shown + '/' + state.lineQuota.cap + ' ข้อความ (' + quotaPct() + '%)',
       text: 'โควตา line quota ข้อความ แจ้งเตือน digest',
-      go: function () { scrollFocus(els.quotaH); }
+      go: function () { openQuota(true); scrollFocus(els.quotaH); }
     });
 
     return idx;
@@ -1947,8 +1977,12 @@
 
     els.patchGame.addEventListener('change', function () {
       state.patchFilter = els.patchGame.value;
+      state.patchOpen = true;
       renderPatches();
     });
+
+    els.patchFold.addEventListener('click', function () { openPatches(!state.patchOpen); });
+    els.quotaFold.addEventListener('click', function () { openQuota(!state.quotaOpen); });
 
     els.quotaDigestBtn.addEventListener('click', function () {
       if (typeof window.toggleLineUsagePop === 'function') {
@@ -1984,9 +2018,10 @@
       });
     });
 
-    els.patchJump.addEventListener('click', function () { scrollFocus(els.patchH); });
+    els.patchJump.addEventListener('click', function () { openPatches(true); scrollFocus(els.patchH); });
     document.getElementById('nika-line').addEventListener('click', function () {
       ensureDashboard();
+      openQuota(true);
       scrollFocus(els.quotaH);
     });
     document.addEventListener('click', function (e) {

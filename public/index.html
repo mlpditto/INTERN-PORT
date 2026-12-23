@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.612)</title>
+    <title>Internship Portfolio (V101.615)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -1058,6 +1058,27 @@
         #finModal .fin-next { border-color:#bfdbfe; background:#eff6ff; } #finModal .fin-next-t { font-size:0.88em; font-weight:700; color:#0f172a; overflow-wrap:anywhere; }
         #finModal .fin-src { margin-top:6px; font-size:0.72em; color:#64748b; overflow-wrap:anywhere; } #finModal .fin-src a { color:#2563eb; }
         #finModal .fin-edu { margin-top:6px; padding-top:6px; border-top:1px dashed #e2e8f0; font-size:0.7em; line-height:1.45; color:#64748b; overflow-wrap:anywhere; }
+        /* V101.610 FIN C (docs/features/fin-lessons.md): ⏱ hours hint, ⭐ Worth it? card, 📘 lessons */
+        #finModal .fin-hours { margin:-2px 0 8px; font-size:0.78em; font-weight:700; color:#475569; overflow-wrap:anywhere; }
+        #finModal .fin-rate-row { padding:4px 0 2px; border-top:1px solid #f1f5f9; }
+        #finModal .fin-rate-row .t { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 6px; font-size:0.85em; font-weight:700; color:#0f172a; overflow-wrap:anywhere; }
+        #finModal .fin-rate-row .t small { flex:0 1 auto; margin-left:auto; font-weight:600; color:#64748b; }
+        #finModal .fin-rate-row .stars { display:flex; gap:2px; margin-top:0; }
+        #finModal .fin-rate-row .stars button { flex:0 0 44px; width:44px; min-width:44px; min-height:44px; padding:0; border:0; border-radius:999px; background:transparent; font:inherit; font-size:0.84em; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:1px; }   /* palette 1: light star buttons, still 44 × 44 px to tap */
+        #finModal .fin-rate-row .stars button:hover, #finModal .fin-rate-row .stars button:focus-visible { background:#fef3c7; }
+        #finModal .fin-rate-row .stars i { font-style:normal; font-size:0.8em; font-weight:700; color:#92400e; }
+        #finModal .fin-lowrate { margin-top:4px; }
+        #finModal .fin-lesson-chips { display:flex; flex-wrap:wrap; gap:4px; }
+        #finModal .fin-lesson-chips button { width:auto; min-height:36px; padding:0 10px; border:1px solid #e2e8f0; border-radius:999px; background:#fff; font:inherit; font-size:0.8em; font-weight:700; color:#334155; cursor:pointer; }
+        #finModal .fin-lesson-chips button.on { box-shadow:0 0 0 2px #0f172a; } #finModal .fin-lesson-chips button.done { border-color:#86efac; background:#f0fdf4; color:#15803d; }
+        @media (pointer:coarse) { #finModal .fin-lesson-chips button { min-height:44px; } }
+        #finModal .fin-lesson { margin-top:8px; border:1px solid #e2e8f0; border-radius:12px; padding:10px; background:#f8fafc; }
+        #finModal .fin-lesson-t { font-weight:900; color:#0f172a; margin-bottom:4px; } #finModal .fin-lesson p { margin:0 0 6px; font-size:0.86em; line-height:1.45; color:#1e293b; overflow-wrap:anywhere; }
+        #finModal .fin-lesson-q { margin:8px 0 6px; font-size:0.86em; font-weight:800; color:#0f172a; }
+        #finModal .fin-lesson-opts { display:grid; gap:6px; } #finModal .fin-lesson-opts .fin-btn { width:100%; min-height:44px; white-space:normal; text-align:left; }
+        #finModal .fin-lesson-opts .fin-btn.right { border-color:#22c55e; background:#f0fdf4; color:#15803d; } #finModal .fin-lesson-opts .fin-btn.wrong { border-color:#ef4444; background:#fef2f2; color:#b91c1c; }
+        #finModal .fin-lesson-a { margin-top:6px; font-size:0.84em; font-weight:700; } #finModal .fin-lesson-a.ok { color:#15803d; } #finModal .fin-lesson-a.bad { color:#b91c1c; }
+        #finModal .fin-lesson .fin-row { margin-top:8px; } #finModal .fin-lesson .fin-row .fin-btn { min-height:44px; }
         #finModal .fin-week { margin-top:6px; }
         #finModal .fin-billsum { margin-top:4px; }
         #finModal .fin-weeks .fin-lbl { margin-bottom:4px; }
@@ -2777,8 +2798,8 @@
 <link rel="stylesheet" href="submit-system-grid.css?v=V101.133">
 <link rel="stylesheet" href="case-extras.css?v=V101.597">
 <link rel="stylesheet" href="ai-photo-ok.css?v=V101.601">
-<link rel="stylesheet" href="day-log.css?v=V101.607">
-<link rel="stylesheet" href="intern-zine.css?v=V101.612">
+<link rel="stylesheet" href="day-log.css?v=V101.613">
+<link rel="stylesheet" href="intern-zine.css?v=V101.615">
 <script defer src="submit-system-grid.js?v=V101.133"></script>
 <script defer src="case-extras.js?v=V101.551"></script>
 <link rel="stylesheet" href="case-daily-log-export.css?v=V101.271">
@@ -4678,7 +4699,7 @@
                 .dc-detail-suggest-btn:hover { background: #ede9fe; }
             </style>
 
-            <!-- V101.612 📰 Intern Zine — intern side (intern-zine.js, docs/features/intern-zine.md): Home card, painted after the own user doc loads -->
+            <!-- V101.615 📰 Intern Zine — intern side (intern-zine.js, docs/features/intern-zine.md): Home card, painted after the own user doc loads -->
             <div id="section-zine" hidden></div>
 
             <div id="section-grand-line" style="display:none; margin-bottom: 20px;">
@@ -9632,7 +9653,7 @@
                     if (window.owedRemind) owedRemind.arm(); // V101.228: 🔔 'still to do' sheet on open (owed-remind.js) — holds the day's one popup slot
                     if (window.bugReport) bugReport.onUserDoc(); // V101.589 🐞 own bug_status → History rows
                     if (window.internMessages) internMessages.onUserDoc(); // V101.247: ✉️ own copy of the messages to admin (intern-messages.js) → History rows + the reply
-                    if (window.internZine) internZine.onUserDoc(); // V101.612 📰 Intern Zine card (intern-zine.js): own group's published issues + own stories
+                    if (window.internZine) internZine.onUserDoc(); // V101.615 📰 Intern Zine card (intern-zine.js): own group's published issues + own stories
 
                     // Render Special Awards (Support multiple V78.91)
                     const awardEl = document.getElementById('u-award-badge');
@@ -23231,15 +23252,15 @@
         // phone and laptop see one plan — see the sync block below. Two fields were added:
         // every record carries `upd` (ms, last edit) and deletes leave `tomb[id] = ms`.
         const FIN_CATS = ['🍜 Food', '🥤 Drink', '☕ Coffee', '🚌 Travel', '🛒 Groceries', '📱 Subs', '🎉 Fun', '💊 Health', '📚 Study', '📦 Other'];
-        const finState = { tab: 'today', month: null, cat: FIN_CATS[0], selDay: null, editId: null, editCat: null, editBudget: false, editDaily: false, capCat: null, calCat: null, billEdit: null, billCat: null, profEdit: false };
+        const finState = { tab: 'today', month: null, cat: FIN_CATS[0], selDay: null, editId: null, editCat: null, editBudget: false, editDaily: false, capCat: null, calCat: null, billEdit: null, billCat: null, profEdit: false, lesson: null };
         // V101.274 (owner pick 1+2+3, mockup-fin-month-donut-caps-calendar.html): one colour per category for the Month donut + its list dots
         const FIN_CAT_COLOR = { '🍜 Food': '#f59e0b', '🥤 Drink': '#06b6d4', '☕ Coffee': '#92400e', '🚌 Travel': '#3b82f6', '🛒 Groceries': '#10b981', '📱 Subs': '#64748b', '🎉 Fun': '#ec4899', '💊 Health': '#ef4444', '📚 Study': '#8b5cf6', '📦 Other': '#94a3b8' };
         function finKey() { return 'fin_v1_' + (userId || 'anon'); }
-        function finEmpty() { return { plans: {}, expenses: [], tomb: {}, caps: {}, capUpd: {}, bills: {}, billTomb: {}, prof: {} }; }   // V101.609 FIN B: prof = { income, fund, upd } (optional, the intern's own numbers)   // V101.608 FIN A: bills = monthly bills by id, billTomb = their deletes   // V101.274: caps = ฿ per month per category (every month), capUpd = its stamps
+        function finEmpty() { return { plans: {}, expenses: [], tomb: {}, caps: {}, capUpd: {}, bills: {}, billTomb: {}, prof: {}, learn: {} }; }   // V101.610 FIN C: learn = { L1: { ok, pick, at } } (the lessons' last answers)   // V101.609 FIN B: prof = { income, fund, upd } (optional, the intern's own numbers)   // V101.608 FIN A: bills = monthly bills by id, billTomb = their deletes   // V101.274: caps = ฿ per month per category (every month), capUpd = its stamps
         function finLoad() {
             try {
                 const d = JSON.parse(localStorage.getItem(finKey()) || 'null');
-                if (d && d.plans && Array.isArray(d.expenses)) { d.tomb = d.tomb || {}; d.caps = d.caps || {}; d.capUpd = d.capUpd || {}; d.bills = d.bills || {}; d.billTomb = d.billTomb || {}; d.prof = d.prof || {}; return d; }   // v1 rows have no tomb; before V101.274 no caps
+                if (d && d.plans && Array.isArray(d.expenses)) { d.tomb = d.tomb || {}; d.caps = d.caps || {}; d.capUpd = d.capUpd || {}; d.bills = d.bills || {}; d.billTomb = d.billTomb || {}; d.prof = d.prof || {}; d.learn = d.learn || {}; return d; }   // v1 rows have no tomb; before V101.274 no caps
             } catch (_) {}
             return finEmpty();
         }
@@ -23353,7 +23374,8 @@
                 + '|' + Object.keys(Object.assign({}, d.caps || {}, d.capUpd || {})).sort().map(c => c + '=' + (Number.isFinite((d.caps || {})[c]) ? d.caps[c] : '-') + '@' + (Number((d.capUpd || {})[c]) || 0)).join(';')   // V101.274
                 + '|' + Object.keys(d.bills || {}).sort().map(id => id + '@' + finStamp(d.bills[id])).join(',')   // V101.608 FIN A: every bill edit (paid / skip too) bumps upd
                 + '|' + Object.keys(d.billTomb || {}).sort().map(id => id + '@' + d.billTomb[id]).join(',')
-                + '|prof@' + finStamp(d.prof);   // V101.609 FIN B: every prof edit bumps upd
+                + '|prof@' + finStamp(d.prof)   // V101.609 FIN B: every prof edit bumps upd
+                + '|' + Object.keys(d.learn || {}).sort().map(k => k + '@' + (Number((d.learn[k] || {}).at) || 0)).join(',');   // V101.610 FIN C
         }
         // V100.95: plan fields carry their OWN stamps. Until now one `plan.upd` versioned the
         // whole month, and two different screens write into that month — the Today tab writes
@@ -23453,11 +23475,15 @@
             // V101.609 FIN B: prof is one small record, the newest upd wins whole (equal stamps: the same pick on both devices)
             const pa = (a && a.prof) || {}, pb = (b && b.prof) || {};
             out.prof = Object.assign({}, finStamp(pa) > finStamp(pb) || (finStamp(pa) === finStamp(pb) && JSON.stringify(pa) >= JSON.stringify(pb)) ? pa : pb);
+            // V101.610 FIN C: one record per lesson, the newest answer (`at`) wins
+            out.learn = {};
+            [a, b].forEach(s => Object.entries((s && s.learn) || {}).forEach(([k, v]) => { if (!v || !/^L[1-5]$/.test(k)) return; const prev = out.learn[k]; if (!prev || (Number(v.at) || 0) > (Number(prev.at) || 0) || ((Number(v.at) || 0) === (Number(prev.at) || 0) && JSON.stringify(v) > JSON.stringify(prev))) out.learn[k] = v; }));
+            out.learn = Object.keys(out.learn).sort().reduce((o, k) => (o[k] = out.learn[k], o), {});
             return out;
         }
         function finCanon(d) { return finMerge(d, finEmpty()); }
         function finFromRemote(d) {
-            return { plans: (d && d.plans) || {}, expenses: Array.isArray(d && d.expenses) ? d.expenses : [], tomb: (d && d.tomb) || {}, caps: (d && d.caps) || {}, capUpd: (d && d.capUpd) || {}, bills: (d && d.bills) || {}, billTomb: (d && d.billTomb) || {}, prof: (d && d.prof) || {} };
+            return { plans: (d && d.plans) || {}, expenses: Array.isArray(d && d.expenses) ? d.expenses : [], tomb: (d && d.tomb) || {}, caps: (d && d.caps) || {}, capUpd: (d && d.capUpd) || {}, bills: (d && d.bills) || {}, billTomb: (d && d.billTomb) || {}, prof: (d && d.prof) || {}, learn: (d && d.learn) || {} };
         }
         function finSetSync(state, why) {
             const el = document.getElementById('fin-sync');
@@ -23521,7 +23547,7 @@
                     const m = finMerge(finLoad(), remote);
                     if (finSig(m) !== finSig(finCanon(remote))) {
                         const keep = snap.exists && (snap.data() || {}).dlog;   // V101.607: the Day log lives in this doc too — carry it through FIN's write
-                        tx.set(ref, Object.assign({ userId, plans: m.plans, expenses: m.expenses, tomb: m.tomb, caps: m.caps, capUpd: m.capUpd, bills: m.bills, billTomb: m.billTomb, prof: m.prof, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, keep ? { dlog: keep } : {}));
+                        tx.set(ref, Object.assign({ userId, plans: m.plans, expenses: m.expenses, tomb: m.tomb, caps: m.caps, capUpd: m.capUpd, bills: m.bills, billTomb: m.billTomb, prof: m.prof, learn: m.learn, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, keep ? { dlog: keep } : {}));
                     }
                     return m;
                 });
@@ -23567,7 +23593,7 @@
             finSync();   // pull whatever the other device added since last time
         }
         function finClose() { document.getElementById('finModal').style.display = 'none'; }
-        function finTab(t) { finState.tab = t; finState.selDay = null; finState.editId = null; finState.editBudget = false; finState.editDaily = false; finState.billEdit = null; finState.profEdit = false; finRender(); }
+        function finTab(t) { finState.tab = t; finState.selDay = null; finState.editId = null; finState.editBudget = false; finState.editDaily = false; finState.billEdit = null; finState.profEdit = false; finState.lesson = null; finRender(); }
         function finShiftMonth(delta) {
             const [y, m] = finState.month.split('-').map(Number);
             const d = new Date(y, m - 1 + delta, 1);
@@ -23857,8 +23883,9 @@
         // E1: both numbers optional; an empty box clears it; 0 – 10,000,000 with up to 2 decimals
         function finProfSave() {
             const rd = id => { const el = document.getElementById(id); if (!el) return undefined; const t = String(el.value || '').trim(); if (!t) return null; const v = finRound(parseFloat(t)); return Number.isFinite(v) && v >= 0 && v <= FIN_PROF_MAX ? v : NaN; };
-            const vals = { income: rd('fin-prof-income'), fund: rd('fin-prof-fund') };
-            if (Object.values(vals).some(v => Number.isNaN(v))) { showToast(`A number from 0 to ${FIN_PROF_MAX.toLocaleString('en-US')}`); return; }
+            const vals = { income: rd('fin-prof-income'), fund: rd('fin-prof-fund'), hours: rd('fin-prof-hours') };
+            if (Number(vals.hours) > FIN_HOURS_MAX) vals.hours = NaN;   // V101.610 C1: a month has at most 31 × 24 hours
+            if (Object.values(vals).some(v => Number.isNaN(v))) { showToast(`A number from 0 to ${FIN_PROF_MAX.toLocaleString('en-US')} (hours: up to ${FIN_HOURS_MAX})`); return; }
             const data = finLoad(), p = Object.assign({}, data.prof || {});
             Object.entries(vals).forEach(([k, v]) => { if (v === undefined) return; if (v > 0) p[k] = v; else delete p[k]; });
             p.upd = Date.now(); data.prof = p;
@@ -23874,6 +23901,7 @@
                 ${finState.profEdit ? `<div class="fin-prof-form">
                     <label>Monthly income / allowance <small>optional · only in your FIN</small><span>฿ <input id="fin-prof-income" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${finProfNum(p.income) || ''}"></span></label>
                     <label>Emergency fund set aside <small>optional</small><span>฿ <input id="fin-prof-fund" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${finProfNum(p.fund) || ''}"></span></label>
+                    <label>Work hours / month <small>optional · with income, Today shows a price in hours of work</small><span><input id="fin-prof-hours" type="number" inputmode="decimal" min="0" max="${FIN_HOURS_MAX}" step="0.5" placeholder="0" value="${finProfNum(p.hours) || ''}"> h</span></label>
                     <div class="fin-row"><button type="button" class="fin-btn sm" onclick="finProfSave()">Save</button><button type="button" class="fin-btn ghost sm" onclick="finProfOpen()">Cancel</button></div>
                 </div>` : `<button type="button" class="fin-prof-chip" onclick="finProfOpen()">${finProfNum(p.income) ? `Income ${finFmt(p.income)}/month` : '＋ income (optional)'} · ${finProfNum(p.fund) ? `Fund ${finFmt(p.fund)}` : '＋ emergency fund'} ✎</button>`}
                 <div class="fin-fund">${fundLine}</div>
@@ -23882,6 +23910,75 @@
                 ${finEduHtml()}
             </div>
             ${next.map(n => `<div class="fin-card fin-next" data-next="${n.id}"><div class="fin-lbl">What to do next</div><div class="fin-next-t">${finEsc(n.t)}</div>${finSrcHtml(n.src)}${finEduHtml()}</div>`).join('')}`;
+        }
+
+        // ===== V101.610 FIN C — ⏱ price in work hours, ⭐ worth it?, 📘 5 short lessons (docs/features/fin-lessons.md) =====
+        // Owner 2026-12-23 via PO: E3 "A ครบ 5 เรื่อง" (all 5 lessons) · E4 "B ปิดไว้ก่อน" (no Beri from lessons, no new server action).
+        const FIN_HOURS_MAX = 744, FIN_RATE_DAYS = 7, FIN_RATE_ROWS = 5, FIN_RATE_LOW = 2;
+        // C1: plain arithmetic on two numbers the intern typed — price ÷ (income ÷ hours), 1 decimal; null when either is missing
+        function finWorkHours(data, amount) {
+            const p = data.prof || {}, inc = finProfNum(p.income), hrs = finProfNum(p.hours);
+            return inc > 0 && hrs > 0 && amount > 0 ? Math.round(amount / (inc / hrs) * 10) / 10 : null;
+        }
+        function finHoursHint() {
+            const el = document.getElementById('fin-hours'), amt = document.getElementById('fin-amt'); if (!el) return;
+            const h = finWorkHours(finLoad(), finRound(parseFloat(amt && amt.value)));
+            el.textContent = h == null ? '' : `≈ ${h.toFixed(1)} ${h === 1 ? 'hour' : 'hours'} of work · an estimate from the numbers you typed`;
+            el.style.display = h == null ? 'none' : '';
+        }
+        // C2: expenses of the 7 days before today (bills out) not rated yet, newest first, at most 5 rows
+        function finToRate(data, today) {
+            const from = finKeyAdd(today, -FIN_RATE_DAYS);
+            return data.expenses.filter(e => e.date < today && e.date >= from && !finIsBill(e) && !(e.rate >= 1)).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, FIN_RATE_ROWS);
+        }
+        function finRate(id, n) {
+            n = Math.round(Number(n)); if (!(n >= 1 && n <= 5)) return;
+            const data = finLoad(), e = data.expenses.find(x => x.id === id); if (!e || finIsBill(e) || e.date >= finToday()) return;
+            e.rate = n; e.upd = Date.now(); finSave(data); finRender();
+        }
+        function finRateHtml(data, today) {
+            const rows = finToRate(data, today); if (!rows.length) return '';
+            return `<div class="fin-card fin-rate-card"><div class="fin-lbl" title="Your own rating · Month shows how much went on items you rated 1–2 ⭐">⭐ Worth it? · last ${FIN_RATE_DAYS} days</div>${rows.map(e => `<div class="fin-rate-row" data-id="${e.id}"><span class="t"><span class="ic">${e.cat.split(' ')[0]}</span>${e.note ? finEsc(e.note) : finEsc(finCatName(e.cat))} <b>${finFmt(e.amount)}</b><small>${finEsc(new Date(finKeyMs(e.date)).toLocaleString('en-US', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }))}</small></span><span class="stars" role="group" aria-label="Worth it? 1 to 5 stars">${[1, 2, 3, 4, 5].map(k => `<button type="button" onclick="finRate('${e.id}',${k})" aria-label="${k} ${k === 1 ? 'star' : 'stars'}">⭐<i>${k}</i></button>`).join('')}</span></div>`).join('')}</div>`;
+        }
+        function finLowRated(data, ym) {
+            const items = data.expenses.filter(e => e.date.slice(0, 7) === ym && !finIsBill(e)), total = finRound(items.reduce((s, e) => s + e.amount, 0));
+            const rated = items.filter(e => e.rate >= 1), low = finRound(rated.filter(e => e.rate <= FIN_RATE_LOW).reduce((s, e) => s + e.amount, 0));
+            return rated.length ? { low, total, pct: total > 0 ? Math.round(low / total * 100) : 0, rated: rated.length, n: items.length } : null;
+        }
+        // C3: 5 one-screen lessons, one question each; every line comes from the content draft and the BOT / SET pages in FIN_SRC
+        const FIN_LESSONS = [
+            { id: 'L1', t: 'Save first, then spend', lines: ['Put money aside the day it comes in, and live on what is left.', 'A suggested start is 10% of your income each month; 20–30% is also fine.', 'The Bank of Thailand suggests about 1 in 4 of each month\'s income, less when income is low and debt is high.'],
+              q: 'Money comes in today. What comes first?', opts: ['Put the saving aside', 'Spend, then save what is left'], right: 0, why: 'Save first, then spend what is left.', src: ['setSave', 'botSave'] },
+            { id: 'L2', t: 'Emergency fund', lines: ['Keep money for emergencies: about 3–6 times your monthly spending.', 'The Bank of Thailand counts 3–6 times your essential spending plus your monthly debt payments.', 'Keep it apart, in a savings account.'],
+              q: 'How big an emergency fund do both pages suggest?', opts: ['Whatever is left at the end of the year', '3–6 times a month\'s spending'], right: 1, why: 'Both say 3–6 months; they count the month differently.', src: ['setSave', 'botBills', 'botSave'] },
+            { id: 'L3', t: 'Bills on time', lines: ['Fines for late water, electricity or credit-card bills are leaks that should not happen.', 'A forgotten bill costs late fees and late-payment interest, and some show on credit-bureau records.', 'A bill calendar helps (🔁 Bills in FIN). With auto-debit, keep enough money in the account.'],
+              q: 'You pay a bill by auto-debit. What still matters?', opts: ['Enough money in the account on the day', 'Nothing, it pays itself'], right: 0, why: 'Auto-debit fails when the account is short.', src: ['setBills', 'botBills'] },
+            { id: 'L4', t: 'Late-payment interest', lines: ['Since 1 April 2021, late-payment interest is at most the contract rate plus 3%.', 'It is charged only on the overdue amount.'],
+              q: 'Late-payment interest is charged on…', opts: ['The whole loan', 'Only the overdue amount'], right: 1, why: 'Only the overdue amount, at most the contract rate plus 3%.', src: ['botLate'] },
+            { id: 'L5', t: 'Can\'t pay?', lines: ['If you can pay more than the minimum, pay what you can.', 'If you cannot pay, contact the lender quickly.'],
+              q: 'You cannot pay this month. What first?', opts: ['Contact the lender quickly', 'Wait and say nothing'], right: 0, why: 'Talk to the lender early.', src: ['botDebt'] }
+        ];
+        function finLessonOpen(id) { finState.lesson = finState.lesson === id ? null : id; finRender(); const c = document.querySelector('#finModal .fin-lesson'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest' }); }
+        // E4: an answer is saved for the intern only — no Beri, no award call, no server action
+        function finLessonAnswer(id, pick) {
+            const L = FIN_LESSONS.find(x => x.id === id); if (!L || !(pick >= 0 && pick < L.opts.length)) return;
+            const data = finLoad(); data.learn = data.learn || {};
+            data.learn[id] = { ok: pick === L.right, pick, at: Date.now() };
+            finSave(data); finRender();
+        }
+        function finLessonsHtml(data) {
+            const learn = data.learn || {}, done = FIN_LESSONS.filter(L => learn[L.id] && learn[L.id].ok).length, open = FIN_LESSONS.find(L => L.id === finState.lesson);
+            const a = open && learn[open.id];
+            return `<div class="fin-card fin-lessons-card"><div class="fin-lbl" title="5 one-screen lessons, one question each · no Beri">📘 Money basics · ${done}/${FIN_LESSONS.length} done</div>
+                <div class="fin-lesson-chips">${FIN_LESSONS.map((L, i) => `<button type="button" class="${L.id === finState.lesson ? 'on' : ''}${learn[L.id] && learn[L.id].ok ? ' done' : ''}" data-lesson="${L.id}" onclick="finLessonOpen('${L.id}')">${learn[L.id] && learn[L.id].ok ? '✓' : i + 1} ${finEsc(L.t)}</button>`).join('')}</div>
+                ${open ? `<div class="fin-lesson" data-lesson="${open.id}"><div class="fin-lesson-t">${finEsc(open.t)}</div>${open.lines.map(l => `<p>${finEsc(l)}</p>`).join('')}
+                    <div class="fin-lesson-q">${finEsc(open.q)}</div>
+                    <div class="fin-lesson-opts">${open.opts.map((o, i) => `<button type="button" class="fin-btn ghost sm${a && a.pick === i ? (a.ok ? ' right' : ' wrong') : ''}" onclick="finLessonAnswer('${open.id}',${i})">${finEsc(o)}</button>`).join('')}</div>
+                    ${a ? `<div class="fin-lesson-a ${a.ok ? 'ok' : 'bad'}">${a.ok ? '✓ Right.' : '✗ Not quite.'} ${finEsc(open.why)}</div>` : ''}
+                    ${finSrcHtml(open.src)}${finEduHtml()}
+                    <div class="fin-row"><button type="button" class="fin-btn ghost sm" onclick="finLessonOpen(null)">Close</button>${FIN_LESSONS.indexOf(open) < FIN_LESSONS.length - 1 ? `<button type="button" class="fin-btn sm" onclick="finLessonOpen('${FIN_LESSONS[FIN_LESSONS.indexOf(open) + 1].id}')">Next lesson</button>` : ''}</div>
+                </div>` : finEduHtml()}
+            </div>`;
         }
 
         function finRender() { finRenderBody(); finIcoWrap(); }   // palette 1: category emoji → AI icons after every render
@@ -23948,7 +24045,8 @@
                     </div>
                     ${finDueHtml(data, today)}
                     <div class="fin-card">
-                        <div class="fin-amt"><span>฿</span><input id="fin-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div>
+                        <div class="fin-amt"><span>฿</span><input id="fin-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" oninput="finHoursHint()"></div>
+                        <div class="fin-hours" id="fin-hours" style="display:none" aria-live="polite"></div>
                         <div class="fin-cats fin-cats-ico">${FIN_CATS.map(c => `<button type="button" class="fin-cat${c === finState.cat ? ' on' : ''}" data-cat="${c}" onclick="finPickCat(this)">${c.split(' ')[0]} <span class="fin-cn">${finEsc(finCatName(c))}</span></button>`).join('')}</div>
                         <div class="fin-add-row"><input id="fin-note" class="fin-note" maxlength="80" placeholder="Note (optional)"><button type="button" class="fin-btn fin-add fin-ib" onclick="finAdd()" aria-label="Add · เพิ่ม · 추가" title="Add · เพิ่ม · 추가"><span class="fin-ico" data-k="add" aria-hidden="true">➕</span></button></div>
                     </div>
@@ -23956,7 +24054,8 @@
                         ${items.length ? '<div class="fin-lbl" style="margin-bottom:4px;">Items</div>' + items.map(e => finState.editId === e.id
                             ? `<div class="fin-item editing"><span class="ic">${e.cat.split(' ')[0]}</span><input id="fin-edit-time" class="fin-note fin-time" type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" title="24 h · e.g. 17:45" value="${new Date(e.ts).toTimeString().slice(0, 5)}" onkeydown="if(event.key==='Enter'){event.preventDefault();finSaveItem('${e.id}')}"><input id="fin-edit-note" class="fin-note" maxlength="80" value="${finEsc(e.note)}" placeholder="Note" onkeydown="if(event.key==='Enter'){event.preventDefault();finSaveItem('${e.id}')}" style="margin:0; flex:1; min-width:0;"><button type="button" class="fin-btn sm" onclick="finSaveItem('${e.id}')">Save</button><div class="fin-cats">${FIN_CATS.map(c => `<button type="button" class="fin-cat${c === finState.editCat ? ' on' : ''}" data-cat="${c}" onclick="finPickEditCat(this)">${c}</button>`).join('')}</div></div>`
                             : `<div class="fin-item"><span class="ic">${e.cat.split(' ')[0]}</span><span class="n" role="button" tabindex="0" title="Tap to edit note / time" onclick="finEditItem('${e.id}')">${e.note ? finEsc(e.note) : '<span class="fin-muted">✎ add note</span>'}<small>${new Date(e.ts).toTimeString().slice(0, 5)} · ${finEsc(finCatName(e.cat))}${finIsBill(e) ? ' · 🔁 bill' : ''}</small></span><span class="a">${finFmt(e.amount)}</span><button type="button" class="del" onclick="finDel('${e.id}')" aria-label="Delete">✕</button></div>`).join('') : '<div class="fin-muted">No expenses yet.</div>'}
-                    </div>`;
+                    </div>
+                    ${finRateHtml(data, today)}`;
                 const budgetEl = finState.editBudget && document.getElementById('fin-today-amt'); if (budgetEl) { budgetEl.focus(); budgetEl.select(); }
                 const editEl = document.getElementById('fin-edit-note'); if (editEl) editEl.focus();
                 const amt = document.getElementById('fin-amt'); if (amt && items.length === 0 && !editEl) amt.focus();
@@ -24037,6 +24136,7 @@
                             ${bar(noPlan ? 0 : spent, planTotal)}
                             <span class="fin-sub">${isCur ? `Day ${elapsedKeys.length}/${days}` : `${days} days`}${noPlan ? '' : ` · ${Math.round(spent / planTotal * 100)}%`}</span>
                         </div>
+                        ${(lr => lr ? `<div class="fin-hero-row fin-lowrate"><span class="fin-sub" title="Your own ⭐ ratings · ${lr.rated} of ${lr.n} items rated">⭐ Spending you rated low (1–2 ⭐) ${finFmt(lr.low)} · ${lr.pct}% of ${finFmt(lr.total)}</span></div>` : '')(finLowRated(data, ym))}
                         ${billSpent > 0 ? `<div class="fin-hero-row fin-billsum"><span class="fin-sub">🔁 Bills ${finFmt(billSpent)} · month total ${finFmt(spent + billSpent)}</span></div>` : ''}
                     </div>
                     <div class="fin-sect">
@@ -24078,6 +24178,7 @@
             body.insertAdjacentHTML('beforeend', finCapsHtml(data));   // V101.274
             body.insertAdjacentHTML('beforeend', finBillsHtml(data));   // V101.608 FIN A
             body.insertAdjacentHTML('beforeend', finCheckHtml(data));   // V101.609 FIN B
+            body.insertAdjacentHTML('beforeend', finLessonsHtml(data));   // V101.610 FIN C
             if (finState.billEdit) finBillCheck();
             const dailyEl = finState.editDaily && document.getElementById('fin-default'); if (dailyEl) { dailyEl.focus(); dailyEl.select(); }
             const dayAmt = document.getElementById('fin-day-amt'); if (dayAmt) dayAmt.focus();
@@ -24097,10 +24198,10 @@
         // entries; 4 photos device-only → stopped: WebKit may wipe script storage on its own (docs/features/day-log.md "Photos: stopped");
         // 6 no streak, "บันทึกแล้ว x จาก 7 วัน"; 7 "Day log · บันทึกวันนี้"; 8 Mood = the Journal's own picker (dlOpenMood).
         const DL_KEY = 'dlog_v1_', DL_TOMB_DAYS = 90, DL_NAME_MAX = 40, DL_AGAIN = 3;
-        const DL_ICON = { ate: '🍚', water: '💧', move: '🏃' };
+        const DL_ICON = { ate: '🍚', drink: '🥤', water: '💧', move: '🏃' };   // V101.613 R14: 🥤 drink = any drink you may name; 💧 stays plain water
         const DL_MEAL = { b: 'Breakfast มื้อเช้า 아침', l: 'Lunch มื้อกลางวัน 점심', d: 'Dinner มื้อเย็น 저녁', s: 'Snack ของว่าง 간식' };
-        const DL_KIND = { water: 'Water น้ำ 물', move: 'Moved ออกกำลังแล้ว 운동했어요' };
-        let dlTimer = null, dlState = '', dlNameFor = null;
+        const DL_KIND = { drink: 'Drink เครื่องดื่ม 음료', water: 'Water น้ำ 물', move: 'Moved ออกกำลังแล้ว 운동했어요' };
+        let dlTimer = null, dlState = '', dlNameFor = null, dlMealFor = null;   // V101.611: dlMealFor = the entry whose meal choices are open
         function dlKey() { return DL_KEY + (userId || 'anon'); }
         function dlEmpty() { return { e: [], tomb: {} }; }
         function dlLoad() {
@@ -24199,7 +24300,7 @@
             d.e.unshift(x);
             if (!dlSaveLocal(d)) return null;
             dlQueue();
-            dlNameFor = (!t && k !== 'water') ? x.id : null;   // a fresh ate / moved tap offers the optional name box
+            dlNameFor = (!t && k !== 'water') ? x.id : null;   // a fresh ate / drink / moved tap offers the optional name box
             dlPaint();
             return x;
         }
@@ -24231,6 +24332,18 @@
             if (x && t) { x.t = t; x.upd = Date.now(); dlSaveLocal(d); dlQueue(); }
             dlPaint();
         }
+        // V101.611 R13 (owner via PO "A เพิ่มทีหลัง เป็นร่างแยก (Recommended)"): the clock still picks the meal; a tap on it shows the 4 meals and
+        // one tap sets it. Same entry (id, date, time), newer `upd` → wins on the other device (R8); no new day, so dlogDays (R12) is unchanged.
+        function dlMealOpen(id) { dlMealFor = dlMealFor === id ? null : id; dlPaint(); }
+        function dlMealSet(id, m) {
+            if (!DL_MEAL[m]) return false;
+            const d = dlLoad(), x = d.e.find(y => y.id === id);
+            dlMealFor = null;
+            if (!x || x.k !== 'ate') { dlPaint(); return false; }
+            if (x.m !== m) { x.m = m; x.upd = Math.max(Date.now(), dlStamp(x) + 1); if (!dlSaveLocal(d)) { dlPaint(); return false; } dlQueue(); }
+            dlPaint();
+            return true;
+        }
         function dlLabel(x) { return x.k === 'ate' ? DL_MEAL[x.m] || DL_MEAL.s : DL_KIND[x.k]; }
         function dlCardHtml() {
             const d = dlLoad(), now = dlToday(), today = now.dateKey;
@@ -24239,9 +24352,10 @@
             const last = dlLastToday(d), again = dlAgainList();
             const badge = k => n(k) ? '<em class="dl-n">×' + n(k) + '</em>' : '';
             let h = '<div id="dl-card" class="dl-card">'
-                + '<div class="dl-head"><b>📒 Day log · บันทึกวันนี้ 오늘 기록</b><span class="dl-wk" id="dl-days" data-n="' + logged + '" title="Days with an entry this week, Mon–Sun">' + `Logged ${logged} of 7 days · บันทึกแล้ว ${logged} จาก 7 วัน · 7일 중 ${logged}일 기록` + '</span></div>'
+                + '<div class="dl-head"><b class="dl-name"><span class="l1-en">📒 Day log · Today\'s log</span><span class="l1-th">📒 Day log · บันทึกวันนี้</span><span class="l1-kr">📒 Day log · 오늘 기록</span></b><span class="dl-wk" id="dl-days" data-n="' + logged + '" title="Days with an entry this week, Mon–Sun">' + `Logged ${logged} of 7 days · บันทึกแล้ว ${logged} จาก 7 วัน · 7일 중 ${logged}일 기록` + '</span></div>'
                 + '<div class="dl-btns">'
                 + '<button type="button" id="dl-ate" class="dl-btn" onclick="dlTap(\'ate\')">🍚 Ate กินแล้ว 먹었어요' + badge('ate') + '</button>'
+                + '<button type="button" id="dl-drink" class="dl-btn" onclick="dlTap(\'drink\')">🥤 Drink เครื่องดื่ม 음료' + badge('drink') + '</button>'   // V101.613 R14
                 + '<button type="button" id="dl-water" class="dl-btn" onclick="dlTap(\'water\')">💧 +1 glass น้ำ 1 แก้ว 물 한 잔' + badge('water') + '</button>'
                 + '<button type="button" id="dl-move" class="dl-btn" onclick="dlTap(\'move\')">🏃 Moved ออกกำลังแล้ว 운동했어요' + badge('move') + '</button>'
                 + '</div>';
@@ -24250,21 +24364,26 @@
             if (again.length) h += '<div class="dl-again"><small>Same again ซ้ำเดิม 같은 것 다시</small>'
                 + again.map((a, i) => '<button type="button" class="dl-chip lang-no-toggle" id="dl-again-' + i + '" onclick="dlAgain(' + i + ')">' + DL_ICON[a.k] + ' ' + finEsc(a.t) + '</button>').join('') + '</div>';
             if (last) {
-                h += '<div class="dl-last"><span>' + DL_ICON[last.k] + ' ' + dlLabel(last) + ' · ' + new Date(last.ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' })
+                const canMeal = last.k === 'ate' && /^[A-Za-z0-9]+$/.test(last.id), open = canMeal && dlMealFor === last.id;
+                const meal = canMeal ? '<button type="button" id="dl-meal" class="dl-mealbtn" aria-expanded="' + open + '" aria-controls="dl-meals" title="Change the meal · เปลี่ยนมื้อ · 식사 바꾸기" onclick="dlMealOpen(\'' + last.id + '\')">' + DL_ICON.ate + ' ' + dlLabel(last) + ' ▾</button>' : DL_ICON[last.k] + ' ' + dlLabel(last);   // the 🍚 sits in the button so it never wraps alone
+                h += '<div class="dl-last"><span>' + meal + ' · ' + new Date(last.ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' })
                     + (last.t ? ' · <span class="lang-no-toggle">' + finEsc(last.t) + '</span>' : '') + '</span>'
                     + '<button type="button" id="dl-undo" class="dl-undo" onclick="dlUndo()">↶ Undo ยกเลิก 취소</button></div>';
+                if (open) h += '<div id="dl-meals" class="dl-meals" role="group" aria-label="Change the meal · เปลี่ยนมื้อ · 식사 바꾸기">'
+                    + ['b', 'l', 'd', 's'].map(m => '<button type="button" id="dl-meal-' + m + '" class="dl-mealpick' + (last.m === m ? ' on' : '') + '" aria-pressed="' + (last.m === m) + '" onclick="dlMealSet(\'' + last.id + '\', \'' + m + '\')">' + DL_MEAL[m] + '</button>').join('') + '</div>';
                 if (dlNameFor === last.id) h += '<div class="dl-namerow"><input id="dl-name" type="text" maxlength="' + DL_NAME_MAX + '" placeholder="Name it (optional)" aria-label="Name it (optional)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();dlName(\'' + last.id + '\');}"><button type="button" id="dl-name-ok" class="dl-ok" onclick="dlName(\'' + last.id + '\')" aria-label="Save the name">✓</button></div>';
             }
             h += '<div class="dl-dots" aria-label="This week">' + wk.map((k, i) => '<i class="' + (days.has(k) ? 'on' : '') + (k === today ? ' now' : '') + '" title="' + k + '">' + 'MTWTFSS'[i] + '</i>').join('') + '</div>';
-            if (dlState === 'offline' || dlState === 'local') h += '<div class="dl-sync">⚠ Saved on this device · syncs later บันทึกในเครื่องแล้ว ซิงก์ทีหลัง 이 기기에 저장됨</div>';
+            if (dlState === 'offline' || dlState === 'local') h += '<div class="dl-sync">⚠ Saved on this device · syncs later บันทึกในเครื่องแล้ว <span class="dl-nb">ซิงก์ทีหลัง</span> 이 기기에 저장됨</div>';   // V101.611: keeps the Thai loanword for sync in one piece (the browser's Thai word breaker split it mid-word at 390 px)
             h += '<div class="dl-own">🔒 Only you see what you log · admin sees only the number of days · เห็นเฉพาะคุณ แอดมินเห็นแค่จำนวนวัน · 나만 볼 수 있어요, 관리자는 날 수만 봐요</div></div>';
             return h;
         }
         function dlPaint() { const el = document.getElementById('dl-card'); if (el) el.outerHTML = dlCardHtml(); const box = document.getElementById('dl-name'); if (box && dlNameFor) box.focus({ preventScroll: true }); }
-        Object.assign(window, { dlTap, dlAgain, dlUndo, dlName, dlSync, dlOpenMood });
+        Object.assign(window, { dlTap, dlAgain, dlUndo, dlName, dlSync, dlOpenMood, dlMealOpen, dlMealSet });
         window.finCapEdit = finCapEdit; window.finCapSave = finCapSave; window.finCalCat = finCalCat;   // V101.274
         Object.assign(window, { finBillPay, finBillSkip, finBillOpen, finBillPickCat, finBillCheck, finBillSave, finBillDel });   // V101.608 FIN A
         Object.assign(window, { finProfOpen, finProfSave });   // V101.609 FIN B
+        Object.assign(window, { finHoursHint, finRate, finLessonOpen, finLessonAnswer });   // V101.610 FIN C
 
         // V96.41: `source` is 'manual' when the ✅ chip is tapped, 'activity' when a
         // submission auto-checks the intern in. Both paths stamp checkinLastDate, which
@@ -29428,7 +29547,7 @@ async function archiveDoneCard(cardId) {
 <script src="google-nudge.js?v=V101.484" defer></script>   <!-- V101.483 🔗 Connect Google nudge (owner pick C) -->
 <script src="complete-moments.js?v=V101.212" defer></script>
 <script src="articles.js?v=V101.487" defer></script><script src="daily-quiz.js?v=V101.584" defer></script>   <!-- V101.487 🧠 Daily Quiz replaces the 📰 daily popup (docs/features/daily-quiz.md) -->
-<script src="intern-zine.js?v=V101.612" defer></script>
+<script src="intern-zine.js?v=V101.615" defer></script>
 <script src="cafe-content.js?v=V101.525" defer></script>
 <script src="intern-messages.js?v=V101.247"></script><script src="ln-plan.js?v=V101.298"></script><script src="history-lean.js?v=V101.589"></script><script src="history-compact.js?v=V101.189"></script><script src="delete-requests.js?v=V101.114"></script>
 <script>   /* V101.378 🎮 PC games menu (owner pick A) */

@@ -1,4 +1,4 @@
-// V101.612 📰 Intern Zine — intern side (docs/features/intern-zine.md "How to get to it", "Rules", "Differs from the approved doc").
+// V101.615 📰 Intern Zine — intern side (docs/features/intern-zine.md "How to get to it", "Rules", "Differs from the approved doc").
 // The REAL public/index.html + intern-zine.js on a touch phone (file://, network blocked, Firebase stubbed, a fake db that records every
 // query and write, clock pinned to Wed 23 Dec 2026 12:30 Bangkok). 320 + 390 px. SHOT=<dir> writes PNGs (made-up names and stories).
 'use strict';

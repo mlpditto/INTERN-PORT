@@ -4,15 +4,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.800)</title>
+    <title>Nika Admin (V102.802)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
     <link rel="stylesheet" href="drug-list-ui.css?v=V102.710">
     <link rel="stylesheet" href="mypath-ui.css?v=V102.143">
-    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.800">
-    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.800">
-    <link rel="stylesheet" href="nika-bugs.css?v=V102.800">
+    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.802">
+    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.802">
+    <link rel="stylesheet" href="nika-bugs.css?v=V102.802">
     <!-- Release: 2026-04-28 21:00 UTC+7 (V91.69: Auto-sync version badge from title — prevents drift) -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -6536,10 +6536,10 @@
         rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <!-- V98.59: pdf.js READS pdfs — jspdf above only writes them. Used to pull the text
-         layer out of an applicant's CV for AI review. UMD build on purpose (global
-         `pdfjsLib`); the .mjs build would need a module script. -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- V98.59: pdf.js READS pdfs — jspdf above only writes them. V102.802: served from this site (libs/pdfjs/),
+         a module that sets the global `pdfjsLib`; every PDF is opened through openPdf() in pdf-open.js. -->
+    <script type="module" src="libs/pdfjs/pdf.min.mjs?v=6.5.438"></script>
+    <script src="pdf-open.js?v=V102.802"></script>
     <!-- V96.83: vendored QR encoder (MIT, kazuhikoarase/qrcode-generator) for certificate verify QR -->
     <script src="libs/qrcode-generator.js?v=1.5.0"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -9228,33 +9228,33 @@
     <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
     <!-- V93.08: cache-bust on taxonomy.js for the LP Firestore overlay rollout -->
-    <script src="ai-model-registry.js?v=V102.800"></script>
-    <script src="ai-model-ui.js?v=V102.800"></script>
-    <script src="pii-mask.js?v=V102.800"></script>
+    <script src="ai-model-registry.js?v=V102.802"></script>
+    <script src="ai-model-ui.js?v=V102.802"></script>
+    <script src="pii-mask.js?v=V102.802"></script>
     <script defer src="lnr-ai.js?v=V102.728"></script>
     <script src="ollama-local.js?v=V102.109"></script>
 <script src="case-dup.js?v=V102.569"></script>
-<script src="case-article.js?v=V102.800"></script>
+<script src="case-article.js?v=V102.802"></script>
 <script src="dca-ai-trail.js?v=V102.726"></script>
 <script src="pk-card-batch.js?v=V102.654"></script>
 <script src="dxa-ai-trail.js?v=V102.726"></script>
-<script src="case-review-ai.js?v=V102.800"></script>
-<script src="case-file-review.js?v=V102.800"></script>
-<link rel="stylesheet" href="case-import.css?v=V102.800">
-<script src="case-cover.js?v=V102.800"></script>
+<script src="case-review-ai.js?v=V102.802"></script>
+<script src="case-file-review.js?v=V102.802"></script>
+<link rel="stylesheet" href="case-import.css?v=V102.802">
+<script src="case-cover.js?v=V102.802"></script>
 <link rel="stylesheet" href="case-jev-system.css?v=V102.565">
 <script src="case-jev-system.js?v=V102.565"></script>
-<script src="case-import.js?v=V102.800"></script>
-<script src="up-next.js?v=V102.800"></script>
+<script src="case-import.js?v=V102.802"></script>
+<script src="up-next.js?v=V102.802"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.800"></script>
-<script src="game-admin.js?v=V102.800"></script>
-<script src="profile-log-admin.js?v=V102.800"></script>
-<script src="nika-snap-report.js?v=V102.800"></script>
-<script src="rj-gallery.js?v=V102.800"></script>
-<script src="nika-dashboard-v2.js?v=V102.800"></script>
-<script src="nika-zine-yearbook.js?v=V102.800"></script>
-<script src="nika-bugs.js?v=V102.800"></script>
+<script src="game-top-rank.js?v=V102.802"></script>
+<script src="game-admin.js?v=V102.802"></script>
+<script src="profile-log-admin.js?v=V102.802"></script>
+<script src="nika-snap-report.js?v=V102.802"></script>
+<script src="rj-gallery.js?v=V102.802"></script>
+<script src="nika-dashboard-v2.js?v=V102.802"></script>
+<script src="nika-zine-yearbook.js?v=V102.802"></script>
+<script src="nika-bugs.js?v=V102.802"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9263,9 +9263,9 @@
     <link rel="stylesheet" href="text-ai-chips.css?v=V102.687">
     <link rel="stylesheet" href="ai-settings-ui.css?v=V102.589">
     <link rel="stylesheet" href="quiz-resource-cards.css?v=V102.344">
-    <link rel="stylesheet" href="case-split-studio.css?v=V102.800">
-    <script src="case-studio-steps.js?v=V102.800" defer></script>
-    <script src="case-card-ask-next.js?v=V102.800" defer></script>
+    <link rel="stylesheet" href="case-split-studio.css?v=V102.802">
+    <script src="case-studio-steps.js?v=V102.802" defer></script>
+    <script src="case-card-ask-next.js?v=V102.802" defer></script>
     <script src="case-studio-tour.js?v=V102.597" defer></script>
     <script src="quiz-term-ai.js?v=V102.405" defer></script>
     <link rel="stylesheet" href="reflection-compact.css?v=V101.83">
@@ -9287,7 +9287,7 @@
     <script src="quiz-watch-story.js?v=V102.697"></script>
     <script src="quiz-watch-tour.js?v=V102.686"></script>
     <link rel="stylesheet" href="case-card-multi.css?v=V102.583">
-    <script src="case-card-multi.js?v=V102.800"></script>
+    <script src="case-card-multi.js?v=V102.802"></script>
     <link rel="stylesheet" href="quiz-compact-toolbar.css?v=V102.406">
     <script src="taxonomy.js?v=V94.55"></script>
     <!-- V91.84: cache-busting on case-taxonomy.js so browser refetches when shim changes (script URL is otherwise constant) -->
@@ -9301,8 +9301,8 @@
 <link rel="stylesheet" href="audit-toolbar.css?v=V102.590">
 <link rel="stylesheet" href="quiz-curate.css?v=V102.692">
 <script src="quiz-revision.js?v=V100.07"></script>
-<script src="quiz-review-feedback.js?v=V102.800"></script>
-<script src="ai-usage-overview.js?v=V102.800"></script>
+<script src="quiz-review-feedback.js?v=V102.802"></script>
+<script src="ai-usage-overview.js?v=V102.802"></script>
 <link rel="stylesheet" href="ai-usage-overview.css?v=V102.528">
 <script src="quiz-curate-history.js?v=V100.08"></script>
 <script src="quiz-curate.js?v=V102.692"></script>
@@ -9320,12 +9320,12 @@
      hidden. -->
 <link rel="stylesheet" href="image-model-prices.css?v=V102.488">
 <link rel="stylesheet" href="quiz-cover.css?v=V102.494">
-<script src="image-model-prices.js?v=V102.800"></script>
+<script src="image-model-prices.js?v=V102.802"></script>
 <script src="quiz-cover.js?v=V102.741"></script>
 <script src="clip-captions.js?v=V102.366"></script>
-<script src="holidays-admin.js?v=V102.800"></script>
+<script src="holidays-admin.js?v=V102.802"></script>
 <script src="nika-think-admin.js?v=V102.632"></script>
-<script src="articles-admin.js?v=V102.800"></script>
+<script src="articles-admin.js?v=V102.802"></script>
 <link rel="stylesheet" href="quiz-qimage.css?v=V102.523">
 <script src="quiz-qimage.js?v=V102.741"></script>
 <link rel="stylesheet" href="quiz-more-popover.css?v=V100.47">
@@ -42648,9 +42648,7 @@ They can connect again from LINE.
             sh.innerHTML = '<div class="cv-h"><b>📄 Import from CV</b>' + (withClose ? '<button type="button" class="cv-btn" onclick="gsCvClose()">Close</button>' : '') + '</div><div class="cv-msg">' + html + '</div>';
         }
         async function gsCvPdfText(buf) {
-            if (!window.pdfjsLib) throw new Error('pdf.js did not load');
-            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-            const pdf = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;
+            const pdf = await openPdf({ data: buf });
             let out = '';
             for (let p = 1; p <= Math.min(pdf.numPages, 5); p++) { const c = await (await pdf.getPage(p)).getTextContent(); out += c.items.map(i => i.str).join(' ') + '\n'; }
             return { text: out.trim(), pdf };
@@ -69040,11 +69038,8 @@ Save it anyway?`;
         // simple — this is for reading a CV, not for editing one — but it is deterministic
         // across browsers, which the <iframe> was not.
         async function apvRenderPdf(url, container) {
-            if (!window.pdfjsLib) throw new Error('pdf.js did not load');
-            pdfjsLib.GlobalWorkerOptions.workerSrc =
-                'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
             const buf = await (await fetch(url)).arrayBuffer();
-            const pdf = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;
+            const pdf = await openPdf({ data: buf });
 
             container.innerHTML = '';
             const wrap = document.createElement('div');
@@ -69159,11 +69154,8 @@ Save it anyway?`;
         const apdReviewModels = () => [...new Set([apdModel('apd-model-a'), apdModel('apd-model-b')])];
 
         async function apdExtractPdfText(url) {
-            if (!window.pdfjsLib) throw new Error('pdf.js did not load');
-            pdfjsLib.GlobalWorkerOptions.workerSrc =
-                'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
             const buf = await (await fetch(url)).arrayBuffer();
-            const pdf = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;
+            const pdf = await openPdf({ data: buf });
             let out = '';
             for (let p = 1; p <= Math.min(pdf.numPages, 8); p++) {
                 const page = await pdf.getPage(p);

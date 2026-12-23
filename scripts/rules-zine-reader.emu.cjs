@@ -1,4 +1,4 @@
-// Firestore EMULATOR test (not run by CI — it needs Java + the emulators): the 📰 Intern Zine INTERN SIDE (V101.612, public/intern-zine.js)
+// Firestore EMULATOR test (not run by CI — it needs Java + the emulators): the 📰 Intern Zine INTERN SIDE (V101.615, public/intern-zine.js)
 // against the CURRENT firestore.rules, unchanged. It sends the page's own payloads (buildStory / buildResend + serverTimestamp, exactly as
 // send() writes them) and the page's own queries, for an email login and for a LINE login (linked user id).
 //   PATH="/c/Program Files/Microsoft/jdk-21.0.12.101-hotspot/bin:$PATH" firebase emulators:exec --only firestore,auth --project intern-port-edfa7 "node scripts/rules-zine-reader.emu.cjs"
