@@ -1,6 +1,6 @@
-/* V101.534 💊 Label Snap — the cards as data (33: 24 basic + 9 special doses ★ 25–33, Hard only; 5 basic `ruled: true` = Grok and
+/* V101.534 💊 Label Snap — the cards as data (36: 24 basic + 12 special ★ 25–36, Hard only; 5 basic `ruled: true` = Grok and
    GPT did not agree, Claude ruled (owner 2026-12-12) → dealt, badge + Claude; `pending: true` = never dealt (none now); deck(lv) = what
-   a level deals: 24 Easy / Medium, 32 Hard (whole pairs; abx-dry has no free partner); `checked` = the models that agree,
+   a level deals: 24 Easy / Medium, 36 Hard (whole pairs; V101.594: 3 more ★ 34–36, abx-dry pairs with ★ 36 metro); `checked` = the models that agree,
    shown as the icon badge on the back; `capCheck` = a daily cap that differs by country, the lower one used, to check on the Thai label.
    docs/features/label-snap.md S2 S5 S14, the card table; sources and the check in
    docs/features/label-snap-facts.md). Wording: GPT drafted 16 rows, HP-Claude-Seek checked them against the sources 2026-12-12
@@ -20,9 +20,12 @@
     // so all 24 basic cards carry `reviewed` (the person icon, no "ยังไม่ผ่านการตรวจโดยเภสัชกร"). Text, answers and sources unchanged. The 9 ★ cards were
     // not in that review and keep the line; the sample banner now shows only for a deck that still has an unread card (🥄🥄🥄 Hard).
     var REV2 = { by: 'owner', role: 'pharmacist', at: '2026-12-23', agree: 'all 24 basic cards' };
+    // V101.594 K82 (owner, a pharmacist, 2026-12-23 via PO: "A ผ่าน ติดป้ายตรวจแล้ว"): ★ 34 levo · 35 simva · 36 metro pass; text unchanged.
+    var REV3 = { by: 'owner', role: 'pharmacist', at: '2026-12-23', agree: 'NHS cards 34-36' };
+    // V101.594 K82 (owner, a pharmacist, 2026-12-23 via PO: "A เติม \"ผู้ใหญ่\""): para-tab's label line says the cap is for adults, TH + EN; 500 mg and 8 unchanged.
     var NHS = 'https://www.nhs.uk/medicines/', MP = 'https://medlineplus.gov/druginfo/meds/', EMC = 'https://www.medicines.org.uk/emc/product/';
     var list = [
-        { id: 'para-tab', reviewed: REV2, ruled: true, th: 'ยาเม็ดพาราเซตามอล 500 มก.', en: 'Paracetamol tablet', short: 'พาราฯ เม็ด', art: ['tab', '#f8fafc', '#60a5fa'], pic: '💊🚫', clue: 'ยาเม็ดกลืน 500 มก. ไม่เกิน 8 เม็ด/วัน',
+        { id: 'para-tab', reviewed: REV2, ruled: true, th: 'ยาเม็ดพาราเซตามอล 500 มก.', en: 'Paracetamol tablet', short: 'พาราฯ เม็ด', art: ['tab', '#f8fafc', '#60a5fa'], pic: '💊🚫', clue: 'ยาเม็ดกลืน 500 มก. ผู้ใหญ่ไม่เกิน 8 เม็ด/วัน',
             back: 'กินครั้งละ 1–2 เม็ด ห่างกันอย่างน้อย 4 ชม. ไม่เกิน 8 เม็ด/24 ชม. ไม่ใช้เกิน 3 วัน หนัก <50 กก. หรือมีโรคตับ ถามเภสัชกรก่อน ห้ามกินซ้ำยาอื่นที่มีพาราฯ', src: NHS + 'paracetamol-for-adults/', partner: 'para-syr' },
         { id: 'para-syr', reviewed: REV2, th: 'ยาน้ำพาราเซตามอลเด็ก', en: 'Paracetamol syrup (child)', short: 'พาราฯ น้ำเด็ก', art: ['bottle', '#fb923c', '#fff7ed'], pic: '🥄⚖️', clue: 'ยาน้ำลดไข้เด็ก: ขนาดตามน้ำหนัก',
             back: 'ดูความแรงบนขวดทุกครั้งเพราะยาน้ำพาราฯ มีหลายความแรง ให้ยาตามขนาดที่เภสัชกรแนะนำ ใช้ช้อนตวงหรือหลอดตวงยา ไม่ใช้ช้อนกินข้าว', src: NHS + 'paracetamol-for-children/', partner: 'para-tab' },
@@ -53,7 +56,7 @@
         { id: 'abx-cap', reviewed: REV, th: 'ยาปฏิชีวนะชนิดแคปซูล', en: 'Antibiotic capsule', short: 'แคปซูล ฆ่าเชื้อ', art: ['cap', '#dc2626', '#fde047'], pic: '💊📆', clue: 'แคปซูล: กินให้ครบตามแพทย์สั่ง',
             back: 'แม้อาการดีขึ้น อย่าหยุดยาเอง ให้กินตามระยะที่แพทย์กำหนด ไม่แบ่งยาให้ผู้อื่น', src: NHS + 'amoxicillin/how-and-when-to-take-amoxicillin/', partner: 'predni' },
         { id: 'abx-dry', reviewed: REV2, ruled: true, th: 'ยาปฏิชีวนะผงแห้งผสมน้ำ', en: 'Antibiotic dry syrup', short: 'ผงยา ฆ่าเชื้อ', art: ['dry', '#f8fafc', '#dc2626'], pic: '💧📏', clue: 'ผงยาในขวด: ผสมน้ำตามฉลากก่อนใช้',
-            back: 'ผสมน้ำตามฉลาก เขียนวันที่ผสมข้างขวด เขย่าก่อนตวง เก็บตามฉลาก (อะม็อกซีฯ แช่ตู้เย็นดีที่สุด ห้ามแช่แข็ง) กินจนครบ ทิ้งเมื่อครบวันหลังผสม เช่น อะม็อกซีฯ 14 วัน', src: MP + 'a685001.html', partner: 'abx-cap' },
+            back: 'ผสมน้ำตามฉลาก เขียนวันที่ผสมข้างขวด เขย่าก่อนตวง เก็บตามฉลาก (อะม็อกซีฯ แช่ตู้เย็นดีที่สุด ห้ามแช่แข็ง) กินจนครบ ทิ้งเมื่อครบวันหลังผสม เช่น อะม็อกซีฯ 14 วัน', src: MP + 'a685001.html', partner: 'metro' },
         { id: 'cpm', reviewed: REV, th: 'ยาแก้แพ้ชนิดง่วง', en: 'Sedating antihistamine', short: 'แก้แพ้ ง่วง', art: ['tab', '#fde047', '#a16207'], pic: '😴🚗', clue: 'อาจทำให้ง่วงซึม',
             back: 'หลีกเลี่ยงการขับรถ ทำงานกับเครื่องจักร และเครื่องดื่มแอลกอฮอล์', src: NHS + 'chlorphenamine-including-piriton/about-chlorphenamine/', partner: 'nsaid' },
         { id: 'nsaid', reviewed: REV, th: 'ยาแก้ปวดกลุ่ม NSAIDs', en: 'NSAID tablet', short: 'NSAIDs', art: ['oblong', '#f472b6', '#9d174d'], pic: '🍚⏱️', clue: 'ยาเม็ดแก้ปวดอักเสบ: พร้อมอาหาร',
@@ -87,15 +90,53 @@
         { id: 'predni', th: 'ยาเพรดนิโซโลน (ลดขนาด)', en: 'Prednisolone taper', short: 'เพรดนิโซโลน', art: ['tab', '#fed7aa', '#c2410c'], pic: '📉📋', clue: 'สเตียรอยด์กิน >3 สัปดาห์: ลดตามแผน',
             back: 'ถ้ากินต่อเนื่องเกิน 3 สัปดาห์ อย่าหยุดหรือปรับขนาดเอง กินตามตารางลดขนาดที่แพทย์ให้ ถ้าตารางไม่ชัด ให้นำยาและฉลากไปให้เภสัชกรช่วยทวน', src: 'https://www.nhs.uk/medicines/prednisolone-tablets-and-liquid/', partner: 'abx-cap', special: true },
         { id: 'colch', th: 'ยาโคลชิซีน (เกาต์กำเริบ)', en: 'Colchicine (gout flare)', short: 'โคลชิซีน', art: ['tab', '#e9d5ff', '#7c3aed'], pic: '🦶⏱️', clue: 'เกาต์กำเริบ: 1.2 มก. + 0.6 มก. อีก 1 ชม.',
-            back: 'เม็ด 0.6 มก. (ฉลาก COLCRYS สหรัฐฯ): เริ่มมีอาการกิน 1.2 มก. อีก 1 ชม. กิน 0.6 มก. รวมไม่เกิน 1.8 มก. ต่อชุด มีโรคไต โรคตับ หรือใช้ยาอื่น ให้ถามแพทย์หรือเภสัชกรก่อน', src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a80036fe-3016-4541-aa42-6c06cf37ae55', partner: 'ec-pill', special: true }
+            back: 'เม็ด 0.6 มก. (ฉลาก COLCRYS สหรัฐฯ): เริ่มมีอาการกิน 1.2 มก. อีก 1 ชม. กิน 0.6 มก. รวมไม่เกิน 1.8 มก. ต่อชุด มีโรคไต โรคตับ หรือใช้ยาอื่น ให้ถามแพทย์หรือเภสัชกรก่อน', src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a80036fe-3016-4541-aa42-6c06cf37ae55', partner: 'ec-pill', special: true },
+        // V101.594 K82 (owner 2026-12-23 via PO "B เพิ่ม 4 ใบ" = the NHS topics that clash with no card; alendronic acid is card 29 already, so
+        // the owner picked "เพิ่ม 3 ใบพอ"): 3 more ★ cards, Hard only; the owner passed them the same day (`reviewed` REV3). Every line from the NHS page in src,
+        // opened 2026-12-23. 34 levo ↔ 35 simva = "the same time each day" pair; 36 metro ↔ 16 abx-dry = the antibiotic pair, so Hard deals all 36.
+        { id: 'levo', reviewed: REV3, th: 'ยาไทรอยด์ เลโวไทรอกซีน', en: 'Levothyroxine', short: 'เลโวไทรอกซีน', art: ['tab', '#ffffff', '#7c3aed'], pic: '🌅☕', clue: 'ยาไทรอยด์: ท้องว่าง 30–60 นาทีก่อนมื้อแรก',
+            back: 'มักกินวันละครั้ง ตอนท้องว่าง 30–60 นาทีก่อนอาหารมื้อแรกของวัน ก่อนชา กาแฟ หรือเครื่องดื่มที่มีคาเฟอีน และก่อนยาอื่น กินเวลาเดิมทุกวัน กลืนทั้งเม็ดกับน้ำ 1 แก้ว', src: NHS + 'levothyroxine/', partner: 'simva', special: true },
+        { id: 'simva', reviewed: REV3, th: 'ยาลดไขมัน ซิมวาสแตติน', en: 'Simvastatin', short: 'ซิมวาสแตติน', art: ['oblong', '#fecaca', '#b91c1c'], pic: '🌙🍊', clue: 'ยาลดไขมัน: มักกินตอนเย็น งดน้ำเกรปฟรุต',
+            back: 'กินเวลาเดิมทุกวัน มักเป็นตอนเย็น พร้อมหรือไม่พร้อมอาหารก็ได้ กลืนทั้งเม็ดกับน้ำ ไม่ดื่มน้ำเกรปฟรุตระหว่างใช้ยา คำแนะนำเรื่องตอนเย็นเป็นของซิมวาสแตติน ยาลดไขมันตัวอื่นให้ดูฉลากของตัวเอง', src: NHS + 'simvastatin/how-and-when-to-take-simvastatin/', partner: 'levo', special: true },
+        { id: 'metro', reviewed: REV3, th: 'ยาปฏิชีวนะ เมโทรนิดาโซล', en: 'Metronidazole', short: 'เมโทรนิดาโซล', art: ['tab', '#f8fafc', '#0f766e'], pic: '🚫🍺', clue: 'ยาปฏิชีวนะ: งดแอลกอฮอล์ ถึง 2 วันหลังหยุดยา',
+            back: 'ชนิดเม็ด ยาน้ำ และยาเหน็บ: ห้ามดื่มแอลกอฮอล์ระหว่างใช้ยาและต่ออีก 2 วันหลังใช้ยาครบ อาจทำให้คลื่นไส้ อาเจียน ปวดท้อง ร้อนวูบวาบ ใจสั่น ปวดศีรษะ ครีมหรือเจลทาผิวเกิดได้น้อยกว่า ใช้ยาให้ครบแม้รู้สึกดีขึ้น', src: NHS + 'metronidazole/common-questions-about-metronidazole/', partner: 'abx-dry', special: true }
     ];
-    Object.freeze(REV); Object.freeze(REV2);
-    var by = {}; list.forEach(function (c) { by[c.id] = c; if (!c.pending) c.checked = c.ruled ? ['grok', 'gpt', 'claude'] : ['grok', 'gpt']; });
+    // V101.594 S19 (owner 2026-12-23 "สุ่มให้มีโจทย์วิธีใช้ยาภาษาอังกฤษบ้าง"): an English draft of each basic card's label line (`clue`), a
+    // close translation made by Claude, NOT checked by a pharmacist (EN_CHECKED false → an English round carries "ยังไม่ผ่านการตรวจ").
+    // It sits apart from the card objects, so the 24 pharmacist-read Thai texts are untouched; the ★ cards have none yet.
+    var EN_DRAFT = {
+        'para-tab': '500 mg tablet to swallow: adults, no more than 8 tablets a day',
+        'para-syr': 'Children\'s fever syrup: dose by body weight',
+        'ors': 'Mix with the amount of clean water stated on the sachet',
+        'cala': 'Anti-itch lotion: shake before applying',
+        'antacid': 'Antacid liquid: leave a gap between this and other medicines',
+        'eye-drop': 'Put the stated number of drops into the eye',
+        'eye-oint': 'Apply inside the lower eyelid',
+        'ear-drop': 'For ear use only. Do not use in the eyes',
+        'nasal-dec': 'Decongestant nasal spray: do not use for more than 3 days in a row',
+        'nasal-ster': 'Anti-inflammatory nasal spray: use every day as directed',
+        'inh-ster': 'Rinse your mouth after use',
+        'inh-rel': 'Inhale when needed to relieve wheezing or breathlessness',
+        'supp': 'Rectal suppository: do not swallow',
+        'vag-tab': 'Insert into the vagina at bedtime',
+        'abx-cap': 'Capsule: finish the full course as prescribed',
+        'abx-dry': 'Powder in the bottle: mix with water as directed on the label before use',
+        'cpm': 'May cause drowsiness',
+        'nsaid': 'Anti-inflammatory painkiller tablet: take with food',
+        'ster-cream': 'Anti-inflammatory cream: apply thinly as directed',
+        'fung-cream': 'Antifungal cream: use for the full course as directed',
+        'lozenge': 'Sore-throat lozenge: let it dissolve slowly in the mouth',
+        'ntg': 'Place under the tongue to dissolve; keep in the original bottle, tightly closed',
+        'insulin': 'Unopened pen: keep in the fridge, do not freeze',
+        'effer': 'Effervescent tablet: dissolve fully in water before drinking'
+    };
+    Object.freeze(REV); Object.freeze(REV2); Object.freeze(REV3);
+    var by = {}; list.forEach(function (c) { by[c.id] = c; if (!c.pending) c.checked = c.ruled ? ['grok', 'gpt', 'claude'] : ['grok', 'gpt']; if (EN_DRAFT[c.id]) c.clueEn = EN_DRAFT[c.id]; });
     /** the cards dealt at level lv: never a pending card; the special cards on 🥄🥄🥄 Hard only; Hard deals whole look-alike pairs, so a
-        card whose partner points elsewhere (abx-dry: 33 is odd) sits Hard out (S2) */
+        card whose partner points elsewhere would sit Hard out (none since V101.594: abx-dry ↔ metro) (S2) */
     function mutual(c) { var p = by[c.partner]; return !!p && !p.pending && p.partner === c.id; }
     function deck(lv) { return list.filter(function (c) { return !c.pending && (lv === 3 ? mutual(c) : !c.special); }); }
-    return { SNAP_CHECKED: false, DATA_VER: 'v7-2026-12-20', NOTE: 'ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ', NOTE_EN: 'Sample data, not yet checked',
+    return { EN_CHECKED: false, EN_NOTE: 'คำแปลอังกฤษยังไม่ผ่านการตรวจ', SNAP_CHECKED: false, DATA_VER: 'v8-2026-12-23', NOTE: 'ข้อมูลตัวอย่าง ยังไม่ผ่านการตรวจ', NOTE_EN: 'Sample data, not yet checked',
         PHARM: 'ยังไม่ผ่านการตรวจโดยเภสัชกร', list: list, deck: deck, get: function (id) { return by[id] || null; },
         /** V101.593 true when every card a level deals has been read by a pharmacist (Easy / Medium: the 24 basic cards) */
         reviewedDeck: function (lv) { var d = deck(lv); return d.length > 0 && d.every(function (c) { return !!c.reviewed; }); } };
