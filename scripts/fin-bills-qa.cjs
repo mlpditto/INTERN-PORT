@@ -51,7 +51,7 @@ async function boot(browser, width) {
 }
 const dueRows = page => page.$$eval('#finModal .fin-due-row', rs => rs.map(r => r.dataset.bill + '|' + r.querySelector('small').textContent + '|' + r.className.replace('fin-due-row', '').trim()));
 const fits = (page, sel) => page.evaluate(sel => { const m = document.querySelector('#finModal .modal-content'), r = m.getBoundingClientRect(); return [...document.querySelectorAll(sel + ', ' + sel + ' *')].every(e => { const q = e.getBoundingClientRect(); return !q.width || (q.left >= r.left - 0.5 && q.right <= r.right + 0.5); }); }, sel);
-// (the Plan day grid already runs 36 px past a 320 px modal on production; that is not this feature, so Plan checks measure the new card only)
+// (the Plan day grid used to run 36 px past a 320 px modal; R18 fixed it and checks the grid itself)
 const side = page => page.evaluate(() => { const m = document.querySelector('#finModal .modal-content') || document.querySelector('#finModal > div'); return document.documentElement.scrollWidth > innerWidth + 1 || (m && m.scrollWidth > m.clientWidth + 1); });
 
 (async () => {
@@ -131,6 +131,37 @@ const side = page => page.evaluate(() => { const m = document.querySelector('#fi
         ok(A2.chips.length === 10 && A2.chips.every(c => c.below && !c.cut && c.font === '11px 700') && A2.chips.map(c => c.name).join(',') === 'Food,Drink,Coffee,Travel,Groceries,Subs,Fun,Health,Study,Other', 'R17 each add-card category chip = icon with its name under it, 11 px bold, nothing cut at 390');
         ok(A2.taps && A2.chips.every(c => c.w >= 43.5 && c.h >= 43.5), 'R17 Paid, Skip, Add and every chip stay ≥ 44 × 44 px');
         ok(A2.rows.every(r => r.line), 'R17 Paid and Skip sit on the bill\'s own line at 390 (' + A2.rows.map(r => r.h).join(', ') + ' px)');
+        // R18 (owner round 2, 2026-12-23: "แก้ 2 จุดก่อน แล้วขอดูอีกรอบ") — the header and the Plan grid at phone widths.
+        // The pill is forced to its widest everyday label ("⚠ not synced") so the overlap check is the worst case.
+        const r18 = pg => pg.evaluate(() => {
+            finSetSync('offline'); finState.month = '2026-12';
+            const R = e => e.getBoundingClientRect(), vis = e => !!e && e.getClientRects().length > 0;
+            const hit = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+            const out = {};
+            for (const t of ['month', 'plan']) {
+                finTab(t);
+                const pill = document.getElementById('fin-sync'), x = document.querySelector('#finModal .fin-x'), mc = document.querySelector('#finModal .modal-content'), g = document.querySelector('#finModal .fin-grid');
+                const arrows = [...document.querySelectorAll('#finModal .fin-nav-arrow')].filter(vis), btns = [x, ...arrows];
+                out[t] = { pill: pill.textContent, arrows: arrows.length,
+                    overlap: btns.filter(b => hit(R(pill), R(b))).length + arrows.filter(a => hit(R(a), R(x))).length + (hit(R(arrows[0]), R(arrows[1])) ? 1 : 0),
+                    small: btns.filter(b => R(b).width < 43.5 || R(b).height < 43.5).map(b => Math.round(R(b).width) + 'x' + Math.round(R(b).height)),
+                    side: document.documentElement.scrollWidth > innerWidth + 1 || mc.scrollWidth > mc.clientWidth + 1,
+                    grid: vis(g) ? g.scrollWidth + '/' + g.clientWidth : null, days: vis(g) ? g.querySelectorAll('.fin-day').length : 0,
+                    cellsOk: vis(g) && [...g.querySelectorAll('.fin-day')].every((d, i) => { const p = R(d); return d.querySelector('b').textContent === String(i + 1) && [...d.children].every(c => { const q = R(c); return q.width > 0 && q.left >= p.left - 0.5 && q.right <= p.right + 0.5 && q.bottom <= p.bottom + 0.5 && parseFloat(getComputedStyle(c).fontSize) >= 8; }); }) };
+            }
+            finTab('today');
+            const sub = document.getElementById('fin-head-sub'), fz = parseFloat(getComputedStyle(sub).fontSize);
+            out.today = { date: sub.textContent, oneLine: R(sub).height < fz * 1.7, x: Math.round(R(document.querySelector('#finModal .fin-x')).width), pillHitsX: hit(R(document.getElementById('fin-sync')), R(document.querySelector('#finModal .fin-x'))), side: document.documentElement.scrollWidth > innerWidth + 1 };
+            return out;
+        });
+        const r18ok = (H, w) => {
+            ok(H.month.pill === '⚠ not synced' && H.month.arrows === 2 && H.month.overlap === 0, 'R18 ' + w + ' px Month: "⚠ not synced" touches neither month arrow nor the ✕ (overlaps ' + H.month.overlap + ')');
+            ok(H.month.small.length === 0 && H.plan.small.length === 0 && H.today.x >= 43.5, 'R18 ' + w + ' px: ✕ and the ‹ › arrows answer a 44 × 44 tap on Month and Plan (smaller: ' + H.month.small.concat(H.plan.small).join(', ') + ')');
+            ok(H.plan.overlap === 0 && !H.month.side && !H.plan.side, 'R18 ' + w + ' px: Plan\'s row has no overlap either, and neither Month nor Plan scrolls sideways');
+            ok(H.plan.days === 31 && H.plan.grid && +H.plan.grid.split('/')[0] <= +H.plan.grid.split('/')[1] + 0.5 && H.plan.cellsOk, 'R18 ' + w + ' px Plan: the 31-day grid fits its card (' + H.plan.grid + ' px), every day number and budget is inside its own cell at ≥ 8 px');
+            ok(H.today.oneLine && /^2026-12-23$/.test(H.today.date) && !H.today.pillHitsX && !H.today.side, 'R18 ' + w + ' px Today: the date "' + H.today.date + '" stays on one line and the pill clears the ✕');
+        };
+        r18ok(await r18(page), 390);
         // Schedule: agenda + dot
         const ag = await page.evaluate(() => { finBillDot(); const it = schAgendaItems().filter(x => x.icon === '💰'); const b = document.getElementById('sch-fin-btn'); return { it: it.map(x => x.title + '|' + (x.bucket || '') + '|' + (x.tag || '') + '|' + x.act), dot: b.classList.contains('has-due'), label: b.getAttribute('aria-label') }; });
         ok(JSON.stringify(ag.it) === JSON.stringify(['Internet <b> ฿ 599 due|today|3 days late|finOpen()', 'Room rent ฿ 4,500 due|||finOpen()']),
@@ -183,12 +214,13 @@ const side = page => page.evaluate(() => { const m = document.querySelector('#fi
         const A2s = await a2(s.page);
         ok(A2s.rows.every(r => r.line && r.h <= 70) && A2s.taps, 'R17 320 px: Paid and Skip stay on the bill\'s line (rows ' + A2s.rows.map(r => r.h).join(', ') + ' px; the old layout put them on a line of their own), taps ≥ 44 px');
         ok(A2s.chips.every(c => c.below && !c.cut && c.w >= 43.5 && c.h >= 43.5), 'R17 320 px: no category name is cut (longest: Groceries), chips ≥ 44 px');
+        r18ok(await r18(s.page), 320);
         await s.page.evaluate(() => { finTab('plan'); finBillOpen('new'); });
         ok(await fits(s.page, '#finModal .fin-bills-card'), 'R15 320 px: the bills card and its form stay inside the modal');
         await s.page.evaluate(() => { finState.month = '2026-12'; finTab('month'); });
         ok(!(await side(s.page)) && await fits(s.page, '#finModal .fin-weeks'), 'R15 320 px: the Weeks card fits, Month has no side scroll');
         ok(s.errors.length === 0, 'no page errors at 320: ' + s.errors.join(' | '));
         await s.ctx.close();
-        console.log(`PASS: FIN bills — ${n} checks (R1–R12, R15, Schedule agenda + 💰 dot; docs/features/fin-bills.md)`);
+        console.log(`PASS: FIN bills — ${n} checks (R1–R12, R15–R18, Schedule agenda + 💰 dot; docs/features/fin-bills.md)`);
     } finally { await browser.close(); }
 })().catch(e => { console.error('FAIL:', e.message); process.exit(1); });
