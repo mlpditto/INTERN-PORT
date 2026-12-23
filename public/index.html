@@ -23669,7 +23669,10 @@
         // Size S: one tap logs "ate" (the meal from the Bangkok clock), "+1 water" or "moved"; an optional name after the tap; "Same again"
         // re-logs one of the last 3 named entries; "x / 7 days" for this Mon–Sun week; ↶ undo of today's last entry.
         // Local-first like FIN: dlog_v1_<uid> on the device, mirrored into the intern's OWN fin/<uid> doc as the field `dlog` (owner-only
-        // rule with no field list → no rules change). finSync carries `dlog` through its own write. No Beri, no AI, no photos, no admin view.
+        // rule with no field list → no rules change). finSync carries `dlog` through its own write. No Beri, no AI, no photos.
+        // Owner answers 2026-12-23 (via PO): 3 "A เห็นแค่จำนวนวัน" → the admin sees one number, users/<uid>.dlogDays (dlCount), never the
+        // entries; 4 photos device-only → stopped: WebKit may wipe script storage on its own (docs/features/day-log.md "Photos: stopped");
+        // 6 no streak, "บันทึกแล้ว x จาก 7 วัน"; 7 "Day log · บันทึกวันนี้"; 8 Mood = the Journal's own picker (dlOpenMood).
         const DL_KEY = 'dlog_v1_', DL_TOMB_DAYS = 90, DL_NAME_MAX = 40, DL_AGAIN = 3;
         const DL_ICON = { ate: '🍚', water: '💧', move: '🏃' };
         const DL_MEAL = { b: 'Breakfast มื้อเช้า 아침', l: 'Lunch มื้อกลางวัน 점심', d: 'Dinner มื้อเย็น 저녁', s: 'Snack ของว่าง 간식' };
@@ -23724,13 +23727,43 @@
                 });
                 if (dlSig(m) !== dlSig(dlMerge(dlLoad(), dlEmpty()))) dlSaveLocal(m);
                 dlState = 'ok';
+                dlCount(m);
             } catch (e) {
                 console.warn('Day log sync failed:', e && (e.code || e.message));
                 dlState = 'offline';
             }
             dlPaint();
         }
+        // R12: the admin's only view = how many different days have an entry. One number on the intern's own users/<uid> (update, so a
+        // deleted user is never re-created; only when it changed). No kinds, names or times leave fin/<uid>.
+        function dlDays(d) { return new Set((d.e || []).map(x => x.d)).size; }
+        function dlCount(d) {
+            const n = dlDays(d), k = 'dlog_days_sent_' + userId;
+            try { if (localStorage.getItem(k) === String(n)) return; } catch (_) {}
+            try {
+                window.db.collection('users').doc(userId).update({ dlogDays: n })
+                    .then(() => { try { localStorage.setItem(k, String(n)); } catch (_) {} })
+                    .catch(e => console.warn('Day log count not saved:', e && (e.code || e.message)));
+            } catch (e) { console.warn('Day log count not saved:', e && e.message); }
+        }
         function dlToday() { return getBangkokDateTimeParts(); }
+        // R11: Mood is the Journal's. Today's mood = the intern's own Journal entry today (Bangkok); the button only opens the Journal.
+        function dlMoodToday() {
+            const today = dlToday().dateKey, logs = window.myReflectiveLogsCache || (typeof reflectiveLogsCache !== 'undefined' ? reflectiveLogsCache : []) || [];
+            for (const l of logs) {
+                const t = l && l.timestamp && typeof l.timestamp.toDate === 'function' ? l.timestamp.toDate().getTime() : Number(l && l.clientSubmittedAt) || 0;
+                if (t && l.mood && new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }) === today) return String(l.mood);
+            }
+            return '';
+        }
+        function dlOpenMood() {
+            if (typeof closeScheduleModal === 'function') closeScheduleModal();
+            window.selectJournalTab?.('day');
+            const kanban = document.getElementById('kanban-content');
+            if (kanban && kanban.style.display === 'none' && typeof toggleKanban === 'function') toggleKanban();
+            if (typeof switchMissionTab === 'function') switchMissionTab('reflection');
+            setTimeout(() => { const mp = document.getElementById('mood-picker'); if (mp) mp.scrollIntoView({ block: 'center' }); }, 60);
+        }
         function dlWeek(key) {   // the Mon–Sun keys of the week holding `key` (date math in UTC, so no time zone shifts a day)
             const t = Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10)), dow = (new Date(t).getUTCDay() + 6) % 7;
             return [0, 1, 2, 3, 4, 5, 6].map(i => new Date(t + (i - dow) * 864e5).toISOString().slice(0, 10));
@@ -23783,12 +23816,14 @@
             const last = dlLastToday(d), again = dlAgainList();
             const badge = k => n(k) ? '<em class="dl-n">×' + n(k) + '</em>' : '';
             let h = '<div id="dl-card" class="dl-card">'
-                + '<div class="dl-head"><b>📒 Day log บันทึกวันนี้ 오늘 기록</b><span class="dl-wk" title="Days with an entry this week, Mon–Sun"><b id="dl-days">' + logged + '/7</b> days this week สัปดาห์นี้ 이번 주</span></div>'
+                + '<div class="dl-head"><b>📒 Day log · บันทึกวันนี้ 오늘 기록</b><span class="dl-wk" id="dl-days" data-n="' + logged + '" title="Days with an entry this week, Mon–Sun">' + `Logged ${logged} of 7 days · บันทึกแล้ว ${logged} จาก 7 วัน · 7일 중 ${logged}일 기록` + '</span></div>'
                 + '<div class="dl-btns">'
                 + '<button type="button" id="dl-ate" class="dl-btn" onclick="dlTap(\'ate\')">🍚 Ate กินแล้ว 먹었어요' + badge('ate') + '</button>'
                 + '<button type="button" id="dl-water" class="dl-btn" onclick="dlTap(\'water\')">💧 +1 glass น้ำ 1 แก้ว 물 한 잔' + badge('water') + '</button>'
                 + '<button type="button" id="dl-move" class="dl-btn" onclick="dlTap(\'move\')">🏃 Moved ออกกำลังแล้ว 운동했어요' + badge('move') + '</button>'
                 + '</div>';
+            const mood = dlMoodToday();
+            h += '<button type="button" id="dl-mood" class="dl-mood" onclick="dlOpenMood()">' + (mood ? '<span class="lang-no-toggle">' + finEsc(mood) + '</span> Mood today · Journal อารมณ์วันนี้ 오늘 기분' : '🙂 Mood → Journal อารมณ์ 기분') + '</button>';
             if (again.length) h += '<div class="dl-again"><small>Same again ซ้ำเดิม 같은 것 다시</small>'
                 + again.map((a, i) => '<button type="button" class="dl-chip lang-no-toggle" id="dl-again-' + i + '" onclick="dlAgain(' + i + ')">' + DL_ICON[a.k] + ' ' + finEsc(a.t) + '</button>').join('') + '</div>';
             if (last) {
@@ -23799,11 +23834,11 @@
             }
             h += '<div class="dl-dots" aria-label="This week">' + wk.map((k, i) => '<i class="' + (days.has(k) ? 'on' : '') + (k === today ? ' now' : '') + '" title="' + k + '">' + 'MTWTFSS'[i] + '</i>').join('') + '</div>';
             if (dlState === 'offline' || dlState === 'local') h += '<div class="dl-sync">⚠ Saved on this device · syncs later บันทึกในเครื่องแล้ว ซิงก์ทีหลัง 이 기기에 저장됨</div>';
-            h += '<div class="dl-own">🔒 Only you see this เห็นเฉพาะคุณ 나만 볼 수 있어요</div></div>';
+            h += '<div class="dl-own">🔒 Only you see what you log · admin sees only the number of days · เห็นเฉพาะคุณ แอดมินเห็นแค่จำนวนวัน · 나만 볼 수 있어요, 관리자는 날 수만 봐요</div></div>';
             return h;
         }
         function dlPaint() { const el = document.getElementById('dl-card'); if (el) el.outerHTML = dlCardHtml(); const box = document.getElementById('dl-name'); if (box && dlNameFor) box.focus({ preventScroll: true }); }
-        Object.assign(window, { dlTap, dlAgain, dlUndo, dlName, dlSync });
+        Object.assign(window, { dlTap, dlAgain, dlUndo, dlName, dlSync, dlOpenMood });
         window.finCapEdit = finCapEdit; window.finCapSave = finCapSave; window.finCalCat = finCalCat;   // V101.274
 
         // V96.41: `source` is 'manual' when the ✅ chip is tapped, 'activity' when a

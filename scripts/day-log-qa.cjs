@@ -1,4 +1,4 @@
-// V101.603 📒 Day log card in Schedule ▸ Today (docs/features/day-log.md R1–R7, R9, R10). The REAL public/index.html on a touch phone
+// V101.603 📒 Day log card in Schedule ▸ Today (docs/features/day-log.md R1–R7, R9–R11; owner answers 2026-12-23). The REAL public/index.html on a touch phone
 // (file://, network blocked, Firebase stubbed, clock pinned to Wed 23 Dec 2026 12:30 Bangkok). SHOT=<dir> writes 320 / 390 px PNGs.
 'use strict';
 const path = require('node:path'), fs = require('node:fs'), assert = require('node:assert/strict');
@@ -58,7 +58,8 @@ const S = page => page.evaluate(() => {
     const vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none';
     return { card: !!card, today: d.e.filter(x => x.d === '2026-12-23'), all: d.e, tomb: d.tomb || {},
         ate: txt('#dl-ate'), water: txt('#dl-water'), move: txt('#dl-move'), last: txt('.dl-last > span'), undo: !!q('#dl-undo'), name: vis(q('#dl-name')),
-        again: [...card.querySelectorAll('.dl-chip')].map(c => c.textContent.trim()), days: txt('#dl-days'),
+        again: [...card.querySelectorAll('.dl-chip')].map(c => c.textContent.trim()), days: q('#dl-days') ? q('#dl-days').dataset.n + '/7' : '', daysText: txt('#dl-days'), head: txt('.dl-head > b'), mood: txt('#dl-mood'), own: txt('.dl-own'),
+        photo: !!card.querySelector('input[type=file], img, video, canvas, [capture], [accept*=image]') || /data:image|blob:/.test(card.innerHTML + localStorage.getItem(dlKey())), moodPicker: !!card.querySelector('.mood-btn, #mood-picker'),
         dots: [...card.querySelectorAll('.dl-dots i')].map(i => (i.classList.contains('on') ? '1' : '0') + (i.classList.contains('now') ? '*' : '')).join(' '),
         inAgenda: !!(card && card.closest('#sch-agenda')), award: window.__award,
         sw: document.documentElement.scrollWidth, cardR: card ? card.getBoundingClientRect().right : 0, btnH: Math.min(...[...card.querySelectorAll('.dl-btn')].map(b => b.getBoundingClientRect().height)),
@@ -76,14 +77,19 @@ const S = page => page.evaluate(() => {
             ok(s.card && s.inAgenda, `user POV 1 ${w}: the 📒 Day log card sits in Schedule's agenda`);
             ok(s.today.length === 0 && !s.undo && !/×/.test(s.ate + s.water + s.move), `R3 + R4 ${w}: nothing today → no ×N and no Undo (yesterday's 2 waters do not count)`);
             ok(s.days === '2/7' && s.dots === '1 1 0* 0 0 0 0', `R7 ${w}: this week Mon–Sun has 2 days with an entry (Mon, Tue; last week's Wed not counted), today ringed (${s.days} · ${s.dots})`);
+            ok(/^📒 Day log · บันทึกวันนี้/.test(s.head), `Q7 ${w}: the card is named "Day log · บันทึกวันนี้" (${s.head})`);
+            ok(/Logged 2 of 7 days/.test(s.daysText) && /บันทึกแล้ว 2 จาก 7 วัน/.test(s.daysText) && /7일 중 2일/.test(s.daysText) && !/streak|🔥/i.test(s.daysText), `Q6 + R7 ${w}: "บันทึกแล้ว x จาก 7 วัน" (EN / KR too), no streak (${s.daysText})`);
+            ok(/Mood → Journal/.test(s.mood) && !s.moodPicker, `Q8 + R11 ${w}: 🙂 Mood → Journal, and no mood picker of its own in the card (${s.mood})`);
+            ok(/admin sees only the number of days/.test(s.own) && /แอดมินเห็นแค่จำนวนวัน/.test(s.own), `Q3 ${w}: the card says the admin sees only the number of days (${s.own})`);
+            ok(!s.photo, `Q4 stopped + R9 ${w}: no photo button, file input, camera, image or blob in the card or its device data`);
             ok(s.again.join('|') === '🍚 Khao man gai|🏃 walk', `R6 ${w}: Same again = the named entries, newest first, one per kind + name (case-insensitive) (${s.again.join('|')})`);
-            if (SHOT) await page.locator('#dl-card').screenshot({ path: path.join(SHOT, `day-log-start-${w}.png`) });
+            if (SHOT) await page.locator('#dl-card').screenshot({ path: path.join(SHOT, `day-log-v2-start-${w}.png`) });
 
             await page.click('#dl-ate'); s = await S(page);
             ok(s.today.length === 1 && s.today[0].k === 'ate' && s.today[0].d === '2026-12-23', `R1 ${w}: one tap on 🍚 = one entry for today, saved on the device`);
             ok(s.today[0].m === 'l' && /Lunch/.test(s.last) && /12:30/.test(s.last), `R2 ${w}: 12:30 Bangkok → Lunch (${s.last})`);
             ok(/×1/.test(s.ate) && s.undo && s.name, `R3 + R4 + R5 ${w}: 🍚 shows ×1, Undo shows, the optional name box opens`);
-            ok(s.days === '3/7' && s.dots === '1 1 1* 0 0 0 0', `R7 ${w}: today lights up → 3/7`);
+            ok(s.days === '3/7' && /บันทึกแล้ว 3 จาก 7 วัน/.test(s.daysText) && s.dots === '1 1 1* 0 0 0 0', `R7 ${w}: today lights up → 3 of 7`);
             await page.fill('#dl-name', 'ข้าวกะเพรา <b>ไก่</b>'); await page.keyboard.press('Enter'); s = await S(page);
             ok(s.today[0].t === 'ข้าวกะเพรา <b>ไก่</b>' && !s.name, `R5 ${w}: Enter saves the name on that entry and closes the box`);
             ok(s.again[0] === '🍚 ข้าวกะเพรา <b>ไก่</b>' && s.again.length === 3, `R6 + R10 ${w}: the new name leads Same again (max 3), shown as typed and escaped (${s.again.join('|')})`);
@@ -110,7 +116,21 @@ const S = page => page.evaluate(() => {
             ok(s.sw <= w && s.cardR <= w && s.btnH >= 44, `R10 ${w}: fits (page ${s.sw} px, card right ${Math.round(s.cardR)}), buttons ≥ 44 px (${Math.round(s.btnH)})`);
             ok(s.award === 0 && !net.length, `R9 ${w}: no Beri award call and no network request while using the card (${net.slice(0, 2).join(' ')})`);
             ok(!errors.filter(e => !/firebase|Firebase/.test(e)).length, `${w}: no page errors (${errors.join(' | ').slice(0, 200)})`);
-            if (SHOT) { await page.locator('#dl-card').screenshot({ path: path.join(SHOT, `day-log-used-${w}.png`) }); await page.screenshot({ path: path.join(SHOT, `day-log-screen-${w}.png`) }); }
+            ok(!s.photo, `R9 ${w}: still no image / blob after using every button`);
+            // R11: a Journal entry today with a mood → its emoji on the button; a tap opens the Journal's own picker (Schedule closes)
+            await page.evaluate(() => { window.myReflectiveLogsCache = [{ id: 'r1', mood: '😊', clientSubmittedAt: Date.now() - 3600e3 }, { id: 'r0', mood: '😭', clientSubmittedAt: Date.now() - 2 * 864e5 }]; schRenderAgenda(); });
+            s = await S(page);
+            ok(/^😊 Mood today/.test(s.mood), `R11 ${w}: today's Journal mood shows on the button, yesterday's does not (${s.mood})`);
+            if (SHOT) { await page.locator('#dl-card').screenshot({ path: path.join(SHOT, `day-log-v2-used-${w}.png`) }); await page.screenshot({ path: path.join(SHOT, `day-log-v2-screen-${w}.png`) }); }
+            await page.evaluate(() => { document.body.classList.add('lang-th-on'); schRenderAgenda(); });
+            const thHead = await page.evaluate(() => document.querySelector('#dl-card .dl-head').innerText.replace(/\s+/g, ' '));
+            ok(/บันทึกวันนี้/.test(thHead) && /บันทึกแล้ว 3 จาก 7 วัน/.test(thHead), `Q6 + Q7 ${w}: with TH on, the head reads "บันทึกวันนี้" and "บันทึกแล้ว 3 จาก 7 วัน" (${thHead})`);
+            if (SHOT) await page.locator('#dl-card').screenshot({ path: path.join(SHOT, `day-log-v2-th-${w}.png`) });
+            await page.evaluate(() => { document.body.classList.remove('lang-th-on'); schRenderAgenda(); });
+            await page.evaluate(() => { window.__mt = []; const f = window.switchMissionTab; window.switchMissionTab = t => { window.__mt.push(t); try { return f && f(t); } catch (_) {} }; });
+            await page.click('#dl-mood'); await page.waitForTimeout(150);
+            const jm = await page.evaluate(() => ({ sch: getComputedStyle(document.getElementById('scheduleModal')).display, mt: window.__mt.join(','), picker: !!document.getElementById('mood-picker'), dl: JSON.parse(localStorage.getItem(dlKey())).e.some(x => x.mood || x.k === 'mood') }));
+            ok(jm.sch === 'none' && /(^|,)reflection$/.test(jm.mt) && jm.picker && !jm.dl, `R11 ${w}: Mood closes Schedule and opens Mission ▸ Journal (the existing #mood-picker); the Day log saves no mood (${JSON.stringify(jm)})`);
             await ctx.close();
         }
         // R2 boundaries on the real function
@@ -119,5 +139,5 @@ const S = page => page.evaluate(() => {
         ok(meals === 'bllddsb', `R2: 10:29 b · 10:30 l · 14:59 l · 15:00 d · 20:59 d · 21:00 s · 00:05 b (before 10:30) (${meals})`);
         await ctx.close();
     } finally { await browser.close(); }
-    console.log('PASS: Day log — one tap ate / water / moved, meal from the Bangkok clock, ×N today, undo newest, optional name, Same again (3), x/7 Mon–Sun, no Beri / network, 320 / 390 · ' + n + ' checks');
+    console.log('PASS: Day log — one tap ate / water / moved, meal from the Bangkok clock, ×N today, undo newest, optional name, Same again (3), x of 7 days Mon–Sun, Mood → Journal, no photo, no Beri / network, 320 / 390 · ' + n + ' checks');
 })().catch(e => { console.error('FAIL: ' + e.message); process.exit(1); });

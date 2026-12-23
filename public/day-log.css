@@ -4,9 +4,11 @@
 #sch-agenda .dl-wk { font-size: .86em; font-weight: 700; color: #15803d; }
 #sch-agenda .dl-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
 #sch-agenda .dl-btn { position: relative; min-height: 48px; margin: 0; padding: 6px 4px; border: 1px solid #86efac; border-radius: 12px; background: #fff; color: #14532d;
-    font: inherit; font-size: .74em; font-weight: 800; line-height: 1.2; cursor: pointer; overflow-wrap: anywhere; }
+    font: inherit; font-size: .74em; font-weight: 800; line-height: 1.2; cursor: pointer;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 0 4px; text-align: center; overflow-wrap: normal; word-break: normal; }   /* EN and TH / KR parts wrap as whole words (no "Mov ed") */
 #sch-agenda .dl-btn:active { background: #dcfce7; }
 #sch-agenda .dl-n { position: absolute; top: -6px; right: -4px; font-style: normal; font-size: .9em; padding: 1px 6px; border-radius: 999px; background: #16a34a; color: #fff; }
+#sch-agenda .dl-mood { display: block; width: 100%; min-height: 44px; margin: 6px 0 0; padding: 6px 10px; border: 1px solid #c4b5fd; border-radius: 12px; background: #faf5ff; color: #5b21b6; font: inherit; font-size: .74em; font-weight: 800; text-align: center; cursor: pointer; }
 #sch-agenda .dl-again { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 8px; }
 #sch-agenda .dl-again small { flex: 0 0 100%; font-size: .68em; font-weight: 800; color: #15803d; }
 #sch-agenda .dl-chip { width: auto; min-height: 36px; margin: 0; padding: 4px 10px; border: 1px dashed #4ade80; border-radius: 999px; background: #fff; color: #14532d; font: inherit; font-size: .74em; font-weight: 700;

@@ -1,4 +1,4 @@
-// V101.603 📒 Day log sync (docs/features/day-log.md R8): the REAL dl* and fin* blocks from public/index.html, two fake devices
+// V101.603 📒 Day log sync (docs/features/day-log.md R8, R12 admin day count): the REAL dl* and fin* blocks from public/index.html, two fake devices
 // (two localStorage objects) and ONE fake fin/<uid> doc with a transaction stub (get / set / update like the compat SDK).
 //   node scripts/day-log-sync-check.cjs
 'use strict';
@@ -11,7 +11,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.error('FAIL ' + m); } els
 const fa = index.indexOf('        const FIN_CATS = ['), fb = index.indexOf('        window.finSync = finSync;', fa);
 const da = index.indexOf('        // ===== V101.603 📒 Day log'), db = index.indexOf('        Object.assign(window, { dlTap', da);
 if (fa < 0 || fb < 0 || da < 0 || db < 0) { console.error('FIN or Day log block not found'); process.exit(1); }
-const code = index.slice(fa, fb) + index.slice(da, db) + '\nObject.assign(window, { dlTap, dlAdd, dlUndo, dlAgain, dlAgainList, dlLoad, dlSync, dlMerge, dlSig, finSync, finSave, finLoad, finEmpty });';
+const code = index.slice(fa, fb) + index.slice(da, db) + '\nObject.assign(window, { dlTap, dlAdd, dlUndo, dlAgain, dlAgainList, dlLoad, dlSync, dlMerge, dlSig, dlDays, finSync, finSave, finLoad, finEmpty });';
 
 let LS = {};
 const localStorage = { getItem: k => (k in LS ? LS[k] : null), setItem: (k, v) => { LS[k] = String(v); } };
@@ -23,7 +23,10 @@ const tx = {
     set: (_r, d) => { remote = JSON.parse(JSON.stringify(d)); writes.push({ op: 'set', keys: Object.keys(d).sort().join(',') }); },
     update: (_r, d) => { if (!remote) throw new Error('update on a missing doc'); Object.assign(remote, JSON.parse(JSON.stringify(d))); writes.push({ op: 'update', keys: Object.keys(d).sort().join(',') }); },
 };
-const win = { db: { collection: () => ({ doc: () => ref }), runTransaction: fn => fn(tx) } };
+let userWrites = [], userFail = false;
+const userRef = { update: d => { if (userFail) { userFail = false; return Promise.reject(Object.assign(new Error('unavailable'), { code: 'unavailable' })); } userWrites.push(JSON.parse(JSON.stringify(d))); return Promise.resolve(); } };
+const win = { db: { collection: name => ({ doc: () => (name === 'users' ? userRef : ref) }), runTransaction: fn => fn(tx) } };
+const flush = () => new Promise(r => setImmediate(r));
 let signedIn = true;
 const firebase = { auth: () => ({ currentUser: signedIn ? { uid: 'U1' } : null }), firestore: { FieldValue: { serverTimestamp: () => '<ts>' } } };
 let clock = { dateKey: '2026-12-23', hour: 12, minute: 30 };
@@ -42,6 +45,10 @@ const ids = d => st(d).e.map(x => x.id).sort().join(',');
     on(A); app.dlTap('ate'); app.dlAdd('move', 'walk'); app.dlTap('water');
     await app.dlSync();
     ok(remote && remote.userId === 'U1' && remote.dlog.e.length === 3 && writes[0].op === 'set', 'R8: the first Day log sync creates fin/<uid> with userId + dlog');
+    await flush();
+    ok(userWrites.length === 1 && JSON.stringify(userWrites[0]) === '{"dlogDays":1}', `R12 / Q3: after the sync the admin gets ONE field on users/<uid>: dlogDays = 1 day (no kinds, names or times) (${JSON.stringify(userWrites)})`);
+    on(A); await app.dlSync(); await flush();
+    ok(userWrites.length === 1, 'R12: the same day count is not written again');
     on(B); await app.dlSync();
     ok(ids(B) === ids(A) && ids(B).split(',').length === 3, 'R8: the other device pulls the same 3 entries');
 
@@ -52,6 +59,14 @@ const ids = d => st(d).e.map(x => x.id).sort().join(',');
     on(A); await app.dlSync(); on(B); await app.dlSync(); on(A); await app.dlSync();
     ok(ids(A) === ids(B) && st(A).e.length === 4 && st(A).e.some(x => x.t === 'khao man gai'), 'R8: two devices merge to the same 4 entries (B\'s new one kept, A\'s undone one gone on both)');
     ok(!st(B).e.some(x => x.k === 'water' && x.ts > 0 && Object.keys(st(A).tomb).includes(x.id)), 'R8: the undone entry does not come back from the other device');
+
+    // R12: a new day → the count goes up; a failed count write does not break the sync and is tried again next time
+    on(A); clock = { dateKey: '2026-12-24', hour: 9, minute: 0 }; app.dlTap('water'); userFail = true; userWrites = [];
+    await app.dlSync(); await flush();
+    ok(userWrites.length === 0 && remote.dlog.e.some(x => x.d === '2026-12-24'), 'R12: the count write failed, the Day log still synced');
+    on(A); await app.dlSync(); await flush();
+    ok(userWrites.length === 1 && userWrites[0].dlogDays === 2 && Object.keys(userWrites[0]).join() === 'dlogDays', `R12: next sync writes dlogDays = 2 (23 + 24 Dec) (${JSON.stringify(userWrites)})`);
+    clock = { dateKey: '2026-12-23', hour: 13, minute: 30 };
 
     // 3. last-write-wins on upd: a rename on B beats the older copy on A
     on(B); const d = st(B); const w = d.e.find(x => x.t === 'walk'); w.t = 'long walk'; w.upd = Date.now() + 5000; B[KEY] = JSON.stringify(d);
@@ -77,6 +92,11 @@ const ids = d => st(d).e.map(x => x.id).sort().join(',');
 
     // 6. R9 static: nothing in the Day log block awards, calls AI or uploads
     const blk = index.slice(da, db);
+    ok(!/data:image|blob:|\bimage\b|base64/i.test(JSON.stringify(remote) + JSON.stringify(userWrites) + JSON.stringify(writes)), 'Q4 stopped + R9: no image, blob or base64 in any fin/<uid> or users/<uid> write');
+    ok(!/type=\\?"file|capture|indexedDB|FileReader|createObjectURL|toDataURL|getUserMedia/.test(blk), 'Q4 stopped + R9: the Day log block has no file input, camera, IndexedDB, FileReader or picture code');
+    ok((blk.match(/collection\('users'\)/g) || []).length === 1 && /\.update\(\{ dlogDays: n \}\)/.test(blk) && !/collection\('users'\)[^;]*\.set\(/.test(blk), 'R12: the only users/<uid> write is update({ dlogDays }) (never set, so a deleted user is not re-created)');
+    const urule = rules.slice(rules.indexOf('match /users/{userId} {'), rules.indexOf('allow delete: if isAdmin();', rules.indexOf('match /users/{userId} {')));
+    ok(/allow read: if isAdmin\(\) \|\| request\.auth\.uid == userId \|\| hasAuthLinkToUserId\(userId\);/.test(urule) && /allow update: if isAdmin\(\) \|\| \(isSelfOrLinked\(userId\)/.test(urule) && !/dlogDays/.test(urule), 'R12: users/<uid> is read by admins + the intern only, and the intern may update a field off the server-only list → no rules change');
     ok(!/awardAct|Beri|callAIProxy|fetch\(|storage\(|visionData/.test(blk.replace(/No Beri, no AI/g, '')), 'R9: the Day log block has no Beri award, AI call, fetch or upload');
     ok(/const keep = snap\.exists && \(snap\.data\(\) \|\| \{\}\)\.dlog;/.test(index), 'R8: finSync reads dlog to carry it through its write');
 
