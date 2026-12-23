@@ -658,6 +658,17 @@
         @media (prefers-reduced-motion: reduce) { .expl-egg-pop { animation:none; } }
         .expl-tools .expl-peer-button { width:auto; min-width:34px; height:34px; min-height:0; margin:0; padding:0 8px; border:1px solid rgba(255,255,255,.92); border-radius:10px; font-size:12px; background:rgba(255,255,255,.92); color:#475569; cursor:pointer; }
         .expl-peer-list { overflow-wrap:anywhere; }
+        /* V101.602 (owner 2026-12-23 "แบบ ก: เพิ่มการ์ด "ช่อง YouTube" ใน Explore"): channel tiles = plain links (new tab), no Beri, no tools */
+        .expl-yt-wrap { margin:0 0 14px; }
+        .expl-yt-head { font-size:0.78em; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:#64748b; margin:0 2px 8px; }
+        .expl-yt-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:8px; }
+        .expl-yt-card .expl-name { font-size:0.84em; }
+        .expl-yt-card .expl-cat { font-size:0.66em; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        a.expl-yt-card { --bg:#f8fafc; --st:#e2e8f0; --tx:#334155; position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; overflow:hidden; border:1px solid var(--st); border-radius:16px; background:linear-gradient(160deg, var(--st), var(--bg) 72%); min-height:112px; padding:10px 6px 12px; text-decoration:none; justify-content:center; cursor:pointer; }
+        a.expl-yt-card:focus-visible { outline:2px solid #ea580c; outline-offset:2px; }
+        .expl-yt-card .expl-hero, .expl-yt-card .expl-name, .expl-yt-card .expl-cat { pointer-events:none; }
+        .expl-yt-go { position:relative; z-index:2; margin-top:4px; font-size:0.74em; font-weight:800; color:#1d4ed8; background:#fff; border:1px solid #dbeafe; border-radius:999px; padding:3px 10px; white-space:nowrap; }
+        @media (max-width:360px) { a.expl-yt-card { padding:10px 3px 12px; } .expl-yt-card .expl-name { font-size:0.7em; } .expl-yt-go { padding:3px 5px; font-size:0.62em; } }
         .expl-peer-list[hidden] { display:none; }
         /* V101.36: days left of the internship as a faint number behind the card, top-left (set by updateTimelineBar). */
         /* V101.585 (owner 2026-12-22 "UI โดนบัง"): isolation makes the card its own layer at level 0, so the 🎮 games menu (z 60 inside it) went UNDER the
@@ -2641,6 +2652,7 @@
 <script src="personal-profile-tabs.js?v=V101.328"></script>
 <link rel="stylesheet" href="submit-system-grid.css?v=V101.133">
 <link rel="stylesheet" href="case-extras.css?v=V101.597">
+<link rel="stylesheet" href="ai-photo-ok.css?v=V101.601">
 <link rel="stylesheet" href="day-log.css?v=V101.603">
 <script defer src="submit-system-grid.js?v=V101.133"></script>
 <script defer src="case-extras.js?v=V101.551"></script>
@@ -4941,6 +4953,8 @@
                                      button text ("เปิดลิงก์") and admin-entered Thai link titles,
                                      did not. Collapsed the button to ~32x18px (no visible text) and
                                      hid Thai titles entirely under the EN-default body. -->
+                                <!-- V101.602: 📺 YouTube channels (EXPLORE_YT + admin review_links of type youtube) — plain links, no Beri (renderExploreChannels) -->
+                                <div id="explore-yt" class="lang-no-toggle expl-yt-wrap"><div class="expl-yt-head" title="Opens YouTube in a new tab · no Beri" data-th-title="เปิด YouTube ในแท็บใหม่ · ไม่ได้ Beri" data-kr-title="새 탭에서 YouTube 열기 · Beri 없음">📺 YouTube channels</div><div id="explore-yt-list" class="expl-yt-list"></div></div>
                                 <div id="explore-links-list" class="lang-no-toggle" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(158px, 1fr)); grid-auto-flow:dense; gap:10px;"></div>
                                 <div id="explore-links-empty" class="lang-no-toggle" style="display:none; padding:30px; text-align:center; color:#94a3b8; font-size:0.86em;">
                                     No links yet
@@ -5461,15 +5475,16 @@
                                         <div id="p-photo-preview" style="display:none; margin-top:10px;">
                                             <img id="p-photo-img" alt="Product photo preview"
                                                 style="max-width:100%; max-height:220px; border-radius:12px; border:1px solid #e2e8f0; display:block;">
+                                            <!-- V101.601 owner "A เพิ่มขั้นยืนยัน": the AI button waits for this tick -->
+                                            <div id="p-ai-ok-row" class="ai-ok-row"><label class="ai-ok ai-ok-l1"><input type="checkbox" id="p-ai-ok" onchange="aiOkSync('p')"> <span><span class="l1-en">This picture has no patient data: no name, HN, face, ID number or address</span><span class="l1-kr">이 사진에는 환자 정보가 없습니다: 이름, HN, 얼굴, 신분증 번호, 주소 없음</span><span class="l1-th">รูปนี้ไม่มีข้อมูลผู้ป่วย: ไม่มีชื่อ HN ใบหน้า เลขบัตร หรือที่อยู่</span></span></label></div>
                                             <div
                                                 style="display:flex; align-items:center; gap:10px; margin-top:8px; flex-wrap:wrap;">
                                                 <span id="p-photo-meta" style="font-size:0.75em; color:#64748b;"></span>
                                                 <!-- V96.40 Phase 6: Typhoon vision reads the box and fills
                                                      the form. Price is deliberately never filled. -->
-                                                <button type="button" id="p-vision-btn" class="pl-ai-btn"
+                                                <button type="button" id="p-vision-btn" class="pl-ai-btn ai-ok-l1" disabled
                                                     onclick="readProductPhotoWithAI()"
-                                                    title="Let AI read the box and fill in name, pack size, category and description">🔎
-                                                    Read label 라벨 읽기</button>
+                                                    title="Let AI read the box and fill in name, pack size, category and description"><span class="l1-en">🔍 Read with AI</span><span class="l1-kr">🔍 AI로 읽기</span><span class="l1-th">🔍 ให้ AI อ่าน</span></button>
                                                 <button type="button" class="pl-photo-remove"
                                                     onclick="clearProductPhoto()">✕ Remove 삭제</button>
                                             </div>
@@ -6023,6 +6038,8 @@
                     <button type="button" id="dx-image-btn" class="dc-submit-image-btn" onclick="document.getElementById('dx-image-input').click()">📷 Fill from image</button>
                     <span class="dc-submit-image-hint">Infographic · page · label → AI fills the empty fields, you check · image goes to admin</span>
                     <div id="dx-image-preview" class="dc-submit-image-preview" hidden><img id="dx-image-thumb" alt=""><span id="dx-image-meta" class="dc-submit-image-meta"></span><button type="button" class="dc-submit-image-remove" onclick="ddImageClear('dx')">✕ Remove</button></div>
+                    <!-- V101.601 owner "A เพิ่มขั้นยืนยัน": no AI read on pick; see the picture, tick, then tap -->
+                    <div id="dx-ai-ok-row" class="ai-ok-row" hidden><label class="ai-ok ai-ok-l1"><input type="checkbox" id="dx-ai-ok" onchange="aiOkSync('dx')"> <span><span class="l1-en">This picture has no patient data: no name, HN, face, ID number or address</span><span class="l1-kr">이 사진에는 환자 정보가 없습니다: 이름, HN, 얼굴, 신분증 번호, 주소 없음</span><span class="l1-th">รูปนี้ไม่มีข้อมูลผู้ป่วย: ไม่มีชื่อ HN ใบหน้า เลขบัตร หรือที่อยู่</span></span></label><button type="button" id="dx-ai-read" class="ai-ok-btn ai-ok-l1" disabled onclick="ddReadImageWithAI('dx')"><span class="l1-en">🔍 Read with AI</span><span class="l1-kr">🔍 AI로 읽기</span><span class="l1-th">🔍 ให้ AI อ่าน</span></button></div>
                     <div id="dx-image-note" class="dc-submit-image-note" hidden></div>
                 </div>
 
@@ -6186,6 +6203,8 @@
                     <button type="button" id="dc-image-btn" class="dc-submit-image-btn" onclick="document.getElementById('dc-image-input').click()">📷 Fill from image</button>
                     <span class="dc-submit-image-hint">Infographic · page · label → AI fills the empty fields, you check · image goes to admin</span>
                     <div id="dc-image-preview" class="dc-submit-image-preview" hidden><img id="dc-image-thumb" alt=""><span id="dc-image-meta" class="dc-submit-image-meta"></span><button type="button" class="dc-submit-image-remove" onclick="ddImageClear('dc')">✕ Remove</button></div>
+                    <!-- V101.601 owner "A เพิ่มขั้นยืนยัน": no AI read on pick; see the picture, tick, then tap -->
+                    <div id="dc-ai-ok-row" class="ai-ok-row" hidden><label class="ai-ok ai-ok-l1"><input type="checkbox" id="dc-ai-ok" onchange="aiOkSync('dc')"> <span><span class="l1-en">This picture has no patient data: no name, HN, face, ID number or address</span><span class="l1-kr">이 사진에는 환자 정보가 없습니다: 이름, HN, 얼굴, 신분증 번호, 주소 없음</span><span class="l1-th">รูปนี้ไม่มีข้อมูลผู้ป่วย: ไม่มีชื่อ HN ใบหน้า เลขบัตร หรือที่อยู่</span></span></label><button type="button" id="dc-ai-read" class="ai-ok-btn ai-ok-l1" disabled onclick="ddReadImageWithAI('dc')"><span class="l1-en">🔍 Read with AI</span><span class="l1-kr">🔍 AI로 읽기</span><span class="l1-th">🔍 ให้ AI อ่าน</span></button></div>
                     <div id="dc-image-note" class="dc-submit-image-note" hidden></div>
                 </div>
 
@@ -11493,19 +11512,53 @@
             slot._eggTimer = setTimeout(() => { slot.innerHTML = ''; logo.style.boxShadow = ''; }, 2000);
         }
 
+        // V101.602 (owner 2026-12-23 via PO "แบบ ก: เพิ่มการ์ด "ช่อง YouTube" ใน Explore"): YouTube channel tiles above the shops.
+        // Built-in list + any review_links doc the admin saved with type 'youtube' (admin form ▶️ YouTube). A plain link to a new tab:
+        // no Beri, no review / copy tools, no explOpenLink, no Firestore write, no player, no channel pictures (letter disc).
+        // '@9arm.' keeps its dot: that is the real handle ('@9arm' is another channel).
+        const EXPLORE_YT = [
+            { id: 'yt-9arm', title: '9arm', url: 'https://www.youtube.com/@9arm.' },
+            { id: 'yt-sundayboyinvest', title: 'SundayBoyInvest', url: 'https://www.youtube.com/@SundayboyInvest' },
+        ];
+        function explYtOk(url) { return /^https:\/\/(www\.|m\.)?youtube\.com\/@[A-Za-z0-9._-]+\/?$/.test(String(url || '')); }
+        function explYtList() {
+            const seen = new Set(), out = [];
+            EXPLORE_YT.concat(reviewLinksCache.filter(l => l.type === 'youtube')).forEach(l => {
+                const key = String(l.url || '').toLowerCase().replace(/\/+$/, '');
+                if (!explYtOk(l.url) || seen.has(key)) return;
+                seen.add(key); out.push(l);
+            });
+            return out;
+        }
+        function renderExploreChannels() {
+            const box = document.getElementById('explore-yt'), list = document.getElementById('explore-yt-list');
+            if (!box || !list) return;
+            const ch = explYtList();
+            box.hidden = !ch.length;
+            list.innerHTML = ch.map(l => {
+                const name = escapeHtml(l.title || 'YouTube'), handle = escapeHtml((String(l.url).match(/\/(@[^/?#]+)/) || [])[1] || '');
+                return `<a class="expl-yt-card" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" data-yt="${escapeHtml(l.id || '')}" aria-label="Open the YouTube channel ${name} (new tab)" title="Opens YouTube in a new tab · no Beri" data-th-title="เปิด YouTube ในแท็บใหม่ · ไม่ได้ Beri" data-kr-title="새 탭에서 YouTube 열기 · Beri 없음">`
+                    + `<span class="expl-hero">${explLogoHtml({ title: l.title }, 46)}</span><span class="expl-name">${name}</span><span class="expl-cat">${handle}</span><span class="expl-yt-go">▶ Open channel</span></a>`;
+            }).join('');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => { try { renderExploreChannels(); } catch (e) { console.warn('explore channels', e); } });   // V101.602: shown before the links load
+
         function renderExploreLinks() {
             const container = document.getElementById('explore-links-list');
             const empty = document.getElementById('explore-links-empty');
+            renderExploreChannels();   // V101.602
             if (!container) return; // tab not in DOM yet / not on this page
-            if (!reviewLinksCache.length) {
+            const shops = reviewLinksCache.filter(l => l.type !== 'youtube');   // V101.602: YouTube links are channel tiles, not shops
+            if (!shops.length) {
                 container.innerHTML = '';
                 if (empty) empty.style.display = 'block';
                 return;
             }
             if (empty) empty.style.display = 'none';
             // V101.154: the two highest-reward shops not yet earned are drawn double-width (ties: list order)
-            const featured = new Set(reviewLinksCache.map((l, i) => [l, i]).filter(([l]) => !reviewLinkClicksCache[l.id]).sort((a, b) => (b[0].beriReward || 0) - (a[0].beriReward || 0) || a[1] - b[1]).slice(0, 2).map(([l]) => l.id));
-            container.innerHTML = reviewLinksCache.map(link => {
+            const featured = new Set(shops.map((l, i) => [l, i]).filter(([l]) => !reviewLinkClicksCache[l.id]).sort((a, b) => (b[0].beriReward || 0) - (a[0].beriReward || 0) || a[1] - b[1]).slice(0, 2).map(([l]) => l.id));
+            container.innerHTML = shops.map(link => {
                 const clicked = !!reviewLinkClicksCache[link.id];
                 const safeTitle = escapeHtml(link.title || 'Untitled');
                 // V96.67: a claimed card is a light-green tint + a bare ✓ (was the
@@ -19141,6 +19194,7 @@
                 const meta = document.getElementById('p-photo-meta');
                 if (meta) meta.textContent = `${width}×${height} · ${(blob.size / 1024).toFixed(0)} KB`;
                 if (btn) btn.innerHTML = '📷 Change photo 사진 변경';
+                aiOkReset('p', true);   // V101.601: a new photo needs a new tick
             } catch (err) {
                 console.warn('onProductPhotoPicked failed:', err);
                 setProductPhotoNote('Could not process that photo — please try another one. 처리하지 못했습니다.', 'error');
@@ -19160,6 +19214,7 @@
         function clearProductPhoto() {
             clearProductPhotoPreviewUrl();
             window.productPhotoBlob = null;
+            aiOkReset('p', false);   // V101.601
             const preview = document.getElementById('p-photo-preview');
             if (preview) preview.style.display = 'none';
             const img = document.getElementById('p-photo-img');
@@ -19209,6 +19264,7 @@
                 setProductPhotoNote('Attach a photo first. 사진을 먼저 첨부해주세요.', 'error');
                 return;
             }
+            if (!aiOkTicked('p')) { setProductPhotoNote(aiOkSay('Tick "no patient data" first.', '먼저 "환자 정보 없음"에 체크하세요.', 'ติ๊กยืนยันว่าไม่มีข้อมูลผู้ป่วยก่อน'), 'warn'); return; }   // V101.601
 
             const targets = ['p-name', 'p-size', 'p-description'];
             const occupied = targets.some(id => (document.getElementById(id) || {}).value) || getProductFormState().category;
@@ -19274,6 +19330,7 @@
                 setProductPhotoNote('Could not read the photo right now — please fill the form in yourself or try again. 지금은 읽을 수 없습니다.', 'error');
             } finally {
                 if (btn) { btn.disabled = false; btn.innerHTML = previousLabel; }
+                aiOkSync('p');   // V101.601
             }
         }
         // ────────────────────────────────────────────────────────────────────
@@ -20916,6 +20973,7 @@
             st.sourceImage = null;
             const input = document.getElementById(kind + '-image-input'); if (input) input.value = '';
             ddImageShowPreview(kind, '', ''); ddImageNote(kind, '', '');
+            aiOkReset(kind, false);   // V101.601
         }
         // Edit-pending: show the image already on the draft; submit keeps its url/path.
         function ddSetSourceImageFromDraft(kind, draft) {
@@ -20923,6 +20981,23 @@
             if (!draft || !draft.sourceImageUrl) return;
             DD_IMAGE_FORMS[kind].state().sourceImage = { url: draft.sourceImageUrl, path: draft.sourceImagePath || '', existing: true };
             ddImageShowPreview(kind, draft.sourceImageUrl, 'Image attached to this draft');
+        }
+        // V101.601 (owner 2026-12-23 via PO "A เพิ่มขั้นยืนยัน"): a picture goes to AI only after the intern has seen it, ticked
+        // "no patient data" and tapped the AI button. k = 'dx' | 'dc' | 'p' (Product). A new or removed picture clears the tick.
+        function aiOkLang() { const b = document.body && document.body.classList; return !b ? 'en' : b.contains('lang-th-on') ? 'th' : b.contains('lang-kr-on') ? 'kr' : 'en'; }
+        function aiOkSay(en, kr, th) { const l = aiOkLang(); return l === 'th' ? th : l === 'kr' ? kr : en; }
+        function aiOkTicked(k) { const c = document.getElementById(k + '-ai-ok'); return !!(c && c.checked); }
+        function aiOkHasPic(k) { if (k === 'p') return !!window.productPhotoBlob; const st = DD_IMAGE_FORMS[k].state(); return !!(st.sourceImage && st.sourceImage.blob); }
+        function aiOkSync(k) {
+            const btn = document.getElementById(k === 'p' ? 'p-vision-btn' : k + '-ai-read'), row = document.getElementById(k + '-ai-ok-row');
+            if (btn) btn.disabled = !(aiOkTicked(k) && aiOkHasPic(k));
+            if (row) { if (aiOkTicked(k)) row.classList.add('ai-ok-on'); else row.classList.remove('ai-ok-on'); }
+        }
+        function aiOkReset(k, show) {
+            const c = document.getElementById(k + '-ai-ok'), row = document.getElementById(k + '-ai-ok-row');
+            if (c) c.checked = false;
+            if (row && k !== 'p') row.hidden = !show;
+            aiOkSync(k);
         }
         async function ddImagePicked(ev, kind) {
             const file = ev.target.files && ev.target.files[0];
@@ -20938,7 +21013,8 @@
                 const previewUrl = URL.createObjectURL(blob);
                 st.sourceImage = { blob, previewUrl, existing: false };
                 ddImageShowPreview(kind, previewUrl, width + '×' + height + ' · ' + Math.round(blob.size / 1024) + ' KB');
-                await ddReadImageWithAI(kind);
+                aiOkReset(kind, true);   // V101.601: no AI read on pick
+                ddImageNote(kind, aiOkSay('Check the picture, tick the box, then tap 🔍 Read with AI.', '사진을 확인하고 체크한 뒤 🔍 AI로 읽기를 누르세요.', 'ดูรูปก่อน ติ๊กช่องยืนยัน แล้วกด 🔍 ให้ AI อ่าน'), '');
             } catch (e) {
                 ddImageNote(kind, '⚠️ ' + (e && e.message ? e.message : 'Could not use that image'), 'error');
             }
@@ -20947,7 +21023,10 @@
             const st = DD_IMAGE_FORMS[kind].state();
             const btn = document.getElementById(kind + '-image-btn');
             if (!st.sourceImage || !st.sourceImage.blob) return;
+            if (!aiOkTicked(kind)) { ddImageNote(kind, aiOkSay('Tick "no patient data" first.', '먼저 "환자 정보 없음"에 체크하세요.', 'ติ๊กยืนยันว่าไม่มีข้อมูลผู้ป่วยก่อน'), 'warn'); return; }   // V101.601
+            const read = document.getElementById(kind + '-ai-read');
             if (btn) btn.disabled = true;
+            if (read) read.disabled = true;
             ddImageNote(kind, '🔍 AI is reading the image…', '');
             try {
                 const authUser = await ensureFirebaseAuthReady(10000);
@@ -20971,6 +21050,7 @@
                 ddImageNote(kind, '⚠️ AI could not read the image: ' + (e && e.message ? e.message : 'unknown error') + '. The image will still be attached.', 'warn');
             } finally {
                 if (btn) btn.disabled = false;
+                aiOkSync(kind);
             }
         }
         // Content-addressed like product photos, under the intern's own uid so the
