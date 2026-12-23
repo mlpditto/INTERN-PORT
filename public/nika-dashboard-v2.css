@@ -565,6 +565,8 @@ body.dark-mode .ndv2-hello {
 .ndv2-chip.c-owner { background: var(--nd-violet-l); color: var(--nd-violet); }
 .ndv2-chip.c-unknown { background: var(--nd-orange-l); color: var(--nd-orange-d); }
 .ndv2-chip.c-pending { background: var(--nd-amber-l); color: var(--nd-amber); }
+.ndv2-chip.c-full { color: var(--nd-red); }
+.ndv2-chip[hidden] { display: none; }
 .ndv2-chip.c-reviewed { background: var(--nd-green-l); color: var(--nd-green); }
 
 body.dark-mode .ndv2-chip.c-new,

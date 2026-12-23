@@ -1,4 +1,4 @@
-# 📒 Day log (V101.607)
+# 📒 Day log (V101.607; change the meal V101.611, Draft)
 
 Owner idea 2026-12-23: "นำมาเป็น IDEA ทำ daily log ให้ USER" (ideas only from another app; nothing of its name, look or wording is used).
 Size **S** from the concept doc (`Shared\intern-port\daily-log\daily-log-concept.md`). Draft PR, built on the owner's 9 answers below.
@@ -14,7 +14,7 @@ Size **S** from the concept doc (`Shared\intern-port\daily-log\daily-log-concept
 8. "A ใช้ของ Journal เดิม": a 🙂 Mood button opens the existing Journal mood picker (R11); the Day log stores no mood of its own.
 9. "A บันทึกได้ ส่งขึ้นทีหลัง": saved on the device first, synced later like FIN (R8).
 
-The meal clock (before 10:30 / 15:00 / 21:00) was our own choice; owner's answer 2026-12-23 (via PO): "A ใช้ชุดนี้ (Recommended)". The meal is set from the clock when the entry is made; this version has no way to change it afterwards.
+The meal clock (before 10:30 / 15:00 / 21:00) was our own choice; owner's answer 2026-12-23 (via PO): "A ใช้ชุดนี้ (Recommended)". The meal is set from the clock when the entry is made. V101.611 (owner via PO 2026-12-23, "A เพิ่มทีหลัง เป็นร่างแยก (Recommended)"): the clock still picks it, and the intern can tap to change it (R13).
 
 ### Photos: stopped
 The PO's condition: photos only in the browser's own storage on the phone, never uploaded; if that storage can be wiped by the browser on its own in iOS Safari or the LINE in-app browser, stop the photo part. WebKit's own pages say it can:
@@ -24,10 +24,14 @@ The PO's condition: photos only in the browser's own storage on the phone, never
 
 A meal photo could therefore vanish without the intern doing anything, which breaks "the photo stays on your phone". The card has no photo button, file input or camera; R9 checks it. The text entries are safe from this because they sync to `fin/<uid>`.
 
+### V101.611 small fixes (not asked by the owner; team's own, listed separately)
+- "ซิงก์ทีหลัง" in the offline note is kept in one piece (`.dl-nb`, no wrap): the browser's Thai word breaker split it "ซิ / งก์" at 390 px.
+- Not changed: in English mode the head shows "📒 Day log" and the Thai half "บันทึกวันนี้" only with TH on. That is how every bilingual head in the app works (lang-toggle.js hides Thai / Korean runs unless that language is on); forcing Thai into English mode for this one card would break that rule.
+
 ## How to get to it (user POV)
 1. Home ▸ Schedule. Under the TODAY header (or at the top when nothing is due today) sits the green **📒 Day log · บันทึกวันนี้** card.
 2. Tap **🍚 Ate**, **💧 +1 glass** or **🏃 Moved**. It is saved at once; the button shows ×N for today.
-3. Under the buttons: the last entry today ("🍚 Lunch · 12:30") with **↶ Undo**. After 🍚 or 🏃 a small box offers **Name it (optional)** ✓ (e.g. "khao man gai", "walk").
+3. Under the buttons: the last entry today ("🍚 Lunch · 12:30") with **↶ Undo**. For a 🍚 entry the meal is a button ("Lunch ▾"): tap it, pick **Breakfast / Lunch / Dinner / Snack**, done. After 🍚 or 🏃 a small box offers **Name it (optional)** ✓ (e.g. "khao man gai", "walk").
 4. Named entries show up as **Same again** chips (the last 3 different ones). One tap logs it again, today.
 5. The week row M T W T F S S lights the days that have an entry; the head says **Logged x of 7 days · บันทึกแล้ว x จาก 7 วัน**.
 6. **🙂 Mood → Journal** opens the Journal's own mood picker (after a Journal entry today it shows that day's mood emoji).
@@ -45,11 +49,12 @@ A meal photo could therefore vanish without the intern doing anything, which bre
 - R9. Nothing else: no Beri / award call, no AI call, no photo (no file input, camera, image or blob in the card or its sync), no admin read of `fin/<uid>` (owner-only rule, unchanged).
 - R11. Mood: the card has no mood picker. 🙂 Mood → Journal closes Schedule and opens Mission ▸ Journal (Day tab) at the existing mood picker. If the intern's own Journal entry today has a mood, the button shows that emoji. The Day log writes no mood.
 - R12. Admin day count: after a successful sync the page writes ONE field to the intern's own `users/<uid>` doc: `dlogDays` = how many different days have at least one entry (all time). No kinds, names, times or meals. Written with `update` (never re-creates a doc), only when the number changed. `users/<uid>` is read by admins and the intern only, and an intern may already update their own doc for fields not on the server-only list, so **no rules or functions change**. The admin page has no Day log column yet (admin.html is the admin team's file); an admin sees the field on the user's doc.
+- R13. Change the meal (V101.611): on today's last entry, if it is 🍚, the meal name is a button. A tap shows 4 choices (Breakfast มื้อเช้า 아침 · Lunch มื้อกลางวัน 점심 · Dinner มื้อเย็น 저녁 · Snack ของว่าง 간식), the current one marked; a tap on one sets it on that entry, saves on the device, queues the sync and closes the choices; a second tap on the meal button closes them unchanged. The change bumps the entry's `upd`, so it wins over the older copy on another device (R8 last-write-wins); it keeps the entry's id, date and time, so Undo, ×N and Same again are unchanged and `dlogDays` (R12) does not change. Each choice is ≥ 44 px. 💧 and 🏃 entries have no meal button. Only today's last entry can be changed (the card shows no older ones).
 - R10. Phone: fits 320 px with no side scroll; buttons ≥ 44 px tall; a typed name (any script) is shown as typed (not hidden by the TH / KR toggle) and escaped.
 
 ## Scripts that drive it
-- `scripts/day-log-qa.cjs` — R1–R7, R9–R11 on the real page (clock pinned, Bangkok), `SHOT=<dir>` writes PNGs.
-- `scripts/day-log-sync-check.cjs` — R8, R12 with the real `dl*` + `fin*` blocks: two fake devices, one fake `fin/<uid>` doc, transaction stub.
+- `scripts/day-log-qa.cjs` — R1–R7, R9–R11, R13 on the real page (clock pinned, Bangkok), `SHOT=<dir>` writes PNGs.
+- `scripts/day-log-sync-check.cjs` — R8, R12, R13 (a changed meal wins across devices, no new day) with the real `dl*` + `fin*` blocks: two fake devices, one fake `fin/<uid>` doc, transaction stub.
 - `scripts/fin-sync-check.cjs`, `scripts/schedule-checkin-fin-qa.cjs`, `scripts/schedule-ui-qa.cjs` — FIN and Schedule around it.
 
 ## What usually lies

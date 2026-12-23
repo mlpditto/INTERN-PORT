@@ -1,11 +1,11 @@
-// V101.607 📒 Day log card in Schedule ▸ Today (docs/features/day-log.md R1–R7, R9–R11; owner answers 2026-12-23). The REAL public/index.html on a touch phone
+// V101.607 📒 Day log card in Schedule ▸ Today (docs/features/day-log.md R1–R7, R9–R11, R13 change the meal V101.611; owner answers 2026-12-23). The REAL public/index.html on a touch phone
 // (file://, network blocked, Firebase stubbed, clock pinned to Wed 23 Dec 2026 12:30 Bangkok). SHOT=<dir> writes 320 / 390 px PNGs.
 'use strict';
 const path = require('node:path'), fs = require('node:fs'), assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
-const SHOT = process.env.SHOT || '';
+const SHOT = process.env.SHOT || '', MSHOT = process.env.MEAL_SHOT || '';   // MEAL_SHOT=<dir>: R13 meal change shots (EN + TH)
 const idx = fs.readFileSync('public/index.html', 'utf8');
 let n = 0; const ok = (c, m) => { n++; assert.ok(c, m); };
 const T0 = new Date('2026-12-23T12:30:00+07:00').getTime();
@@ -94,8 +94,50 @@ const S = page => page.evaluate(() => {
             ok(s.today[0].t === 'ข้าวกะเพรา <b>ไก่</b>' && !s.name, `R5 ${w}: Enter saves the name on that entry and closes the box`);
             ok(s.again[0] === '🍚 ข้าวกะเพรา <b>ไก่</b>' && s.again.length === 3, `R6 + R10 ${w}: the new name leads Same again (max 3), shown as typed and escaped (${s.again.join('|')})`);
 
+            // R13 (V101.611): the meal on today's last 🍚 entry is a button → 4 choices → one tap sets it
+            const M = () => page.evaluate(() => {
+                const card = document.getElementById('dl-card'), b = card.querySelector('#dl-meal'), picks = [...card.querySelectorAll('#dl-meals .dl-mealpick')];
+                const cr = card.getBoundingClientRect();
+                return { btn: b ? b.textContent.trim() : '', exp: b ? b.getAttribute('aria-expanded') : '', bh: b ? Math.round(b.getBoundingClientRect().height) : 0,
+                    picks: picks.map(x => x.textContent.trim()), on: picks.filter(x => x.getAttribute('aria-pressed') === 'true').map(x => x.id).join(','),
+                    ph: Math.min(99, ...picks.map(x => x.getBoundingClientRect().height)), pw: Math.min(99, ...picks.map(x => x.getBoundingClientRect().width)),
+                    fit: picks.every(x => { const r = x.getBoundingClientRect(); return r.left >= cr.left - 0.5 && r.right <= cr.right + 0.5 && x.scrollWidth <= x.clientWidth + 1; }),
+                    label: card.getAttribute('aria-label') || (card.querySelector('#dl-meals') ? card.querySelector('#dl-meals').getAttribute('aria-label') : ''), sw: document.documentElement.scrollWidth };
+            });
+            const before = s.today[0];
+            let mm = await M();
+            ok(/^🍚 Lunch/.test(mm.btn) && /▾$/.test(mm.btn) && mm.exp === 'false' && !mm.picks.length && mm.bh >= 44, `R13 ${w}: the last 🍚 entry shows its meal as a button "🍚 Lunch ▾" (closed, ${mm.bh} px tall) (${mm.btn})`);
+            if (MSHOT) await page.locator('#dl-card').screenshot({ path: path.join(MSHOT, `day-log-meal-entry-en-${w}.png`) });
+            await page.click('#dl-meal'); mm = await M();
+            ok(mm.exp === 'true' && mm.picks.length === 4 && /^Breakfast มื้อเช้า 아침$/.test(mm.picks[0]) && /^Lunch มื้อกลางวัน 점심$/.test(mm.picks[1]) && /^Dinner มื้อเย็น 저녁$/.test(mm.picks[2]) && /^Snack ของว่าง 간식$/.test(mm.picks[3]), `R13 ${w}: a tap opens the 4 meals in EN · TH · KR (${mm.picks.join(' | ')})`);
+            ok(mm.on === 'dl-meal-l' && /Change the meal · เปลี่ยนมื้อ · 식사 바꾸기/.test(mm.label), `R13 ${w}: the current meal (Lunch) is marked, the group has a 3-language name (${mm.on})`);
+            ok(mm.ph >= 44 && mm.fit && mm.sw <= w, `R13 + R10 ${w}: each meal choice ≥ 44 px tall, inside the card, no text cut, no side scroll (${Math.round(mm.ph)}×${Math.round(mm.pw)} px, page ${mm.sw})`);
+            if (MSHOT) await page.locator('#dl-card').screenshot({ path: path.join(MSHOT, `day-log-meal-open-en-${w}.png`) });
+            await page.click('#dl-meal'); mm = await M(); s = await S(page);
+            ok(mm.exp === 'false' && !mm.picks.length && s.today[0].m === 'l' && s.today[0].upd === before.upd, `R13 ${w}: a second tap on the meal closes the choices and changes nothing`);
+            await page.click('#dl-meal'); await page.click('#dl-meal-s'); mm = await M(); s = await S(page);
+            const ch = s.today.find(x => x.id === before.id);
+            ok(ch && ch.m === 's' && ch.upd > before.upd && ch.ts === before.ts && ch.d === before.d && ch.t === before.t && s.today.length === 1, `R13 ${w}: Snack is saved on the SAME entry (id, date, time, name kept; upd newer) (${JSON.stringify(ch)})`);
+            ok(/^🍚 Snack/.test(mm.btn) && /Snack/.test(s.last) && !mm.picks.length && /×1/.test(s.ate) && s.days === '3/7', `R13 ${w}: the label reads Snack, the choices close, ×1 and 3 of 7 days unchanged (${s.last})`);
+            if (MSHOT) {
+                await page.locator('#dl-card').screenshot({ path: path.join(MSHOT, `day-log-meal-changed-en-${w}.png`) });
+                await page.evaluate(() => { document.body.classList.add('lang-th-on'); schRenderAgenda(); });
+                await page.locator('#dl-card').screenshot({ path: path.join(MSHOT, `day-log-meal-changed-th-${w}.png`) });
+                await page.click('#dl-meal'); await page.locator('#dl-card').screenshot({ path: path.join(MSHOT, `day-log-meal-open-th-${w}.png`) });
+                await page.click('#dl-meal'); await page.evaluate(() => { document.body.classList.remove('lang-th-on'); schRenderAgenda(); });
+            }
+            await page.evaluate(() => { document.body.classList.add('lang-th-on'); schRenderAgenda(); });
+            await page.click('#dl-meal');
+            const thM = await page.evaluate(() => ({ picks: [...document.querySelectorAll('#dl-meals .dl-mealpick')].map(x => x.innerText.replace(/\s+/g, ' ').trim()), h: Math.min(...[...document.querySelectorAll('#dl-meals .dl-mealpick')].map(x => x.getBoundingClientRect().height)), sw: document.documentElement.scrollWidth,
+                fit: [...document.querySelectorAll('#dl-meals .dl-mealpick')].every(x => x.scrollWidth <= x.clientWidth + 1) }));
+            const thBtn = await page.evaluate(() => { const b = document.getElementById('dl-meal'), r = b.getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width), cw: Math.round(document.getElementById('dl-card').getBoundingClientRect().width), sc: b.scrollWidth <= b.clientWidth + 1 }; });
+            ok(thBtn.sc && thBtn.w < thBtn.cw && thBtn.h >= 44 && thBtn.h <= 46, `R13 + R10 ${w}: with TH on the meal button keeps "Snack ของว่าง ▾" whole (no break inside a word, nothing cut) (${JSON.stringify(thBtn)})`);
+            ok(/มื้อเช้า/.test(thM.picks[0]) && /ของว่าง/.test(thM.picks[3]) && thM.h >= 44 && thM.fit && thM.sw <= w, `R13 ${w}: with TH on the choices read in Thai, ≥ 44 px, nothing cut (${thM.picks.join(' | ')} · h ${Math.round(thM.h)} · fit ${thM.fit} · page ${thM.sw})`);
+            await page.click('#dl-meal'); await page.evaluate(() => { document.body.classList.remove('lang-th-on'); schRenderAgenda(); });
+
             await tick(page, 60000); await page.click('#dl-water'); await tick(page, 61000); await page.click('#dl-water'); s = await S(page);
             ok(/×2/.test(s.water) && !s.name && s.today.length === 3, `R3 + R5 ${w}: two 💧 taps → ×2, and no name box for water`);
+            ok(!(await page.$('#dl-card #dl-meal')), `R13 ${w}: a 💧 last entry has no meal button`);
             await tick(page, 120000); await page.click('#dl-undo'); s = await S(page);
             ok(/×1/.test(s.water) && s.today.length === 2 && Object.keys(s.tomb).length === 1, `R4 ${w}: Undo removes only today's newest entry (a water) and leaves a tombstone`);
 
@@ -137,7 +179,16 @@ const S = page => page.evaluate(() => {
         const { page, ctx } = await open(browser, 390);
         const meals = await page.evaluate(() => [[10, 29], [10, 30], [14, 59], [15, 0], [20, 59], [21, 0], [0, 5]].map(([h, m]) => dlMeal(h, m)).join(''));
         ok(meals === 'bllddsb', `R2: 10:29 b · 10:30 l · 14:59 l · 15:00 d · 20:59 d · 21:00 s · 00:05 b (before 10:30) (${meals})`);
+        // R13 + R4: Undo still removes a 🍚 entry after its meal was changed (a tombstone for the same id)
+        const un = await page.evaluate(async () => {
+            const x = dlTap('ate'); dlMealOpen(x.id); dlMealSet(x.id, 'd');
+            const mid = JSON.parse(localStorage.getItem(dlKey())).e.find(y => y.id === x.id);
+            const bad = dlMealSet(x.id, 'zz');
+            dlUndo(); const d = JSON.parse(localStorage.getItem(dlKey()));
+            return { m: mid && mid.m, bad, gone: !d.e.some(y => y.id === x.id), tomb: !!d.tomb[x.id] };
+        });
+        ok(un.m === 'd' && un.bad === false && un.gone && un.tomb, `R13 + R4: a changed meal (Dinner) is still undone by ↶ Undo with a tombstone; an unknown meal is refused (${JSON.stringify(un)})`);
         await ctx.close();
     } finally { await browser.close(); }
-    console.log('PASS: Day log — one tap ate / water / moved, meal from the Bangkok clock, ×N today, undo newest, optional name, Same again (3), x of 7 days Mon–Sun, Mood → Journal, no photo, no Beri / network, 320 / 390 · ' + n + ' checks');
+    console.log('PASS: Day log — one tap ate / water / moved, meal from the Bangkok clock (tap to change it), ×N today, undo newest, optional name, Same again (3), x of 7 days Mon–Sun, Mood → Journal, no photo, no Beri / network, 320 / 390 · ' + n + ' checks');
 })().catch(e => { console.error('FAIL: ' + e.message); process.exit(1); });

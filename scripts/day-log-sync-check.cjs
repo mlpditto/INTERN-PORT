@@ -1,4 +1,4 @@
-// V101.607 📒 Day log sync (docs/features/day-log.md R8, R12 admin day count): the REAL dl* and fin* blocks from public/index.html, two fake devices
+// V101.607 📒 Day log sync (docs/features/day-log.md R8, R12 admin day count, R13 meal change V101.611): the REAL dl* and fin* blocks from public/index.html, two fake devices
 // (two localStorage objects) and ONE fake fin/<uid> doc with a transaction stub (get / set / update like the compat SDK).
 //   node scripts/day-log-sync-check.cjs
 'use strict';
@@ -11,7 +11,7 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.error('FAIL ' + m); } els
 const fa = index.indexOf('        const FIN_CATS = ['), fb = index.indexOf('        window.finSync = finSync;', fa);
 const da = index.indexOf('        // ===== V101.607 📒 Day log'), db = index.indexOf('        Object.assign(window, { dlTap', da);
 if (fa < 0 || fb < 0 || da < 0 || db < 0) { console.error('FIN or Day log block not found'); process.exit(1); }
-const code = index.slice(fa, fb) + index.slice(da, db) + '\nObject.assign(window, { dlTap, dlAdd, dlUndo, dlAgain, dlAgainList, dlLoad, dlSync, dlMerge, dlSig, dlDays, finSync, finSave, finLoad, finEmpty });';
+const code = index.slice(fa, fb) + index.slice(da, db) + '\nObject.assign(window, { dlTap, dlAdd, dlUndo, dlAgain, dlMealSet, dlAgainList, dlLoad, dlSync, dlMerge, dlSig, dlDays, finSync, finSave, finLoad, finEmpty });';
 
 let LS = {};
 const localStorage = { getItem: k => (k in LS ? LS[k] : null), setItem: (k, v) => { LS[k] = String(v); } };
@@ -72,6 +72,17 @@ const ids = d => st(d).e.map(x => x.id).sort().join(',');
     on(B); const d = st(B); const w = d.e.find(x => x.t === 'walk'); w.t = 'long walk'; w.upd = Date.now() + 5000; B[KEY] = JSON.stringify(d);
     await app.dlSync(); on(A); await app.dlSync();
     ok(st(A).e.some(x => x.t === 'long walk') && !st(A).e.some(x => x.t === 'walk'), 'R8: per-entry last-write-wins on upd');
+
+    // 3b. R13: a meal changed on B wins on A (same id, newer upd); no new day → dlogDays is not written again
+    on(A); clock = { dateKey: '2026-12-23', hour: 13, minute: 40 }; const meal = app.dlTap('ate'); await app.dlSync(); on(B); await app.dlSync(); await flush();
+    const uw = userWrites.length, nA = st(A).e.length;
+    on(B); ok(app.dlMealSet(meal.id, 'd') && st(B).e.find(x => x.id === meal.id).m === 'd', 'R13: the meal is changed on device B (Lunch → Dinner)');
+    await app.dlSync(); on(A); await app.dlSync(); await flush();
+    const mA = st(A).e.find(x => x.id === meal.id);
+    ok(mA && mA.m === 'd' && st(A).e.length === nA && remote.dlog.e.find(x => x.id === meal.id).m === 'd', 'R13 + R8: device A and the doc get Dinner on the same entry (no duplicate)');
+    ok(userWrites.length === uw, `R13 + R12: changing a meal does not change or re-send dlogDays (${userWrites.length - uw} new writes)`);
+    on(A); ok(app.dlMealSet(st(A).e.find(x => x.k === 'water').id, 's') === false && app.dlMealSet(meal.id, 'x') === false, 'R13: only a 🍚 entry and only the 4 meals can be set');
+    clock = { dateKey: '2026-12-23', hour: 13, minute: 30 };
 
     // 4. a Day log write touches only dlog; a FIN write carries dlog through
     remote.plans = { '2026-12': { daily: 300 } }; remote.expenses = [{ id: 'x1', date: '2026-12-23', amount: 60, cat: '🍜 Food', ts: 1, upd: 1 }];
