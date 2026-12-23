@@ -197,12 +197,12 @@ for (let lv = 1; lv <= 3; lv++) {
     }
     ok(enNoText === 0, 'S19 ' + LV0[lv - 1] + ': an English round only for a card with an English line');
     ok(optBad === 0, 'S19b ' + LV0[lv - 1] + ': English card names only on an English round');
-    ok(optR / enR > 0.4 && optR / enR < 0.6, 'S19b ' + LV0[lv - 1] + ': about half the English rounds show English card names (' + (optR / enR * 100).toFixed(1) + ' %)');
+    ok(enR > 0 && optR === enR, 'S19b ' + LV0[lv - 1] + ': every English round shows English card names (' + optR + ' of ' + enR + ')');
     const share = enR / allR;
     ok(lv === 3 ? share > 0.12 && share < 0.25 : share > 0.2 && share < 0.3, 'S19 ' + LV0[lv - 1] + ': about ' + Math.round(R.EN_SHARE * 100) + ' % English rounds (' + (share * 100).toFixed(1) + ' %)');
 }
 ok(SC.list.every(c => c.en && c.en.length <= 28), 'S19b every card has an English name (short enough for a card)');
-ok(R.EN_OPT === 0.5 && R.EN_SHARE === 0.25 && SC.EN_CHECKED === false, 'S19 EN_SHARE 0.25 and the English lines are marked not yet checked');
+ok(R.EN_OPT === 1 && R.EN_SHARE === 0.25 && SC.EN_CHECKED === false, 'S19 EN_SHARE 0.25 and the English lines are marked not yet checked');
 ok(SC.list.filter(c => c.clueEn).length === 24 && SC.list.filter(c => c.clueEn).every(c => !c.special), 'S19 English lines for the 24 basic cards only');
 
 console.log((fails ? 'FAILED ' + fails : 'ALL PASS') + ' · ' + n + ' checks');
