@@ -1,4 +1,4 @@
-/* V101.603 📒 Day log card in Schedule ▸ Today (docs/features/day-log.md) */
+/* V101.607 📒 Day log card in Schedule ▸ Today (docs/features/day-log.md) */
 #sch-agenda .dl-card { margin: 6px 0 10px; padding: 10px; border: 1px solid #bbf7d0; border-radius: 14px; background: #f0fdf4; }
 #sch-agenda .dl-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; font-size: .82em; color: #14532d; }
 #sch-agenda .dl-wk { font-size: .86em; font-weight: 700; color: #15803d; }

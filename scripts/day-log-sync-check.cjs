@@ -1,4 +1,4 @@
-// V101.603 📒 Day log sync (docs/features/day-log.md R8, R12 admin day count): the REAL dl* and fin* blocks from public/index.html, two fake devices
+// V101.607 📒 Day log sync (docs/features/day-log.md R8, R12 admin day count): the REAL dl* and fin* blocks from public/index.html, two fake devices
 // (two localStorage objects) and ONE fake fin/<uid> doc with a transaction stub (get / set / update like the compat SDK).
 //   node scripts/day-log-sync-check.cjs
 'use strict';
@@ -9,7 +9,7 @@ let n = 0, fails = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.error('FAIL ' + m); } else console.log('ok   ' + m); };
 
 const fa = index.indexOf('        const FIN_CATS = ['), fb = index.indexOf('        window.finSync = finSync;', fa);
-const da = index.indexOf('        // ===== V101.603 📒 Day log'), db = index.indexOf('        Object.assign(window, { dlTap', da);
+const da = index.indexOf('        // ===== V101.607 📒 Day log'), db = index.indexOf('        Object.assign(window, { dlTap', da);
 if (fa < 0 || fb < 0 || da < 0 || db < 0) { console.error('FIN or Day log block not found'); process.exit(1); }
 const code = index.slice(fa, fb) + index.slice(da, db) + '\nObject.assign(window, { dlTap, dlAdd, dlUndo, dlAgain, dlAgainList, dlLoad, dlSync, dlMerge, dlSig, dlDays, finSync, finSave, finLoad, finEmpty });';
 

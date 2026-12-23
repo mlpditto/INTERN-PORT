@@ -1,4 +1,4 @@
-# 📒 Day log (V101.603, Draft)
+# 📒 Day log (V101.607)
 
 Owner idea 2026-12-23: "นำมาเป็น IDEA ทำ daily log ให้ USER" (ideas only from another app; nothing of its name, look or wording is used).
 Size **S** from the concept doc (`Shared\intern-port\daily-log\daily-log-concept.md`). Draft PR, built on the owner's 9 answers below.

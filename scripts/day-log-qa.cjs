@@ -1,4 +1,4 @@
-// V101.603 📒 Day log card in Schedule ▸ Today (docs/features/day-log.md R1–R7, R9–R11; owner answers 2026-12-23). The REAL public/index.html on a touch phone
+// V101.607 📒 Day log card in Schedule ▸ Today (docs/features/day-log.md R1–R7, R9–R11; owner answers 2026-12-23). The REAL public/index.html on a touch phone
 // (file://, network blocked, Firebase stubbed, clock pinned to Wed 23 Dec 2026 12:30 Bangkok). SHOT=<dir> writes 320 / 390 px PNGs.
 'use strict';
 const path = require('node:path'), fs = require('node:fs'), assert = require('node:assert/strict');
