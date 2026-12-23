@@ -45,7 +45,5 @@ jobs:
           OPENBOT_WEBHOOK_SECRET: ${{ secrets.OPENBOT_WEBHOOK_SECRET }}
           OPENBOT_WEBHOOK_URL: ${{ vars.OPENBOT_WEBHOOK_URL }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
->>>>
-
           ISSUE_LABELS: ${{ toJSON(github.event.issue.labels.*.name) }}
         run: node scripts/issue-to-openbot.cjs

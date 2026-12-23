@@ -74,6 +74,7 @@ const hmac = (ts, id, body) => 'sha256=' + crypto.createHmac('sha256', SECRET).u
 
   // P6 the workflow: issues opened / labeled, from-app only, no PRs, the off switch, the secret only through env, read-only token
   const wf = fs.readFileSync(path.resolve('.github/workflows/issue-to-openbot.yml'), 'utf8');
+  assert.ok(!/^[<>=]{4,}/m.test(wf), 'P6: no leftover merge marker (it makes the YAML invalid: every push shows a failed run and no Issue is ever sent)');
   assert.ok(/on:\s*\n\s*issues:\s*\n\s*types: \[ opened, labeled \]/.test(wf), 'P6: runs on issues opened / labeled only');
   assert.ok(wf.includes("contains(github.event.issue.labels.*.name, 'from-app')") && wf.includes("github.event.label.name == 'from-app'"), 'P6: only Issues with the from-app label (opened with it, or given it)');
   assert.ok(wf.includes('github.event.issue.pull_request == null'), 'P6: never for a pull request');
