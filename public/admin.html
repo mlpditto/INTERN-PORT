@@ -8364,7 +8364,7 @@
         .u-tl-h:hover b { text-decoration: underline; }
         .u-row-quick { display: flex; align-items: center; justify-content: flex-end; gap: 4px; flex-wrap: nowrap; }
         /* V102.182: the row carries what the Users summary panel used to — Q·J·C chips, last seen, ⧉ copy (row / all) */
-        .u-qjc { display: inline-flex; gap: 3px; font-weight: 700; }
+        .u-qjc { display: inline-flex; gap: 3px; font-weight: 700; white-space: nowrap; }
         .u-qjc > * { width: auto; min-height: 0; margin: 0; padding: 0 5px; border: 0; border-radius: 6px; background: #f1f5f9; color: #94a3b8; font: inherit; font-weight: 700; line-height: 1.5; cursor: default; }
         .u-qjc > button { cursor: pointer; }
         /* V102.330: 🎂 birthday this month — past faded, today solid */
@@ -58569,10 +58569,11 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
                     // last seen (green < 1 d · grey · orange > 7 d), and the panel's one-line Copy text on the <tr> (⧉ in the rail / ⧉ all in the header).
                     const _qN = (quizAttemptsAllCache || []).filter(a => a.userId === d.id && a.status === 'approved').length;
                     const _cN = (casesData || []).filter(c => c.userId === d.id).length;
+                    const _dN = Number.isInteger(d.dlogDays) && d.dlogDays > 0 ? d.dlogDays : 0;   // V102.800: 📒 Day log — only the number of days the intern's page writes on users/<uid>; the entries stay in the intern's own doc, never read here
                     const _seenMs = d.lastSeen && d.lastSeen.toMillis ? d.lastSeen.toMillis() : 0;
                     const _seenAge = _seenMs ? Date.now() - _seenMs : 0;
                     const _seenHtml = _seenMs ? `<span class="u-seen${_seenAge < 86400000 ? ' u-seen-fresh' : _seenAge > 7 * 86400000 ? ' u-seen-stale' : ''}" title="Last seen ${new Date(_seenMs).toLocaleString('th-TH')}"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${escapeHtml(userSeenAgo(d.lastSeen))}</span>` : '';
-                    const _qjcHtml = `<span class="u-qjc" title="Quiz ${_qN} · Journal ${logsN} · Case ${_cN}"><button type="button" class="${_qN ? 'ok' : ''}" onclick="userRowQuick('${d.id}', 'history')" title="Approved quizzes — open the score history" aria-label="Quizzes ${_qN}">Q${_qN}</button><button type="button" class="${logsN ? 'ok' : ''}" onclick="userRowQuick('${d.id}', 'journal')" title="All journals: pending, reviewed, in Laugh Tale, and Learning Notes" data-th-title="Journal ทั้งหมด รวมที่รอตรวจ ตรวจแล้ว อยู่ใน Laugh Tale และ Learning Note" aria-label="Journals ${logsN}">J${logsN}</button><span class="${_cN ? 'ok' : ''}" title="Cases" aria-label="Cases ${_cN}">C${_cN}</span></span>`;
+                    const _qjcHtml = `<span class="u-qjc" title="Quiz ${_qN} · Journal ${logsN} · Case ${_cN} · Day log ${_dN}"><button type="button" class="${_qN ? 'ok' : ''}" onclick="userRowQuick('${d.id}', 'history')" title="Approved quizzes — open the score history" aria-label="Quizzes ${_qN}">Q${_qN}</button><button type="button" class="${logsN ? 'ok' : ''}" onclick="userRowQuick('${d.id}', 'journal')" title="All journals: pending, reviewed, in Laugh Tale, and Learning Notes" data-th-title="Journal ทั้งหมด รวมที่รอตรวจ ตรวจแล้ว อยู่ใน Laugh Tale และ Learning Note" aria-label="Journals ${logsN}">J${logsN}</button><span class="${_cN ? 'ok' : ''}" title="Cases" aria-label="Cases ${_cN}">C${_cN}</span><span class="${_dN ? 'ok' : ''}" title="Day log: days with an entry (number only)" data-th-title="Day log: จำนวนวันที่บันทึก (เห็นแค่ตัวเลข)" aria-label="Day log days ${_dN}">📒${_dN}</span></span>`;
                     const _logsHtml = _qjcHtml + (window.Articles ? Articles.userChip(d) : '') + _seenHtml + userBirthdayChipHtml(d);   // V102.330: 🎂 this month · V102.341: 📰 articles read r/n
                     const _copyText = `${d.fullName || d.displayName || d.id} — Quiz ${_qN} · Journal ${logsN} · Case ${_cN} · ${parseFloat((d.score || 0).toFixed(2))} pts · 🪙${Math.round(d.beri || 0)}`;
                     tbody.innerHTML += `<tr class="${ignored ? 'u-ignored' : ''}" data-copy="${escapeHtml(_copyText)}">
