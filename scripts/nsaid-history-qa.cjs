@@ -83,10 +83,11 @@ H.act(S, 'multi', 'comorbid', 'egfr_u30'); H.act(S, 'multi', 'comorbid', 'egfr_3
 H.act(S, 'none', 'contra'); ok(S.contra.size === 0 && S.none.contra, '"None" clears the step');
 H.act(S, 'multi', 'contra', 'lactation'); ok(!S.none.contra && S.contra.has('lactation'), 'a chip after "None" turns "None" off');
 H.act(S, 'one', 'ind', 'fever'); H.act(S, 'one', 'ind', 'fever'); ok(S.ind === '', 'tapping the picked indication again un-picks it');
-{ const one = (l) => { const h = H.html(H.fresh(), l); return { b: h.match(/<button type="button" class="nh-lb"[^>]*>/g) || [], f: (h.match(/<span class="nh-flag" data-emoji="([^"]+)"[^>]*><svg/) || [])[1] }; };
+{ const one = (l) => { const h = H.html(H.fresh(), l); return { h, b: h.match(/<button type="button" class="nh-lb"[^>]*>[\s\S]*?<\/button>/g) || [], f: (h.match(/<span class="nh-flag" data-emoji="([^"]+)"[^>]*><svg/) || [])[1] }; };
   const th = one('th'), en = one('en'), kr = one('kr');
-  ok([th, en, kr].every((x) => x.b.length === 1) && /data-k="en" data-cur="th" lang="th" aria-label="ภาษา: ภาษาไทย · แตะเพื่อเปลี่ยนเป็น English"/.test(th.b[0]) && /data-k="kr" data-cur="en" lang="en"/.test(en.b[0]) && /data-k="th" data-cur="kr" lang="ko"/.test(kr.b[0])
-    && th.f === '🇹🇭' && en.f === '🇺🇸' && kr.f === '🇰🇷', 'V101.596 header: ONE language chip with the flag of the language in use (🇹🇭 / 🇺🇸 / 🇰🇷 drawn as SVG); a tap goes EN → KR → TH → EN like the app toggle; the name stays in aria-label / title'); }
+  ok([th, en, kr].every((x) => x.b.length === 1 && /data-act="langmenu"/.test(x.b[0]) && /aria-haspopup="true" aria-expanded="false"/.test(x.b[0]) && /<span class="nh-caret" aria-hidden="true">▾<\/span>/.test(x.b[0]) && !/class="nh-lmenu"/.test(x.h))
+    && /data-cur="th" lang="th"[^>]*aria-label="ภาษา: ไทย · แตะเพื่อเลือกภาษา"/.test(th.b[0]) && />TH<\/span>/.test(th.b[0]) && />EN<\/span>/.test(en.b[0]) && />KR<\/span>/.test(kr.b[0])
+    && th.f === '🇹🇭' && en.f === '🇺🇸' && kr.f === '🇰🇷' && H.LANG_LIST.join() === 'th,en,kr', 'K84 header: ONE language chip = flag + TH / EN / KR + ▾ (a menu button, closed at first); the list order is ไทย / English / 한국어'); }
 ok(!/data-act="practice"|data-act="case"/.test(H.html(H.fresh(), 'en')) && !/data-act="case"/.test(H.html(S, 'th')), 'V101.591 the live helper has no practice switch and no case chips');
 const P = H.pstate;
 ok(P !== H.state && P.practice, 'practice runs on its own state (live answers never mix with a case)');
@@ -226,11 +227,11 @@ const chipSel = (g, k) => `#nh-sheet .nh-chip[data-g="${g}"][data-k="${k}"]`;
         const leftover = (re) => page.evaluate(({ src, flags, ok }) => { const t = document.querySelector('#nh-sheet .nh-card').innerText + ' ' + ((document.querySelector('#nh-sheet .nh-soap') || {}).value || '');
             return [...new Set((t.replace(new RegExp(ok.src, ok.flags), ' ').match(new RegExp(src, flags)) || []))]; }, { src: re.source, flags: re.flags, ok: { src: LATIN_OK.source, flags: LATIN_OK.flags } });
         const step5 = () => page.$eval('#nh-sheet .nh-res', x => x.dataset.level);
-        const pickLang = async (k) => { for (let i = 0; i < 3; i++) { if (await page.$eval('#nh-sheet .nh-lb', b => b.dataset.cur) === k) return; await page.click('#nh-sheet .nh-lb'); await page.waitForTimeout(40); } };   // V101.596 one chip: tap until it shows k
+        const pickLang = async (k) => { await page.click('#nh-sheet .nh-lb'); await page.waitForTimeout(30); await page.click(`#nh-sheet .nh-lmenu [data-k="${k}"]`); await page.waitForTimeout(30); };   // K84: the chip opens the list, a pick closes it
         await pickLang('th'); await page.waitForTimeout(80);
         ok(/5 \/ 5/.test(await meta()) && /ผลคัดกรอง/.test(await meta()) && await step5() === 'red' && /^\[คัดกรอง NSAIDs/.test(await page.$eval('#nh-sheet .nh-soap', t => t.value)) && await page.evaluate(() => NsaidHistory.lang === 'th' && !document.body.classList.contains('lang-th-on') && NsaidHistory.state.coMeds.has('diuretic')),
             'TH in the header: still step 5, same 🔴 result, SOAP in Thai, answers kept; the site stays EN (this window only)');
-        ok(await page.$eval('#nh-sheet .nh-lb', b => b.dataset.cur === 'th' && b.dataset.k === 'en' && b.querySelector('.nh-flag').dataset.emoji === '🇹🇭' && !!b.querySelector('svg') && document.activeElement === b && /ภาษาไทย/.test(b.title)), 'V101.596 the one chip keeps focus after a tap and shows 🇹🇭 (next: EN)');
+        ok(await page.$eval('#nh-sheet .nh-lb', b => b.dataset.cur === 'th' && b.querySelector('.nh-flag').dataset.emoji === '🇹🇭' && !!b.querySelector('svg') && /TH/.test(b.textContent) && document.activeElement === b && /ไทย/.test(b.title)), 'K84 the one chip gets focus back after a pick and shows 🇹🇭 TH');
         const thLeft = [];
         for (const k of [0, 1, 2, 3, 4]) { await page.click(`#nh-sheet .nh-seg[data-k="${k}"]`); await page.waitForTimeout(40); thLeft.push(...await leftover(/[A-Za-z]{2,}/g)); }
         ok(thLeft.length === 0, 'TH mode: steps 1–5, the result and the SOAP note are Thai (only drug names and abbreviations stay Latin) ' + [...new Set(thLeft)].join(','));
@@ -316,17 +317,44 @@ const chipSel = (g, k) => `#nh-sheet .nh-chip[data-g="${g}"][data-k="${k}"]`;
         await lt.page.close();
         // V101.596 sample: step 2 picture chips (owner "ใช้ AI สร้างภาพ ช่วยลด text") — picture + the same name, the second line once picked
         for (const f of Object.values(H.PIC.contra)) { const fp = path.resolve('public/assets/nsaid-history', f + '.webp'); ok(fs.existsSync(fp) && fs.statSync(fp).size <= 4096, 'step 2 picture ' + f + '.webp is there and small'); }
+        for (const [, f] of H.ORGAN) { const fp = path.resolve('public/assets/nsaid-history', f + '.webp'); ok(fs.existsSync(fp) && fs.statSync(fp).size <= 6144, 'K84 step 3 organ icon ' + f + '.webp is there and small'); }
         for (const [w, l] of [[320, 'th'], [390, 'en'], [390, 'kr']]) {
             const pg = await boot(browser, w, { colorScheme: 'dark' }); await pg.page.evaluate((l) => { NsaidHistory.open(); NsaidHistory.setLang(l); }, l);
             await pg.page.click('#nh-sheet .nh-seg[data-k="1"]'); await pg.page.waitForTimeout(80);
             await pg.page.waitForFunction(() => [...document.querySelectorAll('#nh-sheet .nh-chip.pic img')].every((i) => i.complete), null, { timeout: 5000 });
             const v = await pg.page.evaluate((l) => [...document.querySelectorAll('#nh-sheet .nh-chip.pic')].map((b) => { const row = NsaidHistory.CONTRA.find((r) => r[0] === b.dataset.k), i = b.querySelector('img'), lay = b.querySelector('.lay'), li = { th: 0, en: 1, kr: 2 }[l];
-                return { k: b.dataset.k, name: b.querySelector('.pt > span').textContent.replace(/\u00a0/g, ' ').replace(/\u2060/g, '') === row[1][li], img: i.naturalWidth === 128 && i.alt === '', hid: !!lay && lay.classList.contains('sr') && lay.textContent === row[2][li] && lay.getBoundingClientRect().width <= 1, h: b.getBoundingClientRect().height >= 43.5, fit: b.getBoundingClientRect().right <= document.documentElement.clientWidth }; }), l);
-            ok(v.length === 7 && v.every((x) => x.name && x.img && x.hid && x.h && x.fit), `step 2 (${l}, ${w} px): 7 picture chips, the name word for word (numbers kept), picture loaded with empty alt, the second line kept for screen readers, ≥ 44 px, inside the screen ` + JSON.stringify(v.filter((x) => !(x.name && x.img && x.hid && x.h && x.fit))));
+                return { k: b.dataset.k, name: b.querySelector('.pt > span').textContent.replace(/\u00a0/g, ' ').replace(/\u2060/g, '') === row[1][li], img: i.naturalWidth === 128 && i.alt === '', hid: !!lay && !lay.classList.contains('sr') && lay.textContent === row[2][li] && lay.getBoundingClientRect().width > 40, top: Math.round(b.getBoundingClientRect().top), hh: Math.round(b.getBoundingClientRect().height), src: i.getAttribute('src'), wk: (b.querySelector('.nh-pi .wk') || {}).textContent || '', h: b.getBoundingClientRect().height >= 43.5, fit: b.getBoundingClientRect().right <= document.documentElement.clientWidth }; }), l);
+            const rows = {}; v.forEach((x) => (rows[x.top] = rows[x.top] || []).push(x.hh));
+            ok(Object.values(rows).every((hs) => Math.max(...hs) - Math.min(...hs) <= 1), `K84 step 2 (${l}, ${w} px): chips in one row share one height ` + JSON.stringify(rows));
+            const pg3 = v.filter((x) => /^preg_/.test(x.k));
+            ok(pg3.length === 3 && new Set(pg3.map((x) => x.src)).size === 1 && pg3.map((x) => x.wk).join() === '<20,20–29,≥30' && v.filter((x) => !/^preg_/.test(x.k)).every((x) => !x.wk), `K84 step 2 (${l}): the 3 pregnancy chips share one picture with their weeks on it`);
+            ok(await pg.page.$eval('#nh-sheet .nh-chip.pic[data-k="asthma_polyp"] .nw', (e) => e.textContent === 'ริดสีดวงจมูก' && getComputedStyle(e).whiteSpace === 'nowrap').catch(() => l !== 'th') , `K84 step 2 (${l}): "ริดสีดวงจมูก" never breaks before จมูก`);
+            ok(v.length === 7 && v.every((x) => x.name && x.img && x.hid && x.h && x.fit), `step 2 (${l}, ${w} px): 7 picture chips, the name word for word (numbers kept), picture loaded with empty alt, the second line always shown (K84), ≥ 44 px, inside the screen ` + JSON.stringify(v.filter((x) => !(x.name && x.img && x.hid && x.h && x.fit))));
+            const before = await pg.page.$$eval('#nh-sheet .nh-chip.pic', (bs) => bs.map((b) => Math.round(b.getBoundingClientRect().top + document.querySelector('#nh-sheet .nh-body').scrollTop) + ':' + Math.round(b.getBoundingClientRect().height)).join());
             await pg.page.click('#nh-sheet .nh-chip.pic[data-k="preg_30"]'); await pg.page.waitForTimeout(60);
+            ok(await pg.page.$$eval('#nh-sheet .nh-chip.pic', (bs) => bs.map((b) => Math.round(b.getBoundingClientRect().top + document.querySelector('#nh-sheet .nh-body').scrollTop) + ':' + Math.round(b.getBoundingClientRect().height)).join()) === before, `K84 step 2 (${l}, ${w} px): picking a chip moves no chip`);
             ok(await pg.page.$eval('#nh-sheet .nh-chip.pic[data-k="preg_30"]', (b) => b.getAttribute('aria-pressed') === 'true' && !b.querySelector('.lay').classList.contains('sr') && b.querySelector('.lay').getBoundingClientRect().width > 40) && await pg.page.evaluate(() => NsaidHistory.state.contra.has('preg_30')), `step 2 (${l}): a picked picture chip shows its second line and counts like before`);
+            // K84 step 3: 9 chips under 5 organ icons (GI · kidney · heart · liver · age), no picture on step 4
+            await pg.page.click('#nh-sheet .nh-seg[data-k="2"]'); await pg.page.waitForTimeout(80);
+            await pg.page.waitForFunction(() => [...document.querySelectorAll('#nh-sheet .nh-ogh img')].every((i) => i.complete), null, { timeout: 5000 });
+            const og = await pg.page.evaluate(() => [...document.querySelectorAll('#nh-sheet .nh-og')].map((g) => ({ g: g.dataset.og, img: g.querySelector('.nh-ogh img').naturalWidth === 128 && g.querySelector('.nh-ogh img').alt === '', name: g.querySelector('.nh-ogh span').textContent, ks: [...g.querySelectorAll('[data-act="multi"]')].map((b) => b.dataset.k).join() })));
+            ok(og.map((x) => x.g).join() === 'gi,kidney,cv,liver,age' && og.every((x) => x.img && x.name) && og.map((x) => x.ks).join('|') === 'gi_ulcer|egfr_u30,egfr_30_59,dehyd|cv_major,chf,htn_unc|cirrhosis|age65' && await pg.page.$$eval('#nh-sheet [data-act="multi"][data-g="comorbid"]', (b) => b.length) === 9, `K84 step 3 (${l}): 9 chips in 5 organ groups, each with its icon and name ` + JSON.stringify(og));
+            await pg.page.click('#nh-sheet .nh-seg[data-k="3"]'); await pg.page.waitForTimeout(60);
+            ok(await pg.page.$$eval('#nh-sheet .nh-body img', (i) => i.length) === 0, `K84 step 4 (${l}): no pictures on the medicine list`);
             await pg.page.close();
         }
+        { const pg = await boot(browser, 320); const q = (s) => pg.page.$(s);
+          await pg.page.evaluate(() => { NsaidHistory.open(); NsaidHistory.setLang('th'); });
+          await pg.page.click('#nh-sheet .nh-lb'); await pg.page.waitForTimeout(40);
+          const m = await pg.page.evaluate(() => { const l = document.querySelector('#nh-sheet .nh-lmenu'), c = document.querySelector('#nh-sheet .nh-card').getBoundingClientRect(); return l && { ks: [...l.querySelectorAll('[role="menuitemradio"]')].map((b) => b.dataset.k + ':' + b.getAttribute('aria-checked') + ':' + b.textContent.trim()).join('|'), exp: document.querySelector('#nh-sheet .nh-lb').getAttribute('aria-expanded'), inside: l.getBoundingClientRect().left >= c.left && l.getBoundingClientRect().right <= c.right + 0.5, big: [...l.querySelectorAll('button')].every((b) => b.getBoundingClientRect().height >= 43.5), focus: document.activeElement && document.activeElement.dataset.k }; });
+          ok(m && m.ks === 'th:true:ไทย✓|en:false:English|kr:false:한국어' && m.exp === 'true' && m.inside && m.big && m.focus === 'th', 'K84 320 px: the chip opens the list ไทย ✓ / English / 한국어 inside the card, ≥ 44 px rows, focus on the current one ' + JSON.stringify(m));
+          await pg.page.click('#nh-sheet .nh-lmenu [data-k="kr"]'); await pg.page.waitForTimeout(40);
+          ok(await pg.page.evaluate(() => NsaidHistory.lang === 'kr' && !document.querySelector('#nh-sheet .nh-lmenu') && document.activeElement.classList.contains('nh-lb') && /KR/.test(document.activeElement.textContent)), 'K84: a pick switches the language, closes the list and puts focus back on the chip');
+          await pg.page.click('#nh-sheet .nh-lb'); await pg.page.keyboard.press('Escape'); await pg.page.waitForTimeout(40);
+          ok(await pg.page.evaluate(() => !document.querySelector('#nh-sheet .nh-lmenu') && !document.getElementById('nh-sheet').hidden), 'K84: Esc closes the list first, the helper stays open');
+          await pg.page.click('#nh-sheet .nh-lb'); await pg.page.click('#nh-title'); await pg.page.waitForTimeout(40);
+          ok(await pg.page.evaluate(() => !document.querySelector('#nh-sheet .nh-lmenu') && NsaidHistory.lang === 'kr'), 'K84: a tap elsewhere closes the list, the language stays');
+          await pg.page.close(); }
         console.log(`\nnsaid-history-qa: ${n} checks passed`);
     } finally { await browser.close(); }
 })().catch(e => { console.error('FAIL', e && e.message); process.exit(1); });

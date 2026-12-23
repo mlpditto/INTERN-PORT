@@ -115,8 +115,18 @@ body.lang-th-on .nh-lbl::after { content: attr(data-th); }
 .nh-chips.pics { margin-top: 8px; }
 .nh-chip.pic { align-items: center; text-align: left; }
 .nh-chip.pic .pt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.nh-chip.pic .lay.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* K84: the second line is always shown; chips in a row share one height (grid stretch), so picking one never moves the row */
+.nh-chips.pics .nh-chip.pic { height: 100%; }
+.nh-chip .nw { white-space: nowrap; }
+.nh-chip.pic { position: relative; }
+.nh-chip.pic .ck { position: absolute; top: 3px; right: 6px; font-size: 13px; line-height: 1; }   /* the ✓ takes no room, so a pick never re-wraps the name */
+.nh-chip .nh-pi { position: relative; flex: none; display: inline-flex; }
+.nh-chip .nh-pi .wk { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); padding: 0 4px; border-radius: 6px; background: var(--nh-bg); color: var(--nh-ink); border: 1px solid var(--nh-bd); font-size: 11px; font-weight: 900; line-height: 15px; white-space: nowrap; }
 .nh-chip.pic .lay { font-size: 11px; line-height: 1.3; }
+/* K84: step 3 — 5 groups under an organ icon (AI art, no text), the chips as before */
+.nh-og { margin-top: 10px; }
+.nh-ogh { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12px; font-weight: 800; color: var(--nh-mut); }
+.nh-ogh img { flex: none; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--nh-bd); background: #1e293b; object-fit: cover; }
 
 /* the Christmas snow (christmas.css: z-index 2147483000, over every overlay) is hidden at once while the helper, its allergy sheet or the
    7-group map is open; christmas.js also lists them (its 400 ms sync and the candy-cane tape) */
@@ -132,7 +142,16 @@ html.xm body.nh-open .xm-hint, html.xm body.nh-open .xm-hint-pulse { display: no
 #nh-sheet .nh-subrow .nh-sub { flex: 1; min-width: 0; }
 /* V101.596 one language chip with the flag of the language in use (tap = next language) */
 #nh-sheet .nh-lang { display: inline-flex; flex: none; }
-#nh-sheet .nh-lb { min-width: 44px; min-height: 44px; padding: 0 8px; border: 1px solid var(--nh-bd); border-radius: 12px; background: var(--nh-bg2); color: var(--nh-ink, inherit); font-size: 22px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+#nh-sheet .nh-lang { position: relative; }
+#nh-sheet .nh-lb { min-width: 44px; min-height: 44px; padding: 0 8px; gap: 5px; border: 1px solid var(--nh-bd); border-radius: 12px; background: var(--nh-bg2); color: var(--nh-ink, inherit); font-size: 13px; font-weight: 800; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+#nh-sheet .nh-lb .nh-caret { font-size: 11px; opacity: .8; }
+/* K84: the list of the 3 languages under the chip */
+#nh-sheet .nh-lmenu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; min-width: 150px; padding: 4px; border: 1px solid var(--nh-bd); border-radius: 12px; background: var(--nh-bg); box-shadow: 0 8px 24px rgba(0,0,0,.25); display: flex; flex-direction: column; }
+#nh-sheet .nh-lmenu button { min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--nh-ink); font-size: 14px; font-weight: 700; text-align: left; }
+#nh-sheet .nh-lmenu button[aria-checked="true"] { background: var(--nh-bg2); }
+#nh-sheet .nh-lmenu button:hover, #nh-sheet .nh-lmenu button:focus-visible { outline: 2px solid var(--nh-acc); outline-offset: -2px; }
+#nh-sheet .nh-lmenu .nh-flag { display: inline-flex; width: 24px; height: 16px; } #nh-sheet .nh-lmenu .nh-flag svg { width: 24px; height: 16px; }
+#nh-sheet .nh-lmenu .nh-on { margin-left: auto; }
 #nh-sheet .nh-lb .nh-flag { display: inline-flex; width: 30px; height: 20px; }
 #nh-sheet .nh-lb .nh-flag svg { display: block; width: 30px; height: 20px; }
 #nh-sheet .nh-lb:hover { border-color: var(--nh-acc); }
