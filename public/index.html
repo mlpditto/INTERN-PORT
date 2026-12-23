@@ -925,11 +925,24 @@
         html.fin-ico-ok #finModal .fin-ico[data-k="study"] { background-image:url("fin-icons/study.webp"); }
         html.fin-ico-ok #finModal .fin-ico[data-k="other"] { background-image:url("fin-icons/other.webp"); }
         html.fin-ico-ok #finModal .fin-ico[data-k="bill"] { background-image:url("fin-icons/bill.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="paid"] { background-image:url("fin-icons/paid.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="skip"] { background-image:url("fin-icons/skip.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="add"] { background-image:url("fin-icons/add.webp"); }
         html.fin-ico-ok #finModal .fin-item .ic, html.fin-ico-ok #finModal .fin-rate-row .ic { background:transparent; } html.fin-ico-ok #finModal .fin-item .ic .fin-ico { width:26px; height:26px; vertical-align:0; }
         html.fin-ico-ok #finModal .fin-donut .c .fin-ico { width:44px; height:44px; } html.fin-ico-ok #finModal .fin-cal s .fin-ico { width:20px; height:20px; vertical-align:middle; }
         /* Note + Add on one row: Add is a compact pill (44 px tap height) instead of a full-width bar */
         #finModal .fin-add-row { display:flex; align-items:center; gap:8px; } #finModal .fin-add-row .fin-note { flex:1 1 auto; min-width:0; margin:0; }
         #finModal .fin-btn.fin-add { flex:0 0 auto; width:auto; min-height:44px; padding:0 18px; border-radius:999px; font-size:0.84em; font-weight:800; }
+        /* V101.598 level A2 (owner 2026-12-23 via PO: "ก2 ปุ่มเบอร์ 2 มีคำ"): Paid and Add are icon-only (screen-reader name in aria-label + title),
+           Not this month = icon + the word "Skip", the add-card category chips = icon with the name in small text under it. If an icon file fails
+           (no html.fin-ico-ok) the emoji in the same span shows instead. */
+        #finModal .fin-btn.fin-ib { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0; background:transparent; box-shadow:none; color:inherit; }
+        #finModal .fin-btn.fin-ib .fin-ico { font-size:23px; line-height:1; }
+        #finModal .fin-btn.fin-add.fin-ib { width:52px; border-radius:14px; } #finModal .fin-btn.fin-add.fin-ib .fin-ico { font-size:30px; }
+        #finModal .fin-cats.fin-cats-ico { display:grid; grid-template-columns:repeat(auto-fill, minmax(54px, 1fr)); gap:6px; }
+        #finModal .fin-cats-ico .fin-cat { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-width:44px; min-height:58px; padding:5px 1px 4px; border-radius:14px; overflow:hidden; }
+        #finModal .fin-cats-ico .fin-cat .fin-ico { font-size:23px; line-height:1.15; }
+        #finModal .fin-cats-ico .fin-cn { display:block; max-width:100%; font-size:11px; font-weight:700; line-height:13px; letter-spacing:-0.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         #finModal .fin-note { width:100%; border:1.5px solid #e2e8f0; border-radius:12px; padding:7px 10px; font-size:0.85em; margin:0 0 8px; }
         #finModal .fin-time { width:auto; flex:0 0 auto; margin:0; padding:5px 6px; font-weight:800; font-variant-numeric:tabular-nums; }
         #finModal .fin-btn { width:100%; border:0; border-radius:12px; padding:10px; margin:0; font-weight:900; font-size:0.88em; cursor:pointer; background:linear-gradient(135deg,#059669,#047857); color:#fff; }
@@ -982,7 +995,12 @@
         #finModal .fin-due-row .fin-btn { flex:0 0 auto; width:auto; min-height:44px; padding:0 9px; border:5px solid transparent; background-clip:padding-box; border-radius:999px; font-size:0.74em; font-weight:800; white-space:nowrap; }
         #finModal .fin-due-row .t + .fin-btn { margin-left:auto; } #finModal .fin-due-row .t b { white-space:nowrap; }
         #finModal .fin-due-row .fin-btn.ghost { background:transparent; border-color:transparent; padding:0 3px; color:#065f46; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
-        @media (max-width:360px) { #finModal .fin-due-row { flex-wrap:wrap; } #finModal .fin-due-row .t { flex-basis:100%; } #finModal .fin-due-row .t small { display:inline; margin-left:6px; } }
+        #finModal .fin-due-row .fin-btn.fin-ib { border:0; padding:0; flex:0 0 44px; }
+        #finModal .fin-due-row .fin-btn.fin-skip { display:inline-flex; align-items:center; gap:4px; padding:0 4px; }
+        #finModal .fin-due-row .fin-skip .fin-ico { font-size:20px; line-height:1; text-decoration:none; }
+        /* A2 at 320: the two buttons (44 + about 70 px) stay on the bill's line and the status stays on its own line under the name, so a row
+           is at most 2 lines (the old ≤360 px rule put the buttons on a line of their own) */
+        @media (max-width:360px) { #finModal .fin-due-row { gap:0 1px; } #finModal .fin-due-row .fin-btn.fin-skip { gap:3px; padding:0 2px; } }
         #finModal .fin-bill-form { border:1px dashed #a7f3d0; border-radius:12px; padding:8px; margin:6px 0; }
         #finModal .fin-bill-form .fin-note { width:100%; margin:0 0 6px; }
         #finModal .fin-bill-nums { flex-wrap:wrap; margin-bottom:6px; font-size:0.8em; font-weight:800; color:#475569; }
@@ -23389,7 +23407,7 @@
         let finIcoState = '';
         function finIcoPreload() {
             if (finIcoState) return; finIcoState = 'loading';
-            const ks = [...new Set(Object.values(FIN_ICO))]; let left = ks.length;
+            const ks = [...new Set(Object.values(FIN_ICO).concat(['paid', 'skip', 'add']))]; let left = ks.length;   // A2: button icons too
             ks.forEach(k => { const im = new Image(); im.onload = () => { if (--left === 0 && finIcoState === 'loading') { finIcoState = 'ok'; document.documentElement.classList.add('fin-ico-ok'); } }; im.onerror = () => { finIcoState = 'fail'; }; im.src = 'fin-icons/' + k + '.webp'; });
         }
         function finIcoWrap() {
@@ -23628,7 +23646,7 @@
         }
         function finDueHtml(data, today) {
             const due = finBillsDue(data, today, FIN_BILL_SOON); if (!due.length) return '';
-            return `<div class="fin-card fin-due" role="region" aria-label="Bills due">${due.map(x => `<div class="fin-due-row${x.inDays < 0 ? ' late' : x.inDays === 0 ? ' now' : ''}" data-bill="${x.id}"><span class="t">🔔 ${finEsc(x.b.name)} <b>${finFmt(x.b.amount)}</b><small>${finBillWhen(x.inDays)}</small></span><button type="button" class="fin-btn sm" onclick="finBillPay('${x.id}')">Paid ✓</button><button type="button" class="fin-btn ghost sm" onclick="finBillSkip('${x.id}')" title="Hide it for this month, no expense">Not this month</button></div>`).join('')}</div>`;
+            return `<div class="fin-card fin-due" role="region" aria-label="Bills due">${due.map(x => `<div class="fin-due-row${x.inDays < 0 ? ' late' : x.inDays === 0 ? ' now' : ''}" data-bill="${x.id}"><span class="t">🔔 ${finEsc(x.b.name)} <b>${finFmt(x.b.amount)}</b><small>${finBillWhen(x.inDays)}</small></span><button type="button" class="fin-btn sm fin-ib" onclick="finBillPay('${x.id}')" aria-label="Paid · จ่ายแล้ว · 납부함" title="Paid · จ่ายแล้ว · 납부함"><span class="fin-ico" data-k="paid" aria-hidden="true">✅</span></button><button type="button" class="fin-btn ghost sm fin-skip" onclick="finBillSkip('${x.id}')" aria-label="Not this month · ไม่จ่ายเดือนนี้ · 이번 달 건너뛰기" title="Not this month: hide it for this month, no expense · ซ่อนเดือนนี้ ไม่นับเป็นรายจ่าย · 이번 달 숨기기, 지출 아님"><span class="fin-ico" data-k="skip" aria-hidden="true">⏭️</span><span aria-hidden="true">Skip</span></button></div>`).join('')}</div>`;
         }
         function finBillsHtml(data) {
             const bills = data.bills || {}, ids = Object.keys(bills).sort((x, y) => (bills[x].day - bills[y].day) || String(bills[x].name).localeCompare(String(bills[y].name)));
@@ -23875,8 +23893,8 @@
                     <div class="fin-card">
                         <div class="fin-amt"><span>฿</span><input id="fin-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" oninput="finHoursHint()"></div>
                         <div class="fin-hours" id="fin-hours" style="display:none" aria-live="polite"></div>
-                        <div class="fin-cats">${FIN_CATS.map(c => `<button type="button" class="fin-cat${c === finState.cat ? ' on' : ''}" data-cat="${c}" onclick="finPickCat(this)">${c}</button>`).join('')}</div>
-                        <div class="fin-add-row"><input id="fin-note" class="fin-note" maxlength="80" placeholder="Note (optional)"><button type="button" class="fin-btn fin-add" onclick="finAdd()">＋ Add</button></div>
+                        <div class="fin-cats fin-cats-ico">${FIN_CATS.map(c => `<button type="button" class="fin-cat${c === finState.cat ? ' on' : ''}" data-cat="${c}" onclick="finPickCat(this)">${c.split(' ')[0]} <span class="fin-cn">${finEsc(finCatName(c))}</span></button>`).join('')}</div>
+                        <div class="fin-add-row"><input id="fin-note" class="fin-note" maxlength="80" placeholder="Note (optional)"><button type="button" class="fin-btn fin-add fin-ib" onclick="finAdd()" aria-label="Add · เพิ่ม · 추가" title="Add · เพิ่ม · 추가"><span class="fin-ico" data-k="add" aria-hidden="true">➕</span></button></div>
                     </div>
                     <div class="fin-card">
                         ${items.length ? '<div class="fin-lbl" style="margin-bottom:4px;">Items</div>' + items.map(e => finState.editId === e.id
