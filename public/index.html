@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.614)</title>
+    <title>Internship Portfolio (V101.615)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -2799,6 +2799,7 @@
 <link rel="stylesheet" href="case-extras.css?v=V101.597">
 <link rel="stylesheet" href="ai-photo-ok.css?v=V101.601">
 <link rel="stylesheet" href="day-log.css?v=V101.613">
+<link rel="stylesheet" href="intern-zine.css?v=V101.615">
 <script defer src="submit-system-grid.js?v=V101.133"></script>
 <script defer src="case-extras.js?v=V101.551"></script>
 <link rel="stylesheet" href="case-daily-log-export.css?v=V101.271">
@@ -4697,6 +4698,9 @@
                 }
                 .dc-detail-suggest-btn:hover { background: #ede9fe; }
             </style>
+
+            <!-- V101.615 📰 Intern Zine — intern side (intern-zine.js, docs/features/intern-zine.md): Home card, painted after the own user doc loads -->
+            <div id="section-zine" hidden></div>
 
             <div id="section-grand-line" style="display:none; margin-bottom: 20px;">
                 <div class="card"
@@ -9649,6 +9653,7 @@
                     if (window.owedRemind) owedRemind.arm(); // V101.228: 🔔 'still to do' sheet on open (owed-remind.js) — holds the day's one popup slot
                     if (window.bugReport) bugReport.onUserDoc(); // V101.589 🐞 own bug_status → History rows
                     if (window.internMessages) internMessages.onUserDoc(); // V101.247: ✉️ own copy of the messages to admin (intern-messages.js) → History rows + the reply
+                    if (window.internZine) internZine.onUserDoc(); // V101.615 📰 Intern Zine card (intern-zine.js): own group's published issues + own stories
 
                     // Render Special Awards (Support multiple V78.91)
                     const awardEl = document.getElementById('u-award-badge');
@@ -29542,6 +29547,7 @@ async function archiveDoneCard(cardId) {
 <script src="google-nudge.js?v=V101.484" defer></script>   <!-- V101.483 🔗 Connect Google nudge (owner pick C) -->
 <script src="complete-moments.js?v=V101.212" defer></script>
 <script src="articles.js?v=V101.487" defer></script><script src="daily-quiz.js?v=V101.584" defer></script>   <!-- V101.487 🧠 Daily Quiz replaces the 📰 daily popup (docs/features/daily-quiz.md) -->
+<script src="intern-zine.js?v=V101.615" defer></script>
 <script src="cafe-content.js?v=V101.525" defer></script>
 <script src="intern-messages.js?v=V101.247"></script><script src="ln-plan.js?v=V101.298"></script><script src="history-lean.js?v=V101.589"></script><script src="history-compact.js?v=V101.189"></script><script src="delete-requests.js?v=V101.114"></script>
 <script>   /* V101.378 🎮 PC games menu (owner pick A) */
