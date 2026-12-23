@@ -38,7 +38,10 @@ async function run(browser, w, links, tag, avatarOk = true) {
         renderExploreLinks();
         const tiles = [...document.querySelectorAll('#explore-yt-list a.expl-yt-card')];
         document.getElementById('explore-yt').scrollIntoView();   // covers are loading="lazy"
-        await Promise.race([Promise.all([...document.querySelectorAll('#explore-yt-list img')].map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 3000))]);
+        const imgs = [...document.querySelectorAll('#explore-yt-list img')], lazy = imgs.every(i => i.getAttribute('loading') === 'lazy');
+        imgs.forEach(i => { i.loading = 'eager'; });   // CI runners are slow: do not depend on the lazy-load timing, only on the files loading
+        const t0 = Date.now(); while (Date.now() - t0 < 15000 && !imgs.every(i => !i.isConnected || (i.complete && (i.naturalWidth > 0 || i.dataset.failed)))) await new Promise(r => setTimeout(r, 100));
+        window.__lazy = lazy;
         const shops = [...document.querySelectorAll('#explore-links-list .expl-shop-card')], ytShopClass = tiles.some(t => t.classList.contains('expl-shop-card'));
         return {
             ytShopClass,
@@ -49,7 +52,7 @@ async function run(browser, w, links, tag, avatarOk = true) {
             imgs: tiles.map(t => [...t.querySelectorAll('img:not(.expl-yt-avatar)')].map(i => ({ src: i.getAttribute('src'), alt: i.alt, cover: !!i.closest('.expl-yt-cover'), ok: i.complete && i.naturalWidth > 0 }))),
             play: tiles.map(t => { const p = t.querySelector('.expl-yt-cover .expl-yt-play'); return !!p && p.getAttribute('aria-hidden') === 'true' && p.textContent === '▶'; }),
             fallback: tiles.map(t => { const c = t.querySelector('.expl-yt-cover'), L = t.querySelector('.expl-yt-letter'); return { h: c ? c.style.getPropertyValue('--h') : '', letter: L ? L.textContent : '', bg: c ? getComputedStyle(c).backgroundImage : '' }; }),
-            labels: tiles.map(t => t.getAttribute('aria-label')),
+            labels: tiles.map(t => t.getAttribute('aria-label')), lazy: window.__lazy,
             av: tiles.map(t => { const i = t.querySelector('.expl-yt-cover img.expl-yt-avatar'); if (!i) return null; const c = t.querySelector('.expl-yt-cover').getBoundingClientRect(), b = i.getBoundingClientRect(), p = t.querySelector('.expl-yt-play').getBoundingClientRect(), cs = getComputedStyle(i);
                 return { src: i.getAttribute('src'), ref: i.referrerPolicy, ok: i.complete && i.naturalWidth > 0, w: Math.round(b.width), round: cs.borderRadius === '50%', white: cs.borderTopColor === 'rgb(255, 255, 255)' && parseFloat(cs.borderTopWidth) >= 2,
                     left: b.left - c.left <= 8 && c.bottom - b.bottom <= 8, overPlay: !(b.right <= p.left || p.right <= b.left || b.bottom <= p.top || p.bottom <= b.top) }; }),
@@ -98,6 +101,7 @@ async function run(browser, w, links, tag, avatarOk = true) {
             ok(a.av[0] && a.av[1] && /^https:\/\/yt3\.googleusercontent\.com\//.test(a.av[0].src) && a.av[0].src !== a.av[1].src && a.av.slice(0, 2).every(v => v.ok && v.ref === 'no-referrer'), `Y8 ${w}: 9arm and SundayBoyInvest each show their own channel picture from YouTube's image server, no referrer (${JSON.stringify(a.av.slice(0, 2).map(v => v && v.ok))})`);
             ok(a.av.slice(0, 2).every(v => v.round && v.white && v.left && !v.overPlay && v.w >= 34 && v.w <= 44), `Y8 ${w}: a small round picture with a white edge at the bottom-left of the cover, not over the ▶ badge (${a.av.slice(0, 2).map(v => v.w + 'px').join(',')})`);
             ok(a.av[2] === null && a.av[3] === null && a.avReq.length === 2 && a.avReq.every(q => !q.ref), `Y8 ${w}: an admin-added channel gets no picture (an avatar field in the data is ignored); only the 2 built-in pictures are requested, without a Referer (${a.avReq.length})`);
+            ok(a.lazy, `Y7 ${w}: covers and channel pictures load lazily (loading="lazy")`);
             ok(a.play.every(Boolean), `Y7 ${w}: a small ▶ badge on every cover, hidden from screen readers`);
             ok(a.labels[0] === 'Open the YouTube channel 9arm (new tab)' && a.labels.every(l => /^Open the YouTube channel .+ \(new tab\)$/.test(l)), `Y7 ${w}: the whole tile is one link with a readable label (${a.labels[0]})`);
             ok(a.cover.every(c => c.r >= 1.7 && c.r <= 1.8 && c.full), `Y7 ${w}: each cover is 16:9 and as wide as its tile (${a.cover.map(c => c.r).join(',')})`);
