@@ -1,7 +1,7 @@
 // V102.560: Import PDF in Chromium with a fake pdf.js page: bars are burnt into a new JPEG, only that goes out, a warning blocks the card, sensitive lines stay out by default, the card has no points. 1024 and 390 px.
 const assert = require('node:assert/strict'), fs = require('node:fs');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const css = fs.readFileSync('public/case-import.css', 'utf8'), js = fs.readFileSync('public/case-import.js', 'utf8');
+const css = fs.readFileSync('public/case-import.css', 'utf8'), js = fs.readFileSync('public/pdf-open.js', 'utf8') + '\n' + fs.readFileSync('public/case-cover.js', 'utf8') + '\n' + fs.readFileSync('public/case-import.js', 'utf8');
 
 (async () => {
     const browser = await chromium.launch();
@@ -14,7 +14,7 @@ const css = fs.readFileSync('public/case-import.css', 'utf8'), js = fs.readFileS
             await page.evaluate(() => {
                 window.ALLOWED_EMAIL = 'a@x'; window.__toast = []; window.showToast = m => window.__toast.push(m); window.__sent = []; window.__docs = [];
                 window.__read = { title: 'Annual check', basics: { age: '40', sex: '', heightCm: '', weightKg: '', bmi: '', bp: '118/76', pulse: '' }, labs: [{ test: 'LDL', value: '142', unit: 'mg/dL', range: '<130', flag: 'high' }], notes: ['CXR normal'], sensitive: ['Pap smear: negative'], warnings: [] };
-                window.pdfjsLib = { getDocument: () => ({ promise: Promise.resolve({ numPages: window.__pages || 2, destroy() { window.__destroyed = true; }, getPage: async () => ({ getViewport: () => ({ width: 400, height: 500 }), render: ({ canvasContext: x }) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 500); return { promise: Promise.resolve() }; } }) }) }) };
+                window.pdfjsLib = { GlobalWorkerOptions: {}, getDocument: () => ({ promise: Promise.resolve({ numPages: window.__pages || 2, loadingTask: { destroy() { window.__destroyed = true; } }, getPage: async () => ({ getViewport: () => ({ width: 400, height: 500 }), render: ({ canvasContext: x }) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 500); return { promise: Promise.resolve() }; } }) }) }) };
                 window.adminApp = { functions: () => ({ httpsCallable: n => async d => { window.__sent.push([n, d]); return { data: { read: window.__read } }; } }) };
                 window.firebase = { auth: () => ({ currentUser: { uid: 'admin1' } }), firestore: { FieldValue: { serverTimestamp: () => 'TS' } } };
                 window.db = { collection: n => ({ add: async d => { window.__docs.push([n, d]); return { id: 'x' }; } }) };
@@ -35,12 +35,28 @@ const css = fs.readFileSync('public/case-import.css', 'utf8'), js = fs.readFileS
             assert.equal(await page.locator('.cim-bar').count(), 1);
             await drag(0.1, 0.5, 0.6, 0.7); assert.equal(await page.locator('.cim-bar').count(), 2);
             await page.locator('.cim-bar').nth(1).click(); assert.equal(await page.locator('.cim-bar').count(), 1, 'tap removes');
-            await page.click('#cim-next'); await drag(0.1, 0.1, 0.5, 0.2);
-            assert.match(await page.locator('.cim-pg').innerText(), /Page 2 \/ 2[\s\S]*2 bars/);
+            // V102.794: page 2 is neither covered nor ticked → no way on; a tick or a bar opens it, a bar replaces the tick
+            assert.equal(await page.locator('#cim-look').isDisabled(), true); assert.match(await page.locator('.cim-left').innerText(), /page 2$/);
+            assert.equal(await page.locator('#cim-send').count(), 0, 'no Send before the look');
+            await page.click('#cim-next'); await page.check('#cim-clear'); assert.equal(await page.locator('#cim-look').isDisabled(), false);
+            await page.uncheck('#cim-clear'); assert.equal(await page.locator('#cim-look').isDisabled(), true);
+            await page.check('#cim-clear'); await drag(0.1, 0.1, 0.5, 0.2);
+            assert.match(await page.locator('.cim-pg').innerText(), /Page 2 \/ 2[\s\S]*1 bar$/);
+            assert.deepEqual([await page.locator('#cim-clear').isChecked(), await page.locator('#cim-clear').isDisabled()], [false, true]);
             assert.ok(await page.locator('#cim-box').evaluate(b => b.scrollWidth <= b.clientWidth + 1), 'fits @' + width);
 
-            await page.click('#cim-send');
+            await page.click('#cim-look');
+            assert.match(await page.locator('#cim-box').innerText(), /Exactly these pictures go to Google/);
+            assert.equal(await page.locator('#cim-send').isDisabled(), true, 'page 2 has not been looked at');
+            const shown = [await page.locator('.cim-final img').getAttribute('src')];
+            await page.click('#cim-next'); shown.push(await page.locator('.cim-final img').getAttribute('src'));
+            assert.equal((await page.evaluate(() => window.__sent)).length, 0, 'nothing left before Send');
+            if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/import-look-' + width + '.png' });
+            await page.click('#cim-back'); assert.equal(await page.locator('.cim-bar').count(), 1, 'Cover more keeps the bars');
+            await page.click('#cim-look'); assert.equal(await page.locator('#cim-send').isDisabled(), true, 'a new look starts over');
+            await page.click('#cim-next'); await page.click('#cim-send');
             await page.waitForSelector('#cim-title');
+            assert.deepEqual((await page.evaluate(() => window.__sent[0][1].images)).map(s => 'data:image/jpeg;base64,' + s), shown, 'what was looked at is what was sent');
             const sent = await page.evaluate(() => window.__sent);
             assert.equal(sent.length, 1); assert.equal(sent[0][0], 'importCaseRead');
             assert.deepEqual(Object.keys(sent[0][1]), ['images'], 'images and nothing else');
@@ -63,8 +79,8 @@ const css = fs.readFileSync('public/case-import.css', 'utf8'), js = fs.readFileS
             await page.evaluate(() => { window.__read = Object.assign({}, window.__read, { warnings: ['place'] }); });
             await page.click('#alabasta-import-pdf');
             await page.setInputFiles('#cim-file', { name: 'a.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF') });
-            await page.waitForSelector('#cim-stage'); await page.evaluate(() => { window.confirm = () => true; });
-            await page.click('#cim-send'); await page.waitForSelector('#cim-title');
+            await page.waitForSelector('#cim-stage'); await page.check('#cim-clear'); await page.click('#cim-next'); await page.check('#cim-clear');
+            await page.click('#cim-look'); await page.click('#cim-next'); await page.click('#cim-send'); await page.waitForSelector('#cim-title');
             assert.match(await page.locator('.cim-warn').innerText(), /a hospital or clinic name/);
             assert.equal(await page.locator('#cim-make').isDisabled(), true);
             await page.click('.cim-x');

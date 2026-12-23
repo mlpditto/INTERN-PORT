@@ -4,14 +4,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nika Admin (V102.784)</title>
+    <title>Nika Admin (V102.803)</title>
     <link rel="stylesheet" href="ai-capsule.css?v=V102.475">
     <link rel="stylesheet" href="drug-toolbar.css?v=V102.486">
     <link rel="stylesheet" href="drug-form-ui.css?v=V102.135">
     <link rel="stylesheet" href="drug-list-ui.css?v=V102.710">
     <link rel="stylesheet" href="mypath-ui.css?v=V102.143">
-    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.784">
-    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.784">
+    <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.803">
+    <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.803">
+    <link rel="stylesheet" href="nika-bugs.css?v=V102.803">
     <!-- Release: 2026-04-28 21:00 UTC+7 (V91.69: Auto-sync version badge from title — prevents drift) -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -709,7 +710,7 @@
             #hub-view-design .gm-bar .alabasta-genmage-quick-rail { flex:0 1 auto; min-width:0; gap:4px; }
             #hub-view-design .gm-bar .alabasta-genmage-quick-chip { padding:4px 9px; min-height:32px; }
         }
-        @media (min-width: 601px) and (max-width: 1400px) { #hub-view-design .gm-bar .alabasta-genmage-quick-chip { padding:4px 5px; } }   /* V102.783: six clip engines (+ Muse Video) stay on one line at 1340 px */
+        @media (min-width: 601px) and (max-width: 1400px) { #hub-view-design .gm-bar .alabasta-genmage-quick-chip { padding:4px 5px; } }   /* V102.786: six clip engines (+ Muse Video) stay on one line at 1340 px */
         @media (max-width: 1200px) { #hub-view-design .gm-sep { display:none; } }   /* V102.531: the divider would dangle at the end of the first line once the bar wraps */
         /* V102.294: on a phone the composer bar wraps — rails break into lines, the divider goes, Create takes its own full line */
         @media (max-width: 600px) {
@@ -759,6 +760,50 @@
         .alabasta-genmage-quick-chip.active[data-value^="or/"] { border-color:transparent; }
         .alabasta-genmage-quick-chip .text-ai-logo[data-owner="openai"] { background-image:url(assets/logos/openai-blossom-black.svg); }
         .alabasta-genmage-quick-chip.active .text-ai-logo[data-owner="openai"] { background-image:url(assets/logos/openai-blossom-white.svg); }
+        /* V102.788: chips waiting on an unconfigured server API key — faded grey, unclickable, instant hover tooltip */
+        .alabasta-genmage-quick-chip[data-api-pending],
+        .dca-pk-visual-chip[data-api-pending] {
+            position:relative;
+            background:#f1f5f9 !important;
+            border-color:#e2e8f0 !important;
+            color:#94a3b8 !important;
+            cursor:not-allowed !important;
+            box-shadow:none !important;
+            transform:none !important;
+        }
+        .alabasta-genmage-quick-chip[data-api-pending] .text-ai-logo,
+        .alabasta-genmage-quick-chip[data-api-pending] .gm-ghost,
+        .alabasta-genmage-quick-chip[data-api-pending] .gm-price,
+        .dca-pk-visual-chip[data-api-pending] .text-ai-logo {
+            opacity:0.45;
+            filter:grayscale(1);
+        }
+        .alabasta-genmage-quick-chip[data-api-pending]:hover::after,
+        .alabasta-genmage-quick-chip[data-api-pending]:focus-visible::after,
+        .dca-pk-visual-chip[data-api-pending]:hover::after,
+        .dca-pk-visual-chip[data-api-pending]:focus-visible::after {
+            content:attr(data-api-pending);
+            position:absolute;
+            left:50%;
+            bottom:calc(100% + 6px);
+            transform:translateX(-50%);
+            padding:5px 10px;
+            border-radius:8px;
+            background:#0f172a;
+            color:#f8fafc;
+            font-size:11.5px;
+            font-weight:700;
+            line-height:1.3;
+            white-space:nowrap;
+            box-shadow:0 6px 18px rgba(15,23,42,0.24);
+            pointer-events:none;
+            z-index:60;
+        }
+        #dcaPkVisualModal .pv-menu .dca-pk-visual-chip[data-api-pending]:hover::after,
+        #dcaPkVisualModal .pv-menu .dca-pk-visual-chip[data-api-pending]:focus-visible::after {
+            left:0;
+            transform:none;
+        }
         /* V102.291: Grand Line Clips — 🎬 Clip 9:16 mode of the Miss Goldenweek pane (planner rows, cost pill, portrait player). */
         .glc-ep { display:grid; grid-template-columns:44px minmax(0,1fr) auto; gap:10px; align-items:center; padding:8px 10px; border:1px solid #f1f5f9; border-radius:14px; background:#fff; }
         .glc-ep + .glc-ep { margin-top:6px; }
@@ -897,7 +942,7 @@
         .mgw-gal-chips { display:flex; gap:6px; flex-wrap:wrap; }
         .mgw-gal-chips button { padding:6px 12px; min-height:34px; border-radius:999px; border:2px solid #171733; background:#fff; color:#171733; font-family:inherit; font-size:0.82em; font-weight:700; cursor:pointer; white-space:nowrap; }
         .mgw-gal-chips button.on { background:#3d6bff; color:#fff; }
-        /* V102.783 (owner pick C, 2026-12-19): Nika's light page + board cards — ink border, hard shadow, a colour mat per kind, mono number pill */
+        /* V102.786 (owner pick C, 2026-12-19): Nika's light page + board cards — ink border, hard shadow, a colour mat per kind, mono number pill */
         .mgw-board { background:#fff; border:2px solid #171733; border-radius:28px; padding:22px 26px; box-shadow:6px 6px 0 #171733; }
         .mgw-card, .mgw-clip-tile { position:relative; border:2px solid #171733; border-radius:16px; overflow:hidden; background:#fff; box-shadow:4px 4px 0 #171733; }
         .mgw-clip-tile .pv { border-bottom:2px solid #171733; }
@@ -6491,10 +6536,10 @@
         rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <!-- V98.59: pdf.js READS pdfs — jspdf above only writes them. Used to pull the text
-         layer out of an applicant's CV for AI review. UMD build on purpose (global
-         `pdfjsLib`); the .mjs build would need a module script. -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- V98.59: pdf.js READS pdfs — jspdf above only writes them. V102.802: served from this site (libs/pdfjs/),
+         a module that sets the global `pdfjsLib`; every PDF is opened through openPdf() in pdf-open.js. -->
+    <script type="module" src="libs/pdfjs/pdf.min.mjs?v=6.5.438"></script>
+    <script src="pdf-open.js?v=V102.803"></script>
     <!-- V96.83: vendored QR encoder (MIT, kazuhikoarase/qrcode-generator) for certificate verify QR -->
     <script src="libs/qrcode-generator.js?v=1.5.0"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -8319,7 +8364,7 @@
         .u-tl-h:hover b { text-decoration: underline; }
         .u-row-quick { display: flex; align-items: center; justify-content: flex-end; gap: 4px; flex-wrap: nowrap; }
         /* V102.182: the row carries what the Users summary panel used to — Q·J·C chips, last seen, ⧉ copy (row / all) */
-        .u-qjc { display: inline-flex; gap: 3px; font-weight: 700; }
+        .u-qjc { display: inline-flex; gap: 3px; font-weight: 700; white-space: nowrap; }
         .u-qjc > * { width: auto; min-height: 0; margin: 0; padding: 0 5px; border: 0; border-radius: 6px; background: #f1f5f9; color: #94a3b8; font: inherit; font-weight: 700; line-height: 1.5; cursor: default; }
         .u-qjc > button { cursor: pointer; }
         /* V102.330: 🎂 birthday this month — past faded, today solid */
@@ -9183,31 +9228,33 @@
     <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
     <!-- V93.08: cache-bust on taxonomy.js for the LP Firestore overlay rollout -->
-    <script src="ai-model-registry.js?v=V102.761"></script>
-    <script src="ai-model-ui.js?v=V102.784"></script>
-    <script src="pii-mask.js?v=V102.728"></script>
+    <script src="ai-model-registry.js?v=V102.803"></script>
+    <script src="ai-model-ui.js?v=V102.803"></script>
+    <script src="pii-mask.js?v=V102.803"></script>
     <script defer src="lnr-ai.js?v=V102.728"></script>
     <script src="ollama-local.js?v=V102.109"></script>
 <script src="case-dup.js?v=V102.569"></script>
-<script src="case-article.js?v=V102.728"></script>
+<script src="case-article.js?v=V102.803"></script>
 <script src="dca-ai-trail.js?v=V102.726"></script>
 <script src="pk-card-batch.js?v=V102.654"></script>
 <script src="dxa-ai-trail.js?v=V102.726"></script>
-<script src="case-review-ai.js?v=V102.728"></script>
-<script src="case-file-review.js?v=V102.713"></script>
-<link rel="stylesheet" href="case-import.css?v=V102.560">
+<script src="case-review-ai.js?v=V102.803"></script>
+<script src="case-file-review.js?v=V102.803"></script>
+<link rel="stylesheet" href="case-import.css?v=V102.803">
+<script src="case-cover.js?v=V102.803"></script>
 <link rel="stylesheet" href="case-jev-system.css?v=V102.565">
 <script src="case-jev-system.js?v=V102.565"></script>
-<script src="case-import.js?v=V102.560"></script>
-<script src="up-next.js?v=V102.784"></script>
+<script src="case-import.js?v=V102.803"></script>
+<script src="up-next.js?v=V102.803"></script>
 <script src="cereal-admin.js?v=V102.700"></script>
-<script src="game-top-rank.js?v=V102.784"></script>
-<script src="game-admin.js?v=V102.784"></script>
-<script src="profile-log-admin.js?v=V102.784"></script>
-<script src="nika-snap-report.js?v=V102.784"></script>
-<script src="rj-gallery.js?v=V102.784"></script>
-<script src="nika-dashboard-v2.js?v=V102.784"></script>
-<script src="nika-zine-yearbook.js?v=V102.784"></script>
+<script src="game-top-rank.js?v=V102.803"></script>
+<script src="game-admin.js?v=V102.803"></script>
+<script src="profile-log-admin.js?v=V102.803"></script>
+<script src="nika-snap-report.js?v=V102.803"></script>
+<script src="rj-gallery.js?v=V102.803"></script>
+<script src="nika-dashboard-v2.js?v=V102.803"></script>
+<script src="nika-zine-yearbook.js?v=V102.803"></script>
+<script src="nika-bugs.js?v=V102.803"></script>
 <script src="tester-admin.js?v=V102.711"></script>
 <script src="quiz-matrix.js?v=V102.503"></script>
 <script src="rank-quiz.js?v=V102.484"></script>
@@ -9216,9 +9263,9 @@
     <link rel="stylesheet" href="text-ai-chips.css?v=V102.687">
     <link rel="stylesheet" href="ai-settings-ui.css?v=V102.589">
     <link rel="stylesheet" href="quiz-resource-cards.css?v=V102.344">
-    <link rel="stylesheet" href="case-split-studio.css?v=V102.784">
-    <script src="case-studio-steps.js?v=V102.784" defer></script>
-    <script src="case-card-ask-next.js?v=V102.728" defer></script>
+    <link rel="stylesheet" href="case-split-studio.css?v=V102.803">
+    <script src="case-studio-steps.js?v=V102.803" defer></script>
+    <script src="case-card-ask-next.js?v=V102.803" defer></script>
     <script src="case-studio-tour.js?v=V102.597" defer></script>
     <script src="quiz-term-ai.js?v=V102.405" defer></script>
     <link rel="stylesheet" href="reflection-compact.css?v=V101.83">
@@ -9240,7 +9287,7 @@
     <script src="quiz-watch-story.js?v=V102.697"></script>
     <script src="quiz-watch-tour.js?v=V102.686"></script>
     <link rel="stylesheet" href="case-card-multi.css?v=V102.583">
-    <script src="case-card-multi.js?v=V102.741"></script>
+    <script src="case-card-multi.js?v=V102.803"></script>
     <link rel="stylesheet" href="quiz-compact-toolbar.css?v=V102.406">
     <script src="taxonomy.js?v=V94.55"></script>
     <!-- V91.84: cache-busting on case-taxonomy.js so browser refetches when shim changes (script URL is otherwise constant) -->
@@ -9254,8 +9301,8 @@
 <link rel="stylesheet" href="audit-toolbar.css?v=V102.590">
 <link rel="stylesheet" href="quiz-curate.css?v=V102.692">
 <script src="quiz-revision.js?v=V100.07"></script>
-<script src="quiz-review-feedback.js?v=V102.784"></script>
-<script src="ai-usage-overview.js?v=V102.784"></script>
+<script src="quiz-review-feedback.js?v=V102.803"></script>
+<script src="ai-usage-overview.js?v=V102.803"></script>
 <link rel="stylesheet" href="ai-usage-overview.css?v=V102.528">
 <script src="quiz-curate-history.js?v=V100.08"></script>
 <script src="quiz-curate.js?v=V102.692"></script>
@@ -9273,12 +9320,12 @@
      hidden. -->
 <link rel="stylesheet" href="image-model-prices.css?v=V102.488">
 <link rel="stylesheet" href="quiz-cover.css?v=V102.494">
-<script src="image-model-prices.js?v=V102.784"></script>
+<script src="image-model-prices.js?v=V102.803"></script>
 <script src="quiz-cover.js?v=V102.741"></script>
 <script src="clip-captions.js?v=V102.366"></script>
-<script src="holidays-admin.js?v=V102.784"></script>
+<script src="holidays-admin.js?v=V102.803"></script>
 <script src="nika-think-admin.js?v=V102.632"></script>
-<script src="articles-admin.js?v=V102.703"></script>
+<script src="articles-admin.js?v=V102.803"></script>
 <link rel="stylesheet" href="quiz-qimage.css?v=V102.523">
 <script src="quiz-qimage.js?v=V102.741"></script>
 <link rel="stylesheet" href="quiz-more-popover.css?v=V100.47">
@@ -9438,6 +9485,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
             <button class="tab-btn" onclick="switchTab('tab-assignments')" style="padding:10px 20px; border-radius:14px; font-weight:800; border:none; cursor:pointer; display:flex; align-items:center; gap:8px; transition:0.3s; color:#64748b;">📦 Assignments<span id="pending-review-badge" title="Quiz attempts awaiting review" style="display:none; background:#ef4444; color:white; font-size:0.7em; font-weight:900; padding:1px 7px; border-radius:10px;">0</span></button>
             <button class="tab-btn" onclick="switchTab('tab-users')" style="padding:10px 20px; border-radius:14px; font-weight:800; border:none; cursor:pointer; display:flex; align-items:center; gap:8px; transition:0.3s; color:#64748b;">👥 User Hub</button>
             <button class="tab-btn" onclick="switchTab('tab-zine')" style="padding:10px 20px; border-radius:14px; font-weight:800; border:none; cursor:pointer; display:flex; align-items:center; gap:8px; transition:0.3s; color:#64748b;">📰 Zine<span id="zine-pending-badge" title="เรื่องรอตรวจ" style="display:none; background:#ef4444; color:white; font-size:0.7em; font-weight:900; padding:1px 7px; border-radius:10px;">0</span></button>
+            <button class="tab-btn" onclick="switchTab('tab-bugs')" style="white-space:nowrap; min-height:44px; padding:10px 20px; border-radius:14px; font-weight:800; border:none; cursor:pointer; display:flex; align-items:center; gap:8px; transition:0.3s; color:#64748b;">🐞 Bugs</button>
             <button class="tab-btn" onclick="switchTab('tab-ai-hub')" style="padding:10px 20px; border-radius:14px; font-weight:800; border:none; cursor:pointer; display:flex; align-items:center; gap:8px; transition:0.3s; color:#64748b;">🏴‍☠️ Grand Line Deck</button>
             <!-- V102.337: the deck's three modes + 📖, icon-only (names in the tooltip), only while this tab is open — they used to be a 113 px card above the panes -->
             <span class="deck-modes" role="group" aria-label="Grand Line Deck mode" hidden>
@@ -10510,8 +10558,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                         <option value="gpt-4o-mini">GPT-4o Mini (Efficient)</option>
                                     </optgroup>
                                     <optgroup label="Anthropic">
-                                        <option value="claude-4-sonnet">Claude 4 Sonnet (Pro Writing)</option>
-                                        <option value="claude-4-sonnet-latest">Claude Sonnet 4.6 (Latest)</option>
+                                        <option value="claude-sonnet-5-6">Claude Sonnet 5.6</option>
                                     </optgroup>
                                     <optgroup label="Google AI (Stable 1.5)">
                                         <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
@@ -10602,15 +10649,15 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                              Canonical state lives in the hidden #design-engine input below this rail. -->
                                         <div class="alabasta-genmage-quick-rail" role="radiogroup" aria-label="Engine quick switch">
                                             <button type="button" class="alabasta-genmage-quick-chip active" data-value="as/gemini-nano-banana-3" onclick="selectDesignEngine(this)" title="Google AI Studio — Gemini Nano Banana 3 · $0.034 per 1K image · default." aria-label="Nano Banana 3 via Google AI Studio">Nano Banana 3<small class="gm-ghost">$0.03</small></button>
-                                            <!-- V102.783: Muse through the Meta Model API (direct, callAIProxy provider "meta") -->
-                                            <button type="button" class="alabasta-genmage-quick-chip" data-value="mm/muse-image-2.0" onclick="selectDesignEngine(this)" title="Meta Model API — Muse Image 2 · $0.01 per image · Thai text untested" aria-label="Muse Image 2 via Meta Model API"><span class="text-ai-logo" data-owner="meta" aria-hidden="true"></span>Muse Image 2<small class="gm-ghost">$0.01</small></button>
+                                            <!-- V102.786 / V102.788: Muse through the Meta Model API (direct, callAIProxy provider "meta") — faded & disabled while META_MODEL_API_KEY is pending -->
+                                            <button type="button" class="alabasta-genmage-quick-chip" data-value="mm/muse-image-2.0" aria-disabled="true" data-api-pending="รอเปิดใช้ · รอ API key (Meta Model API)" onclick="selectDesignEngine(this)" title="รอเปิดใช้ · รอ API key (Meta Model API) — Muse Image 2 · $0.01 per image" aria-label="Muse Image 2 via Meta Model API (รอ API key)"><span class="text-ai-logo" data-owner="meta" aria-hidden="true"></span>Muse Image 2<small class="gm-ghost">$0.01</small></button>
                                             <button type="button" class="alabasta-genmage-quick-chip" data-value="or/openai/gpt-5.4-image-2" onclick="selectDesignEngine(this)" title="OpenRouter — OpenAI GPT-5.4 Image 2 · latest GPT image model." aria-label="OpenAI GPT-5.4 Image 2 via OpenRouter"><span class="text-ai-logo" data-owner="openai" aria-hidden="true"></span>Image 2<small class="gm-ghost">$0.04–0.08</small></button>
                                             <!-- V102.315: two image-only models through OpenRouter's Image API (POST /api/v1/images, generationOptions.imageApi — the Quiz cover path) -->
                                             <button type="button" class="alabasta-genmage-quick-chip" data-value="or/bytedance-seed/seedream-5-0-flash" onclick="selectDesignEngine(this)" title="OpenRouter — ByteDance Seedream 5.0 Flash · $0.018 per image · cheapest; strong at text and diagrams (Thai text untested)" aria-label="Seedream 5.0 Flash via OpenRouter">Seedream 5<small class="gm-ghost">$0.02</small></button>
                                             <button type="button" class="alabasta-genmage-quick-chip" data-value="or/openai/gpt-image-2.6-sunburst" onclick="selectDesignEngine(this)" title="OpenRouter — OpenAI GPT Image 2.6 Sunburst · newest OpenAI image model · billed per token at Image 2's rate (≈ $0.04–0.08 per image, estimate)" aria-label="GPT Image 2.6 Sunburst via OpenRouter"><span class="text-ai-logo" data-owner="openai" aria-hidden="true"></span>Sunburst<small class="gm-ghost">≈ $0.04–0.08</small></button>
                                             <!-- V102.291: Grand Line Clips — Gemini Omni Flash renders a vertical 9:16 teaching clip (audio on) through the same proxy key. -->
                                             <button type="button" class="alabasta-genmage-quick-chip" data-value="as/gemini-omni-1.2-flash" onclick="selectDesignEngine(this)" title="Google AI Studio — Gemini Omni Flash · 9:16 vertical clip with audio · about $0.10 per second (8 s ≈ $0.80)" aria-label="Clip 9:16 via Gemini Omni Flash"><span class="text-ai-logo" data-owner="gemini" aria-hidden="true"></span>Clip 9:16<small class="gm-ghost">8 s · $0.80</small></button>
-                                            <button type="button" class="alabasta-genmage-quick-chip" data-value="mm/muse-video-2.0" onclick="selectDesignEngine(this)" title="Meta Model API — Muse Video 2 · 9:16 with audio, 720p · $0.08 per second (8 s ≈ $0.64) · up to 30 s" aria-label="Clip via Muse Video 2"><span class="text-ai-logo" data-owner="meta" aria-hidden="true" style="margin-right:0"></span><small class="gm-ghost">8 s · $0.64</small></button>
+                                            <button type="button" class="alabasta-genmage-quick-chip" data-value="mm/muse-video-2.0" aria-disabled="true" data-api-pending="รอเปิดใช้ · รอ API key (Meta Model API)" onclick="selectDesignEngine(this)" title="รอเปิดใช้ · รอ API key (Meta Model API) — Muse Video 2 · 9:16 with audio, 720p · 8 s ≈ $0.64" aria-label="Clip via Muse Video 2 (รอ API key)"><span class="text-ai-logo" data-owner="meta" aria-hidden="true" style="margin-right:0"></span><small class="gm-ghost">8 s · $0.64</small></button>
                                             <!-- V102.306: four more clip engines through OpenRouter (proxy route in callAIProxy); the ghost = clip length · price per clip -->
                                             <button type="button" class="alabasta-genmage-quick-chip" data-value="or/google/veo-3.1-lite" onclick="selectDesignEngine(this)" title="OpenRouter — Veo 3.1 Lite · 9:16 with audio · $0.05 per second (8 s ≈ $0.40) · cheapest" aria-label="Clip via Veo 3.1 Lite"><span class="text-ai-logo" data-owner="gemini" aria-hidden="true"></span>Veo Lite<small class="gm-ghost">8 s · $0.40</small></button>
                                             <button type="button" class="alabasta-genmage-quick-chip" data-value="or/kwaivgi/kling-v3.0-std" onclick="selectDesignEngine(this)" title="OpenRouter — Kling 3.0 Std · 9:16 with audio · $0.126 per second (8 s ≈ $1.01) · up to 15 s" aria-label="Clip via Kling 3.0 Std"><span class="text-ai-logo" data-owner="kling" aria-hidden="true"></span>Kling<small class="gm-ghost">8 s · $1.01</small></button>
@@ -10748,7 +10795,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                                         <select id="tts-polish-model" style="font-size:0.8em; padding:6px 12px 6px 32px; border-radius:10px; border:1.5px solid #e2e8f0; background:white; outline:none; height:36px; color:#1e293b; appearance:none; cursor:pointer; min-width:150px; font-weight:600; transition:0.2s; box-shadow:0 1px 2px rgba(0,0,0,0.05);">
                                                             <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
                                                             <option value="gpt-4o-mini">GPT-4o Mini</option>
-                                                            <option value="claude-3-5-sonnet-latest">Claude 3.5 Sonnet</option>
+                                                            <option value="claude-sonnet-5-6">Claude Sonnet 5.6</option>
                                                         </select>
                                                     </div>
                                                     <button class="laboon-primary-btn" style="padding:0 16px; font-size:0.8em; height:36px; border-radius:8px; display:flex; align-items:center; gap:8px; background:#0f172a; border:none; color:white; font-weight:700; cursor:pointer; transition:background 0.15s ease;" type="button" onclick="polishTranscript()" id="btn-polish-transcript">
@@ -11464,11 +11511,8 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     case 'gpt-4o-mini':
                         desc = "⚡ <b>GPT-4o Mini:</b> Fast and economical, good for general tasks and basic Q&A เร็วและประหยัด เหมาะกับงานทั่วไปและตอบคำถามเบื้องต้น";
                         break;
-                    case 'claude-4-sonnet':
-                        desc = "🎭 <b>Claude 4 Sonnet:</b> Advanced writing and analysis, great for academic and creative work การเขียนและวิเคราะห์ขั้นสูง เหมาะกับงานวิชาการและสร้างสรรค์";
-                        break;
-                    case 'claude-4-sonnet-latest':
-                        desc = "🚀 <b>Claude Sonnet 4.6:</b> Latest version, fully capable across all domains รุ่นล่าสุด ความสามารถครบครันในทุกด้าน";
+                    case 'claude-sonnet-5-6':
+                        desc = "🎭 <b>Claude Sonnet 5.6:</b> Advanced writing and analysis, great for academic and creative work การเขียนและวิเคราะห์ขั้นสูง เหมาะกับงานวิชาการและสร้างสรรค์";
                         break;
                     case 'meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo':
                     case 'meta-llama/Llama-3.3-70B-Instruct-Turbo':
@@ -14281,7 +14325,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     <div class="lt-head-row">
                         <div class="audit-toolbar lt-model-bar"><div class="audit-model-row">
                             <div class="audit-providers" id="lt-providers" role="group" aria-label="Browse model providers"></div>
-                            <select id="laughtale-ai-model" onchange="syncStorytellerModel(this.value); ltSyncProviderTab()"><option value="gemini-3.8-flash">Gemini 3.8 Flash</option><option value="gpt-6.2-astra">GPT-6.2 Astra</option><option value="gpt-6.1-terra">GPT-6.1 Terra</option><option value="claude-fable-5-2">Claude Fable 5.2</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5</option></select>
+                            <select id="laughtale-ai-model" onchange="syncStorytellerModel(this.value); ltSyncProviderTab()"><option value="gemini-3.8-flash">Gemini 3.8 Flash</option><option value="gpt-6.3-astra">GPT-6.3 Astra</option><option value="gpt-6.1-terra">GPT-6.1 Terra</option><option value="claude-fable-5-2">Claude Fable 5.2</option><option value="claude-sonnet-5-6">Claude Sonnet 5.6</option></select>
                         </div></div>
                         <div class="lt-actions">
                             <button class="lt-icon" onclick="analyzeLaughTaleReflections()" title="Analysis" aria-label="Analysis">📖</button>
@@ -14554,6 +14598,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
         </div>
 
         <div id="tab-zine" class="tab-content lang-no-toggle" style="background:var(--bg-body); padding:22px 14px; border-radius:26px;"></div>
+        <div id="tab-bugs" class="tab-content lang-no-toggle"></div>
 
         <div id="tab-poneglyph" class="tab-content" style="background:var(--bg-body); padding:22px 14px; border-radius:26px;">
             <div id="lp-shell" style="max-width:1200px; margin:0 auto; width:100%; padding:0 8px;">
@@ -14716,7 +14761,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                         <button id="mgw-gallery-load-btn" onclick="mgwLoadCodexGallery()" style="white-space:nowrap; padding:7px 16px; border-radius:12px; border:none; background:linear-gradient(45deg,#4361ee,#4895ef); color:white; font-weight:800; cursor:pointer; font-size:0.85em;">Load gallery</button>
                                     </div>
                                 </div>
-                                <!-- V102.783: 📰 Ranya Journal upload — one picture per post, kept in Storage rj-posts/ + _meta/rj_gallery (rj-gallery.js) -->
+                                <!-- V102.786: 📰 Ranya Journal upload — one picture per post, kept in Storage rj-posts/ + _meta/rj_gallery (rj-gallery.js) -->
                                 <form id="mgw-rj-form" class="mgw-rj-form" hidden onsubmit="return mgwRjSubmit(event)">
                                     <input type="file" id="mgw-rj-file" accept="image/png,image/jpeg,image/webp" required aria-label="รูปงาน RJ (PNG · JPG · WebP, ไม่เกิน 10 MB)">
                                     <input type="text" id="mgw-rj-no" maxlength="24" placeholder="RJ-261214-01" aria-label="เลขงาน" style="width:140px;">
@@ -14864,7 +14909,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     <!-- AI Model Selection -->
                     <div style="display:flex; align-items:center; gap:10px;">
                         <label style="font-size:0.8em; opacity:0.9;">Model:</label>
-                        <select id="storyteller-model-select" onchange="syncStorytellerModel(this.value)"><option value="gemini-3.8-flash">Gemini 3.8 Flash</option><option value="gpt-6.2-astra">GPT-6.2 Astra</option><option value="gpt-6.1-terra">GPT-6.1 Terra</option><option value="claude-fable-5-2">Claude Fable 5.2</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5</option></select>
+                        <select id="storyteller-model-select" onchange="syncStorytellerModel(this.value)"><option value="gemini-3.8-flash">Gemini 3.8 Flash</option><option value="gpt-6.3-astra">GPT-6.3 Astra</option><option value="gpt-6.1-terra">GPT-6.1 Terra</option><option value="claude-fable-5-2">Claude Fable 5.2</option><option value="claude-sonnet-5-6">Claude Sonnet 5.6</option></select>
                     </div>
                 </div>
                 <div class="lang-no-toggle" id="ai-storyteller-content" style="background:rgba(255,255,255,0.1); backdrop-filter:blur(10px); padding:25px; border-radius:20px; margin-top:20px; min-height:300px; max-height:500px; overflow-y:auto;">
@@ -17543,13 +17588,13 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                             <div class="glass-toggle-item" data-value="gemini-3.6-flash" onclick="dcaSelectAutoDraftModel(this)">3.6</div>
                             <div class="glass-toggle-item" data-value="gpt-4o" onclick="dcaSelectAutoDraftModel(this)">GPT</div>
                             <!-- V96.95: default chip moved here from Pro (user request). -->
-                            <div class="glass-toggle-item active" data-value="claude-4-sonnet-latest" onclick="dcaSelectAutoDraftModel(this)">Claude</div>
+                            <div class="glass-toggle-item active" data-value="claude-sonnet-5-6" onclick="dcaSelectAutoDraftModel(this)">Claude</div>
                             <div class="glass-toggle-item" data-value="typhoon-v2.5-30b-a3b-instruct" onclick="dcaSelectAutoDraftModel(this)" title="Typhoon">🌀</div>
                             <!-- V94.37: Xiaomi MiMo-V2.5 via OpenRouter. `or/` prefix is stripped by callUniversalAI router (admin.html:13511) so OpenRouter receives `xiaomi/mimo-v2.5(-pro)`. Both verified via Phase 0 OpenRouter playground smoke test 2026-05-27 (Metformin prompt + temp 0.3 + JSON FORMAT CONTRACT pass + Thai patientCounseling pass). Default chip stays gemini-2.5-pro. -->
                             <div class="glass-toggle-item" data-value="or/xiaomi/mimo-v2.5-pro" onclick="dcaSelectAutoDraftModel(this)" title="MiMo-V2.5-Pro via OpenRouter — frontier-level benchmarks at ≈50% of Gemini Pro token cost. Verified Phase 0 smoke 2026-05-27.">MiMo Pro</div>
                             <div class="glass-toggle-item" data-value="or/xiaomi/mimo-v2.5" onclick="dcaSelectAutoDraftModel(this)" title="MiMo-V2.5 base via OpenRouter — $0.14/$0.28 per 1M tokens (cheaper than Gemini Flash). Slightly less clinical depth than Pro; admin reviews before save.">MiMo</div>
                         </div>
-                        <input type="hidden" id="dca-ai-model-val" value="claude-4-sonnet-latest">
+                        <input type="hidden" id="dca-ai-model-val" value="claude-sonnet-5-6">
                         <button type="button" id="dca-ai-go-btn" class="dca-ai-go-btn" onclick="dcaAutoDraftGo()">✨ Generate</button>
                     </div>
                     <div id="dca-ai-error" class="dca-ai-error" style="display:none;"></div>
@@ -17965,7 +18010,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     <div class="glass-toggle-container dca-ai-chip-rail" hidden id="dxa-ai-chip-rail">
                             <div class="glass-toggle-item active" data-value="gemini-3.6-flash" onclick="dxaSelectAutoDraftModel(this)">3.6</div>
                             <div class="glass-toggle-item" data-value="gpt-4o" onclick="dxaSelectAutoDraftModel(this)">GPT</div>
-                            <div class="glass-toggle-item" data-value="claude-4-sonnet-latest" onclick="dxaSelectAutoDraftModel(this)">Claude</div>
+                            <div class="glass-toggle-item" data-value="claude-sonnet-5-6" onclick="dxaSelectAutoDraftModel(this)">Claude</div>
                             <div class="glass-toggle-item" data-value="typhoon-v2.5-30b-a3b-instruct" onclick="dxaSelectAutoDraftModel(this)" title="Typhoon">🌀</div>
                             <div class="glass-toggle-item" data-value="or/xiaomi/mimo-v2.5-pro" onclick="dxaSelectAutoDraftModel(this)" title="MiMo-V2.5-Pro via OpenRouter">MiMo Pro</div>
                             <div class="glass-toggle-item" data-value="or/xiaomi/mimo-v2.5" onclick="dxaSelectAutoDraftModel(this)" title="MiMo-V2.5 base via OpenRouter">MiMo</div>
@@ -18276,7 +18321,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     <button type="button" id="dcaPkVisualModelBtn" class="pv-mdl lang-no-toggle" onclick="dcaPkVisualToggleModels()" aria-haspopup="true">🍌 Nano Banana 3 ▾</button>
                     <div class="pv-menu" id="dcaPkVisualModelRail" hidden>
                         <button type="button" class="dca-pk-visual-chip active lang-no-toggle" data-value="as/gemini-nano-banana-3" onclick="dcaSelectPkVisualModel(this)" title="Google AI Studio · Gemini Nano Banana 3">🍌 Nano Banana 3</button>
-                        <button type="button" class="dca-pk-visual-chip lang-no-toggle" data-value="mm/muse-image-2.0" onclick="dcaSelectPkVisualModel(this)" title="Meta Model API · Muse Image 2 ($0.01)"><span class="text-ai-logo" data-owner="meta" aria-hidden="true"></span>Muse Image 2</button>
+                        <button type="button" class="dca-pk-visual-chip lang-no-toggle" data-value="mm/muse-image-2.0" aria-disabled="true" data-api-pending="รอเปิดใช้ · รอ API key (Meta Model API)" onclick="dcaSelectPkVisualModel(this)" title="รอเปิดใช้ · รอ API key (Meta Model API) — Muse Image 2 ($0.01)"><span class="text-ai-logo" data-owner="meta" aria-hidden="true"></span>Muse Image 2</button>
                         <button type="button" class="dca-pk-visual-chip lang-no-toggle" data-value="or/openai/gpt-image-2.6-sunburst" onclick="dcaSelectPkVisualModel(this)" title="OpenRouter · OpenAI GPT Image 2.6 Sunburst (≈ $0.04–0.08)">☀️ GPT Image 2.6</button>
                     </div>
                 </span>
@@ -18812,7 +18857,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                 <button type="button" class="alabasta-genmage-quick-chip active" data-value="as/gemini-nano-banana-3" onclick="switchAndRegenerateAlabastaCaseCard('as/gemini-nano-banana-3', false)" title="as/gemini-nano-banana-3">Nano Banana 3</button>
                                 <button type="button" class="alabasta-genmage-quick-chip" data-value="as/gemini-3.1-flash-lite-image" onclick="switchAndRegenerateAlabastaCaseCard('as/gemini-3.1-flash-lite-image', false)" title="as/gemini-3.1-flash-lite-image">Nano Banana 2 Lite</button>
                                 <button type="button" class="alabasta-genmage-quick-chip" data-value="as/gemini-3-pro-image" onclick="switchAndRegenerateAlabastaCaseCard('as/gemini-3-pro-image', false)" title="as/gemini-3-pro-image">Nano Banana Pro</button>
-                                <button type="button" class="alabasta-genmage-quick-chip" data-value="mm/muse-image-2.0" onclick="switchAndRegenerateAlabastaCaseCard('mm/muse-image-2.0', false)" title="mm/muse-image-2.0 (Meta Model API · $0.01)">Muse Image 2</button>
+                                <button type="button" class="alabasta-genmage-quick-chip" data-value="mm/muse-image-2.0" aria-disabled="true" data-api-pending="รอเปิดใช้ · รอ API key (Meta Model API)" onclick="switchAndRegenerateAlabastaCaseCard('mm/muse-image-2.0', false)" title="รอเปิดใช้ · รอ API key (Meta Model API) — mm/muse-image-2.0 ($0.01)">Muse Image 2</button>
                                 <button type="button" class="alabasta-genmage-quick-chip" data-value="gpt-image-2.6-flare" onclick="switchAndRegenerateAlabastaCaseCard('gpt-image-2.6-flare', false)" title="gpt-image-2.6-flare">GPT Image 2.6 Flare</button>
                                 <button type="button" class="alabasta-genmage-quick-chip" data-value="gpt-image-2.6-sunburst" onclick="switchAndRegenerateAlabastaCaseCard('gpt-image-2.6-sunburst', false)" title="gpt-image-2.6-sunburst">GPT Image 2.6 Sunburst</button>
                                 <button type="button" class="alabasta-genmage-quick-chip" data-value="or/x-ai/grok-imagine-image-2.0" onclick="switchAndRegenerateAlabastaCaseCard('or/x-ai/grok-imagine-image-2.0', false)" title="or/x-ai/grok-imagine-image-2.0 (OpenRouter · about a minute)">Grok Imagine 2.0</button>
@@ -19143,7 +19188,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                 <div class="ais-mrow"><span class="ais-mi" aria-hidden="true">🌐</span><span class="ais-mn">Translate</span><span class="ais-rail"><select id="default-translate-model" onchange="syncModelDefault('toolbar-ai-translate-model',this.value)" style="width:100%; padding:5px; border:1px solid #ddd; border-radius:6px; font-size:0.8em; box-sizing:border-box;">
                                 <option value="gpt-4o">GPT-4o</option>
                                 <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
-                                <option value="claude-4-sonnet-latest">Claude Sonnet</option>
+                                <option value="claude-sonnet-5-6">Claude Sonnet 5.6</option>
                                 <option value="typhoon-v2.5-30b-a3b-instruct">Typhoon 🌀</option>
                                 <option value="thaillm-openthaigpt">ThaiLLM</option>
                                 <option value="meta-llama/Llama-3.3-70B-Instruct-Turbo">Llama 3.3 🦙</option>
@@ -19153,7 +19198,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                 <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
                                 <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
                                 <option value="gpt-4o">GPT-4o</option>
-                                <option value="claude-4-sonnet-latest">Claude Sonnet</option>
+                                <option value="claude-sonnet-5-6">Claude Sonnet 5.6</option>
                                 <option value="typhoon-v2.5-30b-a3b-instruct">Typhoon 🌀</option>
                                 <option value="meta-llama/Llama-3.3-70B-Instruct-Turbo">Llama 3.3 🦙</option>
                             </select></span><button type="button" class="ais-more" aria-label="Change AI Analyzer model"><i class="fa-solid fa-chevron-down"></i></button></div>
@@ -19161,7 +19206,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                 <option value="gpt-4o">GPT-4o (Frontier)</option>
                                 <option value="gpt-4o-mini">GPT-4o mini</option>
                                 <option value="gemini-3.5-flash">Gemini Flash</option>
-                                <option value="claude-3-5-sonnet-latest">Claude 3.5</option>
+                                <option value="claude-sonnet-5-6">Claude Sonnet 5.6</option>
                                 <option value="meta-llama/Llama-3.3-70B-Instruct-Turbo">Llama 3.3 🦙</option>
                             </select></span><button type="button" class="ais-more" aria-label="Change Reflective Review model"><i class="fa-solid fa-chevron-down"></i></button></div>
                 <div class="ais-mrow"><span class="ais-mi" aria-hidden="true">🗡️</span><span class="ais-mn">Quiz Feedback</span><span class="ais-rail"><select id="default-qfp-model" onchange="syncModelDefault('ai-model-selector',this.value)" style="width:100%; padding:5px; border:1px solid #ddd; border-radius:6px; font-size:0.8em; box-sizing:border-box;">
@@ -19172,8 +19217,8 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                                 <option value="as/gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
                                 <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
                                 <option value="claude-haiku-5-5">Claude Haiku 5.5</option>
-                                <option value="claude-sonnet-5-5">Claude Sonnet 5.5</option>
-                                <option value="claude-opus-5-5">Claude Opus 5.5</option>
+                                <option value="claude-sonnet-5-6">Claude Sonnet 5.6</option>
+                                <option value="claude-opus-5-6">Claude Opus 5.6</option>
                                 <option value="claude-fable-5-2">Claude Fable 5.2</option>
                             </select></span><button type="button" class="ais-more" aria-label="Change Quiz Feedback model"><i class="fa-solid fa-chevron-down"></i></button></div>
 
@@ -19461,7 +19506,8 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
             const googleModel = googlePrefix ? modelName.slice(3) : modelName;
             if (googleModelAliases[googleModel]) modelName = googlePrefix + googleModelAliases[googleModel];
             // V101.64: GPT-6 Luna/Sol replace 5.6 — ids saved in settings or on documents follow them.
-            modelName = ({ 'gpt-5.6-luna': 'gpt-6-luna', 'gpt-5.6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4-pro': 'or/deepseek/deepseek-v4-pro-0813', 'claude-sonnet-5': 'claude-sonnet-5-5', 'claude-fable-5-1': 'claude-fable-5-2', 'claude-haiku-4-5': 'claude-haiku-5-5', 'gpt-6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4.1-flash': 'or/deepseek/deepseek-v4.1-flash-1214', 'or/deepseek/deepseek-v4.1-flash-1017': 'or/deepseek/deepseek-v4.1-flash-1214', 'or/qwen/qwen3.8-flash': 'or/qwen/qwen4-35b-a3b', 'gpt-6.1-sol': 'gpt-6.2-sol', 'gpt-6-astra': 'gpt-6.3-astra', 'gpt-6.2-astra': 'gpt-6.3-astra', 'or/qwen/qwen3.8-max-0902': 'or/qwen/qwen4-max' })[modelName] || modelName; // V102.61: + Sonnet 5 → 5.5 · V102.365: + Haiku 4.5 → 5.5, Sol 6 → 6.1, DeepSeek Flash → 1017
+            if (modelName.startsWith('claude-')) modelName = window.AI_MODEL_REGISTRY?.adminClaudeAliases?.[modelName] || modelName;
+            modelName = ({ 'gpt-5.6-luna': 'gpt-6-luna', 'gpt-5.6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4-pro': 'or/deepseek/deepseek-v4-pro-0813', 'claude-fable-5-1': 'claude-fable-5-2', 'claude-haiku-4-5': 'claude-haiku-5-5', 'gpt-6-sol': 'gpt-6.2-sol', 'or/deepseek/deepseek-v4.1-flash': 'or/deepseek/deepseek-v4.1-flash-1214', 'or/deepseek/deepseek-v4.1-flash-1017': 'or/deepseek/deepseek-v4.1-flash-1214', 'or/qwen/qwen3.8-flash': 'or/qwen/qwen4-35b-a3b', 'gpt-6.1-sol': 'gpt-6.2-sol', 'gpt-6-astra': 'gpt-6.3-astra', 'gpt-6.2-astra': 'gpt-6.3-astra', 'or/qwen/qwen3.8-max-0902': 'or/qwen/qwen4-max' })[modelName] || modelName; // V102.365: + Haiku 4.5 → 5.5, Sol 6 → 6.1, DeepSeek Flash → 1017
             // V102.76: Ollama on this computer — called straight from the browser (ollama-local.js), never through the proxy.
             if (modelName.startsWith('ol/')) {
                 return window.callOllamaLocal(modelName, prompt, isJson, visionData, generationOptions);
@@ -19471,7 +19517,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                 proxyProvider = "openrouter";
                 modelName = modelName.slice(3);
             } else if (modelName.startsWith('mm/')) {
-                proxyProvider = "meta";   // V102.783: Meta Model API, direct (Muse Image 2 · Muse Video 2)
+                proxyProvider = "meta";   // V102.786: Meta Model API, direct (Muse Image 2 · Muse Video 2)
                 modelName = modelName.slice(3);
             } else if (modelName.startsWith('as/')) {
                 // V92.70: Google AI Studio (Gemini Generative Language API) — Nano Banana image gen + chat
@@ -19523,6 +19569,9 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     ? `${chipName} declined this request — the provider's safety filter stopped it before any output. It can flag pathogen, toxin or weapon-related topics even in medical teaching. Pick another model and run again.\n\n(${raw})`
                     : raw;
             const modernModel = window.AI_MODEL_REGISTRY?.models.find(m => m.id === modelName && ['responses', 'messages'].includes(m.adapter));
+            if (/^claude-(sonnet|opus)-5-6$/.test(modelName) && !modernModel) {
+                throw new Error('Claude 5.6 needs the updated model registry. Refresh before running AI.');
+            }
             if (modernModel && proxyProvider === modernModel.provider) {
                 const response = await fetch(PROXY_URL, {
                     method: 'POST', headers: await window._aiAuthHeaders(),
@@ -19550,7 +19599,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                 || (proxyProvider === 'gemini-aistudio' && /^gemini-omni/i.test(modelName)) // V102.291: Omni video (Grand Line Clips) — the server is its only path
                 || (proxyProvider === 'openrouter' && !!(generationOptions && generationOptions.video)) // V102.350: OpenRouter video too — a proxy error fell back to chat/completions and hid it ("cannot be used with the chat/completions endpoint")
                 || (proxyProvider === 'openai' && /^gpt-image-/.test(modelName))
-                || proxyProvider === 'meta'   // V102.783: no local-key fallback for Muse
+                || proxyProvider === 'meta'   // V102.786: no local-key fallback for Muse
                 || piiOn;   // 🔒 PDPA: the server is the only path for a masked call
             // V101.72: the proxy's own error when it DID answer (non-2xx). Without it a definite answer
             // such as OpenRouter's "No endpoints found that support image input" (DeepSeek V4 Pro + an
@@ -22005,8 +22054,8 @@ RULES:
             const allHits = new Set();
             const scan = (txt) => piiSweepText(txt).forEach(h => allHits.add(h));
             // A missing redactedCaseContent IS the finding: the caller falls back
-            // to the RAW note, and scanning an empty string returns no hits, so
-            // the unredacted case would otherwise be filled into the form with
+            // to a locally scrubbed note, and scanning an empty string returns no hits, so
+            // the case would otherwise be filled into the form with
             // nothing flagged at all.
             if (!String(result.redactedCaseContent || '').trim()) allHits.add('redaction-missing');
             scan(result.redactedCaseContent);
@@ -22073,7 +22122,7 @@ RULES:
         window.generateQuizFromCase = async function(caseId) {
             const caseItem = (casesData || []).find(c => c.id === caseId);
             if (!caseItem) return alert('Case not found.');
-            const note = (caseItem.note || '').trim();
+            const note = window.piiAi.caseText(caseItem.note, caseItem).trim();
             if (note.length < 30) return alert('Case note too short to generate questions from (need 30+ chars).');
 
             if (!confirm(`Generate 5 quiz questions from case ${caseItem.caseId || caseId}?\n\nPII (HN, attending name, ward, date, age 90+) will be anonymised by the AI prompt + post-checked.\n\nThe new quiz opens in the editor for review — nothing is saved until you click Save Quiz.`)) return;
@@ -22099,9 +22148,9 @@ RULES:
                 const piiHits = piiPostSweep(result);
 
                 const quizData = {
-                    title: result.title || `Case-based: ${caseItem.disease || caseItem.caseId || 'Untitled'}`,
-                    shortTitle: (result.shortTitle || `CASE-${(caseItem.caseId || caseId).toString().slice(0, 14)}`).slice(0, 32),
-                    description: result.description || `Generated from Alabasta case ${caseItem.caseId || caseId}`,
+                    title: result.title || `Case-based: ${window.piiAi.caseText(caseItem.disease, caseItem) || 'Untitled'}`,
+                    shortTitle: (result.shortTitle || 'Case study').slice(0, 32),
+                    description: result.description || 'Generated from an Alabasta case',
                     tags: '',
                     tagList: [], // V101.15
                     source: 'ai_from_case', // V101.10: provenance is a field, not a tag
@@ -23235,10 +23284,12 @@ RULES:
         // V102.315: image-only models on OpenRouter's Image API (not chat completions) — the proxy takes them with generationOptions.imageApi
         window.DESIGN_IMAGE_API_ENGINES = ['or/bytedance-seed/seedream-5-0-flash', 'or/openai/gpt-image-2.6-sunburst'];
         // V92.70: AI Studio Nano Banana added as new default; OpenRouter chips kept as fallback options.
+        // V102.788: models waiting on a server API key (docs/OWNER_ACTIONS.md MUSE-KEY) — stay greyed out and unselectable until enabled
+        window.API_PENDING_MODELS = new Set(['mm/muse-image-2.0', 'mm/muse-video-2.0']);
         window.DESIGN_ENGINE_VALID = ['as/gemini-nano-banana-3', 'mm/muse-image-2.0', 'or/openai/gpt-5.4-image-2', 'or/bytedance-seed/seedream-5-0-flash', 'or/openai/gpt-image-2.6-sunburst', 'as/gemini-omni-1.2-flash', 'mm/muse-video-2.0', 'or/google/veo-3.1-lite', 'or/kwaivgi/kling-v3.0-std', 'or/heygen/heygen-video-1', 'or/bytedance/seedance-2.5']; // V102.291: + 🎬 Clip 9:16 · V102.306: + four OpenRouter clip engines
 
         window.selectDesignEngine = function(btn) {
-            if (!btn) return;
+            if (!btn || btn.hasAttribute('data-api-pending') || (window.API_PENDING_MODELS && window.API_PENDING_MODELS.has(btn.dataset.value))) return;
             const value = btn.dataset.value || 'as/gemini-nano-banana-3';
             document.querySelectorAll('.alabasta-genmage-quick-rail[aria-label="Engine quick switch"] .alabasta-genmage-quick-chip').forEach(chip => {
                 chip.classList.toggle('active', chip.dataset.value === value);
@@ -23257,12 +23308,12 @@ RULES:
                 try {
                     const saved = localStorage.getItem(window.DESIGN_ENGINE_PREF_KEY);
                     if (!saved) return;
-                    if (!window.DESIGN_ENGINE_VALID.includes(saved)) {
+                    if (!window.DESIGN_ENGINE_VALID.includes(saved) || (window.API_PENDING_MODELS && window.API_PENDING_MODELS.has(saved))) {
                         localStorage.removeItem(window.DESIGN_ENGINE_PREF_KEY);
                         return;
                     }
                     const chip = document.querySelector('.alabasta-genmage-quick-rail[aria-label="Engine quick switch"] .alabasta-genmage-quick-chip[data-value="' + saved + '"]');
-                    if (chip) window.selectDesignEngine(chip);
+                    if (chip && !chip.hasAttribute('data-api-pending')) window.selectDesignEngine(chip);
                 } catch (e) {}
             };
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply);
@@ -23464,7 +23515,7 @@ RULES:
         // $/s: Google pricing page (Omni) · OpenRouter video catalogue 2026-10-15 (the four `or/` ones, 720p with audio).
         window.GLC_ENGINES = {
             'as/gemini-omni-1.2-flash':      { label: 'Omni Flash',       short: 'Clip 9:16', seconds: 8, usd: 0.10,  max: 10, vendor: 'gemini',  note: 'Google AI Studio' },
-            'mm/muse-video-2.0':             { label: 'Muse Video 2',     short: 'Muse', seconds: 8, usd: 0.08, max: 30, vendor: 'meta',    note: 'Meta Model API · 720p + audio · up to 30 s' },   // V102.783: dev.meta.ai pricing page 2026-12-19
+            'mm/muse-video-2.0':             { label: 'Muse Video 2',     short: 'Muse', seconds: 8, usd: 0.08, max: 30, vendor: 'meta',    note: 'Meta Model API · 720p + audio · up to 30 s' },   // V102.786: dev.meta.ai pricing page 2026-12-19
             'or/google/veo-3.1-lite':        { label: 'Veo 3.1 Lite',     short: 'Veo Lite',  seconds: 8, usd: 0.05,  max: 8,  vendor: 'gemini',  note: 'OpenRouter · cheapest' },
             'or/kwaivgi/kling-v3.0-std':     { label: 'Kling 3.0 Std',    short: 'Kling',     seconds: 8, usd: 0.126, max: 15, vendor: 'kling',   note: 'OpenRouter · up to 15 s' },
             'or/heygen/heygen-video-1':      { label: 'HeyGen Video 1',   short: 'HeyGen',    seconds: 8, usd: 0.05,  max: 15, vendor: 'heygen',  note: 'OpenRouter · 768p · avatar presenter' },   // V102.350: $0.01–0.05/s (480p–2K), upper bound
@@ -24039,7 +24090,7 @@ ${N === 1 ? 'Exactly 1 episode, n = 1.' : 'Exactly ' + N + ' episodes, n = 1..' 
             if (wantClip === window.glcIsClipMode()) { window.glcSyncMode(); return; }
             let id = ''; try { id = localStorage.getItem(wantClip ? 'design_clip_engine_pref' : 'design_image_engine_pref') || ''; } catch (e) {}
             const chips = Array.from(document.querySelectorAll('.alabasta-genmage-quick-rail[aria-label="Engine quick switch"] .alabasta-genmage-quick-chip'));
-            const fam = c => !!window.GLC_ENGINES[c.dataset.value] === wantClip;
+            const fam = c => !!window.GLC_ENGINES[c.dataset.value] === wantClip && !c.hasAttribute('data-api-pending');
             const chip = chips.find(c => c.dataset.value === id && fam(c)) || chips.find(fam);
             if (chip) window.selectDesignEngine(chip);
         };
@@ -27776,6 +27827,7 @@ SELF-CHECK before responding: re-read the LANGUAGE CONTRACT above. If any string
         }
 
         auth.onAuthStateChanged(async user => {
+            window.nikaBugs?.close();
             if (!user) return;
 
             // Some providers occasionally return empty user.email on first auth callback.
@@ -33245,7 +33297,7 @@ ${JSON.stringify(sourceObj)}`;
             rvWriteupStatus();
             if (text) rvWriteupGuide(3);
         }
-        // V102.783 (owner, B+C): the AI starts each block with a tag line — [Q3] (or [Q2,Q5]), [GENERAL], [REFERENCES] — so the PDF can put
+        // V102.786 (owner, B+C): the AI starts each block with a tag line — [Q3] (or [Q2,Q5]), [GENERAL], [REFERENCES] — so the PDF can put
         // each block under its own question. Untagged text (older reviews, hand-written ones) all lands in .general and prints as before.
         window.rvParseReview = function (text) {
             const out = { byQ: {}, general: '', refs: '', tagged: false };
@@ -33309,7 +33361,7 @@ ${JSON.stringify(sourceObj)}`;
             const langName = { th: 'Thai', en: 'English', ko: 'Korean' }[rvWriteupLang()] || 'Thai';
             const cut = (v, n) => { v = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return v.length > n ? v.slice(0, n) + '…' : v; };
             const qs = src.items.slice(0, 20).map((it, i) => `Q${it.qn || i + 1}. Question: ${cut(it.q, 600)}\n   Picked (wrong): ${cut(it.picked, 300)}\n   Correct: ${cut(it.correct, 300)}${it.explanation ? `\n   Explanation: ${cut(it.explanation, 500)}` : ''}`).join('\n');
-            // V102.783 (owner, B+C): one tagged block per wrong question so the PDF can print each one under its question
+            // V102.786 (owner, B+C): one tagged block per wrong question so the PDF can print each one under its question
             const prompt = `Write a short per-question review in ${langName} (under about 2400 characters) on the quiz "${cut(src.quizTitle, 120)}" for one pharmacy intern, based ONLY on the questions below that were answered wrongly.
 Form: one short block per wrong question, in question order. Each block starts with its tag ALONE on its own line, using the Q numbers given below exactly — e.g. [Q3]. When two or more questions miss the same concept, they share one block tagged with all their numbers, e.g. [Q2,Q5]. Each block: 1–3 short sentences — the tempting thought and why it feels right, then what actually happens in the body or the treatment so the reason is clear; you may open with a one-line scene at a pharmacy counter or on a ward with an unnamed patient, and you may end with one line starting with "🧠 " holding a memory aid (an analogy, a mental picture or a short mnemonic) that fits the reason. With many questions keep each block to 1–2 sentences. Do NOT quote the answer key verbatim, do NOT mention scores or points.
 After the blocks, optionally a line [GENERAL] followed by 1–2 sentences on the pattern behind the mistakes. Then a line [REFERENCES] followed by 2–4 specific sources worth reading on the concepts missed — a guideline, a textbook chapter, a drug-class monograph — one per line starting with "- ", names only, no URLs, no invented sources.
@@ -33360,7 +33412,7 @@ ${qs}`;
             try {
                 await db.collection('quiz_attempts').doc(attemptId).update({
                     adminComment: text,
-                    adminCommentByQ: window.rvParseReview(text).byQ,   // V102.783 (owner, C): { "3": "…" } — {} for an untagged review
+                    adminCommentByQ: window.rvParseReview(text).byQ,   // V102.786 (owner, C): { "3": "…" } — {} for an untagged review
                     adminCommentAt: firebase.firestore.FieldValue.serverTimestamp(),
                     adminCommentBy: ALLOWED_EMAIL || 'admin'
                 });
@@ -33734,7 +33786,7 @@ ${qs}`;
                         const rvColor = { skipped: '#94a3b8', typed: '#94a3b8', correct: '#28a745', partial: '#f59e0b', wrong: '#dc3545', review: '#4361ee' }[rvState];
                         const rvOpen = !(rankSc && (rvState === 'skipped' || rvState === 'typed'));   // a skipped / typed-not-ranked Rank card has nothing to decide: folded to one line
                         rvStates.push({ state: rvState, rank: !!rankSc, open: rvOpen });
-                        if (rvState === 'wrong' || rvState === 'partial') rvWrongItems.push(Object.assign(window.rvWrongItemOf(q, studentAns, isChoice, !!rankSc), { qn: i + 1 }));   // V102.783: the Q number the AI tags its block with
+                        if (rvState === 'wrong' || rvState === 'partial') rvWrongItems.push(Object.assign(window.rvWrongItemOf(q, studentAns, isChoice, !!rankSc), { qn: i + 1 }));   // V102.786: the Q number the AI tags its block with
                         // V102.760: AI "ควรทบทวน" box under wrong answers (flag OFF by default)
                         const rvFbHtml = (window.rvFb && isChoice && (rvState === 'wrong' || rvState === 'partial')) ? window.rvFb.card(att.quizId, q, parseStoredChoiceAnswer(studentAns)) : '';
                         const rvBar = `<div class="rv-bar lang-no-toggle" role="button" tabindex="0" aria-expanded="false" onclick="rvToggleQ(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();rvToggleQ(this)}" style="--rv-c:${rvColor};"><b class="rv-bq">Q${i + 1}</b><span class="rv-bs">${escapeHtml(String(q.q == null ? '' : q.q).replace(/\s+/g, ' ').trim())}</span><span class="rv-bt rv-bt-${rvState}">${window.rvStatusLabel(rvState, partialFrac)}</span><span class="rv-bp">${rvEarned.toFixed(2)} / ${pointsPerQuestion.toFixed(2)}</span><span class="rv-bc" aria-hidden="true">▸</span></div>`;
@@ -34131,7 +34183,7 @@ ${qs}`;
         // V102.769: the SENT Personal review (quiz_attempts/{id}.adminComment — drafts live in localStorage only, never here) printed
         // under the Quiz/Student/Date lines, styled like rvWriteupPreview: escaped, line breaks kept, **bold** as the amber key.
         // One div per line so a long review can break between lines (exportIncorrectToPDF cuts at .pdf-rvpara as well as .pdf-qblock).
-        // V102.783 (owner, B+C): the same box also prints under each wrong question (title '📰 Review', no date).
+        // V102.786 (owner, B+C): the same box also prints under each wrong question (title '📰 Review', no date).
         function pdfPersonalReviewHtml(text, sentStr, title, margin) {
             const t = String(text || '').trim();
             if (!t) return '';
@@ -34224,7 +34276,7 @@ ${qs}`;
                     return;
                 }
 
-                // V102.783 (owner, B+C): a tagged review prints block by block under its own wrong question ([Q2,Q5] prints once, then
+                // V102.786 (owner, B+C): a tagged review prints block by block under its own wrong question ([Q2,Q5] prints once, then
                 // "📰 → Q2"); [GENERAL], [REFERENCES] and any block whose question is not in this list go in one box at the end.
                 const rv = window.rvParseReview(att.adminComment);
                 if (att.adminCommentByQ && Object.keys(att.adminCommentByQ).length) { rv.byQ = att.adminCommentByQ; rv.tagged = true; }
@@ -34675,7 +34727,7 @@ ${qs}`;
                 'gemini-3.5-flash': '⚡ <b>Gemini Flash:</b> Fast and economical, ideal for general tasks and quick summaries รวดเร็วและประหยัด เหมาะกับงานทั่วไปและสรุปข้อมูลเบื้องต้นอย่างฉับไว',
                 'gemini-3.6-flash': '🧠 <b>Gemini 3.6 Flash:</b> High-end analytical power, excellent with large documents and fine details พลังการวิเคราะห์ระดับสูง รองรับเอกสารจำนวนมากได้ดีเยี่ยม แม่นยำทุกรายละเอียด',
                 'gemini-2.0-flash': '💡 <b>Gemini 2.0:</b> Latest version focused on speed and more precise responses รุ่นใหม่ล่าสุดที่เน้นความเร็วและการตอบสนองที่แม่นยำยิ่งขึ้น',
-                'claude-4-sonnet-latest': '🖋️ <b>Claude Sonnet:</b> Natural-flowing writing, ideal for article composition or polished research summaries เขียนงานได้อย่างเป็นธรรมชาติและไหลลื่น เหมาะกับการเรียบเรียงบทความหรือสรุปวิจัยให้สวยงาม',
+                'claude-sonnet-5-6': '🖋️ <b>Claude Sonnet 5.6:</b> Natural-flowing writing, ideal for article composition or polished research summaries เขียนงานได้อย่างเป็นธรรมชาติและไหลลื่น เหมาะกับการเรียบเรียงบทความหรือสรุปวิจัยให้สวยงาม',
                 'gpt-4o': '🚀 <b>GPT-4o:</b> Flagship model with stable, world-class quality answers โมเดลเรือธงให้คุณภาพคำตอบที่เสถียรและมาตรฐานสูงในระดับสากล',
                 'typhoon-v2.5-30b-a3b-instruct': '🇹🇭 <b>Typhoon v2.5:</b> Thai-language specialist with deeper Thai-context understanding than other world-class models (Flagship) ผู้เชี่ยวชาญด้านภาษาไทย เข้าใจบริบทไทยได้ลึกซึ้งกว่าโมเดลระดับโลกอื่นๆ'
             };
@@ -35306,7 +35358,7 @@ ${qs}`;
             // e.g. exported from some question banks) strips the same as "9."/"9)"
             // instead of surviving into the stem as a duplicate of the editor's
             // own "9." prefix.
-            // V102.783: an invisible character before the number (zero-width space / BOM, common in Thai web copies)
+            // V102.786: an invisible character before the number (zero-width space / BOM, common in Thai web copies)
             // made that one stem unreadable here, so the all-or-nothing rule kept the number on EVERY stem ("1. 1. …").
             const stemNumRe = /^[\s\u200B-\u200D\u2060\uFEFF]*\(?(\d{1,3})[\.\)][ \t]*/;
             const nums = out.map(x => { const m = x.q.match(stemNumRe); return m ? parseInt(m[1], 10) : null; });
@@ -35315,7 +35367,7 @@ ${qs}`;
             } else {
                 // V102.343: ONE pasted question kept its own "4. " and the editor numbered it again ("4. 4. …").
                 // Only with a space after the delimiter and a non-digit next, so a stem like "2.5 mg …" stays whole.
-                // V102.783: every stem, not only a lone one — a set whose numbers are not one clean run (a repeat, a gap backwards) still loses them.
+                // V102.786: every stem, not only a lone one — a set whose numbers are not one clean run (a repeat, a gap backwards) still loses them.
                 out.forEach(x => { x.q = x.q.replace(/^[\s\u200B-\u200D\u2060\uFEFF]*\(?\d{1,3}[\.\)][ \t]+(?=\D)/, ''); });
             }
             return out;
@@ -35367,7 +35419,7 @@ ${qs}`;
             renderBulkPastePreview();
         }
 
-        // V102.783: 🗃️ = this stem is already in a quiz — the questions in the open editor + every other quiz in the list. Local, no AI, before ➕ Add.
+        // V102.786: 🗃️ = this stem is already in a quiz — the questions in the open editor + every other quiz in the list. Local, no AI, before ➕ Add.
         // The engine of 🔍 Compare (5-gram containment, boilerplate dropped), red tier only (>= QUIZ_SET_DUP_STRONG), or the same stem letter for letter.
         // shortcut: each pasted stem is checked against every bank stem once (kept on the row), fine for a few thousand stems; index the grams if the bank passes ~20k.
         function bulkPasteBankHit(r) {
@@ -39646,6 +39698,9 @@ RULES:
             if (btn) btn.classList.add('active');
             document.querySelector('.tab-nav .deck-modes')?.toggleAttribute('hidden', id !== 'tab-ai-hub');   // V102.337
 
+            if (id === 'tab-bugs') globalThis.nikaBugs?.open();
+            else globalThis.nikaBugs?.close();
+
             // Reload data for specific tabs if needed
             if (id === 'tab-users') {
                 renderTable('users');   // V102.545: journals and Learning Notes redraw the rows only while this tab is open, so a row drawn earlier could stay on J0
@@ -40350,6 +40405,7 @@ RULES:
             db.collection("cases").orderBy("timestamp", "desc").limit(200).onSnapshot(s => {
                 casesData = s.docs.map(d => ({ id: d.id, ...d.data() }));
                 renderAlabastaCases();
+                if (window.nikaDashV2 && window.nikaDashV2.onCases) window.nikaDashV2.onCases(casesData);   // V102.799: files waiting to be covered
             }, e => {
                 console.error("🔥 [Firestore Error] cases:", e);
                 if (e.code === 'permission-denied') {
@@ -42503,7 +42559,7 @@ They can connect again from LINE.
         // V102.247: 📄 Import CV. The admin picks a PDF or an image of a CV; the text (pdf.js) or the picture (vision) goes to the AI, which returns the profile fields. Nothing is written here:
         // Apply only fills the User Hub inputs and fires the card's own oninput, so the normal "Save N changes" row (and its single users update) stays the one write path.
         // A field is ticked by default only when it is empty today; a different value is shown amber and left unticked; a CV name that differs from the user's is a warning, never a block.
-        const GS_CV_MODEL = 'claude-opus-5-5';   // V102.248: the sheet names the model that read the CV. V102.313: the default of the rail; the pick is kept in ai_text_gs-cv-model
+        const GS_CV_MODEL = 'claude-opus-5-6';   // V102.248: the sheet names the model that read the CV. V102.313: the default of the rail; the pick is kept in ai_text_gs-cv-model
         function gsCvModel() {
             let id = ((document.getElementById('gs-cv-model') || {}).value) || '';
             if (!id) { try { id = localStorage.getItem('ai_text_gs-cv-model') || ''; } catch (_) { /* storage may be blocked */ } }
@@ -42514,7 +42570,7 @@ They can connect again from LINE.
         // the ghost under the rail: which models suit a text PDF / a scan; Luna 6 invents Thai text when it reads an image
         function gsCvHint(id) {
             if (id === 'gpt-6-luna') return { warn: true, text: '⚠️ GPT 6 Luna misreads Thai in scans / photos — fine for a text PDF only · อ่านภาษาไทยจากรูปไม่แม่น' };
-            return { warn: false, text: 'Text PDF: Sonnet 5.5 · Gemini 3.8 Flash are enough · Scan / photo: Opus 5.5 · GPT 6.1 Sol' };
+            return { warn: false, text: 'Text PDF: Sonnet 5.6 · Gemini 3.8 Flash are enough · Scan / photo: Opus 5.6 · GPT 6.1 Sol' };
         }
         function gsCvPickModel(btn) {
             document.getElementById('gs-cv-model').value = btn.dataset.value;
@@ -42592,9 +42648,7 @@ They can connect again from LINE.
             sh.innerHTML = '<div class="cv-h"><b>📄 Import from CV</b>' + (withClose ? '<button type="button" class="cv-btn" onclick="gsCvClose()">Close</button>' : '') + '</div><div class="cv-msg">' + html + '</div>';
         }
         async function gsCvPdfText(buf) {
-            if (!window.pdfjsLib) throw new Error('pdf.js did not load');
-            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-            const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+            const pdf = await openPdf({ data: buf });
             let out = '';
             for (let p = 1; p <= Math.min(pdf.numPages, 5); p++) { const c = await (await pdf.getPage(p)).getTextContent(); out += c.items.map(i => i.str).join(' ') + '\n'; }
             return { text: out.trim(), pdf };
@@ -46441,12 +46495,16 @@ They can connect again from LINE.
             previewEl.innerHTML = '<span style="color:#a16207;">Translating...</span>';
 
             try {
+                const item = getAlabastaCaseById(document.getElementById('edit-case-note-id')?.value);
+                if (!item) throw new Error('Case not found');
+                const edited = { caseId: document.getElementById('edit-case-note-ref')?.value,
+                    customer: document.getElementById('edit-case-note-customer')?.value };
                 const prompt = [
                     'Translate this Thai medical case note into English and Korean.',
                     'Keep clinical/medical terms accurate; do not add or omit facts.',
                     'Respond with ONE JSON object only, no prose: {"en": "...", "ko": "..."}',
                     '',
-                    sourceText
+                    window.piiAi.caseText(window.piiAi.caseText(sourceText, item), edited)
                 ].join('\n');
                 const ai = await window.callUniversalAI(textAIModel('case-note-ai-model'), prompt, true, null, '', { feature: 'case_note_translate', piiBtn: btn });
                 const result = (typeof safeJsonParse === 'function' ? safeJsonParse(ai.text) : null) || {};
@@ -46678,19 +46736,14 @@ They can connect again from LINE.
 
         function buildAlabastaCaseSnapshot(caseItem) {
             if (!caseItem) return '';
-            const ts = caseItem.timestamp && caseItem.timestamp.toDate ? caseItem.timestamp.toDate().toLocaleString('th-TH') : '-';
-            const score = Number(caseItem.adminBonus || 0).toFixed(2);
+            // Laboon can also receive this editable draft without an AI generation.
+            // No caseId (historically an HN), patient, intern or document ID in either path.
+            const safe = value => window.piiAi.caseText(value, caseItem).trim();
             return [
-                `Case Ref: ${caseItem.caseId || '-'}`,
-                `User: ${caseItem.displayName || caseItem.userId || '-'}`,
-                `Disease: ${caseItem.disease || '-'}`,
-                `Customer: ${caseItem.customer || '-'}`,
-                `Status: ${caseItem.status || 'pending'}`,
-                `Score: ${score} pts`,
-                `Submitted At: ${ts}`,
-                '',
-                'Raw Note:',
-                String(caseItem.note || '-')
+                'Case A',
+                'Disease: ' + (safe(caseItem.disease) || '-'),
+                'Clinical note:',
+                safe(caseItem.note) || '-'
             ].join('\n');
         }
 
@@ -46751,7 +46804,7 @@ They can connect again from LINE.
         function buildSafeAlabastaCaseVisualPayload(caseItem = {}) {
             const taxonomy = getAlabastaCaseTaxonomy(caseItem);
             const rawNote = String(caseItem.note || '').trim();
-            const safeNote = scrubAlabastaCaseIdentifiers(rawNote, caseItem);
+            const safeNote = scrubAlabastaCaseIdentifiers(window.piiAi.caseText(rawNote, caseItem), caseItem);
             const safeSummary = safeNote
                 ? `Educational case summary: ${safeNote}`
                 : `Educational case summary for ${taxonomy.primarySystemLabel} with tags: ${taxonomy.symptomTags.join(', ') || 'not specified'}.`;
@@ -47059,7 +47112,7 @@ They can connect again from LINE.
         // the hidden state input + syncs inline rail visual + persists to localStorage, then
         // triggers a regenerate.
         window.switchAndRegenerateAlabastaCaseCard = function(modelValue, regenerate = true) {
-            if (!modelValue) return;
+            if (!modelValue || (window.API_PENDING_MODELS && window.API_PENDING_MODELS.has(modelValue))) return;
             const hiddenInput = document.getElementById('alabasta-case-card-model');
             if (hiddenInput) hiddenInput.value = modelValue;
             if (typeof syncAlabastaCaseCardQuickRail === 'function') syncAlabastaCaseCardQuickRail(modelValue);
@@ -47069,8 +47122,9 @@ They can connect again from LINE.
             }
         };
 
-        async function translateAlabastaSummaryToEnglish(summary, taxonomyLabel = '', consent = false) {
-            const cleanSummary = String(summary || '').trim();
+        async function translateAlabastaSummaryToEnglish(summary, taxonomyLabel = '', consent = false, item = null) {
+            const cleanSummary = window.piiAi.caseText(summary, item).trim();
+            taxonomyLabel = window.piiAi.caseText(taxonomyLabel, item);
             if (!cleanSummary) return '';
             try {
                 const prompt = [
@@ -47135,7 +47189,10 @@ They can connect again from LINE.
             }
             if (metaEl && !options.quiet) metaEl.textContent = 'Converting anonymized summary to English for GenMage prompt...';
             const consent = !!(document.getElementById('alabasta-case-card-consent') || {}).checked;   // V102.414
-            const englishSummary = await translateAlabastaSummaryToEnglish(currentSummary, taxonomyLabel, consent);
+            const caseDocId = document.getElementById('alabasta-case-card-id')?.value;
+            const item = caseDocId ? getAlabastaCaseById(caseDocId) : null;
+            if (caseDocId && !item) throw new Error('Case not found');
+            const englishSummary = await translateAlabastaSummaryToEnglish(currentSummary, taxonomyLabel, consent, item);
             if (englishSummary) { safeSummaryEl.value = englishSummary; safeSummaryEl.dataset.auto = englishSummary; }
             const prompt = alabastaCaseCardPromptFor(englishSummary || currentSummary, taxonomyLabel, consent, alabastaCaseCardDispensed());
             promptEl.value = prompt;
@@ -47144,7 +47201,7 @@ They can connect again from LINE.
         }
         async function refineAlabastaCaseCardPromptWithSelectedModel() {
             const modelSelect = document.getElementById('alabasta-case-card-refine-model');
-            const modelName = modelSelect ? modelSelect.value : 'claude-3-5-sonnet-latest';
+            const modelName = modelSelect ? modelSelect.value : 'claude-sonnet-5-6';
             await refineAlabastaCaseCardPromptWithModel(modelName);
         }
 
@@ -47157,6 +47214,8 @@ They can connect again from LINE.
             const refineBtn = document.getElementById('alabasta-case-card-refine-btn');
             if (!safeSummaryEl || !taxonomyEl || !safePayloadEl || !promptEl) return;
 
+            const item = getAlabastaCaseById(document.getElementById('alabasta-case-card-id')?.value);
+            if (!item) return alert('Case not found');
             const safeSummary = String(safeSummaryEl.value || '').trim();
             const taxonomySummary = String(taxonomyEl.value || '').trim();
             const currentPrompt = String(promptEl.value || '').trim() || await rebuildAlabastaCaseCardPromptFromInputs({ quiet: true });
@@ -47201,7 +47260,7 @@ They can connect again from LINE.
                     refineBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Refining';
                 }
                 if (metaEl) metaEl.textContent = `${modelName} is refining the GenMage prompt...`;
-                const { text, model } = await window.callUniversalAI(modelName, refinePrompt, false, null, '', { feature: 'casecard_prompt' });
+                const { text, model } = await window.callUniversalAI(modelName, window.piiAi.caseText(refinePrompt, item), false, null, '', { feature: 'casecard_prompt' });
                 const refinedPrompt = String(text || '').replace(/^```(?:text)?/i, '').replace(/```$/g, '').trim();
                 if (!refinedPrompt) throw new Error(`${modelName} returned an empty prompt.`);
                 promptEl.value = refinedPrompt;
@@ -47337,7 +47396,7 @@ They can connect again from LINE.
                 // v1beta) joins the legacy native chips that get bumped to the stable
                 // `as/gemini-2.5-flash-image` Nano Banana ID.
                 const validImageModels = ['as/gemini-nano-banana-3', 'mm/muse-image-2.0', 'as/gemini-3.1-flash-lite-image', 'as/gemini-3-pro-image', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'or/x-ai/grok-imagine-image-2.0'];
-                if (!validImageModels.includes(savedModel)) {
+                if (!validImageModels.includes(savedModel) || (window.API_PENDING_MODELS && window.API_PENDING_MODELS.has(savedModel))) {
                     savedModel = 'as/gemini-nano-banana-3';
                     localStorage.setItem(window.ALABASTA_CASECARD_MODEL_PREF_KEY, savedModel);
                 }
@@ -47736,13 +47795,13 @@ They can connect again from LINE.
         async function alabastaCaseCardMakeImage(caseItem, prompt, selectedModel, compositeMode, metaEl) {
             const imageResponse = await window.callUniversalAI(
                 selectedModel,
-                prompt,
+                window.piiAi.caseText(prompt, caseItem),
                 false,
                 null,
                 '',
                 /^or\/x-ai\/grok-imagine/.test(selectedModel)
                     ? { feature: 'casecard_image', imageApi: true, aspectRatio: _CASECARD_WIDE.includes(getCaseCardLayout()) ? '16:9' : '4:3', maxOutputTokens: 1024 }   // V102.409: the Image API, landscape (16:9 for the wide templates)
-                    : { size: '1024x1024', feature: 'casecard_image', ...(/^mm\//.test(selectedModel) ? { aspectRatio: _CASECARD_WIDE.includes(getCaseCardLayout()) ? '16:9' : '4:3' } : {}) }   // V102.783: Muse takes the card's shape
+                    : { size: '1024x1024', feature: 'casecard_image', ...(/^mm\//.test(selectedModel) ? { aspectRatio: _CASECARD_WIDE.includes(getCaseCardLayout()) ? '16:9' : '4:3' } : {}) }   // V102.786: Muse takes the card's shape
             );
             const { model } = imageResponse || {};
             const rawImage = imageResponse?.text
@@ -47865,7 +47924,7 @@ They can connect again from LINE.
                 const prompt = `You are Laboon, an admin-side case coaching assistant.
 
 Create a concise but useful case brief from the following submitted case.
-Return plain text only.
+Return plain text only. Refer to Case A and the patient. Never infer or repeat personal identifiers.
 
 Required sections:
 1. Case Summary
@@ -47877,11 +47936,15 @@ Required sections:
 Case Data:
 ${buildAlabastaCaseSnapshot(caseItem)}`;
 
-                const { text } = await window.callUniversalAI(textAIModel('tts-polish-model'), prompt, true, null, '', { feature: 'laboon_brief' });
-                outputEl.value = String(text || '').trim();
+                const { text } = await window.callUniversalAI(textAIModel('tts-polish-model'), prompt, false, null, '', { feature: 'laboon_brief', piiBtn: btnEl });
+                if (document.getElementById('alabasta-laboon-case-id')?.value !== caseDocId) return;
+                outputEl.value = window.piiAi.caseText(text, caseItem).trim();
                 if (metaEl) metaEl.textContent = 'AI brief generated. You can edit it here or send it to Laboon studio.';
             } catch (e) {
-                console.error('Failed to generate Laboon brief:', e);
+                if (window.piiAi.isOffline(e)) {
+                    if (metaEl) metaEl.textContent = window.piiAi.OFFLINE;
+                    return;
+                }
                 alert('Failed to generate Laboon brief: ' + e.message);
                 if (metaEl) metaEl.textContent = 'AI brief generation failed.';
             } finally {
@@ -47892,7 +47955,9 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
 
         function sendAlabastaCaseToLaboon() {
             const outputEl = document.getElementById('alabasta-laboon-output');
-            const text = String(outputEl?.value || '').trim();
+            const item = getAlabastaCaseById(document.getElementById('alabasta-laboon-case-id')?.value);
+            if (!item) return alert('Case not found');
+            const text = window.piiAi.caseText(outputEl?.value, item).trim();
             if (!text) return alert('No Laboon content to send yet.');
 
             if (typeof switchTab === 'function') switchTab('tab-ai-hub');
@@ -50595,7 +50660,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
         }
 
         function dcaSelectPkVisualModel(btn) {
-            if (!btn || !btn.dataset || !btn.dataset.value) return;
+            if (!btn || !btn.dataset || !btn.dataset.value || btn.hasAttribute('data-api-pending') || (window.API_PENDING_MODELS && window.API_PENDING_MODELS.has(btn.dataset.value))) return;
             dcaPkVisualState.model = btn.dataset.value;
             const rail = document.getElementById('dcaPkVisualModelRail');
             if (rail) {
@@ -52424,7 +52489,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
         // FORMAT CONTRACT leads, language rule explicit per-field, SELF-CHECK at end.
         // ===================================================================
         const DCA_AI_LS_KEY = 'ai_default_drug_codex_model';
-        const DCA_AI_FALLBACK_MODEL = 'claude-4-sonnet-latest'; // V96.95: default moved from gemini-3.6-flash (user request)
+        const DCA_AI_FALLBACK_MODEL = 'claude-sonnet-5-6'; // V96.95: default moved from gemini-3.6-flash (user request)
 
         // V94.45: friendly labels for AI fill provenance — match the Auto-Draft
         // chip-rail names so admin sees the same label as the chip they picked.
@@ -52433,7 +52498,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
             'gemini-3.5-flash':              'Gemini 3.6 Flash',
             'gemini-3.6-flash':                'Gemini 3.6 Flash',
             'gpt-4o':                        'GPT-4o',
-            'claude-4-sonnet-latest':        'Claude Sonnet',
+            'claude-sonnet-5-6':        'Claude Sonnet 5.6',
             'typhoon-v2.5-30b-a3b-instruct': 'Typhoon',
             'or/xiaomi/mimo-v2.5-pro':       'MiMo-V2.5 Pro',
             'or/xiaomi/mimo-v2.5':           'MiMo-V2.5',
@@ -56852,7 +56917,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
                     db.collection('drug_codex').get(),
                     db.collection('clip_series').get(),   // V102.345: kept teaching clips
                     (async function () { return db.collection('cases').orderBy('caseCardImage.savedAt', 'desc').limit(80).get(); })().catch(function () { return { forEach: function () { } }; }),   // V102.426: Case Cards (a failed query only hides them)
-                    (window.RjGallery ? window.RjGallery.load(db) : Promise.resolve([])).catch(function () { return []; })   // V102.783: 📰 Ranya Journal posts (a failed read only hides them)
+                    (window.RjGallery ? window.RjGallery.load(db) : Promise.resolve([])).catch(function () { return []; })   // V102.786: 📰 Ranya Journal posts (a failed read only hides them)
                 ]);
                 const items = [];
                 dxSnap.forEach(function (doc) {
@@ -56922,7 +56987,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
                 const badge = it.type === 'disease' ? '🩺 Disease' : it.type === 'case' ? '📋 Case' : '💊 Drug';
                 const badgeColor = it.type === 'disease' ? '#6d28d9' : it.type === 'case' ? '#0f766e' : '#0369a1';
                 const meta = [it.style, String(it.model || '').replace(/^(as|or)\//, '')].filter(Boolean).join(' · ');
-                return '<div class="mgw-card">'   // V102.783: board card — the kind's colour is the mat behind the picture
+                return '<div class="mgw-card">'   // V102.786: board card — the kind's colour is the mat behind the picture
                     + '<a class="cv ' + it.type + '" href="' + dxaEscapeHtml(it.url) + '" target="_blank" rel="noopener noreferrer" title="Open full size in a new tab">'
                     + '<img src="' + dxaEscapeHtml(it.url) + '" loading="lazy" alt="' + dxaEscapeHtml(it.name) + '">'
                     + '</a>'
@@ -56943,7 +57008,7 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
             document.querySelectorAll('#mgw-gallery-filter [data-filter]').forEach(function (b) { const on = b.dataset.filter === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
             mgwRenderCodexGallery();
         }
-        // V102.783: 📰 Ranya Journal — ＋ RJ opens the one-row form; the status pill on a tile saves on change; 🗑 asks inside the tile
+        // V102.786: 📰 Ranya Journal — ＋ RJ opens the one-row form; the status pill on a tile saves on change; 🗑 asks inside the tile
         function mgwRjToggleForm() {
             const f = document.getElementById('mgw-rj-form'), b = document.getElementById('mgw-rj-add-btn');
             f.hidden = !f.hidden; b.setAttribute('aria-expanded', String(!f.hidden));
@@ -58502,10 +58567,11 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
                     // last seen (green < 1 d · grey · orange > 7 d), and the panel's one-line Copy text on the <tr> (⧉ in the rail / ⧉ all in the header).
                     const _qN = (quizAttemptsAllCache || []).filter(a => a.userId === d.id && a.status === 'approved').length;
                     const _cN = (casesData || []).filter(c => c.userId === d.id).length;
+                    const _dN = Number.isInteger(d.dlogDays) && d.dlogDays > 0 ? d.dlogDays : 0;   // V102.800: 📒 Day log — only the number of days the intern's page writes on users/<uid>; the entries stay in the intern's own doc, never read here
                     const _seenMs = d.lastSeen && d.lastSeen.toMillis ? d.lastSeen.toMillis() : 0;
                     const _seenAge = _seenMs ? Date.now() - _seenMs : 0;
                     const _seenHtml = _seenMs ? `<span class="u-seen${_seenAge < 86400000 ? ' u-seen-fresh' : _seenAge > 7 * 86400000 ? ' u-seen-stale' : ''}" title="Last seen ${new Date(_seenMs).toLocaleString('th-TH')}"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${escapeHtml(userSeenAgo(d.lastSeen))}</span>` : '';
-                    const _qjcHtml = `<span class="u-qjc" title="Quiz ${_qN} · Journal ${logsN} · Case ${_cN}"><button type="button" class="${_qN ? 'ok' : ''}" onclick="userRowQuick('${d.id}', 'history')" title="Approved quizzes — open the score history" aria-label="Quizzes ${_qN}">Q${_qN}</button><button type="button" class="${logsN ? 'ok' : ''}" onclick="userRowQuick('${d.id}', 'journal')" title="All journals: pending, reviewed, in Laugh Tale, and Learning Notes" data-th-title="Journal ทั้งหมด รวมที่รอตรวจ ตรวจแล้ว อยู่ใน Laugh Tale และ Learning Note" aria-label="Journals ${logsN}">J${logsN}</button><span class="${_cN ? 'ok' : ''}" title="Cases" aria-label="Cases ${_cN}">C${_cN}</span></span>`;
+                    const _qjcHtml = `<span class="u-qjc" title="Quiz ${_qN} · Journal ${logsN} · Case ${_cN} · Day log ${_dN}"><button type="button" class="${_qN ? 'ok' : ''}" onclick="userRowQuick('${d.id}', 'history')" title="Approved quizzes — open the score history" aria-label="Quizzes ${_qN}">Q${_qN}</button><button type="button" class="${logsN ? 'ok' : ''}" onclick="userRowQuick('${d.id}', 'journal')" title="All journals: pending, reviewed, in Laugh Tale, and Learning Notes" data-th-title="Journal ทั้งหมด รวมที่รอตรวจ ตรวจแล้ว อยู่ใน Laugh Tale และ Learning Note" aria-label="Journals ${logsN}">J${logsN}</button><span class="${_cN ? 'ok' : ''}" title="Cases" aria-label="Cases ${_cN}">C${_cN}</span><span class="${_dN ? 'ok' : ''}" title="Day log: days with an entry (number only)" data-th-title="Day log: จำนวนวันที่บันทึก (เห็นแค่ตัวเลข)" aria-label="Day log days ${_dN}">📒${_dN}</span></span>`;
                     const _logsHtml = _qjcHtml + (window.Articles ? Articles.userChip(d) : '') + _seenHtml + userBirthdayChipHtml(d);   // V102.330: 🎂 this month · V102.341: 📰 articles read r/n
                     const _copyText = `${d.fullName || d.displayName || d.id} — Quiz ${_qN} · Journal ${logsN} · Case ${_cN} · ${parseFloat((d.score || 0).toFixed(2))} pts · 🪙${Math.round(d.beri || 0)}`;
                     tbody.innerHTML += `<tr class="${ignored ? 'u-ignored' : ''}" data-copy="${escapeHtml(_copyText)}">
@@ -68972,11 +69038,8 @@ Save it anyway?`;
         // simple — this is for reading a CV, not for editing one — but it is deterministic
         // across browsers, which the <iframe> was not.
         async function apvRenderPdf(url, container) {
-            if (!window.pdfjsLib) throw new Error('pdf.js did not load');
-            pdfjsLib.GlobalWorkerOptions.workerSrc =
-                'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
             const buf = await (await fetch(url)).arrayBuffer();
-            const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+            const pdf = await openPdf({ data: buf });
 
             container.innerHTML = '';
             const wrap = document.createElement('div');
@@ -69091,11 +69154,8 @@ Save it anyway?`;
         const apdReviewModels = () => [...new Set([apdModel('apd-model-a'), apdModel('apd-model-b')])];
 
         async function apdExtractPdfText(url) {
-            if (!window.pdfjsLib) throw new Error('pdf.js did not load');
-            pdfjsLib.GlobalWorkerOptions.workerSrc =
-                'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
             const buf = await (await fetch(url)).arrayBuffer();
-            const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+            const pdf = await openPdf({ data: buf });
             let out = '';
             for (let p = 1; p <= Math.min(pdf.numPages, 8); p++) {
                 const page = await pdf.getPage(p);

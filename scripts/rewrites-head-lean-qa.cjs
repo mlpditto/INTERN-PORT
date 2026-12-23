@@ -33,7 +33,7 @@ async function open(browser, width, titles = true) {
         const result = { items: [1, 2, 3, 4, 5], suggestedTitles: titles ? { full: "Menopausal hormone therapy and transdermal estradiol gel for women's vasomotor symptoms — a long full title", short: "MHT d'or" } : null };
         const analysisClean = 'Overall challenge: Low. All five questions are recall. Several distractors can be dropped without knowledge.\nSecond paragraph of the analysis.';
         const titleSection = result.suggestedTitles ? new Function('result', 'escapeHtml', 'return `' + titleTpl + '`')(result, escapeHtml) : '';
-        const pillsHtml = '<span class="audit-pill" title="Model · tokens: 8,400">Opus 5.5 · 8.4k</span>';
+        const pillsHtml = '<span class="audit-pill" title="Model · tokens: 8,400">Opus 5.6 · 8.4k</span>';
         document.getElementById('ai-analysis-popup').innerHTML = new Function('window', 'result', 'titleSection', 'analysisClean', 'pillsHtml', 'return `' + viewTpl + '`')(window, result, titleSection, analysisClean, pillsHtml) + '<div id="first" style="height:40px;background:#f1f5f9;border-radius:10px"></div>';
         document.getElementById('ai-audit-popup').innerHTML = auditToolbarHtml(true, 'audit', false, { pills: '<span class="audit-pill">x</span>' });
         if (typeof window.oneStyleModelPickers === 'function') window.oneStyleModelPickers(document.body);
@@ -65,7 +65,7 @@ const shot = async (page, name) => { if (SHOT) { fs.mkdirSync(SHOT, { recursive:
         ok(v.chip === 'Helium' && v.logo === 'gemini' && v.exp === 'false' && /Gemini Helium/.test(v.chipLabel), 'one chip names the model for the next run: ' + v.chip);
         ok(v.actions.join(' ') === 'audit-magic clinical-angle audit-model-chip audit-run audit-export audit-close', 'order: ✨ 🩺 [model] ↻ Rewrite ⤓ ✕');
         ok(v.quiet.every(c => c === 'rgba(0, 0, 0, 0)') && v.run !== 'rgba(0, 0, 0, 0)', '✨ 🩺 ⤓ have no box; ↻ Rewrite does');
-        ok(!v.topPill && v.infoPill === 'Opus 5.5 · 8.4k', 'the result pill left row 1 and sits on row 2');
+        ok(!v.topPill && v.infoPill === 'Opus 5.6 · 8.4k', 'the result pill left row 1 and sits on row 2');
 
         console.log('row 2');
         ok(v.oneLine && v.infoH <= 40 && v.ell === true, 'titles · 📊 · pill on ONE line (' + v.infoH + ' px), the long title ellipsizes');
@@ -84,10 +84,10 @@ const shot = async (page, name) => { if (SHOT) { fs.mkdirSync(SHOT, { recursive:
         await page.click('.audit-model-chip'); v = await view(page);
         ok(v.rail && v.exp === 'true' && v.stored === '0' && v.chips.join(' ') === 'Helium* Hydrogen 4 Gemma 4 26B', 'tap → the row of chips opens (remembered): ' + v.chips.join(' '));
         await shot(page, 'head-built-open');
-        await page.click('.audit-provider[data-provider="Claude"]'); await page.locator('.text-ai-chips > button:visible', { hasText: 'Sonnet 5.5' }).click(); v = await view(page);
-        ok(v.chip === 'Sonnet 5.5' && v.logo === 'claude' && v.model === 'claude-sonnet-5-5' && v.rail, 'a pick renames the chip (logo too) and sets the run model; the row stays open');
+        await page.click('.audit-provider[data-provider="Claude"]'); await page.locator('.text-ai-chips > button:visible', { hasText: 'Sonnet 5.6' }).click(); v = await view(page);
+        ok(v.chip === 'Sonnet 5.6' && v.logo === 'claude' && v.model === 'claude-sonnet-5-6' && v.rail, 'a pick renames the chip (logo too) and sets the run model; the row stays open');
         await page.click('.audit-run');
-        ok(await page.evaluate(() => __runs.join()) === 'claude-sonnet-5-5', '↻ Rewrite runs the picked model');
+        ok(await page.evaluate(() => __runs.join()) === 'claude-sonnet-5-6', '↻ Rewrite runs the picked model');
         await page.click('.audit-model-chip'); v = await view(page);
         ok(!v.rail && v.exp === 'false' && v.stored === '1', 'tap again → folded, remembered');
         await page.click('.clinical-angle');
@@ -99,7 +99,7 @@ const shot = async (page, name) => { if (SHOT) { fs.mkdirSync(SHOT, { recursive:
         console.log('remembered open · no titles · phone');
         ({ page, errors } = await open(browser, 1120, false));
         v = await view(page);
-        ok(v.oneLine && v.titlesBg === null && v.infoPill === 'Opus 5.5 · 8.4k' && await page.evaluate(() => !document.querySelector('.rw-bar')), 'no suggested titles → the line is 📊 + pill only');
+        ok(v.oneLine && v.titlesBg === null && v.infoPill === 'Opus 5.6 · 8.4k' && await page.evaluate(() => !document.querySelector('.rw-bar')), 'no suggested titles → the line is 📊 + pill only');
         await page.context().close();
         ({ page, errors } = await open(browser, 390));
         v = await view(page);

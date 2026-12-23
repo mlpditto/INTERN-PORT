@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CODE ICH / กล่องฉุกเฉิน CODE ICH / 코드 ICH (V101.572)</title>
+<style>
+:root{--bg:#0d1320;--card:#161e2e;--card2:#1c2638;--ink:#eef2f8;--mut:#9fb0c8;--ok:#2ed3a0;--bad:#ff6b6b;--acc:#ffc857;--blue:#6fb6ff;--line:#2a3652;--warn:#7a1f2b;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai","Noto Sans KR",-apple-system,"Helvetica Neue",sans-serif;line-height:1.45;overflow-wrap:anywhere}
+.app{max-width:760px;margin:0 auto;padding:0 14px 24px}
+.warn{position:sticky;top:0;z-index:5;margin:0 -14px 8px;padding:5px 14px;background:var(--warn);color:#fff;font-size:12px;font-weight:700;text-align:center;border-bottom:1px solid #b23a48}
+.top{display:flex;gap:6px;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap}
+.lang{display:flex;gap:2px;background:#0a0f19;border:1px solid var(--line);border-radius:999px;padding:2px}
+.lang button{background:transparent;border:0;color:var(--mut);padding:0 8px;min-height:44px;min-width:40px;border-radius:999px;cursor:pointer;font-size:13px;font-weight:700}
+.lang button.on{background:var(--acc);color:#1a1a1a}
+.sc-open,.sc-x{background:#1a2234;border:1.5px solid var(--acc);color:var(--ink);padding:0 12px;min-height:44px;min-width:44px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:700}
+.stats{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--acc);font-weight:700;background:#0a0f19;border:1px solid var(--line);border-radius:999px;padding:0 10px;min-height:36px}
+.stats b{color:var(--acc)}
+body[data-view=start] .stats .rd{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+h1{font-size:22px;margin:0;line-height:1.25}
+h2{font-size:15px;margin:0}
+h3{font-size:14px;margin:12px 0 4px;color:var(--ink)}
+.tag{color:var(--acc);margin:2px 0 0;font-weight:700;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.ph-hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.ph-hd small{color:var(--mut);font-size:11px}
+.btn{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;margin:8px 0;cursor:pointer;min-height:48px;font-family:inherit;line-height:1.4}
+.btn:hover:not([disabled]){border-color:var(--acc)}
+.btn:focus-visible,.lang button:focus-visible,.sc-open:focus-visible,.sc-x:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn.go{background:linear-gradient(#ffd36e,#f5b52e);color:#1a1a1a;text-align:center;font-weight:800;border-color:#f5b52e;font-size:16px;min-height:52px}
+.btn[disabled]{cursor:default}
+/* lobby */
+.hero{background:radial-gradient(120% 80% at 50% 0,#26324d 0,var(--card) 60%);padding:12px}
+.hero-hd{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.lv{flex:none;font-size:12px;font-weight:700;color:var(--ok);border:1px solid #1f6b55;background:#0f2a24;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.kitw{position:relative;margin:10px 0 2px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#1a2232;aspect-ratio:840/472}
+.kitw img{display:block;width:100%;height:100%;object-fit:cover}
+.kitb{position:absolute;left:8px;top:8px;white-space:nowrap;display:flex;gap:6px;align-items:center;background:rgba(150,22,36,.92);color:#fff;font-size:11px;font-weight:800;letter-spacing:.3px;border-radius:8px;padding:3px 8px}
+.kitb em{font-style:normal;background:var(--acc);color:#1a1a1a;border-radius:999px;padding:0 6px;font-size:10px}
+.r4{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0;margin:0 0 6px}
+.r4 li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}
+.r4 b{display:block;font-size:17px;color:var(--ok);font-family:var(--mono)}
+.r4 li:nth-child(3) b{color:var(--blue)}
+.r4 span{display:block;font-size:11px;color:var(--mut);line-height:1.3}
+.r5{font-size:12px;color:var(--mut);margin:0 0 10px;text-align:center}
+.t4{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0;margin:0 0 8px}
+.t4 li{background:#0b111c;border:1px solid var(--line);border-radius:10px;padding:6px 3px;text-align:center}
+.t4 b{display:block;color:var(--blue);font-family:var(--mono);font-size:13px}
+.t4 span{display:block;font-size:10.5px;color:var(--mut);line-height:1.25}
+.bpbox{background:#0f2a24;border:1px solid #1f6b55;border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.bpbox .k,.sysbox .k{font-size:12px;color:var(--mut);font-weight:700}
+.bpbox .v{font-size:14px;font-weight:800;color:var(--ok)}
+.bpbox small,.sysbox small{display:block;font-size:11.5px;color:var(--mut)}
+.sysbox{background:#0b111c;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.sysbox .v{font-size:14px;font-weight:800;color:var(--acc)}
+.sysbox details,.disc-s details{margin-top:2px}
+.disc-s p{margin:0;font-size:12.5px;color:var(--mut)}
+.disc-s p b{color:#ff8f8f}
+details{font-size:13px;color:var(--mut)}
+details.card{padding:0 12px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink);font-weight:700;font-size:13px}
+details ol,details ul{padding-left:20px;margin:4px 0 10px}
+details li{margin:4px 0}
+ul.disc li,ul.hudl li,ul.ev li{font-size:13px;margin:4px 0}
+.hudl small{color:var(--mut)}
+a{color:#9cc8ff}
+.hide{display:none!important}
+.ko-note{color:var(--acc);font-size:12px}
+/* station */
+.prow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.case{font-size:12.5px;font-weight:700;color:var(--acc);border:1px solid #7a5a1a;background:#2a2110;border-radius:999px;padding:3px 10px;min-width:0}
+.dots{display:flex;gap:4px;flex:none}
+.dots i{width:8px;height:8px;border-radius:99px;background:#3a4660}
+.dots i.cur{width:18px;background:var(--acc)}
+.dots i.ok{background:var(--ok)}.dots i.no{background:var(--bad)}
+.mon{background:#05080f;border:2px solid #24304a;padding:8px 10px 10px}
+.mon-hd{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-family:var(--mono);font-size:10.5px;color:var(--mut);letter-spacing:.4px}
+.hud{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.hud span{color:var(--ok);font-size:10.5px}
+.ecg{display:block;width:100%;height:58px;margin:4px 0 6px}
+.ecg .w{animation:sweep 4s linear infinite}
+@keyframes sweep{to{transform:translateX(-100px)}}
+@media (prefers-reduced-motion:reduce){.ecg .w{animation:none}}
+.vit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.vt{background:#0f1626;border:1px solid var(--line);border-radius:10px;padding:5px 3px;text-align:center;min-width:0}
+.vt small{display:block;font-size:10px;color:var(--mut);line-height:1.25}
+.vt b{display:block;font-family:var(--mono);font-size:13.5px;color:var(--ink);line-height:1.3}
+.vt.red{border-color:#a8323f;background:#2a0f16}.vt.red b{color:#ff8a8a}
+.vt.amb{border-color:#a8801f;background:#251c08}.vt.amb b{color:var(--acc)}
+.vt.w2{grid-column:span 2}
+.scnd{margin:-2px 0 8px}
+.scnd summary{min-height:40px;font-size:12.5px;color:var(--mut)}
+.scn{font-size:14px;margin:0 0 6px;color:var(--ink)}
+.qcard{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.q{font-weight:800;font-size:16px;margin:0}
+.ring{--p:100;flex:none;width:52px;height:52px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p)*1%),#2a3652 0);display:grid;place-items:center}
+.ring b{width:42px;height:42px;border-radius:50%;background:#0a0f19;display:grid;place-items:center;font-family:var(--mono);font-size:17px;color:var(--ink)}
+.ring.low{background:conic-gradient(var(--bad) calc(var(--p)*1%),#2a3652 0)}
+.btn.opt{display:flex;align-items:center;gap:10px}
+.ab{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--mut)}
+.ot{flex:1;min-width:0}
+.oh{font-size:15.5px;font-weight:800;margin-right:6px}
+.chip{display:inline-block;font-size:11px;font-weight:700;color:var(--mut);background:#0b111c;border:1px solid var(--line);border-radius:999px;padding:0 7px;vertical-align:2px}
+.os{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}
+.spark{flex:none;width:84px;height:46px;background:#0a0f19;border:1px solid var(--line);border-radius:8px;color:var(--blue);display:block}
+.spark svg{display:block;width:100%;height:100%}
+.mk{flex:none;width:0;font-weight:800}
+.btn.right{border-color:var(--ok);background:#0f2f28}
+.btn.wrong{border-color:var(--bad);background:#341820}
+.btn.miss{border-color:var(--ok);border-style:dashed}
+.btn.right .spark{color:var(--ok)}.btn.wrong .spark,.btn.no .spark{color:var(--bad)}
+.btn.right .mk,.btn.miss .mk{width:auto;color:var(--ok)}.btn.right .mk::after,.btn.miss .mk::after{content:'✓'}
+.btn.wrong .mk{width:auto;color:var(--bad)}.btn.wrong .mk::after{content:'✗'}
+.btn.right .ab{border-color:var(--ok);color:var(--ok)}.btn.wrong .ab{border-color:var(--bad);color:var(--bad)}
+/* tray (station 4) */
+.tray{background:linear-gradient(#aeb9cc,#7d8aa3);border-radius:16px;padding:8px;margin-bottom:8px}
+.tray-hd{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:#1d2433;font-weight:700;letter-spacing:.4px;padding:0 4px 6px}
+.tray #choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:#1a2232;border-radius:12px;padding:8px}
+@media(min-width:600px){.tray #choices{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.btn.tile{margin:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:4px;min-height:104px;padding:10px 6px 8px;background:#121a29}
+.tile .ico{width:42px;height:42px;color:#9fc4ff}
+.tile .ico svg{display:block;width:100%;height:100%}
+.tile .tl{font-size:12.5px;font-weight:700;line-height:1.3}
+.tile .mk{position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;font-size:12px;display:grid;place-items:center}
+.btn.tile[aria-pressed="true"]{border-color:var(--acc);background:#2a2412}
+.btn.tile[aria-pressed="true"] .mk{background:var(--acc);color:#1a1a1a}.btn.tile[aria-pressed="true"] .mk::after{content:'●';font-size:9px}
+.btn.tile .mk{width:20px!important}
+.btn.tile.right{border-color:var(--ok);background:#0f2f28}.btn.tile.miss{border-color:var(--ok);border-style:dashed;background:#121a29}.btn.tile.wrong{border-color:var(--bad);background:#341820}
+.btn.tile.right .mk,.btn.tile.miss .mk{background:var(--ok);color:#06231b}.btn.tile.right .mk::after,.btn.tile.miss .mk::after{content:'✓';font-size:12px}
+.btn.tile.wrong .mk{background:var(--bad);color:#2a0a0f}.btn.tile.wrong .mk::after{content:'✗';font-size:12px}
+.btn.tile.no{border-color:var(--bad);border-style:dashed;opacity:.85}
+.btn.tile.no .mk{color:var(--bad)}.btn.tile.no .mk::after{content:'✗'}
+.hint{font-size:12px;color:var(--mut);text-align:center;border:1px dashed var(--line);border-radius:10px;padding:6px 8px;margin:6px 0}
+.hint b{color:var(--acc)}
+.fbh{font-size:16px}
+.fb{border-left:4px solid var(--acc);padding-left:10px;margin-top:8px;font-size:14px}
+.trap{color:#ffb3b3;background:#2a0f16;border:1px solid #a8323f;border-radius:10px;padding:6px 8px;font-size:13px;margin-top:6px}
+.src{color:var(--mut);font-size:12px;margin-top:6px}
+.note{color:var(--mut);font-size:12px}
+/* debrief */
+.rhd{display:flex;gap:12px;align-items:center}
+.sring{--p:0;flex:none;width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--ok) calc(var(--p)*1%),#2a3652 0);display:grid;place-items:center}
+.sring>div{width:70px;height:70px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.sring b{font-family:var(--mono);font-size:22px;color:var(--acc);line-height:1.1}
+.sring small{font-family:var(--mono);font-size:11px;color:var(--ok)}
+.rmsg{color:var(--ok);font-weight:700;font-size:13px;margin:2px 0}
+.rst{font-size:12px;color:var(--mut);margin:0 0 6px}
+ol.chips{list-style:none;display:flex;flex-wrap:wrap;gap:4px;padding:0;margin:0}
+ol.chips li{font-size:11px;font-weight:700;border-radius:999px;padding:2px 7px;border:1px solid #1f6b55;background:#0f2a24;color:#bff3df}
+ol.chips li.no{border-color:#a8323f;background:#2a0f16;color:#ffc2c2}
+.pend{font-size:11px;font-weight:700;color:var(--acc)}
+.evb{margin:6px 0 10px}
+.evh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:12.5px}
+.evh .lb{flex:1 1 150px;min-width:0}
+.evh .lb span{color:var(--mut);font-size:11.5px;white-space:nowrap}
+.evh em{flex:none;margin-left:auto;font-style:normal;color:var(--ok);font-weight:800;font-family:var(--mono);font-size:12px}
+.evr{display:grid;grid-template-columns:34px 1fr auto;gap:6px;align-items:center;font-size:11px;color:var(--mut);margin-top:3px}
+.evr i{display:block;height:9px;border-radius:99px;background:#5a6680;width:var(--w)}
+.evr.aft i{background:var(--ok)}
+.evr span{font-family:var(--mono);color:var(--ink)}
+.mini{display:flex;flex-wrap:wrap;gap:5px}
+.mini span{font-size:11px;font-weight:700;border:1px solid var(--line);background:#0b111c;border-radius:999px;padding:2px 8px}
+.c2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.c2>div{background:#0b111c;border:1px solid var(--line);border-radius:10px;padding:8px}
+.c2 b{display:block;font-size:12.5px;color:var(--blue)}
+.c2>div+div b{color:#ffb35c}
+.c2 span{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+/* Smart Card sheet */
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(5,8,14,.94);overflow:auto;padding:10px}
+.sheet .in{max-width:760px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.sheet .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.sc-w{margin:0 0 8px;padding:4px 8px;border-radius:8px;background:var(--warn);color:#fff;font-size:12px;font-weight:700}
+.clip{position:relative;background:#1f293d;border:2px solid #3a4866;border-radius:14px;padding:16px 10px 10px}
+.clipk{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:linear-gradient(#cfd6e2,#8e9ab0);color:#1d2433;font-family:var(--mono);font-size:9.5px;font-weight:800;letter-spacing:.6px;border-radius:0 0 8px 8px;padding:2px 14px}
+.clip dl{margin:0}
+.clip dt{font-weight:800;font-size:13px}
+.clip dd{margin:2px 0 0;font-size:12.5px}
+.clip dd.st{color:var(--mut);font-size:11px}
+.sc-algo{background:#131b2b;border:1px solid var(--line);border-radius:12px;padding:8px}
+ul.algo{list-style:none;padding:0;margin:6px 0 4px}
+ul.algo li{display:flex;align-items:center;gap:8px;background:#0a0f19;border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin:4px 0}
+ul.algo li b{flex:none;font-size:12.5px}
+ul.algo li span{flex:1;text-align:right;color:var(--ok);font-weight:700;font-size:12.5px}
+ul.algo li i{flex:none;display:flex;gap:2px;color:#9fc4ff}
+ul.algo svg{width:14px;height:20px}
+.sc-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+.sc-key{background:#131b2b;border:1px solid var(--line);border-radius:12px;padding:8px}
+.sc-tagh{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;font-weight:800;margin:4px 0 6px}
+.sc-tagh em{font-style:normal;font-size:10.5px;color:var(--acc);border:1px solid #7a5a1a;border-radius:999px;padding:1px 7px}
+.sc-tags{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px}
+.tagy{background:#fff3c4;color:#2b2310;border-radius:6px 6px 10px 10px;border-top:5px solid #f59e0b;padding:6px 8px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.tagy dt{font-size:12px}
+.tagy dd{font-size:11.5px}
+.tagy dd.st{color:#6b5a2a}
+.ph{color:var(--acc)}
+.tagy .ph{color:#b45309;font-weight:700}
+.scn-note{margin:8px 0 0;font-size:11.5px;color:var(--mut);background:#0b111c;border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.btn.ghost{text-align:center;background:transparent;border-color:var(--line);color:var(--ink);font-weight:700;min-height:44px;margin:0;font-size:14px}
+/* tutorial (how to play) */
+.tut{position:fixed;inset:0;z-index:25;background:rgba(5,8,14,.9);display:flex;align-items:center;justify-content:center;padding:10px;overflow:auto}
+.tu-in{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px 12px;margin:auto}
+.tu-hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tu-n{font-family:var(--mono);font-size:12px;color:var(--acc);font-weight:800;letter-spacing:.5px}
+.tu-skip{background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:999px;min-height:44px;min-width:44px;padding:0 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.tu-skip:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tu-art{height:150px;margin:6px 0 8px;border-radius:12px;background:#05080f;border:1px solid var(--line);overflow:hidden}
+.tu-art svg,.tu-art img{display:block;width:100%;height:100%;object-fit:cover}
+#tu_t{font-size:17px;margin:0 0 2px}
+#tu_d{margin:0;font-size:13.5px;color:var(--mut);min-height:3em}
+.tu-dots{display:flex;gap:5px;justify-content:center;margin:10px 0 8px}
+.tu-dots i{width:8px;height:8px;border-radius:99px;background:#3a4660}.tu-dots i.on{width:20px;background:var(--acc)}
+.tu-nav{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.tu-nav .btn{margin:0;text-align:center;font-weight:800}
+.tu-nav .btn[disabled]{opacity:.35}
+@media(max-height:620px){.tu-art{height:118px}}
+html:lang(ko) body{word-break:keep-all}
+@media(max-width:360px){.kitb{font-size:9.5px;left:6px;top:6px;padding:2px 6px}.top{gap:4px}.lang button{min-width:34px;padding:0 6px;font-size:12px}.sc-open{padding:0 9px;font-size:12.5px}.stats{padding:0 7px;font-size:12px;gap:4px}.app{padding:0 10px 20px}.warn{margin:0 -10px 8px}.r4 b{font-size:15px}.vt b{font-size:12px}h1{font-size:20px}.spark{width:72px}}
+</style></head><body><main class="app">
+<div class="warn" id="t_warn" role="note"></div>
+<div class="top"><div class="lang" id="lang" role="group" aria-label="Language"></div><button type="button" class="sc-open" id="b_card" aria-haspopup="dialog"></button><div class="stats"><span class="rd"><span class="sr" id="l_round"></span>#<b id="round">0</b>/<b id="total">7</b> ·</span><span><span class="sr" id="l_score"></span>★ <b id="score">0</b></span></div></div>
+
+<section id="s_start">
+<div class="card hero"><div class="hero-hd"><div><h1 id="t_title"></h1><p class="tag" id="t_tag"></p></div><span class="lv" id="t_lv"></span></div>
+<div class="kitw"><img id="t_kit" src="code-ich-kit.webp" width="840" height="472" alt="" decoding="async"><span class="kitb" aria-hidden="true">✚ CODE ICH · FAST TRACK KIT <em>SEALED</em></span></div>
+<button class="btn go" id="b_start"></button><button type="button" class="btn ghost" id="b_tut" aria-haspopup="dialog"></button><p class="ko-note hide" id="t_ko1"></p></div>
+<ul class="r4" id="t_r4"></ul><p class="r5" id="t_r5"></p>
+<div class="card"><div class="ph-hd"><h2 id="t_hudh"></h2><small>[1] AHA/ASA 2026</small></div><ul class="t4" id="t_hudt"></ul><div class="bpbox" id="t_bp"></div><div class="sysbox" id="t_sys"></div></div>
+<div class="card disc-s"><p id="t_discs"></p><details id="t_discd"><summary id="t_disch"></summary><ul class="disc" id="t_disc"></ul></details></div>
+<details class="card" id="refs1"></details></section>
+
+<section id="s_play" class="hide"><div class="prow"><div class="case" id="p_case"></div><div class="dots" id="p_dots" aria-hidden="true"></div></div>
+<div class="card mon"><div class="mon-hd"><span>ER BED · FICTIONAL CASE <span id="p_cn"></span></span><div class="hud" id="p_hud"></div></div><svg class="ecg" id="p_ecg" viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"></svg><div class="vit" id="p_vit"></div></div>
+<details class="scnd" id="p_scnd"><summary id="p_scnh"></summary><p class="scn" id="p_scn"></p></details>
+<div class="card qcard"><p class="q" id="p_q"></p><div class="ring" id="tbar" role="timer" aria-live="off"><span class="sr" id="l_time"></span><b id="time">40</b></div></div>
+<div id="trayw"><div class="tray-hd hide" id="tray_hd"><span>STAINLESS PREP TRAY · CODE ICH</span><span><b id="tray_n">0</b> / <b id="tray_of">5</b></span></div><div id="choices" role="group"></div></div>
+<button class="btn go hide" id="b_check"></button><p class="hint" id="p_hint"></p>
+<div class="card hide" id="fbcard" aria-live="polite"><div id="fbhead" class="fbh"><b></b></div><div class="trap hide" id="fbtrap"></div><div class="fb" id="fbtxt"></div><div class="src" id="fbsrc"></div><button class="btn go" id="b_next"></button></div></section>
+
+<section id="s_result" class="hide">
+<div class="card rhd"><div class="sring" id="r_ring"><div><b id="r_score"></b><small id="r_okn"></small></div></div><div><h1 id="r_title"></h1><p class="rmsg" id="r_msg"></p><p class="rst" id="r_stats"></p><ol class="chips" id="r_list"></ol></div></div>
+<div class="card"><div class="ph-hd"><h2 id="r_evt"></h2><span class="pend" id="r_pend"></span></div><div id="r_bars"></div><div class="mini" id="r_mini"></div></div>
+<div class="card"><h2 id="r_c2h" style="margin-bottom:8px"></h2><div class="c2" id="r_c2"></div></div>
+<button class="btn go" id="b_again"></button><p class="ko-note hide" id="t_ko2"></p>
+<details class="card" id="r_more"><summary id="r_moreh"></summary><h3 id="r_evh"></h3><ul class="ev" id="r_ev"></ul><p class="note" id="r_evn"></p><h3 id="r_hudh"></h3><ul class="hudl" id="r_hud"></ul><h3 id="r_disch"></h3><ul class="disc" id="r_disc"></ul></details>
+<details class="card" id="refs2"></details></section>
+</main>
+
+<div class="sheet hide" id="smart" role="dialog" aria-modal="true" aria-labelledby="sc_t"><div class="in"><div class="hd"><h2 id="sc_t"></h2><button type="button" class="sc-x" id="b_cardx"></button></div><p class="sc-w" id="sc_w" role="note"></p><div class="clip"><span class="clipk" aria-hidden="true">ER KIT CLIP</span><dl id="sc_list"></dl><p class="scn-note" id="sc_n"></p></div></div></div>
+
+<div class="tut hide" id="tut" role="dialog" aria-modal="true" aria-labelledby="tu_t" aria-describedby="tu_d"><div class="tu-in"><div class="tu-hd"><span class="tu-n" id="tu_n"></span><button type="button" class="tu-skip" id="b_tskip"></button></div><div class="tu-art" id="tu_art" aria-hidden="true"></div><h2 id="tu_t"></h2><p id="tu_d"></p><div class="tu-dots" id="tu_dots" aria-hidden="true"></div><div class="tu-nav"><button type="button" class="btn" id="b_tback"></button><button type="button" class="btn go" id="b_tnext"></button></div></div></div>
+
+<script>
+/* CODE ICH: Open the Box (owner 2026-12-20 "Ok"; docs/features/code-ich.md; UI rev 2: docs/features/code-ich-ui.md). Fictional patients only.
+   The block between CONTENT-BEGIN and CONTENT-END is the medical content: the Thai text is the draft (docs/features/code-ich.md,
+   from Shared code-ich-draft-cases.md) word for word; EN / KO are translations with the same numbers. scripts/code-ich-qa.cjs pins its
+   sha256 and checks that every number in it is in the draft or the source table (docs/features/code-ich-sources.md): a change here
+   goes back to the pharmacist first. No dose, rate, concentration or compatibility number is filled in: those Smart Card rows say
+   "[รอตรวจ…]" until the label / hospital guideline check. The UI below only reads this block (UI rev 2 changes no word of it). */
+/*CONTENT-BEGIN*/
+const REFS=[
+ {k:'1',t:'Ziai W, et al. 2026 Guideline for the Management of Spontaneous Intracerebral Hemorrhage. Stroke. 2026.',u:'https://doi.org/10.1161/STR.0000000000000541'},
+ {k:'2',t:'Li Q, Yakhkind A, Alexandrov AW, et al. Code ICH: A Call to Action. Stroke. 2024;55:494–505. (A correction was published later.)',u:'https://doi.org/10.1161/STROKEAHA.123.043033'},
+ {k:'3',t:'Harahsheh E, Dumitrascu OM, Marsden K, et al. Code Intracerebral Hemorrhage: A Quality Improvement Pilot Study. Mayo Clin Proc Innov Qual Outcomes. 2026;10:100690.',u:'https://doi.org/10.1016/j.mayocpiqo.2025.100690'},
+ {k:'4',t:'Corio JL, Sin JH, Hayes BD, Goldstein JN, Fuh L. Impact of a Pharmacist-Driven Prothrombin Complex Concentrate Protocol on Time to Administration in Patients with Warfarin-associated Intracranial Hemorrhage. West J Emerg Med. 2018;19(5):849–854.',u:'https://doi.org/10.5811/westjem.2018.6.37932'},
+ {k:'5',t:'Hutcheson B, Spetz S, Davenport J, Shuler E. Time to oral anticoagulant reversal in intracranial hemorrhage with an emergency medicine pharmacist presence. Am J Emerg Med. 2024;80:114–118. (PMID: 38547626)',u:'https://doi.org/10.1016/j.ajem.2024.03.014'},
+ {k:'6',t:'Frontera JA, et al. Guideline for Reversal of Antithrombotics in Intracranial Hemorrhage. Neurocrit Care. 2016;24(1):6–46.',u:'https://doi.org/10.1007/s12028-015-0222-x'},
+ {k:'7',t:'Ortmann MJ, Johnson EG, Jarrell DH, et al. ASHP Guidelines on Emergency Medicine Pharmacist Services. Am J Health Syst Pharm. 2021;78(3):261–275.',u:'https://academic.oup.com/ajhp/article/78/3/261/6105704'},
+ {k:'8',t:'Rishworth S, Lennon K. Fast track prothrombin complex concentrates for ED and helicopter retrievals – right product at the right place at the right time. New Zealand Blood Service. Blood 2025 Conference, Perth (26–29 Oct 2025). Poster/abstract.',u:''}
+];
+const WARN={th:'ร่างเพื่อการเรียนรู้ · ยังไม่ผ่านการตรวจโดยเภสัชกร · ห้ามใช้กับผู้ป่วยจริง',en:'Educational draft · Not yet pharmacist-reviewed · Do not use for patient care',ko:'학습용 초안 · 약사 검수 전 · 실제 환자 적용 금지'};
+const DISC={
+th:['กล่อง CODE ICH Fast Track Medication Kit ในเกมนี้เป็นภาพจำลองและแนวคิดเพื่อการศึกษา มิใช่ชุดยามาตรฐานที่ AHA/ASA หรือ ASHP กำหนด','รายการยา การจัดเก็บ และแนวทางทดแทน (เช่น 3F-PCC) ให้ปรับตามบริบท บัญชียา ข้อกำหนด และสิทธิการเบิกจ่ายของแต่ละโรงพยาบาล','หลักฐานด้านระบบเร่งด่วน/เภสัชกร ER สนับสนุนการลดเวลาเข้าถึงยา [4, 5] (งาน [5] ศึกษาการมีเภสัชกร ER ประจำ ไม่ใช่กล่องยาโดยตรง) ยังไม่สามารถสรุปผลของการใช้กล่องยาเพียงอย่างเดียวต่ออัตราการเสียชีวิตหรือความพิการได้','ข้อมูลผู้ป่วยทั้งหมดเป็นข้อมูลสมมติ (ไม่มีข้อมูลผู้ป่วยจริง)'],
+en:['The CODE ICH Fast Track Medication Kit in this game is a mock-up and an idea for learning. It is not a standard kit set by AHA/ASA or ASHP.','Drug lists, storage and substitutes (e.g. 3F-PCC) must follow each hospital’s context, formulary, rules and reimbursement.','Evidence on fast-track systems / ER pharmacists supports a shorter time to the drug [4, 5] ([5] studied having an ER pharmacist on duty, not a drug box itself). The effect of a drug box alone on death or disability cannot be concluded yet.','All patients are fictional (no real patient data).'],
+ko:['이 게임의 CODE ICH Fast Track Medication Kit는 교육용 모형과 아이디어이며, AHA/ASA 또는 ASHP가 정한 표준 키트가 아닙니다.','약 목록, 보관, 대체 방안(예: 3F-PCC)은 각 병원의 상황, 약품 목록, 규정, 급여 기준에 맞춰 조정하세요.','신속 대응 체계/응급실 약사에 관한 근거는 약 투여까지의 시간 단축을 뒷받침합니다 [4, 5] ([5]는 응급실 상주 약사를 연구한 것이며 약 상자 자체를 연구한 것이 아님). 약 상자만으로 사망률이나 장애에 미치는 영향은 아직 결론 내릴 수 없습니다.','모든 환자 정보는 가상입니다(실제 환자 정보 없음).']};
+const HUD=[
+ {k:'Door-to-Neuroimaging',v:{th:'≤25 นาที',en:'≤25 min',ko:'≤25분'},r:'[1]'},
+ {k:'Door-to-First Antihypertensive',v:{th:'≤60 นาที',en:'≤60 min',ko:'≤60분'},r:'[1]'},
+ {k:'Door-to-Anticoagulation Reversal',v:{th:'≤60 นาที',en:'≤60 min',ko:'≤60분'},r:'[1]'},
+ {k:'Door-to-Neurosurgical Consultation',v:{th:'≤60 นาที',en:'≤60 min',ko:'≤60분'},r:'[1]'},
+ {k:{th:'เป้าหมายการรักษา BP (AHA/ASA 2026 [1])',en:'BP treatment target (AHA/ASA 2026 [1])',ko:'BP 치료 목표 (AHA/ASA 2026 [1])'},v:{th:'SBP 130–140 mmHg ภายใน 30–60 นาทีหลังเริ่มยาลดความดัน',en:'SBP 130–140 mmHg within 30–60 min after starting the antihypertensive',ko:'강압제 시작 후 30–60분 이내 SBP 130–140 mmHg'},r:'',
+  n:{th:'mild-to-moderate sICH ที่มาภายใน 6 ชม., initial SBP 140–220 mmHg',en:'Mild-to-moderate sICH arriving within 6 h, initial SBP 140–220 mmHg',ko:'발병 6시간 이내 내원한 경증~중등도 sICH, 초기 SBP 140–220 mmHg'}},
+ {k:{th:'ตัวชี้วัดระบบ Code ICH',en:'Code ICH system metric',ko:'Code ICH 시스템 지표'},v:{th:'≤30 นาทีหลังเริ่มรักษา',en:'≤30 min after treatment starts',ko:'치료 시작 후 ≤30분'},r:'',
+  n:{th:'คนละช่วงเวลากับโปรโตคอลนำร่องภายในของ Mayo Clinic Arizona [3] ซึ่งนับเวลาเริ่มให้ยาหลังเห็น ICH บน CT และตั้งเป้า SBP 130–150 mmHg',en:'A different time window from the Mayo Clinic Arizona internal pilot protocol [3], which counts the time to start the drug after ICH is seen on CT and targets SBP 130–150 mmHg.',ko:'Mayo Clinic Arizona 내부 시범 프로토콜 [3]과는 다른 시간 구간입니다. Mayo는 CT에서 ICH 확인 후 약 투여 시작까지의 시간을 재며 목표 SBP는 130–150 mmHg입니다.'}}
+];
+const CASES={
+1:{th:'เคส 1: มาตรฐาน — Warfarin-associated ICH (ระดับเริ่มต้น)',en:'Case 1: Standard — Warfarin-associated ICH (starter)',ko:'케이스 1: 표준 — Warfarin 관련 ICH (입문)'},
+2:{th:'เคส 2: บริบทโรงพยาบาลไทย — ไม่มี 4F-PCC พร้อมใช้ทันที (ระดับกลาง)',en:'Case 2: Thai hospital — no 4F-PCC on hand right away (middle)',ko:'케이스 2: 태국 병원 상황 — 4F-PCC 즉시 사용 불가 (중급)'},
+3:{th:'เคส 3: ยาต้านการแข็งตัวของเลือดชนิดอื่น + ข้อจำกัดเวลา (ระดับท้าทาย)',en:'Case 3: Other anticoagulants + time limits (hard)',ko:'케이스 3: 다른 항응고제 + 시간 제한 (도전)'}};
+const SCN1={th:'ผู้ป่วย mild-to-moderate sICH มาถึง ER ภายใน 6 ชม. หลังเริ่มมีอาการ, ความดันโลหิตแรกรับ SBP อยู่ช่วง 140–220 mmHg, มีประวัติใช้ Warfarin และค่า INR ≥ 2',en:'A patient with mild-to-moderate sICH reaches the ER within 6 h of symptom onset; initial SBP is in the 140–220 mmHg range; on Warfarin with INR ≥ 2.',ko:'경증~중등도 sICH 환자가 증상 시작 후 6시간 이내 응급실 도착, 초기 SBP 140–220 mmHg 범위, Warfarin 복용 중이며 INR ≥ 2.'};
+const REV_OPTS=[
+ {id:'ida',t:{th:'Idarucizumab',en:'Idarucizumab',ko:'Idarucizumab'}},
+ {id:'pcc',t:{th:'4F-PCC หรือ activated PCC (aPCC)',en:'4F-PCC or activated PCC (aPCC)',ko:'4F-PCC 또는 activated PCC (aPCC)'}},
+ {id:'pro',t:{th:'Protamine sulfate',en:'Protamine sulfate',ko:'Protamine sulfate'}},
+ {id:'vk',t:{th:'4F-PCC + Vit K₁ 10 mg IV',en:'4F-PCC + Vit K₁ 10 mg IV',ko:'4F-PCC + Vit K₁ 10 mg IV'}}];
+const ASHP_SRC={th:'[7] · แนวคิดประยุกต์จากกรอบ ASHP',en:'[7] · adapted from the ASHP framework',ko:'[7] · ASHP 틀에서 응용'};
+const ALGO_SRC={th:'Smart Card: Drug selection algorithm · รอตรวจเต็มหน้ากับ [1, 6]',en:'Smart Card: Drug selection algorithm · full-page check with [1, 6] pending',ko:'Smart Card: Drug selection algorithm · [1, 6] 전문 확인 대기'};
+const STATIONS=[
+{id:'c1-bp',c:1,hud:[1,4],type:'one',lab:'BP Control',scn:SCN1,
+ q:{th:'เป้าหมายการควบคุมความดันโลหิตในผู้ป่วยที่เหมาะสมคือข้อใด?',en:'What is the right blood pressure target for this patient?',ko:'이 환자에게 적절한 혈압 조절 목표는?'},
+ opts:[{id:'ok',ok:true,t:{th:'ลดเร็ว ราบเรียบ และคงที่ (rapid, smooth and sustained) ให้อยู่ช่วง SBP 130–140 mmHg ภายใน 30–60 นาทีหลังเริ่มยา หลีกเลี่ยงการลดความดันมากเกินไป',en:'Lower it rapidly, smoothly and steadily (rapid, smooth and sustained) to SBP 130–140 mmHg within 30–60 min after starting the drug; avoid lowering it too much',ko:'빠르고 부드럽게, 꾸준히 (rapid, smooth and sustained) 낮춰 약 시작 후 30–60분 이내 SBP 130–140 mmHg로, 과도한 강압은 피함'}},
+  {id:'d125',t:{th:'เร่งดริปลด SBP จาก 210 เหลือ 125 mmHg ภายใน 15 นาที',en:'Speed up the drip to bring SBP from 210 to 125 mmHg within 15 min',ko:'점적 속도를 올려 15분 안에 SBP를 210에서 125 mmHg로 낮춤'}},
+  {id:'d2h',t:{th:'รอจนกว่าจะครบ 2 ชม. ค่อยเริ่มยา',en:'Wait until 2 h have passed, then start the drug',ko:'2시간이 지날 때까지 기다린 후 약 시작'}}],
+ why:{th:'เป้าหมาย SBP 130–140 mmHg ภายใน 30–60 นาทีหลังเริ่มยาลดความดัน ลดเร็ว ราบเรียบ และคงที่ (rapid, smooth and sustained) หลีกเลี่ยงการลดความดันมากเกินไป [1] ยาที่เตรียมในกล่อง: Nicardipine IV หรือ Labetalol IV โดยตรวจข้อห้ามใช้และโรคร่วมก่อนเลือก (เงื่อนไขข้อห้ามใช้รายตัวรอเติมหลังตรวจฉลากยา)',
+  en:'Target SBP 130–140 mmHg within 30–60 min after starting the antihypertensive, lowered rapidly, smoothly and steadily (rapid, smooth and sustained), avoiding lowering it too much [1]. In the box: Nicardipine IV or Labetalol IV; check contraindications and other conditions before choosing (each drug’s contraindications are added after the label check).',
+  ko:'목표 SBP 130–140 mmHg, 강압제 시작 후 30–60분 이내, 빠르고 부드럽게 꾸준히(rapid, smooth and sustained), 과도한 강압은 피함 [1]. 상자 속 약: Nicardipine IV 또는 Labetalol IV, 선택 전 금기와 동반 질환 확인 (약별 금기는 라벨 확인 후 추가 예정).'},src:'[1]'},
+{id:'c1-rev',c:1,hud:[2],type:'one',lab:'Anticoagulant Reversal',scn:SCN1,
+ q:{th:'ยาแก้ฤทธิ์หลักสำหรับ Warfarin-associated ICH (INR ≥ 2) คือชุดใด?',en:'What is the main reversal set for Warfarin-associated ICH (INR ≥ 2)?',ko:'Warfarin 관련 ICH (INR ≥ 2)의 주된 역전제 조합은?'},
+ opts:[{id:'ok',ok:true,t:{th:'4F-PCC ตามเกณฑ์ INR ร่วมกับ Vitamin K₁ 10 mg IV หลังให้ coagulation factor replacement',en:'4F-PCC by the INR criteria, plus Vitamin K₁ 10 mg IV after coagulation factor replacement',ko:'INR 기준에 따른 4F-PCC + coagulation factor replacement 후 Vitamin K₁ 10 mg IV'}},
+  {id:'pcconly',t:{th:'ให้ 4F-PCC อย่างเดียวไม่ให้ Vitamin K₁',en:'4F-PCC alone, no Vitamin K₁',ko:'4F-PCC만, Vitamin K₁ 없이'}},
+  {id:'pro',t:{th:'ให้ Protamine sulfate',en:'Protamine sulfate',ko:'Protamine sulfate'}},
+  {id:'ida',t:{th:'ให้ Idarucizumab',en:'Idarucizumab',ko:'Idarucizumab'}}],
+ why:{th:'Warfarin-associated ICH ที่มีค่า INR ≥ 2: 4F-PCC ตามเกณฑ์ INR ร่วมกับ Vitamin K₁ 10 mg IV หลังให้ coagulation factor replacement [1] (Protamine ใช้กับ UFH·LMWH, Idarucizumab ใช้กับ Dabigatran)',
+  en:'Warfarin-associated ICH with INR ≥ 2: 4F-PCC by the INR criteria plus Vitamin K₁ 10 mg IV after coagulation factor replacement [1] (Protamine is for UFH·LMWH, Idarucizumab for Dabigatran).',
+  ko:'INR ≥ 2인 Warfarin 관련 ICH: INR 기준에 따른 4F-PCC + coagulation factor replacement 후 Vitamin K₁ 10 mg IV [1] (Protamine은 UFH·LMWH, Idarucizumab은 Dabigatran용).'},src:'[1]'},
+{id:'c1-rapid',c:1,hud:[2],type:'one',lab:'Rapid Access System',scn:SCN1,
+ q:{th:'ระบบ Rapid Access (แนวคิดประยุกต์จากกรอบบทบาทเภสัชกร ER ของ ASHP [7]) ควรตอบคำถามสำคัญ 5 ข้อใดได้ทันที?',en:'Which 5 key questions should the Rapid Access system (an idea adapted from the ASHP ER pharmacist framework [7]) answer at once?',ko:'Rapid Access 시스템(ASHP 응급실 약사 역할 틀 [7]에서 응용한 개념)이 즉시 답해야 할 5가지 핵심 질문은?'},
+ opts:[{id:'ok',ok:true,t:{th:'ครบทั้ง 5 ข้อ — ยาอยู่ที่ไหน, ติดต่อใคร, ต้องใช้เอกสารอะไร, เบิกด่วน 24 ชม. อย่างไร, ใช้เวลากี่นาทีถึงเตียงผู้ป่วย',en:'All 5 — where the drug is, who to contact, which documents are needed, how to get it urgently 24 h, how many minutes to the bedside',ko:'5가지 모두 — 약이 어디 있는지, 누구에게 연락하는지, 어떤 서류가 필요한지, 24시간 긴급 불출 방법, 병상까지 몇 분 걸리는지'}},
+  {id:'two',t:{th:'เฉพาะ: ยาอยู่ที่ไหน และติดต่อใคร',en:'Only: where the drug is and who to contact',ko:'약이 어디 있는지와 누구에게 연락하는지만'}},
+  {id:'docs',t:{th:'เฉพาะ: ต้องใช้เอกสารอะไร และเบิกด่วน 24 ชม. อย่างไร',en:'Only: which documents are needed and how to get it urgently 24 h',ko:'어떤 서류가 필요한지와 24시간 긴급 불출 방법만'}}],
+ why:{th:'ระบบ Rapid Access ควรตอบได้ทันทีครบทั้ง 5 ข้อ: ยาอยู่ที่ไหน, ติดต่อใคร, ต้องใช้เอกสารอะไร, เบิกด่วน 24 ชม. อย่างไร, ใช้เวลากี่นาทีถึงเตียงผู้ป่วย (คำถาม 5 ข้อนี้เป็นแนวคิดประยุกต์จากกรอบ [7] ไม่ใช่รายการคำต่อคำในเอกสาร)',
+  en:'The Rapid Access system should answer all 5 at once: where the drug is, who to contact, which documents are needed, how to get it urgently 24 h, how many minutes to the bedside (these 5 questions are adapted from the framework in [7], not a word-for-word list from it).',
+  ko:'Rapid Access 시스템은 5가지 모두에 즉시 답해야 합니다: 약 위치, 연락 대상, 필요한 서류, 24시간 긴급 불출 방법, 병상까지 걸리는 시간 (이 5가지 질문은 [7]의 틀에서 응용한 것이며 문서의 원문 목록이 아님).'},src:ASHP_SRC},
+{id:'c1-prep',c:1,hud:[1,2],type:'multi',lab:'Drug Prep & Admin',scn:SCN1,
+ q:{th:'ภารกิจ: จัดอุปกรณ์ให้ครบ 5 รายการ แล้วกดตรวจ',en:'Task: set out all 5 items, then check',ko:'임무: 5가지 물품을 모두 준비한 뒤 확인'},
+ opts:[{id:'set',ok:true,t:{th:'IV infusion set',en:'IV infusion set',ko:'IV infusion set'}},
+  {id:'syr',ok:true,t:{th:'Syringes',en:'Syringes',ko:'Syringes'}},
+  {id:'dil',ok:true,t:{th:'Diluent ที่เข้ากันได้ตามผลิตภัณฑ์',en:'Diluent compatible with the product',ko:'제품과 호환되는 Diluent'}},
+  {id:'lab',ok:true,t:{th:'Drug labels',en:'Drug labels',ko:'Drug labels'}},
+  {id:'pump',ok:true,t:{th:'Infusion pump ที่พร้อมใช้งาน',en:'Infusion pump ready to use',ko:'사용 준비된 Infusion pump'}},
+  {id:'anydil',trap:true,t:{th:'Diluent ใดก็ได้ ไม่ตรวจความเข้ากันได้',en:'Any diluent, no compatibility check',ko:'호환성 확인 없이 아무 Diluent'}}],
+ traps:{lab:{th:'กับดัก: ลืมติดฉลากยา (Drug labels)',en:'Trap: forgetting the Drug labels',ko:'함정: Drug labels 부착을 잊음'},anydil:{th:'กับดัก: เลือก Diluent โดยไม่ตรวจความเข้ากันได้',en:'Trap: choosing a Diluent without checking compatibility',ko:'함정: 호환성 확인 없이 Diluent 선택'}},
+ why:{th:'ครบ 5 รายการ: IV infusion set, Syringes, Diluent ที่เข้ากันได้ตามผลิตภัณฑ์, Drug labels, Infusion pump ที่พร้อมใช้งาน (ความเข้ากันได้ของสารละลาย [รอตรวจจากฉลากยา])',
+  en:'All 5: IV infusion set, Syringes, Diluent compatible with the product, Drug labels, Infusion pump ready to use (diluent compatibility [Pending: check the product label]).',
+  ko:'5가지 모두: IV infusion set, Syringes, 제품과 호환되는 Diluent, Drug labels, 사용 준비된 Infusion pump (용액 호환성 [제품 라벨 확인 대기]).'},src:ASHP_SRC},
+{id:'c2-thai',c:2,hud:[2],type:'one',lab:'Reversal & Thai Context',
+ scn:{th:'ผู้ป่วย Warfarin-associated ICH (INR ≥ 2) แต่ใน รพ. สมมติ ไม่สามารถเข้าถึง 4F-PCC ได้ทันเวลา มี 3F-PCC อยู่ในคลัง',en:'Warfarin-associated ICH (INR ≥ 2), but this fictional hospital cannot get 4F-PCC in time. 3F-PCC is in stock.',ko:'Warfarin 관련 ICH (INR ≥ 2). 가상의 병원에서 4F-PCC를 제때 구할 수 없고, 재고에는 3F-PCC가 있음.'},
+ q:{th:'ข้อใดคือแนวทางการจัดการที่ถูกต้องและปลอดภัยที่สุดเมื่อไม่มี 4F-PCC พร้อมใช้ทันที?',en:'What is the right and safest way to manage this when 4F-PCC is not available right away?',ko:'4F-PCC를 즉시 쓸 수 없을 때 가장 올바르고 안전한 대처는?'},
+ opts:[{id:'ok',ok:true,t:{th:'ประสานทีมสหสาขาวิชาชีพทันทีเพื่อดำเนินการตามแนวทางที่ รพ. อนุมัติ (เช่น พิจารณา 3F-PCC ตามเกณฑ์/บัญชียา/ทะเบียนตำรับ/สิทธิเบิกจ่าย และวางแผนประสาน รพ. เครือข่าย) โดยไม่ใช้ 3F-PCC ทดแทน 4F-PCC โดยอัตโนมัติหรือเทียบขนาดยากันโดยตรง',en:'Bring in the multidisciplinary team at once to follow the hospital-approved pathway (e.g. consider 3F-PCC by the criteria / formulary / drug registration / reimbursement and plan with the network hospital), without swapping 3F-PCC for 4F-PCC automatically or converting the dose one-to-one',ko:'즉시 다학제 팀과 협의해 병원이 승인한 지침대로 진행 (예: 기준/약품 목록/의약품 등록/급여에 따라 3F-PCC 고려, 협력 병원 연계 계획), 3F-PCC를 4F-PCC 대신 자동으로 쓰거나 용량을 그대로 환산하지 않음'}},
+  {id:'same',t:{th:'ใช้ 3F-PCC แทน 4F-PCC ได้ทันทีในขนาดเดียวกันเป๊ะ',en:'Use 3F-PCC instead of 4F-PCC at once, at exactly the same dose',ko:'3F-PCC를 4F-PCC 대신 즉시 똑같은 용량으로 사용'}},
+  {id:'wait',t:{th:'ยกเลิกการแก้ฤทธิ์ รอจนกว่าจะมี 4F-PCC ส่งมาในวันถัดไป',en:'Cancel the reversal and wait for 4F-PCC to arrive the next day',ko:'역전을 취소하고 다음 날 4F-PCC가 올 때까지 기다림'}},
+  {id:'ida',t:{th:'สลับไปใช้ Idarucizumab แทน 4F-PCC',en:'Switch to Idarucizumab instead of 4F-PCC',ko:'4F-PCC 대신 Idarucizumab으로 변경'}}],
+ why:{th:'3F-PCC มี Factor VII ต่ำ จึงไม่ใช้ทดแทน 4F-PCC โดยอัตโนมัติหรือเทียบขนาดยากันโดยตรง ต้องประสานทีมสหสาขาวิชาชีพตามแนวทางที่ รพ. อนุมัติ [1, 6] AHA/ASA 2026 [1] แนะนำ 4F-PCC เป็นหลัก ส่วน NCS/SCCM 2016 [6] แนะนำ 3F-PCC หรือ 4F-PCC เหนือ FFP และ suggest 4F-PCC เหนือ 3F-PCC',
+  en:'3F-PCC has low Factor VII, so it must not replace 4F-PCC automatically or by a one-to-one dose; the multidisciplinary team follows the hospital-approved pathway [1, 6]. AHA/ASA 2026 [1] recommends 4F-PCC first; NCS/SCCM 2016 [6] recommends 3F-PCC or 4F-PCC over FFP and suggests 4F-PCC over 3F-PCC.',
+  ko:'3F-PCC는 Factor VII가 낮아 4F-PCC를 자동으로 대체하거나 용량을 그대로 환산하면 안 되며, 다학제 팀이 병원 승인 지침을 따름 [1, 6]. AHA/ASA 2026 [1]은 4F-PCC를 우선 권고, NCS/SCCM 2016 [6]은 FFP보다 3F-PCC 또는 4F-PCC를 권고하고 3F-PCC보다 4F-PCC를 제안(suggest)함.'},src:'[1, 6]'},
+{id:'c3-a',c:3,sub:'3A',hud:[2],type:'one',lab:'3A Dabigatran',
+ scn:{th:'สถานการณ์ย่อย 3A: ผู้ป่วยใช้ Dabigatran',en:'Sub-case 3A: the patient takes Dabigatran',ko:'세부 상황 3A: 환자가 Dabigatran 복용'},
+ q:{th:'เลือกยาแก้ฤทธิ์จากกล่อง',en:'Pick the reversal agent from the box',ko:'상자에서 역전제를 고르세요'},opts:REV_OPTS,ans:'ida',
+ why:{th:'Dabigatran → เลือก Idarucizumab',en:'Dabigatran → Idarucizumab',ko:'Dabigatran → Idarucizumab'},src:ALGO_SRC},
+{id:'c3-b',c:3,sub:'3B',hud:[2],type:'one',lab:'3B Apixaban / Rivaroxaban / Edoxaban',
+ scn:{th:'สถานการณ์ย่อย 3B: ผู้ป่วยใช้ Apixaban / Rivaroxaban / Edoxaban',en:'Sub-case 3B: the patient takes Apixaban / Rivaroxaban / Edoxaban',ko:'세부 상황 3B: 환자가 Apixaban / Rivaroxaban / Edoxaban 복용'},
+ q:{th:'เลือกยาแก้ฤทธิ์จากกล่อง',en:'Pick the reversal agent from the box',ko:'상자에서 역전제를 고르세요'},opts:REV_OPTS,ans:'pcc',
+ why:{th:'Apixaban / Rivaroxaban / Edoxaban (FXa-i) → พิจารณา 4F-PCC หรือ activated PCC (aPCC)',en:'Apixaban / Rivaroxaban / Edoxaban (FXa-i) → consider 4F-PCC or activated PCC (aPCC)',ko:'Apixaban / Rivaroxaban / Edoxaban (FXa-i) → 4F-PCC 또는 activated PCC (aPCC) 고려'},src:ALGO_SRC},
+{id:'c3-c',c:3,sub:'3C',hud:[2],type:'one',lab:'3C UFH / LMWH',
+ scn:{th:'สถานการณ์ย่อย 3C: ผู้ป่วยใช้ UFH / LMWH',en:'Sub-case 3C: the patient is on UFH / LMWH',ko:'세부 상황 3C: 환자가 UFH / LMWH 사용'},
+ q:{th:'เลือกยาแก้ฤทธิ์จากกล่อง',en:'Pick the reversal agent from the box',ko:'상자에서 역전제를 고르세요'},opts:REV_OPTS,ans:'pro',
+ why:{th:'UFH / LMWH → เลือก Protamine sulfate พร้อมระลึกว่าแก้ฤทธิ์ LMWH ได้เพียงบางส่วน',en:'UFH / LMWH → Protamine sulfate, remembering it only partly reverses LMWH',ko:'UFH / LMWH → Protamine sulfate, LMWH는 일부만 역전됨을 기억'},src:ALGO_SRC},
+{id:'c3-out',c:3,hud:[2],type:'one',lab:'Rapid Access',
+ scn:{th:'โจทย์เสริม Rapid Access: ยาแก้ฤทธิ์ที่ต้องใช้ขาดคลัง',en:'Extra Rapid Access task: the reversal agent you need is out of stock',ko:'Rapid Access 추가 과제: 필요한 역전제가 재고 없음'},
+ q:{th:'ทำอย่างไรต่อ?',en:'What next?',ko:'다음 행동은?'},
+ opts:[{id:'ok',ok:true,t:{th:'เรียกใช้แผนสำรอง/ประสานโรงพยาบาลเครือข่ายทันที ไม่รอเงียบ',en:'Start the backup plan / contact the network hospital at once; do not wait in silence',ko:'즉시 예비 계획 가동 / 협력 병원에 연락, 말없이 기다리지 않음'}},
+  {id:'quiet',t:{th:'รอเงียบ ๆ จนกว่ายาจะมาถึง',en:'Wait quietly until the drug arrives',ko:'약이 올 때까지 조용히 기다림'}},
+  {id:'cancel',t:{th:'ยกเลิกการแก้ฤทธิ์ รอยาส่งมาในวันถัดไป',en:'Cancel the reversal and wait for the drug the next day',ko:'역전을 취소하고 다음 날 약을 기다림'}}],
+ why:{th:'กรณียาขาดคลัง ต้องเรียกใช้แผนสำรอง/ประสานโรงพยาบาลเครือข่ายทันที ไม่รอเงียบ',en:'When the drug is out of stock, start the backup plan / contact the network hospital at once; do not wait in silence.',ko:'재고가 없으면 즉시 예비 계획을 가동하거나 협력 병원에 연락하고, 말없이 기다리지 않습니다.'},src:ASHP_SRC}
+];
+const SMART=[
+ {k:'Drug selection algorithm',v:{th:'Warfarin → 4F-PCC + Vit K₁ 10 mg IV / Dabigatran → Idarucizumab / FXa-i → 4F-PCC หรือ aPCC / UFH·LMWH → Protamine (LMWH บางส่วน)',en:'Warfarin → 4F-PCC + Vit K₁ 10 mg IV / Dabigatran → Idarucizumab / FXa-i → 4F-PCC or aPCC / UFH·LMWH → Protamine (LMWH partly)',ko:'Warfarin → 4F-PCC + Vit K₁ 10 mg IV / Dabigatran → Idarucizumab / FXa-i → 4F-PCC 또는 aPCC / UFH·LMWH → Protamine (LMWH 일부)'},s:{th:'ยืนยันโครงสร้างจากโพสต์; รอตรวจเต็มหน้ากับ [1, 6]',en:'Structure confirmed from the source post; full-page check with [1, 6] pending',ko:'원 게시물에서 구조 확인; [1, 6] 전문 확인 대기'}},
+ {k:'Drug preparation & reconstitution',v:{th:'[รอตรวจจากฉลากยา / Smart Card ของ รพ.]',en:'[Pending: check the product label / hospital Smart Card]',ko:'[제품 라벨 / 병원 Smart Card 확인 대기]'},s:{th:'ยังไม่ใส่ตัวเลข',en:'No numbers yet',ko:'수치 미기재'}},
+ {k:'Standard concentration',v:{th:'[รอตรวจจากฉลากยา / Smart Card ของ รพ.]',en:'[Pending: check the product label / hospital Smart Card]',ko:'[제품 라벨 / 병원 Smart Card 확인 대기]'},s:{th:'ยังไม่ใส่ตัวเลข',en:'No numbers yet',ko:'수치 미기재'}},
+ {k:'Weight-based dosing',v:{th:'[รอตรวจจากฉลากยา / AHA/ASA 2026]',en:'[Pending: check the product label / AHA/ASA 2026]',ko:'[제품 라벨 / AHA/ASA 2026 확인 대기]'},s:{th:'ยังไม่ใส่ตัวเลข',en:'No numbers yet',ko:'수치 미기재'}},
+ {k:'INR-based dosing (Warfarin)',v:{th:'เกณฑ์ใช้ 4F-PCC: INR ≥ 2 [1]; ตารางขนาดยา [รอตรวจจากฉลากยา / แนวทาง รพ.]',en:'4F-PCC criterion: INR ≥ 2 [1]; dose table [Pending: check the product label / hospital guideline]',ko:'4F-PCC 기준: INR ≥ 2 [1]; 용량표 [제품 라벨 / 병원 지침 확인 대기]'},s:{th:'ยังไม่ใส่ตารางขนาดยา',en:'No dose table yet',ko:'용량표 미기재'}},
+ {k:'Infusion rate & titration chart',v:{th:'เป้าหมาย SBP 130–140 mmHg (initial 140–220 mmHg) [1]; อัตราหยด [รอตรวจจากฉลากยา]',en:'Target SBP 130–140 mmHg (initial 140–220 mmHg) [1]; infusion rate [Pending: check the product label]',ko:'목표 SBP 130–140 mmHg (초기 140–220 mmHg) [1]; 주입 속도 [제품 라벨 확인 대기]'},s:{th:'ยังไม่ใส่อัตราหยด',en:'No infusion rate yet',ko:'주입 속도 미기재'}},
+ {k:'Maximum dose',v:{th:'[รอตรวจจากฉลากยา]',en:'[Pending: check the product label]',ko:'[제품 라벨 확인 대기]'},s:{th:'ยังไม่ใส่ตัวเลข',en:'No numbers yet',ko:'수치 미기재'}},
+ {k:'Stability & compatibility',v:{th:'ใช้ Diluent ตามความเข้ากันได้ของแต่ละผลิตภัณฑ์ [รอตรวจจากฉลากยา]',en:'Use the Diluent each product is compatible with [Pending: check the product label]',ko:'각 제품과 호환되는 Diluent 사용 [제품 라벨 확인 대기]'},s:{th:'ยังไม่ใส่ตัวเลข',en:'No numbers yet',ko:'수치 미기재'}},
+ {k:'Monitoring & precautions',v:{th:'Smooth & sustained BP control, หลีกเลี่ยงการลดความดันมากเกินไป [1]; ติดตามอาการแทรกซ้อน',en:'Smooth & sustained BP control, avoid lowering it too much [1]; watch for complications',ko:'Smooth & sustained BP control, 과도한 강압 피하기 [1]; 합병증 관찰'},s:{th:'รอขยายรายละเอียด',en:'Details to be expanded',ko:'세부 내용 보완 예정'}}
+];
+const EVID=[
+ {th:'Code ICH: A Call to Action (2024) [2]: แนวคิด Time-sensitive ultra-early bundled care และ Standardized Code ICH Protocol (เทียบชั้น Code Stroke / Code STEMI)',en:'Code ICH: A Call to Action (2024) [2]: time-sensitive ultra-early bundled care and a Standardized Code ICH Protocol (on a par with Code Stroke / Code STEMI)',ko:'Code ICH: A Call to Action (2024) [2]: Time-sensitive ultra-early bundled care와 Standardized Code ICH Protocol (Code Stroke / Code STEMI와 같은 수준)'},
+ {th:'Mayo Clinic Arizona (2026) [3]: โปรโตคอลนำร่องภายใน (SBP >150 mmHg → เวลาเริ่มให้ยา ≤30 นาทีหลังเห็น ICH บน CT [ไม่ใช่เวลาถึงเป้า], เป้า SBP 130–150 mmHg) ทำได้ 92% (11/12) และ 100% (3/3); reversal ≤45 นาทีได้ 100% (2/2) (จำนวนผู้ป่วยน้อย)',en:'Mayo Clinic Arizona (2026) [3]: internal pilot protocol (SBP >150 mmHg → time to START the drug ≤30 min after ICH is seen on CT [not the time to reach the target], target SBP 130–150 mmHg) met in 92% (11/12) and 100% (3/3); reversal ≤45 min in 100% (2/2) (few patients)',ko:'Mayo Clinic Arizona (2026) [3]: 내부 시범 프로토콜 (SBP >150 mmHg → CT에서 ICH 확인 후 약 투여 시작 ≤30분 [목표 도달 시간 아님], 목표 SBP 130–150 mmHg) 달성 92% (11/12), 100% (3/3); reversal ≤45분 100% (2/2) (환자 수 적음)'},
+ {th:'Corio et al. (2018) [4]: วาง 4F-PCC ใน ADC ที่ ED + เภสัชกรขับเคลื่อน → median time ลดจาก 70 → 35 นาที (−50%, p=0.034)',en:'Corio et al. (2018) [4]: 4F-PCC in an ADC in the ED + a pharmacist-driven protocol → median time fell from 70 → 35 min (−50%, p=0.034)',ko:'Corio et al. (2018) [4]: 응급실 ADC에 4F-PCC 비치 + 약사 주도 → median time 70 → 35분 감소 (−50%, p=0.034)'},
+ {th:'Hutcheson et al. (2024) [5]: มีเภสัชกร ER ร่วมดูแล → median time สู่ reversal agent ลดจาก 85 → 50 นาที (−41%, p<0.01) (ยังไม่พบความต่างมีนัยสำคัญด้าน hematoma expansion, LOS, mortality)',en:'Hutcheson et al. (2024) [5]: an ER pharmacist on the team → median time to the reversal agent fell from 85 → 50 min (−41%, p<0.01) (no significant difference yet in hematoma expansion, LOS, mortality)',ko:'Hutcheson et al. (2024) [5]: 응급실 약사 참여 → reversal agent까지 median time 85 → 50분 감소 (−41%, p<0.01) (hematoma expansion, LOS, mortality는 아직 유의한 차이 없음)'},
+ {th:'Dunedin Hospital, NZ (2025) [8]: ตัวอย่าง Fast-track PCC Kit สำหรับ ED และเฮลิคอปเตอร์ เข้าถึงได้ 24 ชม.',en:'Dunedin Hospital, NZ (2025) [8]: an example Fast-track PCC Kit for the ED and helicopters, reachable 24 h',ko:'Dunedin Hospital, NZ (2025) [8]: 응급실과 헬리콥터용 Fast-track PCC Kit 예시, 24시간 접근 가능'}
+];
+const EVID_NOTE={th:'ตัวเลขใน [3], [4], [5] ยังรอเปิดตรวจกับฉบับเต็ม (PDF)',en:'The numbers from [3], [4] and [5] still wait for a full-text (PDF) check.',ko:'[3], [4], [5]의 수치는 아직 전문(PDF) 확인 대기 중입니다.'};
+const C2FOCUS={th:'AHA/ASA 2026 [1] แนะนำ 4F-PCC เป็นหลัก ส่วน NCS/SCCM 2016 [6] แนะนำ 3F-PCC หรือ 4F-PCC เหนือ FFP และ suggest 4F-PCC เหนือ 3F-PCC',en:'AHA/ASA 2026 [1] recommends 4F-PCC first; NCS/SCCM 2016 [6] recommends 3F-PCC or 4F-PCC over FFP and suggests 4F-PCC over 3F-PCC.',ko:'AHA/ASA 2026 [1]은 4F-PCC를 우선 권고, NCS/SCCM 2016 [6]은 FFP보다 3F-PCC 또는 4F-PCC를 권고하고 3F-PCC보다 4F-PCC를 제안(suggest)함.'};
+const NODOI={th:'ไม่มี DOI — โปสเตอร์งานประชุม NZBS',en:'no DOI — NZBS conference poster',ko:'DOI 없음 — NZBS 학회 포스터'};
+/*CONTENT-END*/
+const SECS=40,LANGS=['th','en'];   // UI rev 2: TH · EN this round; KO stays in the content block until a native check
+const T={
+th:{title:'กล่องฉุกเฉิน CODE ICH',tag:'เปิดกล่องยาฉุกเฉินให้ทันเวลา · 3 เคส · 7 สถานี',kitAlt:'ภาพประกอบ: กล่องยาฉุกเฉิน CODE ICH เปิดฝา มีขวดยา กระบอกฉีดยา และบัตรในฝากล่อง (ภาพจำลอง ไม่ใช่ชุดยาจริง)',start:'▶ เปิดกล่อง (Fast Track Kit)',
+ r4:[['+10','ตอบถูก'],['+5','โบนัสเร็ว'],['40s','ต่อสถานี'],['📋','ดูการ์ดได้']],r5:'🎲 เคส 3 สุ่ม 1 ใน 3 สถานการณ์ย่อยทุกรอบ · ทุกคำตอบบอกแหล่งอ้างอิง',
+ hudh:'⏱ นาฬิกาเป้าเวลาห้องฉุกเฉิน (HUD)',hudS:['CT สมอง','ยาลด BP','ยาแก้ฤทธิ์','ศัลยฯ ประสาท','เป้า BP','Code ICH'],mayo:'Mayo [3] นับคนละช่วง',
+ discS:'<b>ข้อควรทราบ (ข้อมูลสมมติ):</b> กล่อง CODE ICH เป็นภาพจำลองเพื่อการศึกษา ไม่ใช่ชุดยามาตรฐาน AHA/ASA หรือ ASHP · ปรับตามบริบท รพ. · [5] ศึกษาเภสัชกร ER ประจำ ไม่ใช่กล่องยาโดยตรง',discFull:'ⓘ ข้อควรทราบฉบับเต็ม (4 ข้อ)',disch:'ข้อควรทราบ',
+ refs:'📚 แหล่งอ้างอิง [1]–[8]',score:'คะแนน',round:'สถานี',time:'เวลา',next:'ถัดไป ▶',check:'ตรวจ',checkTray:'✓ ตรวจถาดเตรียมยา',again:'↻ เล่นอีกครั้ง',right:'✓ ถูกต้อง',wrongH:'✗ ยังไม่ถูก',timeout:'⏱ หมดเวลา',
+ rt:'สรุปผล (Debrief)',rm:['ฝึกอีกนิด','ดีมาก','ยอดเยี่ยม กล่องเปิดทันเวลา!'],rs:(c,n)=>`ตอบถูก ${c} จาก ${n} สถานี`,ref:'อ้างอิง',choices:'ตัวเลือก',card:'📋 Smart Card',cardT:'📋 Smart Card ในกล่องยา',
+ cardN:'ป้ายเหลืองและช่องที่เขียนว่า [รอตรวจ…] ยังไม่ใส่ตัวเลข จนกว่าจะตรวจจากฉลากยาหรือแนวทางของโรงพยาบาล',close:'✕ ปิด',status:'สถานะ',tagH:'🏷 ป้ายติดรอตรวจฉลากยา (6 หัวข้อ)',noNum:'ยังไม่ใส่ตัวเลข',
+ evt:'⏱ หลักฐานลดเวลาเข้าถึงยา',pend:'รอตรวจ PDF',barS:['ADC + เภสัชกร','เภสัชกร ER'],before:'ก่อน',after:'หลัง',evh:'หลักฐานจริง',c2h:'⚖ จุดเน้นเคส 2 (3F-PCC vs 4F-PCC)',more:'รายละเอียด [2][3][4][5][8] + เป้าเวลา + ข้อควรทราบ',open:'เปิดแหล่ง',
+ scnFull:'📄 อ่านโจทย์เต็ม',hint:'แตะ <b>📋 Smart Card</b> เพื่อดูตารางยาในกล่องได้ตลอด · เวลายังเดิน',
+ vit:{type:'ชนิด',er:'มาถึง ER',er6:'≤6 ชม.',onset:'หลังมีอาการ',init:'แรกรับ',hx:'ประวัติใช้ยา',late:'ไม่ทันเวลา',stock:'มีในคลัง',hosp:'รพ. สมมติ',th:'ไทย',drug:'ยาที่ผู้ป่วยใช้',rev:'ยาแก้ฤทธิ์',out:'ขาดคลัง'},
+ vis:{'c1-bp':{ok:['SBP 130–140 mmHg','30–60 นาที','tgt'],d125:['210 → 125 mmHg','15 นาที','drop'],d2h:['รอ 2 ชม.','','wait']}},
+ how:'📖 วิธีเล่น',tSkip:'ข้าม',tBack:'◀ ย้อน',tNext:'ถัดไป ▶',tGo:'▶ เริ่มเล่น',tOk:'✓ เข้าใจแล้ว',
+ tSteps:[['เปิดกล่อง Fast-Track','ผู้ป่วยสมมติ 3 เคส · 7 สถานี · กด ▶ เปิดกล่อง'],['อ่านมอนิเตอร์ · แตะ 📋 Smart Card','ดูค่าบนจอข้างเตียง แล้วเปิด Smart Card ดูตารางยาได้ตลอด (เวลายังเดิน)'],['ตอบให้ทัน 40 วินาที','ถูก +10 · เร็วได้เพิ่มสูงสุด +5 · Station 4 แตะเลือกของในถาดให้ครบ 5 รายการ แล้วกด ✓ ตรวจ'],['ดูสรุป Debrief','คะแนน ✓ / ✗ ทุกสถานี พร้อมหลักฐานจริงและแหล่งอ้างอิง']]},
+en:{title:'CODE ICH',tag:'Open the Fast Track Box · 3 cases · 7 stations',kitAlt:'Illustration: the CODE ICH emergency drug box, lid open, with vials, a syringe and a card in the lid (a mock-up, not a real kit)',start:'▶ Open the box (Fast Track Kit)',
+ r4:[['+10','correct'],['+5','speed bonus'],['40s','per station'],['📋','card any time']],r5:'🎲 Case 3 picks 1 of 3 sub-cases each game · every answer names its source',
+ hudh:'⏱ ER time-target clock (HUD)',hudS:['Brain CT','BP drug','Reversal','Neurosurg','BP target','Code ICH'],mayo:'Mayo [3] counts a different window',
+ discS:'<b>Please note (fictional data):</b> the CODE ICH box is a learning mock-up, not a standard AHA/ASA or ASHP kit · adapt it to your hospital · [5] studied an ER pharmacist on duty, not a drug box',discFull:'ⓘ Full notes (4)',disch:'Please note',
+ refs:'📚 References [1]–[8]',score:'Score',round:'Station',time:'Time',next:'Next ▶',check:'Check',checkTray:'✓ Check the prep tray',again:'↻ Play again',right:'✓ Correct',wrongH:'✗ Not quite',timeout:'⏱ Time is up',
+ rt:'Debrief',rm:['Keep practising','Well done','Excellent, the box opened in time!'],rs:(c,n)=>`${c} of ${n} stations correct`,ref:'Ref',choices:'Choices',card:'📋 Smart Card',cardT:'📋 Smart Card in the drug box',
+ cardN:'Yellow tags and rows marked [Pending…] have no numbers until they are checked against the product label or the hospital guideline.',close:'✕ Close',status:'Status',tagH:'🏷 Tags waiting for the label check (6 topics)',noNum:'No numbers yet',
+ evt:'⏱ Evidence: shorter time to the drug',pend:'PDF check pending',barS:['ADC + pharmacist','ER pharmacist'],before:'before',after:'after',evh:'Real-world evidence',c2h:'⚖ Case 2 focus (3F-PCC vs 4F-PCC)',more:'Details [2][3][4][5][8] + time targets + notes',open:'open',
+ scnFull:'📄 Read the full case',hint:'Tap <b>📋 Smart Card</b> to read the drug table in the box any time · the clock keeps running',
+ vit:{type:'Type',er:'At the ER',er6:'≤6 h',onset:'after onset',init:'initial',hx:'on the drug',late:'not in time',stock:'in stock',hosp:'Fictional',th:'Thai hospital',drug:'Patient takes',rev:'Reversal agent',out:'out of stock'},
+ vis:{'c1-bp':{ok:['SBP 130–140 mmHg','30–60 min','tgt'],d125:['210 → 125 mmHg','15 min','drop'],d2h:['Wait 2 h','','wait']}},
+ how:'📖 How to play',tSkip:'Skip',tBack:'◀ Back',tNext:'Next ▶',tGo:'▶ Start',tOk:'✓ Got it',
+ tSteps:[['Open the Fast-Track box','3 fictional cases · 7 stations · tap ▶ Open the box'],['Read the monitor · tap 📋 Smart Card','Check the bedside screen, then open the Smart Card for the drug table any time (the clock keeps running)'],['Answer within 40 seconds','Right +10 · speed bonus up to +5 · Station 4: tap all 5 items for the tray, then ✓ Check'],['Read the Debrief','Your score, ✓ / ✗ for every station, with the real evidence and the sources']]},
+ko:{title:'코드 ICH',tag:'응급 키트 빠르게 열기',ko:'※ 한국어 문구는 아직 원어민 검토를 받지 않았습니다.'}};   // KO: hidden this round (missing keys fall back to EN)
+let lang=(new URLSearchParams(location.search).get('lang'))||'th',st={view:'start'},timer=null,plan=[],cardBack=null;
+if(!LANGS.includes(lang))lang=T[lang]?'en':'th';   // a Korean site opens the game in EN until KO comes back
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function t(){return Object.assign({},T.en,T[lang])}
+function L(o){return typeof o==='string'?o:o[lang]}
+const PH=/(\[[^\]]*(?:รอตรวจ|Pending|확인 대기)[^\]]*\])/g;
+const ph=s=>esc(s).replace(PH,'<span class="ph">$1</span>');
+function show(v){['start','play','result'].forEach(x=>$('s_'+x).classList.toggle('hide',x!==v));document.body.dataset.view=v}
+function renderLang(){const g=$('lang');g.innerHTML='';LANGS.forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=k.toUpperCase();b.className=k===lang?'on':'';b.setAttribute('aria-pressed',k===lang);b.setAttribute('aria-label',{th:'ภาษาไทย',en:'English'}[k]);b.onclick=()=>{lang=k;document.documentElement.lang=k;renderLang();renderStatic();if(st.view==='play'&&st.cur)renderRound();if(st.view==='result')renderResult();if(cardOpen())renderCard()};g.appendChild(b)})}
+function refsHtml(){return `<summary>${t().refs}</summary><ol>`+REFS.map(r=>`<li><b>[${r.k}]</b> ${esc(r.t)} `+(r.u?`<a href="${r.u}" target="_blank" rel="noopener" aria-label="[${r.k}] ${esc(r.t)} (${t().open})">${t().open} ↗</a>`:`<i>(${NODOI[lang]})</i>`)+'</li>').join('')+'</ol>'}
+function hudList(){return HUD.map(h=>`<li><b>${esc(L(h.k))}</b>: ${esc(L(h.v))}${h.r?' '+h.r:''}`+(h.n?`<br><small>${esc(L(h.n))}</small>`:'')+'</li>').join('')}
+function hudChip(i){const S=t().hudS;return (i<4?`${S[i]} ${L(HUD[i].v)} ${HUD[i].r}`:i===4?`${S[4]} [1]`:`${S[5]} ${L(HUD[i].v)}`).trim()}
+function renderStatic(){const x=t(),h4=HUD[4],h5=HUD[5];$('t_warn').textContent=WARN[lang];$('t_title').textContent=x.title;$('t_tag').textContent=x.tag;$('t_lv').textContent='LV.1 · 👤 1';$('t_kit').alt=x.kitAlt;$('b_start').textContent=x.start;
+ $('t_r4').innerHTML=x.r4.map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join('');$('t_r5').textContent=x.r5;
+ $('t_hudh').textContent=x.hudh;$('t_hudt').innerHTML=[0,1,2,3].map(i=>`<li title="${esc(L(HUD[i].k))} ${HUD[i].r}"><b>${esc(L(HUD[i].v))}</b><span>${esc(x.hudS[i])}</span></li>`).join('');
+ $('t_bp').innerHTML=`<div class="k">${esc(L(h4.k))}</div><div class="v">${esc(L(h4.v))}</div><small>${esc(L(h4.n))}</small>`;
+ $('t_sys').innerHTML=`<div class="k">${esc(L(h5.k))}</div><div class="v">${esc(L(h5.v))}</div><details><summary>ⓘ ${esc(x.mayo)}</summary><small>${esc(L(h5.n))}</small></details>`;
+ $('t_discs').innerHTML=x.discS;$('t_disch').textContent=x.discFull;$('r_disch').textContent=x.disch;['t_disc','r_disc'].forEach(id=>$(id).innerHTML=DISC[lang].map(d=>`<li>${esc(d)}</li>`).join(''));
+ $('r_hudh').textContent=x.hudh;$('r_hud').innerHTML=hudList();$('l_score').textContent=x.score;$('l_round').textContent=x.round;$('l_time').textContent=x.time;$('b_next').textContent=x.next;$('b_again').textContent=x.again;$('r_title').textContent=x.rt;$('b_card').textContent=x.card;$('choices').setAttribute('aria-label',x.choices);$('p_hint').innerHTML=x.hint;$('p_scnh').textContent=x.scnFull;$('b_tut').textContent=x.how;if(tutOpen())renderTut();
+ $('r_evt').textContent=x.evt;$('r_pend').textContent=x.pend;$('r_evh').textContent=x.evh;$('r_c2h').textContent=x.c2h;$('r_moreh').textContent=x.more;
+ ['t_ko1','t_ko2'].forEach(id=>{const k=lang==='ko'?x.ko:'';$(id).textContent=k||'';$(id).classList.toggle('hide',!k)});['refs1','refs2'].forEach(id=>{const d=$(id),o=d.open;d.innerHTML=refsHtml();d.open=o});document.title=x.title+' '+((document.title.match(/\(V\d+\.\d+\)/)||[''])[0])}
+// ---- drawings (inline SVG, no network) ----
+(function ecg(){let e='M0 24',a='M0 58';for(let k=0;k<5;k++){const x=k*100;e+=` H${x+18} l4 -4 l4 4 H${x+40} l3 5 l5 -21 l5 25 l3 -9 H${x+66} q6 -8 12 0 H${x+100}`;a+=` C${x+10} 58,${x+14} 40,${x+22} 40 S${x+34} 54,${x+50} 50 S${x+80} 58,${x+100} 58`}
+ $('p_ecg').innerHTML=`<g stroke="#1b2a3f" stroke-width=".6">${[50,100,150,200,250].map(x=>`<line x1="${x}" y1="0" x2="${x}" y2="70"/>`).join('')}</g><text x="2" y="12" fill="#2ed3a0" font-size="8" font-family="monospace">II</text><text x="2" y="36" fill="#ff7a7a" font-size="8" font-family="monospace">ART</text><g class="w" fill="none" stroke-width="1.6"><path d="${e}" stroke="#2ed3a0"/><path d="${a}" stroke="#ff7a7a"/></g>`})();
+const SPARK={tgt:'<path d="M4 8 C22 9,30 30,48 33 S76 34,92 34"/><circle cx="92" cy="34" r="2.6" fill="currentColor"/>',drop:'<path d="M4 8 L22 9 L34 44 L92 44"/><circle cx="34" cy="44" r="2.6" fill="currentColor"/>',wait:'<path d="M4 9 L58 9" stroke-dasharray="4 3"/><circle cx="76" cy="24" r="11"/><path d="M76 17 V24 L81 27"/>'};
+const sparkSvg=k=>`<svg viewBox="0 0 96 48" aria-hidden="true"><rect x="2" y="28" width="92" height="10" rx="2" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 3"/><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${SPARK[k]}</g></svg>`;
+const VIAL='<path d="M17 4h14v6H17z"/><rect x="14" y="10" width="20" height="32" rx="4"/><path d="M14 22h20v10H14z" fill="currentColor" fill-opacity=".25"/>';
+const ICON={set:'<rect x="14" y="3" width="20" height="23" rx="5"/><path d="M19 10h10M19 15h10"/><path d="M24 26v5"/><rect x="20" y="31" width="8" height="6" rx="1.5"/><path d="M24 37c0 6 4 8 10 8"/>',
+ syr:'<g transform="rotate(-35 24 24)"><rect x="9" y="20" width="24" height="8" rx="2"/><path d="M14 20v8M19 20v8M24 20v8"/><path d="M33 24h10M5 18v12M5 24h4"/></g>',
+ dil:VIAL,anydil:VIAL,lab:'<rect x="5" y="13" width="38" height="23" rx="3"/><path d="M10 20h20M10 26h28M10 31h14"/>',
+ pump:'<rect x="8" y="7" width="32" height="34" rx="5"/><rect x="13" y="12" width="22" height="10" rx="2"/><circle cx="17" cy="31" r="2.2"/><circle cx="24" cy="31" r="2.2"/><circle cx="31" cy="31" r="2.2"/>'};
+const icon=k=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]||VIAL}</svg>`;
+const vialSvg='<svg viewBox="8 2 32 42" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true">'+VIAL+'</svg>';
+// ---- game ----
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function buildPlan(sub){const pick=sub||['3A','3B','3C'][Math.floor(Math.random()*3)];return STATIONS.filter(s=>s.c!==3||!s.sub||s.sub===pick)}
+function start(sub){plan=buildPlan(sub);st={view:'play',i:-1,score:0,ok:0,cur:null,n:plan.length,log:[]};$('total').textContent=plan.length;$('score').textContent=0;show('play');next()}
+function isRight(s,o){return s.ans?o.id===s.ans:!!o.ok}
+function setTime(){$('time').textContent=st.left;const r=$('tbar');r.style.setProperty('--p',st.left/SECS*100);r.classList.toggle('low',st.left<=10)}
+function next(){if(st.view!=='play')return;st.i++;if(st.i>=st.n)return finish();const s=plan[st.i];st.cur=s;st.answered=false;st.left=SECS;st.picks=[];st.order=shuffle(s.opts);$('round').textContent=st.i+1;renderRound();clearInterval(timer);if(!window.__noTimer)timer=setInterval(()=>{st.left--;setTime();if(st.left<=0)answer(null)},1000)}
+function dotsHtml(){return plan.map((s,i)=>{const e=st.log[i];return `<i class="${i===st.i&&!st.answered?'cur':e?(e.ok?'ok':'no'):''}"></i>`}).join('')}
+function vitals(s){const V=t().vit;
+ if(s.c===1)return [[V.type,'sICH','Mild–Mod'],[V.er,V.er6,V.onset],['SBP '+V.init,'140–220','mmHg','red'],['Warfarin','INR ≥2',V.hx,'amb']];
+ if(s.c===2)return [['Warfarin','INR ≥2',V.hx,'amb'],['4F-PCC','✗',V.late,'red'],['3F-PCC','✓',V.stock],[V.hosp,'🏥',V.th]];
+ if(s.sub)return [[V.drug,s.why.en.split(' → ')[0],'','amb w2'],[V.type,'ICH','','w2']];
+ return [[V.rev,'✗',V.out,'red w2'],[V.type,'ICH','','w2']]}
+function optHtml(s,o,k){const txt=esc(L(o.t));
+ if(s.type==='multi')return `<span class="ico">${icon(o.id)}</span><span class="tl">${txt}</span><span class="mk" aria-hidden="true"></span>`;
+ const v=(t().vis[s.id]||{})[o.id];
+ if(v)return `<span class="ot"><b class="oh">${esc(v[0])}</b>${v[1]?`<span class="chip">${esc(v[1])}</span>`:''}<span class="os">${txt}</span></span><span class="spark">${sparkSvg(v[2])}</span><span class="mk" aria-hidden="true"></span>`;
+ return `<span class="ab" aria-hidden="true">${'ABCD'[k]}</span><span class="ot">${txt}</span><span class="mk" aria-hidden="true"></span>`}
+function renderRound(){const s=st.cur,x=t(),multi=s.type==='multi';$('p_case').textContent=CASES[s.c][lang];$('p_dots').innerHTML=dotsHtml();$('p_cn').textContent=s.c;
+ $('p_hud').innerHTML=s.hud.map(i=>`<span title="${esc(L(HUD[i].k)+': '+L(HUD[i].v))}">● ${esc(hudChip(i))}</span>`).join('');
+ $('p_vit').innerHTML=vitals(s).map(([k,v,u,c])=>`<div class="vt ${c||''}"><small>${esc(k)}</small><b>${esc(v)}</b>${u?`<small>${esc(u)}</small>`:''}</div>`).join('');
+ $('p_scn').textContent=L(s.scn);$('p_scnd').open=s.c!==1;$('p_q').textContent=L(s.q);setTime();
+ $('trayw').classList.toggle('tray',multi);$('tray_hd').classList.toggle('hide',!multi);$('tray_of').textContent=s.opts.filter(o=>o.ok).length;
+ const C=$('choices');C.innerHTML='';st.order.forEach((o,k)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(multi?' pick tile':' opt');b.dataset.a=o.id;b.innerHTML=optHtml(s,o,k);if(multi){b.setAttribute('aria-pressed',st.picks.includes(o.id));b.onclick=()=>togglePick(o.id,b)}else b.onclick=()=>answer(o.id);C.appendChild(b)});
+ $('tray_n').textContent=st.picks.length;$('b_check').textContent=multi?x.checkTray:x.check;$('b_check').classList.toggle('hide',!multi||st.answered);$('b_check').onclick=()=>answer(st.picks.slice());$('p_hint').classList.toggle('hide',st.answered);
+ if(st.answered)showFb(st.lastPick);else $('fbcard').classList.add('hide')}
+function togglePick(id,b){if(st.answered)return;const k=st.picks.indexOf(id);if(k<0)st.picks.push(id);else st.picks.splice(k,1);b.setAttribute('aria-pressed',k<0);$('tray_n').textContent=st.picks.length}
+function judge(s,a){if(a===null)return false;if(s.type==='multi'){const want=s.opts.filter(o=>o.ok).map(o=>o.id).sort().join();return a.slice().sort().join()===want}return isRight(s,s.opts.find(o=>o.id===a)||{})}
+function answer(a){if(st.answered||st.view!=='play')return;st.answered=true;st.lastPick=a;clearInterval(timer);const s=st.cur,ok=judge(s,a);if(ok){st.ok++;st.score+=10+Math.round(5*st.left/SECS)}st.log.push({id:s.id,lab:s.lab,ok});$('score').textContent=st.score;showFb(a)}
+function showFb(a){const s=st.cur,x=t(),ok=judge(s,a),multi=s.type==='multi';$('b_check').classList.add('hide');$('p_hint').classList.add('hide');
+ document.querySelectorAll('#choices .btn').forEach(b=>{b.disabled=true;const o=s.opts.find(q=>q.id===b.dataset.a),good=multi?!!o.ok:isRight(s,o),picked=multi?(Array.isArray(a)&&a.includes(o.id)):o.id===a;b.classList.remove('right','miss','wrong','no');if(good&&(picked||!multi))b.classList.add('right');else if(good)b.classList.add('miss');else if(picked)b.classList.add('wrong');else b.classList.add('no')});
+ $('p_dots').innerHTML=dotsHtml();$('fbcard').classList.remove('hide');$('fbhead').firstChild.textContent=ok?x.right:(a===null?x.timeout:x.wrongH);let trap='';if(s.traps&&!ok&&Array.isArray(a)){trap=[(!a.includes('lab'))?L(s.traps.lab):'',a.includes('anydil')?L(s.traps.anydil):''].filter(Boolean).join(' · ')}$('fbtrap').textContent=trap;$('fbtrap').classList.toggle('hide',!trap);$('fbtxt').textContent=L(s.why);$('fbsrc').textContent=x.ref+': '+L(s.src);if(!window.__noFocus)$('b_next').focus()}
+function finish(){st.view='result';clearInterval(timer);show('result');renderResult()}
+function renderResult(){const x=t();$('r_score').textContent=st.score;$('r_okn').textContent=`✓ ${st.ok}/${st.n}`;$('r_ring').style.setProperty('--p',st.ok/st.n*100);const r=st.ok/st.n;$('r_msg').textContent=x.rm[r>=.85?2:r>=.6?1:0];$('r_stats').textContent=x.rs(st.ok,st.n);
+ $('r_list').innerHTML=st.log.map((e,i)=>{const s=STATIONS.find(q=>q.id===e.id);return `<li class="${e.ok?'ok':'no'}" title="${esc(CASES[s.c][lang].split(':')[0])}">${i+1}${e.ok?'✓':'✗'} ${esc(e.lab)}</li>`}).join('');
+ // [4] / [5] before → after, read from the evidence lines (no number typed here)
+ const B=[2,3].map(j=>{const s=EVID[j][lang],m=/(\d+) → (\d+)\s?(นาที|min|분)/.exec(s),p=/\((−\d+%), (p[=<][\d.]+)\)/.exec(s);return m&&{lab:s.split(':')[0],a:+m[1],b:+m[2],u:m[3],p}}),MX=Math.max(...B.filter(Boolean).map(b=>Math.max(b.a,b.b)));
+ $('r_bars').innerHTML=B.map((b,k)=>b?`<div class="evb"><div class="evh"><div class="lb"><b>${esc(b.lab)}</b> <span>· ${esc(x.barS[k])}</span></div>${b.p?`<em>${esc(b.p[1])} (${esc(b.p[2])})</em>`:''}</div><div class="evr"><span style="color:var(--mut)">${x.before}</span><i style="--w:${b.a/MX*100}%"></i><span>${b.a} ${b.u}</span></div><div class="evr aft"><span style="color:var(--ok)">${x.after}</span><i style="--w:${b.b/MX*100}%"></i><span>${b.b} ${b.u}</span></div></div>`:'').join('');
+ const e1=EVID[1][lang],mayo=/(\d+% \(\d+\/\d+\))/.exec(e1),rev=/reversal ≤(\d+)\s?(นาที|min|분)\D*?(\d+% \(\d+\/\d+\))/.exec(e1),nz=/(\d+)\s?(ชม\.|h|시간)/.exec(EVID[4][lang]);
+ $('r_mini').innerHTML=[mayo&&`Mayo [3]: ${mayo[1]}`,rev&&`Reversal ≤${rev[1]} ${rev[2]}: ${rev[3]}`,nz&&`NZ [8]: ${nz[1]} ${nz[2]} Kit`].filter(Boolean).map(s=>`<span>${esc(s)}</span>`).join('');
+ const c=C2FOCUS[lang],i=c.indexOf('NCS/SCCM 2016 [6]'),left=(i>0?c.slice(0,i):c).replace(/[\s;,]*(ส่วน)?\s*$/,''),right=i>0?c.slice(i):'';
+ const col=(s,h)=>`<div><b>${h}</b><span>${esc((s.startsWith(h)?s.slice(h.length):s).trim())}</span></div>`;
+ $('r_c2').innerHTML=col(left,'AHA/ASA 2026 [1]')+(right?col(right,'NCS/SCCM 2016 [6]'):'');
+ $('r_ev').innerHTML=EVID.map(e=>`<li>${esc(e[lang])}</li>`).join('');$('r_evn').textContent=EVID_NOTE[lang]}
+function renderCard(){const x=t();$('sc_t').textContent=x.cardT;$('sc_w').textContent=WARN[lang];$('sc_n').textContent=x.cardN;$('b_cardx').textContent=x.close;$('b_cardx').setAttribute('aria-label',x.close.replace('✕ ',''));
+ const row=(i,c)=>{const r=SMART[i];return `<div class="${c}"><dt>${r.k}</dt><dd>${ph(L(r.v))}</dd><dd class="st">${x.status}: ${esc(L(r.s))}</dd></div>`},A=SMART[0];
+ const algo=L(A.v).split(' / ').map(p=>{const [d,g]=p.split(' → ');return `<li><b>${esc(d)}</b><span>${esc(g||'')}</span><i>${(g||'').includes('+')?vialSvg+vialSvg:vialSvg}</i></li>`}).join('');
+ $('sc_list').innerHTML=`<div class="sc-algo"><dt>${A.k}</dt><dd><ul class="algo">${algo}</ul></dd><dd class="st">${x.status}: ${esc(L(A.s))}</dd></div>`+`<div class="sc-keys">${[4,5].map(i=>row(i,'sc-key')).join('')}</div>`+`<div class="sc-tagh"><span>${x.tagH}</span><em>${x.noNum}</em></div><div class="sc-tags">${[1,2,3,6,7,8].map(i=>row(i,'tagy')).join('')}</div>`}
+// ---- tutorial: 4 visual steps; opens before the first ▶ Start of a visit and any time from 📖 (nothing saved: a flag on this page / the parent page only)
+const mon=(x,y,w)=>{let e=`M${x} ${y}`,a=`M${x} ${y+28}`;for(let k=x;k<x+w;k+=60)e+=` H${k+12} l3 -3 l3 3 H${k+26} l2 4 l3 -16 l3 19 l2 -7 H${k+42} q4 -6 8 0 H${k+60}`,a+=` C${k+8} ${y+28},${k+10} ${y+16},${k+16} ${y+16} S${k+26} ${y+26},${k+34} ${y+24} S${k+50} ${y+28},${k+60} ${y+28}`;return `<path d="${e}" stroke="#2ed3a0" fill="none" stroke-width="2"/><path d="${a}" stroke="#ff7a7a" fill="none" stroke-width="2"/>`};
+const tile=(x,y,on)=>`<rect x="${x}" y="${y}" width="50" height="44" rx="7" fill="${on?'#2a2412':'#121a29'}" stroke="${on?'#ffc857':'#2a3652'}" stroke-width="2"/><rect x="${x+15}" y="${y+10}" width="20" height="16" rx="3" fill="none" stroke="#9fc4ff" stroke-width="2"/>`+(on?`<circle cx="${x+42}" cy="${y+8}" r="6" fill="#ffc857"/>`:'');
+const TUT_ART=[()=>`<img src="code-ich-kit.webp" alt="">`,
+ ()=>`<svg viewBox="0 0 320 150"><rect x="12" y="12" width="196" height="126" rx="10" fill="#0a0f19" stroke="#24304a" stroke-width="2"/><text x="22" y="30" fill="#9fb0c8" font-size="9" font-family="monospace">ER BED</text>${mon(22,44,176)}<rect x="22" y="96" width="82" height="32" rx="6" fill="#2a0f16" stroke="#a8323f"/><text x="63" y="117" fill="#ff8a8a" font-size="13" font-weight="700" text-anchor="middle" font-family="monospace">SBP ↑</text><rect x="114" y="96" width="82" height="32" rx="6" fill="#251c08" stroke="#a8801f"/><text x="155" y="117" fill="#ffc857" font-size="13" font-weight="700" text-anchor="middle" font-family="monospace">INR</text><rect x="220" y="48" width="92" height="36" rx="18" fill="#1a2234" stroke="#ffc857" stroke-width="2"/><text x="266" y="71" fill="#eef2f8" font-size="13" font-weight="700" text-anchor="middle">📋 Card</text><text x="256" y="122" font-size="28">👆</text></svg>`,
+ ()=>`<svg viewBox="0 0 320 150"><circle cx="58" cy="62" r="34" fill="#0a0f19" stroke="#2a3652" stroke-width="8"/><circle cx="58" cy="62" r="34" fill="none" stroke="#ffc857" stroke-width="8" stroke-dasharray="160 214" transform="rotate(-90 58 62)"/><text x="58" y="70" fill="#eef2f8" font-size="22" font-weight="700" text-anchor="middle" font-family="monospace">40</text><text x="58" y="128" fill="#2ed3a0" font-size="14" font-weight="700" text-anchor="middle" font-family="monospace">+10 · +5</text><rect x="118" y="12" width="192" height="126" rx="12" fill="#8d99b0"/><rect x="126" y="24" width="176" height="106" rx="9" fill="#1a2232"/>${tile(132,30,1)}${tile(189,30,0)}${tile(246,30,1)}${tile(132,80,0)}${tile(189,80,0)}${tile(246,80,0)}<text x="200" y="124" font-size="26">👆</text></svg>`,
+ ()=>`<svg viewBox="0 0 320 150"><circle cx="62" cy="75" r="40" fill="none" stroke="#2a3652" stroke-width="9"/><circle cx="62" cy="75" r="40" fill="none" stroke="#2ed3a0" stroke-width="9" stroke-dasharray="210 252" transform="rotate(-90 62 75)"/><text x="62" y="84" fill="#ffc857" font-size="24" font-weight="700" text-anchor="middle">✓</text><rect x="122" y="26" width="180" height="10" rx="5" fill="#5a6680"/><rect x="122" y="44" width="96" height="10" rx="5" fill="#2ed3a0"/><rect x="122" y="70" width="180" height="10" rx="5" fill="#5a6680"/><rect x="122" y="88" width="112" height="10" rx="5" fill="#2ed3a0"/><rect x="122" y="112" width="54" height="22" rx="11" fill="#0f2a24" stroke="#1f6b55"/><text x="149" y="127" fill="#bff3df" font-size="12" font-weight="700" text-anchor="middle">✓</text><rect x="184" y="112" width="54" height="22" rx="11" fill="#2a0f16" stroke="#a8323f"/><text x="211" y="127" fill="#ffc2c2" font-size="12" font-weight="700" text-anchor="middle">✗</text><rect x="246" y="112" width="56" height="22" rx="11" fill="#0b111c" stroke="#2a3652"/><text x="274" y="127" fill="#9cc8ff" font-size="11" font-weight="700" text-anchor="middle">[1]–[8]</text></svg>`];
+let tu={i:0,fromStart:false,back:null},tutSeen=false;
+function tutOpen(){return !$('tut').classList.contains('hide')}
+function renderTut(){const x=t(),S=x.tSteps,n=S.length;$('tu_n').textContent=`${tu.i+1} / ${n}`;$('b_tskip').textContent=x.tSkip;$('tu_art').innerHTML=TUT_ART[tu.i]();$('tu_t').textContent=S[tu.i][0];$('tu_d').textContent=S[tu.i][1];$('tu_dots').innerHTML=S.map((_,k)=>`<i class="${k===tu.i?'on':''}"></i>`).join('');$('b_tback').textContent=x.tBack;$('b_tback').disabled=tu.i===0;$('b_tnext').textContent=tu.i<n-1?x.tNext:(tu.fromStart?x.tGo:x.tOk)}
+function openTut(fromStart){tu={i:0,fromStart:!!fromStart,back:document.activeElement};renderTut();$('tut').classList.remove('hide');$('b_tnext').focus()}
+function closeTut(go){$('tut').classList.add('hide');tutSeen=true;try{parent.__ichTutSeen=1}catch(e){}if(go&&tu.fromStart)start();else if(tu.back&&tu.back.focus)tu.back.focus()}
+function tutStep(d){const n=t().tSteps.length,i=tu.i+d;if(i<0)return;if(i>=n)return closeTut(true);tu.i=i;renderTut();if(tu.i===0)$('b_tnext').focus()}
+function seenTut(){let s=tutSeen;try{s=s||!!parent.__ichTutSeen}catch(e){}return s}
+$('b_tnext').onclick=()=>tutStep(1);$('b_tback').onclick=()=>tutStep(-1);$('b_tskip').onclick=()=>closeTut(true);
+document.addEventListener('keydown',e=>{if(!tutOpen())return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeTut(false)}else if(e.key==='ArrowRight')tutStep(1);else if(e.key==='ArrowLeft')tutStep(-1);else if(e.key==='Tab'){const B=[...$('tut').querySelectorAll('button:not([disabled])')],k=B.indexOf(document.activeElement);if(e.shiftKey&&k<=0||!e.shiftKey&&k===B.length-1){e.preventDefault();B[e.shiftKey?B.length-1:0].focus()}}},true);
+function cardOpen(){return !$('smart').classList.contains('hide')}
+function openCard(){cardBack=document.activeElement;renderCard();$('smart').classList.remove('hide');$('b_cardx').focus()}
+function closeCard(){$('smart').classList.add('hide');if(cardBack&&cardBack.focus)cardBack.focus();cardBack=null}
+window.ichCardOpen=()=>cardOpen()||tutOpen();   // the sheet's Esc waits while the card or the tutorial is open
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cardOpen()){e.preventDefault();closeCard()}});
+$('smart').addEventListener('click',e=>{if(e.target.id==='smart')closeCard()});
+$('b_card').onclick=openCard;$('b_cardx').onclick=closeCard;
+$('b_start').onclick=()=>{if(seenTut())start();else openTut(true)};$('b_tut').onclick=()=>openTut(false);$('b_next').onclick=next;$('b_again').onclick=()=>{clearInterval(timer);st={view:'start'};$('score').textContent=0;$('round').textContent=0;show('start')};
+document.documentElement.lang=lang;renderLang();renderStatic();show('start');
+// test hooks (?demo=play|card|result|tray|trayx|answer|tut&step=1..4&sub=3A)
+const q=new URLSearchParams(location.search);
+if(q.get('demo')==='tut'){openTut(q.get('from')==='start');tu.i=Math.max(0,Math.min(3,(+q.get('step')||1)-1));renderTut()}
+else if(q.get('demo')){window.__noTimer=true;window.__noFocus=true;start(q.get('sub')||'3A');const d=q.get('demo');if(d==='card')openCard();if(d==='tray'||d==='trayx'){while(st.cur.type!=='multi'){answer(st.cur.ans||'ok');next()}if(d==='trayx'){['set','syr','dil','pump','anydil'].forEach(id=>document.querySelector('#choices .btn[data-a="'+id+'"]').click());answer(st.picks.slice())}}if(d==='answer')answer('d125');if(d==='result'){while(st.view==='play'){const s=st.cur;answer(s.type==='multi'?s.opts.filter(o=>o.ok).map(o=>o.id):(s.ans||'ok'));next()}}}
+</script></body></html>

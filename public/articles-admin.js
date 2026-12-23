@@ -1081,7 +1081,7 @@
     }
     // ---- 💬 Any Q? · AI (V102.431, PR 3). Only the article text and the questions' text are sent — never who asked. Every result is a
     // draft the admin edits and sends; the AI never writes to Firestore and never changes the article.
-    var QMODELS = [['ol/local', 'Ollama · local', 'Runs on this computer — nothing leaves it'], ['claude-haiku-5-5', '⚡ Haiku', 'Claude Haiku 5.5 — fast'], ['claude-sonnet-5-5', '🎯 Sonnet', 'Claude Sonnet 5.5 — best for ⚠️ checks']];
+    var QMODELS = [['ol/local', 'Ollama · local', 'Runs on this computer — nothing leaves it'], ['claude-haiku-5-5', '⚡ Haiku', 'Claude Haiku 5.5 — fast'], ['claude-sonnet-5-6', '🎯 Sonnet', 'Claude Sonnet 5.6 — best for ⚠️ checks']];
     function qModel() { if (!S.qModel) { try { S.qModel = localStorage.getItem('articleQModel') || ''; } catch (e) { /* none */ } } return QMODELS.some(function (m) { return m[0] === S.qModel; }) ? S.qModel : QMODELS[0][0]; }
     function qAskable(a) { return qOf(a.id).open.filter(function (q) { return q.kind !== 'wrong'; }); }
     function qAiBarHtml(a) {

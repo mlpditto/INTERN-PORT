@@ -12,7 +12,7 @@ Admin: Dashboard ▸ Users / Elite Board.
 - `elite-toolbar-one-line-qa` — toolbar + rail on one line
 - `elite-share-memberships-qa` — "All" share text follows userInScope with memberships
 - `users-rail-divisions-qa` — chip rail follows Divisions & Groups with sub-rows
-- `users-row-summary-qa` — Q·J·C chips, last seen, ⧉ copy folded into rows
+- `users-row-summary-qa` — Q·J·C chips, 📒 Day log days (V102.800: `users/<uid>.dlogDays`, number only; the entries are never read), last seen, ⧉ copy folded into rows
 - `users-rows-lean-qa` — less duplication per row; ⏳ days + hours block
 - `row-avatar-show-on-boards-qa` — tapping a hidden user's photo brings them back
 

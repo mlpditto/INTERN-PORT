@@ -710,7 +710,7 @@
     // V102.780 ONE PAGE (owner pick A + C): the members who are in, on one A4 sheet.
     // 'wall' = photo grid, 'timeline' = one column per start month of the year. No quotes, no badges, no user ids.
     // shortcut: sizes shrink with the head count (wall ~150 members, timeline ~20 in one month); past that it runs onto a second sheet — print the full book.
-    const ONE_PAGE = { wall: '🖼️ หน้าเดียว · รูปรุ่น', timeline: '🗓️ หน้าเดียว · เส้นเวลา' };
+    const ONE_PAGE = { wall: '🖼️ หน้าเดียว · รูปรุ่น', timeline: '🗓️ หน้าเดียว · เส้นเวลา', month: '📅 หน้าเดียว · ตามเดือน', inst: '🎓 หน้าเดียว · ตามมหาวิทยาลัย' };
     function buildOnePageHtml(model, layout, opts) {
         const o = opts || {};
         const year = Number(model.year || 2026);
@@ -743,6 +743,39 @@
                 cols.map(c => '<div class="op-mo"><h3>' + esc(c.lbl) + '</h3>' + c.list.map(m => person(m, false)).join('') + '</div>').join('') + '</div>';
             css = '.op-tl{display:grid;gap:1.2mm;flex:1;}.op-mo{background:rgba(255,255,255,0.7);border-radius:2.5mm;padding:2mm 0.6mm;display:flex;flex-direction:column;align-items:center;gap:1.4mm;}' +
                 '.op-mo h3{margin:0;font-size:8.5pt;color:var(--accent);}.op-av{width:' + av + 'mm;font-size:' + Math.max(5, av * 0.9) + 'pt;}.op-m b{font-size:6.5pt;}';
+        } else if (layout === 'month' || layout === 'inst') {
+            // V102.786 owner picks C + D: one strip per start month, or one box per institute in two columns; the photo is as big as still fits the sheet
+            const byMonth = layout === 'month';
+            let secs;
+            if (byMonth) {
+                secs = THAI_MONTHS_SHORT.map(lbl => ({ lbl: lbl, list: entries.filter(m => startMonthLabel(m.periodLabel) === lbl + ' ' + year) }));
+                const rest = entries.filter(m => !secs.some(s => s.list.indexOf(m) !== -1));
+                secs = secs.filter(s => s.list.length);
+                if (rest.length) secs.push({ lbl: 'อื่น ๆ', list: rest });
+            } else {
+                const by = {};
+                entries.forEach(m => { const k = m.institute || 'ไม่ระบุ'; (by[k] = by[k] || []).push(m); });
+                secs = Object.keys(by).map(k => ({ lbl: k, list: by[k] })).sort((a, b) => (a.lbl === 'ไม่ระบุ') - (b.lbl === 'ไม่ระบุ') || b.list.length - a.list.length || a.lbl.localeCompare(b.lbl));
+            }
+            const inner = byMonth ? 173 : 89, txt = w => (w >= 10 ? 4.5 : 3.2) + (byMonth && w >= 10 ? 3 : 0);   // mm: room for the photos in a strip / a box; the text under a photo
+            const fits = w => {
+                const per = Math.max(1, Math.floor((inner + 2.5) / (w + 2.5)));
+                const h = secs.map(s => { const r = Math.ceil(s.list.length / per); return r * (w + txt(w)) + (r - 1) * 1.5 + (byMonth ? 5 : 10); });
+                if (byMonth) return h.reduce((a, b) => a + b, 0) <= 225;
+                let col = 0, used = 0;
+                h.forEach(x => { if (used + x > 225) { col++; used = 0; } used += x; });
+                return col < 2 && Math.max.apply(null, h) <= 225;   // 225 mm: the sheet under the short header
+            };
+            let w = 26;
+            while (w > 4 && !fits(w)) w--;
+            body = '<div class="' + (byMonth ? 'op-secs' : 'op-cols') + '">' + secs.map(s => '<section class="op-sec"><h3>' + esc(s.lbl) + ' <small>' + s.list.length + ' คน</small></h3><div class="op-flow">' +
+                s.list.map(m => person(m, byMonth && w >= 10)).join('') + '</div></section>').join('') + '</div>';
+            css = '.op-page header{display:grid;grid-template-columns:auto 1fr;column-gap:5mm;align-items:end;}.op-eye{grid-column:1/3;}.op-yr{grid-row:2/4;font-size:44pt;}' +
+                '.op-sec{background:rgba(255,255,255,0.7);border-radius:2.5mm;}.op-sec h3{margin:0;font-size:9pt;color:var(--accent);}.op-sec h3 small{font-size:6.5pt;font-weight:600;color:#64607a;}' +
+                (byMonth ? '.op-secs{display:flex;flex-direction:column;gap:2mm;flex:1;}.op-sec{display:grid;grid-template-columns:13mm minmax(0,1fr);gap:2mm;align-items:center;padding:1.5mm 2mm 1.5mm 0;}.op-sec h3{text-align:center;}.op-sec h3 small{display:block;}'
+                    : '.op-cols{column-count:2;column-gap:4mm;flex:1;}.op-sec{break-inside:avoid;margin-bottom:2mm;padding:1.5mm 2mm;}.op-sec h3{margin-bottom:1mm;}') +
+                '.op-flow{display:flex;flex-wrap:wrap;gap:1.5mm 2.5mm;}.op-flow .op-m{width:' + w + 'mm;}.op-av{width:100%;font-size:' + Math.max(5, Math.round(w * 0.9)) + 'pt;}' +
+                '.op-m b{font-size:' + Math.max(5, Math.min(9, Math.round(w * 7) / 10)) + 'pt;}.op-m b,.op-m i{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}';
         } else {
             let c = 5;   // the fewest columns whose rows still fit the sheet (3 mm gap, 11 mm of text under a photo)
             while (c < 14 && Math.ceil(entries.length / c) * ((190 - (c - 1) * 3) / c + 11) > 205) c++;
@@ -770,7 +803,7 @@
             '.op-key{display:inline-flex;align-items:center;gap:1mm;margin-right:3mm;}.op-key::before{content:"";width:2.4mm;height:2.4mm;border-radius:50%;background:var(--k);}\n' +
             css + '\n' +
             '@media print{html,body{background:none;}.op-page{width:auto;min-height:0;height:276mm;margin:0;padding:0;background:none;}}\n' +
-            '</style>\n</head>\n<body>\n<main class="op-page" data-layout="' + (layout === 'timeline' ? 'timeline' : 'wall') + '">' +
+            '</style>\n</head>\n<body>\n<main class="op-page" data-layout="' + (ONE_PAGE[layout] ? layout : 'wall') + '">' +
                 '<header><div class="op-eye">★ CLASS OF ' + year + '</div><div class="op-yr">' + year + '</div><h1>' + esc(headline) + '</h1>' +
                 (line ? '<div class="op-sub">' + esc(line) + '</div>' : '') + '</header>' +
                 (entries.length ? body : '<div class="op-sub" style="flex:1;">ยังไม่มีสมาชิกที่เลือกแสดงในทำเนียบรุ่นนี้</div>') +
@@ -801,7 +834,7 @@
         theme: 'nika',
         showStats: { members: true, groups: true, institutes: true, zines: true },
         readerScope: 'included_only',   // V102.769 the narrowest readers by default
-        pdfLayout: 'book',              // V102.780 'book' | 'wall' | 'timeline' — what 📄 PDF prints; not saved with the yearbook
+        pdfLayout: 'book',              // V102.780 'book' | 'wall' | 'timeline' | V102.786 'month' | 'inst' — what 📄 PDF prints; not saved with the yearbook
         published: false,
         readers: [],
         mount: null,
