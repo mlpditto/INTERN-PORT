@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.597)</title>
+    <title>Internship Portfolio (V101.601)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -2641,6 +2641,7 @@
 <script src="personal-profile-tabs.js?v=V101.328"></script>
 <link rel="stylesheet" href="submit-system-grid.css?v=V101.133">
 <link rel="stylesheet" href="case-extras.css?v=V101.597">
+<link rel="stylesheet" href="ai-photo-ok.css?v=V101.601">
 <script defer src="submit-system-grid.js?v=V101.133"></script>
 <script defer src="case-extras.js?v=V101.551"></script>
 <link rel="stylesheet" href="case-daily-log-export.css?v=V101.271">
@@ -5460,15 +5461,16 @@
                                         <div id="p-photo-preview" style="display:none; margin-top:10px;">
                                             <img id="p-photo-img" alt="Product photo preview"
                                                 style="max-width:100%; max-height:220px; border-radius:12px; border:1px solid #e2e8f0; display:block;">
+                                            <!-- V101.601 owner "A เพิ่มขั้นยืนยัน": the AI button waits for this tick -->
+                                            <div id="p-ai-ok-row" class="ai-ok-row"><label class="ai-ok ai-ok-l1"><input type="checkbox" id="p-ai-ok" onchange="aiOkSync('p')"> <span><span class="l1-en">This picture has no patient data: no name, HN, face, ID number or address</span><span class="l1-kr">이 사진에는 환자 정보가 없습니다: 이름, HN, 얼굴, 신분증 번호, 주소 없음</span><span class="l1-th">รูปนี้ไม่มีข้อมูลผู้ป่วย: ไม่มีชื่อ HN ใบหน้า เลขบัตร หรือที่อยู่</span></span></label></div>
                                             <div
                                                 style="display:flex; align-items:center; gap:10px; margin-top:8px; flex-wrap:wrap;">
                                                 <span id="p-photo-meta" style="font-size:0.75em; color:#64748b;"></span>
                                                 <!-- V96.40 Phase 6: Typhoon vision reads the box and fills
                                                      the form. Price is deliberately never filled. -->
-                                                <button type="button" id="p-vision-btn" class="pl-ai-btn"
+                                                <button type="button" id="p-vision-btn" class="pl-ai-btn ai-ok-l1" disabled
                                                     onclick="readProductPhotoWithAI()"
-                                                    title="Let AI read the box and fill in name, pack size, category and description">🔎
-                                                    Read label 라벨 읽기</button>
+                                                    title="Let AI read the box and fill in name, pack size, category and description"><span class="l1-en">🔍 Read with AI</span><span class="l1-kr">🔍 AI로 읽기</span><span class="l1-th">🔍 ให้ AI อ่าน</span></button>
                                                 <button type="button" class="pl-photo-remove"
                                                     onclick="clearProductPhoto()">✕ Remove 삭제</button>
                                             </div>
@@ -6022,6 +6024,8 @@
                     <button type="button" id="dx-image-btn" class="dc-submit-image-btn" onclick="document.getElementById('dx-image-input').click()">📷 Fill from image</button>
                     <span class="dc-submit-image-hint">Infographic · page · label → AI fills the empty fields, you check · image goes to admin</span>
                     <div id="dx-image-preview" class="dc-submit-image-preview" hidden><img id="dx-image-thumb" alt=""><span id="dx-image-meta" class="dc-submit-image-meta"></span><button type="button" class="dc-submit-image-remove" onclick="ddImageClear('dx')">✕ Remove</button></div>
+                    <!-- V101.601 owner "A เพิ่มขั้นยืนยัน": no AI read on pick; see the picture, tick, then tap -->
+                    <div id="dx-ai-ok-row" class="ai-ok-row" hidden><label class="ai-ok ai-ok-l1"><input type="checkbox" id="dx-ai-ok" onchange="aiOkSync('dx')"> <span><span class="l1-en">This picture has no patient data: no name, HN, face, ID number or address</span><span class="l1-kr">이 사진에는 환자 정보가 없습니다: 이름, HN, 얼굴, 신분증 번호, 주소 없음</span><span class="l1-th">รูปนี้ไม่มีข้อมูลผู้ป่วย: ไม่มีชื่อ HN ใบหน้า เลขบัตร หรือที่อยู่</span></span></label><button type="button" id="dx-ai-read" class="ai-ok-btn ai-ok-l1" disabled onclick="ddReadImageWithAI('dx')"><span class="l1-en">🔍 Read with AI</span><span class="l1-kr">🔍 AI로 읽기</span><span class="l1-th">🔍 ให้ AI อ่าน</span></button></div>
                     <div id="dx-image-note" class="dc-submit-image-note" hidden></div>
                 </div>
 
@@ -6185,6 +6189,8 @@
                     <button type="button" id="dc-image-btn" class="dc-submit-image-btn" onclick="document.getElementById('dc-image-input').click()">📷 Fill from image</button>
                     <span class="dc-submit-image-hint">Infographic · page · label → AI fills the empty fields, you check · image goes to admin</span>
                     <div id="dc-image-preview" class="dc-submit-image-preview" hidden><img id="dc-image-thumb" alt=""><span id="dc-image-meta" class="dc-submit-image-meta"></span><button type="button" class="dc-submit-image-remove" onclick="ddImageClear('dc')">✕ Remove</button></div>
+                    <!-- V101.601 owner "A เพิ่มขั้นยืนยัน": no AI read on pick; see the picture, tick, then tap -->
+                    <div id="dc-ai-ok-row" class="ai-ok-row" hidden><label class="ai-ok ai-ok-l1"><input type="checkbox" id="dc-ai-ok" onchange="aiOkSync('dc')"> <span><span class="l1-en">This picture has no patient data: no name, HN, face, ID number or address</span><span class="l1-kr">이 사진에는 환자 정보가 없습니다: 이름, HN, 얼굴, 신분증 번호, 주소 없음</span><span class="l1-th">รูปนี้ไม่มีข้อมูลผู้ป่วย: ไม่มีชื่อ HN ใบหน้า เลขบัตร หรือที่อยู่</span></span></label><button type="button" id="dc-ai-read" class="ai-ok-btn ai-ok-l1" disabled onclick="ddReadImageWithAI('dc')"><span class="l1-en">🔍 Read with AI</span><span class="l1-kr">🔍 AI로 읽기</span><span class="l1-th">🔍 ให้ AI อ่าน</span></button></div>
                     <div id="dc-image-note" class="dc-submit-image-note" hidden></div>
                 </div>
 
@@ -19139,6 +19145,7 @@
                 const meta = document.getElementById('p-photo-meta');
                 if (meta) meta.textContent = `${width}×${height} · ${(blob.size / 1024).toFixed(0)} KB`;
                 if (btn) btn.innerHTML = '📷 Change photo 사진 변경';
+                aiOkReset('p', true);   // V101.601: a new photo needs a new tick
             } catch (err) {
                 console.warn('onProductPhotoPicked failed:', err);
                 setProductPhotoNote('Could not process that photo — please try another one. 처리하지 못했습니다.', 'error');
@@ -19158,6 +19165,7 @@
         function clearProductPhoto() {
             clearProductPhotoPreviewUrl();
             window.productPhotoBlob = null;
+            aiOkReset('p', false);   // V101.601
             const preview = document.getElementById('p-photo-preview');
             if (preview) preview.style.display = 'none';
             const img = document.getElementById('p-photo-img');
@@ -19207,6 +19215,7 @@
                 setProductPhotoNote('Attach a photo first. 사진을 먼저 첨부해주세요.', 'error');
                 return;
             }
+            if (!aiOkTicked('p')) { setProductPhotoNote(aiOkSay('Tick "no patient data" first.', '먼저 "환자 정보 없음"에 체크하세요.', 'ติ๊กยืนยันว่าไม่มีข้อมูลผู้ป่วยก่อน'), 'warn'); return; }   // V101.601
 
             const targets = ['p-name', 'p-size', 'p-description'];
             const occupied = targets.some(id => (document.getElementById(id) || {}).value) || getProductFormState().category;
@@ -19272,6 +19281,7 @@
                 setProductPhotoNote('Could not read the photo right now — please fill the form in yourself or try again. 지금은 읽을 수 없습니다.', 'error');
             } finally {
                 if (btn) { btn.disabled = false; btn.innerHTML = previousLabel; }
+                aiOkSync('p');   // V101.601
             }
         }
         // ────────────────────────────────────────────────────────────────────
@@ -20914,6 +20924,7 @@
             st.sourceImage = null;
             const input = document.getElementById(kind + '-image-input'); if (input) input.value = '';
             ddImageShowPreview(kind, '', ''); ddImageNote(kind, '', '');
+            aiOkReset(kind, false);   // V101.601
         }
         // Edit-pending: show the image already on the draft; submit keeps its url/path.
         function ddSetSourceImageFromDraft(kind, draft) {
@@ -20921,6 +20932,23 @@
             if (!draft || !draft.sourceImageUrl) return;
             DD_IMAGE_FORMS[kind].state().sourceImage = { url: draft.sourceImageUrl, path: draft.sourceImagePath || '', existing: true };
             ddImageShowPreview(kind, draft.sourceImageUrl, 'Image attached to this draft');
+        }
+        // V101.601 (owner 2026-12-23 via PO "A เพิ่มขั้นยืนยัน"): a picture goes to AI only after the intern has seen it, ticked
+        // "no patient data" and tapped the AI button. k = 'dx' | 'dc' | 'p' (Product). A new or removed picture clears the tick.
+        function aiOkLang() { const b = document.body && document.body.classList; return !b ? 'en' : b.contains('lang-th-on') ? 'th' : b.contains('lang-kr-on') ? 'kr' : 'en'; }
+        function aiOkSay(en, kr, th) { const l = aiOkLang(); return l === 'th' ? th : l === 'kr' ? kr : en; }
+        function aiOkTicked(k) { const c = document.getElementById(k + '-ai-ok'); return !!(c && c.checked); }
+        function aiOkHasPic(k) { if (k === 'p') return !!window.productPhotoBlob; const st = DD_IMAGE_FORMS[k].state(); return !!(st.sourceImage && st.sourceImage.blob); }
+        function aiOkSync(k) {
+            const btn = document.getElementById(k === 'p' ? 'p-vision-btn' : k + '-ai-read'), row = document.getElementById(k + '-ai-ok-row');
+            if (btn) btn.disabled = !(aiOkTicked(k) && aiOkHasPic(k));
+            if (row) { if (aiOkTicked(k)) row.classList.add('ai-ok-on'); else row.classList.remove('ai-ok-on'); }
+        }
+        function aiOkReset(k, show) {
+            const c = document.getElementById(k + '-ai-ok'), row = document.getElementById(k + '-ai-ok-row');
+            if (c) c.checked = false;
+            if (row && k !== 'p') row.hidden = !show;
+            aiOkSync(k);
         }
         async function ddImagePicked(ev, kind) {
             const file = ev.target.files && ev.target.files[0];
@@ -20936,7 +20964,8 @@
                 const previewUrl = URL.createObjectURL(blob);
                 st.sourceImage = { blob, previewUrl, existing: false };
                 ddImageShowPreview(kind, previewUrl, width + '×' + height + ' · ' + Math.round(blob.size / 1024) + ' KB');
-                await ddReadImageWithAI(kind);
+                aiOkReset(kind, true);   // V101.601: no AI read on pick
+                ddImageNote(kind, aiOkSay('Check the picture, tick the box, then tap 🔍 Read with AI.', '사진을 확인하고 체크한 뒤 🔍 AI로 읽기를 누르세요.', 'ดูรูปก่อน ติ๊กช่องยืนยัน แล้วกด 🔍 ให้ AI อ่าน'), '');
             } catch (e) {
                 ddImageNote(kind, '⚠️ ' + (e && e.message ? e.message : 'Could not use that image'), 'error');
             }
@@ -20945,7 +20974,10 @@
             const st = DD_IMAGE_FORMS[kind].state();
             const btn = document.getElementById(kind + '-image-btn');
             if (!st.sourceImage || !st.sourceImage.blob) return;
+            if (!aiOkTicked(kind)) { ddImageNote(kind, aiOkSay('Tick "no patient data" first.', '먼저 "환자 정보 없음"에 체크하세요.', 'ติ๊กยืนยันว่าไม่มีข้อมูลผู้ป่วยก่อน'), 'warn'); return; }   // V101.601
+            const read = document.getElementById(kind + '-ai-read');
             if (btn) btn.disabled = true;
+            if (read) read.disabled = true;
             ddImageNote(kind, '🔍 AI is reading the image…', '');
             try {
                 const authUser = await ensureFirebaseAuthReady(10000);
@@ -20969,6 +21001,7 @@
                 ddImageNote(kind, '⚠️ AI could not read the image: ' + (e && e.message ? e.message : 'unknown error') + '. The image will still be attached.', 'warn');
             } finally {
                 if (btn) btn.disabled = false;
+                aiOkSync(kind);
             }
         }
         // Content-addressed like product photos, under the intern's own uid so the
