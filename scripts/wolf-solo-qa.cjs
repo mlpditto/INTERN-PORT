@@ -23,7 +23,7 @@ const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
   const page = await ctx.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
-    for (const k of ['internGuideSeen', 'journalTourSeen', 'cerealTourSeen']) localStorage.setItem(k, '1');
+    for (const k of ['gamesRowOpen', 'internGuideSeen', 'journalTourSeen', 'cerealTourSeen']) localStorage.setItem(k, '1');
     localStorage.setItem('wolfTourSeen', '1'); localStorage.setItem('wolfCoachSeen', 'all');   // V101.357: the tour / hints are tested in wolf-tutorial-qa
     localStorage.setItem('intern_theme', 'off');   /* no season theme: 🎄 / 🎃 turn on by the date (music, photo hold) */
     // V101.447 🎵 a fake Audio: the music (wolf-bgm) and the voice clips are kept apart; every cue is logged with the music's volume at that moment

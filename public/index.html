@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.619)</title>
+    <title>Internship Portfolio (V101.620)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -4296,6 +4296,21 @@
                 #u-games-row .u-game:active { transform: scale(.96); } #u-games-row .u-game:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
                 @media (prefers-reduced-motion: reduce) { #u-games-row .u-game { transition: none; } }
                 @media (min-width: 768px) { #u-games-wrap { display: inline-flex; } #u-games-row, #u-games-row .u-game { display: none; } }
+                /* V101.620 🎮 the phone Games bar (docs/features/games-row-fold.md G1–G7): same look as the PC Games bar; ≥ 44 px; folded = chips */
+                #u-games-card { margin: 14px 0 0; padding: 0; overflow: hidden; border: 1px solid #e0e0e0; border-top: 5px solid #7c3aed; }
+                #u-games-header { display: flex; align-items: center; gap: 8px; min-height: 48px; box-sizing: border-box; padding: 10px 14px !important; cursor: pointer; background: #faf5ff; -webkit-tap-highlight-color: transparent; }
+                #u-games-header h4 { margin: 0; flex: none; color: #6d28d9; white-space: nowrap; }
+                #u-games-header:focus-visible { outline: 3px solid #7c3aed; outline-offset: -3px; }
+                #u-games-icon { margin-left: auto; flex: none; color: #6d28d9; font-size: 0.9em; transition: transform .3s; }
+                #u-games-card.open #u-games-icon { transform: rotate(180deg); }
+                .u-games-sum { display: inline-flex; align-items: center; gap: 6px; min-width: 0; margin-left: auto; font-size: 12px; font-weight: 700; color: #475569; white-space: nowrap; }
+                .u-games-sum:empty, #u-games-card.open .u-games-sum { display: none; }
+                .u-games-sum + #u-games-icon { margin-left: 0; } .u-games-sum:empty + #u-games-icon { margin-left: auto; }
+                .u-games-sum i { font-style: normal; padding: 3px 8px; border: 1px solid #e2e8f0; border-radius: 999px; background: #fff; font-variant-numeric: tabular-nums; }
+                #u-games-body { border-top: 1px solid #f0f0f0; background: #fff; padding: 0 5px 6px; }   /* thin sides: the tiles keep (almost) their old width, so the 👀 corners stay clear at 320 */
+                #u-games-body #u-games-row { margin-top: 6px; }
+                @media (prefers-reduced-motion: reduce) { #u-games-icon { transition: none; } }
+                @media (min-width: 768px) { #u-games-card { display: none; } }
                 /* V101.557 a folded hub bar shows a summary on a PC (owner pick C 2026-12-18); hubFoldSum() fills it from numbers the page already has */
                 .fold-sum { display: none; }
                 @media (min-width: 1024px) {
@@ -5978,6 +5993,9 @@
                     put('fold-sum-dd', [['💊', txt('dc-count-badge'), 'Drugs in the codex&#10;ยาใน Codex&#10;코덱스의 약'], ['🩺', txt('dx-count-badge'), 'Diseases in the codex&#10;โรคใน Codex&#10;코덱스의 질환']]);
                     var all = document.querySelectorAll('#section-games .gs-tile').length, open = document.querySelectorAll('#section-games .gs-tile:not(.gl-lock)').length;
                     put('fold-sum-games', [['🔓', all ? open + ' / ' + all : '', 'Games open to you&#10;เกมที่เปิดให้เล่นแล้ว&#10;열린 게임'], ['✨', String(document.querySelectorAll('#section-games .gs-tile .gl-new').length), 'Newly unlocked&#10;เพิ่งปลดล็อก&#10;새로 열림']]);
+                    // V101.620 the phone Games bar (folded by default): the same 🔓 / ✨ from the phone tiles
+                    var pall = document.querySelectorAll('#u-games-row .u-game').length, popen = document.querySelectorAll('#u-games-row .u-game:not(.gl-lock)').length;
+                    put('u-games-sum', [['🔓', pall ? popen + ' / ' + pall : '', 'Games open to you&#10;เกมที่เปิดให้เล่นแล้ว&#10;열린 게임'], ['✨', String(document.querySelectorAll('#u-games-row .u-game .gl-new').length), 'Newly unlocked&#10;เพิ่งปลดล็อก&#10;새로 열림']]);
                 }
                 hubFoldSum();
                 function toggleGamesSection(force) {
@@ -5990,10 +6008,30 @@
                     if (force == null) { try { localStorage.setItem('gamesSectionOpen', open ? '1' : '0'); } catch (e) { /* blocked */ } }
                 }
                 try { if (localStorage.getItem('gamesSectionOpen') === '0') toggleGamesSection(false); } catch (e) { /* blocked */ }
+                /** V101.620 the phone Games bar: folded by default, this phone remembers (gamesRowOpen '1' open / '0' folded) */
+                function toggleGamesRow(force) {
+                    var card = document.getElementById('u-games-card'), body = document.getElementById('u-games-body'), h = document.getElementById('u-games-header');
+                    if (!card || !body) return;
+                    var open = force != null ? !!force : body.style.display === 'none';
+                    body.style.display = open ? 'block' : 'none';
+                    card.classList.toggle('open', open);
+                    if (h) h.setAttribute('aria-expanded', String(open));
+                    if (force == null) { try { localStorage.setItem('gamesRowOpen', open ? '1' : '0'); } catch (e) { /* blocked */ } }
+                }
             </script>
             <!-- V101.368 (owner: "ในจอเล็ก ให้ย้ายปุ่มเกมไปอยู่ด้านล่าง", pick B, mockup-games-row/): the 4 games — moved here from the Schedule
                  goals row, where they overflowed over Quiz ▶ — one row of short cards with names under History; same ids and handlers.
                  Phones only: at ≥ 768 px the header rail has them (the #u-*-chip rules) and this row hides. -->
+            <!-- V101.620 🎮 Games row folds on phones (owner 2026-12-24 via PO: "พับได้ ค่าเริ่มต้นพับ", docs/features/games-row-fold.md): a bar like
+                 Mission / DD Codex / History over the same #u-games-row; folded by default, this phone remembers (gamesRowOpen — not the
+                 PC's gamesSectionOpen, the defaults differ); folded it shows 🔓 open / all · ✨ new (hubFoldSum). Phones only, like the row. -->
+            <div id="u-games-card" class="card lang-no-toggle">
+                <div class="gl-minimal-header" id="u-games-header" onclick="toggleGamesRow()" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleGamesRow(); }" role="button" tabindex="0" aria-expanded="false" aria-controls="u-games-body">
+                    <h4><i class="fa-solid fa-gamepad" aria-hidden="true"></i> Games<span class="lang-th"> · เกม</span><span class="lang-kr"> · 게임</span></h4>
+                    <span id="u-games-sum" class="u-games-sum"></span>
+                    <i id="u-games-icon" class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                </div>
+                <div id="u-games-body" style="display: none;">
             <div id="u-games-row" class="u-games lang-no-toggle" role="group" aria-label="Games">
                 <button type="button" id="sch-count-btn" class="u-game" onclick="countOpen()" title="นับไว · นับสี่เหลี่ยม นับลูกบาศก์&#10;빨리 세기 · 사각형과 큐브&#10;👥 1 · 🌐 2–6" aria-label="Count Fast game"><span aria-hidden="true">🧊</span><small>Count</small></button>
                 <button type="button" id="sch-sn-btn" class="u-game" onclick="secretOpen()" title="เลขลับ · ทายเลขของบอท 1–100&#10;비밀 숫자 · 봇의 1–100 맞히기&#10;👥 🤖 2 · 🌐 2–6" aria-label="Secret number game"><span aria-hidden="true">🔢</span><small>Secret</small></button>   <!-- V101.378 🔢 the 5th game -->
@@ -6019,6 +6057,12 @@
                 <button type="button" id="sch-kidney-btn" class="u-game" onclick="kidneyOpen()" title="Kidney Rescue · ไตกู้ภัย เลือกทางของยาเมทฟอร์มินจากค่า eGFR&#10;신장 구조대 · eGFR 보고 메트포르민 결정하기&#10;👥 1" aria-label="Kidney Rescue game"><span aria-hidden="true">🫘</span><small>Kidney</small></button>   <!-- V101.574 🫘 the 22nd game (K64, kidney-rescue.html in a sheet; LV.1, solo) -->
                 <button type="button" id="sch-nsaid-btn" class="u-game" onclick="nsaidPracticeOpen()" title="NSAID Triage · ฝึกคัดกรอง NSAIDs 5 เคสสมมติ ซักประวัติแล้วดูเฉลย&#10;NSAID 선별 연습 · 가상 사례 5개로 문진하고 정답 확인&#10;👥 1" aria-label="NSAID Triage practice game"><span aria-hidden="true">🩺</span><small>NSAID</small></button>   <!-- V101.591 🩺 the 23rd game: the 5 NSAID practice cases moved out of the Drug Codex helper (nsaid-history.js; LV.1, solo) -->
             </div>
+                </div>
+            </div>
+            <script>   /* V101.620: the bar exists now — open it if this phone chose open, and fill its 🔓 / ✨ chips */
+                try { if (localStorage.getItem('gamesRowOpen') === '1') toggleGamesRow(true); } catch (e) { /* blocked */ }
+                if (typeof hubFoldSum === 'function') hubFoldSum();
+            </script>
             <div id="intern-footer-line" style="display:flex; align-items:center; min-height:52px; margin-top:12px; padding-left:4px; font-size:11px; color:#475569;">
                 <span id="intern-app-name" style="display:none;">LINE LIFF Internship Management System</span><span id="intern-version-current"></span>   <!-- V101.121: cafe-content.js gives the Content (CAFE) UI its own name here -->
             </div>

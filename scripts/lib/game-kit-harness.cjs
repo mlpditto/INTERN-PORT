@@ -25,7 +25,8 @@ async function open(opts = {}) {
   const page = await browser.newPage({ viewport: opts.viewport || { width: 390, height: 844 }, isMobile: !opts.pc, hasTouch: !opts.pc, recordVideo: opts.video });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(([seen, local]) => {
-    localStorage.setItem('intern_theme', 'off');   // no season theme: 🎄 / 🎃 turn on by the date (music, photo hold)
+    localStorage.setItem('intern_theme', 'off');
+    localStorage.setItem('gamesRowOpen', '1');   // V101.620: the phone Games bar folds by default; the game tests tap its tiles (a test's own `local` can override)   // no season theme: 🎄 / 🎃 turn on by the date (music, photo hold)
     for (const k of seen) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
     for (const k of Object.keys(local)) localStorage.setItem(k, local[k]);
     // a fake Audio: every player is kept in __auds, every play() / pause() in __played ('stop')
