@@ -1,7 +1,8 @@
 // V101.616 📒 Day log: the meal button ("🍚 Lunch มื้อกลางวัน ▾", docs/features/day-log.md R13) keeps its text INSIDE the button when Kanit does not load.
 // Owner via PO 2026-12-23: "แก้ เป็นฉบับร่างให้ดูก่อน (Recommended)". Finding: at 320 px with the fallback font the Thai label spilled past the button edge.
 // The REAL public/index.html (file://, network blocked so Kanit never loads, Firebase stubbed, clock pinned). Every meal × EN/TH/KR × 320/390 px,
-// with the fallback font FORCED to 5 families (sans-serif, serif, monospace, Arial, Tahoma). Then the same check on the OLD day-log.css (the V101.616 rule taken out)
+// with the fallback font FORCED to 5 families (sans-serif, serif, monospace, Arial, Tahoma) Then the OLD day-log.css (the V101.616 rule taken out) is widened step by step
+// (letter-spacing stands in for a wider fallback font) until its text spills; the NEW css must fit at that same width — proof that this test catches the bug on any machine. Then the same check on the OLD day-log.css (the V101.616 rule taken out)
 // must find a spill — proof that this test catches the bug. SHOT=<dir> writes before/after PNGs.
 'use strict';
 const path = require('node:path'), fs = require('node:fs'), assert = require('node:assert/strict');
@@ -17,7 +18,8 @@ ok(FIX.test(css), 'day-log.css has the V101.616 meal-button wrap rule');
 const OLD = css.replace(FIX, '');
 ok(OLD !== css && !/V101\.616/.test(OLD), 'the OLD css (rule removed) is built for the proof run');
 ok(/day-log\.css\?v=V101\.616/.test(fs.readFileSync('public/index.html', 'utf8')), 'the page asks for day-log.css?v=V101.616 (new cache key)');
-const FONTS = ['sans-serif', 'serif', 'monospace', 'Arial', 'Tahoma'], MEALS = ['b', 'l', 'd', 's'], LANGS = ['en', 'th', 'kr'];
+// 'family+N' adds N em of letter-spacing to stand in for a WIDER fallback font, so the proof does not hang on which fonts the machine has (CI Linux fonts are narrower than Windows ones)
+const FONTS = ['sans-serif', 'serif', 'monospace', 'Arial', 'Tahoma'], SPACING = [0, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12], MEALS = ['b', 'l', 'd', 's'], LANGS = ['en', 'th', 'kr'];
 
 async function open(browser, w, cssOverride) {
     const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Asia/Bangkok' });
@@ -66,7 +68,7 @@ async function open(browser, w, cssOverride) {
 async function setCase(page, font, m, lang) {
     await page.evaluate(([font, m, lang]) => {
         let st = document.getElementById('qa-ff'); if (!st) { st = document.createElement('style'); st.id = 'qa-ff'; document.head.appendChild(st); }
-        st.textContent = font ? 'body, #sch-agenda, #sch-agenda * { font-family: ' + font + ' !important; }' : '';
+        st.textContent = !font ? '' : 'body, #sch-agenda, #sch-agenda * { font-family: ' + font.split('+')[0] + ' !important;' + (font.includes('+') ? ' letter-spacing: ' + font.split('+')[1] + 'em !important;' : '') + ' }';
         const d = JSON.parse(localStorage.getItem(dlKey())); d.e.find(x => x.d === '2026-12-23' && x.k === 'ate').m = m; localStorage.setItem(dlKey(), JSON.stringify(d));
         document.body.classList.remove('lang-th-on', 'lang-kr-on');
         if (lang === 'th') document.body.classList.add('lang-th-on'); if (lang === 'kr') document.body.classList.add('lang-kr-on');
@@ -120,17 +122,31 @@ const fits = (r, w) => !!r && r.inside && r.sw <= r.cw + 1 && r.h >= 44 && r.inC
             ok(!errors.length, `${w}: no page errors (${errors.join(' | ')})`);
             await ctx.close();
         }
-        // PROOF: the same check on the OLD css finds the spill at 320 px (TH), so this test catches the bug
+        // PROOF: widen the text on the OLD css until it spills at 320 px (TH), then the NEW css must keep the same text inside the button
+        let LS = null, oldHit = null;
         {
             const { page, ctx } = await open(browser, 320, OLD);
             await page.evaluate(() => dlTap('ate')); await page.waitForTimeout(200);
-            const oldBad = [];
-            for (const font of [''].concat(FONTS)) for (const m of MEALS) for (const lang of LANGS) {
-                await setCase(page, font, m, lang); const r = await measure(page);
-                if (!fits(r, 320)) oldBad.push({ font: font || 'default', m, lang, w: r.w, cw: r.cw, sw: r.sw, textW: r.textW });
+            for (const ls of SPACING) {
+                for (const fam of ['sans-serif', 'serif']) for (const m of MEALS) {
+                    await setCase(page, fam + '+' + ls, m, 'th'); const r = await measure(page);
+                    if (!fits(r, 320)) { oldHit = { font: fam, letterSpacing: ls + 'em', m, w: r.w, cw: r.cw, sw: r.sw, textW: r.textW }; break; }
+                }
+                if (oldHit) { LS = ls; break; }
             }
-            ok(oldBad.length > 0 && oldBad.some(x => x.lang === 'th'), `PROOF 320: on the OLD css the text spills out (${oldBad.length} cases, e.g. ${JSON.stringify(oldBad[0])})`);
+            ok(LS !== null, `PROOF 320: on the OLD css the TH meal text spills out of the button (${JSON.stringify(oldHit)})`);
             if (SHOT) for (const lang of LANGS) { await setCase(page, 'sans-serif', 'l', lang); await page.locator('#dl-card').screenshot({ path: path.join(SHOT, `mealfit-before-${lang}-320.png`) }); }
+            await ctx.close();
+        }
+        for (const w of [320, 390]) {
+            const { page, ctx } = await open(browser, w);
+            await page.evaluate(() => dlTap('ate')); await page.waitForTimeout(200);
+            const bad = [];
+            for (const fam of ['sans-serif', 'serif']) for (const m of MEALS) for (const lang of LANGS) {
+                await setCase(page, fam + '+' + LS, m, lang); const r = await measure(page);
+                if (!fits(r, w)) bad.push(`${fam} ${m} ${lang} ${JSON.stringify(r)}`);
+            }
+            ok(!bad.length, `PROOF ${w}: at the same width that broke the OLD css (letter-spacing ${LS}em) the NEW css keeps every meal × EN/TH/KR inside the button${bad.length ? ' — BAD: ' + bad.slice(0, 3).join(' | ') : ''}`);
             await ctx.close();
         }
         console.log(`day-log-meal-fit-qa: all ${n} checks passed`);
