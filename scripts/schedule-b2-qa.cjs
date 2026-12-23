@@ -30,9 +30,10 @@ async function open(browser, w, opts = {}) {
         document.querySelectorAll('.snowflake, #snow, .xmas-snow, canvas').forEach(x => x.remove());
     });
     await page.waitForTimeout(400);
-    await page.evaluate(caseDone => {
+    await page.evaluate(([caseDone, noCk]) => {
         const D = k => new Date(k + 'T09:00:00+07:00');
-        window.myCheckin = { lastDate: '2026-12-23' }; window.myReflectiveLogsCache = [];
+        if (noCk) myCheckin = { lastDate: '2026-12-23' }; else myCheckin = { lastDate: '2026-12-22' };   // checked in today → no Check-in tile (2 tiles); else 3 tiles
+        window.myReflectiveLogsCache = [];
         window.myCasesCache = caseDone ? [{ id: 'c1', timestamp: { toDate: () => new Date() } }] : [];
         questsCache = []; for (let i = 1; i <= 10; i++) questsCache.push({ id: 'm' + i, title: 'Missed task ' + i, deadline: new Date(Date.now() - i * 2 * 86400000) });
         questsCache.push({ id: 'w1', title: 'Week task', deadline: new Date(Date.now() + 2 * 86400000) });
@@ -48,7 +49,7 @@ async function open(browser, w, opts = {}) {
         ];
         localStorage.setItem(dlKey(), JSON.stringify({ e: e.sort((a, b) => b.ts - a.ts), tomb: {} }));
         openScheduleModal();
-    }, !!opts.caseDone);
+    }, [!!opts.caseDone, !!opts.noCk]);
     await page.waitForTimeout(300);
     return { page, ctx, errors, net };
 }
@@ -180,6 +181,14 @@ const audit = (page, w) => page.evaluate(w => {
             ok(r.n === '1 / 2' && c && c[1] === 'Done today' && c[2] === '✓', `B4: a Case done today → green ✓ "Done today" and "1 / 2" (${r.n})`);
             await ctx.close();
         }
+        // ---- round 2: checked in today → Journal + Case keep the full-width 2-column row
+        for (const w of [320, 390]) for (const l of ['en', 'th', 'kr']) {
+            const { page, ctx } = await open(browser, w, { noCk: true });
+            await setLang(page, l);
+            const t2 = await page.evaluate(() => { const g = document.querySelector('#sch-agenda .sch-tiles'), gr = g.getBoundingClientRect(); return { n3: g.classList.contains('n3'), gw: Math.round(gr.width), ts: [...g.querySelectorAll('.sch-tile')].map(t => { const r = t.getBoundingClientRect(); return { t: t.querySelector('.tt').textContent, top: Math.round(r.top), l: Math.round(r.left - gr.left), r: Math.round(gr.right - r.right), w: Math.round(r.width), h: Math.round(r.height) }; }) }; });
+            ok(!t2.n3 && t2.ts.map(x => x.t).join('|') === 'Journal|Case' && t2.ts[0].top === t2.ts[1].top && t2.ts[0].l <= 1 && t2.ts[1].r <= 1 && Math.abs(t2.ts[0].w - t2.ts[1].w) <= 1 && t2.ts.every(x => x.h >= 44), `${w} ${l}: no Check-in → Journal + Case fill one full-width 2-column row (${JSON.stringify(t2)})`);
+            await ctx.close();
+        }
         // ---- 320 / 390 × EN / TH / KR + dark: 44 px, nothing spills, no sideways scroll, second language under English ----
         for (const w of [320, 390]) for (const mode of ['en', 'th', 'kr', 'dark']) {
             const { page, ctx, errors } = await open(browser, w, { dark: mode === 'dark' });
@@ -201,6 +210,13 @@ const audit = (page, w) => page.evaluate(w => {
             ok(s.en && s.th === (l === 'th') && s.kr === (l === 'kr'), `${w} ${mode}: English always + only the chosen second language (${JSON.stringify([s.en, s.th, s.kr])})`);
             if (l !== 'en') ok(s.below, `${w} ${mode}: the second language sits under the English word`);
             ok(s.wd.length === 7 && s.wd.every(x => x >= 44), `${w} ${mode}: the 7 day buttons are ≥ 44 px wide (${s.wd.join(',')})`);
+            // round 2 (owner "แก้ 2 จุดก่อน"): Check-in + Journal + Case = one row of 3 equal tiles; the plain note keeps its full words on its own line
+            const t3 = await page.evaluate(() => { const ts = [...document.querySelectorAll('#sch-agenda .sch-tiles .sch-tile')].map(t => { const r = t.getBoundingClientRect(), tt = t.querySelector('.tt'); return { t: tt.textContent, top: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), fit: tt.scrollWidth <= tt.clientWidth + 1 && tt.scrollHeight <= tt.clientHeight + 1 }; }); return ts; });
+            ok(t3.map(x => x.t).join('|') === 'Check-in|Journal|Case' && new Set(t3.map(x => x.top)).size === 1 && Math.max(...t3.map(x => x.w)) - Math.min(...t3.map(x => x.w)) <= 1 && t3.every(x => x.h >= 44 && x.w >= 44 && x.fit), `${w} ${mode}: Check-in · Journal · Case = ONE row of 3 equal tiles, ≥ 44 px, words inside (${JSON.stringify(t3)})`);
+            const nt = await page.evaluate(() => { const n = document.querySelector('#sch-week .sch-day-note'), e = document.querySelector('#sch-week .sch-rg-edit'), h = document.querySelector('#sch-week .sch-rg h4'), cs = getComputedStyle(n), er = e.getBoundingClientRect(), hr = h.getBoundingClientRect(), nr = n.getBoundingClientRect();
+                return { t: n.textContent.trim(), sw: n.scrollWidth, cw: n.clientWidth, ell: cs.textOverflow === 'ellipsis' && cs.overflow !== 'visible' && n.scrollWidth > n.clientWidth, under: nr.top >= hr.bottom - 1, ew: Math.round(er.width), eh: Math.round(er.height), editRow: Math.abs((er.top + er.height / 2) - (hr.top + hr.height / 2)) < 8 }; });
+            ok(nt.t === 'Training dates not set' && nt.sw <= nt.cw + 1 && !nt.ell && nt.under, `${w} ${mode}: "Training dates not set" in full on its own line under the week title (${JSON.stringify(nt)})`);
+            ok(nt.ew >= 44 && nt.eh >= 44 && nt.editRow, `${w} ${mode}: ✎ stays on the title row, ≥ 44 px (${nt.ew}×${nt.eh})`);
             if (mode === 'dark') ok(s.bg === 'rgb(255, 255, 255)', `${w} dark: the panel stays light and readable (the intern page has no dark theme) (${s.bg})`);
             ok(!errors.length, `${w} ${mode}: no page errors (${errors.join(' | ')})`);
             await ctx.close();

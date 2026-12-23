@@ -117,7 +117,9 @@ body.lang-th-on .sb2-lb > .lang-th, body.lang-kr-on .sb2-lb > .lang-kr { display
 #scheduleModal #sch-week .sch-nv { width: 44px; }
 #scheduleModal #sch-week .sch-rg { min-width: 0; }
 #scheduleModal #sch-week .sch-rg h4 { flex: 0 1 auto; min-width: 0; }
-#scheduleModal #sch-week .sch-day-note:not(.sch-dn) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* round 2 (owner "แก้ 2 จุดก่อน"): a plain note ("Training dates not set") gets its own line under the week title — full words at every width; ✎ stays on the title row */
+#scheduleModal #sch-week .sch-rg { flex-wrap: wrap; row-gap: 0; }
+#scheduleModal #sch-week .sch-day-note:not(.sch-dn) { order: 9; flex: 1 0 100%; min-width: 0; padding: 0 0 4px 44px; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
 /* the 🔥 check-in button keeps its small look; its 44 px tap area is the existing invisible ::after (V101.184) */
 #scheduleModal #sch-agenda .dl-chip { min-height: 44px; }
 #scheduleModal #sch-agenda > div[role="button"] { min-height: 44px; margin-top: 6px !important; margin-bottom: 2px !important; }
@@ -125,3 +127,11 @@ body.lang-th-on .sb2-lb > .lang-th, body.lang-kr-on .sb2-lb > .lang-kr { display
     #scheduleModal #sch-week .sch-nv { width: 44px; }
     #scheduleModal #sch-week .sch-rg h4 { font-size: 1.15em; }
 }
+
+/* round 2: Check-in + Journal + Case = ONE row of 3 equal tiles (icon on top, word below, status circle in the top-right corner); 2 tiles keep the 2-column row */
+#scheduleModal #sch-agenda .sch-tiles.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+#scheduleModal #sch-agenda .sch-tiles.n3 .sch-tile.b2 { flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; min-height: 76px; padding: 10px 4px 8px; }
+#scheduleModal #sch-agenda .sch-tiles.n3 .sch-tile.b2 .tbody { flex: none; width: 100%; align-items: center; }
+#scheduleModal #sch-agenda .sch-tiles.n3 .sch-tile.b2 .tt { text-align: center; }
+#scheduleModal #sch-agenda .sch-tiles.n3 .sch-tile.b2 .tg { align-self: center; }
+#scheduleModal #sch-agenda .sch-tiles.n3 .sch-tile.b2 .tst { position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; font-size: 11px; }

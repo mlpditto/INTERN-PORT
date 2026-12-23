@@ -18204,7 +18204,7 @@
                 html += schBucketHeadHtml(label, color, bg, border, key === 'today' ? 0 : badgeCount, key === 'today' ? schTodayExtra() : (fold !== null ? missedNote + '<span style="margin-left:auto; font-size:0.8em; font-weight:800; color:' + color + ';">' + (fold ? '▴' : '▾') + '</span>' : ''), key === 'missed' ? 'schToggleMissed()' : key === 'nextweek' ? 'schToggleNextWeek()' : '');   // V101.93: no "N" badge on TODAY — its tiles are all visible
                 // Today reads as upright tiles left → right; an opened event still drops its card full-width underneath.
                 if (key === 'today') {
-                    html += '<div class="sch-tiles">' + list.map(it => schTileHtml(it, color, bg, border, acts, now)).join('') + '</div>' + dlCardHtml();   // V101.607
+                    html += '<div class="sch-tiles' + (list.length === 3 ? ' n3' : '') + '">' + list.map(it => schTileHtml(it, color, bg, border, acts, now)).join('') + '</div>' + dlCardHtml();   // V101.607 · V101.617 B2 round 2 (owner review): 3 tiles = one row of 3
                     list.filter(it => it.eventId && window._schOpenEventId === it.eventId).forEach(it => {
                         const ev = (schEventsCache || []).find(e => e.id === it.eventId);
                         if (ev) html += '<div style="margin:6px 0 8px;">' + schEventRowHtml(ev, { hideTitle: true }) + '</div>';
