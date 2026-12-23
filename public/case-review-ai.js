@@ -1,5 +1,5 @@
-// Admin ▸ Cases ▸ Review: the score modal checks the intern's Case with the LOCAL model (Ollama, `ol/local`) as soon as it opens.
-// Nothing leaves this computer, and the prompt carries only the Note + disease + system (no name, no HN).
+// Admin ▸ Cases ▸ Review: strip known case identifiers before local or cloud review.
+// Cloud prompts go through the proxy's additional name check.
 // Advisory only: a failed / slow / missing local AI never blocks Save Score. The score it suggests pre-fills the field only while untouched.
 // V102.423: lean header (the model chip + 🔍 live on the title row, #case-review-ai-head); the findings below; the model ALSO drafts a short reply to the
 // intern (what is missing / what to add) — it only fills the reply box when the admin presses ✨ Draft; nothing is sent or saved by the AI.
@@ -29,9 +29,9 @@
             'scoreWhy (string, <= 10 words),',
             'reply (string: a kind message to the INTERN who wrote the Note, in Thai, at most 3 short sentences: one thing done well, then exactly what to add or ask the patient next time — use the items in missing / ask; no score, no patient identifiers).',
             '',
-            'Disease: ' + (c.disease || c.diseaseName || '-'),
-            'System: ' + (c.diseaseSystemLabel || '-'),
-            'Note: ' + String(c.note || '').slice(0, 1500)
+            'Disease: ' + window.piiAi.caseText(c.disease || c.diseaseName || '-', c),
+            'System: ' + window.piiAi.caseText(c.diseaseSystemLabel || '-', c),
+            'Note: ' + window.piiAi.caseText(c.note, c).slice(0, 1500)
         ].join('\n');
     }
 
