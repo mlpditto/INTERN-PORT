@@ -27031,7 +27031,7 @@ async function archiveDoneCard(cardId) {
         async function submitUnifiedCase() {
             if (!requireRegistered()) return;   // V101.159
             const caseId = document.getElementById('u-case-id').value.trim();
-            const customer = '';   // V101.597 owner "A ซ่อนชื่อ ใช้เลขเคส": the patient name is no longer asked or saved
+            const customer = '';   // V101.597 owner A (ซ่อนชื่อ ใช้เลขเคส): the patient name is no longer asked or saved
             const systemKey = selectedCaseSystems[0] || '';
             const note = document.getElementById('u-case-note').value.trim();
             const l1 = uLang1(), say = (en, kr, th) => l1 === 'th' ? th : l1 === 'kr' ? kr : en;   // V101.597: one language, the one in use

@@ -47,8 +47,12 @@ function inlineScriptLiterals(file) {
         document.querySelectorAll('.lang-th, .lang-kr').forEach(s => s.parentElement && owners.add(s.parentElement));
         const by = {};
         const row = id => by[id] || (by[id] = { both: 0, thOnly: 0, krOnly: 0, attrGap: 0, samples: [] });
+        // V101.597: a one-language triplet (<span class="l1-en">…</span><span class="l1-kr">…</span><span class="l1-th">…</span>, CSS shows one)
+        // has its Korean in the l1-kr sibling, not in the same span: count the Thai part as covered and skip the Korean part.
+        const l1 = (el, c) => { const s = el.closest('.l1-en, .l1-kr, .l1-th'); return s && s.parentElement && [].some.call(s.parentElement.children, k => k.classList.contains(c)) ? s : null; };
         owners.forEach(el => {
-            const th = own(el, 'lang-th'), kr = own(el, 'lang-kr'), r = row(up(el));
+            const w = l1(el, 'l1-kr'); if (w && w.classList.contains('l1-kr')) return;
+            const th = own(el, 'lang-th'), kr = own(el, 'lang-kr') || !!(w && w.classList.contains('l1-th')), r = row(up(el));
             if (th && kr) r.both++; else if (th) {
                 r.thOnly++;
                 const en = [].filter.call(el.childNodes, n => !(n.nodeType === 1 && n.classList && (n.classList.contains('lang-th') || n.classList.contains('lang-kr'))) && n.nodeType !== 8).map(n => n.textContent).join('').replace(/\s+/g, ' ').trim();
@@ -64,7 +68,7 @@ function inlineScriptLiterals(file) {
             if (/^(SCRIPT|STYLE|NOSCRIPT|OPTION)$/.test(el.tagName) || el.closest('.lang-no-toggle, script, style')) return;
             const txt = [].filter.call(el.childNodes, n => n.nodeType === 3).map(n => n.textContent).join(' ');
             if (!/[A-Za-z]{3,}/.test(txt)) return;
-            en++; if (own(el, 'lang-kr')) enKr++;
+            en++; if (own(el, 'lang-kr') || l1(el, 'l1-kr')) enKr++;   // V101.597: inside a one-language triplet the Korean is the l1-kr sibling
         });
         return { by, en, enKr };
     });
