@@ -27,6 +27,8 @@
 #sch-agenda .dl-own { margin-top: 6px; font-size: .62em; color: #64748b; }
 /* V101.611 R13: the meal on the last entry is a button; its 4 choices sit in a row of their own, each >= 44 px */
 #sch-agenda .dl-mealbtn { display: inline-flex; align-items: center; width: auto; max-width: 100%; min-height: 44px; margin: 0 2px; padding: 2px 10px; white-space: nowrap; overflow-wrap: normal; gap: 0 4px; border: 1px solid #86efac; border-radius: 10px; background: #fff; color: #14532d; font: inherit; font-weight: 800; vertical-align: middle; cursor: pointer; }
+/* V101.616 (owner via PO "แก้ เป็นฉบับร่างให้ดูก่อน (Recommended)"): when Kanit does not load, the fallback font made "🍚 Lunch มื้อกลางวัน ▾" wider than the button at 320 px (text spilled out). Each word group stays whole (nowrap) but the groups may wrap onto a 2nd line inside the button, so nothing is cut and the tap target stays >= 44 px */
+#sch-agenda .dl-mealbtn { flex-wrap: wrap; justify-content: center; align-content: center; min-width: 0; line-height: 1.15; text-align: center; }
 #sch-agenda .dl-mealbtn[aria-expanded="true"] { background: #dcfce7; border-color: #16a34a; }
 #sch-agenda .dl-meals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }   /* 2 × 2: EN + TH + KR fit at 320 */
 #sch-agenda .dl-mealpick { width: 100%; min-height: 44px; margin: 0; padding: 4px 6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 0 4px; border: 1px solid #bbf7d0; border-radius: 10px; background: #fff; color: #14532d; font: inherit; font-size: .7em; font-weight: 800; line-height: 1.2; text-align: center; overflow-wrap: normal; word-break: keep-all; cursor: pointer; }
