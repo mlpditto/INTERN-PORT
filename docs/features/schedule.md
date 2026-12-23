@@ -21,6 +21,7 @@ Intern: home ▸ Schedule. Admin: Events form ▸ 🎌 Holidays panel; Dashboard
 - `holidays-admin-qa` — admin 🎌 panel: pick country + year, tick, save to holidays/<CC>_<year>; Dashboard strip
 - `th-holidays-check` — public/th-holidays.json + its ICS builder on a fixture
 - `fin-month-donut-caps-qa` — FIN Month: a donut + one category list, a 🎯 cap rides its row
+- `fin-bills-qa` — FIN A (V101.598, docs/features/fin-bills.md): monthly bills, the 🔔 Today strip, Paid ✓ / Not this month, this week vs budget, the Weeks card, the agenda row + 💰 dot
 
 ## What usually lies
 

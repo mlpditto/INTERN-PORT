@@ -1,6 +1,6 @@
-# FIN · Bills that repeat + this week vs budget (FIN A, draft for the owner)
+# FIN · Bills that repeat + this week vs budget (FIN A, V101.598)
 
-Status: **Draft for the owner's OK. No code yet.** Part A of 3 (B = emergency fund + health score, C = cost in work hours + lessons; separate docs and PRs).
+Status: **Draft PR.** The owner picked A for D1–D4 on 2026-12-23 (via PO, from the 4 questions and their short summaries). Part A of 3 (B = emergency fund + health score, C = cost in work hours + lessons; separate docs and PRs).
 The intern's personal money plan (💰 FIN in Schedule) gets two things: bills that come back every month with a reminder before the due day, and a
 weekly line that compares what was spent with the daily budgets of the same 7 days. Everything stays the intern's own data (`fin/<userId>`, no admin read).
 
@@ -28,7 +28,7 @@ weekly line that compares what was spent with the daily budgets of the same 7 da
 - **R4 Paid.** "Paid ✓" creates exactly one expense: date = today (Bangkok), amount = bill amount, cat = bill category, note = bill name, plus `bill: <billId>` on the expense. The bill records `paid['YYYY-MM'] = expenseId`. Tapping again does nothing (the strip is gone).
 - **R5 Undo.** Deleting that expense in Today / Month puts the bill back to unpaid for that month.
 - **R6 Skip.** "Not this month" stores `skip['YYYY-MM'] = true`; no expense, no Beri.
-- **R7 Budget.** A bill payment counts in the Month total, the donut and its category cap like any expense. It does **not** count against the **daily** budget (Today "left today", the day grid colours, the under-budget streak, and the weekly line), because one ฿4,500 rent day would turn every daily view red. (Owner decision D1.)
+- **R7 Budget.** A bill payment counts in the Month total, the donut and its category cap like any expense, and shows in Items marked `🔁 bill`. It does **not** count against the **daily** budget: Today "left today", the Month hero against the daily plan (it adds a line `🔁 Bills ฿X · month total ฿Y`), the Plan day grid, the under-budget streak and the week lines — one ฿4,500 rent day would turn every daily view red. (Owner D1 = A.)
 - **R8 This week.** Mon–Sun in Bangkok time. Spent = expenses dated in those 7 days without `bill`; budget = the sum of `finBudget()` of those 7 days (default or per-day override, the same numbers Plan shows). No budget set for any of the 7 days: the line reads `This week ฿1,240 spent` (no %).
 - **R9 Weeks card.** Every Mon–Sun week that has at least one day in the shown month is one row; days outside the month still count in their week (so a week's row is the same in both months it touches). Over = spent > budget.
 - **R10 Beri.** Logging a bill as paid gives **no** Beri (owner decision D2): a bill can be added and paid again on purpose, and FIN Beri is for daily logging. Normal expenses keep `finAwardBeri` exactly as now (1 per expense, 5 a day).
@@ -38,7 +38,7 @@ weekly line that compares what was spent with the daily budgets of the same 7 da
 - **R14 Language.** FIN is English-only today; the new labels follow that (no TH / KR in A).
 - **R15 Sizes.** No side scroll and no text cut at 320 / 390 px; buttons ≥ 44 px tall on touch.
 
-## Owner decisions (please pick)
+## Owner decisions (2026-12-23: A on all four)
 
 - **D1 Bills and the daily budget** — (A, recommended) bills count in the Month total but not in the daily budget / weekly line · (B) bills count everywhere like any expense.
 - **D2 Beri for a paid bill** — (A, recommended) no Beri · (B) 1 Beri like any expense, inside the same 5-a-day cap.
@@ -49,7 +49,7 @@ weekly line that compares what was spent with the daily budgets of the same 7 da
 
 - `fin-bills-qa` (new, Playwright, the real index.html, clock pinned): R1–R10, R14, R15 — add / edit / delete a bill, short months, the 3-day window, Paid ✓ → one expense, undo by deleting the expense, skip, daily budget untouched, the weekly line and the Weeks card numbers, no Beri call on a paid bill, 320 / 390 px.
 - `fin-sync-check` (extended): R11 — a bill added on device A and deleted on device B stays deleted; a paid month merges; an old doc without bills still syncs.
-- `schedule-checkin-fin-qa` (extended): R3, step 6 — the agenda row and the red dot.
+- step 6 (the agenda row and the red dot) is driven in `fin-bills-qa` too; `schedule-checkin-fin-qa` and `schedule-ui-qa` still pass unchanged.
 - Must still pass unchanged: `fin-sync-check`, `fin-month-donut-caps-qa`, `schedule-checkin-fin-qa`.
 
 ## What usually lies
@@ -59,3 +59,5 @@ weekly line that compares what was spent with the daily budgets of the same 7 da
 - **Undo by delete.** The bill reads its paid state from `paid[month]` AND the expense still existing; a synced delete from the other device must reopen the bill.
 - **Caps.** A paid bill does count in its category cap (R7); a test that only checks "left today" misses that.
 - **Short months** are the classic off-by-one: test 31 Jan → 28 Feb 2027 and 31 Mar → 30 Apr.
+- **A bill added after its due day** is not late that month (`from` = the day it was added); a bill due early next month shows from 3 days before even while this month is still running.
+- **The Plan day grid already runs past a 320 px modal on production** (7 columns of ฿ amounts, about 36 px). Not part of A; `fin-bills-qa` measures only the new cards there.

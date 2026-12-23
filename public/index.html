@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.593)</title>
+    <title>Internship Portfolio (V101.598)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -939,6 +939,35 @@
         #finModal .fin-cap.set { border-color:#86efac; background:#f0fdf4; } #finModal .fin-cap.sel { box-shadow:0 0 0 2px #0f172a; } #finModal .fin-cap b { font-size:0.9em; }
         #finModal .fin-row { display:flex; align-items:center; gap:8px; }
         #finModal .fin-row input { margin:0; width:110px; border:1.5px solid #e2e8f0; border-radius:10px; padding:6px 10px; font-weight:800; text-align:right; }
+        /* V101.598 FIN A (docs/features/fin-bills.md): 🔔 due strip on Today, 🔁 Bills card on Plan, Weeks card on Month, the week line */
+        #finModal .fin-due { border-color:#fcd34d; background:#fffbeb; }
+        #finModal .fin-due-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:4px 0 6px; }
+        #finModal .fin-due-row + .fin-due-row { border-top:1px dashed #fcd34d; padding-top:8px; }
+        #finModal .fin-due-row .t { flex:1 1 100%; min-width:0; font-size:0.86em; font-weight:800; color:#0f172a; overflow-wrap:anywhere; }
+        #finModal .fin-due-row .t small { display:block; font-weight:700; color:#92400e; }
+        #finModal .fin-due-row.now .t small { color:#b45309; } #finModal .fin-due-row.late .t small { color:#b91c1c; }
+        #finModal .fin-due-row.late { color:#b91c1c; }
+        #finModal .fin-due-row .fin-btn { flex:1 1 0; min-height:44px; }
+        #finModal .fin-bill-form { border:1px dashed #a7f3d0; border-radius:12px; padding:8px; margin:6px 0; }
+        #finModal .fin-bill-form .fin-note { width:100%; margin:0 0 6px; }
+        #finModal .fin-bill-nums { flex-wrap:wrap; margin-bottom:6px; font-size:0.8em; font-weight:800; color:#475569; }
+        #finModal .fin-bill-nums label { display:inline-flex; align-items:center; gap:5px; }
+        #finModal .fin-bill-nums input { width:96px; min-height:40px; }
+        #finModal .fin-bill-form .fin-row .fin-btn, #finModal .fin-bill-add { min-height:44px; }
+        #finModal .fin-bill-add { margin-top:6px; }
+        #finModal .fin-btn:disabled { opacity:0.55; cursor:not-allowed; }
+        #finModal .fin-bill .del { min-width:44px; min-height:44px; }
+        #finModal .fin-week { margin-top:6px; }
+        #finModal .fin-billsum { margin-top:4px; }
+        #finModal .fin-weeks .fin-lbl { margin-bottom:4px; }
+        #finModal .fin-wk { display:flex; align-items:baseline; gap:8px; padding:5px 0; border-bottom:1px dashed #e2e8f0; font-size:0.8em; }
+        #finModal .fin-wk span { flex:1; min-width:0; color:#334155; font-weight:700; }
+        #finModal .fin-wk span em { font-style:normal; font-size:0.85em; color:#065f46; background:#ecfdf5; border-radius:6px; padding:0 5px; margin-left:4px; }
+        #finModal .fin-wk b { white-space:nowrap; } #finModal .fin-wk b small { color:#64748b; font-weight:700; }
+        #finModal .fin-wk i { font-style:normal; font-weight:900; white-space:nowrap; min-width:20px; text-align:right; }
+        #finModal .fin-wk.ok i { color:#059669; } #finModal .fin-wk.over i { color:#b45309; }
+        #sch-goals-box .sch-gb-fin { position:relative; }
+        #sch-goals-box .sch-gb-fin.has-due::after { content:''; position:absolute; top:1px; right:1px; width:9px; height:9px; border-radius:50%; background:#ef4444; box-shadow:0 0 0 2px #fff; }
         #finModal .fin-grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; }
         #finModal .fin-day { border:1px solid #e2e8f0; border-radius:9px; padding:4px 2px; text-align:center; cursor:pointer; background:#fff; min-height:0; margin:0; width:auto; font-family:inherit; line-height:1.15; }
         #finModal .fin-day b { display:block; font-size:0.78em; color:#0f172a; }
@@ -17726,6 +17755,11 @@
                 out.push({ bucket: 'today', kind: 'x', icon: '✅', short: 'Check-in', title: 'Daily check-in เช็คอินประจำวัน', act: 'tryDailyCheckin()' });
             }
             schDailyTiles().forEach(t => { if (!t.done) out.push(t); });
+            // V101.598 FIN A: a bill due in the next 7 days, or due today / late (a tile in TODAY) — tap opens FIN; in the app only (D3)
+            try {
+                finBillsDue(finLoad(), todayKey, 7).forEach(x => out.push({ kind: 'x', icon: '💰', short: x.b.name, title: `${x.b.name} ${finFmt(x.b.amount)} due`, due: new Date(x.due + 'T23:59:00+07:00'),
+                    bucket: x.inDays <= 0 ? 'today' : undefined, tag: x.inDays <= 0 ? finBillWhen(x.inDays) : undefined, act: 'finOpen()' }));
+            } catch (_) {}
 
             const openMission = "openJourneySection('section-kanban','toggleKanban')";
 
@@ -17896,6 +17930,7 @@
             schApplyInvitePermission();
             const now = new Date();
             const items = schAgendaItems();
+            try { finBillDot(); } catch (_) {}   // V101.598 FIN A
             schRenderWeek(items);
             schRenderGoalBars();
 
@@ -22994,15 +23029,15 @@
         // phone and laptop see one plan — see the sync block below. Two fields were added:
         // every record carries `upd` (ms, last edit) and deletes leave `tomb[id] = ms`.
         const FIN_CATS = ['🍜 Food', '🥤 Drink', '☕ Coffee', '🚌 Travel', '🛒 Groceries', '📱 Subs', '🎉 Fun', '💊 Health', '📚 Study', '📦 Other'];
-        const finState = { tab: 'today', month: null, cat: FIN_CATS[0], selDay: null, editId: null, editCat: null, editBudget: false, editDaily: false, capCat: null, calCat: null };
+        const finState = { tab: 'today', month: null, cat: FIN_CATS[0], selDay: null, editId: null, editCat: null, editBudget: false, editDaily: false, capCat: null, calCat: null, billEdit: null, billCat: null };
         // V101.274 (owner pick 1+2+3, mockup-fin-month-donut-caps-calendar.html): one colour per category for the Month donut + its list dots
         const FIN_CAT_COLOR = { '🍜 Food': '#f59e0b', '🥤 Drink': '#06b6d4', '☕ Coffee': '#92400e', '🚌 Travel': '#3b82f6', '🛒 Groceries': '#10b981', '📱 Subs': '#64748b', '🎉 Fun': '#ec4899', '💊 Health': '#ef4444', '📚 Study': '#8b5cf6', '📦 Other': '#94a3b8' };
         function finKey() { return 'fin_v1_' + (userId || 'anon'); }
-        function finEmpty() { return { plans: {}, expenses: [], tomb: {}, caps: {}, capUpd: {} }; }   // V101.274: caps = ฿ per month per category (every month), capUpd = its stamps
+        function finEmpty() { return { plans: {}, expenses: [], tomb: {}, caps: {}, capUpd: {}, bills: {}, billTomb: {} }; }   // V101.598 FIN A: bills = monthly bills by id, billTomb = their deletes   // V101.274: caps = ฿ per month per category (every month), capUpd = its stamps
         function finLoad() {
             try {
                 const d = JSON.parse(localStorage.getItem(finKey()) || 'null');
-                if (d && d.plans && Array.isArray(d.expenses)) { d.tomb = d.tomb || {}; d.caps = d.caps || {}; d.capUpd = d.capUpd || {}; return d; }   // v1 rows have no tomb; before V101.274 no caps
+                if (d && d.plans && Array.isArray(d.expenses)) { d.tomb = d.tomb || {}; d.caps = d.caps || {}; d.capUpd = d.capUpd || {}; d.bills = d.bills || {}; d.billTomb = d.billTomb || {}; return d; }   // v1 rows have no tomb; before V101.274 no caps
             } catch (_) {}
             return finEmpty();
         }
@@ -23113,7 +23148,9 @@
             return d.expenses.map(e => e.id + '@' + finStamp(e)).join(',')
                 + '|' + Object.keys(d.tomb).map(k => k + '@' + d.tomb[k]).join(',')
                 + '|' + Object.keys(d.plans).map(plan).join(',')
-                + '|' + Object.keys(Object.assign({}, d.caps || {}, d.capUpd || {})).sort().map(c => c + '=' + (Number.isFinite((d.caps || {})[c]) ? d.caps[c] : '-') + '@' + (Number((d.capUpd || {})[c]) || 0)).join(';');   // V101.274
+                + '|' + Object.keys(Object.assign({}, d.caps || {}, d.capUpd || {})).sort().map(c => c + '=' + (Number.isFinite((d.caps || {})[c]) ? d.caps[c] : '-') + '@' + (Number((d.capUpd || {})[c]) || 0)).join(';')   // V101.274
+                + '|' + Object.keys(d.bills || {}).sort().map(id => id + '@' + finStamp(d.bills[id])).join(',')   // V101.598 FIN A: every bill edit (paid / skip too) bumps upd
+                + '|' + Object.keys(d.billTomb || {}).sort().map(id => id + '@' + d.billTomb[id]).join(',');
         }
         // V100.95: plan fields carry their OWN stamps. Until now one `plan.upd` versioned the
         // whole month, and two different screens write into that month — the Today tab writes
@@ -23195,11 +23232,26 @@
                 out.capUpd[c] = Math.max(sa, sb);
                 if (Number.isFinite(v) && v > 0) out.caps[c] = v;
             });
+            // V101.598 FIN A: a bill per id, newest upd wins (paid / skip ride inside it); a delete leaves billTomb[id] and wins unless the bill was edited after it
+            const btomb = {};
+            [a, b].forEach(s => Object.entries((s && s.billTomb) || {}).forEach(([id, u]) => { u = Number(u) || 0; if (u > (btomb[id] || 0)) btomb[id] = u; }));
+            const bills = {};
+            [a, b].forEach(s => Object.entries((s && s.bills) || {}).forEach(([id, x]) => {
+                if (!x) return;
+                const prev = bills[id];
+                if (!prev || finStamp(x) > finStamp(prev) || (finStamp(x) === finStamp(prev) && JSON.stringify(x) > JSON.stringify(prev))) bills[id] = x;
+            }));
+            Object.keys(btomb).forEach(id => {
+                if (bills[id] && finStamp(bills[id]) <= btomb[id]) delete bills[id];
+                if (btomb[id] < cut && !bills[id]) delete btomb[id];
+            });
+            out.bills = {}; Object.keys(bills).sort().forEach(k => { out.bills[k] = bills[k]; });
+            out.billTomb = {}; Object.keys(btomb).sort().forEach(k => { out.billTomb[k] = btomb[k]; });
             return out;
         }
         function finCanon(d) { return finMerge(d, finEmpty()); }
         function finFromRemote(d) {
-            return { plans: (d && d.plans) || {}, expenses: Array.isArray(d && d.expenses) ? d.expenses : [], tomb: (d && d.tomb) || {}, caps: (d && d.caps) || {}, capUpd: (d && d.capUpd) || {} };
+            return { plans: (d && d.plans) || {}, expenses: Array.isArray(d && d.expenses) ? d.expenses : [], tomb: (d && d.tomb) || {}, caps: (d && d.caps) || {}, capUpd: (d && d.capUpd) || {}, bills: (d && d.bills) || {}, billTomb: (d && d.billTomb) || {} };
         }
         function finSetSync(state, why) {
             const el = document.getElementById('fin-sync');
@@ -23233,7 +23285,7 @@
                     const remote = snap.exists ? finFromRemote(snap.data()) : finEmpty();
                     const m = finMerge(finLoad(), remote);
                     if (finSig(m) !== finSig(finCanon(remote))) {
-                        tx.set(ref, { userId, plans: m.plans, expenses: m.expenses, tomb: m.tomb, caps: m.caps, capUpd: m.capUpd, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+                        tx.set(ref, { userId, plans: m.plans, expenses: m.expenses, tomb: m.tomb, caps: m.caps, capUpd: m.capUpd, bills: m.bills, billTomb: m.billTomb, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
                     }
                     return m;
                 });
@@ -23250,13 +23302,13 @@
         }
 
         function finOpen() {
-            finState.tab = 'today'; finState.month = finToday().slice(0, 7); finState.selDay = null; finState.editId = null; finState.editBudget = false; finState.editDaily = false;
+            finState.tab = 'today'; finState.month = finToday().slice(0, 7); finState.selDay = null; finState.editId = null; finState.editBudget = false; finState.editDaily = false; finState.billEdit = null;
             finRender();
             document.getElementById('finModal').style.display = 'flex';
             finSync();   // pull whatever the other device added since last time
         }
         function finClose() { document.getElementById('finModal').style.display = 'none'; }
-        function finTab(t) { finState.tab = t; finState.selDay = null; finState.editId = null; finState.editBudget = false; finState.editDaily = false; finRender(); }
+        function finTab(t) { finState.tab = t; finState.selDay = null; finState.editId = null; finState.editBudget = false; finState.editDaily = false; finState.billEdit = null; finRender(); }
         function finShiftMonth(delta) {
             const [y, m] = finState.month.split('-').map(Number);
             const d = new Date(y, m - 1 + delta, 1);
@@ -23376,6 +23428,119 @@
             finSave(data); finRender();
         }
 
+        // ===== V101.598 FIN A — bills that repeat every month + this week vs budget (docs/features/fin-bills.md) =====
+        // Owner 2026-12-23 via PO, D1–D4 all "A": a paid bill counts in the Month total, the donut and the caps but NOT in the daily
+        // budget or the week line (D1); Paid ✓ gives no Beri (D2); reminders stay in the app — the Today strip, the Schedule agenda and
+        // the 💰 dot — and nothing leaves fin/<userId> (D3); monthly only (D4).
+        // bills[id] = { name, amount, cat, day 1–31, from 'YYYY-MM-DD' (the day it was added), paid: { 'YYYY-MM': expenseId }, skip: { 'YYYY-MM': true }, upd }
+        const FIN_BILL_MAX = 30, FIN_BILL_SOON = 3;
+        function finIsBill(e) { return !!(e && e.bill); }
+        function finKeyMs(k) { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d); }
+        function finDayDiff(a, b) { return Math.round((finKeyMs(b) - finKeyMs(a)) / 864e5); }   // b − a, in whole Bangkok days
+        function finKeyAdd(k, n) { const t = new Date(finKeyMs(k) + n * 864e5); return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0') + '-' + String(t.getUTCDate()).padStart(2, '0'); }
+        function finYmAdd(ym, n) { const [y, m] = ym.split('-').map(Number), t = new Date(Date.UTC(y, m - 1 + n, 1)); return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0'); }
+        function finBillDue(b, ym) { return finDayKey(ym, Math.min(Math.max(1, Math.round(Number(b.day) || 1)), finDaysIn(ym))); }   // R2: 29–31 fall on a short month's last day
+        function finBillPaid(data, b, ym) { const id = b.paid && b.paid[ym]; return !!id && data.expenses.some(e => e.id === id); }   // R5: its expense deleted → unpaid again
+        // R3: what a bill asks for now — this month's due day (late included), or next month's once it is ≤ `soon` days away; one month at a time
+        function finBillNow(data, b, today, soon) {
+            const cur = today.slice(0, 7);
+            for (const ym of [cur, finYmAdd(cur, 1)]) {
+                const due = finBillDue(b, ym);
+                if (b.from && due < b.from) continue;   // a due day before the bill was added is not owed
+                if (finBillPaid(data, b, ym) || (b.skip && b.skip[ym])) continue;
+                const inDays = finDayDiff(today, due);
+                return inDays <= soon ? { ym, due, inDays } : null;
+            }
+            return null;
+        }
+        function finBillsDue(data, today, soon) {
+            return Object.entries(data.bills || {}).map(([id, b]) => { const n = finBillNow(data, b, today, soon == null ? FIN_BILL_SOON : soon); return n && Object.assign({ id, b }, n); })
+                .filter(Boolean).sort((x, y) => x.inDays - y.inDays || String(x.b.name).localeCompare(String(y.b.name)));
+        }
+        function finBillWhen(d) { return d < 0 ? `${-d} ${d === -1 ? 'day' : 'days'} late` : d === 0 ? 'due today' : `due in ${d} ${d === 1 ? 'day' : 'days'}`; }
+        function finOrd(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+        function finBillTrim(map, today) { const cut = finYmAdd(today.slice(0, 7), -12); Object.keys(map).forEach(k => { if (k < cut) delete map[k]; }); }
+        // R4: Paid ✓ = exactly one expense today (amount, category, the bill name as its note, `bill: id`); D2: no finAwardBeri here
+        function finBillPay(id) {
+            const data = finLoad(), b = data.bills[id], today = finToday(); if (!b) return;
+            const n = finBillNow(data, b, today, FIN_BILL_SOON); if (!n) { finRender(); return; }
+            const exp = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: today, amount: b.amount, cat: b.cat, note: String(b.name).slice(0, 80), ts: Date.now(), upd: Date.now(), bill: id };
+            data.expenses.unshift(exp);
+            b.paid = b.paid || {}; b.paid[n.ym] = exp.id; finBillTrim(b.paid, today); b.upd = Date.now();
+            finSave(data); finRender(); finBillDot(); showToast(`🔁 ${b.name} paid · added to today`);
+        }
+        // R6: Not this month = hidden for that month, no expense, no Beri
+        function finBillSkip(id) {
+            const data = finLoad(), b = data.bills[id], today = finToday(); if (!b) return;
+            const n = finBillNow(data, b, today, FIN_BILL_SOON); if (!n) { finRender(); return; }
+            b.skip = b.skip || {}; b.skip[n.ym] = true; finBillTrim(b.skip, today); b.upd = Date.now();
+            finSave(data); finRender(); finBillDot();
+        }
+        function finBillOpen(id) {
+            finState.billEdit = id && finState.billEdit !== id ? id : null;
+            const b = finState.billEdit && finState.billEdit !== 'new' ? finLoad().bills[finState.billEdit] : null;
+            finState.billCat = b ? b.cat : FIN_CATS[FIN_CATS.length - 1];
+            finRender();
+            const n = document.getElementById('fin-bill-name'); if (n) n.focus();
+        }
+        function finBillPickCat(btn) { finState.billCat = btn.dataset.cat; btn.closest('.fin-cats').querySelectorAll('.fin-cat').forEach(x => x.classList.toggle('on', x === btn)); }
+        // R1: name 1–40 characters, amount > 0 (2 decimals), a category, due day 1–31; Save says what is missing
+        function finBillRead() {
+            const v = id => ((document.getElementById(id) || {}).value || '');
+            const name = v('fin-bill-name').trim().slice(0, 40), amount = finRound(parseFloat(v('fin-bill-amt'))), day = Number(v('fin-bill-day'));
+            const miss = !name ? 'Add a name' : !(amount > 0) ? 'Add the amount' : !(Number.isInteger(day) && day >= 1 && day <= 31) ? 'Due day 1–31' : '';
+            return { name, amount, day, miss };
+        }
+        function finBillCheck() { const r = finBillRead(), btn = document.getElementById('fin-bill-save'); if (btn) { btn.disabled = !!r.miss; btn.textContent = r.miss || 'Save bill'; } }
+        function finBillSave() {
+            const r = finBillRead(); if (r.miss) { finBillCheck(); return; }
+            const data = finLoad(), id = finState.billEdit, now = Date.now(), cat = FIN_CATS.includes(finState.billCat) ? finState.billCat : FIN_CATS[FIN_CATS.length - 1];
+            if (id === 'new') {
+                if (Object.keys(data.bills).length >= FIN_BILL_MAX) { showToast(`Up to ${FIN_BILL_MAX} bills`); return; }   // R12
+                data.bills['b' + now.toString(36) + Math.random().toString(36).slice(2, 5)] = { name: r.name, amount: r.amount, cat, day: r.day, from: finToday(), paid: {}, skip: {}, upd: now };
+            } else if (data.bills[id]) Object.assign(data.bills[id], { name: r.name, amount: r.amount, cat, day: r.day, upd: now });
+            else return;
+            finState.billEdit = null; finSave(data); finRender(); finBillDot();
+        }
+        function finBillDel(id) {
+            const data = finLoad(); if (!data.bills[id]) return;
+            delete data.bills[id]; data.billTomb[id] = Date.now();   // R11: a tombstone, or the other device pushes its copy back
+            if (finState.billEdit === id) finState.billEdit = null;
+            finSave(data); finRender(); finBillDot();
+        }
+        // Schedule's 💰 gets a red dot while a bill is due today or late
+        function finBillDot() {
+            const btn = document.getElementById('sch-fin-btn'); if (!btn) return;
+            const n = finBillsDue(finLoad(), finToday(), 0).length;
+            btn.classList.toggle('has-due', n > 0);
+            btn.setAttribute('aria-label', 'FIN · monthly money plan' + (n ? ` · ${n} ${n === 1 ? 'bill' : 'bills'} due` : ''));
+        }
+        // R8 / R9: Mon–Sun weeks in Bangkok dates; spent leaves bill payments out, budget = the days' own finBudget()
+        function finWeekOf(k) { const dow = (new Date(finKeyMs(k)).getUTCDay() + 6) % 7, mon = finKeyAdd(k, -dow); return Array.from({ length: 7 }, (_, i) => finKeyAdd(mon, i)); }
+        function finWeekSum(data, keys) { const set = new Set(keys); return { spent: finRound(finSpent(data, e => set.has(e.date) && !finIsBill(e))), budget: finRound(keys.reduce((s, k) => s + finBudget(data, k), 0)) }; }
+        function finWeekLabel(keys) {
+            const d = k => Number(k.slice(8)), mo = k => new Date(finKeyMs(k)).toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }), a = keys[0], z = keys[6];
+            return a.slice(0, 7) === z.slice(0, 7) ? `${d(a)}–${d(z)} ${mo(z)}` : `${d(a)} ${mo(a)} – ${d(z)} ${mo(z)}`;
+        }
+        function finDueHtml(data, today) {
+            const due = finBillsDue(data, today, FIN_BILL_SOON); if (!due.length) return '';
+            return `<div class="fin-card fin-due" role="region" aria-label="Bills due">${due.map(x => `<div class="fin-due-row${x.inDays < 0 ? ' late' : x.inDays === 0 ? ' now' : ''}" data-bill="${x.id}"><span class="t">🔔 ${finEsc(x.b.name)} <b>${finFmt(x.b.amount)}</b><small>${finBillWhen(x.inDays)}</small></span><button type="button" class="fin-btn sm" onclick="finBillPay('${x.id}')">Paid ✓</button><button type="button" class="fin-btn ghost sm" onclick="finBillSkip('${x.id}')" title="Hide it for this month, no expense">Not this month</button></div>`).join('')}</div>`;
+        }
+        function finBillsHtml(data) {
+            const bills = data.bills || {}, ids = Object.keys(bills).sort((x, y) => (bills[x].day - bills[y].day) || String(bills[x].name).localeCompare(String(bills[y].name)));
+            const ed = finState.billEdit;
+            const form = b => `<div class="fin-bill-form">
+                    <input id="fin-bill-name" class="fin-note" maxlength="40" placeholder="Bill name, e.g. Room rent" value="${finEsc(b ? b.name : '')}" oninput="finBillCheck()" aria-label="Bill name">
+                    <div class="fin-row fin-bill-nums"><label>฿ <input id="fin-bill-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${b ? b.amount : ''}" oninput="finBillCheck()" aria-label="Amount"></label><label>Due day <input id="fin-bill-day" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="1–31" value="${b ? b.day : ''}" oninput="finBillCheck()" aria-label="Due day of the month"></label></div>
+                    <div class="fin-cats">${FIN_CATS.map(c => `<button type="button" class="fin-cat${c === finState.billCat ? ' on' : ''}" data-cat="${c}" onclick="finBillPickCat(this)">${c}</button>`).join('')}</div>
+                    <div class="fin-row"><button type="button" class="fin-btn sm" id="fin-bill-save" onclick="finBillSave()">Save bill</button><button type="button" class="fin-btn ghost sm" onclick="finBillOpen(null)">Cancel</button></div>
+                </div>`;
+            return `<div class="fin-card fin-bills-card"><div class="fin-lbl" title="Bills that come back every month · FIN reminds you from 3 days before">🔁 Bills · every month</div>
+                ${ids.map(id => { const b = bills[id]; return ed === id ? form(b) : `<div class="fin-item fin-bill" data-bill="${id}"><span class="ic">${String(b.cat).split(' ')[0]}</span><span class="n" role="button" tabindex="0" title="Tap to edit" onclick="finBillOpen('${id}')">${finEsc(b.name)}<small>${finFmt(b.amount)} · every month on the ${finOrd(Number(b.day) || 1)}</small></span><button type="button" class="del" onclick="finBillDel('${id}')" aria-label="Delete bill">✕</button></div>`; }).join('')}
+                ${ed === 'new' ? form(null) : (ids.length >= FIN_BILL_MAX ? `<div class="fin-muted">Up to ${FIN_BILL_MAX} bills.</div>` : '<button type="button" class="fin-btn ghost sm fin-bill-add" onclick="finBillOpen(\'new\')">＋ Add bill</button>')}
+            </div>`;
+        }
+
         function finRender() {
             const data = finLoad(), body = document.getElementById('fin-body');
             if (!body) return;
@@ -23422,7 +23587,8 @@
             if (finState.tab === 'today') {
                 const today = finToday(), budget = finBudget(data, today);
                 const items = data.expenses.filter(e => e.date === today).sort((a, b) => b.ts - a.ts);
-                const spent = items.reduce((s, e) => s + e.amount, 0), left = budget - spent;
+                const spent = items.filter(e => !finIsBill(e)).reduce((s, e) => s + e.amount, 0), left = budget - spent;   // V101.598 D1: a paid bill is not daily spending
+                const wk = finWeekSum(data, finWeekOf(today));
                 // V100.91: the hero is a two-row strip, not a card. The gradient box, the
                 // uppercase title and the whole "Today's budget [input] [Set]" row are gone;
                 // the budget is a chip you tap, and the % rides the bar's line.
@@ -23443,7 +23609,9 @@
                             ${bar(spent, budget)}
                             <span class="fin-sub">${pct}% · spent ${finFmt(spent)}</span>
                         </div>`}
+                        <div class="fin-hero-row fin-week"><span class="fin-sub" title="Mon–Sun · bills not counted">This week ${finFmt(wk.spent)}${wk.budget > 0 ? ` of ${finFmt(wk.budget)} · ${Math.round(wk.spent / wk.budget * 100)}%` : ' spent'}</span></div>
                     </div>
+                    ${finDueHtml(data, today)}
                     <div class="fin-card">
                         <div class="fin-amt"><span>฿</span><input id="fin-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div>
                         <div class="fin-cats">${FIN_CATS.map(c => `<button type="button" class="fin-cat${c === finState.cat ? ' on' : ''}" data-cat="${c}" onclick="finPickCat(this)">${c}</button>`).join('')}</div>
@@ -23453,7 +23621,7 @@
                     <div class="fin-card">
                         ${items.length ? '<div class="fin-lbl" style="margin-bottom:4px;">Items</div>' + items.map(e => finState.editId === e.id
                             ? `<div class="fin-item editing"><span class="ic">${e.cat.split(' ')[0]}</span><input id="fin-edit-time" class="fin-note fin-time" type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" title="24 h · e.g. 17:45" value="${new Date(e.ts).toTimeString().slice(0, 5)}" onkeydown="if(event.key==='Enter'){event.preventDefault();finSaveItem('${e.id}')}"><input id="fin-edit-note" class="fin-note" maxlength="80" value="${finEsc(e.note)}" placeholder="Note" onkeydown="if(event.key==='Enter'){event.preventDefault();finSaveItem('${e.id}')}" style="margin:0; flex:1; min-width:0;"><button type="button" class="fin-btn sm" onclick="finSaveItem('${e.id}')">Save</button><div class="fin-cats">${FIN_CATS.map(c => `<button type="button" class="fin-cat${c === finState.editCat ? ' on' : ''}" data-cat="${c}" onclick="finPickEditCat(this)">${c}</button>`).join('')}</div></div>`
-                            : `<div class="fin-item"><span class="ic">${e.cat.split(' ')[0]}</span><span class="n" role="button" tabindex="0" title="Tap to edit note / time" onclick="finEditItem('${e.id}')">${e.note ? finEsc(e.note) : '<span class="fin-muted">✎ add note</span>'}<small>${new Date(e.ts).toTimeString().slice(0, 5)} · ${finEsc(finCatName(e.cat))}</small></span><span class="a">${finFmt(e.amount)}</span><button type="button" class="del" onclick="finDel('${e.id}')" aria-label="Delete">✕</button></div>`).join('') : '<div class="fin-muted">No expenses yet.</div>'}
+                            : `<div class="fin-item"><span class="ic">${e.cat.split(' ')[0]}</span><span class="n" role="button" tabindex="0" title="Tap to edit note / time" onclick="finEditItem('${e.id}')">${e.note ? finEsc(e.note) : '<span class="fin-muted">✎ add note</span>'}<small>${new Date(e.ts).toTimeString().slice(0, 5)} · ${finEsc(finCatName(e.cat))}${finIsBill(e) ? ' · 🔁 bill' : ''}</small></span><span class="a">${finFmt(e.amount)}</span><button type="button" class="del" onclick="finDel('${e.id}')" aria-label="Delete">✕</button></div>`).join('') : '<div class="fin-muted">No expenses yet.</div>'}
                     </div>`;
                 const budgetEl = finState.editBudget && document.getElementById('fin-today-amt'); if (budgetEl) { budgetEl.focus(); budgetEl.select(); }
                 const editEl = document.getElementById('fin-edit-note'); if (editEl) editEl.focus();
@@ -23463,10 +23631,10 @@
             const ym = finState.month, days = finDaysIn(ym), today = finToday(), isCur = today.slice(0, 7) === ym;
             const dayKeys = Array.from({ length: days }, (_, i) => finDayKey(ym, i + 1));
             // V100.92: Month's per-day totals hoisted here — Plan's day grid needs the same map.
-            const perDay = {}; data.expenses.filter(e => e.date.slice(0, 7) === ym).forEach(e => { perDay[e.date] = (perDay[e.date] || 0) + e.amount; });
+            const perDay = {}; data.expenses.filter(e => e.date.slice(0, 7) === ym && !finIsBill(e)).forEach(e => { perDay[e.date] = (perDay[e.date] || 0) + e.amount; });
             if (finState.tab === 'month') {
                 const inMonth = e => e.date.slice(0, 7) === ym;
-                const spent = finSpent(data, inMonth);
+                const spent = finSpent(data, e => inMonth(e) && !finIsBill(e)), billSpent = finSpent(data, e => inMonth(e) && finIsBill(e));   // V101.598 D1: bills beside the daily plan, not in it
                 const planTotal = dayKeys.reduce((s, k) => s + finBudget(data, k), 0);
                 const elapsedKeys = dayKeys.filter(k => k <= today);
                 const elapsedBudget = elapsedKeys.reduce((s, k) => s + finBudget(data, k), 0);
@@ -23510,6 +23678,10 @@
                         <div class="fin-cal">${cells}</div></div>`;
                 }
                 const pace = isCur && elapsedKeys.length ? Math.round(spent / elapsedKeys.length * days) : null;
+                // V101.598 R9: one row per Mon–Sun week touching this month; days of the next / last month still count in their week
+                const weeks = []; for (let k = finWeekOf(dayKeys[0])[0]; k <= dayKeys[dayKeys.length - 1]; k = finKeyAdd(k, 7)) weeks.push(finWeekOf(k));
+                const weeksHtml = `<div class="fin-sect fin-weeks"><div class="fin-lbl" title="Spent vs the daily budgets of the same 7 days · bills not counted">Weeks · Mon–Sun</div>${weeks.map(w => { const t = finWeekSum(data, w), over = t.budget > 0 && t.spent > t.budget, cur = w.includes(today);
+                    return `<div class="fin-wk${over ? ' over' : t.budget > 0 ? ' ok' : ''}${cur ? ' cur' : ''}"><span>${finWeekLabel(w)}${cur ? '<em>this week</em>' : ''}</span><b>${finFmt(t.spent)}${t.budget > 0 ? ` <small>of ${finFmt(t.budget)}</small>` : ''}</b><i>${t.budget > 0 ? (over ? 'over ' + finFmt(t.spent - t.budget) : '✓') : ''}</i></div>`; }).join('')}</div>`;
                 // V100.94: same two-row strip as Today. The old sub line crammed four facts
                 // into one wrapping sentence — the day counter and % now ride the bar, the
                 // on-track verdict takes the headline's right slot (it is the one number that
@@ -23531,10 +23703,12 @@
                             ${bar(noPlan ? 0 : spent, planTotal)}
                             <span class="fin-sub">${isCur ? `Day ${elapsedKeys.length}/${days}` : `${days} days`}${noPlan ? '' : ` · ${Math.round(spent / planTotal * 100)}%`}</span>
                         </div>
+                        ${billSpent > 0 ? `<div class="fin-hero-row fin-billsum"><span class="fin-sub">🔁 Bills ${finFmt(billSpent)} · month total ${finFmt(spent + billSpent)}</span></div>` : ''}
                     </div>
                     <div class="fin-sect">
                         ${cats.length ? `${donut}<div class="fin-clist">${rows}</div>` : '<div class="fin-muted">No expenses this month.</div>'}
                     </div>
+                    ${weeksHtml}
                     ${cal}
                     <div class="fin-stats">
                         <span><b>${under}/${trackedKeys.length}</b> days within budget</span>
@@ -23568,6 +23742,8 @@
                     </div>` : `<div class="fin-legend"><span><i class="cool"></i>≤80%</span><span><i class="warm"></i>81–100%</span><span><i class="hot"></i>over</span><span class="fin-muted">color = spent · underline = custom · outline = today</span></div>`}
                 </div>`;
             body.insertAdjacentHTML('beforeend', finCapsHtml(data));   // V101.274
+            body.insertAdjacentHTML('beforeend', finBillsHtml(data));   // V101.598 FIN A
+            if (finState.billEdit) finBillCheck();
             const dailyEl = finState.editDaily && document.getElementById('fin-default'); if (dailyEl) { dailyEl.focus(); dailyEl.select(); }
             const dayAmt = document.getElementById('fin-day-amt'); if (dayAmt) dayAmt.focus();
         }
@@ -23577,6 +23753,7 @@
         window.finEditItem = finEditItem; window.finSaveItem = finSaveItem; window.finPickEditCat = finPickEditCat; window.finEditBudget = finEditBudget; window.finEditDaily = finEditDaily; window.finPreviewDaily = finPreviewDaily;
         window.finSync = finSync;   // the status pill in .fin-head is a tap-to-retry button
         window.finCapEdit = finCapEdit; window.finCapSave = finCapSave; window.finCalCat = finCalCat;   // V101.274
+        Object.assign(window, { finBillPay, finBillSkip, finBillOpen, finBillPickCat, finBillCheck, finBillSave, finBillDel });   // V101.598 FIN A
 
         // V96.41: `source` is 'manual' when the ✅ chip is tapped, 'activity' when a
         // submission auto-checks the intern in. Both paths stamp checkinLastDate, which

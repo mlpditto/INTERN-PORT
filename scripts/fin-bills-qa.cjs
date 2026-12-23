@@ -1,0 +1,155 @@
+// V101.598 FIN A (docs/features/fin-bills.md, owner 2026-12-23 via PO: D1–D4 all "A"): bills that repeat every month with an in-app reminder,
+// Paid ✓ / Not this month, this week vs budget, the Weeks card, the Schedule agenda row + 💰 dot. The REAL index.html, clock pinned to
+// Wed 23 Dec 2026 10:00 Bangkok, network blocked, nothing leaves the page.
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const INDEX = require('url').pathToFileURL(path.join(process.cwd(), 'public/index.html')).href;
+const SRC = fs.readFileSync(path.join(process.cwd(), 'public/index.html'), 'utf8');
+
+const T = Date.parse('2026-12-20T09:00:00+07:00');
+const SEED = {
+    plans: { '2026-12': { daily: 300, days: {}, dayUpd: {}, dUpd: T, upd: T } },
+    expenses: [
+        { id: 'e1', date: '2026-12-22', amount: 200, cat: '🍜 Food', note: '', ts: T + 1, upd: T + 1 },
+        { id: 'e2', date: '2026-12-23', amount: 60, cat: '☕ Coffee', note: '', ts: Date.parse('2026-12-23T08:00:00+07:00'), upd: T + 2 },
+    ],
+    tomb: {}, caps: {}, capUpd: {},
+    bills: {
+        bRent: { name: 'Room rent', amount: 4500, cat: '📦 Other', day: 25, from: '2026-12-01', paid: {}, skip: {}, upd: T },
+        bNet: { name: 'Internet <b>', amount: 599, cat: '📱 Subs', day: 20, from: '2026-12-01', paid: {}, skip: {}, upd: T },
+        bGym: { name: 'Gym', amount: 800, cat: '🎉 Fun', day: 23, from: '2026-12-01', paid: {}, skip: {}, upd: T },
+        bPhone: { name: 'Phone', amount: 300, cat: '📱 Subs', day: 31, from: '2026-12-01', paid: {}, skip: {}, upd: T },
+        bNew: { name: 'Course', amount: 1000, cat: '📚 Study', day: 10, from: '2026-12-22', paid: {}, skip: {}, upd: T },
+    },
+    billTomb: {},
+};
+
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+async function boot(browser, width) {
+    const ctx = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await page.clock.setFixedTime(new Date('2026-12-23T10:00:00+07:00'));
+    await page.addInitScript(seed => {
+        localStorage.setItem('fin_v1_U1', JSON.stringify(seed));
+        const any = new Proxy(function () {}, { get: (t, k) => k === 'then' ? undefined : any, apply: () => any });
+        const q = () => ({ where: q, orderBy: q, limit: q, get: async () => ({ docs: [], size: 0, empty: true, forEach() {} }), onSnapshot: () => () => {}, doc: () => ({ get: async () => ({ exists: false, data: () => null }), onSnapshot: () => () => {}, set: async () => {}, update: async () => {}, collection: q }) });
+        const db = { collection: q, batch: () => ({ set() {}, update() {}, commit: async () => {} }), runTransaction: async () => {}, enablePersistence: async () => {}, settings() {} };
+        window.firebase = new Proxy(function () {}, { get: (t, k) => { if (k === 'firestore') { const f = () => db; f.FieldValue = any; f.Timestamp = any; return f; } return k === 'then' ? undefined : any; }, apply: () => any });
+    }, SEED);
+    await page.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+    await page.goto(INDEX, { waitUntil: 'load' });
+    await page.waitForTimeout(600);
+    await page.evaluate(() => {
+        document.getElementById('main-app').style.setProperty('display', 'block', 'important');
+        const ov = document.getElementById('loading-overlay'); if (ov) ov.style.setProperty('display', 'none', 'important');
+        userId = 'U1'; finOpen();
+    });
+    return { ctx, page, errors };
+}
+const dueRows = page => page.$$eval('#finModal .fin-due-row', rs => rs.map(r => r.dataset.bill + '|' + r.querySelector('small').textContent + '|' + r.className.replace('fin-due-row', '').trim()));
+const fits = (page, sel) => page.evaluate(sel => { const m = document.querySelector('#finModal .modal-content'), r = m.getBoundingClientRect(); return [...document.querySelectorAll(sel + ', ' + sel + ' *')].every(e => { const q = e.getBoundingClientRect(); return !q.width || (q.left >= r.left - 0.5 && q.right <= r.right + 0.5); }); }, sel);
+// (the Plan day grid already runs 36 px past a 320 px modal on production; that is not this feature, so Plan checks measure the new card only)
+const side = page => page.evaluate(() => { const m = document.querySelector('#finModal .modal-content') || document.querySelector('#finModal > div'); return document.documentElement.scrollWidth > innerWidth + 1 || (m && m.scrollWidth > m.clientWidth + 1); });
+
+(async () => {
+    const browser = await chromium.launch();
+    try {
+        const { ctx, page, errors } = await boot(browser, 390);
+        // R2 short months
+        const r2 = await page.evaluate(() => [finBillDue({ day: 31 }, '2027-02'), finBillDue({ day: 31 }, '2027-04'), finBillDue({ day: 29 }, '2028-02'), finBillDue({ day: 30 }, '2027-02'), finBillDue({ day: 5 }, '2027-02')]);
+        ok(JSON.stringify(r2) === JSON.stringify(['2027-02-28', '2027-04-30', '2028-02-29', '2027-02-28', '2027-02-05']), 'R2 a bill on day 29–31 is due on a short month\'s last day: ' + r2);
+        // R3 window on Today
+        ok(await page.evaluate(() => finToday()) === '2026-12-23', 'clock pinned: Bangkok today is 2026-12-23');
+        ok(JSON.stringify(await dueRows(page)) === JSON.stringify(['bNet|3 days late|late', 'bGym|due today|now', 'bRent|due in 2 days|']),
+            'R3 Today strip: late first (red), due today, due in 2 days; a bill 8 days away and one added after its due day are not shown: ' + JSON.stringify(await dueRows(page)));
+        ok(await page.$eval('#finModal .fin-due-row[data-bill="bNet"] .t', el => el.innerHTML.includes('Internet &lt;b&gt;')), 'the bill name is escaped');
+        ok(await page.evaluate(() => { const d = finLoad(); return JSON.stringify([finBillNow(d, { day: 2, from: '2026-12-05' }, '2026-12-30', 3), finBillNow(d, { day: 2, from: '2026-12-05' }, '2026-12-28', 3)]); }) === JSON.stringify([{ ym: '2027-01', due: '2027-01-02', inDays: 3 }, null]),
+            'R3 next month\'s due day shows once it is ≤ 3 days away (30 Dec → 2 Jan), not before');
+        ok(await page.evaluate(() => finBillNow(finLoad(), { day: 20, from: '2026-11-01', paid: {}, skip: {} }, '2027-01-05', 3)) === null, 'R3 an unpaid bill of an earlier month does not carry over (one month at a time)');
+        // R8 the week line, R7 daily budget untouched
+        const hero = () => page.evaluate(() => ({ big: document.querySelector('#finModal .fin-big').textContent.replace(/\s+/g, ' ').trim(), week: document.querySelector('#finModal .fin-week').textContent.trim() }));
+        const h0 = await hero();
+        ok(h0.week === 'This week ฿ 260 of ฿ 2,100 · 12%', 'R8 This week (Mon 21–Sun 27 Dec): spent 200 + 60 of 7 × 300: ' + h0.week);
+        ok(h0.big === '฿ 240 left today', 'Today hero: 300 − 60: ' + h0.big);
+        const n0 = await page.evaluate(() => finLoad().expenses.length);
+        await page.click('#finModal .fin-due-row[data-bill="bRent"] .fin-btn:not(.ghost)');
+        const paid = await page.evaluate(() => { const d = finLoad(), e = d.expenses.find(x => x.bill === 'bRent'); return { n: d.expenses.length, e, paid: d.bills.bRent.paid }; });
+        ok(paid.n === n0 + 1 && paid.e && paid.e.date === '2026-12-23' && paid.e.amount === 4500 && paid.e.cat === '📦 Other' && paid.e.note === 'Room rent' && paid.paid['2026-12'] === paid.e.id,
+            'R4 Paid ✓ adds exactly one expense today (amount, category, the bill name as its note, bill: id) and records paid[2026-12]');
+        ok(JSON.stringify((await dueRows(page)).map(r => r.split('|')[0])) === JSON.stringify(['bNet', 'bGym']), 'R4 the paid bill leaves the strip');
+        const h1 = await hero();
+        ok(h1.big === h0.big && h1.week === h0.week, 'R7 / D1 a paid bill does not touch "left today" or the week line: ' + JSON.stringify(h1));
+        ok(await page.$$eval('#finModal .fin-item small', s => s.some(x => /🔁 bill/.test(x.textContent))), 'the bill payment shows in Items, marked 🔁 bill');
+        const fnPay = SRC.slice(SRC.indexOf('function finBillPay('), SRC.indexOf('function finBillSkip('));
+        ok(fnPay.length > 100 && !/finAwardBeri|awardAct/.test(fnPay), 'R10 / D2 Paid ✓ never calls the Beri award');
+        await page.evaluate(() => finBillPay('bRent'));
+        ok(await page.evaluate(() => finLoad().expenses.filter(e => e.bill === 'bRent').length) === 1, 'R4 Paid again does nothing');
+        // R5 undo by deleting the expense
+        await page.evaluate(() => finDel(finLoad().expenses.find(e => e.bill === 'bRent').id));
+        ok((await dueRows(page)).some(r => r.startsWith('bRent|')), 'R5 deleting the payment puts the bill back to unpaid');
+        // R6 skip
+        const n1 = await page.evaluate(() => finLoad().expenses.length);
+        await page.click('#finModal .fin-due-row[data-bill="bGym"] .fin-btn.ghost');
+        ok(!(await dueRows(page)).some(r => r.startsWith('bGym|')) && await page.evaluate(() => finLoad().bills.bGym.skip['2026-12'] === true && finLoad().expenses.length) === n1, 'R6 Not this month hides it for December, no expense');
+        ok(await page.$$eval('#finModal .fin-due-row .fin-btn', b => b.every(x => x.getBoundingClientRect().height >= 43.5)), 'R15 strip buttons ≥ 44 px');
+        ok(!(await side(page)), 'R15 Today with the strip: no side scroll at 390');
+        // Schedule: agenda + dot
+        const ag = await page.evaluate(() => { finBillDot(); const it = schAgendaItems().filter(x => x.icon === '💰'); const b = document.getElementById('sch-fin-btn'); return { it: it.map(x => x.title + '|' + (x.bucket || '') + '|' + (x.tag || '') + '|' + x.act), dot: b.classList.contains('has-due'), label: b.getAttribute('aria-label') }; });
+        ok(JSON.stringify(ag.it) === JSON.stringify(['Internet <b> ฿ 599 due|today|3 days late|finOpen()', 'Room rent ฿ 4,500 due|||finOpen()']),
+            'step 6 Schedule agenda: bills due in the next 7 days (late / today as a TODAY tile; Phone on the 31st is 8 days away, not yet), tap opens FIN: ' + JSON.stringify(ag.it));
+        ok(ag.dot && /1 bill due/.test(ag.label), 'step 6 the 💰 button gets a red dot while a bill is due today or late: ' + ag.label);
+        await page.evaluate(() => { window.finWkText = w => { const sp = w.querySelector('span'), em = sp.querySelector('em'); return [sp.firstChild.textContent, em && em.textContent, w.querySelector('b').textContent, w.querySelector('i').textContent].filter(Boolean).map(x => x.replace(/\s+/g, ' ').trim()).join(' '); }; });
+        // R7 Month: bills in the total, the donut and the caps; not in the plan days
+        await page.evaluate(() => finBillPay('bRent'));
+        await page.evaluate(() => { const d = finLoad(); d.caps = { '📦 Other': 4000 }; d.capUpd = { '📦 Other': Date.now() }; finSave(d); finState.month = '2026-12'; finTab('month'); });
+        const m = await page.evaluate(() => ({ sum: (document.querySelector('#finModal .fin-billsum') || {}).textContent, big: document.querySelector('#finModal .fin-big').textContent.replace(/\s+/g, ' ').trim(),
+            other: [...document.querySelectorAll('#finModal .fin-crow')].filter(r => r.querySelector('span').textContent === '📦 Other').map(r => r.querySelector('b').textContent + ' ' + ((r.querySelector('em') || {}).textContent || ''))[0],
+            weeks: [...document.querySelectorAll('#finModal .fin-wk')].map(w => finWkText(w) + '|' + w.className.replace('fin-wk', '').trim()) }));
+        ok(m.sum && m.sum.trim() === '🔁 Bills ฿ 4,500 · month total ฿ 4,760', 'R7 Month shows the bills beside the daily plan and the month total: ' + m.sum);
+        ok(/^฿ 260 of ฿ 9,300/.test(m.big), 'R7 the hero vs the daily plan leaves the bill out: ' + m.big);
+        ok(m.other === '฿ 4,500 ฿ 500 over', 'R7 the paid bill counts in its category and its 🎯 cap: ' + m.other);
+        ok(m.weeks.length === 5 && m.weeks[0].startsWith('30 Nov – 6 Dec') && m.weeks[3] === '21–27 Dec this week ฿ 260 of ฿ 2,100 ✓|ok cur',
+            'R9 Weeks card: one row per Mon–Sun week touching December, this week marked, within = ✓: ' + JSON.stringify(m.weeks));
+        await page.evaluate(() => { const d = finLoad(); d.expenses.push({ id: 'e9', date: '2026-12-15', amount: 2500, cat: '🎉 Fun', note: '', ts: Date.now(), upd: Date.now() }); finSave(d); finRender(); });
+        ok(await page.evaluate(() => finWkText([...document.querySelectorAll('#finModal .fin-wk')][2])) === '14–20 Dec ฿ 2,500 of ฿ 2,100 over ฿ 400', 'R9 a week over its budget says by how much');
+        // Plan: the 🔁 Bills card, R1 checks, edit, delete
+        await page.evaluate(() => finTab('plan'));
+        ok(await page.$eval('#finModal .fin-day:nth-child(23) small', s => s.textContent) === '60', 'R7 the Plan day grid leaves the bill out (23 Dec shows 60, not 4,560)');
+        ok(await page.$$eval('#finModal .fin-bill', r => r.length) === 5 && await page.$eval('#finModal .fin-bill[data-bill="bRent"] small', s => s.textContent) === '฿ 4,500 · every month on the 25th', 'Plan lists the bills by due day: "every month on the 25th"');
+        await page.click('#finModal .fin-bill-add');
+        const save = () => page.$eval('#fin-bill-save', b => (b.disabled ? 'off:' : 'on:') + b.textContent);
+        ok(await save() === 'off:Add a name', 'R1 empty form: Save is off and says "Add a name"');
+        await page.fill('#fin-bill-name', '  Water  '); ok(await save() === 'off:Add the amount', 'R1 then "Add the amount"');
+        await page.fill('#fin-bill-amt', '150.5'); await page.fill('#fin-bill-day', '40'); ok(await save() === 'off:Due day 1–31', 'R1 day 40 → "Due day 1–31"');
+        await page.fill('#fin-bill-day', '31'); ok(await save() === 'on:Save bill', 'R1 all filled → Save bill');
+        ok(await fits(page, '#finModal .fin-bills-card') && await page.$$eval('#finModal .fin-bill-form .fin-btn', b => b.every(x => x.getBoundingClientRect().height >= 43.5)), 'R15 the open form stays inside the modal at 390, buttons ≥ 44 px');
+        await page.click('#finModal .fin-bill-form .fin-cat[data-cat="🛒 Groceries"]');
+        await page.click('#fin-bill-save');
+        const w = await page.evaluate(() => Object.values(finLoad().bills).find(b => b.name === 'Water'));
+        ok(w && w.amount === 150.5 && w.day === 31 && w.cat === '🛒 Groceries' && w.from === '2026-12-23' && w.upd > 0, 'R1 the bill saves trimmed, 2 decimals, its category, from today: ' + JSON.stringify(w));
+        const wid = await page.evaluate(() => Object.keys(finLoad().bills).find(k => finLoad().bills[k].name === 'Water'));
+        await page.click(`#finModal .fin-bill[data-bill="${wid}"] .n`); await page.fill('#fin-bill-amt', '170'); await page.click('#fin-bill-save');
+        ok(await page.evaluate(id => finLoad().bills[id].amount, wid) === 170, 'tap a bill to edit it');
+        await page.click(`#finModal .fin-bill[data-bill="${wid}"] .del`);
+        ok(await page.evaluate(id => !finLoad().bills[id] && finLoad().billTomb[id] > 0, wid), 'R11 ✕ deletes and leaves a tombstone');
+        // R12 limit
+        await page.evaluate(() => { const d = finLoad(); for (let i = 0; i < 30; i++) d.bills['bx' + i] = { name: 'B' + i, amount: 1, cat: '📦 Other', day: 1, from: '2026-12-01', paid: {}, skip: {}, upd: 1 }; finSave(d); finRender(); });
+        ok(!(await page.$('#finModal .fin-bill-add')) && /Up to 30 bills/.test(await page.$eval('#finModal .fin-bills-card', c => c.textContent)), 'R12 at 30 bills the add button gives way to "Up to 30 bills"');
+        ok(!/firestore\.rules/.test('') && /match \/fin\/\{finUserId\} \{\s*allow read, write: if isSignedIn\(\) && \(request\.auth\.uid == finUserId \|\| hasAuthLinkToUserId\(finUserId\)\);\s*\}/.test(fs.readFileSync(path.join(process.cwd(), 'firestore.rules'), 'utf8')), 'R12 / R13 fin/<userId> stays owner-only with no field list: no rules change');
+        ok(errors.length === 0, 'no page errors: ' + errors.join(' | '));
+        await ctx.close();
+        // 320 px
+        const s = await boot(browser, 320);
+        ok((await dueRows(s.page)).length === 3 && !(await side(s.page)), 'R15 320 px: the strip fits, no side scroll');
+        await s.page.evaluate(() => { finTab('plan'); finBillOpen('new'); });
+        ok(await fits(s.page, '#finModal .fin-bills-card'), 'R15 320 px: the bills card and its form stay inside the modal');
+        await s.page.evaluate(() => { finState.month = '2026-12'; finTab('month'); });
+        ok(!(await side(s.page)) && await fits(s.page, '#finModal .fin-weeks'), 'R15 320 px: the Weeks card fits, Month has no side scroll');
+        ok(s.errors.length === 0, 'no page errors at 320: ' + s.errors.join(' | '));
+        await s.ctx.close();
+        console.log(`PASS: FIN bills — ${n} checks (R1–R12, R15, Schedule agenda + 💰 dot; docs/features/fin-bills.md)`);
+    } finally { await browser.close(); }
+})().catch(e => { console.error('FAIL:', e.message); process.exit(1); });

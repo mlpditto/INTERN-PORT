@@ -16,7 +16,7 @@ const a = index.indexOf('        const FIN_CATS = [');
 const b = index.indexOf('        window.finSync = finSync;', a);
 if (a < 0 || b < 0) { console.error('FIN block not found in public/index.html'); process.exit(1); }
 const finCode = index.slice(a, b) + `
-Object.assign(window, { finMerge, finSig, finCanon, finEmpty, finLoad, finSave, finSaveLocal, finSync, finCanSync, finAdd, finDel, finSetDefault, finState, FIN_CATS });`;
+Object.assign(window, { finMerge, finSig, finCanon, finEmpty, finLoad, finSave, finSaveLocal, finSync, finCanSync, finAdd, finDel, finSetDefault, finState, FIN_CATS, finBillPay, finBillDel, finBillsDue, finBillNow });`;
 
 // --- fakes ---
 let LS = {};                                   // the "current device" localStorage
@@ -27,7 +27,7 @@ const localStorage = {
 const els = {};
 const mkEl = id => els[id] || (els[id] = {
     id, value: '', innerHTML: '', textContent: '', title: '', style: {}, dataset: {},
-    classList: { toggle() {}, add() {}, remove() {} }, focus() {}, closest: () => null,
+    classList: { toggle() {}, add() {}, remove() {} }, focus() {}, closest: () => null, setAttribute() {},
 });
 const document = { getElementById: mkEl, querySelectorAll: () => [], activeElement: null };
 
@@ -315,6 +315,34 @@ fin.finState.month = '2026-09';   // finOpen() normally sets this; the mutators 
         && /nav\.style\.display = \(finState\.tab === 'plan' \|\| \(finState\.tab === 'month' && !monthInHeader\)\)/.test(index), true);
     check('11aj. the orphaned .fin-card.hero and .fin-kv CSS is gone',
         /#finModal \.fin-card\.hero \{/.test(index) || /#finModal \.fin-kv \{/.test(index), false);
+
+    // ---- 12. V101.598 FIN A: bills travel with the rest (docs/features/fin-bills.md R11) ----
+    {
+        const KB = 'fin_v1_U-intern-1', A = {}, B = {}; remoteDoc = null;
+        const T0 = Date.now() - 1000;
+        A[KB] = JSON.stringify({ plans: {}, expenses: [], tomb: {}, caps: {}, capUpd: {}, bills: { bR: { name: 'Room rent', amount: 4500, cat: '📦 Other', day: 24, from: '2026-09-01', paid: {}, skip: {}, upd: T0 } }, billTomb: {} });
+        on(A); await fin.finSync(); on(B); await fin.finSync();
+        check('12a. a bill added on device A reaches device B', Object.keys(stateOf(B).bills || {}), ['bR']);
+        check('12a2. the remote doc carries bills and billTomb', [!!remoteDoc.bills, !!remoteDoc.billTomb], [true, true]);
+        on(A); fin.finBillPay('bR');
+        const paidA = stateOf(A); const pe = paidA.expenses.find(e => e.bill === 'bR');
+        check('12b. Paid ✓ adds exactly one expense marked bill, dated today (Bangkok), the bill name as its note', [paidA.expenses.filter(e => e.bill === 'bR').length, pe && pe.date, pe && pe.note, pe && pe.amount], [1, '2026-09-23', 'Room rent', 4500]);
+        check('12b2. the bill records paid[2026-09] = that expense', paidA.bills.bR.paid['2026-09'], pe && pe.id);
+        check('12b3. Paid ✓ shows no Beri toast (D2: no award)', toasts.some(t => /Beri/.test(t) && /Room/.test(t)), false);
+        fin.finBillPay('bR');
+        check('12b4. tapping Paid again adds nothing', stateOf(A).expenses.filter(e => e.bill === 'bR').length, 1);
+        await fin.finSync(); on(B); await fin.finSync();
+        check('12c. the paid month and its expense merge onto device B', [stateOf(B).bills.bR.paid['2026-09'], stateOf(B).expenses.some(e => e.bill === 'bR')], [pe && pe.id, true]);
+        check('12c2. device B sees the bill as paid (nothing due)', fin.finBillsDue(stateOf(B), '2026-09-23', 3).length, 0);
+        on(B); const stale = stateOf(B).bills.bR; fin.finBillDel('bR'); await fin.finSync();
+        on(A); A[KB] = JSON.stringify(Object.assign(stateOf(A), { bills: { bR: stale } })); await fin.finSync();
+        check('12d. a bill deleted on device B stays deleted on device A (its older copy does not come back)', [Object.keys(stateOf(A).bills).length, !!stateOf(A).billTomb.bR], [0, true]);
+        const old = { plans: {}, expenses: [{ id: 'o1', date: '2026-09-20', amount: 10, cat: '☕ Coffee', note: '', ts: T0, upd: T0 }], tomb: {} };
+        remoteDoc = JSON.parse(JSON.stringify(old)); const C = {}; on(C); writes = 0; await fin.finSync();
+        check('12e. an old doc without bills still syncs (the expense arrives, bills start empty)', [ids(stateOf(C)), JSON.stringify(stateOf(C).bills)], ['o1', '{}']);
+        remoteDoc = Object.assign(JSON.parse(JSON.stringify(stateOf(C))), {}); writes = 0; await fin.finSync();
+        check('12e2. nothing changed → no write', writes, 0);
+    }
 
     let bad = 0;
     for (const [name, got, want] of checks) {
