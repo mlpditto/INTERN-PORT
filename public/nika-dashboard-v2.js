@@ -571,6 +571,8 @@
     notesFetched: false,
     patchFilter: 'all',
     pendingQuizzes: null,
+    cases: [],
+    coverOpen: false,
     zineIssues: [],
     zineLoadedAt: 0,
     lineQuota: { shown: 0, cap: 300, total: 0, apiFresh: false, api: null, byTag: {}, month: '', loaded: false }
@@ -708,6 +710,15 @@
       el('div', { class: 'ndv2-p-body' }, els.quizList)
     );
 
+    // V102.794: files interns attached to a Case, waiting for the admin to cover private details before AI reads them
+    els.coverCount = el('span', { class: 'ndv2-chip c-pending', id: 'ndv2-cover-count', text: '0' });
+    els.coverList = el('ul', { class: 'ndv2-queue', id: 'ndv2-cover-list' });
+    els.coverPanel = el('section', { class: 'ndv2-panel orange ndv2-quizrev', id: 'ndv2-cover', 'aria-labelledby': 'ndv2-cover-h', hidden: true },
+      el('div', { class: 'ndv2-p-head' },
+        el('h2', { id: 'ndv2-cover-h', title: 'ไฟล์จะยังไม่ถูกส่งให้ AI จนกว่าจะขีดทับชื่อ HN และข้อมูลส่วนตัว' }, el('span', { class: 'ndv2-h-ic' }, icon('pen')), 'ไฟล์เคสรอขีดทับ ', els.coverCount)),
+      el('div', { class: 'ndv2-p-body' }, els.coverList)
+    );
+
     // Panel 2: Profile edits review
     els.reviewH = el('h2', { id: 'ndv2-review-h', tabindex: '-1' }, el('span', { class: 'ndv2-h-ic' }, icon('user')), 'ตรวจการแก้โปรไฟล์');
     els.period = el('select', { id: 'ndv2-period' },
@@ -838,6 +849,7 @@
     var main = el('div', { class: 'ndv2-shell ndv2-main' },
       hero,
       els.quizPanel,
+      els.coverPanel,
       el('div', { class: 'ndv2-board' },
         upnextPanel,
         els.reviewPanel,
@@ -1052,6 +1064,50 @@
       var more = el('button', { type: 'button', class: 'ndv2-btn soft small' }, icon('chev', 'ndv2-chev'), 'ดูอีก ' + (list.length - QUIZREV_LIMIT) + ' รายการในตารางตรวจ');
       more.addEventListener('click', goQuizTable);
       els.quizList.append(el('li', { class: 'ndv2-more-row' }, more));
+    }
+  }
+
+  /** Open cases whose attached file no reader has seen yet, or whose read failed or stopped. One row per file (split cards share one), oldest first. */
+  function buildCoverQueue(cases, now) {
+    var seen = {};
+    return (Array.isArray(cases) ? cases : []).filter(function (c) {
+      var path = c && c.caseFile && c.caseFile.path, read = c && c.caseFileRead;
+      if (!path || (c.status || 'pending') !== 'pending' || seen[path]) return false;
+      if (read && read.status === 'done') return false;
+      if (read && read.status === 'reading' && now - tsMs(read.at) < 5 * 60e3) return false;
+      seen[path] = true;
+      return true;
+    }).sort(function (a, b) { return tsMs(a.timestamp) - tsMs(b.timestamp); });
+  }
+
+  function renderCover() {
+    if (!els.coverList) return;
+    var list = buildCoverQueue(state.cases, state.nowMs());
+    els.coverPanel.hidden = list.length === 0;
+    els.coverCount.textContent = String(list.length);
+    els.coverList.replaceChildren();
+    list.slice(0, state.coverOpen ? list.length : QUIZREV_LIMIT).forEach(function (c) {
+      var name = 'เคส ' + ((c.caseGroup && c.caseGroup.base) || c.caseId || 'ไม่มีเลข');
+      var who = senderName(c), ms = tsMs(c.timestamp), p = ms ? bkkParts(ms) : null;
+      var btn = el('button', { type: 'button', class: 'ndv2-btn small primary', 'data-cover': c.id }, icon('pen'), 'ขีดทับ',
+        el('span', { class: 'ndv2-sr', text: ': ' + name + ' — ' + who }));
+      btn.addEventListener('click', function () { if (window.caseFileReview && window.caseFileReview.cover) window.caseFileReview.cover(c); });
+      els.coverList.append(el('li', { class: 'ndv2-q' },
+        el('div', null,
+          el('div', { class: 'ndv2-q-title', text: name }),
+          el('div', { class: 'ndv2-q-meta' },
+            chip('c-req', who, 'user'),
+            chip('', (/\.pdf$/.test(c.caseFile.path) ? 'PDF ' : 'รูป ') + (Number(c.caseFile.size || 0) / 1048576).toFixed(1) + ' MB'),
+            c.caseFileRead ? chip('c-create', 'อ่านไม่สำเร็จ') : null,
+            p ? chip('', fmtParts(p) + ' ' + p.hhmm, 'clock') : null)
+        ),
+        el('div', { class: 'ndv2-q-acts' }, btn)
+      ));
+    });
+    if (!state.coverOpen && list.length > QUIZREV_LIMIT) {
+      var more = el('button', { type: 'button', class: 'ndv2-btn soft small' }, icon('chev', 'ndv2-chev'), 'ดูอีก ' + (list.length - QUIZREV_LIMIT) + ' ไฟล์');
+      more.addEventListener('click', function () { state.coverOpen = true; renderCover(); });
+      els.coverList.append(el('li', { class: 'ndv2-more-row' }, more));
     }
   }
 
@@ -2060,6 +2116,7 @@
     if (!state.mounted) return;
     renderMetrics();
     renderQuizReview();
+    renderCover();
     renderQueue();
     renderReview();
     renderAnalytics();
@@ -2093,6 +2150,10 @@
       state.pendingQuizzes = Array.isArray(list) ? list : [];
       if (state.mounted) { renderMetrics(); renderQuizReview(); }
     },
+    onCases: function (list) {
+      state.cases = Array.isArray(list) ? list : [];
+      if (state.mounted) renderCover();
+    },
     onLineQuota: function (q) {
       if (!q) return;
       state.lineQuota = Object.assign({ loaded: true }, q);
@@ -2117,6 +2178,7 @@
       if ('zineIssues' in o) { state.zineIssues = o.zineIssues || []; }
       if ('lineQuota' in o) state.lineQuota = Object.assign({ loaded: true }, o.lineQuota);
       if ('pendingQuizzes' in o) state.pendingQuizzes = o.pendingQuizzes;
+      if ('cases' in o) state.cases = o.cases;
       renderAll();
     }
   };

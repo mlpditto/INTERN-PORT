@@ -229,6 +229,32 @@ const FIX_ZINE = [
     assert.deepEqual(await page.evaluate(() => window.__calls.filter((c) => c[0] === 'reviewQuiz' || c[0] === 'openQuickReview')),
       [['reviewQuiz', 'a1'], ['openQuickReview', 'quiz'], ['openQuickReview', 'quiz']], 'ตรวจ -> reviewQuiz(id); ดูคำขอ / ทั้งหมด -> openQuickReview(quiz)');
 
+    // V102.794: case files waiting to be covered — one row per file, oldest first; read, fresh reading, reviewed and file-less cases stay out
+    assert.equal(await page.$eval('#ndv2-cover', (e) => e.hidden), true, 'no files waiting: no panel');
+    await page.evaluate((now) => {
+      const at = (h) => ({ toMillis: () => now - h * 3600e3 }), f = (n) => ({ path: 'case-files/u1/' + n, size: 1468006 });
+      window.caseFileReview = { cover: (c) => window.__calls.push(['cover', c.id]) };
+      window.nikaDashV2.onCases([
+        { id: 'new', caseId: 'QA-2', displayName: 'ผู้ทดสอบ บี', status: 'pending', timestamp: at(1), caseFile: f('b.jpg') },
+        { id: 'old', caseId: 'QA-1', displayName: '<img src=x onerror=window.__xss3=1>', timestamp: at(9), caseFile: f('a.pdf'), caseFileRead: { status: 'failed' } },
+        { id: 'stuck', caseId: 'QA-3', displayName: 'ผู้ทดสอบ ซี', status: 'pending', timestamp: at(5), caseFile: f('c.pdf'), caseFileRead: { status: 'reading', at: at(1) } },
+        { id: 'split1', caseId: 'QA-4 · 1/2', displayName: 'ผู้ทดสอบ ดี', status: 'pending', timestamp: at(4), caseFile: f('d.pdf'), caseGroup: { base: 'QA-4' }, caseFileRead: { status: 'failed' } },
+        { id: 'split2', caseId: 'QA-4 · 2/2', displayName: 'ผู้ทดสอบ ดี', status: 'pending', timestamp: at(4), caseFile: f('d.pdf'), caseGroup: { base: 'QA-4' }, caseFileRead: { status: 'failed' } },
+        { id: 'done', status: 'pending', timestamp: at(2), caseFile: f('e.pdf'), caseFileRead: { status: 'done' } },
+        { id: 'busy', status: 'pending', timestamp: at(2), caseFile: f('g.pdf'), caseFileRead: { status: 'reading', at: at(0.01) } },
+        { id: 'rev', status: 'reviewed', timestamp: at(2), caseFile: f('h.pdf') },
+        { id: 'nofile', status: 'pending', timestamp: at(2) },
+      ]);
+    }, FIXED_NOW);
+    assert.equal(await page.$eval('#ndv2-cover-count', (e) => e.textContent), '4', 'four files wait');
+    const coverRows = await page.$$eval('#ndv2-cover-list li', (lis) => lis.map((li) => [li.querySelector('button').dataset.cover, li.querySelector('.ndv2-q-title').textContent, li.querySelector('.ndv2-q-meta').textContent]));
+    assert.deepEqual(coverRows.map((r) => r[0]), ['old', 'stuck', 'split1', 'new'], 'oldest first, one row per file');
+    assert.ok(coverRows[2][1] === 'เคส QA-4' && /PDF 1\.4 MB/.test(coverRows[0][2]) && /อ่านไม่สำเร็จ/.test(coverRows[0][2]) && /รูป 1\.4 MB/.test(coverRows[3][2]), JSON.stringify(coverRows));
+    assert.equal(await page.evaluate(() => window.__xss3), undefined, 'sender name is text');
+    await page.click('#ndv2-cover-list button[data-cover="new"]');
+    assert.deepEqual(await page.evaluate(() => window.__calls.filter((c) => c[0] === 'cover')), [['cover', 'new']]);
+    if (process.env.SHOT) { await page.evaluate(() => { document.querySelector('#ndv2-cover-list .ndv2-chip.c-req').lastChild.textContent = 'ผู้ทดสอบ เอ'; }); await page.locator('#ndv2-cover').screenshot({ path: path.join(process.env.SHOT, 'dashboard-cover-queue.png') }); }
+
     // LINE quota >= 80% warning badges (desktop nav + mobile menu)
     assert.equal(await page.$eval('#ndv2-nav-badge', (e) => e.hidden), false, 'nav warning badge visible at 82%');
     assert.equal(await page.$eval('#ndv2-menu-badge', (e) => e.hidden), false, 'mobile menu warning badge visible at 82%');
