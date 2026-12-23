@@ -17,29 +17,33 @@ Intern: home ▸ Explore. Admin: Dashboard ▸ Review Links.
 - `shop-logo-search-ui-qa` — 🔎 Search: found pictures arrive unticked, amber when the name differs
 - `shop-category-check` — Jev suggests a category per shop, failures isolated
 - `shop-category-ui-qa` — ⚡ Categories: ≥ 80 % ticked, doubtful amber
-- `explore-youtube-qa` — 📺 YouTube channel tiles: 2 built-in + admin type youtube, new tab + noopener, no Beri / iframe / tools, 320 / 390
+- `explore-youtube-qa` — 📺 YouTube channel tiles: 2 built-in with covers + admin type youtube with a letter cover, @handle only when it differs, new tab + noopener, no Beri / iframe / tools, 320 / 390
 
 ## What usually lies
 
 - Jev / logo callables are stubbed; a stub that always succeeds hides the "failures isolated" paths — keep one shop failing.
 
-## 📺 YouTube channels (V101.602, Draft)
+## 📺 YouTube channels (V101.602; cover tiles V101.605, Draft)
 
 Owner 2026-12-23 via PO: "แบบ ก: เพิ่มการ์ด "ช่อง YouTube" ใน Explore" with https://www.youtube.com/@9arm. and https://www.youtube.com/@SundayboyInvest.
+V101.605, owner via PO: "ทำปก ลด text ซ้ำ" (a cover per channel, less repeated text).
 
 ### How to get to it (user POV)
 1. Home ▸ Mission ▸ Explore. Above the shop tiles: a row **📺 YouTube channels**.
-2. One tile per channel: a letter disc, the channel name, its @handle, and **▶ Open channel**.
+2. One tile per channel: a 16:9 cover with a small ▶ badge, then the channel name on one line. The @handle shows under it only when it is not just the name again.
 3. Tap the tile → YouTube opens in a new tab. Nothing else happens in the app.
 
 ### Rules (each line checked by `explore-youtube-qa`)
 - Y1. Two built-in channels, in this order: **9arm** `https://www.youtube.com/@9arm.` (the trailing dot is part of the real handle; `@9arm` without it is a different, small channel) and **SundayBoyInvest** `https://www.youtube.com/@SundayboyInvest`.
-- Y2. A tile is a plain link: `target="_blank"`, `rel="noopener noreferrer"`, https `youtube.com/@…` only. No embedded player (no iframe), no YouTube logo, no channel pictures (letter disc only), no YouTube API.
+- Y2. A tile is a plain link: `target="_blank"`, `rel="noopener noreferrer"`, https `youtube.com/@…` only. No embedded player (no iframe), no YouTube logo, no channel profile picture or banner, nothing loaded from YouTube, no YouTube API. The only picture is our own cover (Y7).
 - Y3. No Beri: no 🪙 coin, no review / copy / reviews buttons, no `explOpenLink` call, no Firestore write.
 - Y4. Admin-only adding: the built-in list is code; a `review_links` doc the admin saves with type **▶️ YouTube** (the admin form already has it) also shows here as a channel tile (same rules, no Beri) and is left out of the shop grid. The same URL twice shows once.
 - Y5. The channel row shows even when there are no shop links.
-- Y6. Phone: no side scroll at 320 / 390 px; tiles ≥ 44 px tall.
+- Y6. Phone: no side scroll at 320 / 390 px; tiles ≥ 44 px tall; no name or @handle cut off.
+- Y7. Covers (V101.605): each built-in channel has its own cover file `public/explore-yt/<id>.webp` (320×180, under 30 KB, with alt text). The covers are AI drawings (Gemini web, Nano Banana) of the channel's topic: no logo, profile picture, banner, face or text from the channel. A channel the admin adds has no cover file, so it gets a gradient and its first letter, with a colour made from its name; a cover field in the link data is ignored. If a cover file fails to load, the same gradient + letter shows. No text is repeated on a tile: no "Open channel" words; the @handle only when it differs from the name (compared without case, dots or spaces). The whole tile is one link with the label "Open the YouTube channel <name> (new tab)"; the ▶ badge is hidden from screen readers.
 
 ### What usually lies
 - `@9arm.` looks like a typo. It is not: the 1.6 M-subscriber channel is `@9arm.` (checked 2026-12-23).
+- Why admin channels get a letter cover and not an upload field: it needs no admin.html change, no storage and no picture taken from the channel. A real cover for a new channel is a code change (add the file + `cover` in `EXPLORE_YT`).
+- `9arm` vs `@9arm.` and `SundayBoyInvest` vs `@SundayboyInvest` count as the same, so neither built-in tile shows its @handle.
 - On 2026-12-23 no live `review_links` doc had type `youtube`, so Y4 changes nothing that is live; a YouTube link the admin adds later earns no Beri.
