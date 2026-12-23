@@ -17,13 +17,13 @@ const bullet = doc.slice(doc.indexOf('- **Which AI calls:**'), doc.indexOf('- **
 const listed = bullet.slice(0, bullet.indexOf('The Drug and Disease Codex')).match(/`([a-z_0-9]+)`/g).map(s => s.slice(1, -1));
 const notTouched = bullet.slice(bullet.indexOf('The Drug and Disease Codex')).match(/`([a-z_0-9]+)`/g).map(s => s.slice(1, -1));
 const WHICH = 'Which AI calls: only ✨ AI calls that carry intern-written case, note or journal text';
-assert.equal(listed.length, 10, 'the doc lists 10 tags');
+assert.equal(listed.length, 14, 'the doc lists 14 tags');
 assert.deepEqual([...piiMask.FEATURES].sort(), [...listed].sort(), WHICH + ' — the server list matches the doc');
 const fctx = { document: { createElement: () => ({}), head: { appendChild() {} } }, window: {} };
 vm.createContext(fctx); vm.runInContext(front, fctx);
 assert.deepEqual([...fctx.window.piiAi.FEATURES].sort(), [...listed].sort(), WHICH + ' — the browser list matches the doc');
 assert.deepEqual(notTouched.sort(), ['ai_review', 'disease_ai_review', 'review_writeup'].sort());
-notTouched.forEach(t => assert.ok(!piiMask.FEATURES.includes(t), 'The Drug and Disease Codex reviews (`ai_review`, `disease_ai_review`), quiz tools (including `review_writeup`), images and voice are not touched — ' + t));
+notTouched.forEach(t => assert.ok(!piiMask.FEATURES.includes(t), 'The Drug and Disease Codex reviews (`ai_review`, `disease_ai_review`), quiz tools (including `review_writeup`), other images and voice are not touched — ' + t));
 // every listed tag is really sent by a ✨ AI call in public/
 const pub = fs.readdirSync('public').filter(f => /\.(js|html)$/.test(f)).map(f => fs.readFileSync('public/' + f, 'utf8')).join('\n');
 listed.forEach(t => assert.ok(new RegExp("feature: ?'" + t + "'").test(pub), WHICH + ' — a caller sends ' + t));
@@ -56,10 +56,10 @@ const ctx = {
     sanitizeProxyErrorMessage: e => String(e && e.message), getSafeProviderError: () => ({}), console: { ...console, warn() {} }
 };
 vm.createContext(ctx); vm.runInContext(handler, ctx);
-async function call(feature, mode = 'ok') {
+async function call(feature, mode = 'ok', prompt = PROMPT) {
     maskCalls = []; maskMode = mode; providerPrompt = null; providerCalls = 0; usage = null;
     const res = { code: 200, status(n) { this.code = n; return this; }, json(d) { this.data = d; return this; } };
-    await ctx.exports.callAIProxy({ body: { provider: 'openai', model: 'gpt-5.4-mini', prompt: PROMPT, feature } }, res);
+    await ctx.exports.callAIProxy({ body: { provider: 'openai', model: 'gpt-5.4-mini', prompt, feature } }, res);
     return res;
 }
 
@@ -77,9 +77,9 @@ global.setTimeout = (fn, ms, ...a) => { timers.push(ms); return realSetTimeout(f
         NAMES.forEach(n => assert.ok(!providerPrompt.includes(n), 'What is hidden: ' + feature + ' — the provider never sees ' + n));
         assert.ok(providerPrompt.includes('[ชื่อ1]') && providerPrompt.includes('[HN1]') && providerPrompt.includes('[โทร1]') && providerPrompt.includes('amoxicillin') && providerPrompt.includes('อายุ 67 ปี'), 'What is kept: age, dates, drug names, disease names, places and hospital or shop names — ' + feature);
         assert.equal(r.code, 200);
-        if (['case_article', 'case_card_ask', 'case_to_quiz'].includes(feature)) {
+        if (piiMask.KEEP_PLACEHOLDERS.includes(feature)) {
             assert.equal(r.data.text, 'สรุป: [ชื่อ 1] แพ้ amoxicillin; โทรหา [ชื่อ2] ที่ [โทร1] ([HN1])',
-                '`case_article`, `case_card_ask` and `case_to_quiz` keep the placeholders (`[ชื่อ1]`, `[HN1]` …) in their reply, because their output reaches interns and must stay anonymous — ' + feature);
+                'Shared case outputs retain placeholders — ' + feature);
         } else {
             assert.equal(r.data.text, 'สรุป: นางสมศรี ใจดี แพ้ amoxicillin; โทรหา มาลี ที่ 081-234-5678 (HN 6512345)',
                 'Names come back: placeholders in the AI\'s reply are swapped back to the real text on our server before it reaches the admin\'s browser. A placeholder the AI changed, such as `[ชื่อ 1]`, is still matched.');
@@ -94,14 +94,24 @@ global.setTimeout = (fn, ms, ...a) => { timers.push(ms); return realSetTimeout(f
     for (const feature of [...notTouched, 'quiz_audit', undefined]) {
         const r = await call(feature);
         assert.equal(maskCalls.length, 0, String(feature) + ' is not masked');
-        assert.equal(providerPrompt, PROMPT, 'The Drug and Disease Codex reviews (`ai_review`, `disease_ai_review`), quiz tools (including `review_writeup`), images and voice are not touched — ' + feature);
+        assert.equal(providerPrompt, PROMPT, 'The Drug and Disease Codex reviews (`ai_review`, `disease_ai_review`), quiz tools (including `review_writeup`), other images and voice are not touched — ' + feature);
         assert.equal(r.data.pii, undefined);
         assert.equal(usage[5].pii, undefined);
     }
+    // Old Laboon tabs still put literal identifiers in labelled rows and repeat them in the note.
+    const legacy = 'Case Data:\nCase Ref: QZ.901/77\nUser: DemoWriter\nDisease: cough\nCustomer: Test(ZZ)\nRaw Note:\nTest(ZZ) QZ.901/77 cough';
+    const old = await call('laboon_brief', 'ok', legacy);
+    assert.equal(old.code, 200);
+    for (const text of [providerPrompt, maskCalls[0].body.text]) {
+        assert.doesNotMatch(text, /QZ|DemoWriter|Test\(ZZ\)|Case Ref:|Customer:/i);
+        assert.match(text, /cough/);
+    }
+    assert.equal((await call('laboon_brief', 'ok', ['text'])).code, 400);
+    assert.equal(providerCalls, 0);
     // Fail closed
-    for (const mode of ['down', 'hang', 'garbage']) {
+    for (const feature of ['lnr_ai_review', 'laboon_brief', 'casecard_image']) for (const mode of ['down', 'hang', 'garbage']) {
         timers.length = 0;
-        const r = await call('lnr_ai_review', mode);
+        const r = await call(feature, mode);
         assert.equal(providerCalls, 0, 'Fail closed: if the mask service fails or takes longer than 10 s, no text goes to the AI, and the admin gets the offline message — ' + mode);
         assert.equal(r.code, 503);
         assert.equal(r.data.error, '🔒 Name check is offline · AI not sent · try again in a minute', 'Fail closed: the admin gets the offline message — ' + mode);
@@ -171,5 +181,5 @@ global.setTimeout = (fn, ms, ...a) => { timers.push(ms); return realSetTimeout(f
     await assert.rejects(bctx.window.callUniversalAI('gemini-3.6-flash', 'x', false, null, '', { feature: 'quiz_audit' }));
     assert.equal(local.length, 0, 'no helper loaded = fail closed');
 
-    console.log('PASS: ai-proxy-mask-check — 10 listed tags masked before the provider and restored after, unlisted tags untouched, mask down / slow / no key = no AI call + the offline error, only counts logged, no browser fallback for listed tags');
+    console.log('PASS: ai-proxy-mask-check — 14 listed tags masked before the provider, shared outputs anonymous, unlisted tags untouched, mask down / slow / no key = no AI call + the offline error, only counts logged, no browser fallback for listed tags');
 })().catch(e => { console.error(e); process.exitCode = 1; });

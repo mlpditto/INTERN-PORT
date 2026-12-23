@@ -1089,7 +1089,7 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
         // 🔒 PDPA: a masked call gets the real text back here, on the server; its counts (never the names) ride on the reply and the usage record.
         let pii = null;
         res.json = (payload) => {
-            if (pii) payload = piiMask.restoreReply(payload, pii, !!isJson, feature);   // case_article / case_card_ask / case_to_quiz keep the placeholders
+            if (pii) payload = piiMask.restoreReply(payload, pii, !!isJson, feature);   // shared case outputs keep the placeholders
             if (payload && !payload.error) {
                 recordAiUsage(usageProvider, payload.model || model, payload.tokens, callerIsAdmin, feature, pii ? { ...(payload.usage || {}), pii: pii.counts } : (payload.usage || {}));
             }
@@ -1099,9 +1099,10 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
         // 🔒 PDPA name mask before AI (docs/features/pdpa-mask.md): for the listed feature tags, names, HN, ID card and phone numbers
         // become [ชื่อ1] / [HN1] / [เลขบัตร1] / [โทร1] before the provider sees the prompt. Fail closed: piiMask down or slower
         // than 10 s = no provider call, a 503 with the offline message.
-        if (piiMask.FEATURES.includes(feature) && typeof prompt === "string" && prompt) {
+        if (piiMask.FEATURES.includes(feature)) {
+            if (typeof prompt !== "string" || !prompt.trim()) return res.status(400).json({ error: "Expected a text prompt" });
             try {
-                pii = await piiMask.mask(prompt, { key: process.env.PII_MASK_KEY, post: axios.post });
+                pii = await piiMask.mask(prompt, { feature, key: process.env.PII_MASK_KEY, post: axios.post });
             } catch (e) {
                 console.warn("piiMask failed, AI not sent:", e && e.message);
                 return res.status(503).json({ error: piiMask.OFFLINE, piiOffline: true });
