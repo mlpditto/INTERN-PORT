@@ -71,7 +71,7 @@
         if (g.k > 1) reorder(g);
         var id = g.queue[0];
         g.round = { k: g.k, card: id, t0: t, sharp: t + BLUR, end: t + BLUR + ROUND, by: null, en: !!(g.by[id] && g.by[id].clueEn) && g.ernd() < EN_SHARE };
-        g.round.enOpt = g.round.en && g.prnd() < EN_OPT;   // S19b (owner 2026-12-23 "เพิ่มความท้าทาย โจทย์บางข้อ ตัวเลือกจะเปลี่ยนตามภาษาโจทย์ด้วย"): the cards show their English names
+        g.round.enOpt = g.round.en && g.prnd() < EN_OPT;   // S19b (owner 2026-12-23 "โจทย์ภาษาอังกฤษ ตัวเลือกต้องภาษาอังกฤษด้วย"): every English round shows the English card names
         g.phase = 'clue';
         for (var s = 0; s < g.seats.length; s++) if (g.seats[s].bot) g.seats[s].plan = plan(g, g.round.sharp);
     }
