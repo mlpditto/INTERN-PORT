@@ -1,11 +1,11 @@
-// V101.607 📒 Day log card in Schedule ▸ Today (docs/features/day-log.md R1–R7, R9–R11; owner answers 2026-12-23). The REAL public/index.html on a touch phone
+// V101.607 📒 Day log card in Schedule ▸ Today (docs/features/day-log.md R1–R7, R9–R11, R14 🥤 drink V101.613; owner answers 2026-12-23). The REAL public/index.html on a touch phone
 // (file://, network blocked, Firebase stubbed, clock pinned to Wed 23 Dec 2026 12:30 Bangkok). SHOT=<dir> writes 320 / 390 px PNGs.
 'use strict';
 const path = require('node:path'), fs = require('node:fs'), assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
-const SHOT = process.env.SHOT || '';
+const SHOT = process.env.SHOT || '', DSHOT = process.env.DRINK_SHOT || '';   // DRINK_SHOT=<dir>: R14 drink shots (EN + TH)
 const idx = fs.readFileSync('public/index.html', 'utf8');
 let n = 0; const ok = (c, m) => { n++; assert.ok(c, m); };
 const T0 = new Date('2026-12-23T12:30:00+07:00').getTime();
@@ -138,6 +138,46 @@ const S = page => page.evaluate(() => {
         const meals = await page.evaluate(() => [[10, 29], [10, 30], [14, 59], [15, 0], [20, 59], [21, 0], [0, 5]].map(([h, m]) => dlMeal(h, m)).join(''));
         ok(meals === 'bllddsb', `R2: 10:29 b · 10:30 l · 14:59 l · 15:00 d · 20:59 d · 21:00 s · 00:05 b (before 10:30) (${meals})`);
         await ctx.close();
+        // R14 (V101.613): 🥤 Drink beside 🍚 — one tap = one drink entry, optional name, Same again, Undo; 💧 stays plain water
+        for (const w of [390, 320]) {
+            const { page, errors, net, ctx } = await open(browser, w);
+            net.length = 0;
+            const L = () => page.evaluate(() => {
+                const card = document.getElementById('dl-card'), bs = [...card.querySelectorAll('.dl-btns .dl-btn')], cr = card.getBoundingClientRect();
+                const badges = [...card.querySelectorAll('.dl-btns .dl-n')]; badges.forEach(b => { b.style.display = 'none'; });   // the ×N badge sits over the corner on purpose
+                const r = bs.map(b => b.getBoundingClientRect());
+                const fitNow = bs.every((b, i) => b.scrollWidth <= b.clientWidth + 1); badges.forEach(b => { b.style.display = ''; });
+                return { ids: bs.map(b => b.id).join(','), cols: getComputedStyle(card.querySelector('.dl-btns')).gridTemplateColumns.split(' ').length, h: Math.min(...r.map(x => x.height)),
+                    row1: Math.abs(r[0].top - r[1].top) < 1, fit: fitNow && bs.every((b, i) => r[i].left >= cr.left - 0.5 && r[i].right <= cr.right + 0.5), sw: document.documentElement.scrollWidth,
+                    drink: card.querySelector('#dl-drink').innerText.replace(/\s+/g, ' ').trim() };
+            });
+            let l = await L();
+            ok(l.ids === 'dl-ate,dl-drink,dl-water,dl-move' && l.cols === 2 && l.row1, `R14 ${w}: 4 buttons in 2 × 2, 🥤 Drink beside 🍚 Ate (${l.ids}, ${l.cols} cols)`);
+            ok(l.h >= 44 && l.fit && l.sw <= w && /^🥤 Drink/.test(l.drink), `R14 + R10 ${w}: every button ≥ 44 px, inside the card, nothing cut, no side scroll (${Math.round(l.h)} px, page ${l.sw}, "${l.drink}")`);
+            if (DSHOT) await page.locator('#dl-card').screenshot({ path: path.join(DSHOT, `day-log-drink-start-en-${w}.png`) });
+            await page.click('#dl-drink'); let s = await S(page);
+            const dr = s.today.filter(x => x.k === 'drink');
+            ok(s.today.length === 1 && dr.length === 1 && !('m' in dr[0]) && dr[0].d === '2026-12-23', `R14 + R1 ${w}: one 🥤 tap = one drink entry for today, no meal (${JSON.stringify(dr[0])})`);
+            const dtx = await page.evaluate(() => document.querySelector('#dl-drink').textContent);
+            ok(/×1/.test(dtx) && !/×/.test(s.water) && /Drink/.test(s.last) && s.undo && s.name, `R14 + R3 + R5 ${w}: 🥤 shows ×1 (💧 still none), last entry "Drink", Undo and the optional name box show (${s.last})`);
+            if (DSHOT) await page.locator('#dl-card').screenshot({ path: path.join(DSHOT, `day-log-drink-name-en-${w}.png`) });
+            await page.fill('#dl-name', 'กาแฟ'); await page.keyboard.press('Enter'); s = await S(page);
+            ok(s.today[0].t === 'กาแฟ' && !s.name && s.again[0] === '🥤 กาแฟ', `R14 + R5 + R6 ${w}: the name "กาแฟ" is saved on that drink and leads Same again (${s.again.join('|')})`);
+            await tick(page, 60000); await page.click('#dl-water'); s = await S(page);
+            ok(!s.name && s.today.filter(x => x.k === 'water').length === 1 && !s.today.find(x => x.k === 'water').t, `R14 ${w}: 💧 +1 glass stays plain water: its own entry, no name box`);
+            await tick(page, 120000); await page.click('#dl-again-0'); s = await S(page);
+            ok(s.today.filter(x => x.k === 'drink' && x.t === 'กาแฟ').length === 2 && /×2/.test(await page.evaluate(() => document.querySelector('#dl-drink').textContent)), `R14 + R6 ${w}: Same again "🥤 กาแฟ" adds a NEW drink entry today (×2)`);
+            const gone = s.today[0].id; await page.click('#dl-undo'); s = await S(page);
+            ok(!s.today.some(x => x.id === gone) && s.tomb[gone] && s.today.filter(x => x.k === 'drink').length === 1, `R14 + R4 ${w}: Undo removes the newest drink with a tombstone`);
+            if (DSHOT) await page.locator('#dl-card').screenshot({ path: path.join(DSHOT, `day-log-drink-used-en-${w}.png`) });
+            await page.evaluate(() => { document.body.classList.add('lang-th-on'); schRenderAgenda(); });
+            l = await L();
+            ok(/เครื่องดื่ม/.test(l.drink) && l.h >= 44 && l.fit && l.sw <= w, `R14 + R10 ${w}: with TH on "🥤 Drink เครื่องดื่ม" reads in Thai, ≥ 44 px, nothing cut (${l.drink})`);
+            if (DSHOT) await page.locator('#dl-card').screenshot({ path: path.join(DSHOT, `day-log-drink-used-th-${w}.png`) });
+            s = await S(page);
+            ok(!s.photo && s.award === 0 && !net.length && !errors.filter(e => !/firebase|Firebase/.test(e)).length, `R14 + R9 ${w}: no photo, no Beri, no network, no page errors (${errors.join(' | ').slice(0, 150)})`);
+            await ctx.close();
+        }
     } finally { await browser.close(); }
-    console.log('PASS: Day log — one tap ate / water / moved, meal from the Bangkok clock, ×N today, undo newest, optional name, Same again (3), x of 7 days Mon–Sun, Mood → Journal, no photo, no Beri / network, 320 / 390 · ' + n + ' checks');
+    console.log('PASS: Day log — one tap ate / 🥤 drink / water / moved, meal from the Bangkok clock, ×N today, undo newest, optional name, Same again (3), x of 7 days Mon–Sun, Mood → Journal, no photo, no Beri / network, 320 / 390 · ' + n + ' checks');
 })().catch(e => { console.error('FAIL: ' + e.message); process.exit(1); });

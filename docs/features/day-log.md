@@ -1,4 +1,4 @@
-# 📒 Day log (V101.607)
+# 📒 Day log (V101.607; 🥤 drink button V101.613, Draft)
 
 Owner idea 2026-12-23: "นำมาเป็น IDEA ทำ daily log ให้ USER" (ideas only from another app; nothing of its name, look or wording is used).
 Size **S** from the concept doc (`Shared\intern-port\daily-log\daily-log-concept.md`). Draft PR, built on the owner's 9 answers below.
@@ -26,25 +26,26 @@ A meal photo could therefore vanish without the intern doing anything, which bre
 
 ## How to get to it (user POV)
 1. Home ▸ Schedule. Under the TODAY header (or at the top when nothing is due today) sits the green **📒 Day log · บันทึกวันนี้** card.
-2. Tap **🍚 Ate**, **💧 +1 glass** or **🏃 Moved**. It is saved at once; the button shows ×N for today.
-3. Under the buttons: the last entry today ("🍚 Lunch · 12:30") with **↶ Undo**. After 🍚 or 🏃 a small box offers **Name it (optional)** ✓ (e.g. "khao man gai", "walk").
+2. Tap **🍚 Ate**, **🥤 Drink**, **💧 +1 glass** or **🏃 Moved** (2 × 2, Ate and Drink side by side). It is saved at once; the button shows ×N for today.
+3. Under the buttons: the last entry today ("🍚 Lunch · 12:30") with **↶ Undo**. After 🍚, 🥤 or 🏃 a small box offers **Name it (optional)** ✓ (e.g. "khao man gai", "กาแฟ", "walk").
 4. Named entries show up as **Same again** chips (the last 3 different ones). One tap logs it again, today.
 5. The week row M T W T F S S lights the days that have an entry; the head says **Logged x of 7 days · บันทึกแล้ว x จาก 7 วัน**.
 6. **🙂 Mood → Journal** opens the Journal's own mood picker (after a Journal entry today it shows that day's mood emoji).
 7. 🔒 "Only you see what you log · admin sees only the number of days". Without a connection the card says "Saved on this device · syncs later".
 
 ## Rules (each line checked by a script)
-- R1. One tap = one entry, saved on the device at once: 🍚 ate / 💧 water / 🏃 moved, with today's Bangkok date. No form, no second tap.
+- R1. One tap = one entry, saved on the device at once: 🍚 ate / 🥤 drink / 💧 water / 🏃 moved, with today's Bangkok date. No form, no second tap.
 - R2. 🍚 picks the meal from the Bangkok clock: 00:00–10:29 Breakfast · before 15:00 Lunch · before 21:00 Dinner · 21:00–23:59 Snack.
 - R3. Each button shows ×N = today's count of that kind (none at 0). Yesterday's entries do not count.
 - R4. ↶ Undo removes today's newest entry only (a tombstone, so another device cannot bring it back). Nothing to undo → no Undo button.
-- R5. After a 🍚 or 🏃 tap the optional name box shows; ✓ or Enter saves the name (max 40 characters) on that entry. 💧 has no name box.
+- R5. After a 🍚, 🥤 or 🏃 tap the optional name box shows; ✓ or Enter saves the name (max 40 characters) on that entry. 💧 has no name box.
 - R6. Same again = up to 3 most recent named entries, different by kind + name (case-insensitive). A tap adds a NEW entry today with that kind and name. Unnamed taps never show there (they are the buttons).
 - R7. x = the days Mon–Sun of this week that have at least one entry, shown as "Logged x of 7 days · บันทึกแล้ว x จาก 7 วัน · 7일 중 x일 기록"; the week row lights the same days and rings today. No streak.
 - R8. Sync: the card's data is the field `dlog` of the intern's own `fin/<uid>` doc. Per-entry last-write-wins on `upd`, deletes travel as tombstones (90 days), two devices merge to the same list. A Day log write touches only `dlog` (+ `dlogAt`); a FIN write carries `dlog` through unchanged. Not signed in or offline → saved on the device and the card says so.
 - R9. Nothing else: no Beri / award call, no AI call, no photo (no file input, camera, image or blob in the card or its sync), no admin read of `fin/<uid>` (owner-only rule, unchanged).
 - R11. Mood: the card has no mood picker. 🙂 Mood → Journal closes Schedule and opens Mission ▸ Journal (Day tab) at the existing mood picker. If the intern's own Journal entry today has a mood, the button shows that emoji. The Day log writes no mood.
 - R12. Admin day count: after a successful sync the page writes ONE field to the intern's own `users/<uid>` doc: `dlogDays` = how many different days have at least one entry (all time). No kinds, names, times or meals. Written with `update` (never re-creates a doc), only when the number changed. `users/<uid>` is read by admins and the intern only, and an intern may already update their own doc for fields not on the server-only list, so **no rules or functions change**. The admin page has no Day log column yet (admin.html is the admin team's file); an admin sees the field on the user's doc.
+- R14. 🥤 Drink (V101.613, owner 2026-12-23: "เครื่องดื่มใส่ตรงนี้ได้ด้วย", then "A ปุ่มเครื่องดื่มแยก (Recommended)"): a button beside 🍚. One tap = one entry of kind `drink` ("Drink เครื่องดื่ม 음료"), 1 glass / cup, no list of types; the optional name box follows (R5), so "กาแฟ" or "ชาเขียว" is a name the intern types, and a named drink shows in Same again (R6) and is undone by ↶ Undo (R4). 💧 +1 glass stays plain water: no name box, its own ×N. A drink has no meal. It syncs like every entry (R8) and only adds a day to `dlogDays` when it is the day's first entry (R12). No Beri, no photo.
 - R10. Phone: fits 320 px with no side scroll; buttons ≥ 44 px tall; a typed name (any script) is shown as typed (not hidden by the TH / KR toggle) and escaped.
 
 ## Scripts that drive it

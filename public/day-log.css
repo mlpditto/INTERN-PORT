@@ -1,8 +1,8 @@
-/* V101.607 📒 Day log card in Schedule ▸ Today (docs/features/day-log.md) */
+/* V101.607 📒 Day log card (V101.613: 🥤 drink button) in Schedule ▸ Today (docs/features/day-log.md) */
 #sch-agenda .dl-card { margin: 6px 0 10px; padding: 10px; border: 1px solid #bbf7d0; border-radius: 14px; background: #f0fdf4; }
 #sch-agenda .dl-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; font-size: .82em; color: #14532d; }
 #sch-agenda .dl-wk { font-size: .86em; font-weight: 700; color: #15803d; }
-#sch-agenda .dl-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+#sch-agenda .dl-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }   /* V101.613: 4 buttons in 2 × 2 (Ate | Drink, Water | Moved) so EN + TH fit at 320 */
 #sch-agenda .dl-btn { position: relative; min-height: 48px; margin: 0; padding: 6px 4px; border: 1px solid #86efac; border-radius: 12px; background: #fff; color: #14532d;
     font: inherit; font-size: .74em; font-weight: 800; line-height: 1.2; cursor: pointer;
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 0 4px; text-align: center; overflow-wrap: normal; word-break: normal; }   /* EN and TH / KR parts wrap as whole words (no "Mov ed") */

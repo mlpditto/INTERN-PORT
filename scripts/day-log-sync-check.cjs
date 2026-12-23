@@ -1,4 +1,4 @@
-// V101.607 📒 Day log sync (docs/features/day-log.md R8, R12 admin day count): the REAL dl* and fin* blocks from public/index.html, two fake devices
+// V101.607 📒 Day log sync (docs/features/day-log.md R8, R12 admin day count, R14 🥤 drink V101.613): the REAL dl* and fin* blocks from public/index.html, two fake devices
 // (two localStorage objects) and ONE fake fin/<uid> doc with a transaction stub (get / set / update like the compat SDK).
 //   node scripts/day-log-sync-check.cjs
 'use strict';
@@ -72,6 +72,18 @@ const ids = d => st(d).e.map(x => x.id).sort().join(',');
     on(B); const d = st(B); const w = d.e.find(x => x.t === 'walk'); w.t = 'long walk'; w.upd = Date.now() + 5000; B[KEY] = JSON.stringify(d);
     await app.dlSync(); on(A); await app.dlSync();
     ok(st(A).e.some(x => x.t === 'long walk') && !st(A).e.some(x => x.t === 'walk'), 'R8: per-entry last-write-wins on upd');
+
+    // 3c. R14: a named 🥤 drink syncs like any entry; on a day that already has entries it does not change dlogDays; a new day does
+    on(A); clock = { dateKey: '2026-12-23', hour: 14, minute: 10 }; const dk = app.dlAdd('drink', 'ชาเขียว'); await app.dlSync(); await flush();
+    const uw2 = userWrites.length; on(B); await app.dlSync();
+    const dB = st(B).e.find(x => x.id === dk.id);
+    ok(dB && dB.k === 'drink' && dB.t === 'ชาเขียว' && !('m' in dB) && remote.dlog.e.some(x => x.id === dk.id), 'R14 + R8: a named drink reaches the doc and the other device (kind drink, no meal)');
+    on(A); await app.dlSync(); await flush();
+    ok(userWrites.length === uw2, `R14 + R12: a drink on a day that already has entries does not re-send dlogDays (${userWrites.length - uw2})`);
+    ok(app.dlAgainList().some(a => a.k === 'drink' && a.t === 'ชาเขียว'), 'R14 + R6: the named drink is offered in Same again');
+    on(A); clock = { dateKey: '2026-12-25', hour: 8, minute: 0 }; app.dlTap('drink'); await app.dlSync(); await flush();
+    ok(userWrites.length === uw2 + 1 && userWrites[userWrites.length - 1].dlogDays === 3, `R14 + R12: a drink as the first entry of a new day → dlogDays 3 (${JSON.stringify(userWrites.slice(-1))})`);
+    clock = { dateKey: '2026-12-23', hour: 13, minute: 30 };
 
     // 4. a Day log write touches only dlog; a FIN write carries dlog through
     remote.plans = { '2026-12': { daily: 300 } }; remote.expenses = [{ id: 'x1', date: '2026-12-23', amount: 60, cat: '🍜 Food', ts: 1, upd: 1 }];
