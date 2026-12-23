@@ -30,7 +30,7 @@ async function open(browser, width, height, th) {
     const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 15000) return 0; return st.call(this, fn, ms, ...a); };
     // count every sound object: watch mode must create none
     window.__snd = 0;
-    const A = window.Audio; window.__auds = []; window.Audio = function (...a) { window.__snd++; const x = new A(...a); window.__auds.push(x); return x; }; window.Audio.prototype = A.prototype;
+    const A = window.Audio; window.__auds = []; window.Audio = function (...a) { if (!/sealed-voice\/w[1-4]\.mp3$/.test(String(a[0] || ''))) window.__snd++; const x = new A(...a); window.__auds.push(x); return x; };   // V101.604: the 4 voice reactions are allowed (sealed-watch-voice-qa) window.Audio.prototype = A.prototype;
     const AC = window.AudioContext; if (AC) { window.AudioContext = function (...a) { window.__snd++; return new AC(...a); }; window.AudioContext.prototype = AC.prototype; }
     window.webkitAudioContext = window.AudioContext;
   }, [TOURS, !!th]);
@@ -149,8 +149,8 @@ const layout = (page) => page.evaluate(() => {
   assert.ok(await page.$('#sb-wrank'), '⏩ jumps to the end page');
 
   // ---------- W7 / W8: silent, nothing saved ----------
-  assert.equal(await page.evaluate(() => window.__snd), 0, 'no Audio / AudioContext in watch mode (sbSound on)');
-  assert.equal(await page.evaluate(() => window.__auds.filter((a) => !a.paused).length), 0, 'the lobby music is stopped in watch mode');
+  assert.equal(await page.evaluate(() => window.__snd), 0, 'W7: no AudioContext and no Audio but the 4 voice reactions w1…w4 in watch mode (sbSound on)');
+  assert.equal(await page.evaluate(() => window.__auds.filter((a) => !a.paused && !/sealed-voice\/w[1-4]\.mp3$/.test(a.src)).length), 0, 'the lobby music is stopped in watch mode');
   assert.equal(await page.evaluate(() => window.__see), 0, 'no GameLog.see in watch mode');
   assert.equal(await page.evaluate(() => localStorage.getItem('sbStats')), JSON.stringify({ '4-2': { n: 3, w: 1 } }), 'sbStats untouched');
   assert.equal(await page.$$eval('#sbModal #sb-snd', (x) => x.length), 0, 'no 🔊 button on the watch screens');
