@@ -53,9 +53,9 @@
         ['allergy_cross', ['เคยแพ้ NSAIDs', 'Past NSAID reaction', 'NSAID 과민반응 병력'], ['เคยผื่น / หอบ / บวม หลังใช้ NSAIDs หรือแอสไพริน', 'Rash, wheeze or swelling after an NSAID or aspirin', 'NSAID 또는 아스피린 사용 후 발진·천명·부종'], 'red'],
         ['asthma_polyp', ['หอบหืด + ริดสีดวงจมูก', 'Asthma + nasal polyps', '천식 + 비용종'], ['คัดจมูก มีติ่งเนื้อในจมูก และหอบ', 'Blocked nose, nasal polyps and asthma', '코막힘·비용종과 천식'], 'red'],
         ['asthma_only', ['หอบหืดอย่างเดียว', 'Asthma only', '천식만 있음'], ['ยังไม่เคยหอบหลังใช้ NSAIDs หรือแอสไพริน', 'Never wheezy after an NSAID or aspirin', 'NSAID 또는 아스피린 후 천명이 생긴 적 없음'], 'amber'],
-        ['preg_u20', ['ตั้งครรภ์ < 20 wk', 'Pregnant < 20 wk', '임신 20주 미만'], ['อายุครรภ์ก่อน 20 สัปดาห์', 'Before 20 weeks of pregnancy', '임신 20주 전'], 'amber'],
-        ['preg_20_29', ['ตั้งครรภ์ 20–29 wk', 'Pregnant 20–29 wk', '임신 20–29주'], ['เสี่ยงไตทารก / น้ำคร่ำน้อย', 'Fetal kidney / low amniotic fluid', '태아 신장·양수과소증 위험'], 'red'],
-        ['preg_30', ['ตั้งครรภ์ ≥ 30 wk', 'Pregnant ≥ 30 wk', '임신 30주 이상'], ['ห้ามใช้ เสี่ยง ductus ปิดก่อนกำหนด', 'Contraindicated: early ductus closure', '금기: 동맥관 조기 폐쇄'], 'red'],
+        ['preg_u20', ['ตั้งครรภ์ < 20 สัปดาห์', 'Pregnant < 20 wk', '임신 20주 미만'], ['อายุครรภ์ก่อน 20 สัปดาห์', 'Before 20 weeks of pregnancy', '임신 20주 전'], 'amber'],
+        ['preg_20_29', ['ตั้งครรภ์ 20–29 สัปดาห์', 'Pregnant 20–29 wk', '임신 20–29주'], ['เสี่ยงไตทารก / น้ำคร่ำน้อย', 'Fetal kidney / low amniotic fluid', '태아 신장·양수과소증 위험'], 'red'],
+        ['preg_30', ['ตั้งครรภ์ ≥ 30 สัปดาห์', 'Pregnant ≥ 30 wk', '임신 30주 이상'], ['ห้ามใช้ เสี่ยง ductus ปิดก่อนกำหนด', 'Contraindicated: early ductus closure', '금기: 동맥관 조기 폐쇄'], 'red'],
         ['lactation', ['ให้นมบุตร', 'Breastfeeding', '수유 중'], ['ยังใช้ ibuprofen ระยะสั้นได้', 'Short-term ibuprofen is still fine', '단기 이부프로펜은 가능'], 'green']
     ];
     const COMORBID = [
@@ -71,7 +71,7 @@
     ];
     const COMEDS = [
         ['warfarin', ['Warfarin / DOAC', 'Warfarin / DOAC', '와파린 / DOAC'], null, 'red'],
-        ['antiplatelet', ['ต้านเกล็ดเลือด / Aspirin ขนาดต่ำ', 'Antiplatelet / low-dose aspirin', '항혈소판제 / 저용량 아스피린'], null, 'amber'],
+        ['antiplatelet', ['ต้านเกล็ดเลือด / แอสไพรินขนาดต่ำ', 'Antiplatelet / low-dose aspirin', '항혈소판제 / 저용량 아스피린'], null, 'amber'],
         ['steroid_ssri', ['สเตียรอยด์กิน / SSRI', 'Oral steroid / SSRI', '경구 스테로이드 / SSRI'], null, 'amber'],
         ['acei', ['ACEi / ARB', 'ACEi / ARB', 'ACEi / ARB'], null, 'amber'],
         ['diuretic', ['ยาขับปัสสาวะ', 'Diuretic', '이뇨제'], null, 'amber'],
@@ -100,8 +100,8 @@
         av_mystery: ['หยุดยาชุด / ยาไม่ทราบชื่อทันที (เสี่ยง NSAIDs ซ้ำและสเตียรอยด์แฝง)', 'Stop the unlabelled mix / unknown drug now (risk of duplicate NSAIDs and hidden steroids)', '혼합약·이름 모를 약은 즉시 중단 (NSAID 중복·숨은 스테로이드 위험)'],
         av_dengue: ['ห้ามใช้ NSAIDs และ Aspirin เมื่อสงสัยไข้เลือดออก (เสี่ยงเลือดออก)', 'No NSAIDs or aspirin while dengue is suspected (bleeding risk)', '뎅기열 의심 시 NSAID·아스피린 금지 (출혈 위험)'],
         av_dup: ['หยุด NSAIDs ซ้ำซ้อน (รูปแบบกินไม่เกิน 1 ชนิด)', 'Stop duplicate NSAIDs (one oral NSAID at most)', 'NSAID 중복 중단 (경구 NSAID는 1종 이하)'],
-        av_preg30: ['ห้ามใช้ NSAIDs เมื่ออายุครรภ์ ≥ 30 wk (เสี่ยง ductus arteriosus ของทารกปิดก่อนกำหนด)', 'No NSAIDs at ≥ 30 weeks (premature closure of the fetal ductus arteriosus)', '임신 30주 이상 NSAID 금기 (태아 동맥관 조기 폐쇄 위험)'],
-        av_preg20: ['เลี่ยง NSAIDs ช่วงอายุครรภ์ 20–29 wk (ไตทารกทำงานผิดปกติ / น้ำคร่ำน้อย)', 'Avoid NSAIDs at 20–29 weeks (fetal kidney dysfunction / low amniotic fluid)', '임신 20–29주 NSAID 피하기 (태아 신기능 이상·양수과소증)'],
+        av_preg30: ['ห้ามใช้ NSAIDs เมื่ออายุครรภ์ ≥ 30 สัปดาห์ (เสี่ยงที่ ductus arteriosus ของทารกจะปิดก่อนกำหนด)', 'No NSAIDs at ≥ 30 weeks (premature closure of the fetal ductus arteriosus)', '임신 30주 이상 NSAID 금기 (태아 동맥관 조기 폐쇄 위험)'],
+        av_preg20: ['เลี่ยง NSAIDs ช่วงอายุครรภ์ 20–29 สัปดาห์ (ไตทารกทำงานผิดปกติ / น้ำคร่ำน้อย)', 'Avoid NSAIDs at 20–29 weeks (fetal kidney dysfunction / low amniotic fluid)', '임신 20–29주 NSAID 피하기 (태아 신기능 이상·양수과소증)'],
         av_allergy: ['เลี่ยง NSAID ที่เคยแพ้ และกลุ่มที่อาจแพ้ข้ามได้ จนกว่าจะจำแนกชนิดการแพ้', 'Avoid the NSAID that caused the reaction, and possible cross-reacting NSAIDs, until the reaction type is classified', '반응을 일으킨 NSAID와 교차반응 가능 NSAID는 반응 유형 분류 전까지 피하기'],
         av_renal: ['ห้ามใช้ NSAIDs รูปแบบกิน (ไตเสื่อมรุนแรง / ขาดน้ำ / ตับแข็ง)', 'No oral NSAIDs (severe CKD / dehydration / cirrhosis)', '경구 NSAID 금지 (중증 CKD·탈수·간경변)'],
         av_triple: ['พบ Triple Whammy (ACEi/ARB + ยาขับปัสสาวะ + NSAID) เสี่ยงไตวายเฉียบพลัน', 'Triple whammy (ACEi/ARB + diuretic + NSAID): acute kidney injury risk', '트리플 위미 (ACEi/ARB + 이뇨제 + NSAID): 급성 신손상 위험'],
@@ -109,20 +109,20 @@
         av_gi: ['เสี่ยงเลือดออก GI สูง (เคยแผล / เลือดออก GI · Warfarin / DOAC · อายุ ≥ 65 + สเตียรอยด์ / SSRI) เลี่ยงยากิน', 'High GI-bleed risk (past ulcer / bleed · warfarin / DOAC · age ≥ 65 + steroid / SSRI): avoid oral NSAIDs', '위장관 출혈 고위험 (궤양·출혈 병력 · 와파린/DOAC · 65세 이상 + 스테로이드/SSRI): 경구 NSAID 피하기'],
         av_tox: ['เลี่ยง NSAIDs ร่วม Methotrexate / Lithium / TDF / Cyclosporine / Tacrolimus (พิษต่อไต หรือระดับยาสูงขึ้น)', 'Avoid NSAIDs with methotrexate / lithium / TDF / ciclosporin / tacrolimus (kidney toxicity or raised drug levels)', '메토트렉세이트·리튬·TDF·사이클로스포린·타크로리무스와 NSAID 병용 피하기 (신독성·약물 농도 상승)'],
         // caution
-        wa_preg_u20: ['ตั้งครรภ์ < 20 wk: เลี่ยงถ้าไม่จำเป็น และปรึกษาแพทย์ก่อน', 'Pregnant < 20 weeks: avoid unless needed, ask the doctor first', '임신 20주 미만: 꼭 필요할 때만, 먼저 의사와 상담'],
-        wa_preg_asa: ['คำเตือนเรื่องครรภ์ไม่รวม Aspirin ขนาดต่ำ (81 มก.) ที่แพทย์สั่งสำหรับภาวะในครรภ์ (FDA 2020)', 'The pregnancy warning does not cover low-dose aspirin (81 mg) prescribed for a pregnancy condition (FDA 2020)', '임신 경고는 임신 관련 질환으로 처방된 저용량 아스피린(81 mg)에는 해당하지 않음 (FDA 2020)'],
+        wa_preg_u20: ['ตั้งครรภ์ < 20 สัปดาห์: เลี่ยงถ้าไม่จำเป็น และปรึกษาแพทย์ก่อน', 'Pregnant < 20 weeks: avoid unless needed, ask the doctor first', '임신 20주 미만: 꼭 필요할 때만, 먼저 의사와 상담'],
+        wa_preg_asa: ['คำเตือนเรื่องครรภ์ไม่รวมแอสไพรินขนาดต่ำ (81 มก.) ที่แพทย์สั่งสำหรับภาวะในครรภ์ (FDA 2020)', 'The pregnancy warning does not cover low-dose aspirin (81 mg) prescribed for a pregnancy condition (FDA 2020)', '임신 경고는 임신 관련 질환으로 처방된 저용량 아스피린(81 mg)에는 해당하지 않음 (FDA 2020)'],
         wa_eaaci: ['แตะ "⚠️ แพ้ NSAIDs?" เพื่อจำแนกแพ้ข้ามกลุ่ม vs แพ้เฉพาะตัว (EAACI 2013)', 'Tap "⚠️ NSAID allergy?" to tell cross-reactive from single-drug allergy (EAACI 2013)', '"⚠️ NSAID 알레르기?"를 눌러 교차반응형과 단일약물형 구분 (EAACI 2013)'],
         wa_asthma: ['หอบหืดอย่างเดียว: ถามประวัติหอบหลังใช้ NSAIDs หรือแอสไพริน และเฝ้าระวังอาการหอบ', 'Asthma alone: ask about wheeze after an NSAID or aspirin and watch for bronchospasm', '천식만 있음: NSAID 또는 아스피린 후 천명 병력 확인, 기관지 경련 주의'],
         wa_egfr: ['eGFR 30–59: เลี่ยงยากินระยะยาว ถ้าจำเป็นใช้สั้นที่สุดและติดตามการทำงานไต', 'eGFR 30–59: no prolonged oral NSAIDs; if needed, shortest course and check kidney function', 'eGFR 30–59: 경구 NSAID 장기 사용 피하기, 필요 시 최단기 사용 후 신기능 확인'],
         wa_double: ['Double Whammy (NSAID + ACEi/ARB หรือยาขับปัสสาวะ): เฝ้าระวังไต โดยเฉพาะผู้สูงอายุ / ขาดน้ำ', 'Double whammy (NSAID + ACEi/ARB or diuretic): watch the kidneys, especially if old or dehydrated', '더블 위미 (NSAID + ACEi/ARB 또는 이뇨제): 고령·탈수 시 특히 신기능 주의'],
         wa_gi: ['เสี่ยง GI ปานกลาง: พิจารณา PPI ร่วม (กินพร้อมอาหารแค่ลดระคายเคือง ไม่ได้กันแผล GI)', 'Moderate GI risk: consider a PPI (taking it with food only eases irritation, it does not prevent ulcers)', '위장관 중등도 위험: PPI 병용 고려 (식후 복용은 자극만 줄이고 궤양은 예방하지 못함)'],
-        wa_asa: ['ใช้ร่วม Aspirin ขนาดต่ำ: ถ้าจำเป็นใช้ Ibuprofen ให้กินหลัง Aspirin ชนิดไม่เคลือบ ≥ 30 นาที หรือก่อน ≥ 8 ชม. · เพิ่มเสี่ยงเลือดออก GI พิจารณา PPI', 'With low-dose aspirin: if ibuprofen is needed, take it ≥ 30 min after immediate-release aspirin or ≥ 8 h before it · adds GI-bleed risk, consider a PPI', '저용량 아스피린 병용: 이부프로펜이 필요하면 속방형 아스피린 30분 이상 후 또는 8시간 이상 전에 · 위장관 출혈 위험 증가, PPI 고려'],
+        wa_asa: ['ใช้ร่วมแอสไพรินขนาดต่ำ: ถ้าจำเป็นใช้ Ibuprofen ให้กินหลังแอสไพรินชนิดไม่เคลือบ ≥ 30 นาที หรือก่อน ≥ 8 ชม. · เพิ่มเสี่ยงเลือดออก GI พิจารณา PPI', 'With low-dose aspirin: if ibuprofen is needed, take it ≥ 30 min after immediate-release aspirin or ≥ 8 h before it · adds GI-bleed risk, consider a PPI', '저용량 아스피린 병용: 이부프로펜이 필요하면 속방형 아스피린 30분 이상 후 또는 8시간 이상 전에 · 위장관 출혈 위험 증가, PPI 고려'],
         wa_long: ['ใช้ติดต่อกันเกิน 7 วัน / ใช้ประจำ: ประเมินสาเหตุ และพิจารณาทางเลือกที่ไม่ใช้ยา', 'Over 7 days / regular use: look for the cause and consider non-drug options', '7일 초과·상시 복용: 원인 평가, 비약물 요법 고려'],
         // safer options
         ok_lact: ['ให้นมบุตร: เลือก Ibuprofen ระยะสั้นได้ (เลี่ยง Naproxen / Piroxicam ระยะยาว และ Aspirin ขนาดสูง)', 'Breastfeeding: short-term ibuprofen is preferred (avoid long-term naproxen / piroxicam and high-dose aspirin)', '수유 중: 단기 이부프로펜 우선 (나프록센·피록시캄 장기 사용, 고용량 아스피린 피하기)'],
         ok_dengue: ['Paracetamol ตามน้ำหนักตัว + ดื่มน้ำให้พอ', 'Paracetamol by body weight + enough fluids', '체중에 맞춘 파라세타몰 + 충분한 수분'],
         ok_gout: ['เกาต์เฉียบพลันที่ห้าม NSAIDs: ปรึกษาแพทย์เรื่อง Colchicine / สเตียรอยด์ แทน Paracetamol เดี่ยว', 'Acute gout with an NSAID contraindication: ask the doctor about colchicine / a steroid rather than paracetamol alone', 'NSAID 금기인 급성 통풍: 파라세타몰 단독 대신 콜히친·스테로이드를 의사와 상담'],
-        ok_default: ['Paracetamol (ขนาดเหมาะสม) หรือยาทาเฉพาะที่ (ยังระวังในผู้แพ้ข้ามกลุ่ม / ครรภ์ ≥ 30 wk)', 'Paracetamol (right dose) or a topical NSAID (still careful with cross-reactive allergy / pregnancy ≥ 30 wk)', '파라세타몰 (적정 용량) 또는 외용 NSAID (교차반응 알레르기·임신 30주 이상은 주의)'],
+        ok_default: ['Paracetamol (ขนาดเหมาะสม) หรือยาทาเฉพาะที่ (ยังระวังในผู้แพ้ข้ามกลุ่ม / ครรภ์ ≥ 30 สัปดาห์)', 'Paracetamol (right dose) or a topical NSAID (still careful with cross-reactive allergy / pregnancy ≥ 30 wk)', '파라세타몰 (적정 용량) 또는 외용 NSAID (교차반응 알레르기·임신 30주 이상은 주의)'],
         // refer / follow-up
         rf_mystery: ['ตรวจรายการยาเดิมให้ครบก่อนจ่ายยาใหม่', 'Check every current medicine before giving a new one', '새 약을 주기 전에 복용 중인 약을 모두 확인'],
         rf_dengue: ['ส่งพบแพทย์ถ้าไข้เกิน 2–3 วัน หรือมีสัญญาณเตือน: ปวดท้องมาก อาเจียนไม่หยุด เลือดออก ซึม', 'See a doctor if fever lasts over 2–3 days or with warning signs: severe belly pain, persistent vomiting, bleeding, drowsiness', '발열 2–3일 초과 또는 경고 징후(심한 복통·지속 구토·출혈·처짐) 시 진료'],
@@ -137,8 +137,8 @@
         // titles
         t_mystery: ['ยาชุด / ยาไม่ทราบชื่อ', 'Unlabelled mix / unknown drug', '혼합약 / 이름 모를 약'],
         t_dengue: ['สงสัยไข้เลือดออก', 'Suspected dengue', '뎅기열 의심'],
-        t_preg: ['ตั้งครรภ์ 20–29 wk', 'Pregnant 20–29 weeks', '임신 20–29주'],
-        t_preg30: ['ตั้งครรภ์ ≥ 30 wk', 'Pregnant ≥ 30 weeks', '임신 30주 이상'],
+        t_preg: ['ตั้งครรภ์ 20–29 สัปดาห์', 'Pregnant 20–29 weeks', '임신 20–29주'],
+        t_preg30: ['ตั้งครรภ์ ≥ 30 สัปดาห์', 'Pregnant ≥ 30 weeks', '임신 30주 이상'],
         t_allergy: ['เคยแพ้ NSAIDs / หอบหืด + ริดสีดวงจมูก', 'Past NSAID reaction / asthma + nasal polyps', 'NSAID 과민반응 / 천식 + 비용종'],
         t_triple: ['Triple Whammy เสี่ยงไตวายเฉียบพลัน', 'Triple whammy: acute kidney injury risk', '트리플 위미: 급성 신손상 위험'],
         t_dup: ['ใช้ NSAIDs ซ้ำซ้อน', 'Duplicate NSAIDs', 'NSAID 중복'],
@@ -158,7 +158,7 @@
 
     const UI = {
         title: ['ซักประวัติ NSAIDs', 'NSAID history helper', 'NSAID 복약력 문진'],
-        sub: ['ถามทีละข้อ 5 ขั้น · ไม่เก็บชื่อผู้ป่วย', '5 short steps · no patient ID stored', '5단계 질문 · 개인정보 저장 안 함'],
+        sub: ['ถามทีละข้อ 5 ขั้น · ไม่บันทึกข้อมูลผู้ป่วย', '5 short steps · no patient data saved', '5단계 질문 · 환자 정보 저장 안 함'],   // K84 review: one meaning in 3 languages; the helper saves nothing (no storage, no database, no network)
         steps: [['1 · อาการและระยะเวลา', '1 · Symptoms & duration', '1 · 증상 및 기간'], ['2 · ข้อห้าม/ข้อควรระวัง', '2 · Contraindications & cautions', '2 · 금기·주의'], ['3 · โรคประจำตัว', '3 · Comorbidities', '3 · 기저질환'], ['4 · ยาที่ใช้ร่วม / ซ้ำ', '4 · Co-medicines / duplicates', '4 · 병용·중복 약물'], ['5 · ผลคัดกรองและ SOAP', '5 · Triage & SOAP note', '5 · 위험도 및 SOAP']],
         q: [['อาการที่ต้องการแก้ปวด และระยะเวลา?', 'What is the pain for, and for how long?', '어떤 통증이며, 얼마나 되었나요?'], ['มีข้อห้ามหรือข้อควรระวังหรือไม่?', 'Any contraindication or caution?', '금기 또는 주의 사항이 있나요?'], ['มีโรคประจำตัวเหล่านี้หรือไม่?', 'Any of these conditions?', '다음 질환이 있나요?'], ['กินยาอะไรอยู่ และจะใช้ NSAID ตัวไหน?', 'Which medicines now, and which NSAID?', '복용 중인 약과 사용할 NSAID는?']],
         hint: [['ถามอาการก่อน เพื่อเลือกทางเลือกที่ปลอดภัยให้ตรงโรค', 'Ask the symptom first, so the safer option fits the problem', '증상을 먼저 물어야 알맞은 대안을 고를 수 있음'], ['แพ้ยา · หอบหืด / ริดสีดวงจมูก · ตั้งครรภ์ · ให้นมบุตร', 'Allergy · asthma / nasal polyps · pregnancy · breastfeeding', '알레르기 · 천식/비용종 · 임신 · 수유'], ['กระเพาะ (GI) · ไต (eGFR) · หัวใจ (CV) · ตับ', 'Stomach (GI) · kidney (eGFR) · heart (CV) · liver', '위장관 · 신장(eGFR) · 심장 · 간'], ['รวมยาประจำ เพื่อเช็ก Triple Whammy / อันตรกิริยา / ยาซ้ำ', 'Include regular medicines to catch triple whammy, interactions and duplicates', '상시 복용약 포함: 트리플 위미·상호작용·중복 확인']],
@@ -215,15 +215,15 @@
           text: ['ชาย 68 ปี ปวดเข่า 10 วัน กิน Enalapril + HCTZ อยู่ ขอซื้อ Ibuprofen กินเพิ่มกับ Diclofenac ที่มีที่บ้าน', 'Man, 68, knee pain for 10 days, takes enalapril + HCTZ, wants ibuprofen on top of the diclofenac he has at home', '68세 남성, 무릎 통증 10일, 에날라프릴 + HCTZ 복용 중, 집에 있는 디클로페낙에 이부프로펜을 추가로 원함'],
           answer: ['🔴 แดง: Triple Whammy (ACEi/ARB + ยาขับปัสสาวะ + NSAID) + NSAIDs ซ้ำซ้อน + อายุ ≥ 65 ปี', '🔴 Red: triple whammy (ACEi/ARB + diuretic + NSAID) + duplicate NSAIDs + age ≥ 65', '🔴 빨강: 트리플 위미 + NSAID 중복 + 65세 이상'],
           pick: { ind: 'joint', dur: 'gt7', comorbid: ['age65'], coMeds: ['acei', 'diuretic'], nsaids: ['ibuprofen', 'diclofenac'], none: { contra: true } } },
-        { id: 'C2', level: 'red', label: ['เคส 2 · ครรภ์ 24 wk', 'Case 2 · Pregnant 24 wk', '사례 2 · 임신 24주'],
+        { id: 'C2', level: 'red', label: ['เคส 2 · ครรภ์ 24 สัปดาห์', 'Case 2 · Pregnant 24 wk', '사례 2 · 임신 24주'],
           text: ['หญิงตั้งครรภ์ 24 สัปดาห์ ปวดหลังช่วงเอว 2 วัน ขอซื้อ Naproxen', 'Woman 24 weeks pregnant, low back pain for 2 days, asks for naproxen', '임신 24주 여성, 허리 통증 2일, 나프록센 구매 희망'],
-          answer: ['🔴 แดง: ตั้งครรภ์ 20–29 wk เลี่ยง NSAIDs (ไตทารก / น้ำคร่ำน้อย · FDA 2020)', '🔴 Red: 20–29 weeks pregnant, avoid NSAIDs (fetal kidney / low amniotic fluid · FDA 2020)', '🔴 빨강: 임신 20–29주 NSAID 피하기 (태아 신장·양수과소증 · FDA 2020)'],
+          answer: ['🔴 แดง: ตั้งครรภ์ 20–29 สัปดาห์ เลี่ยง NSAIDs (ไตทารก / น้ำคร่ำน้อย · FDA 2020)', '🔴 Red: 20–29 weeks pregnant, avoid NSAIDs (fetal kidney / low amniotic fluid · FDA 2020)', '🔴 빨강: 임신 20–29주 NSAID 피하기 (태아 신장·양수과소증 · FDA 2020)'],
           pick: { ind: 'muscle', dur: 'lt3', contra: ['preg_20_29'], nsaids: ['naproxen'], none: { comorbid: true, coMeds: true } } },
         { id: 'C3', level: 'red', label: ['เคส 3 · ยาชุด', 'Case 3 · Unlabelled mix', '사례 3 · 혼합약'],
           text: ['ปวดข้อเรื้อรัง กินยาชุดเป็นซองไม่รู้ชื่อจากร้านชำทุกวัน มาขอซื้อยาแก้ปวดเพิ่ม', 'Chronic joint pain, takes an unlabelled sachet mix from a corner shop every day, wants another painkiller', '만성 관절통, 동네 가게의 이름 모를 혼합약 봉지를 매일 복용, 진통제 추가 구매 희망'],
           answer: ['🔴 แดง: ยาชุด / ไม่ทราบชื่อ เสี่ยง NSAIDs ซ้ำและสเตียรอยด์แฝง', '🔴 Red: an unlabelled mix may hide duplicate NSAIDs and steroids', '🔴 빨강: 혼합약은 NSAID 중복·숨은 스테로이드 위험'],
           pick: { ind: 'joint', dur: 'regular', nsaids: ['mystery'], none: { contra: true, comorbid: true, coMeds: true } } },
-        { id: 'C4', level: 'amber', label: ['เคส 4 · Aspirin ขนาดต่ำ', 'Case 4 · Low-dose aspirin', '사례 4 · 저용량 아스피린'],
+        { id: 'C4', level: 'amber', label: ['เคส 4 · แอสไพรินขนาดต่ำ', 'Case 4 · Low-dose aspirin', '사례 4 · 저용량 아스피린'],
           text: ['ชาย 60 ปี กิน Aspirin 81 มก. ทุกเช้า ปวดฟัน 2 วัน จะซื้อ Ibuprofen', 'Man, 60, takes aspirin 81 mg every morning, toothache for 2 days, wants ibuprofen', '60세 남성, 매일 아침 아스피린 81 mg 복용, 치통 2일, 이부프로펜 구매 희망'],
           answer: ['🟡 เหลือง: Ibuprofen แย่งจับ COX-1 ลดฤทธิ์ Aspirin (กินหลัง ≥ 30 นาที หรือก่อน ≥ 8 ชม.) หรือเลือก Paracetamol', '🟡 Amber: ibuprofen blocks aspirin\'s COX-1 effect (take ≥ 30 min after or ≥ 8 h before) or choose paracetamol', '🟡 노랑: 이부프로펜이 아스피린의 COX-1 작용을 방해 (30분 이상 후 또는 8시간 이상 전) 또는 파라세타몰'],
           pick: { ind: 'headtooth', dur: 'lt3', coMeds: ['antiplatelet'], nsaids: ['ibuprofen'], none: { contra: true, comorbid: true } } },

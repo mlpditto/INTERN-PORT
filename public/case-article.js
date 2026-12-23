@@ -21,9 +21,9 @@
             'LANGUAGE RULE: body.en English only · body.th Thai only (drug and disease names may stay in English) · body.ko Korean only.',
             'CONTENT RULE: turn the case into a lesson — the red flag to ask about, the first-line advice, one pearl; no line longer than 25 words; no patient-identifying content at all (no names, ages with places, workplaces, HN); do not retell the case.',
             '',
-            'PROBLEM: ' + (str(c.disease) || '(not stated)') + (c.diseaseSystemLabel ? ' · ' + str(c.diseaseSystemLabel) : ''),
+            'PROBLEM: ' + window.piiAi.caseText((str(c.disease) || '(not stated)') + (c.diseaseSystemLabel ? ' · ' + str(c.diseaseSystemLabel) : ''), c),
             'CASE NOTE:',
-            str(c.note).slice(0, 1500) || '(no note — write from general knowledge, conservatively)',
+            window.piiAi.caseText(str(c.note), c).slice(0, 1500) || '(no note — write from general knowledge, conservatively)',
             '',
             'SELF-CHECK before answering: title.en ≤ 60 characters · each body has 3–5 lines · each slot in its own language · valid JSON.'
         ].join('\n');
@@ -57,7 +57,7 @@
             const ok = x => x && x.title && x.body && typeof x.title === 'object' && typeof x.body === 'object';
             let [resp, parsed] = await ask();
             if (!ok(parsed)) { [resp, parsed] = await ask(); if (!ok(parsed)) throw new Error('AI returned invalid JSON after retry.'); }
-            const title = { en: str(parsed.title.en) || str(c.disease) || 'Case lesson', th: str(parsed.title.th), ko: str(parsed.title.ko) };
+            const title = { en: str(parsed.title.en) || window.piiAi.caseText(str(c.disease), c) || 'Case lesson', th: str(parsed.title.th), ko: str(parsed.title.ko) };
             const body = { en: str(parsed.body.en), th: str(parsed.body.th), ko: str(parsed.body.ko) };
             if (!body.en && !body.th) throw new Error('AI returned an empty article.');
             Object.keys(title).forEach(k => { if (!title[k]) delete title[k]; }); Object.keys(body).forEach(k => { if (!body[k]) delete body[k]; });

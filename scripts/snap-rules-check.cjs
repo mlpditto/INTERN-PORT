@@ -4,7 +4,7 @@
 'use strict';
 const path = require('path');
 const R = require(path.join(__dirname, '..', 'public', 'snap-rules.js'));
-const SC = require(path.join(__dirname, '..', 'public', 'snap-cards.js')), DECK = lv => SC.deck(lv), CARDS = DECK(2);   // S2: 24 / 24 / 32
+const SC = require(path.join(__dirname, '..', 'public', 'snap-cards.js')), DECK = lv => SC.deck(lv), CARDS = DECK(2);   // S2: 24 / 24 / 36
 let fails = 0, n = 0;
 function ok(c, m) { n++; if (!c) { fails++; console.error('FAIL ' + m); } }
 const LV0 = ['Easy', 'Medium', 'Hard'];
@@ -12,7 +12,7 @@ const once = {}; function ok1(c, m) { if (c) { n++; return; } if (once[m]) retur
 
 // ---- S3 the board ---------------------------------------------------------------------------------------------------------------
 [[1, 8], [2, 12], [3, 12]].forEach(([lv, size]) => {
-    const g = R.create(DECK(lv), lv, 7, 4), N = lv === 3 ? 32 : 24;
+    const g = R.create(DECK(lv), lv, 7, 4), N = lv === 3 ? 36 : 24;
     ok(g.board.length === size && g.board.every(Boolean), 'S3 level ' + lv + ' board has ' + size + ' cards face up');
     ok(g.total === N && g.deck.length === N - size, 'S3 level ' + lv + ' the rest (' + (N - size) + ' of ' + N + ') wait in the deck');
 });
@@ -168,12 +168,40 @@ for (let lv = 1; lv <= 3; lv++) {
 // a player who always taps the right card at the sharp moment takes them all (bots are never faster than 1.6 s)
 for (let lv = 1; lv <= 3; lv++) {
     const g = play(lv, 99, () => true).g;
-    const N = lv === 3 ? 32 : 24;
+    const N = lv === 3 ? 36 : 24;
     ok(g.seats[0].score === N && R.places(g)[0] === 1, 'S7 ' + LV[lv - 1] + ': the fastest right taps win all ' + N + ' cards');
 }
 // seeded: the same seed plays the same game
 ok(JSON.stringify(play(2, 42).g.takers) === JSON.stringify(play(2, 42).g.takers), 'S12 seeded random: the same seed repeats the same game');
 ok(JSON.stringify(play(2, 42).g.takers) !== JSON.stringify(play(2, 43).g.takers), 'S12 a new seed deals a new game');
+
+// ---- S3b the board stays full · S19 English rounds (V101.594) ------------------------------------------------------------------
+for (let lv = 1; lv <= 3; lv++) {
+    const size = [8, 12, 12][lv - 1];
+    let enR = 0, allR = 0, enNoText = 0, optR = 0, optBad = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+        const g = R.start(R.create(DECK(lv), lv, seed, 4), 0); g.seats.forEach(x => { x.plan = null; });
+        let t = 0, guard = 0;
+        while (g.phase !== 'over' && guard++ < 500) {
+            ok1(g.board.filter(Boolean).length === size, 'S3b ' + LV0[lv - 1] + ': ' + size + ' cards on the board to the last card');
+            ok1(!g.decoy[g.round.card] || g.board.filter(x => x === g.round.card).length === 1, 'S3b ' + LV0[lv - 1] + ': each card sits once on the board');
+            ok1(new Set(g.board.filter(Boolean)).size === g.board.filter(Boolean).length, 'S3b ' + LV0[lv - 1] + ': no card twice on the board');
+            ok1(g.gone.indexOf(g.round.card) < 0, 'S3b ' + LV0[lv - 1] + ': a decoy (a taken card) is never asked');
+            if (lv === 3) ok1(g.board.every((id, i) => !id || !g.board.includes(g.by[id].partner) || g.board[i ^ 1] === g.by[id].partner), 'S3b + S4 Hard: decoys keep look-alikes side by side');
+            allR++; if (g.round.en) { enR++; if (!g.by[g.round.card].clueEn) enNoText++; if (g.round.enOpt) optR++; } else if (g.round.enOpt) optBad++;
+            const d = g.board.findIndex(x => x && g.gone.indexOf(x) >= 0);
+            if (d >= 0) { const sc = g.seats[0].score; t = Math.max(t + 600, g.round.sharp, g.seats[0].lock, g.seats[0].tap + R.GUARD); ok1(R.tap(g, 0, g.board[d], t) === 'wrong' && g.seats[0].score === sc - 1, 'S3b ' + LV0[lv - 1] + ': tapping a decoy is a wrong tap (−1)'); }
+            t = Math.max(t + 600, g.round.sharp, g.seats[0].lock, g.seats[0].tap + R.GUARD); R.tap(g, 0, g.round.card, t); t += R.BACK + 100; R.step(g, t);
+        }
+        ok1(g.phase === 'over' && g.taken === g.total, 'S3b ' + LV0[lv - 1] + ': every card is still taken once');
+    }
+    ok(enNoText === 0, 'S19 ' + LV0[lv - 1] + ': an English round only for a card with an English line');
+    ok(optBad === 0, 'S19b ' + LV0[lv - 1] + ': English card names only on an English round');
+    ok(allR > 0 && enR === 0 && optR === 0, 'S19 off ' + LV0[lv - 1] + ': no English round and no English card names (' + enR + ' English of ' + allR + ' rounds, EN_SHARE 0)');
+}
+ok(SC.list.every(c => c.en && c.en.length <= 28), 'S19b every card has an English name (short enough for a card)');
+ok(R.EN_OPT === 1 && R.EN_SHARE === 0 && SC.EN_CHECKED === false, 'S19 off: EN_SHARE 0 on the live site (owner "ขึ้นเว็บ แต่ปิดโจทย์อังกฤษไว้ก่อน") while the English lines are not yet checked');
+ok(SC.list.filter(c => c.clueEn).length === 24 && SC.list.filter(c => c.clueEn).every(c => !c.special), 'S19 English lines for the 24 basic cards only');
 
 console.log((fails ? 'FAILED ' + fails : 'ALL PASS') + ' · ' + n + ' checks');
 process.exit(fails ? 1 : 0);

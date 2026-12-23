@@ -9,11 +9,10 @@ const FEATURES = [
     "case_review_ai", "case_note_translate", "case_card_ask", "case_article",
     "lnr_ai_review",
     "reflective_feedback", "writing_analysis", "learning_entry", "learning_summary",
-    "case_to_quiz"
+    "case_to_quiz", "laboon_brief", "casecard_translate", "casecard_prompt", "casecard_image"
 ];
-// masked, but their reply keeps the placeholders: an article, the case card's "Ask next" list and quiz questions reach interns
-// and must stay anonymous (owner, 2026-12-03). The counts still come back for the grey line / toast.
-const KEEP_PLACEHOLDERS = ["case_article", "case_card_ask", "case_to_quiz"];
+// Replies reused as teaching material, image prompts or speech must stay anonymous.
+const KEEP_PLACEHOLDERS = ["case_article", "case_card_ask", "case_to_quiz", "laboon_brief", "casecard_translate", "casecard_prompt", "casecard_image"];
 const URL = "https://us-central1-intern-port-edfa7.cloudfunctions.net/piiMask";
 const TIMEOUT_MS = 10000;
 const OFFLINE = "🔒 Name check is offline · AI not sent · try again in a minute";
@@ -21,7 +20,22 @@ const OFFLINE = "🔒 Name check is offline · AI not sent · try again in a min
 const isCount = (v) => Number.isInteger(v) && v >= 0;
 
 // prompt -> { text, map, counts } or throws (the caller answers OFFLINE and sends nothing to the provider)
-async function mask(prompt, { key, post, url = URL, timeoutMs = TIMEOUT_MS } = {}) {
+async function mask(prompt, { key, post, feature, url = URL, timeoutMs = TIMEOUT_MS } = {}) {
+    // Older Laboon tabs still send an identifying snapshot. Do not rely on Thai NER
+    // to recognise its unlabelled numbers, Latin names or repeated literal values.
+    if (feature === "laboon_brief") {
+        const ids = [];
+        prompt = prompt.replace(/^(?:Case Ref|User|Customer):[ \t]*(.*)$/gim, (_, v) => {
+            if (v.trim() && v.trim() !== "-") {
+                if (ids.length >= 12 || v.length > 512) throw new Error("Invalid Laboon snapshot");
+                ids.push(v.trim());
+            }
+            return "";
+        });
+        for (const id of ids.sort((a, b) => b.length - a.length)) {
+            prompt = prompt.replace(new RegExp(id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "[private]");
+        }
+    }
     if (!key) throw new Error("PII_MASK_KEY is not set");
     let timer;
     const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("piiMask took longer than " + timeoutMs + " ms")), timeoutMs); });

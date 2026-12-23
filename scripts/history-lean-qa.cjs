@@ -60,13 +60,13 @@ run('window.historyLean.render(getUnifiedAllItems().sort((a, b) => b.timestamp.t
 const out = ctx.__box.innerHTML;
 const row = id => { const a = out.indexOf('data-delete-item="' + id + '"'); assert.ok(a >= 0, 'row ' + id); const b = out.indexOf('data-delete-item=', a + 10); return out.slice(a, b < 0 ? out.length : b); };
 
-// cases: HN title, system picture with nth badge (oldest = 1), no "GI" text in the row
+// cases: case-no. title (V101.597: 'Case', not 'HN'), system picture with nth badge (oldest = 1), no "GI" text in the row
 const c1 = row('c1'), c3 = row('c3'), c2 = row('c2');
-assert.match(c1, /HN 10482/); assert.match(c1, /class="hl-nb">2</); assert.match(c3, /class="hl-nb">1</); assert.match(c2, /class="hl-nb">1</);
+assert.match(c1, /Case 10482/); assert.match(c1, /class="hl-nb">2</); assert.match(c3, /class="hl-nb">1</); assert.match(c2, /class="hl-nb">1</);
 assert.match(c1, /🍽️/); assert.match(c1, /title="GI · case 2"/);
 assert.doesNotMatch(c1.slice(0, c1.indexOf('card-detail')), /(^|>)GI(<|\s)/);
 assert.match(c1, /\+0\.10<small>pt/);
-assert.match(c1, /hl-facts[\s\S]*Somchai[\s\S]*Nausea/);
+assert.match(c1, /hl-facts[\s\S]*<span>S\.<\/span>[\s\S]*Nausea/); assert.doesNotMatch(c1, /Somchai/, 'V101.597 owner "A แต่ admin เห็นปกติ": an old case shows the patient as initials only on the intern side');
 assert.match(c1, /Well done &lt;b&gt;/);                        // admin comment escaped
 assert.match(c2, /hl-pill hl-warn">⏳ Pending/);               // pending is the only status that shows
 

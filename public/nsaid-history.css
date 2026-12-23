@@ -153,3 +153,5 @@ html.xm body.nh-open .xm-hint, html.xm body.nh-open .xm-hint-pulse { display: no
 #nh-sheet .nh-miss { margin-top: 8px; font-size: 12.5px; }
 #nh-sheet .nh-miss .nh-chips { margin-top: 6px; }
 #nh-sheet .nh-cmp.pend { color: var(--nh-mut); }
+/* K84 3-language review: Korean lines break between words, not inside them (word-break: keep-all); a long token can still wrap so nothing overflows at 320 px */
+.nh-card[data-lang="kr"] { word-break: keep-all; overflow-wrap: break-word; }

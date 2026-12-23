@@ -30,7 +30,7 @@ r = C({ ...base, comorbid: ['age65'] }); ok(r.level === 'amber' && r.warns.inclu
 r = C({ ...base, contra: ['preg_20_29'] }); ok(r.level === 'red' && r.title === 't_preg' && r.avoids.includes('av_preg20') && r.refers.includes('rf_preg20') && /48/.test(H.msg('rf_preg20', 'en')), 'pregnant 20–29 wk → 🔴 avoid; only if prescribed, lowest dose, > 48 h ultrasound (FDA 2020)');
 r = C({ ...base, contra: ['preg_30'] }); ok(r.level === 'red' && r.title === 't_preg30' && r.avoids.includes('av_preg30') && !r.avoids.includes('av_preg20') && /ductus/.test(H.msg('av_preg30', 'en')), 'pregnant ≥ 30 wk → 🔴 contraindicated (ductus arteriosus)');
 r = C({ ...base, contra: ['preg_u20'] }); ok(r.level === 'amber' && r.warns.includes('wa_preg_u20'), 'pregnant < 20 wk → 🟡 amber');
-ok(H.msg('t_preg30', 'th') === 'ตั้งครรภ์ ≥ 30 wk' && H.msg('t_preg', 'th') === 'ตั้งครรภ์ 20–29 wk' && H.msg('t_preg30', 'en') === 'Pregnant ≥ 30 weeks' && H.msg('t_preg', 'en') === 'Pregnant 20–29 weeks' && H.msg('t_preg30', 'kr') === '임신 30주 이상' && H.msg('t_preg', 'kr') === '임신 20–29주', 'K84 v3: the ≥ 30 wk result title is its own (no longer "≥ 20 wk" for both ranges), TH / EN / KR');
+ok(H.msg('t_preg30', 'th') === 'ตั้งครรภ์ ≥ 30 สัปดาห์' && H.msg('t_preg', 'th') === 'ตั้งครรภ์ 20–29 สัปดาห์' && H.msg('t_preg30', 'en') === 'Pregnant ≥ 30 weeks' && H.msg('t_preg', 'en') === 'Pregnant 20–29 weeks' && H.msg('t_preg30', 'kr') === '임신 30주 이상' && H.msg('t_preg', 'kr') === '임신 20–29주', 'K84 v3: the ≥ 30 wk result title is its own (no longer "≥ 20 wk" for both ranges), TH / EN / KR');
 { const t = (k) => H.CONTRA.find((x) => x[0] === k); const aw = t('asthma_only')[2]; const st = H.UI.steps[1];
   ok(aw[0] === 'ยังไม่เคยหอบหลังใช้ NSAIDs หรือแอสไพริน' && /NSAID or aspirin/.test(aw[1]) && /NSAID 또는 아스피린/.test(aw[2]) && /NSAIDs หรือแอสไพริน/.test(H.msg('wa_asthma', 'th')) && /NSAID or aspirin/.test(H.msg('wa_asthma', 'en')) && /NSAID 또는 아스피린/.test(H.msg('wa_asthma', 'kr'))
     && ![aw.join(), H.M.wa_asthma.join()].some((x) => /ยาแก้ปวด|painkiller|진통제/.test(x)), 'K84 v3: asthma-only second line and its warning say "NSAIDs or aspirin", not "painkiller" (TH / EN / KR)');
@@ -319,6 +319,21 @@ const chipSel = (g, k) => `#nh-sheet .nh-chip[data-g="${g}"][data-k="${k}"]`;
         const lt = await boot(browser, 390); await lt.page.evaluate(() => NsaidHistory.open());
         ok(await lt.page.$eval('#nh-sheet .nh-card', c => getComputedStyle(c).backgroundColor) === 'rgb(255, 255, 255)', 'light mode: white card');
         await lt.page.close();
+        // K84 3-language review (OB-MAC): Korean must break between words, never inside one ("아스피 / 린", "알 / 레르기"), step 2 and the ≥ 30 wk result, 320 / 390
+        for (const w of [320, 390]) {
+            const kp = await boot(browser, w); await kp.page.evaluate(() => { NsaidHistory.open(); NsaidHistory.setLang('kr'); });
+            const split = () => kp.page.evaluate(() => { const bad = [], card = document.querySelector('#nh-sheet .nh-card'), tw = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+                for (let n; (n = tw.nextNode());) { const re = /[\uac00-\ud7a3]{2,}/g; let m; while ((m = re.exec(n.data))) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+                    const tops = new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))); if (tops.size > 1) bad.push(m[0]); } }
+                return { bad, keep: getComputedStyle(card).wordBreak, sw: card.scrollWidth - card.clientWidth }; });
+            await kp.page.click('#nh-sheet .nh-seg[data-k="1"]'); await kp.page.waitForTimeout(80);
+            const s2 = await split();
+            await kp.page.evaluate(() => { const S = NsaidHistory.state; S.ind = 'headtooth'; S.dur = 'lt3'; S.nsaids.add('ibuprofen'); S.contra.add('preg_30'); S.coMeds.add('antiplatelet'); S.none.comorbid = true; });
+            await kp.page.click('#nh-sheet .nh-seg[data-k="4"]'); await kp.page.waitForTimeout(120);
+            const s5 = await split();
+            ok(s2.keep === 'keep-all' && !s2.bad.length && !s5.bad.length && s2.sw <= 0 && s5.sw <= 0, `K84 review (kr, ${w} px): no Korean word is split across lines on step 2 or the ≥ 30 wk result, no side scroll (${s2.bad.concat(s5.bad).join(', ')})`);
+            await kp.page.close();
+        }
         // V101.596 sample: step 2 picture chips (owner "ใช้ AI สร้างภาพ ช่วยลด text") — picture + the same name, the second line once picked
         for (const f of Object.values(H.PIC.contra)) { const fp = path.resolve('public/assets/nsaid-history', f + '.webp'); ok(fs.existsSync(fp) && fs.statSync(fp).size <= 4096, 'step 2 picture ' + f + '.webp is there and small'); }
         for (const [, f] of H.ORGAN) { const fp = path.resolve('public/assets/nsaid-history', f + '.webp'); ok(fs.existsSync(fp) && fs.statSync(fp).size <= 6144, 'K84 step 3 organ icon ' + f + '.webp is there and small'); }
