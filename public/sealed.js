@@ -14,6 +14,8 @@
    Magnate), 3–6 seats at the picked 🥄 level or 🎲 Mixed (sbWatchMix), beat by beat — prize → one seal per bot → one open per
    envelope (lowest bid first) → result — with a text narrator box above the board (EN lead + TH under + KO hover, no audio at all),
    ⏸/▶ · 1x 2x 4x (sbWatchSpeed) · ⏭ · ⏩. log()/GameLog.see is skipped and record() is never called — nothing is saved.
+   V101.618 K68 (owner "เสียงผู้ชาย ms เสียงผู้หญิง vox"; preview passed 2026-12-23 "ผ่าน"): 4 short voice reactions in watch mode, sealed-voice/w1…w4.mp3 —
+   odd = Max (Microsoft th-TH-NiwatNeural), even = Mai (VoxCPM2); 🔊/🔇 #sb-wsnd uses sbSound (sealed-watch.md V1–V6).
    window.SB, window.sealedOpen, window.sealedWatch. */
 (function () {
     'use strict';
@@ -77,7 +79,7 @@
         if (!pod) { pod = new Audio('sealed-voice/podcast.mp3'); pod.onended = function () { duck(false); podPaint(); }; }
         duck(true); var p = pod.play(); if (p && p.catch) p.catch(function () { duck(false); podPaint(); }); podPaint();
     }
-    document.addEventListener('visibilitychange', function () { music(!document.hidden); });
+    document.addEventListener('visibilitychange', function () { music(!document.hidden); if (document.hidden) wHush(); });   // V101.618 V3: no voice in the background
 
     // ---- ❓ the tour: the rules only, one page, silent until 🔈 Listen (V101.411); the voice reads line after line --------------
     function ear(on) { return '<button type="button" class="sb-x sb-ear" id="sb-voice" onclick="SB.voice()" aria-label="' + (on ? 'Stop the voice' : 'Listen') + '" aria-pressed="' + !!on + '" title="' + (on ? 'หยุดเสียงบรรยาย · 음성 정지' : 'ฟังเสียงบรรยาย · 음성 듣기') + '">' + (on ? '⏹ Stop' : '🔈 Listen') + '</button>'; }
@@ -148,6 +150,17 @@
     function wSpeed() { var x = +get(WSPEED_KEY); return [1, 2, 4].indexOf(x) >= 0 ? x : 1; }
     function wMixed() { return get(WMIX_KEY) === '1'; }
     function wSay(en, th, ko) { var w = ui.watch; w.lines.push({ en: en, th: th, ko: ko }); if (w.lines.length > 80) w.lines.shift(); }
+    // V101.618 V1–V6: wBeat only marks the reaction (w.vo = 1…4); the caller speaks it, so ⏩ Result can skip without a word.
+    // 1 Max·MS "มาดูซิจะเปิดเจออะไรครับ" (odd round, first open) · 2 Mai·Vox "ลุ้นมากตอนเปิดซองค่ะ" (even round, last open)
+    // 3 Max·MS "ยินดีด้วยที่ประมูลได้ครับ" (a winner) · 4 Mai·Vox "เสียใจด้วยที่ประมูลแพ้ค่ะ" (a tie at the top)
+    var wvo = null;
+    function wHush() { if (wvo) { try { wvo.pause(); } catch (e) { } wvo = null; } }
+    function wSpeak(next) {   // next: ⏭ speaks its beat even while paused
+        var w = ui && ui.watch, k = w && w.vo; if (w) w.vo = 0;
+        if (!k || !watchOn() || (w.paused && !next) || !sndOn() || !shown() || document.hidden) return;
+        wHush();
+        try { var a = wvo = new Audio('sealed-voice/w' + k + '.mp3'); a.onended = function () { if (wvo === a) wvo = null; }; var p = a.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { }
+    }
     function wStartScore() { var w = ui.watch, r = R(); w.pre = g.players.map(function (p) { return { chips: p.chips, stars: p.stars }; }); w.stake = r.stake(g); w.nextPr = r.nextPrize(g); w.potIn = g.pot; w.sealed = 0; w.opened = 0; w.order = null; w.showRes = false; }
     /** W4 beat 1 (or the next round after a result): snapshot, then the prize line from the engine */
     function wStartRound() {
@@ -187,12 +200,14 @@
         }
         if (w.stage === 'open') {
             s = w.order[w.opened]; v = g.res.bids[s]; w.opened++;
+            if (g.round % 2 ? w.opened === 1 : w.opened === n) w.vo = g.round % 2 ? 1 : 2;   // V1
             if (w.opened >= n) w.stage = 'result';
             wSay(g.players[s].name + ' opens: 💰 ' + v, g.players[s].name + ' เปิดซอง: 💰 ' + v, g.players[s].name + ' 봉투 공개: 💰 ' + v);
             return;
         }
         if (w.stage === 'result') {
             r = g.res; w.showRes = true; w.stage = 'next';
+            w.vo = r.win >= 0 ? 3 : r.tie.length ? 4 : 0;   // V1: nobody bid = no voice
             if (r.win >= 0) wSay('🏆 ' + g.players[r.win].name + ' takes ⭐ ' + r.stake + ' and pays 💰 ' + r.top, '🏆 ' + g.players[r.win].name + ' รับ ⭐ ' + r.stake + ' และจ่าย 💰 ' + r.top, '🏆 ' + g.players[r.win].name + ' ⭐ ' + r.stake + ' 획득, 💰 ' + r.top + ' 지불');
             else if (r.tie.length) {
                 var tn = r.tie.map(function (k) { return g.players[k].name; }).join(' & ');
@@ -217,7 +232,7 @@
         wTimer = setTimeout(function () {
             wTimer = null;
             if (!watchOn() || ui.watch !== w || w.t !== t || w.paused || ui.phase === 'end') return;
-            wBeat(); render(); wArm();
+            wBeat(); render(); wSpeak(); wArm();
         }, Math.round(BEAT / w.speed));
     }
     function wKill() { if (wTimer) { clearTimeout(wTimer); wTimer = null; } if (ui && ui.watch) ui.watch.t++; }
@@ -225,6 +240,7 @@
         var title = round ? L('👀 Watch · Round ' + round + '/' + R().rounds(g), '👀 ดูบอทเล่น · รอบ ' + round + '/' + R().rounds(g)) : L('👀 Watch · 💰 Sealed Bid', '👀 ดูบอทเล่น · 💰 Sealed Bid');
         return '<div class="sb-top sb-wtop"><h3 title="' + tt('Watch mode · every seat a bot', 'โหมดดูบอทเล่น · ทุกที่นั่งเป็นบอท', '관전 모드 · 모든 자리가 봇') + '">' + title + '</h3>'
             + (round ? '<span class="sb-wrnd" id="sb-wrnd" title="' + tt('Round ' + g.round + ' of ' + R().rounds(g), 'รอบ ' + g.round + ' จาก ' + R().rounds(g), '라운드 ' + g.round + '/' + R().rounds(g)) + '">' + L('R ', 'รอบ ') + g.round + '/' + R().rounds(g) + '</span>' : '')
+            + '<button type="button" class="sb-x" id="sb-wsnd" onclick="SB.wsound()" aria-pressed="' + sndOn() + '" aria-label="' + (sndOn() ? L('Voice on · tap to mute', 'เสียงพากย์เปิด · แตะเพื่อปิด') : L('Voice off · tap to turn on', 'เสียงพากย์ปิด · แตะเพื่อเปิด')) + '" title="' + tt('Voice on / off', 'เปิด / ปิดเสียงพากย์', '음성 켜기 / 끄기') + '">' + (sndOn() ? '🔊' : '🔇') + '</button>'   // V101.618 V3
             + (end ? '' : '<button type="button" class="sb-x" id="sb-wback" onclick="SB.lobby()" aria-label="' + L('Lobby', 'ล็อบบี้') + '" title="' + tt('Lobby', 'กลับล็อบบี้', '로비로') + '">⬅</button>') + '</div>';
     }
     /** W5: ⏸/▶ · 1x 2x 4x · ⏭ · ⏩, every button ≥ 44 px */
@@ -402,7 +418,7 @@
         + '#sbModal .sb-rule>div{min-width:0;flex:1}#sbModal .sb-rule b{display:block;font-weight:700;font-size:.86em;line-height:1.3;color:#fff}#sbModal .sb-rule small{display:block;font-size:.72em;font-weight:600;line-height:1.35;color:#a5b4fc}'
         + '#sbModal .pxa-row{background:#1d1a3d;border-color:#2e2a5a}#sbModal .pxa-row b{color:#fff}#sbModal .pxa-row small{color:#a5b4fc}'
         // V101.562 👀 Watch bots (docs/features/sealed-watch.md): control row, narrator box, envelopes, end table
-        + '#sbModal .sb-wtop h3{font-size:.94em}#sbModal .sb-wrnd{flex:none;font-size:.72em;font-weight:900;color:#a5b4fc;background:#1d1a3d;border:1px solid #2e2a5a;border-radius:999px;padding:2px 7px;white-space:nowrap}'
+        + '#sbModal .sb-wtop h3{font-size:.94em}#sbModal #sb-wsnd{flex:none;min-width:44px;min-height:44px}#sbModal .sb-wrnd{flex:none;font-size:.72em;font-weight:900;color:#a5b4fc;background:#1d1a3d;border:1px solid #2e2a5a;border-radius:999px;padding:2px 7px;white-space:nowrap}'
         + '#sbModal .sb-wctl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}#sbModal .sb-wctl button{min-height:44px;min-width:0;border:1px solid #2e2a5a;border-radius:10px;background:#1d1a3d;color:#e9d5ff;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 1px;line-height:1.1}#sbModal .sb-wctl button b{font-size:1.02em;font-weight:900;line-height:1.1}#sbModal .sb-wctl button small{font-size:.56em;font-weight:700;color:#a5b4fc;white-space:normal;max-width:100%;overflow-wrap:anywhere;text-align:center;line-height:1.1}#sbModal .sb-wctl button.on{background:#b45309;border-color:#f59e0b;color:#fff}#sbModal .sb-wctl button.on small{color:#fde68a}'
         + '#sbModal .sb-wbox{display:flex;gap:6px;align-items:flex-start;background:#1e293b;border:1px solid #475569;border-radius:12px;padding:7px 9px;min-height:3.2em;position:static}#sbModal .sb-wmic{flex:none;font-size:1em;line-height:1.25}#sbModal .sb-wtxt{flex:1;min-width:0}'
         + '#sbModal .sb-wbox p.en{margin:0;color:#fef9c3;font-weight:800;font-size:.85em;line-height:1.35;overflow-wrap:anywhere}#sbModal .sb-wbox .tth{display:block;color:#cbd5e1;font-weight:600;font-size:.77em;line-height:1.35;margin-top:2px;overflow-wrap:anywhere}'
@@ -441,7 +457,7 @@
     }
 
     // ---- a round: the bots seal one by one at random moments, my clock runs; when all have sealed the bids are shown ----------
-    function stop() { podStop(); timer.forEach(clearTimeout); timer = []; clearInterval(clock); clock = null; if (wTimer) { clearTimeout(wTimer); wTimer = null; } if (ui && ui.watch) { ui.watch.t++; ui.watch = null; } }   // V101.562 leaving (✕ · Lobby · open · start) ends the watch run
+    function stop() { podStop(); timer.forEach(clearTimeout); timer = []; clearInterval(clock); clock = null; if (wTimer) { clearTimeout(wTimer); wTimer = null; } wHush(); if (ui && ui.watch) { ui.watch.t++; ui.watch = null; } }   // V101.562 leaving (✕ · Lobby · open · start) ends the watch run
     function round() {   // a new round opens
         stop(); ui.bid = Math.min(ui.bid, g.players[0].chips); ui.left = TURN; ui.shown = {};
         ui.pend = {}; for (var s = 1; s < g.n; s++) ui.pend[s] = R().botBid(g, s);   // the bots decide now, on what everyone can see, and seal a little later
@@ -511,12 +527,13 @@
             g = R().create(ps, Math.floor(Math.random() * 2147483647) + 1);
             ui = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), bid: 0, left: TURN, shown: {}, pend: {}, hist: [], busy: false, auto: -1, seen: 0, phase: 'watch',
                 watch: { levels: ps.map(function (p) { return p.level; }), speed: wSpeed(), paused: false, lines: [], stage: 'prize', t: 0, sealed: 0, opened: 0, order: null, showRes: false, pre: null, stake: 0, nextPr: 0, potIn: 0 } };
-            wBeat(); render(); wArm();
+            wBeat(); render(); wSpeak(); wArm();
         },
+        wsound: function () { put('sbSound', sndOn() ? 'off' : 'on'); if (!sndOn()) wHush(); render(); },   // V101.618 V3: the game's own switch
         wMix: function (v) { put(WMIX_KEY, v ? '1' : '0'); render(); },
         wpause: function () {
             var w = ui && ui.watch; if (!w || !watchOn() || ui.phase === 'end') return;
-            w.paused = !w.paused; w.t++; if (w.paused) { if (wTimer) { clearTimeout(wTimer); wTimer = null; } }
+            w.paused = !w.paused; w.t++; if (w.paused) { if (wTimer) { clearTimeout(wTimer); wTimer = null; } wHush(); }   // V2: ⏸ stops the voice
             render(); if (!w.paused) wArm();
         },
         wspeed: function (x) {
@@ -527,13 +544,13 @@
         wnext: function () {
             var w = ui && ui.watch; if (!w || !watchOn() || ui.phase === 'end') return;
             w.t++; if (wTimer) { clearTimeout(wTimer); wTimer = null; }
-            wBeat(); render(); wArm();
+            wBeat(); render(); wSpeak(true); wArm();
         },
         wskip: function () {
             var w = ui && ui.watch; if (!w || !watchOn()) return;
             w.t++; if (wTimer) { clearTimeout(wTimer); wTimer = null; }
             for (var i = 0; i < 400 && ui.phase !== 'end'; i++) wBeat();
-            render(); wArm();
+            w.vo = 0; wHush(); render(); wArm();   // V2: ⏩ speaks no line
         },
         play: function () {   // E1: ▸ Play it yourself — a normal game with me at seat 0
             if (window.SBAnim) SBAnim.stop(true);
