@@ -43,6 +43,7 @@ async function open(browser, width) {
             idText: first.querySelector('.case-card-id').textContent.trim(),
             noteH: Math.round(note3.getBoundingClientRect().height), noteStrong: cs(note3.querySelector('strong')).display,
             pendingBadge: !!cards[1].querySelector('.case-status-badge'),
+            pts: cards.map(c => { const p = c.querySelector('.case-card-pt'); return p ? p.textContent.trim() : '-'; }).join('|'), fullName: /สมชาย|ใจดี|ศักดิภัท|ประพันธ์/.test(document.body.innerText) || /สมชาย|ศักดิภัท/.test(cards.map(c => c.innerHTML).join('')), unnamed: /Unnamed patient/.test(cards.map(c => c.textContent).join('')), pre: first.querySelector('.case-card-pre').textContent,
             width: innerWidth,
         };
     });
@@ -56,6 +57,7 @@ async function open(browser, width) {
         const desk = await open(browser, 1200), phone = await open(browser, 390);
         // desktop: rows
         assert.deepEqual(desk.r.heads, ['none', 'none'], 'desktop: no group heads (the disc says the system)');
+        for (const v of [desk, phone]) { assert.equal(v.r.pts, '-|ส.จ.|ศ.ป.', 'V101.597 owner "A แต่ admin เห็นปกติ": an old case shows the patient as initials (title dropped), a case without a name shows nothing: ' + v.r.pts); assert.equal(v.r.fullName, false, 'no full patient name anywhere on My Cases'); assert.equal(v.r.unnamed, false, 'no "Unnamed patient" line now that the name is not asked'); assert.equal(v.r.pre, 'Case No.: ', 'the tooltip prefix reads Case No., not HN'); }
         assert.deepEqual(desk.r.attrs, ['❤️:1:true', '❤️:2:false', '📋:1:true'], 'nth per system + reviewed flag: ' + desk.r.attrs);
         assert.equal(desk.r.display, 'grid'); assert.equal(desk.r.bg, 'rgba(0, 0, 0, 0)', 'no green card on desktop');
         assert.equal(desk.r.before, '"❤️"'); assert.equal(desk.r.after, '"1"'); assert.equal(desk.r.discW, '44px', 'the 44 px disc with the nth badge');
