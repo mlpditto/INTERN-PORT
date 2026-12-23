@@ -408,20 +408,32 @@ const FIX_ZINE = [
     assert.equal(await page.$eval('#ndv2-dlg-search', (d) => d.open), false, 'Esc closed dialog');
     assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), 'ndv2-search-btn', 'focus returned to search button after Esc');
 
-    // Zine chevron & tab button
-    assert.equal(await page.$$eval('#ndv2-zine-list details.ndv2-zine-i summary .ndv2-chev', (xs) => xs.length), 2, 'Zine issues have clear chevrons');
-    // 1440px (<1600px): shell expands beyond 1200px, keeps 2-column layout (Up next | Profile, full-width Analytics, Patch | Zine+Quota)
+    // No Zine card with issues loaded (owner 2026-12-23); Search still finds an issue and opens it in the Zine tab
+    assert.equal(await page.$$eval('[id^="ndv2-zine"]', (xs) => xs.length), 0, 'no Zine card on the Dashboard');
+    assert.ok(await page.$('.tab-nav .tab-btn[onclick*="tab-zine"]'), 'the Zine tab stays');
+    const zineGo = await page.evaluate(async () => {
+      const calls = [], keep = [window.switchTab, window.zineSetGroup, window.zineSetMonth];
+      window.switchTab = (t) => calls.push(t); window.zineSetGroup = (g) => calls.push(g); window.zineSetMonth = (m) => calls.push(m);
+      document.getElementById('ndv2-search-btn').click();
+      const i = document.getElementById('ndv2-search-input'); i.value = 'ยาเย็นต้องรู้'; i.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 400));
+      document.querySelector('#ndv2-search-results button').click();
+      [window.switchTab, window.zineSetGroup, window.zineSetMonth] = keep;
+      return calls;
+    });
+    assert.deepEqual(zineGo, ['tab-zine', 'CP200', '2026-11'], 'Search opens the issue in the Zine tab');
+    // 1440px (<1600px): shell expands beyond 1200px, keeps 2-column layout (Up next | Profile, full-width Analytics, Patch | Quota)
     const lay1440 = await page.evaluate(() => {
       const r = (id) => document.getElementById(id).getBoundingClientRect();
       return {
         shellW: Math.round(document.querySelector('.ndv2-shell').getBoundingClientRect().width),
-        up: r('ndv2-upnext'), rev: r('ndv2-review'), an: r('ndv2-analytics'), pat: r('ndv2-patches'), zin: r('ndv2-zine'), quo: r('ndv2-quota'),
+        up: r('ndv2-upnext'), rev: r('ndv2-review'), an: r('ndv2-analytics'), pat: r('ndv2-patches'), quo: r('ndv2-quota'),
       };
     });
     assert.ok(lay1440.shellW > 1300 && lay1440.shellW <= 1440, '1440px shell uses wider container: ' + lay1440.shellW);
     assert.ok(lay1440.rev.left > lay1440.up.right - 2 && Math.abs(lay1440.rev.top - lay1440.up.top) < 4, '1440px: Up next & Profile edits side by side');
     assert.ok(lay1440.an.top >= Math.min(lay1440.up.bottom, lay1440.rev.bottom) && lay1440.an.width > lay1440.up.width * 1.6, '1440px: Analytics spans full width below row 1');
-    assert.ok(lay1440.zin.left > lay1440.pat.right - 2 && lay1440.quo.top >= lay1440.zin.bottom - 2, '1440px: Patch left, Zine + Quota stacked right');
+    assert.ok(lay1440.quo.left > lay1440.pat.right - 2 && Math.abs(lay1440.quo.top - lay1440.pat.top) < 4, '1440px: Patch left, LINE Quota right, tops level');
     // Empty quiz queue hides the panel, KPI turns 0
     await page.evaluate(() => window.nikaDashV2._setTestData({ pendingQuizzes: [] }));
     assert.equal(await page.$eval('#ndv2-quizrev', (e) => e.hidden), true, 'quiz panel hidden when nothing waits');
@@ -513,19 +525,19 @@ const FIX_ZINE = [
         await r.page.screenshot({ path: path.join(process.env.SHOT, 'nika-v2-desktop-1440.png'), fullPage: true });
       }
       if (vw === 1920) {
-        // Wide PC Option B (>=1600px): shell capped at 1680px, top 3 columns (Up next | Profile | Analytics+Quota), bottom 2 columns (Patch | Zine)
+        // Wide PC Option B (>=1600px): shell capped at 1680px, top 3 columns (Up next | Profile | Analytics+Quota), Patch notes full width below
         const lay1920 = await r.page.evaluate(() => {
           const b = (id) => document.getElementById(id).getBoundingClientRect();
           return {
             shellW: Math.round(document.querySelector('.ndv2-shell').getBoundingClientRect().width),
-            up: b('ndv2-upnext'), rev: b('ndv2-review'), an: b('ndv2-analytics'), quo: b('ndv2-quota'), pat: b('ndv2-patches'), zin: b('ndv2-zine'),
+            up: b('ndv2-upnext'), rev: b('ndv2-review'), an: b('ndv2-analytics'), quo: b('ndv2-quota'), pat: b('ndv2-patches'),
           };
         });
         assert.ok(lay1920.shellW >= 1600 && lay1920.shellW <= 1680, '1920px shell width = 1680px: ' + lay1920.shellW);
         assert.ok(lay1920.rev.left > lay1920.up.right - 2 && lay1920.an.left > lay1920.rev.right - 2, '1920px: 3 columns on top (Up next | Profile | Analytics)');
         assert.ok(Math.abs(lay1920.up.top - lay1920.rev.top) < 4 && Math.abs(lay1920.up.top - lay1920.an.top) < 4, '1920px: top 3 columns align at top');
         assert.ok(Math.abs(lay1920.quo.left - lay1920.an.left) < 4 && lay1920.quo.top >= lay1920.an.bottom + 10, '1920px: LINE Quota sits under Analytics in column 3');
-        assert.ok(lay1920.zin.left > lay1920.pat.right - 2 && Math.abs(lay1920.pat.top - lay1920.zin.top) < 4, '1920px: Patch notes | Zine side by side in bottom 2 columns');
+        assert.ok(Math.abs(lay1920.pat.left - lay1920.up.left) < 4 && Math.abs(lay1920.pat.right - lay1920.quo.right) < 4, '1920px: Patch notes takes the full bottom row');
         assert.ok(lay1920.pat.top >= lay1920.quo.bottom && lay1920.pat.top >= lay1920.up.bottom, '1920px: bottom row sits below top 3 columns');
         if (process.env.SHOT) {
           await r.page.screenshot({ path: path.join(process.env.SHOT, 'nika-v2-desktop-1920.png'), fullPage: true });
@@ -539,7 +551,7 @@ const FIX_ZINE = [
       await r.page.close();
     }
 
-    console.log(`PASS: nika-dashboard-v2-qa (${ver}) — 6 metrics, ควิซรอตรวจ panel (oldest first + review/request buttons + hidden when empty), service-account edits = system, Up next (ready first + New includes requested + Create linked + persist expand), Profile edits (grouped + 3+ actor types + review/undo/persist + all-days), 21d Game Analytics (sort + 0-day safe + mobile chart focus), Patch notes (ทุกเกม + BE year + single-open search), Zine, LINE quota (>=80% badges + drift), XSS-free, >=44px targets, 0 overflow @ 320/390/768/1024/1440/1920px + wide PC 3-col Option B`);
+    console.log(`PASS: nika-dashboard-v2-qa (${ver}) — 6 metrics, ควิซรอตรวจ panel (oldest first + review/request buttons + hidden when empty), service-account edits = system, Up next (ready first + New includes requested + Create linked + persist expand), Profile edits (grouped + 3+ actor types + review/undo/persist + all-days), 21d Game Analytics (sort + 0-day safe + mobile chart focus), Patch notes (ทุกเกม + BE year + single-open search), no Zine card (Search opens the tab), LINE quota (>=80% badges + drift), XSS-free, >=44px targets, 0 overflow @ 320/390/768/1024/1440/1920px + wide PC 3-col Option B`);
   } finally {
     await browser.close();
   }

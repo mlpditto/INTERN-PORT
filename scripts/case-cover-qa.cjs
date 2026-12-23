@@ -68,7 +68,7 @@ function pdf(n) {
             // 8 pages: more than Import PDF takes
             await open('long.pdf'); await page.waitForSelector('#cim-stage');
             assert.match(await page.locator('.cim-pg').innerText(), /Page 1 \/ 8/);
-            assert.deepEqual(await page.locator('.cim-page').evaluate(c => [c.width, c.height]), [1190, 1684], 'V102.796: A4 at 144 dpi, small handwriting stays readable');
+            assert.deepEqual(await page.locator('.cim-page').evaluate(c => [c.width, c.height]), [1190, 1684], 'V102.799: A4 at 144 dpi, small handwriting stays readable');
             await drag(.08, .06, .75, .12); assert.equal(await page.locator('.cim-bar').count(), 1);
             if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/cover-' + width + '.png' });
             // closed halfway: the bars are still there next time, and nothing was sent

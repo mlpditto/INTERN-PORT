@@ -24,7 +24,7 @@
     function close() { if (box && box.open) { box.close(); wipe(); } }
     async function pdfPages(data, max) {
         if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        const pdf = await pdfjsLib.getDocument({ data }).promise;
+        const pdf = await pdfjsLib.getDocument({ data, isEvalSupported: false }).promise;
         try {
             if (pdf.numPages > max) throw Object.assign(new Error('too long'), { pages: pdf.numPages });
             const pages = [];

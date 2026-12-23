@@ -43,8 +43,9 @@ const LINE = { LINE_CHANNEL_ACCESS_TOKEN: 't', ADMIN_LINE_USER_ID: 'U123', ADMIN
     assert.equal(mails.length, 1);
     assert.equal(mails[0].fromName, 'INTERN-PORT Cases');
     assert.equal(mails[0].subject, '🩺 Case ใหม่ · สมชาย ใจดี · 26-26870');
-    for (const s of ['สมชาย ใจดี ส่ง Case ใหม่', 'HN / Ref: 26-26870', 'ผู้ป่วย: นางสาว ก', 'โรค: Hypertension', 'ระบบ: Cardiovascular / ระบบหัวใจ', 'Note: Amlodipine 5 mg · BP 150/95', 'เปิดหน้า admin: https://mlpditto.github.io/INTERN-PORT/admin.html']) assert.ok(mails[0].text.includes(s), 'mail says: ' + s);
+    for (const s of ['สมชาย ใจดี ส่ง Case ใหม่', 'เลขเคส: 26-26870', 'โรค: Hypertension', 'ระบบ: Cardiovascular / ระบบหัวใจ', 'Note: Amlodipine 5 mg · BP 150/95', 'เปิดหน้า admin: https://mlpditto.github.io/INTERN-PORT/admin.html']) assert.ok(mails[0].text.includes(s), 'mail says: ' + s);
     assert.ok(!/undefined/.test(mails[0].text + mails[0].subject), 'nothing undefined in the mail');
+    assert.ok(!/นางสาว ก|ผู้ป่วย|HN/.test(mails[0].text + mails[0].subject + mails[0].html) && !JSON.stringify(pushes).includes('นางสาว ก') && !/\bHN\b/.test(JSON.stringify(pushes)), 'V101.597 owner "A ซ่อนชื่อ ใช้เลขเคส": no patient name and no HN label in the mail or the LINE bubble, even when an old case has a name');
     assert.ok(mails[0].html.includes('<a href="https://mlpditto.github.io/INTERN-PORT/admin.html">เปิดหน้า admin</a>') && !mails[0].html.includes('>https://'), 'HTML part: short link, no visible long URL');
     assert.deepEqual(tg, ['🩺 New case · สมชาย ใจดี · Hypertension'], 'Telegram: name + disease only — no HN, no patient, no note');
     assert.ok(mails[0].html.includes('Amlodipine 5 mg · BP 150/95'), 'HTML part keeps the note');
@@ -52,7 +53,7 @@ const LINE = { LINE_CHANNEL_ACCESS_TOKEN: 't', ADMIN_LINE_USER_ID: 'U123', ADMIN
     // 2. a sparse case: empty fields are left out, the subject falls back to the disease / Untitled
     r = await call(LINE, { displayName: 'B', disease: 'Asthma' });
     assert.equal(mails[0].subject, '🩺 Case ใหม่ · B · Asthma');
-    assert.ok(!/HN \/ Ref|ผู้ป่วย:|ระบบ:/.test(mails[0].text) && mails[0].text.includes('Note: (no note)'), 'sparse case: ' + mails[0].text);
+    assert.ok(!/เลขเคส:|ผู้ป่วย:|ระบบ:/.test(mails[0].text) && mails[0].text.includes('Note: (no note)'), 'sparse case: ' + mails[0].text);
     r = await call(LINE, { displayName: 'C' });
     assert.equal(mails[0].subject, '🩺 Case ใหม่ · C · Untitled');
 

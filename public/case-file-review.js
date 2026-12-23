@@ -65,7 +65,7 @@
         if (!box || !window.pdfjsLib) return;
         try {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-            const pdf = await pdfjsLib.getDocument({ url }).promise;
+            const pdf = await pdfjsLib.getDocument({ url, isEvalSupported: false }).promise;
             box.innerHTML = '';
             for (let n = g.from; n <= g.to && n <= pdf.numPages; n++) {
                 const page = await pdf.getPage(n), width = box.clientWidth - 2, base = page.getViewport({ scale: 1 }), view = page.getViewport({ scale: Math.max(.5, width / base.width) * (window.devicePixelRatio || 1) });

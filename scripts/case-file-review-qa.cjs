@@ -111,7 +111,7 @@ const readerCheck = async () => {
     out = await readPages(two, { gemini: 'g', iapp: 'K' }); assert.deepEqual([out.model, pics(sent)], [MODEL, two]);
     __ocr = Object.assign(new Error('503'), { response: { status: 503 } }); sent.length = 0;
     out = await readPages(two, { gemini: 'g', iapp: 'K' }); assert.deepEqual([out.model, pics(sent)], [MODEL, two]);
-    // V102.796: one failed page stops the rest (nothing more goes to iApp), and iApp never uses up the function's 300 s
+    // V102.799: one failed page stops the rest (nothing more goes to iApp), and iApp never uses up the function's 300 s
     const many = Array(30).fill(A);
     sent.length = 0; out = await readPages(many, { gemini: 'g', iapp: 'K' }); assert.ok(sent.length <= 5 && out.model === MODEL, 'four in flight, then Gemini: ' + sent.length);
     __ocr = { pages: [{ page: 1, markdown: 'ไอมา 3 วัน '.repeat(10) }] }; sent.length = 0;
@@ -216,7 +216,7 @@ window.confirm = () => true; window.showToast = () => {};
             await p.evaluate(() => { window.said = []; window.showToast = m => window.said.push(m); window.answer({ ok: false }); });
             await p.waitForFunction(() => window.said.length === 1);
             assert.doesNotMatch(await p.textContent(box), /is reading/, 'a read that failed does not stay on reading');
-            // V102.796: the server read nothing → the message says why, not always "no file"
+            // V102.799: the server read nothing → the message says why, not always "no file"
             for (const [reason, want] of [['no-file', /no file to read/], ['paused', /paused/], ['cover-first', /Reload this page/], ['case-not-found', /deleted/]]) {
                 await p.evaluate(f => { window.said = []; window.answer = null; window.push({ caseFile: f, caseFileRead: null }); }, file);
                 await p.click(box + ' .crf-done [data-a="retry"]:not([data-m])'); await p.waitForFunction(() => window.answer);
