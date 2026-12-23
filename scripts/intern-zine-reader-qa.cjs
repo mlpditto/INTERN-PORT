@@ -175,6 +175,8 @@ const shot = async (page, sel, name) => { if (SHOT) await page.locator(sel).firs
             await page.check('#iz-f-tick'); await page.uncheck('#iz-f-tick');
             ok(await page.evaluate(() => document.getElementById('iz-f-send').disabled), `${w}: untick → Send off again`);
             await page.check('#iz-f-tick'); await page.fill('#iz-f-learn1', 'ถามยาที่ใช้อยู่');
+            ok(await page.evaluate(() => getComputedStyle(document.querySelector('.iz-catb.on')).backgroundColor !== getComputedStyle(document.querySelector('.iz-catb:not(.on)')).backgroundColor), `${w}: the chosen category looks different from the others`);
+            if (SHOT) { await page.evaluate(() => { const st = document.querySelector('#iz-form .iz-stage'); st.scrollTop = st.scrollHeight; }); await shot(page, '#iz-form', `zine-write-send-${w}.png`); }
             await page.click('#iz-f-send'); await page.waitForTimeout(150);
             wr = await page.evaluate(() => window.__w);
             const add = wr[1] && wr[1].doc;
