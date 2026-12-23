@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.605)</title>
+    <title>Internship Portfolio (V101.608)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -843,16 +843,19 @@
         .lean-activity .activity-more { width:36px; height:36px; min-width:36px; min-height:36px; padding:0; border-radius:50%; background:rgba(255,255,255,.6); }
         /* V100.78: FIN money-plan popup */
         #finModal { z-index:10000; }   /* V101.82: opened from Schedule (also z 9999, later in the page) — must stack above it */
-        #finModal .modal-content { text-align:left; padding:14px 14px calc(18px + env(safe-area-inset-bottom)); max-width:430px; max-height:88vh; max-height: 88dvh; }
+        #finModal .modal-content { text-align:left; padding:14px 14px calc(18px + env(safe-area-inset-bottom)); max-width:430px; background:linear-gradient(180deg,#d1fae5 0,#f0fdf4 160px,#fff 420px); max-height:88vh; max-height: 88dvh; }
         #finModal .fin-head { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
-        #finModal .fin-head h3 { margin:0; font-size:1.05em; font-weight:900; color:#065f46; }
-        #finModal .fin-x { width:30px; height:30px; border:1px solid #e2e8f0; border-radius:8px; background:#fff; color:#475569; cursor:pointer; padding:0; }
-        #finModal .fin-sync { width:auto; min-height:0; margin:0 0 0 auto; padding:3px 9px; border:1px solid #e2e8f0; border-radius:999px; background:#f8fafc; color:#64748b; font-size:0.68em; font-weight:800; cursor:pointer; white-space:nowrap; font-variant-numeric:tabular-nums; }
+        #finModal .fin-head h3 { margin:0; font-size:1.05em; font-weight:900; color:#047857; }
+        /* V101.608 R18: ✕ and the month arrows look 30px but answer a 44px tap — the 7px ring is
+           transparent border (background stops at the padding box), the visible edge is an inset
+           shadow. flex:none so a crowded header can no longer squeeze them (✕ was 13px at 390). */
+        #finModal .fin-x { flex:0 0 auto; width:44px; height:44px; min-height:44px; border:7px solid transparent; background-clip:padding-box; box-shadow:inset 0 0 0 1px #e2e8f0; border-radius:15px; background-color:#fff; color:#475569; cursor:pointer; padding:0; }
+        #finModal .fin-sync { flex:0 0 auto; width:auto; min-height:0; margin:0 0 0 auto; padding:3px 9px; border:1px solid #e2e8f0; border-radius:999px; background:#f8fafc; color:#64748b; font-size:0.68em; font-weight:800; cursor:pointer; white-space:nowrap; font-variant-numeric:tabular-nums; }
         #finModal .fin-sync.bad { border-color:#fecaca; background:#fef2f2; color:#b91c1c; }
-        #finModal .fin-tabs { display:flex; gap:4px; background:#f1f5f9; border-radius:999px; padding:3px; margin-bottom:10px; }
-        #finModal .fin-tabs button { flex:1; border:0; background:transparent; border-radius:999px; padding:7px; font-weight:800; font-size:0.8em; color:#64748b; cursor:pointer; margin:0; width:auto; }
-        #finModal .fin-tabs button.on { background:#fff; color:#065f46; box-shadow:0 1px 3px rgba(15,23,42,0.12); }
-        #finModal .fin-nav { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:8px; font-weight:800; font-size:0.9em; color:#0f172a; }
+        #finModal .fin-tabs { display:flex; gap:4px; background:#a7f3d0; border-radius:999px; padding:3px; margin-bottom:10px; }
+        #finModal .fin-tabs button { flex:1; border:0; background:transparent; border-radius:999px; padding:7px; font-weight:800; font-size:0.8em; color:#065f46; cursor:pointer; margin:0; width:auto; }
+        #finModal .fin-tabs button.on { background:#047857; color:#fff; box-shadow:0 2px 6px rgba(5,150,105,0.35); }
+        #finModal .fin-nav { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:2px 3px; margin-bottom:8px; font-weight:800; font-size:0.9em; color:#0f172a; }
         /* Scoped to .fin-nav-arrow so it cannot squash the budget chip that also sits here. */
         /* Six items share this row on Month. The title must not shrink-and-wrap (at 360px it
            broke "💰 FIN" onto two lines, which scrollWidth never reported), the arrows are a
@@ -867,12 +870,22 @@
            takes half the free space, so the middle group is symmetric about the row. Measured 0px
            off centre at 375, 360 and 346 — the drift only starts if the right pair (pill + ✕,
            ~80px) outgrows its half, and by then the month has moved to its own row. */
-        #finModal .fin-head-side { display:flex; flex:1 1 0; align-items:center; gap:6px; min-width:0; }
+        /* R18: min-width:max-content — a side never gets narrower than what it holds, so the pill
+           cannot slide left over the month (flex-end overflow) and an overfull row shows up as
+           scrollWidth, which finHeadRoom() reads. */
+        #finModal .fin-head-side { display:flex; flex:1 1 0; align-items:center; gap:6px; min-width:max-content; }
         #finModal .fin-head-side.right { justify-content:flex-end; }
-        #finModal .fin-head-nav { display:flex; flex:0 0 auto; justify-content:center; align-items:center; gap:8px; min-width:0; }
+        /* R18: at 320 "2026-12-23" broke into "2026-12-" / "23" beside the title. It now sits whole
+           under "💰 FIN", which also frees the room the pill and the 44px ✕ need. */
+        #finModal #fin-head-sub { white-space:nowrap; }
+        @media (max-width:360px) { #finModal .fin-head-side:first-child { flex-direction:column; align-items:flex-start; gap:0; } #finModal #fin-head-sub { font-size:0.72em; line-height:1.2; } }
+        #finModal .fin-head-nav { display:flex; flex:0 0 auto; justify-content:center; align-items:center; gap:1px; min-width:0; }
         #finModal .fin-head-nav b { font-size:0.9em; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         #finModal .fin-head-nav .fin-nav-arrow { flex:0 0 auto; }
-        #finModal button.fin-nav-arrow { width:30px; height:30px; border:1px solid #e2e8f0; border-radius:8px; background:#fff; color:#475569; cursor:pointer; padding:0; margin:0; }
+        #finModal button.fin-nav-arrow { flex:0 0 auto; width:44px; height:44px; min-height:44px; border:7px solid transparent; background-clip:padding-box; box-shadow:inset 0 0 0 1px #e2e8f0; border-radius:15px; background-color:#fff; color:#475569; cursor:pointer; padding:0; margin:0; }
+        /* R18: on a narrow phone Plan's row (arrows + "December 2026" + the ฿/day chip) is wider than
+           the screen — the arrows were squeezed to 6px. Now the chip wraps under the month. */
+        @media (max-width:360px) { #finModal #fin-nav-extra { margin:0 auto; } }
         #finModal #fin-nav-extra { margin-left:auto; }
         #finModal #fin-nav-label { white-space:nowrap; }
         #finModal .fin-plan-total { text-align:right; font-size:0.7em; color:#94a3b8; margin:-2px 0 8px; }
@@ -883,14 +896,15 @@
         #finModal .fin-mini { font-size:0.75em; font-weight:700; color:#64748b; margin-bottom:7px; }
         #finModal .fin-stats { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:0.78em; color:#475569; }
         #finModal .fin-stats b { font-weight:800; }
-        #finModal .fin-card { border:1px solid #e2e8f0; border-radius:14px; padding:10px 12px; margin-bottom:8px; background:#fff; }
+        #finModal .fin-card { border:0; border-radius:16px; padding:10px 12px; margin-bottom:8px; background:#fff; box-shadow:0 1px 8px rgba(15,23,42,0.08); }
         /* V100.91: Today's hero is a borderless two-row strip; V100.94 gave Month the same
            shape, so the gradient .fin-card.hero and the .fin-kv grid it used are both gone. */
-        #finModal .fin-hero { padding:2px 2px 10px; margin-bottom:8px; border-bottom:1px solid #e2e8f0; }
+        #finModal .fin-hero { padding:12px; margin-bottom:8px; background:#fff; border-radius:16px; box-shadow:0 2px 10px rgba(5,150,105,0.12); }
+        #finModal .fin-hero:has(.fin-big.over) { background:#fff1f2; box-shadow:0 2px 10px rgba(220,38,38,0.15); }
         #finModal .fin-hero-row { display:flex; align-items:baseline; gap:8px; }
         #finModal .fin-hero-row .fin-big { flex:1; min-width:0; }
         #finModal .fin-hero-row.bar { align-items:center; margin-top:9px; }
-        #finModal .fin-hero-row.bar .fin-bar { flex:1; height:5px; margin:0; }
+        #finModal .fin-hero-row.bar .fin-bar { flex:1; height:10px; margin:0; }
         #finModal .fin-hero-row.bar .fin-sub { margin:0; white-space:nowrap; }
         #finModal .fin-budget { width:auto; min-height:0; margin:0; padding:5px 11px; border:1px solid #a7f3d0; border-radius:999px; background:#fff; color:#065f46; font-size:0.75em; font-weight:800; cursor:pointer; white-space:nowrap; }
         #finModal .fin-budget.unset { border-style:dashed; color:#047857; }
@@ -900,24 +914,67 @@
         #finModal .fin-budget-edit { display:flex; align-items:center; gap:5px; }
         #finModal .fin-budget-edit input { width:72px; margin:0; border:1.5px solid #6ee7b7; border-radius:999px; padding:5px 10px; font-weight:800; text-align:right; }
         #finModal .fin-budget-ok { width:30px; height:30px; min-height:0; margin:0; padding:0; border:0; border-radius:999px; background:#10b981; color:#fff; font-weight:900; cursor:pointer; }
-        #finModal .fin-lbl { font-size:0.66em; font-weight:900; text-transform:uppercase; letter-spacing:0.07em; color:#64748b; }
-        #finModal .fin-big { font-size:1.8em; font-weight:900; color:#065f46; line-height:1.15; }
+        #finModal .fin-lbl { font-size:0.66em; font-weight:900; text-transform:uppercase; letter-spacing:0.07em; color:#047857; }
+        #finModal .fin-big { font-size:1.8em; font-weight:900; color:#047857; line-height:1.15; }
         #finModal .fin-big.over { color:#b91c1c; }
         #finModal .fin-big.none { color:#94a3b8; }
-        #finModal .fin-big small { font-size:0.45em; color:#64748b; font-weight:700; }
+        #finModal .fin-big small { font-size:0.45em; color:#64748b; font-weight:700; white-space:nowrap; }   /* palette 1: the card is narrower, keep "of ฿ 9,300" together */
         #finModal .fin-sub { font-size:0.76em; color:#475569; margin-top:2px; }
-        #finModal .fin-bar { height:8px; border-radius:999px; background:#e2e8f0; overflow:hidden; margin:8px 0 4px; }
-        #finModal .fin-bar > i { display:block; height:100%; background:#10b981; border-radius:999px; }
-        #finModal .fin-bar > i.warn { background:#f59e0b; } #finModal .fin-bar > i.over { background:#ef4444; }
+        #finModal .fin-bar { height:10px; border-radius:999px; background:#d1fae5; overflow:hidden; margin:8px 0 4px; }
+        #finModal .fin-bar > i { display:block; height:100%; background:linear-gradient(90deg,#34d399,#059669); border-radius:999px; }
+        #finModal .fin-bar > i.warn { background:linear-gradient(90deg,#fcd34d,#d97706); } #finModal .fin-bar > i.over { background:linear-gradient(90deg,#f87171,#dc2626); }
         #finModal .fin-amt { display:flex; align-items:center; gap:6px; border:1.5px solid #e2e8f0; border-radius:12px; padding:4px 10px; margin-bottom:8px; background:#fff; }
         #finModal .fin-amt span { color:#64748b; font-weight:800; }
         #finModal .fin-amt input { border:0; outline:0; font-size:1.25em; font-weight:900; width:100%; color:#0f172a; margin:0; padding:4px 0; background:transparent; }
         #finModal .fin-cats { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
         #finModal .fin-cat { width:auto; margin:0; border:1px solid #e2e8f0; background:#fff; border-radius:999px; padding:4px 9px; font-size:0.74em; font-weight:800; color:#475569; cursor:pointer; min-height:32px; }
         #finModal .fin-cat.on { background:#ecfdf5; border-color:#6ee7b7; color:#065f46; }
+        /* V101.608 palette 1 · mint (owner 2026-12-23 via PO: "1 แต่ปุ่มกด บางอันดูใหญ่ ไม่ค่อยสวย"): category chips tinted by category, ON = the dark shade (white text ≥ 4.5:1) */
+        #finModal .fin-cat[data-cat="🍜 Food"] { background:rgba(249,115,22,0.12); border-color:rgba(249,115,22,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="🍜 Food"].on { background:#c2410c; border-color:#c2410c; color:#fff; }
+        #finModal .fin-cat[data-cat="🥤 Drink"] { background:rgba(6,182,212,0.12); border-color:rgba(6,182,212,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="🥤 Drink"].on { background:#0e7490; border-color:#0e7490; color:#fff; }
+        #finModal .fin-cat[data-cat="☕ Coffee"] { background:rgba(180,83,9,0.12); border-color:rgba(180,83,9,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="☕ Coffee"].on { background:#92400e; border-color:#92400e; color:#fff; }
+        #finModal .fin-cat[data-cat="🚌 Travel"] { background:rgba(37,99,235,0.12); border-color:rgba(37,99,235,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="🚌 Travel"].on { background:#1d4ed8; border-color:#1d4ed8; color:#fff; }
+        #finModal .fin-cat[data-cat="🛒 Groceries"] { background:rgba(22,163,74,0.12); border-color:rgba(22,163,74,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="🛒 Groceries"].on { background:#15803d; border-color:#15803d; color:#fff; }
+        #finModal .fin-cat[data-cat="📱 Subs"] { background:rgba(124,58,237,0.12); border-color:rgba(124,58,237,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="📱 Subs"].on { background:#6d28d9; border-color:#6d28d9; color:#fff; }
+        #finModal .fin-cat[data-cat="🎉 Fun"] { background:rgba(219,39,119,0.12); border-color:rgba(219,39,119,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="🎉 Fun"].on { background:#be185d; border-color:#be185d; color:#fff; }
+        #finModal .fin-cat[data-cat="💊 Health"] { background:rgba(220,38,38,0.12); border-color:rgba(220,38,38,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="💊 Health"].on { background:#b91c1c; border-color:#b91c1c; color:#fff; }
+        #finModal .fin-cat[data-cat="📚 Study"] { background:rgba(79,70,229,0.12); border-color:rgba(79,70,229,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="📚 Study"].on { background:#4338ca; border-color:#4338ca; color:#fff; }
+        #finModal .fin-cat[data-cat="📦 Other"] { background:rgba(13,148,136,0.12); border-color:rgba(13,148,136,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="📦 Other"].on { background:#0f766e; border-color:#0f766e; color:#fff; }
+        /* AI-drawn category icons (public/fin-icons/*.webp, Gemini web): the emoji stays in the text (screen readers, copy, tests) and is swapped for
+           the picture only after every icon file has loaded (html.fin-ico-ok, finIcoPreload); if one fails, all stay emoji. */
+        html.fin-ico-ok #finModal .fin-ico { display:inline-block; width:1.3em; height:1.3em; vertical-align:-0.3em; overflow:hidden; white-space:nowrap; text-indent:200%; background:center / contain no-repeat; border-radius:24%; }
+        html.fin-ico-ok #finModal .fin-ico[data-k="food"] { background-image:url("fin-icons/food.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="drink"] { background-image:url("fin-icons/drink.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="coffee"] { background-image:url("fin-icons/coffee.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="travel"] { background-image:url("fin-icons/travel.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="groceries"] { background-image:url("fin-icons/groceries.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="subs"] { background-image:url("fin-icons/subs.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="fun"] { background-image:url("fin-icons/fun.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="health"] { background-image:url("fin-icons/health.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="study"] { background-image:url("fin-icons/study.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="other"] { background-image:url("fin-icons/other.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="bill"] { background-image:url("fin-icons/bill.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="paid"] { background-image:url("fin-icons/paid.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="skip"] { background-image:url("fin-icons/skip.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="add"] { background-image:url("fin-icons/add.webp"); }
+        html.fin-ico-ok #finModal .fin-item .ic, html.fin-ico-ok #finModal .fin-rate-row .ic { background:transparent; } html.fin-ico-ok #finModal .fin-item .ic .fin-ico { width:26px; height:26px; vertical-align:0; }
+        html.fin-ico-ok #finModal .fin-donut .c .fin-ico { width:44px; height:44px; } html.fin-ico-ok #finModal .fin-cal s .fin-ico { width:20px; height:20px; vertical-align:middle; }
+        /* Note + Add on one row: Add is a compact pill (44 px tap height) instead of a full-width bar */
+        #finModal .fin-add-row { display:flex; align-items:center; gap:8px; } #finModal .fin-add-row .fin-note { flex:1 1 auto; min-width:0; margin:0; }
+        #finModal .fin-btn.fin-add { flex:0 0 auto; width:auto; min-height:44px; padding:0 18px; border-radius:999px; font-size:0.84em; font-weight:800; }
+        /* V101.608 level A2 (owner 2026-12-23 via PO: "ก2 ปุ่มเบอร์ 2 มีคำ"): Paid and Add are icon-only (screen-reader name in aria-label + title),
+           Not this month = icon + the word "Skip", the add-card category chips = icon with the name in small text under it. If an icon file fails
+           (no html.fin-ico-ok) the emoji in the same span shows instead. */
+        #finModal .fin-btn.fin-ib { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0; background:transparent; box-shadow:none; color:inherit; }
+        #finModal .fin-btn.fin-ib .fin-ico { font-size:23px; line-height:1; }
+        #finModal .fin-btn.fin-add.fin-ib { width:52px; border-radius:14px; } #finModal .fin-btn.fin-add.fin-ib .fin-ico { font-size:30px; }
+        #finModal .fin-cats.fin-cats-ico { display:grid; grid-template-columns:repeat(auto-fill, minmax(54px, 1fr)); gap:6px; }
+        #finModal .fin-cats-ico .fin-cat { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-width:44px; min-height:58px; padding:5px 1px 4px; border-radius:14px; overflow:hidden; }
+        #finModal .fin-cats-ico .fin-cat .fin-ico { font-size:23px; line-height:1.15; }
+        #finModal .fin-cats-ico .fin-cn { display:block; max-width:100%; font-size:11px; font-weight:700; line-height:13px; letter-spacing:-0.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         #finModal .fin-note { width:100%; border:1.5px solid #e2e8f0; border-radius:12px; padding:7px 10px; font-size:0.85em; margin:0 0 8px; }
         #finModal .fin-time { width:auto; flex:0 0 auto; margin:0; padding:5px 6px; font-weight:800; font-variant-numeric:tabular-nums; }
-        #finModal .fin-btn { width:100%; border:0; border-radius:12px; padding:10px; margin:0; font-weight:900; font-size:0.88em; cursor:pointer; background:linear-gradient(135deg,#10b981,#059669); color:#fff; }
+        #finModal .fin-btn { width:100%; border:0; border-radius:12px; padding:10px; margin:0; font-weight:900; font-size:0.88em; cursor:pointer; background:linear-gradient(135deg,#059669,#047857); color:#fff; }
         #finModal .fin-btn.ghost { background:#fff; color:#065f46; border:1px solid #a7f3d0; }
         #finModal .fin-btn.sm { width:auto; padding:6px 12px; font-size:0.78em; }
         #finModal .fin-item { display:flex; align-items:center; gap:8px; font-size:0.84em; padding:6px 2px; border-bottom:1px dashed #e2e8f0; }
@@ -925,7 +982,7 @@
         #finModal .fin-item.editing { flex-wrap:wrap; }
         #finModal .fin-item.editing .fin-cats { flex-basis:100%; margin:6px 0 2px; }
         #finModal .fin-item.editing .fin-time { width:6ch; text-align:center; }
-        #finModal .fin-item .ic { width:26px; height:26px; border-radius:8px; background:#f1f5f9; display:grid; place-items:center; flex:0 0 auto; }
+        #finModal .fin-item .ic { width:26px; height:26px; border-radius:10px; background:#f1f5f9; display:grid; place-items:center; flex:0 0 auto; }
         #finModal .fin-item .n { flex:1; min-width:0; overflow-wrap:anywhere; cursor:pointer; } #finModal .fin-item .n small { display:block; color:#94a3b8; font-size:0.85em; }
         #finModal .fin-item .a { font-weight:900; white-space:nowrap; }
         #finModal .fin-item .del { width:auto; min-height:0; margin:0; padding:2px 6px; border:0; background:transparent; color:#cbd5e1; cursor:pointer; font-size:1em; }
@@ -955,8 +1012,54 @@
         #finModal .fin-cap.set { border-color:#86efac; background:#f0fdf4; } #finModal .fin-cap.sel { box-shadow:0 0 0 2px #0f172a; } #finModal .fin-cap b { font-size:0.9em; }
         #finModal .fin-row { display:flex; align-items:center; gap:8px; }
         #finModal .fin-row input { margin:0; width:110px; border:1.5px solid #e2e8f0; border-radius:10px; padding:6px 10px; font-weight:800; text-align:right; }
-        #finModal .fin-grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; }
-        #finModal .fin-day { border:1px solid #e2e8f0; border-radius:9px; padding:4px 2px; text-align:center; cursor:pointer; background:#fff; min-height:0; margin:0; width:auto; font-family:inherit; line-height:1.15; }
+        /* V101.608 FIN A (docs/features/fin-bills.md): 🔔 due strip on Today, 🔁 Bills card on Plan, Weeks card on Month, the week line */
+        #finModal .fin-due { background:linear-gradient(135deg,#fff7ed,#ffedd5); border-left:5px solid #f97316; }
+        #finModal .fin-due-row { display:flex; flex-wrap:nowrap; align-items:center; gap:0 2px; padding:2px 0; }
+        #finModal .fin-due-row + .fin-due-row { border-top:1px dashed #fcd34d; padding-top:2px; }
+        #finModal .fin-due-row .t { flex:1 1 auto; min-width:0; font-size:0.82em; font-weight:800; color:#0f172a; overflow-wrap:anywhere; }
+        #finModal .fin-due-row .t small { display:block; font-weight:700; color:#92400e; }
+        #finModal .fin-due-row.now .t small { color:#b45309; } #finModal .fin-due-row.late .t small { color:#b91c1c; }
+        #finModal .fin-due-row.late, #finModal .fin-due-row.late .t { color:#b91c1c; }
+        /* Paid ✓ = a small solid pill, Not this month = a text button; both keep a 44 px tap height (transparent border around a 34 px pill) */
+        #finModal .fin-due-row .fin-btn { flex:0 0 auto; width:auto; min-height:44px; padding:0 9px; border:5px solid transparent; background-clip:padding-box; border-radius:999px; font-size:0.74em; font-weight:800; white-space:nowrap; }
+        #finModal .fin-due-row .t + .fin-btn { margin-left:auto; } #finModal .fin-due-row .t b { white-space:nowrap; }
+        #finModal .fin-due-row .fin-btn.ghost { background:transparent; border-color:transparent; padding:0 3px; color:#065f46; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+        #finModal .fin-due-row .fin-btn.fin-ib { border:0; padding:0; flex:0 0 44px; }
+        #finModal .fin-due-row .fin-btn.fin-skip { display:inline-flex; align-items:center; gap:4px; padding:0 4px; }
+        #finModal .fin-due-row .fin-skip .fin-ico { font-size:20px; line-height:1; text-decoration:none; }
+        /* A2 at 320: the two buttons (44 + about 70 px) stay on the bill's line and the status stays on its own line under the name, so a row
+           is at most 2 lines (the old ≤360 px rule put the buttons on a line of their own) */
+        /* R18: at 320 "Internet ฿ 599" was 7px too wide for its line and broke into three. Skip's
+           transparent tap ring gives 3px a side (it stays 62px wide, 44px tall) and the card's right
+           padding 2px, so a name of that length keeps its amount on the same line. */
+        @media (max-width:360px) { #finModal .fin-due-row { gap:0 1px; } #finModal .fin-due-row .fin-btn.fin-skip { gap:3px; padding:0 2px; border-left-width:2px; border-right-width:2px; } #finModal .fin-card.fin-due { padding-right:10px; } }
+        #finModal .fin-bill-form { border:1px dashed #a7f3d0; border-radius:12px; padding:8px; margin:6px 0; }
+        #finModal .fin-bill-form .fin-note { width:100%; margin:0 0 6px; }
+        #finModal .fin-bill-nums { flex-wrap:wrap; margin-bottom:6px; font-size:0.8em; font-weight:800; color:#475569; }
+        #finModal .fin-bill-nums label { display:inline-flex; align-items:center; gap:5px; }
+        #finModal .fin-bill-nums input { width:96px; min-height:40px; }
+        #finModal .fin-bill-form .fin-row .fin-btn, #finModal .fin-bill-add { min-height:44px; }
+        #finModal .fin-bill-add { margin-top:6px; }
+        #finModal .fin-btn:disabled { opacity:0.55; cursor:not-allowed; }
+        #finModal .fin-bill .del { min-width:44px; min-height:44px; }
+        #finModal .fin-week { margin-top:6px; }
+        #finModal .fin-billsum { margin-top:4px; }
+        #finModal .fin-weeks .fin-lbl { margin-bottom:4px; }
+        #finModal .fin-wk { display:flex; align-items:baseline; gap:8px; padding:5px 0; border-bottom:1px dashed #e2e8f0; font-size:0.8em; }
+        #finModal .fin-wk span { flex:1; min-width:0; color:#334155; font-weight:700; }
+        #finModal .fin-wk span em { font-style:normal; font-size:0.85em; color:#065f46; background:#ecfdf5; border-radius:6px; padding:0 5px; margin-left:4px; }
+        #finModal .fin-wk b { white-space:nowrap; } #finModal .fin-wk b small { color:#64748b; font-weight:700; }
+        #finModal .fin-wk i { font-style:normal; font-weight:900; white-space:nowrap; min-width:20px; text-align:right; }
+        #finModal .fin-wk.ok i { color:#059669; } #finModal .fin-wk.over i { color:#b45309; }
+        #sch-goals-box .sch-gb-fin { position:relative; }
+        #sch-goals-box .sch-gb-fin.has-due::after { content:''; position:absolute; top:1px; right:1px; width:9px; height:9px; border-radius:50%; background:#ef4444; box-shadow:0 0 0 2px #fff; }
+        /* R18: minmax(0,1fr) — seven equal columns that fit the card. With plain 1fr each column
+           grew to its cell's content ("10 300" side by side, 41px) and at 320 the week was 311px
+           in a 236px card, so the page scrolled sideways. A cell whose number and budget do not
+           fit side by side puts the budget under the day; below 360px every cell does. */
+        #finModal .fin-grid { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; }
+        #finModal .fin-day { border:1px solid #e2e8f0; border-radius:9px; padding:4px 1px; text-align:center; cursor:pointer; background:#fff; min-height:0; margin:0; width:auto; font-family:inherit; line-height:1.15; min-width:0; flex-wrap:wrap; gap:0 2px; }
+        @media (max-width:360px) { #finModal .fin-day { flex-direction:column; gap:0; } }
         #finModal .fin-day b { display:block; font-size:0.78em; color:#0f172a; }
         #finModal .fin-day small { display:block; font-size:0.62em; color:#64748b; }
         #finModal .fin-day.override { background:#ecfdf5; border-color:#6ee7b7; } #finModal .fin-day.override small { color:#065f46; font-weight:800; }
@@ -2658,6 +2761,7 @@
 <link rel="stylesheet" href="submit-system-grid.css?v=V101.133">
 <link rel="stylesheet" href="case-extras.css?v=V101.597">
 <link rel="stylesheet" href="ai-photo-ok.css?v=V101.601">
+<link rel="stylesheet" href="day-log.css?v=V101.607">
 <script defer src="submit-system-grid.js?v=V101.133"></script>
 <script defer src="case-extras.js?v=V101.551"></script>
 <link rel="stylesheet" href="case-daily-log-export.css?v=V101.271">
@@ -17804,6 +17908,11 @@
                 out.push({ bucket: 'today', kind: 'x', icon: '✅', short: 'Check-in', title: 'Daily check-in เช็คอินประจำวัน', act: 'tryDailyCheckin()' });
             }
             schDailyTiles().forEach(t => { if (!t.done) out.push(t); });
+            // V101.608 FIN A: a bill due in the next 7 days, or due today / late (a tile in TODAY) — tap opens FIN; in the app only (D3)
+            try {
+                finBillsDue(finLoad(), todayKey, 7).forEach(x => out.push({ kind: 'x', icon: '💰', short: x.b.name, title: `${x.b.name} ${finFmt(x.b.amount)} due`, due: new Date(x.due + 'T23:59:00+07:00'),
+                    bucket: x.inDays <= 0 ? 'today' : undefined, tag: x.inDays <= 0 ? finBillWhen(x.inDays) : undefined, act: 'finOpen()' }));
+            } catch (_) {}
 
             const openMission = "openJourneySection('section-kanban','toggleKanban')";
 
@@ -17974,12 +18083,13 @@
             schApplyInvitePermission();
             const now = new Date();
             const items = schAgendaItems();
+            try { finBillDot(); } catch (_) {}   // V101.608 FIN A
             schRenderWeek(items);
             schRenderGoalBars();
 
             const doneTiles = schDailyTiles().filter(t => t.done);
             if (!items.length && !doneTiles.length) {
-                box.innerHTML = schTodayHeadHtml(0) + '<div style="text-align:center; color:#94a3b8; font-size:0.8em; padding:22px 0;">Nothing scheduled ไม่มีรายการที่มีกำหนดเวลา</div>';
+                box.innerHTML = schTodayHeadHtml(0) + dlCardHtml() + '<div style="text-align:center; color:#94a3b8; font-size:0.8em; padding:22px 0;">Nothing scheduled ไม่มีรายการที่มีกำหนดเวลา</div>';
                 return;
             }
 
@@ -17994,7 +18104,7 @@
             // V97.49: handlers that are functions rather than strings of JS, bound after
             // innerHTML below. Index into this is what data-schact carries.
             const acts = [];
-            if (!(grouped.today || []).length) html += schTodayHeadHtml(0);   // the pill stays even when nothing is due today
+            if (!(grouped.today || []).length) html += schTodayHeadHtml(0) + dlCardHtml();   // the pill stays even when nothing is due today · V101.607 📒 Day log card
             SCH_BUCKETS.forEach(([key, label, color, bg, border]) => {
                 let list = grouped[key];
                 if (!list || !list.length) return;
@@ -18032,7 +18142,7 @@
                 html += schBucketHeadHtml(label, color, bg, border, key === 'today' ? 0 : badgeCount, key === 'today' ? checkinPillHtml() : (fold !== null ? missedNote + '<span style="margin-left:auto; font-size:0.8em; font-weight:800; color:' + color + ';">' + (fold ? '▴' : '▾') + '</span>' : ''), key === 'missed' ? 'schToggleMissed()' : key === 'nextweek' ? 'schToggleNextWeek()' : '');   // V101.93: no "N" badge on TODAY — its tiles are all visible
                 // Today reads as upright tiles left → right; an opened event still drops its card full-width underneath.
                 if (key === 'today') {
-                    html += '<div class="sch-tiles">' + list.map(it => schTileHtml(it, color, bg, border, acts, now)).join('') + '</div>';
+                    html += '<div class="sch-tiles">' + list.map(it => schTileHtml(it, color, bg, border, acts, now)).join('') + '</div>' + dlCardHtml();   // V101.607
                     list.filter(it => it.eventId && window._schOpenEventId === it.eventId).forEach(it => {
                         const ev = (schEventsCache || []).find(e => e.id === it.eventId);
                         if (ev) html += '<div style="margin:6px 0 8px;">' + schEventRowHtml(ev, { hideTitle: true }) + '</div>';
@@ -18610,6 +18720,7 @@
             if (det) { det.style.display = 'none'; det.innerHTML = ''; }
             m.style.display = 'flex';
             schSwitchPane('agenda');
+            if (typeof dlSync === 'function') dlSync();   // V101.607 📒 pull the Day log from the intern's other device
         }
 
         async function schLaunchQuiz(quizId) {
@@ -23099,15 +23210,15 @@
         // phone and laptop see one plan — see the sync block below. Two fields were added:
         // every record carries `upd` (ms, last edit) and deletes leave `tomb[id] = ms`.
         const FIN_CATS = ['🍜 Food', '🥤 Drink', '☕ Coffee', '🚌 Travel', '🛒 Groceries', '📱 Subs', '🎉 Fun', '💊 Health', '📚 Study', '📦 Other'];
-        const finState = { tab: 'today', month: null, cat: FIN_CATS[0], selDay: null, editId: null, editCat: null, editBudget: false, editDaily: false, capCat: null, calCat: null };
+        const finState = { tab: 'today', month: null, cat: FIN_CATS[0], selDay: null, editId: null, editCat: null, editBudget: false, editDaily: false, capCat: null, calCat: null, billEdit: null, billCat: null };
         // V101.274 (owner pick 1+2+3, mockup-fin-month-donut-caps-calendar.html): one colour per category for the Month donut + its list dots
         const FIN_CAT_COLOR = { '🍜 Food': '#f59e0b', '🥤 Drink': '#06b6d4', '☕ Coffee': '#92400e', '🚌 Travel': '#3b82f6', '🛒 Groceries': '#10b981', '📱 Subs': '#64748b', '🎉 Fun': '#ec4899', '💊 Health': '#ef4444', '📚 Study': '#8b5cf6', '📦 Other': '#94a3b8' };
         function finKey() { return 'fin_v1_' + (userId || 'anon'); }
-        function finEmpty() { return { plans: {}, expenses: [], tomb: {}, caps: {}, capUpd: {} }; }   // V101.274: caps = ฿ per month per category (every month), capUpd = its stamps
+        function finEmpty() { return { plans: {}, expenses: [], tomb: {}, caps: {}, capUpd: {}, bills: {}, billTomb: {} }; }   // V101.608 FIN A: bills = monthly bills by id, billTomb = their deletes   // V101.274: caps = ฿ per month per category (every month), capUpd = its stamps
         function finLoad() {
             try {
                 const d = JSON.parse(localStorage.getItem(finKey()) || 'null');
-                if (d && d.plans && Array.isArray(d.expenses)) { d.tomb = d.tomb || {}; d.caps = d.caps || {}; d.capUpd = d.capUpd || {}; return d; }   // v1 rows have no tomb; before V101.274 no caps
+                if (d && d.plans && Array.isArray(d.expenses)) { d.tomb = d.tomb || {}; d.caps = d.caps || {}; d.capUpd = d.capUpd || {}; d.bills = d.bills || {}; d.billTomb = d.billTomb || {}; return d; }   // v1 rows have no tomb; before V101.274 no caps
             } catch (_) {}
             return finEmpty();
         }
@@ -23218,7 +23329,9 @@
             return d.expenses.map(e => e.id + '@' + finStamp(e)).join(',')
                 + '|' + Object.keys(d.tomb).map(k => k + '@' + d.tomb[k]).join(',')
                 + '|' + Object.keys(d.plans).map(plan).join(',')
-                + '|' + Object.keys(Object.assign({}, d.caps || {}, d.capUpd || {})).sort().map(c => c + '=' + (Number.isFinite((d.caps || {})[c]) ? d.caps[c] : '-') + '@' + (Number((d.capUpd || {})[c]) || 0)).join(';');   // V101.274
+                + '|' + Object.keys(Object.assign({}, d.caps || {}, d.capUpd || {})).sort().map(c => c + '=' + (Number.isFinite((d.caps || {})[c]) ? d.caps[c] : '-') + '@' + (Number((d.capUpd || {})[c]) || 0)).join(';')   // V101.274
+                + '|' + Object.keys(d.bills || {}).sort().map(id => id + '@' + finStamp(d.bills[id])).join(',')   // V101.608 FIN A: every bill edit (paid / skip too) bumps upd
+                + '|' + Object.keys(d.billTomb || {}).sort().map(id => id + '@' + d.billTomb[id]).join(',');
         }
         // V100.95: plan fields carry their OWN stamps. Until now one `plan.upd` versioned the
         // whole month, and two different screens write into that month — the Today tab writes
@@ -23300,11 +23413,26 @@
                 out.capUpd[c] = Math.max(sa, sb);
                 if (Number.isFinite(v) && v > 0) out.caps[c] = v;
             });
+            // V101.608 FIN A: a bill per id, newest upd wins (paid / skip ride inside it); a delete leaves billTomb[id] and wins unless the bill was edited after it
+            const btomb = {};
+            [a, b].forEach(s => Object.entries((s && s.billTomb) || {}).forEach(([id, u]) => { u = Number(u) || 0; if (u > (btomb[id] || 0)) btomb[id] = u; }));
+            const bills = {};
+            [a, b].forEach(s => Object.entries((s && s.bills) || {}).forEach(([id, x]) => {
+                if (!x) return;
+                const prev = bills[id];
+                if (!prev || finStamp(x) > finStamp(prev) || (finStamp(x) === finStamp(prev) && JSON.stringify(x) > JSON.stringify(prev))) bills[id] = x;
+            }));
+            Object.keys(btomb).forEach(id => {
+                if (bills[id] && finStamp(bills[id]) <= btomb[id]) delete bills[id];
+                if (btomb[id] < cut && !bills[id]) delete btomb[id];
+            });
+            out.bills = {}; Object.keys(bills).sort().forEach(k => { out.bills[k] = bills[k]; });
+            out.billTomb = {}; Object.keys(btomb).sort().forEach(k => { out.billTomb[k] = btomb[k]; });
             return out;
         }
         function finCanon(d) { return finMerge(d, finEmpty()); }
         function finFromRemote(d) {
-            return { plans: (d && d.plans) || {}, expenses: Array.isArray(d && d.expenses) ? d.expenses : [], tomb: (d && d.tomb) || {}, caps: (d && d.caps) || {}, capUpd: (d && d.capUpd) || {} };
+            return { plans: (d && d.plans) || {}, expenses: Array.isArray(d && d.expenses) ? d.expenses : [], tomb: (d && d.tomb) || {}, caps: (d && d.caps) || {}, capUpd: (d && d.capUpd) || {}, bills: (d && d.bills) || {}, billTomb: (d && d.billTomb) || {} };
         }
         function finSetSync(state, why) {
             const el = document.getElementById('fin-sync');
@@ -23319,6 +23447,35 @@
             el.textContent = label; el.title = tip;
             el.style.display = label ? '' : 'none';
             el.classList.toggle('bad', state === 'offline');
+            // The pill's text changes after the render ("☁ …" → "⚠ not synced"), so the
+            // month's place on Month is decided again with the new width.
+            if (finState.tab === 'month') finHeadLayout();
+        }
+        // Below ~345px the header cannot hold the title, the month, the pill and the ✕
+        // without squeezing the label down to "Sep …" — and the year is the part you
+        // cannot guess back. On those screens the month keeps its own row instead.
+        // V101.608 R18 (owner, round 2): above 345px it also has to fit for real. At 390 the
+        // "⚠ not synced" pill was laid over the › arrow and squeezed the ✕ to 13px, because
+        // every header button shrank to make room. Nothing in the row shrinks any more; the
+        // month rides the header only when the row is no wider than the header, else it
+        // keeps its own row (as on Plan, and as below 345px).
+        // Re-read on every render, so a rotation is picked up on the next tab switch;
+        // it does not reflow mid-resize, which a phone does not do.
+        function finHeadLayout() {
+            const nav = document.getElementById('fin-nav');
+            const headNav = document.getElementById('fin-head-nav');
+            if (!nav || !headNav) return false;
+            const monthInHeader = finState.tab === 'month' && !window.matchMedia('(max-width: 345px)').matches && finHeadRoom(headNav);
+            nav.style.display = (finState.tab === 'plan' || (finState.tab === 'month' && !monthInHeader)) ? 'flex' : 'none';
+            headNav.style.display = monthInHeader ? 'flex' : 'none';
+            if (monthInHeader) document.getElementById('fin-head-month').textContent = finMonthShort(finState.month);
+            return monthInHeader;
+        }
+        function finHeadRoom(headNav) {
+            document.getElementById('fin-head-month').textContent = finMonthShort(finState.month);
+            headNav.style.display = 'flex';
+            const head = headNav.parentNode;
+            return head.scrollWidth <= head.clientWidth + 1;
         }
         function finQueueSync(delay = 1200) {
             if (!finCanSync()) { finSetSync('local'); return; }
@@ -23338,7 +23495,8 @@
                     const remote = snap.exists ? finFromRemote(snap.data()) : finEmpty();
                     const m = finMerge(finLoad(), remote);
                     if (finSig(m) !== finSig(finCanon(remote))) {
-                        tx.set(ref, { userId, plans: m.plans, expenses: m.expenses, tomb: m.tomb, caps: m.caps, capUpd: m.capUpd, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+                        const keep = snap.exists && (snap.data() || {}).dlog;   // V101.607: the Day log lives in this doc too — carry it through FIN's write
+                        tx.set(ref, Object.assign({ userId, plans: m.plans, expenses: m.expenses, tomb: m.tomb, caps: m.caps, capUpd: m.capUpd, bills: m.bills, billTomb: m.billTomb, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, keep ? { dlog: keep } : {}));
                     }
                     return m;
                 });
@@ -23354,14 +23512,37 @@
             }
         }
 
+        // Palette 1 icons: wrap each category emoji in the FIN modal in <span class="fin-ico" data-k=…> (text unchanged, so textContent,
+        // screen readers and tests read the same emoji); CSS shows the picture only when html.fin-ico-ok is set (every file loaded).
+        const FIN_ICO = { '🍜': 'food', '🥤': 'drink', '☕': 'coffee', '🚌': 'travel', '🛒': 'groceries', '📱': 'subs', '🎉': 'fun', '💊': 'health', '📚': 'study', '📦': 'other', '🔁': 'bill', '🔔': 'bill' };
+        const FIN_ICO_RE = /(🍜|🥤|☕|🚌|🛒|📱|🎉|💊|📚|📦|🔁|🔔)\uFE0F?/g;
+        let finIcoState = '';
+        function finIcoPreload() {
+            if (finIcoState) return; finIcoState = 'loading';
+            const ks = [...new Set(Object.values(FIN_ICO).concat(['paid', 'skip', 'add']))]; let left = ks.length;   // A2: button icons too
+            ks.forEach(k => { const im = new Image(); im.onload = () => { if (--left === 0 && finIcoState === 'loading') { finIcoState = 'ok'; document.documentElement.classList.add('fin-ico-ok'); } }; im.onerror = () => { finIcoState = 'fail'; }; im.src = 'fin-icons/' + k + '.webp'; });
+        }
+        function finIcoWrap() {
+            if (typeof document === 'undefined' || typeof document.querySelector !== 'function' || typeof NodeFilter === 'undefined') return;   // fin-sync-check runs this code without a page
+            const root = document.querySelector('#finModal .modal-content'); if (!root) return;
+            finIcoPreload();
+            const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => { const p = n.parentElement; return !p || p.closest('.fin-ico, input, textarea, select, option, .n') && !p.closest('.n small') ? NodeFilter.FILTER_REJECT : (FIN_ICO_RE.test(n.nodeValue) ? (FIN_ICO_RE.lastIndex = 0, NodeFilter.FILTER_ACCEPT) : NodeFilter.FILTER_SKIP); } });
+            const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+            nodes.forEach(n => {
+                const f = document.createDocumentFragment(); let last = 0; const v = n.nodeValue; FIN_ICO_RE.lastIndex = 0; let m;
+                while ((m = FIN_ICO_RE.exec(v))) { if (m.index > last) f.appendChild(document.createTextNode(v.slice(last, m.index))); const s = document.createElement('span'); s.className = 'fin-ico'; s.dataset.k = FIN_ICO[m[1]]; s.textContent = m[0]; f.appendChild(s); last = m.index + m[0].length; }
+                if (last < v.length) f.appendChild(document.createTextNode(v.slice(last)));
+                n.parentNode.replaceChild(f, n);
+            });
+        }
         function finOpen() {
-            finState.tab = 'today'; finState.month = finToday().slice(0, 7); finState.selDay = null; finState.editId = null; finState.editBudget = false; finState.editDaily = false;
+            finState.tab = 'today'; finState.month = finToday().slice(0, 7); finState.selDay = null; finState.editId = null; finState.editBudget = false; finState.editDaily = false; finState.billEdit = null;
             finRender();
             document.getElementById('finModal').style.display = 'flex';
             finSync();   // pull whatever the other device added since last time
         }
         function finClose() { document.getElementById('finModal').style.display = 'none'; }
-        function finTab(t) { finState.tab = t; finState.selDay = null; finState.editId = null; finState.editBudget = false; finState.editDaily = false; finRender(); }
+        function finTab(t) { finState.tab = t; finState.selDay = null; finState.editId = null; finState.editBudget = false; finState.editDaily = false; finState.billEdit = null; finRender(); }
         function finShiftMonth(delta) {
             const [y, m] = finState.month.split('-').map(Number);
             const d = new Date(y, m - 1 + delta, 1);
@@ -23481,7 +23662,121 @@
             finSave(data); finRender();
         }
 
-        function finRender() {
+        // ===== V101.608 FIN A — bills that repeat every month + this week vs budget (docs/features/fin-bills.md) =====
+        // Owner 2026-12-23 via PO, D1–D4 all "A": a paid bill counts in the Month total, the donut and the caps but NOT in the daily
+        // budget or the week line (D1); Paid ✓ gives no Beri (D2); reminders stay in the app — the Today strip, the Schedule agenda and
+        // the 💰 dot — and nothing leaves fin/<userId> (D3); monthly only (D4).
+        // bills[id] = { name, amount, cat, day 1–31, from 'YYYY-MM-DD' (the day it was added), paid: { 'YYYY-MM': expenseId }, skip: { 'YYYY-MM': true }, upd }
+        const FIN_BILL_MAX = 30, FIN_BILL_SOON = 3;
+        function finIsBill(e) { return !!(e && e.bill); }
+        function finKeyMs(k) { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d); }
+        function finDayDiff(a, b) { return Math.round((finKeyMs(b) - finKeyMs(a)) / 864e5); }   // b − a, in whole Bangkok days
+        function finKeyAdd(k, n) { const t = new Date(finKeyMs(k) + n * 864e5); return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0') + '-' + String(t.getUTCDate()).padStart(2, '0'); }
+        function finYmAdd(ym, n) { const [y, m] = ym.split('-').map(Number), t = new Date(Date.UTC(y, m - 1 + n, 1)); return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0'); }
+        function finBillDue(b, ym) { return finDayKey(ym, Math.min(Math.max(1, Math.round(Number(b.day) || 1)), finDaysIn(ym))); }   // R2: 29–31 fall on a short month's last day
+        function finBillPaid(data, b, ym) { const id = b.paid && b.paid[ym]; return !!id && data.expenses.some(e => e.id === id); }   // R5: its expense deleted → unpaid again
+        // R3: what a bill asks for now — this month's due day (late included), or next month's once it is ≤ `soon` days away; one month at a time
+        function finBillNow(data, b, today, soon) {
+            const cur = today.slice(0, 7);
+            for (const ym of [cur, finYmAdd(cur, 1)]) {
+                const due = finBillDue(b, ym);
+                if (b.from && due < b.from) continue;   // a due day before the bill was added is not owed
+                if (finBillPaid(data, b, ym) || (b.skip && b.skip[ym])) continue;
+                const inDays = finDayDiff(today, due);
+                return inDays <= soon ? { ym, due, inDays } : null;
+            }
+            return null;
+        }
+        function finBillsDue(data, today, soon) {
+            return Object.entries(data.bills || {}).map(([id, b]) => { const n = finBillNow(data, b, today, soon == null ? FIN_BILL_SOON : soon); return n && Object.assign({ id, b }, n); })
+                .filter(Boolean).sort((x, y) => x.inDays - y.inDays || String(x.b.name).localeCompare(String(y.b.name)));
+        }
+        function finBillWhen(d) { return d < 0 ? `${-d} ${d === -1 ? 'day' : 'days'} late` : d === 0 ? 'due today' : `due in ${d} ${d === 1 ? 'day' : 'days'}`; }
+        function finOrd(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+        function finBillTrim(map, today) { const cut = finYmAdd(today.slice(0, 7), -12); Object.keys(map).forEach(k => { if (k < cut) delete map[k]; }); }
+        // R4: Paid ✓ = exactly one expense today (amount, category, the bill name as its note, `bill: id`); D2: no finAwardBeri here
+        function finBillPay(id) {
+            const data = finLoad(), b = data.bills[id], today = finToday(); if (!b) return;
+            const n = finBillNow(data, b, today, FIN_BILL_SOON); if (!n) { finRender(); return; }
+            const exp = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: today, amount: b.amount, cat: b.cat, note: String(b.name).slice(0, 80), ts: Date.now(), upd: Date.now(), bill: id };
+            data.expenses.unshift(exp);
+            b.paid = b.paid || {}; b.paid[n.ym] = exp.id; finBillTrim(b.paid, today); b.upd = Date.now();
+            finSave(data); finRender(); finBillDot(); showToast(`🔁 ${b.name} paid · added to today`);
+        }
+        // R6: Not this month = hidden for that month, no expense, no Beri
+        function finBillSkip(id) {
+            const data = finLoad(), b = data.bills[id], today = finToday(); if (!b) return;
+            const n = finBillNow(data, b, today, FIN_BILL_SOON); if (!n) { finRender(); return; }
+            b.skip = b.skip || {}; b.skip[n.ym] = true; finBillTrim(b.skip, today); b.upd = Date.now();
+            finSave(data); finRender(); finBillDot();
+        }
+        function finBillOpen(id) {
+            finState.billEdit = id && finState.billEdit !== id ? id : null;
+            const b = finState.billEdit && finState.billEdit !== 'new' ? finLoad().bills[finState.billEdit] : null;
+            finState.billCat = b ? b.cat : FIN_CATS[FIN_CATS.length - 1];
+            finRender();
+            const n = document.getElementById('fin-bill-name'); if (n) n.focus();
+        }
+        function finBillPickCat(btn) { finState.billCat = btn.dataset.cat; btn.closest('.fin-cats').querySelectorAll('.fin-cat').forEach(x => x.classList.toggle('on', x === btn)); }
+        // R1: name 1–40 characters, amount > 0 (2 decimals), a category, due day 1–31; Save says what is missing
+        function finBillRead() {
+            const v = id => ((document.getElementById(id) || {}).value || '');
+            const name = v('fin-bill-name').trim().slice(0, 40), amount = finRound(parseFloat(v('fin-bill-amt'))), day = Number(v('fin-bill-day'));
+            const miss = !name ? 'Add a name' : !(amount > 0) ? 'Add the amount' : !(Number.isInteger(day) && day >= 1 && day <= 31) ? 'Due day 1–31' : '';
+            return { name, amount, day, miss };
+        }
+        function finBillCheck() { const r = finBillRead(), btn = document.getElementById('fin-bill-save'); if (btn) { btn.disabled = !!r.miss; btn.textContent = r.miss || 'Save bill'; } }
+        function finBillSave() {
+            const r = finBillRead(); if (r.miss) { finBillCheck(); return; }
+            const data = finLoad(), id = finState.billEdit, now = Date.now(), cat = FIN_CATS.includes(finState.billCat) ? finState.billCat : FIN_CATS[FIN_CATS.length - 1];
+            if (id === 'new') {
+                if (Object.keys(data.bills).length >= FIN_BILL_MAX) { showToast(`Up to ${FIN_BILL_MAX} bills`); return; }   // R12
+                data.bills['b' + now.toString(36) + Math.random().toString(36).slice(2, 5)] = { name: r.name, amount: r.amount, cat, day: r.day, from: finToday(), paid: {}, skip: {}, upd: now };
+            } else if (data.bills[id]) Object.assign(data.bills[id], { name: r.name, amount: r.amount, cat, day: r.day, upd: now });
+            else return;
+            finState.billEdit = null; finSave(data); finRender(); finBillDot();
+        }
+        function finBillDel(id) {
+            const data = finLoad(); if (!data.bills[id]) return;
+            delete data.bills[id]; data.billTomb[id] = Date.now();   // R11: a tombstone, or the other device pushes its copy back
+            if (finState.billEdit === id) finState.billEdit = null;
+            finSave(data); finRender(); finBillDot();
+        }
+        // Schedule's 💰 gets a red dot while a bill is due today or late
+        function finBillDot() {
+            const btn = document.getElementById('sch-fin-btn'); if (!btn) return;
+            const n = finBillsDue(finLoad(), finToday(), 0).length;
+            btn.classList.toggle('has-due', n > 0);
+            btn.setAttribute('aria-label', 'FIN · monthly money plan' + (n ? ` · ${n} ${n === 1 ? 'bill' : 'bills'} due` : ''));
+        }
+        // R8 / R9: Mon–Sun weeks in Bangkok dates; spent leaves bill payments out, budget = the days' own finBudget()
+        function finWeekOf(k) { const dow = (new Date(finKeyMs(k)).getUTCDay() + 6) % 7, mon = finKeyAdd(k, -dow); return Array.from({ length: 7 }, (_, i) => finKeyAdd(mon, i)); }
+        function finWeekSum(data, keys) { const set = new Set(keys); return { spent: finRound(finSpent(data, e => set.has(e.date) && !finIsBill(e))), budget: finRound(keys.reduce((s, k) => s + finBudget(data, k), 0)) }; }
+        function finWeekLabel(keys) {
+            const d = k => Number(k.slice(8)), mo = k => new Date(finKeyMs(k)).toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }), a = keys[0], z = keys[6];
+            return a.slice(0, 7) === z.slice(0, 7) ? `${d(a)}–${d(z)} ${mo(z)}` : `${d(a)} ${mo(a)} – ${d(z)} ${mo(z)}`;
+        }
+        function finDueHtml(data, today) {
+            const due = finBillsDue(data, today, FIN_BILL_SOON); if (!due.length) return '';
+            return `<div class="fin-card fin-due" role="region" aria-label="Bills due">${due.map(x => `<div class="fin-due-row${x.inDays < 0 ? ' late' : x.inDays === 0 ? ' now' : ''}" data-bill="${x.id}"><span class="t">🔔 ${finEsc(x.b.name)} <b>${finFmt(x.b.amount)}</b><small>${finBillWhen(x.inDays)}</small></span><button type="button" class="fin-btn sm fin-ib" onclick="finBillPay('${x.id}')" aria-label="Paid · จ่ายแล้ว · 납부함" title="Paid · จ่ายแล้ว · 납부함"><span class="fin-ico" data-k="paid" aria-hidden="true">✅</span></button><button type="button" class="fin-btn ghost sm fin-skip" onclick="finBillSkip('${x.id}')" aria-label="Not this month · ไม่จ่ายเดือนนี้ · 이번 달 건너뛰기" title="Not this month: hide it for this month, no expense · ซ่อนเดือนนี้ ไม่นับเป็นรายจ่าย · 이번 달 숨기기, 지출 아님"><span class="fin-ico" data-k="skip" aria-hidden="true">⏭️</span><span aria-hidden="true">Skip</span></button></div>`).join('')}</div>`;
+        }
+        function finBillsHtml(data) {
+            const bills = data.bills || {}, ids = Object.keys(bills).sort((x, y) => (bills[x].day - bills[y].day) || String(bills[x].name).localeCompare(String(bills[y].name)));
+            const ed = finState.billEdit;
+            const form = b => `<div class="fin-bill-form">
+                    <input id="fin-bill-name" class="fin-note" maxlength="40" placeholder="Bill name, e.g. Room rent" value="${finEsc(b ? b.name : '')}" oninput="finBillCheck()" aria-label="Bill name">
+                    <div class="fin-row fin-bill-nums"><label>฿ <input id="fin-bill-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${b ? b.amount : ''}" oninput="finBillCheck()" aria-label="Amount"></label><label>Due day <input id="fin-bill-day" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="1–31" value="${b ? b.day : ''}" oninput="finBillCheck()" aria-label="Due day of the month"></label></div>
+                    <div class="fin-cats">${FIN_CATS.map(c => `<button type="button" class="fin-cat${c === finState.billCat ? ' on' : ''}" data-cat="${c}" onclick="finBillPickCat(this)">${c}</button>`).join('')}</div>
+                    <div class="fin-row"><button type="button" class="fin-btn sm" id="fin-bill-save" onclick="finBillSave()">Save bill</button><button type="button" class="fin-btn ghost sm" onclick="finBillOpen(null)">Cancel</button></div>
+                </div>`;
+            return `<div class="fin-card fin-bills-card"><div class="fin-lbl" title="Bills that come back every month · FIN reminds you from 3 days before">🔁 Bills · every month</div>
+                ${ids.map(id => { const b = bills[id]; return ed === id ? form(b) : `<div class="fin-item fin-bill" data-bill="${id}"><span class="ic">${String(b.cat).split(' ')[0]}</span><span class="n" role="button" tabindex="0" title="Tap to edit" onclick="finBillOpen('${id}')">${finEsc(b.name)}<small>${finFmt(b.amount)} · every month on the ${finOrd(Number(b.day) || 1)}</small></span><button type="button" class="del" onclick="finBillDel('${id}')" aria-label="Delete bill">✕</button></div>`; }).join('')}
+                ${ed === 'new' ? form(null) : (ids.length >= FIN_BILL_MAX ? `<div class="fin-muted">Up to ${FIN_BILL_MAX} bills.</div>` : '<button type="button" class="fin-btn ghost sm fin-bill-add" onclick="finBillOpen(\'new\')">＋ Add bill</button>')}
+            </div>`;
+        }
+
+        function finRender() { finRenderBody(); finIcoWrap(); }   // palette 1: category emoji → AI icons after every render
+        function finRenderBody() {
             const data = finLoad(), body = document.getElementById('fin-body');
             if (!body) return;
             document.querySelectorAll('#finModal .fin-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === finState.tab));
@@ -23490,17 +23785,9 @@
             // in it needs 287 and "September 2026" needs 337 — hence the short label. Plan
             // cannot follow: with the ฿/day chip the same row wants 374px, so Plan keeps its
             // row, and switching Month↔Plan shifts the content by that row's 44px.
-            const nav = document.getElementById('fin-nav');
-            const headNav = document.getElementById('fin-head-nav');
-            // Below ~345px the header cannot hold the title, the month, the pill and the ✕
-            // without squeezing the label down to "Sep …" — and the year is the part you
-            // cannot guess back. On those screens the month keeps its own row instead.
-            // Re-read on every render, so a rotation is picked up on the next tab switch;
-            // it does not reflow mid-resize, which a phone does not do.
-            const monthInHeader = finState.tab === 'month' && !window.matchMedia('(max-width: 345px)').matches;
-            nav.style.display = (finState.tab === 'plan' || (finState.tab === 'month' && !monthInHeader)) ? 'flex' : 'none';
-            headNav.style.display = monthInHeader ? 'flex' : 'none';
-            if (monthInHeader) document.getElementById('fin-head-month').textContent = finMonthShort(finState.month);
+            // V101.608 R18: the header is measured with the sub line it will really carry, so set it first.
+            document.getElementById('fin-head-sub').textContent = finState.tab === 'today' ? finToday() : '';
+            finHeadLayout();
             // The open budget editor is wider than the chip it replaces and pushed the month
             // name onto a second line at 375px — it shortens to "Sep 2026" while editing.
             const navEditing = finState.tab === 'plan' && finState.editDaily;
@@ -23519,7 +23806,6 @@
                     ? `<span class="fin-budget-edit"><input id="fin-default" type="number" inputmode="decimal" min="0" step="0.01" value="${d || ''}" placeholder="300" aria-label="Default daily budget" oninput="finPreviewDaily(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();finSetDefault()}"><button type="button" class="fin-budget-ok" onclick="finSetDefault()" aria-label="Save">✓</button></span>`
                     : `<button type="button" class="fin-budget${d > 0 ? '' : ' unset'}" onclick="finEditDaily()" title="Default for every day in ${finEsc(finMonthLabel(finState.month))}">${d > 0 ? `${finFmt(d)}/day ✎` : '＋ daily budget'}</button>`;
             }
-            document.getElementById('fin-head-sub').textContent = finState.tab === 'today' ? finToday() : '';
             const bar = (spent, budget) => {
                 const pct = budget > 0 ? Math.round(spent / budget * 100) : (spent > 0 ? 100 : 0);
                 return `<div class="fin-bar"><i class="${pct > 100 ? 'over' : pct > 80 ? 'warn' : ''}" style="width:${Math.min(100, pct)}%"></i></div>`;
@@ -23527,7 +23813,8 @@
             if (finState.tab === 'today') {
                 const today = finToday(), budget = finBudget(data, today);
                 const items = data.expenses.filter(e => e.date === today).sort((a, b) => b.ts - a.ts);
-                const spent = items.reduce((s, e) => s + e.amount, 0), left = budget - spent;
+                const spent = items.filter(e => !finIsBill(e)).reduce((s, e) => s + e.amount, 0), left = budget - spent;   // V101.608 D1: a paid bill is not daily spending
+                const wk = finWeekSum(data, finWeekOf(today));
                 // V100.91: the hero is a two-row strip, not a card. The gradient box, the
                 // uppercase title and the whole "Today's budget [input] [Set]" row are gone;
                 // the budget is a chip you tap, and the % rides the bar's line.
@@ -23548,17 +23835,18 @@
                             ${bar(spent, budget)}
                             <span class="fin-sub">${pct}% · spent ${finFmt(spent)}</span>
                         </div>`}
+                        <div class="fin-hero-row fin-week"><span class="fin-sub" title="Mon–Sun · bills not counted">This week ${finFmt(wk.spent)}${wk.budget > 0 ? ` of ${finFmt(wk.budget)} · ${Math.round(wk.spent / wk.budget * 100)}%` : ' spent'}</span></div>
                     </div>
+                    ${finDueHtml(data, today)}
                     <div class="fin-card">
                         <div class="fin-amt"><span>฿</span><input id="fin-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div>
-                        <div class="fin-cats">${FIN_CATS.map(c => `<button type="button" class="fin-cat${c === finState.cat ? ' on' : ''}" data-cat="${c}" onclick="finPickCat(this)">${c}</button>`).join('')}</div>
-                        <input id="fin-note" class="fin-note" maxlength="80" placeholder="Note (optional)">
-                        <button type="button" class="fin-btn" onclick="finAdd()">＋ Add</button>
+                        <div class="fin-cats fin-cats-ico">${FIN_CATS.map(c => `<button type="button" class="fin-cat${c === finState.cat ? ' on' : ''}" data-cat="${c}" onclick="finPickCat(this)">${c.split(' ')[0]} <span class="fin-cn">${finEsc(finCatName(c))}</span></button>`).join('')}</div>
+                        <div class="fin-add-row"><input id="fin-note" class="fin-note" maxlength="80" placeholder="Note (optional)"><button type="button" class="fin-btn fin-add fin-ib" onclick="finAdd()" aria-label="Add · เพิ่ม · 추가" title="Add · เพิ่ม · 추가"><span class="fin-ico" data-k="add" aria-hidden="true">➕</span></button></div>
                     </div>
                     <div class="fin-card">
                         ${items.length ? '<div class="fin-lbl" style="margin-bottom:4px;">Items</div>' + items.map(e => finState.editId === e.id
                             ? `<div class="fin-item editing"><span class="ic">${e.cat.split(' ')[0]}</span><input id="fin-edit-time" class="fin-note fin-time" type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" title="24 h · e.g. 17:45" value="${new Date(e.ts).toTimeString().slice(0, 5)}" onkeydown="if(event.key==='Enter'){event.preventDefault();finSaveItem('${e.id}')}"><input id="fin-edit-note" class="fin-note" maxlength="80" value="${finEsc(e.note)}" placeholder="Note" onkeydown="if(event.key==='Enter'){event.preventDefault();finSaveItem('${e.id}')}" style="margin:0; flex:1; min-width:0;"><button type="button" class="fin-btn sm" onclick="finSaveItem('${e.id}')">Save</button><div class="fin-cats">${FIN_CATS.map(c => `<button type="button" class="fin-cat${c === finState.editCat ? ' on' : ''}" data-cat="${c}" onclick="finPickEditCat(this)">${c}</button>`).join('')}</div></div>`
-                            : `<div class="fin-item"><span class="ic">${e.cat.split(' ')[0]}</span><span class="n" role="button" tabindex="0" title="Tap to edit note / time" onclick="finEditItem('${e.id}')">${e.note ? finEsc(e.note) : '<span class="fin-muted">✎ add note</span>'}<small>${new Date(e.ts).toTimeString().slice(0, 5)} · ${finEsc(finCatName(e.cat))}</small></span><span class="a">${finFmt(e.amount)}</span><button type="button" class="del" onclick="finDel('${e.id}')" aria-label="Delete">✕</button></div>`).join('') : '<div class="fin-muted">No expenses yet.</div>'}
+                            : `<div class="fin-item"><span class="ic">${e.cat.split(' ')[0]}</span><span class="n" role="button" tabindex="0" title="Tap to edit note / time" onclick="finEditItem('${e.id}')">${e.note ? finEsc(e.note) : '<span class="fin-muted">✎ add note</span>'}<small>${new Date(e.ts).toTimeString().slice(0, 5)} · ${finEsc(finCatName(e.cat))}${finIsBill(e) ? ' · 🔁 bill' : ''}</small></span><span class="a">${finFmt(e.amount)}</span><button type="button" class="del" onclick="finDel('${e.id}')" aria-label="Delete">✕</button></div>`).join('') : '<div class="fin-muted">No expenses yet.</div>'}
                     </div>`;
                 const budgetEl = finState.editBudget && document.getElementById('fin-today-amt'); if (budgetEl) { budgetEl.focus(); budgetEl.select(); }
                 const editEl = document.getElementById('fin-edit-note'); if (editEl) editEl.focus();
@@ -23568,10 +23856,10 @@
             const ym = finState.month, days = finDaysIn(ym), today = finToday(), isCur = today.slice(0, 7) === ym;
             const dayKeys = Array.from({ length: days }, (_, i) => finDayKey(ym, i + 1));
             // V100.92: Month's per-day totals hoisted here — Plan's day grid needs the same map.
-            const perDay = {}; data.expenses.filter(e => e.date.slice(0, 7) === ym).forEach(e => { perDay[e.date] = (perDay[e.date] || 0) + e.amount; });
+            const perDay = {}; data.expenses.filter(e => e.date.slice(0, 7) === ym && !finIsBill(e)).forEach(e => { perDay[e.date] = (perDay[e.date] || 0) + e.amount; });
             if (finState.tab === 'month') {
                 const inMonth = e => e.date.slice(0, 7) === ym;
-                const spent = finSpent(data, inMonth);
+                const spent = finSpent(data, e => inMonth(e) && !finIsBill(e)), billSpent = finSpent(data, e => inMonth(e) && finIsBill(e));   // V101.608 D1: bills beside the daily plan, not in it
                 const planTotal = dayKeys.reduce((s, k) => s + finBudget(data, k), 0);
                 const elapsedKeys = dayKeys.filter(k => k <= today);
                 const elapsedBudget = elapsedKeys.reduce((s, k) => s + finBudget(data, k), 0);
@@ -23615,6 +23903,10 @@
                         <div class="fin-cal">${cells}</div></div>`;
                 }
                 const pace = isCur && elapsedKeys.length ? Math.round(spent / elapsedKeys.length * days) : null;
+                // V101.608 R9: one row per Mon–Sun week touching this month; days of the next / last month still count in their week
+                const weeks = []; for (let k = finWeekOf(dayKeys[0])[0]; k <= dayKeys[dayKeys.length - 1]; k = finKeyAdd(k, 7)) weeks.push(finWeekOf(k));
+                const weeksHtml = `<div class="fin-sect fin-weeks"><div class="fin-lbl" title="Spent vs the daily budgets of the same 7 days · bills not counted">Weeks · Mon–Sun</div>${weeks.map(w => { const t = finWeekSum(data, w), over = t.budget > 0 && t.spent > t.budget, cur = w.includes(today);
+                    return `<div class="fin-wk${over ? ' over' : t.budget > 0 ? ' ok' : ''}${cur ? ' cur' : ''}"><span>${finWeekLabel(w)}${cur ? '<em>this week</em>' : ''}</span><b>${finFmt(t.spent)}${t.budget > 0 ? ` <small>of ${finFmt(t.budget)}</small>` : ''}</b><i>${t.budget > 0 ? (over ? 'over ' + finFmt(t.spent - t.budget) : '✓') : ''}</i></div>`; }).join('')}</div>`;
                 // V100.94: same two-row strip as Today. The old sub line crammed four facts
                 // into one wrapping sentence — the day counter and % now ride the bar, the
                 // on-track verdict takes the headline's right slot (it is the one number that
@@ -23636,10 +23928,12 @@
                             ${bar(noPlan ? 0 : spent, planTotal)}
                             <span class="fin-sub">${isCur ? `Day ${elapsedKeys.length}/${days}` : `${days} days`}${noPlan ? '' : ` · ${Math.round(spent / planTotal * 100)}%`}</span>
                         </div>
+                        ${billSpent > 0 ? `<div class="fin-hero-row fin-billsum"><span class="fin-sub">🔁 Bills ${finFmt(billSpent)} · month total ${finFmt(spent + billSpent)}</span></div>` : ''}
                     </div>
                     <div class="fin-sect">
                         ${cats.length ? `${donut}<div class="fin-clist">${rows}</div>` : '<div class="fin-muted">No expenses this month.</div>'}
                     </div>
+                    ${weeksHtml}
                     ${cal}
                     <div class="fin-stats">
                         <span><b>${under}/${trackedKeys.length}</b> days within budget</span>
@@ -23673,6 +23967,8 @@
                     </div>` : `<div class="fin-legend"><span><i class="cool"></i>≤80%</span><span><i class="warm"></i>81–100%</span><span><i class="hot"></i>over</span><span class="fin-muted">color = spent · underline = custom · outline = today</span></div>`}
                 </div>`;
             body.insertAdjacentHTML('beforeend', finCapsHtml(data));   // V101.274
+            body.insertAdjacentHTML('beforeend', finBillsHtml(data));   // V101.608 FIN A
+            if (finState.billEdit) finBillCheck();
             const dailyEl = finState.editDaily && document.getElementById('fin-default'); if (dailyEl) { dailyEl.focus(); dailyEl.select(); }
             const dayAmt = document.getElementById('fin-day-amt'); if (dayAmt) dayAmt.focus();
         }
@@ -23681,7 +23977,183 @@
         window.finSelDay = finSelDay; window.finSetDay = finSetDay; window.finSetToday = finSetToday;
         window.finEditItem = finEditItem; window.finSaveItem = finSaveItem; window.finPickEditCat = finPickEditCat; window.finEditBudget = finEditBudget; window.finEditDaily = finEditDaily; window.finPreviewDaily = finPreviewDaily;
         window.finSync = finSync;   // the status pill in .fin-head is a tap-to-retry button
+
+        // ===== V101.607 📒 Day log (docs/features/day-log.md, owner idea 2026-12-23 "นำมาเป็น IDEA ทำ daily log ให้ USER") =====
+        // Size S: one tap logs "ate" (the meal from the Bangkok clock), "+1 water" or "moved"; an optional name after the tap; "Same again"
+        // re-logs one of the last 3 named entries; "x / 7 days" for this Mon–Sun week; ↶ undo of today's last entry.
+        // Local-first like FIN: dlog_v1_<uid> on the device, mirrored into the intern's OWN fin/<uid> doc as the field `dlog` (owner-only
+        // rule with no field list → no rules change). finSync carries `dlog` through its own write. No Beri, no AI, no photos.
+        // Owner answers 2026-12-23 (via PO): 3 "A เห็นแค่จำนวนวัน" → the admin sees one number, users/<uid>.dlogDays (dlCount), never the
+        // entries; 4 photos device-only → stopped: WebKit may wipe script storage on its own (docs/features/day-log.md "Photos: stopped");
+        // 6 no streak, "บันทึกแล้ว x จาก 7 วัน"; 7 "Day log · บันทึกวันนี้"; 8 Mood = the Journal's own picker (dlOpenMood).
+        const DL_KEY = 'dlog_v1_', DL_TOMB_DAYS = 90, DL_NAME_MAX = 40, DL_AGAIN = 3;
+        const DL_ICON = { ate: '🍚', water: '💧', move: '🏃' };
+        const DL_MEAL = { b: 'Breakfast มื้อเช้า 아침', l: 'Lunch มื้อกลางวัน 점심', d: 'Dinner มื้อเย็น 저녁', s: 'Snack ของว่าง 간식' };
+        const DL_KIND = { water: 'Water น้ำ 물', move: 'Moved ออกกำลังแล้ว 운동했어요' };
+        let dlTimer = null, dlState = '', dlNameFor = null;
+        function dlKey() { return DL_KEY + (userId || 'anon'); }
+        function dlEmpty() { return { e: [], tomb: {} }; }
+        function dlLoad() {
+            try { const d = JSON.parse(localStorage.getItem(dlKey()) || 'null'); if (d && Array.isArray(d.e)) { d.tomb = d.tomb || {}; return d; } } catch (_) {}
+            return dlEmpty();
+        }
+        function dlSaveLocal(d) {
+            try { localStorage.setItem(dlKey(), JSON.stringify(d)); return true; }
+            catch (_) { if (typeof showToast === 'function') showToast('Could not save (storage full or blocked)'); return false; }
+        }
+        function dlMeal(h, m) { const x = h * 60 + m; return x < 630 ? 'b' : x < 900 ? 'l' : x < 1260 ? 'd' : 's'; }   // < 10:30 · < 15:00 · < 21:00 · later
+        function dlId() { return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+        function dlStamp(x) { return Number(x && (x.upd != null ? x.upd : x.ts)) || 0; }
+        // Per entry last-write-wins on `upd`; a delete leaves tomb[id] (kept 90 days) so the other device cannot push it back. Same as FIN.
+        function dlMerge(a, b) {
+            const tomb = {}, byId = new Map();
+            [a, b].forEach(s => Object.entries((s && s.tomb) || {}).forEach(([id, u]) => { u = Number(u) || 0; if (u > (tomb[id] || 0)) tomb[id] = u; }));
+            [a, b].forEach(s => ((s && s.e) || []).forEach(x => { if (!x || !x.id) return; const p = byId.get(x.id); if (!p || dlStamp(x) > dlStamp(p)) byId.set(x.id, x); }));
+            const cut = Date.now() - DL_TOMB_DAYS * 864e5;
+            Object.keys(tomb).forEach(id => { const x = byId.get(id); if (x && dlStamp(x) <= tomb[id]) byId.delete(id); if (tomb[id] < cut && !byId.has(id)) delete tomb[id]; });
+            const out = { e: [...byId.values()].sort((x, y) => (y.ts || 0) - (x.ts || 0)), tomb: {} };
+            Object.keys(tomb).sort().forEach(k => { out.tomb[k] = tomb[k]; });
+            return out;
+        }
+        function dlSig(d) { return d.e.map(x => x.id + '@' + dlStamp(x)).join(',') + '|' + Object.keys(d.tomb).map(k => k + '@' + d.tomb[k]).join(','); }
+        function dlFromRemote(v) { return { e: Array.isArray(v && v.e) ? v.e : [], tomb: (v && v.tomb) || {} }; }
+        function dlCanSync() { return !!(window.db && userId && firebase.auth().currentUser); }
+        function dlQueue(delay = 1200) {
+            if (!dlCanSync()) { dlState = 'local'; return; }
+            clearTimeout(dlTimer); dlTimer = setTimeout(dlSync, delay);
+        }
+        // One transaction: read fin/<uid> → merge `dlog` → write only that field (update) so FIN's fields are never touched.
+        async function dlSync() {
+            clearTimeout(dlTimer);
+            if (!dlCanSync()) { dlState = 'local'; dlPaint(); return; }
+            try {
+                const ref = window.db.collection('fin').doc(userId);
+                const m = await window.db.runTransaction(async tx => {
+                    const snap = await tx.get(ref);
+                    const remote = dlFromRemote(snap.exists ? (snap.data() || {}).dlog : null);
+                    const m = dlMerge(dlLoad(), remote);
+                    if (dlSig(m) !== dlSig(dlMerge(remote, dlEmpty()))) {
+                        if (snap.exists) tx.update(ref, { dlog: m, dlogAt: firebase.firestore.FieldValue.serverTimestamp() });
+                        else tx.set(ref, { userId, dlog: m, dlogAt: firebase.firestore.FieldValue.serverTimestamp() });
+                    }
+                    return m;
+                });
+                if (dlSig(m) !== dlSig(dlMerge(dlLoad(), dlEmpty()))) dlSaveLocal(m);
+                dlState = 'ok';
+                dlCount(m);
+            } catch (e) {
+                console.warn('Day log sync failed:', e && (e.code || e.message));
+                dlState = 'offline';
+            }
+            dlPaint();
+        }
+        // R12: the admin's only view = how many different days have an entry. One number on the intern's own users/<uid> (update, so a
+        // deleted user is never re-created; only when it changed). No kinds, names or times leave fin/<uid>.
+        function dlDays(d) { return new Set((d.e || []).map(x => x.d)).size; }
+        function dlCount(d) {
+            const n = dlDays(d), k = 'dlog_days_sent_' + userId;
+            try { if (localStorage.getItem(k) === String(n)) return; } catch (_) {}
+            try {
+                window.db.collection('users').doc(userId).update({ dlogDays: n })
+                    .then(() => { try { localStorage.setItem(k, String(n)); } catch (_) {} })
+                    .catch(e => console.warn('Day log count not saved:', e && (e.code || e.message)));
+            } catch (e) { console.warn('Day log count not saved:', e && e.message); }
+        }
+        function dlToday() { return getBangkokDateTimeParts(); }
+        // R11: Mood is the Journal's. Today's mood = the intern's own Journal entry today (Bangkok); the button only opens the Journal.
+        function dlMoodToday() {
+            const today = dlToday().dateKey, logs = window.myReflectiveLogsCache || (typeof reflectiveLogsCache !== 'undefined' ? reflectiveLogsCache : []) || [];
+            for (const l of logs) {
+                const t = l && l.timestamp && typeof l.timestamp.toDate === 'function' ? l.timestamp.toDate().getTime() : Number(l && l.clientSubmittedAt) || 0;
+                if (t && l.mood && new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }) === today) return String(l.mood);
+            }
+            return '';
+        }
+        function dlOpenMood() {
+            if (typeof closeScheduleModal === 'function') closeScheduleModal();
+            window.selectJournalTab?.('day');
+            const kanban = document.getElementById('kanban-content');
+            if (kanban && kanban.style.display === 'none' && typeof toggleKanban === 'function') toggleKanban();
+            if (typeof switchMissionTab === 'function') switchMissionTab('reflection');
+            setTimeout(() => { const mp = document.getElementById('mood-picker'); if (mp) mp.scrollIntoView({ block: 'center' }); }, 60);
+        }
+        function dlWeek(key) {   // the Mon–Sun keys of the week holding `key` (date math in UTC, so no time zone shifts a day)
+            const t = Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10)), dow = (new Date(t).getUTCDay() + 6) % 7;
+            return [0, 1, 2, 3, 4, 5, 6].map(i => new Date(t + (i - dow) * 864e5).toISOString().slice(0, 10));
+        }
+        function dlAdd(k, name) {
+            const n = dlToday(), d = dlLoad(), at = Date.now(), x = { id: dlId(), d: n.dateKey, k, ts: at, upd: at };
+            if (k === 'ate') x.m = dlMeal(n.hour, n.minute);
+            const t = String(name || '').trim().slice(0, DL_NAME_MAX);
+            if (t) x.t = t;
+            d.e.unshift(x);
+            if (!dlSaveLocal(d)) return null;
+            dlQueue();
+            dlNameFor = (!t && k !== 'water') ? x.id : null;   // a fresh ate / moved tap offers the optional name box
+            dlPaint();
+            return x;
+        }
+        function dlTap(k) { return dlAdd(k, ''); }
+        function dlAgainList() {
+            const seen = new Set(), out = [];
+            for (const x of dlLoad().e) {
+                if (!x.t) continue;
+                const key = x.k + '|' + x.t.toLowerCase();
+                if (seen.has(key)) continue;
+                seen.add(key); out.push({ k: x.k, t: x.t });
+                if (out.length === DL_AGAIN) break;
+            }
+            return out;
+        }
+        function dlAgain(i) { const a = dlAgainList()[i]; return a ? dlAdd(a.k, a.t) : null; }
+        function dlLastToday(d) { const today = dlToday().dateKey; return d.e.filter(x => x.d === today).sort((a, b) => (b.ts || 0) - (a.ts || 0))[0] || null; }
+        function dlUndo() {
+            const d = dlLoad(), last = dlLastToday(d);
+            if (!last) return false;
+            d.e = d.e.filter(x => x.id !== last.id); d.tomb[last.id] = Date.now();
+            dlSaveLocal(d); dlQueue(); dlNameFor = null; dlPaint();
+            return true;
+        }
+        function dlName(id) {
+            const box = document.getElementById('dl-name'), t = String(box ? box.value : '').trim().slice(0, DL_NAME_MAX);
+            const d = dlLoad(), x = d.e.find(y => y.id === id);
+            dlNameFor = null;
+            if (x && t) { x.t = t; x.upd = Date.now(); dlSaveLocal(d); dlQueue(); }
+            dlPaint();
+        }
+        function dlLabel(x) { return x.k === 'ate' ? DL_MEAL[x.m] || DL_MEAL.s : DL_KIND[x.k]; }
+        function dlCardHtml() {
+            const d = dlLoad(), now = dlToday(), today = now.dateKey;
+            const mine = d.e.filter(x => x.d === today), n = k => mine.filter(x => x.k === k).length;
+            const wk = dlWeek(today), days = new Set(d.e.map(x => x.d)), logged = wk.filter(k => days.has(k)).length;
+            const last = dlLastToday(d), again = dlAgainList();
+            const badge = k => n(k) ? '<em class="dl-n">×' + n(k) + '</em>' : '';
+            let h = '<div id="dl-card" class="dl-card">'
+                + '<div class="dl-head"><b>📒 Day log · บันทึกวันนี้ 오늘 기록</b><span class="dl-wk" id="dl-days" data-n="' + logged + '" title="Days with an entry this week, Mon–Sun">' + `Logged ${logged} of 7 days · บันทึกแล้ว ${logged} จาก 7 วัน · 7일 중 ${logged}일 기록` + '</span></div>'
+                + '<div class="dl-btns">'
+                + '<button type="button" id="dl-ate" class="dl-btn" onclick="dlTap(\'ate\')">🍚 Ate กินแล้ว 먹었어요' + badge('ate') + '</button>'
+                + '<button type="button" id="dl-water" class="dl-btn" onclick="dlTap(\'water\')">💧 +1 glass น้ำ 1 แก้ว 물 한 잔' + badge('water') + '</button>'
+                + '<button type="button" id="dl-move" class="dl-btn" onclick="dlTap(\'move\')">🏃 Moved ออกกำลังแล้ว 운동했어요' + badge('move') + '</button>'
+                + '</div>';
+            const mood = dlMoodToday();
+            h += '<button type="button" id="dl-mood" class="dl-mood" onclick="dlOpenMood()">' + (mood ? '<span class="lang-no-toggle">' + finEsc(mood) + '</span> Mood today · Journal อารมณ์วันนี้ 오늘 기분' : '🙂 Mood → Journal อารมณ์ 기분') + '</button>';
+            if (again.length) h += '<div class="dl-again"><small>Same again ซ้ำเดิม 같은 것 다시</small>'
+                + again.map((a, i) => '<button type="button" class="dl-chip lang-no-toggle" id="dl-again-' + i + '" onclick="dlAgain(' + i + ')">' + DL_ICON[a.k] + ' ' + finEsc(a.t) + '</button>').join('') + '</div>';
+            if (last) {
+                h += '<div class="dl-last"><span>' + DL_ICON[last.k] + ' ' + dlLabel(last) + ' · ' + new Date(last.ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' })
+                    + (last.t ? ' · <span class="lang-no-toggle">' + finEsc(last.t) + '</span>' : '') + '</span>'
+                    + '<button type="button" id="dl-undo" class="dl-undo" onclick="dlUndo()">↶ Undo ยกเลิก 취소</button></div>';
+                if (dlNameFor === last.id) h += '<div class="dl-namerow"><input id="dl-name" type="text" maxlength="' + DL_NAME_MAX + '" placeholder="Name it (optional)" aria-label="Name it (optional)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();dlName(\'' + last.id + '\');}"><button type="button" id="dl-name-ok" class="dl-ok" onclick="dlName(\'' + last.id + '\')" aria-label="Save the name">✓</button></div>';
+            }
+            h += '<div class="dl-dots" aria-label="This week">' + wk.map((k, i) => '<i class="' + (days.has(k) ? 'on' : '') + (k === today ? ' now' : '') + '" title="' + k + '">' + 'MTWTFSS'[i] + '</i>').join('') + '</div>';
+            if (dlState === 'offline' || dlState === 'local') h += '<div class="dl-sync">⚠ Saved on this device · syncs later บันทึกในเครื่องแล้ว ซิงก์ทีหลัง 이 기기에 저장됨</div>';
+            h += '<div class="dl-own">🔒 Only you see what you log · admin sees only the number of days · เห็นเฉพาะคุณ แอดมินเห็นแค่จำนวนวัน · 나만 볼 수 있어요, 관리자는 날 수만 봐요</div></div>';
+            return h;
+        }
+        function dlPaint() { const el = document.getElementById('dl-card'); if (el) el.outerHTML = dlCardHtml(); const box = document.getElementById('dl-name'); if (box && dlNameFor) box.focus({ preventScroll: true }); }
+        Object.assign(window, { dlTap, dlAgain, dlUndo, dlName, dlSync, dlOpenMood });
         window.finCapEdit = finCapEdit; window.finCapSave = finCapSave; window.finCalCat = finCalCat;   // V101.274
+        Object.assign(window, { finBillPay, finBillSkip, finBillOpen, finBillPickCat, finBillCheck, finBillSave, finBillDel });   // V101.608 FIN A
 
         // V96.41: `source` is 'manual' when the ✅ chip is tapped, 'activity' when a
         // submission auto-checks the intern in. Both paths stamp checkinLastDate, which
