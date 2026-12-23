@@ -2661,7 +2661,6 @@ exports.notifyAdminOnNewCase = onCall(
     // Sanitize + truncate fields for the Flex Message.
     const displayName = String(caseData.displayName || 'Unknown').slice(0, 60);
     const caseRef = String(caseData.caseId || '').slice(0, 30);
-    const customer = String(caseData.customer || '').slice(0, 60);
     const disease = String(caseData.disease || '').slice(0, 80);
     const systemLabel = String(caseData.diseaseSystemLabel || '').slice(0, 60);
     const noteRaw = String(caseData.note || '').replace(/\s+/g, ' ').trim();
@@ -2671,8 +2670,7 @@ exports.notifyAdminOnNewCase = onCall(
     const adminUri = 'https://mlpditto.github.io/INTERN-PORT/admin.html';
 
     const subtitleParts = [];
-    if (caseRef) subtitleParts.push(`HN ${caseRef}`);
-    if (customer) subtitleParts.push(customer);
+    if (caseRef) subtitleParts.push(`Case ${caseRef}`);   // V101.597 owner "A ซ่อนชื่อ ใช้เลขเคส": the intern's own case no.; never the patient name
     const subtitle = subtitleParts.length ? subtitleParts.join(' · ') : 'New submission';
 
     const detailRows = [];
@@ -2762,8 +2760,7 @@ exports.notifyAdminOnNewCase = onCall(
     let mailed = false;
     try {
         const lines = [`${displayName} ส่ง Case ใหม่`, ''];
-        if (caseRef) lines.push(`HN / Ref: ${caseRef}`);
-        if (customer) lines.push(`ผู้ป่วย: ${customer}`);
+        if (caseRef) lines.push(`เลขเคส: ${caseRef}`);   // V101.597: the intern's own case no.; the patient name is never mailed
         if (disease) lines.push(`โรค: ${disease}`);
         if (systemLabel) lines.push(`ระบบ: ${systemLabel}`);
         lines.push(`Note: ${noteText}`, '', `เปิดหน้า admin: ${adminUri}`, '', 'ส่งอัตโนมัติจาก INTERN-PORT เมื่อ intern ส่ง Case');

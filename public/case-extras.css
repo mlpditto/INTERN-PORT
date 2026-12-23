@@ -132,3 +132,13 @@
 #unified-submit-modal .u-pdpa input { flex:none; width:20px; height:20px; margin:1px 0 0; accent-color:#dc2626; }
 #unified-submit-modal .u-pdpa.u-err { border-color:#dc2626; box-shadow:0 0 0 3px rgba(220,38,38,.25); }
 #unified-submit-modal .u-foot-case[hidden] ~ .u-pdpa { display:none; }
+
+/* V101.597 (owner 2026-12-23 via PO "A แก้ทั้งสองใน PR นี้"): the warning, the tick, the PDF line and the case-no. hint show ONE language — the one in use
+   (TH when TH + KR are both on). lang-toggle.js still wraps the Thai / Korean runs; the .l1-* box around them decides what shows. */
+#unified-submit-modal .l1-kr, #unified-submit-modal .l1-th { display: none; }
+body.lang-kr-on:not(.lang-th-on) #unified-submit-modal .l1-kr, body.lang-th-on #unified-submit-modal .l1-th { display: inline; }
+body.lang-kr-on #unified-submit-modal .l1-en, body.lang-th-on #unified-submit-modal .l1-en { display: none; }
+#unified-submit-modal .u-case-id-hint { margin-top: 4px; font-size: .74em; line-height: 1.35; color: #64748b; }
+/* the patient-name field is hidden: the case number takes the whole row */
+#unified-submit-modal .submit-patient-fields:has(#u-case-customer-row[hidden]) { grid-template-columns: 1fr; }
+#unified-submit-modal #u-case-customer-row[hidden] { display: none !important; }

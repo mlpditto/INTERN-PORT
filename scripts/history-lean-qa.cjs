@@ -60,9 +60,9 @@ run('window.historyLean.render(getUnifiedAllItems().sort((a, b) => b.timestamp.t
 const out = ctx.__box.innerHTML;
 const row = id => { const a = out.indexOf('data-delete-item="' + id + '"'); assert.ok(a >= 0, 'row ' + id); const b = out.indexOf('data-delete-item=', a + 10); return out.slice(a, b < 0 ? out.length : b); };
 
-// cases: HN title, system picture with nth badge (oldest = 1), no "GI" text in the row
+// cases: case-no. title (V101.597: 'Case', not 'HN'), system picture with nth badge (oldest = 1), no "GI" text in the row
 const c1 = row('c1'), c3 = row('c3'), c2 = row('c2');
-assert.match(c1, /HN 10482/); assert.match(c1, /class="hl-nb">2</); assert.match(c3, /class="hl-nb">1</); assert.match(c2, /class="hl-nb">1</);
+assert.match(c1, /Case 10482/); assert.match(c1, /class="hl-nb">2</); assert.match(c3, /class="hl-nb">1</); assert.match(c2, /class="hl-nb">1</);
 assert.match(c1, /🍽️/); assert.match(c1, /title="GI · case 2"/);
 assert.doesNotMatch(c1.slice(0, c1.indexOf('card-detail')), /(^|>)GI(<|\s)/);
 assert.match(c1, /\+0\.10<small>pt/);

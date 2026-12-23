@@ -48,7 +48,7 @@ window.historyLean = (() => {
     function titleOf(s) {
         const m = s.metadata || {};
         switch (s.submissionType) {
-            case 'case': return 'HN ' + (m.caseId || 'N/A');
+            case 'case': return 'Case ' + (m.caseId || 'N/A');   // V101.597: the intern's own case no., not an HN
             case 'reflective': return 'Reflective Log - ' + (m.mood || 'Unknown');
             case 'learning_note': return s.title || 'Untitled Note';
             case 'article': { const t = String(s.title || ''); const bare = t.replace(/^[\s\p{Extended_Pictographic}\uFE0F]+|[\s\p{Extended_Pictographic}\uFE0F]+$/gu, '').trim(); return bare || t || 'Article'; }   // V101.189

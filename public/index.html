@@ -5564,13 +5564,15 @@
 <!-- Case Form -->
                         <div id="case-form-section" class="form-section">
                             <!-- V101.597 (owner phase 1 2026-12-23, faculty handbook: revealing patient data = fail): no patient identity in the case text or files -->
-                            <div id="u-pdpa-warn" class="u-pdpa-warn" role="note">🔒 No patient identity: never type or attach the patient's name, phone, address, ID number or a photo of their face (notes, symptoms, Daily log, PDF / photo). The faculty handbook fails an intern who reveals patient data. 환자 신원 정보 금지: 메모, 증상, 일일 기록, 첨부 문서·사진에 환자 이름, 전화번호, 주소, 신분증 번호, 얼굴 사진을 넣지 마세요 ห้ามใส่ข้อมูลที่ระบุตัวผู้ป่วย: ชื่อ เบอร์โทร ที่อยู่ เลขบัตร หรือรูปหน้า ทั้งในหมายเหตุ อาการ บันทึกรายวัน และไฟล์หรือรูปที่แนบ คู่มือคณะให้ถือว่าการเปิดเผยข้อมูลผู้ป่วยไม่ผ่านการฝึก</div>
+                            <div id="u-pdpa-warn" class="u-pdpa-warn" role="note"><span class="l1-en">🔒 No patient identity: never type or attach the patient's name, HN, phone, address, ID number or a photo of their face (notes, symptoms, Daily log, PDF / photo). The faculty handbook fails an intern who reveals patient data.</span><span class="l1-kr">🔒 환자 신원 정보 금지: 메모, 증상, 일일 기록, 첨부 문서·사진에 환자 이름, HN, 전화번호, 주소, 신분증 번호, 얼굴 사진을 넣지 마세요. 실습 지침상 환자 정보를 공개하면 불합격입니다.</span><span class="l1-th">🔒 ห้ามใส่ข้อมูลที่ระบุตัวผู้ป่วย: ชื่อ HN เบอร์โทร ที่อยู่ เลขบัตร หรือรูปหน้า ทั้งในหมายเหตุ อาการ บันทึกรายวัน และไฟล์หรือรูปที่แนบ คู่มือคณะให้ถือว่าการเปิดเผยข้อมูลผู้ป่วยไม่ผ่านการฝึก</span></div>
 <div class="submit-patient-fields">
-                            <div class="u-req" style="margin-bottom:16px;"><label class="u-sr" for="u-case-id">🆔 Case No. (HN) *</label><input type="text" id="u-case-id" placeholder="🆔 Case No. (HN)" data-th-placeholder="🆔 เลข HN" data-kr-placeholder="🆔 HN 번호"
+                            <div class="u-req" style="margin-bottom:16px;"><label class="u-sr" for="u-case-id">🆔 Case No. (your own number) *</label><input type="text" id="u-case-id" maxlength="30" autocomplete="off" aria-describedby="u-case-id-hint" placeholder="🆔 Case no., e.g. C-001" data-th-placeholder="เลขเคส เช่น C-001" data-kr-placeholder="케이스 번호 예: C-001"
                                        style="width:100%; padding:12px; border:1px solid #e2e8f0; border-radius:10px; font-size:0.95em;">
+                            <div id="u-case-id-hint" class="u-case-id-hint"><span class="l1-en">Make up your own number. Never the HN or an ID number.</span><span class="l1-kr">직접 번호를 정하세요. HN이나 신분증 번호는 쓰지 마세요</span><span class="l1-th">ตั้งเลขเองได้ ห้ามใช้ HN หรือเลขบัตรประชาชน</span></div>
                             </div>
 
-                            <div style="margin-bottom:16px;">
+                            <!-- V101.597 (owner 2026-12-23 via PO "A ซ่อนชื่อ ใช้เลขเคส"): the patient name is not asked any more; the field stays hidden so old readers keep working -->
+                            <div id="u-case-customer-row" hidden style="margin-bottom:16px;">
                                 <label class="u-sr" for="u-case-customer">👤 Patient Name / 환자 이름</label><input type="text" id="u-case-customer" placeholder="👤 Patient name" data-th-placeholder="👤 ชื่อผู้ป่วย" data-kr-placeholder="👤 환자 이름"
                                        style="width:100%; padding:12px; border:1px solid #e2e8f0; border-radius:10px; font-size:0.95em;">
                             </div>
@@ -5693,8 +5695,8 @@
                                 onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
                             🚀 Send / 보내기 / ส่ง
                         </button>
-                        <label id="u-pdpa" class="u-pdpa"><input type="checkbox" id="u-pdpa-ok"> <span>I checked: no name, phone, address, ID number or other data that identifies the patient in the case details or files. 사례 내용과 파일에 환자를 알아볼 수 있는 이름, 전화번호, 주소, 신분증 번호 등이 없음을 확인했습니다 ตรวจแล้ว ไม่มีชื่อ เบอร์โทร ที่อยู่ เลขบัตร หรือข้อมูลที่ระบุตัวผู้ป่วย ในรายละเอียดเคสและไฟล์แนบ</span></label>
-                        <div id="u-pdf-cond" class="u-pdf-cond" data-th="การแนบ PDF หรือรูปถ่าย ถือว่าคุณปิดชื่อผู้ป่วย, HN, เลขบัตร และที่อยู่ทุกหน้าแล้ว">Attaching a PDF or photo means you covered the patient name, HN, ID number and address on every page. PDF나 사진을 첨부하면 모든 페이지의 환자 이름, HN, 신분증 번호, 주소를 가린 것으로 간주합니다.</div>
+                        <label id="u-pdpa" class="u-pdpa"><input type="checkbox" id="u-pdpa-ok"> <span><span class="l1-en">I checked: no name, HN, phone, address, ID number or other data that identifies the patient in the case details or files.</span><span class="l1-kr">사례 내용과 파일에 환자를 알아볼 수 있는 이름, HN, 전화번호, 주소, 신분증 번호 등이 없음을 확인했습니다</span><span class="l1-th">ตรวจแล้ว ไม่มีชื่อ HN เบอร์โทร ที่อยู่ เลขบัตร หรือข้อมูลที่ระบุตัวผู้ป่วย ในรายละเอียดเคสและไฟล์แนบ</span></span></label>
+                        <div id="u-pdf-cond" class="u-pdf-cond"><span class="l1-en">Attaching a PDF or photo means you covered the patient's name, HN, phone, ID number and address on every page.</span><span class="l1-kr">PDF나 사진을 첨부하면 모든 페이지의 환자 이름, HN, 전화번호, 신분증 번호, 주소를 가린 것으로 간주합니다</span><span class="l1-th">การแนบ PDF หรือรูปถ่าย ถือว่าคุณปิดชื่อผู้ป่วย HN เบอร์โทร เลขบัตร และที่อยู่ทุกหน้าแล้ว</span></div>
                     </div>
                 </div>
             </div>
@@ -27018,16 +27020,19 @@ async function archiveDoneCard(cardId) {
             el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'click', clear, { once: true });
         }
 
+        // V101.597: the language the page shows (TH wins when TH + KR are both on, like the .l1-* CSS)
+        function uLang1() { const c = document.body.classList; return c.contains('lang-th-on') ? 'th' : c.contains('lang-kr-on') ? 'kr' : 'en'; }
         async function submitUnifiedCase() {
             if (!requireRegistered()) return;   // V101.159
             const caseId = document.getElementById('u-case-id').value.trim();
-            const customer = document.getElementById('u-case-customer').value.trim();
+            const customer = '';   // V101.597 owner "A ซ่อนชื่อ ใช้เลขเคส": the patient name is no longer asked or saved
             const systemKey = selectedCaseSystems[0] || '';
             const note = document.getElementById('u-case-note').value.trim();
-            if (!caseId) { markUnifiedErr('u-case-id'); throw new Error('Case No. is required · กรุณากรอก Case No.'); }
-            if (!systemKey) { markUnifiedErr('u-case-system'); throw new Error('Please pick a disease system · กรุณาเลือกระบบโรค'); }
+            const l1 = uLang1(), say = (en, kr, th) => l1 === 'th' ? th : l1 === 'kr' ? kr : en;   // V101.597: one language, the one in use
+            if (!caseId) { markUnifiedErr('u-case-id'); throw new Error(say('Case No. is required', '케이스 번호를 입력하세요', 'กรุณากรอกเลขเคส')); }
+            if (!systemKey) { markUnifiedErr('u-case-system'); throw new Error(say('Please pick a disease system', '질환 체계를 선택하세요', 'กรุณาเลือกระบบโรค')); }
             // V101.597: the intern confirms there is no patient identity in the case text or files (faculty handbook: revealing patient data = fail)
-            if (!document.getElementById('u-pdpa-ok').checked) { markUnifiedErr('u-pdpa'); throw new Error('Please tick: no patient identity in the case · กรุณาติ๊กยืนยันว่าไม่มีข้อมูลที่ระบุตัวผู้ป่วย'); }
+            if (!document.getElementById('u-pdpa-ok').checked) { markUnifiedErr('u-pdpa'); throw new Error(say('Please tick: no patient identity in the case', '환자 신원 정보가 없음을 확인해 체크하세요', 'กรุณาติ๊กยืนยันว่าไม่มีข้อมูลที่ระบุตัวผู้ป่วย')); }
             const systemLabels = {
                 respiratory: 'Respiratory / ระบบทางเดินหายใจ',
                 cardio: 'Cardiovascular / ระบบหัวใจ',
@@ -27407,7 +27412,7 @@ async function archiveDoneCard(cardId) {
             const tagPreview = (symptomTags || []).slice(0, 3).join(', ');
             const tagOverflow = (symptomTags || []).length > 3 ? '…' : '';
             summaryEl.innerHTML = `
-                <div><strong>HN ${escapeHtml(caseId)}</strong> · ${sysLabel}</div>
+                <div><strong>Case ${escapeHtml(caseId)}</strong> · ${sysLabel}</div>
                 ${tagPreview ? `<div style="margin-top:4px;">${escapeHtml(tagPreview)}${tagOverflow}</div>` : ''}
                 ${customer ? `<div style="margin-top:4px;">👤 ${escapeHtml(customer)}</div>` : ''}
             `;
@@ -28046,7 +28051,7 @@ async function archiveDoneCard(cardId) {
                 }
             };
 
-            if (!caseId) return alert("Please specify Case No. (HN / Ref No.)\n환자번호(HN)를 입력해주세요.");
+            if (!caseId) return alert("Please specify the Case No.\n케이스 번호를 입력하세요\nกรุณากรอกเลขเคส");
 
             // 🔥 V91.49: Enhanced submit button with loading state
             const submitBtn = document.getElementById('case-submit-btn');
@@ -28148,7 +28153,7 @@ async function archiveDoneCard(cardId) {
                 // Notify LINE
                 if (liff.isInClient()) {
                     try {
-                        const msg = `🩺 New Case Submitted!\n\n👤 ${userProfile.displayName}\n🆔 HN: ${caseId}\n🏥 System: ${disease}\n👤 Patient: ${customer || '-'}`;
+                        const msg = `🩺 New Case Submitted!\n\n👤 ${userProfile.displayName}\n🆔 Case No.: ${caseId}\n🏥 System: ${disease}`;   // V101.597: no patient name, no HN
                         await liff.sendMessages([{ type: "text", text: msg }]);
                     } catch (err) { console.error("LINE Notify Error:", err); }
                 }
@@ -28380,7 +28385,7 @@ async function archiveDoneCard(cardId) {
                             <div class="case-card${isPending ? ' is-pending' : ' is-reviewed'}${dlMiss ? ' dl-miss' : ''}"${isPending ? ' title="Pending review" data-th-title="รอตรวจ" data-kr-title="검토 대기"' : ''} data-emoji="${sysEmoji(sys)}" data-n="${ci + 1}" style="--h:${sysHue(sys)}">
                                 <div class="case-card-top">
                                     <div class="case-card-line">
-                                        <div class="case-card-id" title="HN / Ref"><span class="case-card-sys" title="${escapeHtml(sys)}" aria-hidden="true">${sysEmoji(sys)}</span><span class="case-card-pre">HN / Ref: </span>${escapeHtml(c.caseGroup?.base || c.caseId)}${parts.length ? ' <span class="case-parts-n">PDF · ' + parts.length + ' cases</span>' : ''}</div>
+                                        <div class="case-card-id" title="Case No."><span class="case-card-sys" title="${escapeHtml(sys)}" aria-hidden="true">${sysEmoji(sys)}</span><span class="case-card-pre">HN / Ref: </span>${escapeHtml(c.caseGroup?.base || c.caseId)}${parts.length ? ' <span class="case-parts-n">PDF · ' + parts.length + ' cases</span>' : ''}</div>
                                         <div class="case-card-meta">
                                             ${c.customer ? `<span class="lang-no-toggle"><i class="fa-solid fa-user"></i> ${c.customer}</span>` : '<span><i class="fa-solid fa-user"></i> Unnamed patient</span>'}
                                             ${dateText ? `<span><i class="fa-solid fa-calendar"></i> ${dateText}</span>` : ''}
