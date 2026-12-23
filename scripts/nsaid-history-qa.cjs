@@ -314,6 +314,19 @@ const chipSel = (g, k) => `#nh-sheet .nh-chip[data-g="${g}"][data-k="${k}"]`;
         const lt = await boot(browser, 390); await lt.page.evaluate(() => NsaidHistory.open());
         ok(await lt.page.$eval('#nh-sheet .nh-card', c => getComputedStyle(c).backgroundColor) === 'rgb(255, 255, 255)', 'light mode: white card');
         await lt.page.close();
+        // V101.596 sample: step 2 picture chips (owner "ใช้ AI สร้างภาพ ช่วยลด text") — picture + the same name, the second line once picked
+        for (const f of Object.values(H.PIC.contra)) { const fp = path.resolve('public/assets/nsaid-history', f + '.webp'); ok(fs.existsSync(fp) && fs.statSync(fp).size <= 4096, 'step 2 picture ' + f + '.webp is there and small'); }
+        for (const [w, l] of [[320, 'th'], [390, 'en'], [390, 'kr']]) {
+            const pg = await boot(browser, w, { colorScheme: 'dark' }); await pg.page.evaluate((l) => { NsaidHistory.open(); NsaidHistory.setLang(l); }, l);
+            await pg.page.click('#nh-sheet .nh-seg[data-k="1"]'); await pg.page.waitForTimeout(80);
+            await pg.page.waitForFunction(() => [...document.querySelectorAll('#nh-sheet .nh-chip.pic img')].every((i) => i.complete), null, { timeout: 5000 });
+            const v = await pg.page.evaluate((l) => [...document.querySelectorAll('#nh-sheet .nh-chip.pic')].map((b) => { const row = NsaidHistory.CONTRA.find((r) => r[0] === b.dataset.k), i = b.querySelector('img'), lay = b.querySelector('.lay'), li = { th: 0, en: 1, kr: 2 }[l];
+                return { k: b.dataset.k, name: b.querySelector('.pt > span').textContent.replace(/\u00a0/g, ' ').replace(/\u2060/g, '') === row[1][li], img: i.naturalWidth === 128 && i.alt === '', hid: !!lay && lay.classList.contains('sr') && lay.textContent === row[2][li] && lay.getBoundingClientRect().width <= 1, h: b.getBoundingClientRect().height >= 43.5, fit: b.getBoundingClientRect().right <= document.documentElement.clientWidth }; }), l);
+            ok(v.length === 7 && v.every((x) => x.name && x.img && x.hid && x.h && x.fit), `step 2 (${l}, ${w} px): 7 picture chips, the name word for word (numbers kept), picture loaded with empty alt, the second line kept for screen readers, ≥ 44 px, inside the screen ` + JSON.stringify(v.filter((x) => !(x.name && x.img && x.hid && x.h && x.fit))));
+            await pg.page.click('#nh-sheet .nh-chip.pic[data-k="preg_30"]'); await pg.page.waitForTimeout(60);
+            ok(await pg.page.$eval('#nh-sheet .nh-chip.pic[data-k="preg_30"]', (b) => b.getAttribute('aria-pressed') === 'true' && !b.querySelector('.lay').classList.contains('sr') && b.querySelector('.lay').getBoundingClientRect().width > 40) && await pg.page.evaluate(() => NsaidHistory.state.contra.has('preg_30')), `step 2 (${l}): a picked picture chip shows its second line and counts like before`);
+            await pg.page.close();
+        }
         console.log(`\nnsaid-history-qa: ${n} checks passed`);
     } finally { await browser.close(); }
 })().catch(e => { console.error('FAIL', e && e.message); process.exit(1); });

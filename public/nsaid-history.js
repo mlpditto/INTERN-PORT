@@ -30,6 +30,8 @@
     ];
     // step-1 icons (owner-supplied AI art, no text; 128 px WebP)
     const ICON = { muscle: 'muscle-pain', joint: 'joint-gout', dysmen: 'period-cramps', headtooth: 'headache-toothache', fever: 'fever-dengue' };
+    // V101.596 sample (owner 2026-12-23 "ใช้ AI สร้างภาพ ช่วยลด text"): step 2 chips get a picture (Gemini, no text); the second line shows once the chip is picked
+    const PIC = { contra: { allergy_cross: 'allergy-rash', asthma_polyp: 'asthma-polyp', asthma_only: 'asthma-only', preg_u20: 'preg-early', preg_20_29: 'preg-mid', preg_30: 'preg-late', lactation: 'breastfeeding' } };
     const ICON_DIR = 'assets/nsaid-history/';
     const DUR = [
         ['lt3', ['< 3 วัน', '< 3 days', '3일 미만']],
@@ -309,6 +311,10 @@
         return `<button type="button" class="nh-chip${tone ? ' ' + tone : ''}${lay ? ' col' : ''}" data-act="${act}" data-g="${group}" data-k="${esc(key)}" aria-pressed="${on ? 'true' : 'false'}">` +
             `<span>${on ? '✓ ' : ''}${esc(label)}</span>${lay ? `<span class="lay">${esc(lay)}</span>` : ''}</button>`;
     }
+    function picChip(group, key, label, on, tone, lay) {   // V101.596: picture + name; the second line (lay) shows once picked, else it stays for screen readers only
+        return `<button type="button" class="nh-chip ic pic${tone ? ' ' + tone : ''}" data-act="multi" data-g="${group}" data-k="${esc(key)}" aria-pressed="${on ? 'true' : 'false'}">` +
+            `<img src="${ICON_DIR}${PIC[group][key]}.webp" width="40" height="40" alt="" aria-hidden="true" decoding="async"><span class="pt"><span>${on ? '✓ ' : ''}${esc(label).replace(/(&lt;|&gt;|≤|≥) (\d)/g, '$1\u00a0$2').replace(/(\d) (wk)/g, '$1\u00a0$2').replace(/(\d)–(\d)/g, '$1\u2060–\u2060$2')}</span>${lay ? `<span class="lay${on ? '' : ' sr'}">${esc(lay)}</span>` : ''}</span></button>`;
+    }
     function iconChip(key, label, on, tone) {
         return `<button type="button" class="nh-chip ic${tone ? ' ' + tone : ''}" data-act="one" data-g="ind" data-k="${esc(key)}" aria-pressed="${on ? 'true' : 'false'}">` +
             `<img src="${ICON_DIR}${ICON[key]}.webp" width="40" height="40" alt="" aria-hidden="true" decoding="async"><span>${on ? '✓ ' : ''}${esc(label)}</span></button>`;
@@ -324,7 +330,8 @@
         const L = k => ui(k, lang), c = S.caseId && CASES.find(x => x.id === S.caseId), r = compute(S), p = progress(S), lv = shown(r, p);
         const jump = () => p.missing.map(n => `<button type="button" class="nh-chip sm" data-act="go" data-k="${n - 1}">${esc(L('goStep'))} ${n}</button>`).join('');
         let h = c ? `<div class="nh-vig"><b>${esc(L('caseTag'))} (${c.id})</b>${esc(t3(c.text, lang))}</div>` : '';
-        const multi = (g, list) => `<div class="nh-chips">${chip('none', g, 'none', L('none'), S.none[g])}${list.map(([k, l, lay, tone]) => chip('multi', g, k, t3(l, lang), S[g].has(k), tone, lay && t3(lay, lang))).join('')}</div>`;
+        const multi = (g, list) => PIC[g] ? `<div class="nh-chips">${chip('none', g, 'none', L('none'), S.none[g])}</div><div class="nh-chips ic2 pics">${list.map(([k, l, lay, tone]) => picChip(g, k, t3(l, lang), S[g].has(k), tone, lay && t3(lay, lang))).join('')}</div>`
+            : `<div class="nh-chips">${chip('none', g, 'none', L('none'), S.none[g])}${list.map(([k, l, lay, tone]) => chip('multi', g, k, t3(l, lang), S[g].has(k), tone, lay && t3(lay, lang))).join('')}</div>`;
         if (S.step < 4) h += `<div class="nh-q" id="nh-q">${esc(t3(UI.q[S.step], lang))}</div><div class="nh-hint">${esc(t3(UI.hint[S.step], lang))}` +
             (S.step === 1 ? ` <button type="button" class="nh-eaaci" data-act="eaaci">${esc(L('eaaci'))}</button>` : '') + `</div>`;
         const left = S.step < 4 ? carried(S, lang) : [];
@@ -511,5 +518,5 @@
     // 🎮 Games door: the 5 practice cases (V101.591 — they left the Drug Codex helper)
     function openPractice() { open('', true); }
     if (typeof window !== 'undefined') { window.nsaidPracticeOpen = openPractice; window.nsaidPracticeClose = close; }
-    return { pstate, openPractice, get mode() { return cur === pstate ? 'practice' : 'live'; }, get lang() { return docLang(); }, setLang, progress, shown, LANGS, IND, DUR, CONTRA, COMORBID, COMEDS, NSAIDS, CASES, M, UI, compute, soap, html, act, preselect, fresh, state, msg, open, close, openEaaci, closeEaaci };
+    return { PIC, pstate, openPractice, get mode() { return cur === pstate ? 'practice' : 'live'; }, get lang() { return docLang(); }, setLang, progress, shown, LANGS, IND, DUR, CONTRA, COMORBID, COMEDS, NSAIDS, CASES, M, UI, compute, soap, html, act, preselect, fresh, state, msg, open, close, openEaaci, closeEaaci };
 });
