@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.601)</title>
+    <title>Internship Portfolio (V101.602)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -658,6 +658,17 @@
         @media (prefers-reduced-motion: reduce) { .expl-egg-pop { animation:none; } }
         .expl-tools .expl-peer-button { width:auto; min-width:34px; height:34px; min-height:0; margin:0; padding:0 8px; border:1px solid rgba(255,255,255,.92); border-radius:10px; font-size:12px; background:rgba(255,255,255,.92); color:#475569; cursor:pointer; }
         .expl-peer-list { overflow-wrap:anywhere; }
+        /* V101.602 (owner 2026-12-23 "แบบ ก: เพิ่มการ์ด "ช่อง YouTube" ใน Explore"): channel tiles = plain links (new tab), no Beri, no tools */
+        .expl-yt-wrap { margin:0 0 14px; }
+        .expl-yt-head { font-size:0.78em; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:#64748b; margin:0 2px 8px; }
+        .expl-yt-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:8px; }
+        .expl-yt-card .expl-name { font-size:0.84em; }
+        .expl-yt-card .expl-cat { font-size:0.66em; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        a.expl-yt-card { --bg:#f8fafc; --st:#e2e8f0; --tx:#334155; position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; overflow:hidden; border:1px solid var(--st); border-radius:16px; background:linear-gradient(160deg, var(--st), var(--bg) 72%); min-height:112px; padding:10px 6px 12px; text-decoration:none; justify-content:center; cursor:pointer; }
+        a.expl-yt-card:focus-visible { outline:2px solid #ea580c; outline-offset:2px; }
+        .expl-yt-card .expl-hero, .expl-yt-card .expl-name, .expl-yt-card .expl-cat { pointer-events:none; }
+        .expl-yt-go { position:relative; z-index:2; margin-top:4px; font-size:0.74em; font-weight:800; color:#1d4ed8; background:#fff; border:1px solid #dbeafe; border-radius:999px; padding:3px 10px; white-space:nowrap; }
+        @media (max-width:360px) { a.expl-yt-card { padding:10px 3px 12px; } .expl-yt-card .expl-name { font-size:0.7em; } .expl-yt-go { padding:3px 5px; font-size:0.62em; } }
         .expl-peer-list[hidden] { display:none; }
         /* V101.36: days left of the internship as a faint number behind the card, top-left (set by updateTimelineBar). */
         /* V101.585 (owner 2026-12-22 "UI โดนบัง"): isolation makes the card its own layer at level 0, so the 🎮 games menu (z 60 inside it) went UNDER the
@@ -4941,6 +4952,8 @@
                                      button text ("เปิดลิงก์") and admin-entered Thai link titles,
                                      did not. Collapsed the button to ~32x18px (no visible text) and
                                      hid Thai titles entirely under the EN-default body. -->
+                                <!-- V101.602: 📺 YouTube channels (EXPLORE_YT + admin review_links of type youtube) — plain links, no Beri (renderExploreChannels) -->
+                                <div id="explore-yt" class="lang-no-toggle expl-yt-wrap"><div class="expl-yt-head" title="Opens YouTube in a new tab · no Beri" data-th-title="เปิด YouTube ในแท็บใหม่ · ไม่ได้ Beri" data-kr-title="새 탭에서 YouTube 열기 · Beri 없음">📺 YouTube channels</div><div id="explore-yt-list" class="expl-yt-list"></div></div>
                                 <div id="explore-links-list" class="lang-no-toggle" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(158px, 1fr)); grid-auto-flow:dense; gap:10px;"></div>
                                 <div id="explore-links-empty" class="lang-no-toggle" style="display:none; padding:30px; text-align:center; color:#94a3b8; font-size:0.86em;">
                                     No links yet
@@ -11498,19 +11511,53 @@
             slot._eggTimer = setTimeout(() => { slot.innerHTML = ''; logo.style.boxShadow = ''; }, 2000);
         }
 
+        // V101.602 (owner 2026-12-23 via PO "แบบ ก: เพิ่มการ์ด "ช่อง YouTube" ใน Explore"): YouTube channel tiles above the shops.
+        // Built-in list + any review_links doc the admin saved with type 'youtube' (admin form ▶️ YouTube). A plain link to a new tab:
+        // no Beri, no review / copy tools, no explOpenLink, no Firestore write, no player, no channel pictures (letter disc).
+        // '@9arm.' keeps its dot: that is the real handle ('@9arm' is another channel).
+        const EXPLORE_YT = [
+            { id: 'yt-9arm', title: '9arm', url: 'https://www.youtube.com/@9arm.' },
+            { id: 'yt-sundayboyinvest', title: 'SundayBoyInvest', url: 'https://www.youtube.com/@SundayboyInvest' },
+        ];
+        function explYtOk(url) { return /^https:\/\/(www\.|m\.)?youtube\.com\/@[A-Za-z0-9._-]+\/?$/.test(String(url || '')); }
+        function explYtList() {
+            const seen = new Set(), out = [];
+            EXPLORE_YT.concat(reviewLinksCache.filter(l => l.type === 'youtube')).forEach(l => {
+                const key = String(l.url || '').toLowerCase().replace(/\/+$/, '');
+                if (!explYtOk(l.url) || seen.has(key)) return;
+                seen.add(key); out.push(l);
+            });
+            return out;
+        }
+        function renderExploreChannels() {
+            const box = document.getElementById('explore-yt'), list = document.getElementById('explore-yt-list');
+            if (!box || !list) return;
+            const ch = explYtList();
+            box.hidden = !ch.length;
+            list.innerHTML = ch.map(l => {
+                const name = escapeHtml(l.title || 'YouTube'), handle = escapeHtml((String(l.url).match(/\/(@[^/?#]+)/) || [])[1] || '');
+                return `<a class="expl-yt-card" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" data-yt="${escapeHtml(l.id || '')}" aria-label="Open the YouTube channel ${name} (new tab)" title="Opens YouTube in a new tab · no Beri" data-th-title="เปิด YouTube ในแท็บใหม่ · ไม่ได้ Beri" data-kr-title="새 탭에서 YouTube 열기 · Beri 없음">`
+                    + `<span class="expl-hero">${explLogoHtml({ title: l.title }, 46)}</span><span class="expl-name">${name}</span><span class="expl-cat">${handle}</span><span class="expl-yt-go">▶ Open channel</span></a>`;
+            }).join('');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => { try { renderExploreChannels(); } catch (e) { console.warn('explore channels', e); } });   // V101.602: shown before the links load
+
         function renderExploreLinks() {
             const container = document.getElementById('explore-links-list');
             const empty = document.getElementById('explore-links-empty');
+            renderExploreChannels();   // V101.602
             if (!container) return; // tab not in DOM yet / not on this page
-            if (!reviewLinksCache.length) {
+            const shops = reviewLinksCache.filter(l => l.type !== 'youtube');   // V101.602: YouTube links are channel tiles, not shops
+            if (!shops.length) {
                 container.innerHTML = '';
                 if (empty) empty.style.display = 'block';
                 return;
             }
             if (empty) empty.style.display = 'none';
             // V101.154: the two highest-reward shops not yet earned are drawn double-width (ties: list order)
-            const featured = new Set(reviewLinksCache.map((l, i) => [l, i]).filter(([l]) => !reviewLinkClicksCache[l.id]).sort((a, b) => (b[0].beriReward || 0) - (a[0].beriReward || 0) || a[1] - b[1]).slice(0, 2).map(([l]) => l.id));
-            container.innerHTML = reviewLinksCache.map(link => {
+            const featured = new Set(shops.map((l, i) => [l, i]).filter(([l]) => !reviewLinkClicksCache[l.id]).sort((a, b) => (b[0].beriReward || 0) - (a[0].beriReward || 0) || a[1] - b[1]).slice(0, 2).map(([l]) => l.id));
+            container.innerHTML = shops.map(link => {
                 const clicked = !!reviewLinkClicksCache[link.id];
                 const safeTitle = escapeHtml(link.title || 'Untitled');
                 // V96.67: a claimed card is a light-green tint + a bare ✓ (was the
