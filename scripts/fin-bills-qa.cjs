@@ -114,6 +114,23 @@ const side = page => page.evaluate(() => { const m = document.querySelector('#fi
         ok(look.oneRow && look.rowH <= 60, 'R16 Paid ✓ and Not this month sit on the bill\'s own line at 390 (row ' + look.rowH + ' px, was about 90)');
         ok(look.addRow && look.addH >= 43.5 && look.addW < 140, 'R16 ＋ Add is a pill beside the note (' + look.addW + ' × ' + look.addH + ' px), not a full-width bar');
         ok(look.onCr >= 4.5 && look.lblCr >= 4.5 && look.tabCr >= 4.5, 'R16 contrast ≥ 4.5: chip ON ' + look.onCr.toFixed(2) + ', label ' + look.lblCr.toFixed(2) + ', tab ON ' + look.tabCr.toFixed(2));
+        // R17 level A2 (owner 2026-12-23 via PO: "ก2 ปุ่มเบอร์ 2 มีคำ")
+        const a2 = async pg => pg.evaluate(() => {
+            const row = document.querySelector('#finModal .fin-due-row'), pay = row.querySelector('.fin-btn:not(.ghost)'), skip = row.querySelector('.fin-btn.ghost'), add = document.querySelector('#finModal .fin-btn.fin-add');
+            const vis = b => { const c = b.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]:not(.fin-ico)').forEach(x => x.replaceWith(' ' + x.textContent + ' ')); c.querySelectorAll('.fin-ico').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
+            const chips = [...document.querySelectorAll('#finModal .fin-cats-ico .fin-cat')].map(c => { const i = c.querySelector('.fin-ico').getBoundingClientRect(), n = c.querySelector('.fin-cn'), q = n.getBoundingClientRect(), r = c.getBoundingClientRect(), cs = getComputedStyle(n); return { name: n.textContent, below: q.top >= i.bottom - 1, cut: n.scrollWidth > n.clientWidth + 0.5, font: cs.fontSize + ' ' + cs.fontWeight, w: r.width, h: r.height }; });
+            const taps = [...row.querySelectorAll('.fin-btn'), add].map(b => b.getBoundingClientRect()).every(q => q.width >= 43.5 && q.height >= 43.5);
+            const rows = [...document.querySelectorAll('#finModal .fin-due-row')].map(r => { const t = r.querySelector('.t').getBoundingClientRect(), bs = [...r.querySelectorAll('.fin-btn')].map(b => b.getBoundingClientRect()); return { h: Math.round(r.getBoundingClientRect().height), line: bs.every(b => b.top < t.bottom && b.bottom > t.top) }; });
+            return { payVis: vis(pay), payLabel: pay.getAttribute('aria-label'), payTitle: pay.title, payIco: pay.querySelector('.fin-ico').dataset.k, skipVis: vis(skip), skipLabel: skip.getAttribute('aria-label'), skipIco: skip.querySelector('.fin-ico').dataset.k,
+                addVis: vis(add), addLabel: add.getAttribute('aria-label'), addIco: add.querySelector('.fin-ico').dataset.k, bg: getComputedStyle(pay.querySelector('.fin-ico')).backgroundImage, chips, taps, rows, editChips: document.querySelectorAll('#finModal .fin-bill-form .fin-cats-ico, #finModal .fin-item.editing .fin-cats-ico').length };
+        });
+        const A2 = await a2(page);
+        ok(A2.payVis === '' && A2.payIco === 'paid' && /fin-icons\/paid\.webp/.test(A2.bg) && A2.payLabel === 'Paid · จ่ายแล้ว · 납부함' && A2.payTitle === A2.payLabel, 'R17 Paid ✓ is icon-only (fin-icons/paid.webp) with the screen-reader name "' + A2.payLabel + '" (+ title)');
+        ok(A2.skipVis === 'Skip' && A2.skipIco === 'skip' && /^Not this month · /.test(A2.skipLabel), 'R17 Not this month = icon + the word "Skip"; its screen-reader name says what it does: "' + A2.skipLabel + '"');
+        ok(A2.addVis === '' && A2.addIco === 'add' && A2.addLabel === 'Add · เพิ่ม · 추가', 'R17 ＋ Add is icon-only with the screen-reader name "' + A2.addLabel + '"');
+        ok(A2.chips.length === 10 && A2.chips.every(c => c.below && !c.cut && c.font === '11px 700') && A2.chips.map(c => c.name).join(',') === 'Food,Drink,Coffee,Travel,Groceries,Subs,Fun,Health,Study,Other', 'R17 each add-card category chip = icon with its name under it, 11 px bold, nothing cut at 390');
+        ok(A2.taps && A2.chips.every(c => c.w >= 43.5 && c.h >= 43.5), 'R17 Paid, Skip, Add and every chip stay ≥ 44 × 44 px');
+        ok(A2.rows.every(r => r.line), 'R17 Paid and Skip sit on the bill\'s own line at 390 (' + A2.rows.map(r => r.h).join(', ') + ' px)');
         // Schedule: agenda + dot
         const ag = await page.evaluate(() => { finBillDot(); const it = schAgendaItems().filter(x => x.icon === '💰'); const b = document.getElementById('sch-fin-btn'); return { it: it.map(x => x.title + '|' + (x.bucket || '') + '|' + (x.tag || '') + '|' + x.act), dot: b.classList.contains('has-due'), label: b.getAttribute('aria-label') }; });
         ok(JSON.stringify(ag.it) === JSON.stringify(['Internet <b> ฿ 599 due|today|3 days late|finOpen()', 'Room rent ฿ 4,500 due|||finOpen()']),
@@ -162,6 +179,10 @@ const side = page => page.evaluate(() => { const m = document.querySelector('#fi
         // 320 px
         const s = await boot(browser, 320);
         ok((await dueRows(s.page)).length === 3 && !(await side(s.page)), 'R15 320 px: the strip fits, no side scroll');
+        await s.page.waitForFunction(() => document.documentElement.classList.contains('fin-ico-ok'), null, { timeout: 5000 }).catch(() => {});
+        const A2s = await a2(s.page);
+        ok(A2s.rows.every(r => r.line && r.h <= 70) && A2s.taps, 'R17 320 px: Paid and Skip stay on the bill\'s line (rows ' + A2s.rows.map(r => r.h).join(', ') + ' px; the old layout put them on a line of their own), taps ≥ 44 px');
+        ok(A2s.chips.every(c => c.below && !c.cut && c.w >= 43.5 && c.h >= 43.5), 'R17 320 px: no category name is cut (longest: Groceries), chips ≥ 44 px');
         await s.page.evaluate(() => { finTab('plan'); finBillOpen('new'); });
         ok(await fits(s.page, '#finModal .fin-bills-card'), 'R15 320 px: the bills card and its form stay inside the modal');
         await s.page.evaluate(() => { finState.month = '2026-12'; finTab('month'); });
