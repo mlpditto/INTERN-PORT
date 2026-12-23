@@ -9626,13 +9626,13 @@
                     if (window.bdBirthdays) bdBirthdays.sync(); // V101.295: 🎂 confetti + toasts (birthday.js), once a day
                     if (typeof schRefreshOpenPane === 'function') schRefreshOpenPane();
                     if (typeof fwOnUserDoc === 'function') fwOnUserDoc(da.floodWatch); // V101.27
-                    if (window.internZine) internZine.onUserDoc(); // V101.612 📰 Intern Zine card (intern-zine.js): own group's published issues + own stories
                     if (window.internArticles) internArticles.onUserDoc(); // V101.176: 📰 articles (articles.js) — History rows (V101.487: no daily popup any more)
                     if (window.dailyQuiz) dailyQuiz.onUserDoc(); // V101.487: 🧠 Daily Quiz popup once a day (daily-quiz.js) — arms once, then keeps History in step
                     if (window.ktNudge) { ktNudge.arm(); ktNudge.paintC(); } // V101.214: 🧭 Know thyself nudges (knowthyself-nudge.js) — gone once it is done
                     if (window.owedRemind) owedRemind.arm(); // V101.228: 🔔 'still to do' sheet on open (owed-remind.js) — holds the day's one popup slot
                     if (window.bugReport) bugReport.onUserDoc(); // V101.589 🐞 own bug_status → History rows
                     if (window.internMessages) internMessages.onUserDoc(); // V101.247: ✉️ own copy of the messages to admin (intern-messages.js) → History rows + the reply
+                    if (window.internZine) internZine.onUserDoc(); // V101.612 📰 Intern Zine card (intern-zine.js): own group's published issues + own stories
 
                     // Render Special Awards (Support multiple V78.91)
                     const awardEl = document.getElementById('u-award-badge');
@@ -29427,8 +29427,8 @@ async function archiveDoneCard(cardId) {
 <script src="bug-report-rules.js?v=V101.589"></script><script src="bug-report.js?v=V101.589"></script>   <!-- V101.589 🐞 Report a bug sheet (Settings + GameKit ❓) + History rows -->
 <script src="google-nudge.js?v=V101.484" defer></script>   <!-- V101.483 🔗 Connect Google nudge (owner pick C) -->
 <script src="complete-moments.js?v=V101.212" defer></script>
-<script src="intern-zine.js?v=V101.612" defer></script>
 <script src="articles.js?v=V101.487" defer></script><script src="daily-quiz.js?v=V101.584" defer></script>   <!-- V101.487 🧠 Daily Quiz replaces the 📰 daily popup (docs/features/daily-quiz.md) -->
+<script src="intern-zine.js?v=V101.612" defer></script>
 <script src="cafe-content.js?v=V101.525" defer></script>
 <script src="intern-messages.js?v=V101.247"></script><script src="ln-plan.js?v=V101.298"></script><script src="history-lean.js?v=V101.589"></script><script src="history-compact.js?v=V101.189"></script><script src="delete-requests.js?v=V101.114"></script>
 <script>   /* V101.378 🎮 PC games menu (owner pick A) */
