@@ -66,7 +66,7 @@ assert.match(c1, /Case 10482/); assert.match(c1, /class="hl-nb">2</); assert.mat
 assert.match(c1, /🍽️/); assert.match(c1, /title="GI · case 2"/);
 assert.doesNotMatch(c1.slice(0, c1.indexOf('card-detail')), /(^|>)GI(<|\s)/);
 assert.match(c1, /\+0\.10<small>pt/);
-assert.match(c1, /hl-facts[\s\S]*Somchai[\s\S]*Nausea/);
+assert.match(c1, /hl-facts[\s\S]*<span>S\.<\/span>[\s\S]*Nausea/); assert.doesNotMatch(c1, /Somchai/, 'V101.597 owner "A แต่ admin เห็นปกติ": an old case shows the patient as initials only on the intern side');
 assert.match(c1, /Well done &lt;b&gt;/);                        // admin comment escaped
 assert.match(c2, /hl-pill hl-warn">⏳ Pending/);               // pending is the only status that shows
 

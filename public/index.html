@@ -27020,6 +27020,12 @@ async function archiveDoneCard(cardId) {
             el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'click', clear, { once: true });
         }
 
+        // V101.597 owner "A แต่ admin เห็นปกติ": an old case's patient name shows as initials on the intern side only
+        // ("นายสมชาย ใจดี" -> "ส.ใ."; titles dropped, leading Thai vowels skipped like admin alabastaInitials). Firestore keeps the name; admin sees it in full.
+        function caseInitials(name) {
+            const t = String(name || '').trim().replace(/^(นางสาว|นาง|นาย|น\.ส\.|ด\.ช\.|ด\.ญ\.|เด็กชาย|เด็กหญิง|(mr|mrs|ms|miss|dr)\.?\s)\s*/i, '');
+            return t.split(/\s+/).filter(Boolean).slice(0, 2).map(w => { const core = w.replace(/^[เแโใไ]+/, '') || w; return Array.from(core)[0] + '.'; }).join('');
+        }
         // V101.597: the language the page shows (TH wins when TH + KR are both on, like the .l1-* CSS)
         function uLang1() { const c = document.body.classList; return c.contains('lang-th-on') ? 'th' : c.contains('lang-kr-on') ? 'kr' : 'en'; }
         async function submitUnifiedCase() {
@@ -28385,9 +28391,9 @@ async function archiveDoneCard(cardId) {
                             <div class="case-card${isPending ? ' is-pending' : ' is-reviewed'}${dlMiss ? ' dl-miss' : ''}"${isPending ? ' title="Pending review" data-th-title="รอตรวจ" data-kr-title="검토 대기"' : ''} data-emoji="${sysEmoji(sys)}" data-n="${ci + 1}" style="--h:${sysHue(sys)}">
                                 <div class="case-card-top">
                                     <div class="case-card-line">
-                                        <div class="case-card-id" title="Case No."><span class="case-card-sys" title="${escapeHtml(sys)}" aria-hidden="true">${sysEmoji(sys)}</span><span class="case-card-pre">HN / Ref: </span>${escapeHtml(c.caseGroup?.base || c.caseId)}${parts.length ? ' <span class="case-parts-n">PDF · ' + parts.length + ' cases</span>' : ''}</div>
+                                        <div class="case-card-id" title="Case No."><span class="case-card-sys" title="${escapeHtml(sys)}" aria-hidden="true">${sysEmoji(sys)}</span><span class="case-card-pre">Case No.: </span>${escapeHtml(c.caseGroup?.base || c.caseId)}${parts.length ? ' <span class="case-parts-n">PDF · ' + parts.length + ' cases</span>' : ''}</div>
                                         <div class="case-card-meta">
-                                            ${c.customer ? `<span class="lang-no-toggle"><i class="fa-solid fa-user"></i> ${c.customer}</span>` : '<span><i class="fa-solid fa-user"></i> Unnamed patient</span>'}
+                                            ${c.customer ? `<span class="lang-no-toggle case-card-pt" title="Patient initials (old case)"><i class="fa-solid fa-user"></i> ${escapeHtml(caseInitials(c.customer))}</span>` : ''}
                                             ${dateText ? `<span><i class="fa-solid fa-calendar"></i> ${dateText}</span>` : ''}
                                             ${dlMiss ? `<span class="case-dl-miss" title="Daily log: ${!dl.plan && !dl.assessment ? 'Plan and Assessment' : !dl.plan ? 'Plan' : 'Assessment'} empty" data-th-title="Daily log: ยังไม่ได้เขียน ${!dl.plan && !dl.assessment ? 'Plan และ Assessment' : !dl.plan ? 'Plan' : 'Assessment'}" data-kr-title="Daily log: ${!dl.plan && !dl.assessment ? 'Plan · Assessment' : !dl.plan ? 'Plan' : 'Assessment'} 미작성" aria-label="Daily log incomplete">⚠️</span>` : ''}
                                         </div>
