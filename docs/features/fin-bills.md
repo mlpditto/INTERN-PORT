@@ -1,4 +1,4 @@
-# FIN · Bills that repeat + this week vs budget (FIN A, V101.598)
+# FIN · Bills that repeat + this week vs budget (FIN A, V101.608)
 
 Status: **Draft PR.** The owner picked A for D1–D4 on 2026-12-23 (via PO, from the 4 questions and their short summaries). Part A of 3 (B = emergency fund + 4 checks, `fin-checkup.md`; C = cost in work hours, ratings + lessons, `fin-lessons.md`; separate docs and PRs).
 The intern's personal money plan (💰 FIN in Schedule) gets two things: bills that come back every month with a reminder before the due day, and a

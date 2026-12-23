@@ -1,4 +1,4 @@
-# FIN · 🩺 Money check: emergency fund in months + 4 checks (FIN B, V101.599)
+# FIN · 🩺 Money check: emergency fund in months + 4 checks (FIN B, V101.609)
 
 Status: **Draft PR, stacked on FIN A (#2768).** Owner 2026-12-23 via PO, from the content draft `fin-B-C-content-draft.md`:
 **E1 "A ถาม แบบไม่บังคับ"** (ask for monthly income / allowance, optional, kept in the intern's own FIN only) and

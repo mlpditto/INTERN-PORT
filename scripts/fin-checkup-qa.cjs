@@ -1,4 +1,4 @@
-// V101.599 FIN B (docs/features/fin-checkup.md, owner 2026-12-23 via PO: E1 "A ถาม แบบไม่บังคับ", E2 "A ถูก/ผิด 4 ข้อ"): 🩺 Money check on Plan —
+// V101.609 FIN B (docs/features/fin-checkup.md, owner 2026-12-23 via PO: E1 "A ถาม แบบไม่บังคับ", E2 "A ถูก/ผิด 4 ข้อ"): 🩺 Money check on Plan —
 // optional income + emergency fund, the fund in months, 4 ✓ / ✗ checks with no overall score, at most 2 next steps, the learning-only line.
 // The REAL index.html, clock pinned to Wed 23 Dec 2026 10:00 Bangkok, network blocked. FIN_SHOTS=<dir> also saves 320 / 390 screenshots.
 const assert = require('node:assert/strict');
@@ -111,7 +111,7 @@ async function shot(page, sel, name) {
         await page.evaluate(() => { const d = finLoad(); d.bills.bNet.skip = { '2026-12': true }; d.bills.bNet.upd = Date.now(); finSave(d); finRender(); });
         ok((await checks(page))[2] === 'bills:ok' && !(await page.$('#finModal .fin-next')), 'K3.3 a skipped bill is not late; no ✗ → no next-step card');
         // source text: nothing named but the sources
-        const blk = SRC.slice(SRC.indexOf('// ===== V101.599 FIN B'), SRC.indexOf('function finCheckHtml('));
+        const blk = SRC.slice(SRC.indexOf('// ===== V101.609 FIN B'), SRC.indexOf('function finCheckHtml('));
         ok(!/kbank|kasikorn|scb|krungthai|krungsri|bangkok bank|ttb|gsb|ออมสิน|promptpay|truemoney|line ?pay|shopee|fund name/i.test(blk), 'K6 no bank, fund, product or app name in the FIN B text');
         ok(/match \/fin\/\{finUserId\} \{\s*allow read, write: if isSignedIn\(\) && \(request\.auth\.uid == finUserId \|\| hasAuthLinkToUserId\(finUserId\)\);\s*\}/.test(fs.readFileSync(path.join(process.cwd(), 'firestore.rules'), 'utf8')), 'K7 fin/<userId> stays owner-only with no field list: no rules change');
         ok(errors.length === 0, 'no page errors: ' + errors.join(' | '));

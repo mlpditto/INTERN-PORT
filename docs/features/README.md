@@ -104,4 +104,5 @@ Walk the areas top to bottom for a broad regression: intern surfaces first, then
 - [grand-line-deck](grand-line-deck.md): The admin design / video hub: composer, deck workflow stepper, styles, image engines, clips with captions, the deck guide, Log Pose knowledge search.
 - [ai-models](ai-models.md): functions/index.js + modern-ai.js routing (Gemini, Haiku, Typhoon, Grok, Ollama), the registry-driven rails on every page, AI settings and usage.
 - [ai-photo-confirm](ai-photo-confirm.md): 📷 Drug / Disease / Product pictures go to AI only after "no patient data" is ticked and 🔍 Read with AI is tapped (`ai-photo-confirm-qa`).
+- [day-log](day-log.md): 📒 Day log · บันทึกวันนี้ card in Schedule ▸ Today — one-tap ate / +1 water / moved, Same again, "Logged x of 7 days", 🙂 Mood → Journal; entries in the intern's own `fin/<uid>`, the admin sees only `users/<uid>.dlogDays`; no photos (`day-log-qa`, `day-log-sync-check`).
 - [pdpa-mask](pdpa-mask.md): 🔒 names, HN, ID and phone numbers hidden before the case / note / journal ✨ AI calls (piiMask, OpenThai 2.0 NLP Core Lite) and put back in the reply.
