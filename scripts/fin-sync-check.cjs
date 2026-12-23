@@ -360,6 +360,22 @@ fin.finState.month = '2026-09';   // finOpen() normally sets this; the mutators 
         check('13d. an old doc without prof still syncs (prof starts empty)', JSON.stringify(stateOf(C).prof), '{}');
     }
 
+    // ---- 14. V101.600 FIN C: lesson answers and ⭐ ratings travel too (docs/features/fin-lessons.md C5) ----
+    {
+        const KB = 'fin_v1_U-intern-1', A = {}, B = {}; remoteDoc = null;
+        const T0 = Date.now() - 5000;
+        A[KB] = JSON.stringify({ plans: {}, expenses: [{ id: 'q1', date: '2026-09-20', amount: 40, cat: '🍜 Food', note: '', ts: T0, upd: T0 }], tomb: {}, learn: { L1: { ok: false, pick: 1, at: T0 }, L2: { ok: true, pick: 1, at: T0 } } });
+        on(A); await fin.finSync(); on(B); await fin.finSync();
+        check('14a. lesson answers from device A reach device B', Object.keys(stateOf(B).learn), ['L1', 'L2']);
+        check('14a2. the remote doc carries learn', !!(remoteDoc && remoteDoc.learn), true);
+        on(B); B[KB] = JSON.stringify(Object.assign(stateOf(B), { learn: Object.assign(stateOf(B).learn, { L1: { ok: true, pick: 0, at: T0 + 2000 } }) })); await fin.finSync();
+        on(A); A[KB] = JSON.stringify(Object.assign(stateOf(A), { learn: Object.assign(stateOf(A).learn, { L2: { ok: false, pick: 0, at: T0 + 1000 } }) })); await fin.finSync();
+        check('14b. per lesson the newest answer wins (L1 from B, L2 from A)', [stateOf(A).learn.L1.ok, stateOf(A).learn.L2.ok], [true, false]);
+        check('14b2. an unknown lesson id is dropped', Object.keys(fin.finMerge({ plans: {}, expenses: [], tomb: {}, learn: { L9: { ok: true, at: 1 }, L3: { ok: true, at: 1 } } }, fin.finEmpty()).learn), ['L3']);
+        on(A); const d = stateOf(A); d.expenses[0].rate = 2; d.expenses[0].upd = T0 + 3000; A[KB] = JSON.stringify(d); await fin.finSync(); on(B); await fin.finSync();
+        check('14c. a ⭐ rating rides its expense to the other device', stateOf(B).expenses[0].rate, 2);
+    }
+
     let bad = 0;
     for (const [name, got, want] of checks) {
         const ok = JSON.stringify(got) === JSON.stringify(want);

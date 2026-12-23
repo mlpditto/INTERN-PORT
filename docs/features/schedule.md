@@ -23,6 +23,7 @@ Intern: home ▸ Schedule. Admin: Events form ▸ 🎌 Holidays panel; Dashboard
 - `fin-month-donut-caps-qa` — FIN Month: a donut + one category list, a 🎯 cap rides its row
 - `fin-bills-qa` — FIN A (V101.598, docs/features/fin-bills.md): monthly bills, the 🔔 Today strip, Paid ✓ / Not this month, this week vs budget, the Weeks card, the agenda row + 💰 dot
 - `fin-checkup-qa` — FIN B (V101.599, docs/features/fin-checkup.md): 🩺 Money check on Plan — optional income + emergency fund, the fund in months, 4 ✓ / ✗ checks (no overall score), at most 2 next steps, the learning-only line
+- `fin-lessons-qa` — FIN C (V101.600, docs/features/fin-lessons.md): ⏱ price in work hours on Today, ⭐ Worth it? for the last 7 days + the low-rated share on Month, 📘 5 short lessons, no Beri
 
 ## What usually lies
 
