@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.607)</title>
+    <title>Internship Portfolio (V101.611)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -2658,7 +2658,7 @@
 <link rel="stylesheet" href="submit-system-grid.css?v=V101.133">
 <link rel="stylesheet" href="case-extras.css?v=V101.597">
 <link rel="stylesheet" href="ai-photo-ok.css?v=V101.601">
-<link rel="stylesheet" href="day-log.css?v=V101.607">
+<link rel="stylesheet" href="day-log.css?v=V101.611">
 <script defer src="submit-system-grid.js?v=V101.133"></script>
 <script defer src="case-extras.js?v=V101.551"></script>
 <link rel="stylesheet" href="case-daily-log-export.css?v=V101.271">
@@ -23697,7 +23697,7 @@
         const DL_ICON = { ate: '🍚', water: '💧', move: '🏃' };
         const DL_MEAL = { b: 'Breakfast มื้อเช้า 아침', l: 'Lunch มื้อกลางวัน 점심', d: 'Dinner มื้อเย็น 저녁', s: 'Snack ของว่าง 간식' };
         const DL_KIND = { water: 'Water น้ำ 물', move: 'Moved ออกกำลังแล้ว 운동했어요' };
-        let dlTimer = null, dlState = '', dlNameFor = null;
+        let dlTimer = null, dlState = '', dlNameFor = null, dlMealFor = null;   // V101.611: dlMealFor = the entry whose meal choices are open
         function dlKey() { return DL_KEY + (userId || 'anon'); }
         function dlEmpty() { return { e: [], tomb: {} }; }
         function dlLoad() {
@@ -23828,6 +23828,18 @@
             if (x && t) { x.t = t; x.upd = Date.now(); dlSaveLocal(d); dlQueue(); }
             dlPaint();
         }
+        // V101.611 R13 (owner via PO "A เพิ่มทีหลัง เป็นร่างแยก (Recommended)"): the clock still picks the meal; a tap on it shows the 4 meals and
+        // one tap sets it. Same entry (id, date, time), newer `upd` → wins on the other device (R8); no new day, so dlogDays (R12) is unchanged.
+        function dlMealOpen(id) { dlMealFor = dlMealFor === id ? null : id; dlPaint(); }
+        function dlMealSet(id, m) {
+            if (!DL_MEAL[m]) return false;
+            const d = dlLoad(), x = d.e.find(y => y.id === id);
+            dlMealFor = null;
+            if (!x || x.k !== 'ate') { dlPaint(); return false; }
+            if (x.m !== m) { x.m = m; x.upd = Math.max(Date.now(), dlStamp(x) + 1); if (!dlSaveLocal(d)) { dlPaint(); return false; } dlQueue(); }
+            dlPaint();
+            return true;
+        }
         function dlLabel(x) { return x.k === 'ate' ? DL_MEAL[x.m] || DL_MEAL.s : DL_KIND[x.k]; }
         function dlCardHtml() {
             const d = dlLoad(), now = dlToday(), today = now.dateKey;
@@ -23847,18 +23859,22 @@
             if (again.length) h += '<div class="dl-again"><small>Same again ซ้ำเดิม 같은 것 다시</small>'
                 + again.map((a, i) => '<button type="button" class="dl-chip lang-no-toggle" id="dl-again-' + i + '" onclick="dlAgain(' + i + ')">' + DL_ICON[a.k] + ' ' + finEsc(a.t) + '</button>').join('') + '</div>';
             if (last) {
-                h += '<div class="dl-last"><span>' + DL_ICON[last.k] + ' ' + dlLabel(last) + ' · ' + new Date(last.ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' })
+                const canMeal = last.k === 'ate' && /^[A-Za-z0-9]+$/.test(last.id), open = canMeal && dlMealFor === last.id;
+                const meal = canMeal ? '<button type="button" id="dl-meal" class="dl-mealbtn" aria-expanded="' + open + '" aria-controls="dl-meals" title="Change the meal · เปลี่ยนมื้อ · 식사 바꾸기" onclick="dlMealOpen(\'' + last.id + '\')">' + DL_ICON.ate + ' ' + dlLabel(last) + ' ▾</button>' : DL_ICON[last.k] + ' ' + dlLabel(last);   // the 🍚 sits in the button so it never wraps alone
+                h += '<div class="dl-last"><span>' + meal + ' · ' + new Date(last.ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' })
                     + (last.t ? ' · <span class="lang-no-toggle">' + finEsc(last.t) + '</span>' : '') + '</span>'
                     + '<button type="button" id="dl-undo" class="dl-undo" onclick="dlUndo()">↶ Undo ยกเลิก 취소</button></div>';
+                if (open) h += '<div id="dl-meals" class="dl-meals" role="group" aria-label="Change the meal · เปลี่ยนมื้อ · 식사 바꾸기">'
+                    + ['b', 'l', 'd', 's'].map(m => '<button type="button" id="dl-meal-' + m + '" class="dl-mealpick' + (last.m === m ? ' on' : '') + '" aria-pressed="' + (last.m === m) + '" onclick="dlMealSet(\'' + last.id + '\', \'' + m + '\')">' + DL_MEAL[m] + '</button>').join('') + '</div>';
                 if (dlNameFor === last.id) h += '<div class="dl-namerow"><input id="dl-name" type="text" maxlength="' + DL_NAME_MAX + '" placeholder="Name it (optional)" aria-label="Name it (optional)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();dlName(\'' + last.id + '\');}"><button type="button" id="dl-name-ok" class="dl-ok" onclick="dlName(\'' + last.id + '\')" aria-label="Save the name">✓</button></div>';
             }
             h += '<div class="dl-dots" aria-label="This week">' + wk.map((k, i) => '<i class="' + (days.has(k) ? 'on' : '') + (k === today ? ' now' : '') + '" title="' + k + '">' + 'MTWTFSS'[i] + '</i>').join('') + '</div>';
-            if (dlState === 'offline' || dlState === 'local') h += '<div class="dl-sync">⚠ Saved on this device · syncs later บันทึกในเครื่องแล้ว ซิงก์ทีหลัง 이 기기에 저장됨</div>';
+            if (dlState === 'offline' || dlState === 'local') h += '<div class="dl-sync">⚠ Saved on this device · syncs later บันทึกในเครื่องแล้ว <span class="dl-nb">ซิงก์ทีหลัง</span> 이 기기에 저장됨</div>';   // V101.611: keeps the Thai loanword for sync in one piece (the browser's Thai word breaker split it mid-word at 390 px)
             h += '<div class="dl-own">🔒 Only you see what you log · admin sees only the number of days · เห็นเฉพาะคุณ แอดมินเห็นแค่จำนวนวัน · 나만 볼 수 있어요, 관리자는 날 수만 봐요</div></div>';
             return h;
         }
         function dlPaint() { const el = document.getElementById('dl-card'); if (el) el.outerHTML = dlCardHtml(); const box = document.getElementById('dl-name'); if (box && dlNameFor) box.focus({ preventScroll: true }); }
-        Object.assign(window, { dlTap, dlAgain, dlUndo, dlName, dlSync, dlOpenMood });
+        Object.assign(window, { dlTap, dlAgain, dlUndo, dlName, dlSync, dlOpenMood, dlMealOpen, dlMealSet });
         window.finCapEdit = finCapEdit; window.finCapSave = finCapSave; window.finCalCat = finCalCat;   // V101.274
 
         // V96.41: `source` is 'manual' when the ✅ chip is tapped, 'activity' when a
