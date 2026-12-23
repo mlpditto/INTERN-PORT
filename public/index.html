@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.593)</title>
+    <title>Internship Portfolio (V101.597)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -2640,7 +2640,7 @@
 <link rel="stylesheet" href="google-nudge.css?v=V101.484">
 <script src="personal-profile-tabs.js?v=V101.328"></script>
 <link rel="stylesheet" href="submit-system-grid.css?v=V101.133">
-<link rel="stylesheet" href="case-extras.css?v=V101.304">
+<link rel="stylesheet" href="case-extras.css?v=V101.597">
 <script defer src="submit-system-grid.js?v=V101.133"></script>
 <script defer src="case-extras.js?v=V101.551"></script>
 <link rel="stylesheet" href="case-daily-log-export.css?v=V101.271">
@@ -5563,6 +5563,8 @@
                         </div>
 <!-- Case Form -->
                         <div id="case-form-section" class="form-section">
+                            <!-- V101.597 (owner phase 1 2026-12-23, faculty handbook: revealing patient data = fail): no patient identity in the case text or files -->
+                            <div id="u-pdpa-warn" class="u-pdpa-warn" role="note">🔒 No patient identity: never type or attach the patient's name, phone, address, ID number or a photo of their face (notes, symptoms, Daily log, PDF / photo). The faculty handbook fails an intern who reveals patient data. 환자 신원 정보 금지: 메모, 증상, 일일 기록, PDF·사진에 환자 이름, 전화번호, 주소, 신분증 번호, 얼굴 사진을 넣지 마세요. ห้ามใส่ข้อมูลที่ระบุตัวผู้ป่วย: ชื่อ เบอร์โทร ที่อยู่ เลขบัตร หรือรูปหน้า ทั้งในหมายเหตุ อาการ Daily log และไฟล์ PDF หรือรูป คู่มือคณะให้ถือว่าการเปิดเผยข้อมูลผู้ป่วยไม่ผ่านการฝึก</div>
 <div class="submit-patient-fields">
                             <div class="u-req" style="margin-bottom:16px;"><label class="u-sr" for="u-case-id">🆔 Case No. (HN) *</label><input type="text" id="u-case-id" placeholder="🆔 Case No. (HN)" data-th-placeholder="🆔 เลข HN" data-kr-placeholder="🆔 HN 번호"
                                        style="width:100%; padding:12px; border:1px solid #e2e8f0; border-radius:10px; font-size:0.95em;">
@@ -5691,6 +5693,7 @@
                                 onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
                             🚀 Send / 보내기 / ส่ง
                         </button>
+                        <label id="u-pdpa" class="u-pdpa"><input type="checkbox" id="u-pdpa-ok"> <span>I checked: no name, phone, address, ID number or other data that identifies the patient in the case details or files. 사례 내용과 파일에 환자를 알아볼 수 있는 이름, 전화번호, 주소, 신분증 번호 등이 없음을 확인했습니다. ตรวจแล้ว ไม่มีชื่อ เบอร์โทร ที่อยู่ เลขบัตร หรือข้อมูลที่ระบุตัวผู้ป่วย ในรายละเอียดเคสและไฟล์แนบ</span></label>
                         <div id="u-pdf-cond" class="u-pdf-cond" data-th="การแนบ PDF หรือรูปถ่าย ถือว่าคุณปิดชื่อผู้ป่วย, HN, เลขบัตร และที่อยู่ทุกหน้าแล้ว">Attaching a PDF or photo means you covered the patient name, HN, ID number and address on every page. PDF나 사진을 첨부하면 모든 페이지의 환자 이름, HN, 신분증 번호, 주소를 가린 것으로 간주합니다.</div>
                     </div>
                 </div>
@@ -27023,6 +27026,8 @@ async function archiveDoneCard(cardId) {
             const note = document.getElementById('u-case-note').value.trim();
             if (!caseId) { markUnifiedErr('u-case-id'); throw new Error('Case No. is required · กรุณากรอก Case No.'); }
             if (!systemKey) { markUnifiedErr('u-case-system'); throw new Error('Please pick a disease system · กรุณาเลือกระบบโรค'); }
+            // V101.597: the intern confirms there is no patient identity in the case text or files (faculty handbook: revealing patient data = fail)
+            if (!document.getElementById('u-pdpa-ok').checked) { markUnifiedErr('u-pdpa'); throw new Error('Please tick: no patient identity in the case · กรุณาติ๊กยืนยันว่าไม่มีข้อมูลที่ระบุตัวผู้ป่วย'); }
             const systemLabels = {
                 respiratory: 'Respiratory / ระบบทางเดินหายใจ',
                 cardio: 'Cardiovascular / ระบบหัวใจ',
@@ -27056,6 +27061,7 @@ async function archiveDoneCard(cardId) {
             document.getElementById('u-case-id').value = '';
             document.getElementById('u-case-customer').value = '';
             document.getElementById('u-case-note').value = '';
+            document.getElementById('u-pdpa-ok').checked = false;   // V101.597 ask again for the next case
             window.caseExtrasReset?.();
             document.getElementById('u-case-symptom-other').value = '';
             resetCaseSystems();

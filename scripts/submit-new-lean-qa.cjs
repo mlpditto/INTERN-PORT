@@ -337,13 +337,24 @@ const hsl = c => { const m = /rgb\((\d+), (\d+), (\d+)\)/.exec(c); return m ? (0
         const r2 = await page.evaluate(async () => { try { await submitUnifiedCase(); return 'no throw'; } catch (e) { return e.message; } });
         assert.ok(/disease system/.test(r2), 'then the system is asked for: ' + r2);
         assert.ok(await page.evaluate(() => document.getElementById('u-case-system').classList.contains('u-err')), 'the chip row gets the red frame');
+        // V101.597: no patient identity — the warning sits on top of the Case form; Send needs the tick (case only), the tick clears after a send
+        const pd = await page.evaluate(async () => { const $ = i => document.getElementById(i); selectSubmissionType('case');
+            document.querySelector('.u-sys-chip[data-key="gi"]').click(); $('u-pdpa-ok').checked = false;
+            let msg = ''; try { await submitUnifiedCase(); } catch (e) { msg = e.message; }
+            const w = $('u-pdpa-warn'), f = $('case-form-section'), lab = $('u-pdpa'), send = $('u-submit-btn').getBoundingClientRect();
+            const o = { msg, err: lab.classList.contains('u-err'), first: f.firstElementChild === w, warn: /never type or attach/.test(w.textContent) && /ห้ามใส่ข้อมูลที่ระบุตัวผู้ป่วย/.test(w.textContent) && /환자 신원 정보 금지/.test(w.textContent),
+                above: lab.getBoundingClientRect().bottom <= send.top + 1, h: lab.getBoundingClientRect().height >= 44 };
+            selectSubmissionType('work'); o.hiddenOnWork = getComputedStyle(lab).display === 'none'; selectSubmissionType('case'); resetCaseSystems(); return o; });
+        assert.ok(/Please tick: no patient identity/.test(pd.msg) && pd.err, 'V101.597 Send without the tick: asks for it and frames it red · ' + pd.msg);
+        assert.ok(pd.first && pd.warn, 'V101.597 the no-patient-identity warning is the first thing in the Case form (EN · KR · TH)');
+        assert.ok(pd.above && pd.h && pd.hiddenOnWork, 'V101.597 the tick sits above Send, ≥ 44 px, and only on Case');
 
         // ---- V101.258: the first pick stays diseaseSystemKey for every existing reader; only a multi-system case gets diseaseSystemKeys
         const sent = await page.evaluate(async () => {
             const out = [], realSubmit = submitCase;
             submitCase = async () => { out.push({ primary: document.getElementById('c-disease-system').value, disease: document.getElementById('c-disease').value, keys: window.caseExtras?.diseaseSystemKeys }); };
             for (const picks of [['renal', 'gi'], ['neuro']]) {
-                document.getElementById('u-case-id').value = '12345';
+                document.getElementById('u-case-id').value = '12345'; document.getElementById('u-pdpa-ok').checked = true;   // V101.597
                 picks.forEach(k => document.querySelector(`.u-sys-chip[data-key="${k}"]`).click());
                 await submitUnifiedCase();
                 out.push(document.querySelectorAll('.u-sys-chip[aria-pressed="true"]').length);
