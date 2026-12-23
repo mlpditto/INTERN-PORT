@@ -16,7 +16,7 @@ const a = index.indexOf('        const FIN_CATS = [');
 const b = index.indexOf('        window.finSync = finSync;', a);
 if (a < 0 || b < 0) { console.error('FIN block not found in public/index.html'); process.exit(1); }
 const finCode = index.slice(a, b) + `
-Object.assign(window, { finMerge, finSig, finCanon, finEmpty, finLoad, finSave, finSaveLocal, finSync, finCanSync, finAdd, finDel, finSetDefault, finState, FIN_CATS });`;
+Object.assign(window, { finMerge, finSig, finCanon, finEmpty, finLoad, finSave, finSaveLocal, finSync, finCanSync, finAdd, finDel, finSetDefault, finState, FIN_CATS, finBillPay, finBillDel, finBillsDue, finBillNow });`;
 
 // --- fakes ---
 let LS = {};                                   // the "current device" localStorage
@@ -27,7 +27,7 @@ const localStorage = {
 const els = {};
 const mkEl = id => els[id] || (els[id] = {
     id, value: '', innerHTML: '', textContent: '', title: '', style: {}, dataset: {},
-    classList: { toggle() {}, add() {}, remove() {} }, focus() {}, closest: () => null,
+    classList: { toggle() {}, add() {}, remove() {} }, focus() {}, closest: () => null, setAttribute() {},
 });
 const document = { getElementById: mkEl, querySelectorAll: () => [], activeElement: null };
 
@@ -315,6 +315,66 @@ fin.finState.month = '2026-09';   // finOpen() normally sets this; the mutators 
         && /nav\.style\.display = \(finState\.tab === 'plan' \|\| \(finState\.tab === 'month' && !monthInHeader\)\)/.test(index), true);
     check('11aj. the orphaned .fin-card.hero and .fin-kv CSS is gone',
         /#finModal \.fin-card\.hero \{/.test(index) || /#finModal \.fin-kv \{/.test(index), false);
+
+    // ---- 12. V101.608 FIN A: bills travel with the rest (docs/features/fin-bills.md R11) ----
+    {
+        const KB = 'fin_v1_U-intern-1', A = {}, B = {}; remoteDoc = null;
+        const T0 = Date.now() - 1000;
+        A[KB] = JSON.stringify({ plans: {}, expenses: [], tomb: {}, caps: {}, capUpd: {}, bills: { bR: { name: 'Room rent', amount: 4500, cat: '📦 Other', day: 24, from: '2026-09-01', paid: {}, skip: {}, upd: T0 } }, billTomb: {} });
+        on(A); await fin.finSync(); on(B); await fin.finSync();
+        check('12a. a bill added on device A reaches device B', Object.keys(stateOf(B).bills || {}), ['bR']);
+        check('12a2. the remote doc carries bills and billTomb', [!!remoteDoc.bills, !!remoteDoc.billTomb], [true, true]);
+        on(A); fin.finBillPay('bR');
+        const paidA = stateOf(A); const pe = paidA.expenses.find(e => e.bill === 'bR');
+        check('12b. Paid ✓ adds exactly one expense marked bill, dated today (Bangkok), the bill name as its note', [paidA.expenses.filter(e => e.bill === 'bR').length, pe && pe.date, pe && pe.note, pe && pe.amount], [1, '2026-09-23', 'Room rent', 4500]);
+        check('12b2. the bill records paid[2026-09] = that expense', paidA.bills.bR.paid['2026-09'], pe && pe.id);
+        check('12b3. Paid ✓ shows no Beri toast (D2: no award)', toasts.some(t => /Beri/.test(t) && /Room/.test(t)), false);
+        fin.finBillPay('bR');
+        check('12b4. tapping Paid again adds nothing', stateOf(A).expenses.filter(e => e.bill === 'bR').length, 1);
+        await fin.finSync(); on(B); await fin.finSync();
+        check('12c. the paid month and its expense merge onto device B', [stateOf(B).bills.bR.paid['2026-09'], stateOf(B).expenses.some(e => e.bill === 'bR')], [pe && pe.id, true]);
+        check('12c2. device B sees the bill as paid (nothing due)', fin.finBillsDue(stateOf(B), '2026-09-23', 3).length, 0);
+        on(B); const stale = stateOf(B).bills.bR; fin.finBillDel('bR'); await fin.finSync();
+        on(A); A[KB] = JSON.stringify(Object.assign(stateOf(A), { bills: { bR: stale } })); await fin.finSync();
+        check('12d. a bill deleted on device B stays deleted on device A (its older copy does not come back)', [Object.keys(stateOf(A).bills).length, !!stateOf(A).billTomb.bR], [0, true]);
+        const old = { plans: {}, expenses: [{ id: 'o1', date: '2026-09-20', amount: 10, cat: '☕ Coffee', note: '', ts: T0, upd: T0 }], tomb: {} };
+        remoteDoc = JSON.parse(JSON.stringify(old)); const C = {}; on(C); writes = 0; await fin.finSync();
+        check('12e. an old doc without bills still syncs (the expense arrives, bills start empty)', [ids(stateOf(C)), JSON.stringify(stateOf(C).bills)], ['o1', '{}']);
+        remoteDoc = Object.assign(JSON.parse(JSON.stringify(stateOf(C))), {}); writes = 0; await fin.finSync();
+        check('12e2. nothing changed → no write', writes, 0);
+    }
+
+    // ---- 13. V101.609 FIN B: prof (income + fund) travels too (docs/features/fin-checkup.md K7) ----
+    {
+        const KB = 'fin_v1_U-intern-1', A = {}, B = {}; remoteDoc = null;
+        const T0 = Date.now() - 5000;
+        A[KB] = JSON.stringify({ plans: {}, expenses: [], tomb: {}, caps: {}, capUpd: {}, bills: {}, billTomb: {}, prof: { income: 8000, fund: 12000, upd: T0 } });
+        on(A); await fin.finSync(); on(B); await fin.finSync();
+        check('13a. income + fund set on device A reach device B', stateOf(B).prof, { income: 8000, fund: 12000, upd: T0 });
+        check('13a2. the remote doc carries prof', !!(remoteDoc && remoteDoc.prof), true);
+        on(B); B[KB] = JSON.stringify(Object.assign(stateOf(B), { prof: { fund: 15000, upd: T0 + 2000 } })); await fin.finSync();
+        on(A); A[KB] = JSON.stringify(Object.assign(stateOf(A), { prof: { income: 9000, fund: 12000, upd: T0 + 1000 } })); await fin.finSync();
+        check('13b. the newer edit wins the whole record (B cleared income later than A changed it)', stateOf(A).prof, { fund: 15000, upd: T0 + 2000 });
+        check('13c. the signature changes with prof', fin.finSig(fin.finCanon({ plans: {}, expenses: [], tomb: {}, prof: { fund: 1, upd: 5 } })) !== fin.finSig(fin.finCanon({ plans: {}, expenses: [], tomb: {}, prof: { fund: 1, upd: 6 } })), true);
+        remoteDoc = { plans: {}, expenses: [{ id: 'p1', date: '2026-09-20', amount: 10, cat: '☕ Coffee', note: '', ts: T0, upd: T0 }], tomb: {} }; const C = {}; on(C); await fin.finSync();
+        check('13d. an old doc without prof still syncs (prof starts empty)', JSON.stringify(stateOf(C).prof), '{}');
+    }
+
+    // ---- 14. V101.610 FIN C: lesson answers and ⭐ ratings travel too (docs/features/fin-lessons.md C5) ----
+    {
+        const KB = 'fin_v1_U-intern-1', A = {}, B = {}; remoteDoc = null;
+        const T0 = Date.now() - 5000;
+        A[KB] = JSON.stringify({ plans: {}, expenses: [{ id: 'q1', date: '2026-09-20', amount: 40, cat: '🍜 Food', note: '', ts: T0, upd: T0 }], tomb: {}, learn: { L1: { ok: false, pick: 1, at: T0 }, L2: { ok: true, pick: 1, at: T0 } } });
+        on(A); await fin.finSync(); on(B); await fin.finSync();
+        check('14a. lesson answers from device A reach device B', Object.keys(stateOf(B).learn), ['L1', 'L2']);
+        check('14a2. the remote doc carries learn', !!(remoteDoc && remoteDoc.learn), true);
+        on(B); B[KB] = JSON.stringify(Object.assign(stateOf(B), { learn: Object.assign(stateOf(B).learn, { L1: { ok: true, pick: 0, at: T0 + 2000 } }) })); await fin.finSync();
+        on(A); A[KB] = JSON.stringify(Object.assign(stateOf(A), { learn: Object.assign(stateOf(A).learn, { L2: { ok: false, pick: 0, at: T0 + 1000 } }) })); await fin.finSync();
+        check('14b. per lesson the newest answer wins (L1 from B, L2 from A)', [stateOf(A).learn.L1.ok, stateOf(A).learn.L2.ok], [true, false]);
+        check('14b2. an unknown lesson id is dropped', Object.keys(fin.finMerge({ plans: {}, expenses: [], tomb: {}, learn: { L9: { ok: true, at: 1 }, L3: { ok: true, at: 1 } } }, fin.finEmpty()).learn), ['L3']);
+        on(A); const d = stateOf(A); d.expenses[0].rate = 2; d.expenses[0].upd = T0 + 3000; A[KB] = JSON.stringify(d); await fin.finSync(); on(B); await fin.finSync();
+        check('14c. a ⭐ rating rides its expense to the other device', stateOf(B).expenses[0].rate, 2);
+    }
 
     let bad = 0;
     for (const [name, got, want] of checks) {

@@ -20,7 +20,11 @@ Intern: home ▸ Schedule. Admin: Events form ▸ 🎌 Holidays panel; Dashboard
 - `internship-progress-ko-qa` — Schedule help sheet + SMART GOALS editor in Korean mode
 - `holidays-admin-qa` — admin 🎌 panel: pick country + year, tick, save to holidays/<CC>_<year>; Dashboard strip
 - `th-holidays-check` — public/th-holidays.json + its ICS builder on a fixture
+- `day-log-qa` / `day-log-sync-check` — 📒 Day log card in TODAY (docs/features/day-log.md): one tap, Same again, x/7 days, sync in `fin/<uid>`
 - `fin-month-donut-caps-qa` — FIN Month: a donut + one category list, a 🎯 cap rides its row
+- `fin-bills-qa` — FIN A (V101.608, docs/features/fin-bills.md): monthly bills, the 🔔 Today strip, Paid ✓ / Not this month, this week vs budget, the Weeks card, the agenda row + 💰 dot
+- `fin-checkup-qa` — FIN B (V101.609, docs/features/fin-checkup.md): 🩺 Money check on Plan — optional income + emergency fund, the fund in months, 4 ✓ / ✗ checks (no overall score), at most 2 next steps, the learning-only line
+- `fin-lessons-qa` — FIN C (V101.610, docs/features/fin-lessons.md): ⏱ price in work hours on Today, ⭐ Worth it? for the last 7 days + the low-rated share on Month, 📘 5 short lessons, no Beri
 
 ## What usually lies
 

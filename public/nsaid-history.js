@@ -122,7 +122,7 @@
         ok_lact: ['ให้นมบุตร: เลือก Ibuprofen ระยะสั้นได้ (เลี่ยง Naproxen / Piroxicam ระยะยาว และ Aspirin ขนาดสูง)', 'Breastfeeding: short-term ibuprofen is preferred (avoid long-term naproxen / piroxicam and high-dose aspirin)', '수유 중: 단기 이부프로펜 우선 (나프록센·피록시캄 장기 사용, 고용량 아스피린 피하기)'],
         ok_dengue: ['Paracetamol ตามน้ำหนักตัว + ดื่มน้ำให้พอ', 'Paracetamol by body weight + enough fluids', '체중에 맞춘 파라세타몰 + 충분한 수분'],
         ok_gout: ['เกาต์เฉียบพลันที่ห้าม NSAIDs: ปรึกษาแพทย์เรื่อง Colchicine / สเตียรอยด์ แทน Paracetamol เดี่ยว', 'Acute gout with an NSAID contraindication: ask the doctor about colchicine / a steroid rather than paracetamol alone', 'NSAID 금기인 급성 통풍: 파라세타몰 단독 대신 콜히친·스테로이드를 의사와 상담'],
-        ok_default: ['Paracetamol (ขนาดเหมาะสม) หรือยาทาเฉพาะที่ (ยังระวังในผู้แพ้ข้ามกลุ่ม / ครรภ์ ≥ 30 สัปดาห์)', 'Paracetamol (right dose) or a topical NSAID (still careful with cross-reactive allergy / pregnancy ≥ 30 wk)', '파라세타몰 (적정 용량) 또는 외용 NSAID (교차반응 알레르기·임신 30주 이상은 주의)'],
+        ok_default: ['Paracetamol (ขนาดเหมาะสม) หรือยาทาเฉพาะที่ (topical NSAID) (ยังระวังในผู้แพ้ข้ามกลุ่ม / ครรภ์ ≥ 30 สัปดาห์)', 'Paracetamol (right dose) or a topical NSAID (still careful with cross-reactive allergy / pregnancy ≥ 30 wk)', '파라세타몰 (적정 용량) 또는 외용 NSAID (교차반응 알레르기·임신 30주 이상은 주의)'],
         // refer / follow-up
         rf_mystery: ['ตรวจรายการยาเดิมให้ครบก่อนจ่ายยาใหม่', 'Check every current medicine before giving a new one', '새 약을 주기 전에 복용 중인 약을 모두 확인'],
         rf_dengue: ['ส่งพบแพทย์ถ้าไข้เกิน 2–3 วัน หรือมีสัญญาณเตือน: ปวดท้องมาก อาเจียนไม่หยุด เลือดออก ซึม', 'See a doctor if fever lasts over 2–3 days or with warning signs: severe belly pain, persistent vomiting, bleeding, drowsiness', '발열 2–3일 초과 또는 경고 징후(심한 복통·지속 구토·출혈·처짐) 시 진료'],
