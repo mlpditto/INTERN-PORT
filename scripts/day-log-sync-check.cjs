@@ -1,4 +1,4 @@
-// V101.607 📒 Day log sync (docs/features/day-log.md R8, R12 admin day count, R13 meal change V101.611): the REAL dl* and fin* blocks from public/index.html, two fake devices
+// V101.607 📒 Day log sync (docs/features/day-log.md R8, R12 admin day count, R13 meal change V101.611, R14 🥤 drink V101.613): the REAL dl* and fin* blocks from public/index.html, two fake devices
 // (two localStorage objects) and ONE fake fin/<uid> doc with a transaction stub (get / set / update like the compat SDK).
 //   node scripts/day-log-sync-check.cjs
 'use strict';
@@ -82,6 +82,16 @@ const ids = d => st(d).e.map(x => x.id).sort().join(',');
     ok(mA && mA.m === 'd' && st(A).e.length === nA && remote.dlog.e.find(x => x.id === meal.id).m === 'd', 'R13 + R8: device A and the doc get Dinner on the same entry (no duplicate)');
     ok(userWrites.length === uw, `R13 + R12: changing a meal does not change or re-send dlogDays (${userWrites.length - uw} new writes)`);
     on(A); ok(app.dlMealSet(st(A).e.find(x => x.k === 'water').id, 's') === false && app.dlMealSet(meal.id, 'x') === false, 'R13: only a 🍚 entry and only the 4 meals can be set');
+    // 3c. R14: a named 🥤 drink syncs like any entry; on a day that already has entries it does not change dlogDays; a new day does
+    on(A); clock = { dateKey: '2026-12-23', hour: 14, minute: 10 }; const dk = app.dlAdd('drink', 'ชาเขียว'); await app.dlSync(); await flush();
+    const uw2 = userWrites.length; on(B); await app.dlSync();
+    const dB = st(B).e.find(x => x.id === dk.id);
+    ok(dB && dB.k === 'drink' && dB.t === 'ชาเขียว' && !('m' in dB) && remote.dlog.e.some(x => x.id === dk.id), 'R14 + R8: a named drink reaches the doc and the other device (kind drink, no meal)');
+    on(A); await app.dlSync(); await flush();
+    ok(userWrites.length === uw2, `R14 + R12: a drink on a day that already has entries does not re-send dlogDays (${userWrites.length - uw2})`);
+    ok(app.dlAgainList().some(a => a.k === 'drink' && a.t === 'ชาเขียว'), 'R14 + R6: the named drink is offered in Same again');
+    on(A); clock = { dateKey: '2026-12-25', hour: 8, minute: 0 }; app.dlTap('drink'); await app.dlSync(); await flush();
+    ok(userWrites.length === uw2 + 1 && userWrites[userWrites.length - 1].dlogDays === 3, `R14 + R12: a drink as the first entry of a new day → dlogDays 3 (${JSON.stringify(userWrites.slice(-1))})`);
     clock = { dateKey: '2026-12-23', hour: 13, minute: 30 };
 
     // 4. a Day log write touches only dlog; a FIN write carries dlog through
