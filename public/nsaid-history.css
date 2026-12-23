@@ -142,16 +142,7 @@ html.xm body.nh-open .xm-hint, html.xm body.nh-open .xm-hint-pulse { display: no
 #nh-sheet .nh-subrow .nh-sub { flex: 1; min-width: 0; }
 /* V101.596 one language chip with the flag of the language in use (tap = next language) */
 #nh-sheet .nh-lang { display: inline-flex; flex: none; }
-#nh-sheet .nh-lang { position: relative; }
-#nh-sheet .nh-lb { min-width: 44px; min-height: 44px; padding: 0 8px; gap: 5px; border: 1px solid var(--nh-bd); border-radius: 12px; background: var(--nh-bg2); color: var(--nh-ink, inherit); font-size: 13px; font-weight: 800; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
-#nh-sheet .nh-lb .nh-caret { font-size: 11px; opacity: .8; }
-/* K84: the list of the 3 languages under the chip */
-#nh-sheet .nh-lmenu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; min-width: 150px; padding: 4px; border: 1px solid var(--nh-bd); border-radius: 12px; background: var(--nh-bg); box-shadow: 0 8px 24px rgba(0,0,0,.25); display: flex; flex-direction: column; }
-#nh-sheet .nh-lmenu button { min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--nh-ink); font-size: 14px; font-weight: 700; text-align: left; }
-#nh-sheet .nh-lmenu button[aria-checked="true"] { background: var(--nh-bg2); }
-#nh-sheet .nh-lmenu button:hover, #nh-sheet .nh-lmenu button:focus-visible { outline: 2px solid var(--nh-acc); outline-offset: -2px; }
-#nh-sheet .nh-lmenu .nh-flag { display: inline-flex; width: 24px; height: 16px; } #nh-sheet .nh-lmenu .nh-flag svg { width: 24px; height: 16px; }
-#nh-sheet .nh-lmenu .nh-on { margin-left: auto; }
+#nh-sheet .nh-lb { min-width: 44px; min-height: 44px; padding: 0 8px; border: 1px solid var(--nh-bd); border-radius: 12px; background: var(--nh-bg2); color: var(--nh-ink, inherit); font-size: 22px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
 #nh-sheet .nh-lb .nh-flag { display: inline-flex; width: 30px; height: 20px; }
 #nh-sheet .nh-lb .nh-flag svg { display: block; width: 30px; height: 20px; }
 #nh-sheet .nh-lb:hover { border-color: var(--nh-acc); }

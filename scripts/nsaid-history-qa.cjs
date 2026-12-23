@@ -28,8 +28,13 @@ ok(C({ ...base, coMeds: ['warfarin'] }).level === 'red' && C({ ...base, coMeds: 
 ok(C({ ...base, comorbid: ['age65'], coMeds: ['steroid_ssri'] }).level === 'red', 'age ≥ 65 + steroid / SSRI → 🔴 (prototype rule, see PR notes vs ACG 2009)');
 r = C({ ...base, comorbid: ['age65'] }); ok(r.level === 'amber' && r.warns.includes('wa_gi') && /PPI/.test(H.msg('wa_gi', 'en')), 'age ≥ 65 alone → 🟡 moderate GI risk, PPI advised');
 r = C({ ...base, contra: ['preg_20_29'] }); ok(r.level === 'red' && r.title === 't_preg' && r.avoids.includes('av_preg20') && r.refers.includes('rf_preg20') && /48/.test(H.msg('rf_preg20', 'en')), 'pregnant 20–29 wk → 🔴 avoid; only if prescribed, lowest dose, > 48 h ultrasound (FDA 2020)');
-r = C({ ...base, contra: ['preg_30'] }); ok(r.level === 'red' && r.avoids.includes('av_preg30') && !r.avoids.includes('av_preg20') && /ductus/.test(H.msg('av_preg30', 'en')), 'pregnant ≥ 30 wk → 🔴 contraindicated (ductus arteriosus)');
+r = C({ ...base, contra: ['preg_30'] }); ok(r.level === 'red' && r.title === 't_preg30' && r.avoids.includes('av_preg30') && !r.avoids.includes('av_preg20') && /ductus/.test(H.msg('av_preg30', 'en')), 'pregnant ≥ 30 wk → 🔴 contraindicated (ductus arteriosus)');
 r = C({ ...base, contra: ['preg_u20'] }); ok(r.level === 'amber' && r.warns.includes('wa_preg_u20'), 'pregnant < 20 wk → 🟡 amber');
+ok(H.msg('t_preg30', 'th') === 'ตั้งครรภ์ ≥ 30 wk' && H.msg('t_preg', 'th') === 'ตั้งครรภ์ 20–29 wk' && H.msg('t_preg30', 'en') === 'Pregnant ≥ 30 weeks' && H.msg('t_preg', 'en') === 'Pregnant 20–29 weeks' && H.msg('t_preg30', 'kr') === '임신 30주 이상' && H.msg('t_preg', 'kr') === '임신 20–29주', 'K84 v3: the ≥ 30 wk result title is its own (no longer "≥ 20 wk" for both ranges), TH / EN / KR');
+{ const t = (k) => H.CONTRA.find((x) => x[0] === k); const aw = t('asthma_only')[2]; const st = H.UI.steps[1];
+  ok(aw[0] === 'ยังไม่เคยหอบหลังใช้ NSAIDs หรือแอสไพริน' && /NSAID or aspirin/.test(aw[1]) && /NSAID 또는 아스피린/.test(aw[2]) && /NSAIDs หรือแอสไพริน/.test(H.msg('wa_asthma', 'th')) && /NSAID or aspirin/.test(H.msg('wa_asthma', 'en')) && /NSAID 또는 아스피린/.test(H.msg('wa_asthma', 'kr'))
+    && ![aw.join(), H.M.wa_asthma.join()].some((x) => /ยาแก้ปวด|painkiller|진통제/.test(x)), 'K84 v3: asthma-only second line and its warning say "NSAIDs or aspirin", not "painkiller" (TH / EN / KR)');
+  ok(st[0] === '2 · ข้อห้าม/ข้อควรระวัง' && st[1] === '2 · Contraindications & cautions' && st[2] === '2 · 금기·주의', 'K84 v3: the step-2 bar label matches its question (contraindication or caution)'); }
 ok(['preg_u20', 'preg_20_29', 'preg_30'].every(k => C({ ...base, contra: [k] }).warns.includes('wa_preg_asa')) && /81/.test(H.msg('wa_preg_asa', 'th')), 'any pregnancy: prescribed low-dose aspirin 81 mg is not covered by the warning (FDA 2020)');
 r = C({ ...base, contra: ['lactation'] }); ok(r.level === 'green' && r.oks[0] === 'ok_lact' && /ibuprofen/i.test(H.msg('ok_lact', 'en')), 'breastfeeding is NOT red → 🟢, short-term ibuprofen suggested');
 r = C({ ind: 'headtooth', dur: 'lt3', coMeds: ['antiplatelet'], nsaids: ['ibuprofen'] });
@@ -85,9 +90,8 @@ H.act(S, 'multi', 'contra', 'lactation'); ok(!S.none.contra && S.contra.has('lac
 H.act(S, 'one', 'ind', 'fever'); H.act(S, 'one', 'ind', 'fever'); ok(S.ind === '', 'tapping the picked indication again un-picks it');
 { const one = (l) => { const h = H.html(H.fresh(), l); return { h, b: h.match(/<button type="button" class="nh-lb"[^>]*>[\s\S]*?<\/button>/g) || [], f: (h.match(/<span class="nh-flag" data-emoji="([^"]+)"[^>]*><svg/) || [])[1] }; };
   const th = one('th'), en = one('en'), kr = one('kr');
-  ok([th, en, kr].every((x) => x.b.length === 1 && /data-act="langmenu"/.test(x.b[0]) && /aria-haspopup="true" aria-expanded="false"/.test(x.b[0]) && /<span class="nh-caret" aria-hidden="true">▾<\/span>/.test(x.b[0]) && !/class="nh-lmenu"/.test(x.h))
-    && /data-cur="th" lang="th"[^>]*aria-label="ภาษา: ไทย · แตะเพื่อเลือกภาษา"/.test(th.b[0]) && />TH<\/span>/.test(th.b[0]) && />EN<\/span>/.test(en.b[0]) && />KR<\/span>/.test(kr.b[0])
-    && th.f === '🇹🇭' && en.f === '🇺🇸' && kr.f === '🇰🇷' && H.LANG_LIST.join() === 'th,en,kr', 'K84 header: ONE language chip = flag + TH / EN / KR + ▾ (a menu button, closed at first); the list order is ไทย / English / 한국어'); }
+  ok([th, en, kr].every((x) => x.b.length === 1 && !/nh-caret|nh-lc|aria-haspopup/.test(x.b[0]) && !/class="nh-lmenu"/.test(x.h)) && /data-act="lang" data-k="en" data-cur="th" lang="th" aria-label="ภาษา: ภาษาไทย · แตะเพื่อเปลี่ยนเป็น English"/.test(th.b[0]) && /data-act="lang" data-k="kr" data-cur="en" lang="en"/.test(en.b[0]) && /data-act="lang" data-k="th" data-cur="kr" lang="ko"/.test(kr.b[0])
+    && th.f === '🇹🇭' && en.f === '🇺🇸' && kr.f === '🇰🇷' && H.LANG_LIST === undefined, 'K84 v3 header: ONE cycling language chip, flag only (🇹🇭 / 🇺🇸 / 🇰🇷 drawn as SVG), no list menu; a tap goes EN → KR → TH → EN like the app toggle; the name stays in aria-label / title'); }
 ok(!/data-act="practice"|data-act="case"/.test(H.html(H.fresh(), 'en')) && !/data-act="case"/.test(H.html(S, 'th')), 'V101.591 the live helper has no practice switch and no case chips');
 const P = H.pstate;
 ok(P !== H.state && P.practice, 'practice runs on its own state (live answers never mix with a case)');
@@ -227,11 +231,11 @@ const chipSel = (g, k) => `#nh-sheet .nh-chip[data-g="${g}"][data-k="${k}"]`;
         const leftover = (re) => page.evaluate(({ src, flags, ok }) => { const t = document.querySelector('#nh-sheet .nh-card').innerText + ' ' + ((document.querySelector('#nh-sheet .nh-soap') || {}).value || '');
             return [...new Set((t.replace(new RegExp(ok.src, ok.flags), ' ').match(new RegExp(src, flags)) || []))]; }, { src: re.source, flags: re.flags, ok: { src: LATIN_OK.source, flags: LATIN_OK.flags } });
         const step5 = () => page.$eval('#nh-sheet .nh-res', x => x.dataset.level);
-        const pickLang = async (k) => { await page.click('#nh-sheet .nh-lb'); await page.waitForTimeout(30); await page.click(`#nh-sheet .nh-lmenu [data-k="${k}"]`); await page.waitForTimeout(30); };   // K84: the chip opens the list, a pick closes it
+        const pickLang = async (k) => { for (let i = 0; i < 3; i++) { if (await page.$eval('#nh-sheet .nh-lb', b => b.dataset.cur) === k) return; await page.click('#nh-sheet .nh-lb'); await page.waitForTimeout(40); } };   // K84 v3 one cycling chip: tap until it shows k
         await pickLang('th'); await page.waitForTimeout(80);
         ok(/5 \/ 5/.test(await meta()) && /ผลคัดกรอง/.test(await meta()) && await step5() === 'red' && /^\[คัดกรอง NSAIDs/.test(await page.$eval('#nh-sheet .nh-soap', t => t.value)) && await page.evaluate(() => NsaidHistory.lang === 'th' && !document.body.classList.contains('lang-th-on') && NsaidHistory.state.coMeds.has('diuretic')),
             'TH in the header: still step 5, same 🔴 result, SOAP in Thai, answers kept; the site stays EN (this window only)');
-        ok(await page.$eval('#nh-sheet .nh-lb', b => b.dataset.cur === 'th' && b.querySelector('.nh-flag').dataset.emoji === '🇹🇭' && !!b.querySelector('svg') && /TH/.test(b.textContent) && document.activeElement === b && /ไทย/.test(b.title)), 'K84 the one chip gets focus back after a pick and shows 🇹🇭 TH');
+        ok(await page.$eval('#nh-sheet .nh-lb', b => b.dataset.cur === 'th' && b.dataset.k === 'en' && b.querySelector('.nh-flag').dataset.emoji === '🇹🇭' && !!b.querySelector('svg') && !/[A-Z]/.test(b.textContent) && document.activeElement === b && /ภาษาไทย/.test(b.title)), 'K84 v3 the one chip keeps focus after a tap and shows 🇹🇭 only (next: EN)');
         const thLeft = [];
         for (const k of [0, 1, 2, 3, 4]) { await page.click(`#nh-sheet .nh-seg[data-k="${k}"]`); await page.waitForTimeout(40); thLeft.push(...await leftover(/[A-Za-z]{2,}/g)); }
         ok(thLeft.length === 0, 'TH mode: steps 1–5, the result and the SOAP note are Thai (only drug names and abbreviations stay Latin) ' + [...new Set(thLeft)].join(','));
@@ -343,17 +347,11 @@ const chipSel = (g, k) => `#nh-sheet .nh-chip[data-g="${g}"][data-k="${k}"]`;
             ok(await pg.page.$$eval('#nh-sheet .nh-body img', (i) => i.length) === 0, `K84 step 4 (${l}): no pictures on the medicine list`);
             await pg.page.close();
         }
-        { const pg = await boot(browser, 320); const q = (s) => pg.page.$(s);
-          await pg.page.evaluate(() => { NsaidHistory.open(); NsaidHistory.setLang('th'); });
-          await pg.page.click('#nh-sheet .nh-lb'); await pg.page.waitForTimeout(40);
-          const m = await pg.page.evaluate(() => { const l = document.querySelector('#nh-sheet .nh-lmenu'), c = document.querySelector('#nh-sheet .nh-card').getBoundingClientRect(); return l && { ks: [...l.querySelectorAll('[role="menuitemradio"]')].map((b) => b.dataset.k + ':' + b.getAttribute('aria-checked') + ':' + b.textContent.trim()).join('|'), exp: document.querySelector('#nh-sheet .nh-lb').getAttribute('aria-expanded'), inside: l.getBoundingClientRect().left >= c.left && l.getBoundingClientRect().right <= c.right + 0.5, big: [...l.querySelectorAll('button')].every((b) => b.getBoundingClientRect().height >= 43.5), focus: document.activeElement && document.activeElement.dataset.k }; });
-          ok(m && m.ks === 'th:true:ไทย✓|en:false:English|kr:false:한국어' && m.exp === 'true' && m.inside && m.big && m.focus === 'th', 'K84 320 px: the chip opens the list ไทย ✓ / English / 한국어 inside the card, ≥ 44 px rows, focus on the current one ' + JSON.stringify(m));
-          await pg.page.click('#nh-sheet .nh-lmenu [data-k="kr"]'); await pg.page.waitForTimeout(40);
-          ok(await pg.page.evaluate(() => NsaidHistory.lang === 'kr' && !document.querySelector('#nh-sheet .nh-lmenu') && document.activeElement.classList.contains('nh-lb') && /KR/.test(document.activeElement.textContent)), 'K84: a pick switches the language, closes the list and puts focus back on the chip');
-          await pg.page.click('#nh-sheet .nh-lb'); await pg.page.keyboard.press('Escape'); await pg.page.waitForTimeout(40);
-          ok(await pg.page.evaluate(() => !document.querySelector('#nh-sheet .nh-lmenu') && !document.getElementById('nh-sheet').hidden), 'K84: Esc closes the list first, the helper stays open');
-          await pg.page.click('#nh-sheet .nh-lb'); await pg.page.click('#nh-title'); await pg.page.waitForTimeout(40);
-          ok(await pg.page.evaluate(() => !document.querySelector('#nh-sheet .nh-lmenu') && NsaidHistory.lang === 'kr'), 'K84: a tap elsewhere closes the list, the language stays');
+        { const pg = await boot(browser, 320);
+          await pg.page.evaluate(() => { NsaidHistory.open(); NsaidHistory.setLang('en'); });
+          const seq = []; for (let i = 0; i < 3; i++) { await pg.page.click('#nh-sheet .nh-lb'); await pg.page.waitForTimeout(40); seq.push(await pg.page.evaluate(() => NsaidHistory.lang + ':' + (document.activeElement && document.activeElement.classList.contains('nh-lb')) + ':' + document.querySelectorAll('#nh-sheet .nh-lmenu').length)); }
+          const sz = await pg.page.$eval('#nh-sheet .nh-lb', (b) => { const r = b.getBoundingClientRect(); return r.width >= 43.5 && r.height >= 43.5; });
+          ok(seq.join() === 'kr:true:0,th:true:0,en:true:0' && sz, 'K84 v3 320 px: each tap goes EN → KR → TH → EN, no list opens, focus stays on the 44 px chip ' + seq.join());
           await pg.page.close(); }
         console.log(`\nnsaid-history-qa: ${n} checks passed`);
     } finally { await browser.close(); }

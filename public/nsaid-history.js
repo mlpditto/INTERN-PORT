@@ -52,7 +52,7 @@
     const CONTRA = [
         ['allergy_cross', ['เคยแพ้ NSAIDs', 'Past NSAID reaction', 'NSAID 과민반응 병력'], ['เคยผื่น / หอบ / บวม หลังใช้ NSAIDs หรือแอสไพริน', 'Rash, wheeze or swelling after an NSAID or aspirin', 'NSAID 또는 아스피린 사용 후 발진·천명·부종'], 'red'],
         ['asthma_polyp', ['หอบหืด + ริดสีดวงจมูก', 'Asthma + nasal polyps', '천식 + 비용종'], ['คัดจมูก มีติ่งเนื้อในจมูก และหอบ', 'Blocked nose, nasal polyps and asthma', '코막힘·비용종과 천식'], 'red'],
-        ['asthma_only', ['หอบหืดอย่างเดียว', 'Asthma only', '천식만 있음'], ['ยังไม่เคยหอบจากยาแก้ปวด', 'Never wheezy after a painkiller', '진통제로 천명이 생긴 적 없음'], 'amber'],
+        ['asthma_only', ['หอบหืดอย่างเดียว', 'Asthma only', '천식만 있음'], ['ยังไม่เคยหอบหลังใช้ NSAIDs หรือแอสไพริน', 'Never wheezy after an NSAID or aspirin', 'NSAID 또는 아스피린 후 천명이 생긴 적 없음'], 'amber'],
         ['preg_u20', ['ตั้งครรภ์ < 20 wk', 'Pregnant < 20 wk', '임신 20주 미만'], ['อายุครรภ์ก่อน 20 สัปดาห์', 'Before 20 weeks of pregnancy', '임신 20주 전'], 'amber'],
         ['preg_20_29', ['ตั้งครรภ์ 20–29 wk', 'Pregnant 20–29 wk', '임신 20–29주'], ['เสี่ยงไตทารก / น้ำคร่ำน้อย', 'Fetal kidney / low amniotic fluid', '태아 신장·양수과소증 위험'], 'red'],
         ['preg_30', ['ตั้งครรภ์ ≥ 30 wk', 'Pregnant ≥ 30 wk', '임신 30주 이상'], ['ห้ามใช้ เสี่ยง ductus ปิดก่อนกำหนด', 'Contraindicated: early ductus closure', '금기: 동맥관 조기 폐쇄'], 'red'],
@@ -112,7 +112,7 @@
         wa_preg_u20: ['ตั้งครรภ์ < 20 wk: เลี่ยงถ้าไม่จำเป็น และปรึกษาแพทย์ก่อน', 'Pregnant < 20 weeks: avoid unless needed, ask the doctor first', '임신 20주 미만: 꼭 필요할 때만, 먼저 의사와 상담'],
         wa_preg_asa: ['คำเตือนเรื่องครรภ์ไม่รวม Aspirin ขนาดต่ำ (81 มก.) ที่แพทย์สั่งสำหรับภาวะในครรภ์ (FDA 2020)', 'The pregnancy warning does not cover low-dose aspirin (81 mg) prescribed for a pregnancy condition (FDA 2020)', '임신 경고는 임신 관련 질환으로 처방된 저용량 아스피린(81 mg)에는 해당하지 않음 (FDA 2020)'],
         wa_eaaci: ['แตะ "⚠️ แพ้ NSAIDs?" เพื่อจำแนกแพ้ข้ามกลุ่ม vs แพ้เฉพาะตัว (EAACI 2013)', 'Tap "⚠️ NSAID allergy?" to tell cross-reactive from single-drug allergy (EAACI 2013)', '"⚠️ NSAID 알레르기?"를 눌러 교차반응형과 단일약물형 구분 (EAACI 2013)'],
-        wa_asthma: ['หอบหืดอย่างเดียว: ถามประวัติหอบหลังยาแก้ปวด และเฝ้าระวังอาการหอบ', 'Asthma alone: ask about wheeze after painkillers and watch for bronchospasm', '천식만 있음: 진통제 후 천명 병력 확인, 기관지 경련 주의'],
+        wa_asthma: ['หอบหืดอย่างเดียว: ถามประวัติหอบหลังใช้ NSAIDs หรือแอสไพริน และเฝ้าระวังอาการหอบ', 'Asthma alone: ask about wheeze after an NSAID or aspirin and watch for bronchospasm', '천식만 있음: NSAID 또는 아스피린 후 천명 병력 확인, 기관지 경련 주의'],
         wa_egfr: ['eGFR 30–59: เลี่ยงยากินระยะยาว ถ้าจำเป็นใช้สั้นที่สุดและติดตามการทำงานไต', 'eGFR 30–59: no prolonged oral NSAIDs; if needed, shortest course and check kidney function', 'eGFR 30–59: 경구 NSAID 장기 사용 피하기, 필요 시 최단기 사용 후 신기능 확인'],
         wa_double: ['Double Whammy (NSAID + ACEi/ARB หรือยาขับปัสสาวะ): เฝ้าระวังไต โดยเฉพาะผู้สูงอายุ / ขาดน้ำ', 'Double whammy (NSAID + ACEi/ARB or diuretic): watch the kidneys, especially if old or dehydrated', '더블 위미 (NSAID + ACEi/ARB 또는 이뇨제): 고령·탈수 시 특히 신기능 주의'],
         wa_gi: ['เสี่ยง GI ปานกลาง: พิจารณา PPI ร่วม (กินพร้อมอาหารแค่ลดระคายเคือง ไม่ได้กันแผล GI)', 'Moderate GI risk: consider a PPI (taking it with food only eases irritation, it does not prevent ulcers)', '위장관 중등도 위험: PPI 병용 고려 (식후 복용은 자극만 줄이고 궤양은 예방하지 못함)'],
@@ -137,7 +137,8 @@
         // titles
         t_mystery: ['ยาชุด / ยาไม่ทราบชื่อ', 'Unlabelled mix / unknown drug', '혼합약 / 이름 모를 약'],
         t_dengue: ['สงสัยไข้เลือดออก', 'Suspected dengue', '뎅기열 의심'],
-        t_preg: ['ตั้งครรภ์ ≥ 20 wk', 'Pregnant ≥ 20 weeks', '임신 20주 이상'],
+        t_preg: ['ตั้งครรภ์ 20–29 wk', 'Pregnant 20–29 weeks', '임신 20–29주'],
+        t_preg30: ['ตั้งครรภ์ ≥ 30 wk', 'Pregnant ≥ 30 weeks', '임신 30주 이상'],
         t_allergy: ['เคยแพ้ NSAIDs / หอบหืด + ริดสีดวงจมูก', 'Past NSAID reaction / asthma + nasal polyps', 'NSAID 과민반응 / 천식 + 비용종'],
         t_triple: ['Triple Whammy เสี่ยงไตวายเฉียบพลัน', 'Triple whammy: acute kidney injury risk', '트리플 위미: 급성 신손상 위험'],
         t_dup: ['ใช้ NSAIDs ซ้ำซ้อน', 'Duplicate NSAIDs', 'NSAID 중복'],
@@ -158,7 +159,7 @@
     const UI = {
         title: ['ซักประวัติ NSAIDs', 'NSAID history helper', 'NSAID 복약력 문진'],
         sub: ['ถามทีละข้อ 5 ขั้น · ไม่เก็บชื่อผู้ป่วย', '5 short steps · no patient ID stored', '5단계 질문 · 개인정보 저장 안 함'],
-        steps: [['1 · อาการและระยะเวลา', '1 · Symptoms & duration', '1 · 증상 및 기간'], ['2 · ข้อห้ามเด็ดขาด', '2 · Contraindications', '2 · 금기 확인'], ['3 · โรคประจำตัว', '3 · Comorbidities', '3 · 기저질환'], ['4 · ยาที่ใช้ร่วม / ซ้ำ', '4 · Co-medicines / duplicates', '4 · 병용·중복 약물'], ['5 · ผลคัดกรองและ SOAP', '5 · Triage & SOAP note', '5 · 위험도 및 SOAP']],
+        steps: [['1 · อาการและระยะเวลา', '1 · Symptoms & duration', '1 · 증상 및 기간'], ['2 · ข้อห้าม/ข้อควรระวัง', '2 · Contraindications & cautions', '2 · 금기·주의'], ['3 · โรคประจำตัว', '3 · Comorbidities', '3 · 기저질환'], ['4 · ยาที่ใช้ร่วม / ซ้ำ', '4 · Co-medicines / duplicates', '4 · 병용·중복 약물'], ['5 · ผลคัดกรองและ SOAP', '5 · Triage & SOAP note', '5 · 위험도 및 SOAP']],
         q: [['อาการที่ต้องการแก้ปวด และระยะเวลา?', 'What is the pain for, and for how long?', '어떤 통증이며, 얼마나 되었나요?'], ['มีข้อห้ามหรือข้อควรระวังหรือไม่?', 'Any contraindication or caution?', '금기 또는 주의 사항이 있나요?'], ['มีโรคประจำตัวเหล่านี้หรือไม่?', 'Any of these conditions?', '다음 질환이 있나요?'], ['กินยาอะไรอยู่ และจะใช้ NSAID ตัวไหน?', 'Which medicines now, and which NSAID?', '복용 중인 약과 사용할 NSAID는?']],
         hint: [['ถามอาการก่อน เพื่อเลือกทางเลือกที่ปลอดภัยให้ตรงโรค', 'Ask the symptom first, so the safer option fits the problem', '증상을 먼저 물어야 알맞은 대안을 고를 수 있음'], ['แพ้ยา · หอบหืด / ริดสีดวงจมูก · ตั้งครรภ์ · ให้นมบุตร', 'Allergy · asthma / nasal polyps · pregnancy · breastfeeding', '알레르기 · 천식/비용종 · 임신 · 수유'], ['กระเพาะ (GI) · ไต (eGFR) · หัวใจ (CV) · ตับ', 'Stomach (GI) · kidney (eGFR) · heart (CV) · liver', '위장관 · 신장(eGFR) · 심장 · 간'], ['รวมยาประจำ เพื่อเช็ก Triple Whammy / อันตรกิริยา / ยาซ้ำ', 'Include regular medicines to catch triple whammy, interactions and duplicates', '상시 복용약 포함: 트리플 위미·상호작용·중복 확인']],
         indH: ['1ก · ข้อบ่งใช้ (เลือก 1)', '1a · Indication (pick 1)', '1a · 적응증 (1개)'],
@@ -200,7 +201,7 @@
         sFoot: ['ช่วยคัดกรอง ไม่ใช่การวินิจฉัย · FDA 2020 · ACG 2009 · KDIGO 2012 · EAACI 2013', 'Screening aid, not a diagnosis · FDA 2020 · ACG 2009 · KDIGO 2012 · EAACI 2013', '선별 보조, 진단 아님 · FDA 2020 · ACG 2009 · KDIGO 2012 · EAACI 2013'],
         dash: ['-', '-', '-'],
         langH: ['ภาษา', 'Language', '언어'],
-        langTap: ['แตะเพื่อเลือกภาษา', 'tap to pick a language', '눌러서 언어 선택'],
+        langTap: ['แตะเพื่อเปลี่ยนเป็น', 'tap to switch to', '눌러서 전환:'],
         missing: ['ยังไม่ได้ตอบขั้น', 'Not answered yet: step', '미응답 단계'],
         partial: ['ยังตอบไม่ครบทุกขั้น', 'not all steps answered yet', '아직 모든 단계 미응답'],
         goStep: ['ไปขั้น', 'Go to step', '단계로 이동'],
@@ -271,7 +272,7 @@
         if (s.ind === 'joint' && red) oks.push('ok_gout');
         else if (!oks.length || (oks.length === 1 && oks[0] === 'ok_lact')) oks.push('ok_default');
         const level = red ? 'red' : amber ? 'amber' : 'green';
-        const title = !red ? 't_' + level : mystery ? 't_mystery' : dengue ? 't_dengue' : (preg30 || preg20) ? 't_preg' : allergy ? 't_allergy'
+        const title = !red ? 't_' + level : mystery ? 't_mystery' : dengue ? 't_dengue' : preg30 ? 't_preg30' : preg20 ? 't_preg' : allergy ? 't_allergy'
             : triple ? 't_triple' : dup ? 't_dup' : giHigh ? 't_gi' : renal ? 't_renal' : cv ? 't_cv' : tox ? 't_tox' : 't_red';
         return { level, badge: 'b_' + level, title, avoids, warns, oks, refers, dup, triple, double, mystery, dengue, oralCount: oral.length };
     }
@@ -387,14 +388,12 @@
         kr: '<svg viewBox="0 0 30 20" width="30" height="20" aria-hidden="true" focusable="false"><clipPath id="nhf-kr"><rect width="30" height="20" rx="3"/></clipPath><g clip-path="url(#nhf-kr)"><rect width="30" height="20" fill="#fff"/><g transform="rotate(33.7 15 10)"><path d="M10 10a5 5 0 0 1 10 0z" fill="#cd2e3a"/><path d="M10 10a5 5 0 0 0 10 0z" fill="#0047a0"/><circle cx="12.5" cy="10" r="2.5" fill="#cd2e3a"/><circle cx="17.5" cy="10" r="2.5" fill="#0047a0"/></g><g transform="rotate(-56.3 6 4.4)" fill="#000"><rect x="3.8" y="2.5" width="4.4" height=".8"/><rect x="3.8" y="3.9" width="4.4" height=".8"/><rect x="3.8" y="5.3" width="4.4" height=".8"/></g><g transform="rotate(-56.3 24 15.6)" fill="#000"><rect x="21.8" y="13.7" width="4.4" height=".8"/><rect x="21.8" y="15.1" width="4.4" height=".8"/><rect x="21.8" y="16.5" width="4.4" height=".8"/></g><g transform="rotate(56.3 24 4.4)" fill="#000"><rect x="21.8" y="2.5" width="4.4" height=".8"/><rect x="21.8" y="3.9" width="4.4" height=".8"/><rect x="21.8" y="5.3" width="4.4" height=".8"/></g><g transform="rotate(56.3 6 15.6)" fill="#000"><rect x="3.8" y="13.7" width="4.4" height=".8"/><rect x="3.8" y="15.1" width="4.4" height=".8"/><rect x="3.8" y="16.5" width="4.4" height=".8"/></g></g><rect x=".5" y=".5" width="29" height="19" rx="2.5" fill="none" stroke="rgba(0,0,0,.25)"/></svg>',
         th: '<svg viewBox="0 0 30 20" width="30" height="20" aria-hidden="true" focusable="false"><clipPath id="nhf-th"><rect width="30" height="20" rx="3"/></clipPath><g clip-path="url(#nhf-th)"><rect width="30" height="20" fill="#a51931"/><rect y="3.33" width="30" height="13.34" fill="#f4f5f8"/><rect y="6.67" width="30" height="6.66" fill="#2d2a4a"/></g><rect x=".5" y=".5" width="29" height="19" rx="2.5" fill="none" stroke="rgba(0,0,0,.25)"/></svg>'
     };
-    // V101.596 K84 (owner 2026-12-23 via PO "A แก้ตามนี้ทั้งหมด"): the chip reads flag + TH / EN / KR + ▾ and opens a list ไทย / English / 한국어 to pick from.
-    const LANG_BTN = { en: ['🇺🇸', 'en', 'English', 'EN'], kr: ['🇰🇷', 'ko', '한국어', 'KR'], th: ['🇹🇭', 'th', 'ไทย', 'TH'] }, LANG_LIST = ['th', 'en', 'kr'];
-    let langMenu = false;
+    // K84 v3 (owner 2026-12-23 via PO): back to the one cycling chip, flag only, like the app's lang-toggle (the list menu is gone).
+    const LANG_BTN = { en: ['🇺🇸', 'en', 'English'], kr: ['🇰🇷', 'ko', '한국어'], th: ['🇹🇭', 'th', 'ภาษาไทย'] }, LANG_NEXT = { en: 'kr', kr: 'th', th: 'en' };
     function html(S, lang) {
         S = S || state; const L = k => ui(k, lang), r = compute(S), p = progress(S), lv = shown(r, p);
-        const [flag, hl, name, ab] = LANG_BTN[lang] || LANG_BTN.en, tip = `${L('langH')}: ${name} · ${L('langTap')}`;
-        const sw = `<div class="nh-lang"><button type="button" class="nh-lb" data-act="langmenu" data-cur="${lang}" lang="${hl}" aria-haspopup="true" aria-expanded="${langMenu ? 'true' : 'false'}" aria-controls="nh-lmenu" aria-label="${esc(tip)}" title="${esc(tip)}"><span class="nh-flag" data-emoji="${flag}" aria-hidden="true">${FLAG[lang] || FLAG.en}</span><span class="nh-lc" aria-hidden="true">${ab}</span><span class="nh-caret" aria-hidden="true">▾</span></button>` +
-            (langMenu ? `<div class="nh-lmenu" id="nh-lmenu" role="menu" aria-label="${esc(L('langH'))}">${LANG_LIST.map(k => `<button type="button" role="menuitemradio" aria-checked="${k === lang}" data-act="lang" data-k="${k}" lang="${LANG_BTN[k][1]}"><span class="nh-flag" aria-hidden="true">${FLAG[k]}</span><span>${esc(LANG_BTN[k][2])}</span>${k === lang ? '<span class="nh-on" aria-hidden="true">✓</span>' : ''}</button>`).join('')}</div>` : '') + `</div>`;
+        const nx = LANG_NEXT[lang] || 'en', [flag, hl, name] = LANG_BTN[lang] || LANG_BTN.en, tip = `${L('langH')}: ${name} · ${L('langTap')} ${LANG_BTN[nx][2]}`;
+        const sw = `<div class="nh-lang"><button type="button" class="nh-lb" data-act="lang" data-k="${nx}" data-cur="${lang}" lang="${hl}" aria-label="${esc(tip)}" title="${esc(tip)}"><span class="nh-flag" data-emoji="${flag}" aria-hidden="true">${FLAG[lang] || FLAG.en}</span></button></div>`;
         const barTxt = lv === 'pending' ? `${msg('b_pending', lang)} · ${L('missing')} ${p.missing.join(', ')}` : `${msg(r.badge, lang)} · ${msg(r.title, lang)}${p.complete ? '' : ` (${L('partial')})`}`;
         const prog = [0, 1, 2, 3, 4].map(i => `<button type="button" class="nh-seg${i === S.step ? ' cur' : i < S.step ? ' done' : ''}" data-act="go" data-k="${i}" aria-label="${esc(t3(UI.steps[i], lang))}"${i === S.step ? ' aria-current="step"' : ''}></button>`).join('');
         return `<div class="nh-card" data-lang="${lang}">
@@ -488,14 +487,12 @@
         const m = el(); if (!m) return;
         if (e.target === m) { close(); return; }   // tap on the dim backdrop
         const b = e.target.closest('[data-act]');
-        if (langMenu && !(b && /^lang/.test(b.dataset.act))) { langMenu = false; if (!b || !m.contains(b)) { paint(); return; } }   // K84: a tap anywhere else closes the language list
         if (!b || !m.contains(b)) return;
         const a = b.dataset.act;
         if (a === 'close') return close();
         if (a === 'eaaci') return openEaaci();
         if (a === 'copy') return copy();
-        if (a === 'langmenu') { langMenu = !langMenu; paint(); const f = el().querySelector(langMenu ? '.nh-lmenu [aria-checked="true"]' : '[data-act="langmenu"]'); if (f) f.focus({ preventScroll: true }); return; }   // K84: the chip opens / closes the list
-        if (a === 'lang') { langMenu = false; setLang(b.dataset.k); const x = el().querySelector('[data-act="langmenu"]'); if (x) x.focus({ preventScroll: true }); return; }   // a pick closes the list; focus back on the chip
+        if (a === 'lang') { setLang(b.dataset.k); const x = el().querySelector('[data-act="lang"]'); if (x) x.focus({ preventScroll: true }); return; }   // one cycling chip: focus stays on it
         const was = cur.step, g = b.dataset.g || '', k = b.dataset.k || ''; act(cur, a, g, k);
         const moved = a === 'go' && cur.step !== was || a === 'reset' || a === 'case' || a === 'nextcase';
         paint(moved);
@@ -506,7 +503,6 @@
     }
     function onKey(e) {
         if (e.key !== 'Escape') return;
-        if (langMenu && el() && !el().hidden) { langMenu = false; paint(); const x = el().querySelector('[data-act="langmenu"]'); if (x) x.focus({ preventScroll: true }); return; }   // K84: Esc closes the language list first
         const ea = document.getElementById('nh-eaaci'), map = document.getElementById('nx-map');
         if (map && !map.hidden) return;   // the 7-group map closes first (its own ✕)
         if (ea && !ea.hidden) closeEaaci(); else if (el() && !el().hidden) close();
@@ -532,7 +528,7 @@
         const x = m.querySelector('[data-act="close"]'); if (x && !genericName) x.focus();
     }
     function close() {
-        const m = el(); if (!m) return; m.hidden = true; langMenu = false; document.body.classList.remove('nh-open');
+        const m = el(); if (!m) return; m.hidden = true; document.body.classList.remove('nh-open');
         const ea = document.getElementById('nh-eaaci'); if (ea) ea.hidden = true;
         if (lastFocus && lastFocus.focus && lastFocus.isConnected) lastFocus.focus();
     }
@@ -540,5 +536,5 @@
     // 🎮 Games door: the 5 practice cases (V101.591 — they left the Drug Codex helper)
     function openPractice() { open('', true); }
     if (typeof window !== 'undefined') { window.nsaidPracticeOpen = openPractice; window.nsaidPracticeClose = close; }
-    return { PIC, WK, ORGAN, LANG_LIST, pstate, openPractice, get mode() { return cur === pstate ? 'practice' : 'live'; }, get lang() { return docLang(); }, setLang, progress, shown, LANGS, IND, DUR, CONTRA, COMORBID, COMEDS, NSAIDS, CASES, M, UI, compute, soap, html, act, preselect, fresh, state, msg, open, close, openEaaci, closeEaaci };
+    return { PIC, WK, ORGAN, pstate, openPractice, get mode() { return cur === pstate ? 'practice' : 'live'; }, get lang() { return docLang(); }, setLang, progress, shown, LANGS, IND, DUR, CONTRA, COMORBID, COMEDS, NSAIDS, CASES, M, UI, compute, soap, html, act, preselect, fresh, state, msg, open, close, openEaaci, closeEaaci };
 });
