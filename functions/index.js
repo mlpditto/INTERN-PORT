@@ -1089,7 +1089,7 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
         // 🔒 PDPA: a masked call gets the real text back here, on the server; its counts (never the names) ride on the reply and the usage record.
         let pii = null;
         res.json = (payload) => {
-            if (pii) payload = piiMask.restoreReply(payload, pii, !!isJson, feature);   // case_article / case_card_ask / case_to_quiz keep the placeholders
+            if (pii) payload = piiMask.restoreReply(payload, pii, !!isJson, feature);   // shared case outputs keep the placeholders
             if (payload && !payload.error) {
                 recordAiUsage(usageProvider, payload.model || model, payload.tokens, callerIsAdmin, feature, pii ? { ...(payload.usage || {}), pii: pii.counts } : (payload.usage || {}));
             }
@@ -1099,9 +1099,10 @@ exports.callAIProxy = onRequest({ cors: true, secrets: ["ANTHROPIC_API_KEY", "OP
         // 🔒 PDPA name mask before AI (docs/features/pdpa-mask.md): for the listed feature tags, names, HN, ID card and phone numbers
         // become [ชื่อ1] / [HN1] / [เลขบัตร1] / [โทร1] before the provider sees the prompt. Fail closed: piiMask down or slower
         // than 10 s = no provider call, a 503 with the offline message.
-        if (piiMask.FEATURES.includes(feature) && typeof prompt === "string" && prompt) {
+        if (piiMask.FEATURES.includes(feature)) {
+            if (typeof prompt !== "string" || !prompt.trim()) return res.status(400).json({ error: "Expected a text prompt" });
             try {
-                pii = await piiMask.mask(prompt, { key: process.env.PII_MASK_KEY, post: axios.post });
+                pii = await piiMask.mask(prompt, { feature, key: process.env.PII_MASK_KEY, post: axios.post });
             } catch (e) {
                 console.warn("piiMask failed, AI not sent:", e && e.message);
                 return res.status(503).json({ error: piiMask.OFFLINE, piiOffline: true });
@@ -2529,9 +2530,6 @@ const CASE_LINE_PUSH = false;
 const PRODUCT_LINE_PUSH = false;       // 🛒 new product (admin 1:1 + group)
 const QUIZ_SUBMIT_LINE_PUSH = false;   // ✅ quiz submitted (the 🔔 EVERY opt-in)
 const PURGE_LINE_PUSH = false;         // 🗑 notes about to be purged (admin 1:1, Mondays)
-// V102.547: Gemini reads the PDF on a Case right after Send (a callable from the page: Firestore triggers cannot deploy in this region).
-// The intern's call reads once; the admin's retry reads again. A failure leaves the case as it is and says so on it.
-// V102.550: the admin's retry may name another reader; the intern's call cannot.
 // V102.560: Import PDF in Alabasta. Covered JPEGs in, text out; nothing is stored here (case-import.js).
 exports.importCaseRead = onCall({ secrets: ['GEMINI_API_KEY'], timeoutSeconds: 150, memory: '512MiB' }, async (request) => {
     if (!request.auth || !isAdminToken(request.auth.token)) throw new HttpsError('permission-denied', 'Admin only');
@@ -2543,10 +2541,12 @@ exports.importCaseRead = onCall({ secrets: ['GEMINI_API_KEY'], timeoutSeconds: 1
     return { read: out.read };
 });
 
-// V102.713: the read after Send = iApp OCR → Gemini on the text (names hidden); a case file may be a photo (JPEG / PNG / WebP)
+// V102.547: the text of the file an intern attached to a Case. A failure leaves the case as it is and says so on it.
+// V102.794: only the pages an admin has covered (JPEGs from public/case-cover.js) are read; the stored file is never opened here.
+// The call the intern's page still makes after Send, and any call without covered pages, does nothing.
 exports.readCaseFile = onCall({ secrets: ['GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'IAPP_API_KEY'], timeoutSeconds: 300, memory: '512MiB' }, async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'Login required');
-    const { caseDocId, retry } = request.data || {};
+    const { caseDocId, images } = request.data || {};
     if (!caseDocId || typeof caseDocId !== 'string') throw new HttpsError('invalid-argument', 'caseDocId required');
     const callerAdmin = isAdminToken(request.auth.token);
     const ref = admin.firestore().collection('cases').doc(caseDocId);
@@ -2554,21 +2554,18 @@ exports.readCaseFile = onCall({ secrets: ['GEMINI_API_KEY', 'ANTHROPIC_API_KEY',
     if (!snap.exists) return { skipped: true, reason: 'case-not-found' };
     const c = snap.data() || {};
     if (!callerAdmin && c.authUid !== request.auth.uid) throw new HttpsError('permission-denied', 'Not your case');
+    if (!callerAdmin || images === undefined) return { skipped: true, reason: 'cover-first' };
     const file = c.caseFile || {};
     const reader = require('./case-file-read');
     if (!reader.allowedPath(file.path, c.authUid)) return { skipped: true, reason: 'no-file' };
-    if (c.caseFileRead && !(callerAdmin && retry)) return { skipped: true, reason: 'already-read' };
+    if (!reader.validImages(images)) throw new HttpsError('invalid-argument', 'Covered JPEG pages only');
     const stamp = () => admin.firestore.FieldValue.serverTimestamp();
     const requested = aiModelRegistry.adminClaudeAliases[request.data.model] || request.data.model;
-    const model = callerAdmin && retry && Object.hasOwn(reader.READERS, requested) ? requested : reader.IAPP;
+    const model = Object.hasOwn(reader.READERS, requested) ? requested : reader.IAPP;
     await ref.update({ caseFileRead: { status: 'reading', model, at: stamp() } });
     try {
-        const obj = admin.storage().bucket('intern-port-edfa7.firebasestorage.app').file(file.path);
-        const [meta] = await obj.getMetadata();
-        if (Number(meta.size) > reader.MAX_BYTES || !reader.TYPES[meta.contentType]) throw new Error('not a PDF or photo under the limit');
-        const [buf] = await obj.download();
-        const out = await reader.readFile(buf, { gemini: process.env.GEMINI_API_KEY, anthropic: process.env.ANTHROPIC_API_KEY, openai: process.env.OPENAI_API_KEY, iapp: process.env.IAPP_API_KEY }, model, meta.contentType);
-        const used = out.model || model;   // iApp → Gemini, or Gemini on the page when iApp gave too little text
+        const out = await reader.readPages(images, { gemini: process.env.GEMINI_API_KEY, anthropic: process.env.ANTHROPIC_API_KEY, openai: process.env.OPENAI_API_KEY, iapp: process.env.IAPP_API_KEY }, model);
+        const used = out.model || model;   // iApp → Gemini, or Gemini on the pictures when iApp gave too little text
         if (used === reader.IAPP) recordAiUsage('iapp_ocr', 'openthai-ocr-markdown', 0, callerAdmin, 'case_file_read', { pages: out.iappPages || 0 });
         recordAiUsage(used === reader.IAPP ? 'gemini-aistudio' : reader.READERS[used], used === reader.IAPP ? reader.MODEL : used, out.tokens, callerAdmin, 'case_file_read', { inputTokens: out.inputTokens, outputTokens: out.outputTokens });
         if (!out.read) throw new Error('unusable answer');
@@ -2661,7 +2658,6 @@ exports.notifyAdminOnNewCase = onCall(
     // Sanitize + truncate fields for the Flex Message.
     const displayName = String(caseData.displayName || 'Unknown').slice(0, 60);
     const caseRef = String(caseData.caseId || '').slice(0, 30);
-    const customer = String(caseData.customer || '').slice(0, 60);
     const disease = String(caseData.disease || '').slice(0, 80);
     const systemLabel = String(caseData.diseaseSystemLabel || '').slice(0, 60);
     const noteRaw = String(caseData.note || '').replace(/\s+/g, ' ').trim();
@@ -2671,8 +2667,7 @@ exports.notifyAdminOnNewCase = onCall(
     const adminUri = 'https://mlpditto.github.io/INTERN-PORT/admin.html';
 
     const subtitleParts = [];
-    if (caseRef) subtitleParts.push(`HN ${caseRef}`);
-    if (customer) subtitleParts.push(customer);
+    if (caseRef) subtitleParts.push(`Case ${caseRef}`);   // V101.597 owner "A ซ่อนชื่อ ใช้เลขเคส": the intern's own case no.; never the patient name
     const subtitle = subtitleParts.length ? subtitleParts.join(' · ') : 'New submission';
 
     const detailRows = [];
@@ -2762,8 +2757,7 @@ exports.notifyAdminOnNewCase = onCall(
     let mailed = false;
     try {
         const lines = [`${displayName} ส่ง Case ใหม่`, ''];
-        if (caseRef) lines.push(`HN / Ref: ${caseRef}`);
-        if (customer) lines.push(`ผู้ป่วย: ${customer}`);
+        if (caseRef) lines.push(`เลขเคส: ${caseRef}`);   // V101.597: the intern's own case no.; the patient name is never mailed
         if (disease) lines.push(`โรค: ${disease}`);
         if (systemLabel) lines.push(`ระบบ: ${systemLabel}`);
         lines.push(`Note: ${noteText}`, '', `เปิดหน้า admin: ${adminUri}`, '', 'ส่งอัตโนมัติจาก INTERN-PORT เมื่อ intern ส่ง Case');

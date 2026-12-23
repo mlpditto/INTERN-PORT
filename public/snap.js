@@ -2,7 +2,7 @@
    via PO, docs/features/label-snap.md S1–S17; our own game: our own cards, pictures, label lines and screens — only the genre idea
    "see a fragment → race to grab the matching card → a wrong grab costs" is borrowed). On the 🧰 game kit (game-kit.js): popup,
    🔊 / ❓ / ✕, the one-page tour, the lobby (🥄 kept as snapLevel), the end row and 🏆 Top 5 per level (board 'snap1'…'snap3').
-   The rules are pure in snap-rules.js (SnapRules), the cards are data in snap-cards.js (SnapCards; deck(lv) = the cards a level deals, 24 / 24 / 32).
+   The rules are pure in snap-rules.js (SnapRules), the cards are data in snap-cards.js (SnapCards; deck(lv) = the cards a level deals, 24 / 24 / 36).
    The game clock: its own 100 ms tick that only runs while the popup shows, the ❓ tour is closed and the page is not hidden
    (a phone call or an app switch stops the round clock, the bots wait too). S1 you + 🦊 Fox · 🦉 Owl · 🐱 Cat, always 4.
    S13 game_plays: game 'snap', mode 'l<lv>', score = my points, res = the seat that took each card ('0' = me) + 'r<rights>',
@@ -25,7 +25,7 @@
         + '#snapModal .snap-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:900;font-size:.8em;color:#7dd3fc;white-space:nowrap}'
         + '#snapModal .snap-bar{height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}#snapModal .snap-bar u{display:block;height:100%;background:#fbbf24;border-radius:999px}#snapModal .snap-bar.low u{background:#ef4444}'
         + '#snapModal .snap-frame{position:relative;border:3px solid #d4a017;border-radius:14px;background:linear-gradient(#fffbea,#fef3c7);color:#3b2a06;min-height:104px;box-sizing:border-box;padding:8px 10px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;text-align:center;box-shadow:inset 0 0 0 2px #fde68a,0 0 0 1px #7c5a0a}'
-        + '#snapModal .snap-clue{display:flex;flex-direction:column;align-items:center;gap:2px;transition:filter .15s}#snapModal .snap-clue.blur{filter:blur(7px)}#snapModal .snap-pic{font-size:1.7em;line-height:1.15}#snapModal .snap-line{font-size:max(15px,1.05em);font-weight:800;line-height:1.4;overflow-wrap:anywhere}'
+        + '#snapModal .snap-clue{display:flex;flex-direction:column;align-items:center;gap:2px;transition:filter .15s}#snapModal .snap-clue.blur{filter:blur(7px)}#snapModal .snap-card .snap-en-name{font-size:.62em;overflow-wrap:normal;word-break:normal;hyphens:auto}#snapModal .snap-card .snap-en-name.snap-en-long{font-size:.56em}#snapModal .snap-en{font-size:11px;font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:1px 8px;margin-top:2px}#snapModal .snap-pic{font-size:1.7em;line-height:1.15}#snapModal .snap-line{font-size:max(15px,1.05em);font-weight:800;line-height:1.4;overflow-wrap:anywhere}'
         + '#snapModal .snap-frame small{font-size:.74em;font-weight:800;color:#7c5a0a}#snapModal .snap-cback{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%}#snapModal .snap-cback .who{font-weight:900;font-size:.82em;color:#166534}#snapModal .snap-cback .who.bot{color:#9a3412}'
         + '#snapModal .snap-cback .nm{font-weight:900;font-size:.95em}#snapModal .snap-cback .tp{font-size:.86em;font-weight:700;line-height:1.4;overflow-wrap:anywhere}#snapModal .snap-cback .tp b{color:#0e7490}#snapModal .snap-warn{font-size:.72em!important;color:#c2410c!important;font-weight:900}'
         + '#snapModal .snap-next{position:absolute;right:6px;bottom:6px;border:0;border-radius:10px;background:#0e7490;color:#fff;font-weight:900;padding:4px 10px;min-height:32px}'
@@ -56,7 +56,7 @@
         css: CSS,
         board: function (K) { return 'snap' + (g ? g.lv : K.cfg.lv); },
         lobby: function (K) { return banner('snap-banner', K.cfg.lv) + preview(); },
-        note: function (K) { return '<div class="snap-note" id="snap-clock" title="' + K.tt('', 'การ์ดละ 10 วินาที · แตะผิด −1 และล็อก 2 วินาที · 24 ใบ (ยาก 32 ใบ)', '카드마다 10초 · 틀리면 −1 + 2초 잠김 · 24장 (어려움 32장)') + '">⏱ 10 s a card · wrong = −1 + 🔒 2 s · 24 cards (Hard 32)</div>'; },
+        note: function (K) { return '<div class="snap-note" id="snap-clock" title="' + K.tt('', 'การ์ดละ 10 วินาที · แตะผิด −1 และล็อก 2 วินาที · 24 ใบ (ยาก 32 ใบ)', '카드마다 10초 · 틀리면 −1 + 2초 잠김 · 24장 (어려움 32장)') + '">⏱ 10 s a card · wrong = −1 + 🔒 2 s · 24 cards (Hard 36)</div>'; },
         reset: function () { halt(); g = null; ui = null; },
         onClose: function () { halt(); if (g && g.phase !== 'over') { g = null; ui = null; } },   // S13: left early = no log
         start: function (K, seed) {
@@ -168,7 +168,9 @@
     }
     function clueHtml(c) {
         var easy = g.lv === 1;
-        return (easy ? '<div class="snap-pic" id="snap-pic">' + esc(c.pic) + '</div>' : '') + '<div class="snap-line" id="snap-line">' + esc(c.clue) + '</div>';
+        var en = !!(g.round && g.round.en && c.clueEn);   // V101.594 S19: an English round (draft, not yet checked → the tag says so)
+        return (easy ? '<div class="snap-pic" id="snap-pic">' + esc(c.pic) + '</div>' : '') + '<div class="snap-line" id="snap-line"' + (en ? ' lang="en"' : '') + '>' + esc(en ? c.clueEn : c.clue) + '</div>'
+            + (en ? '<small class="snap-en" id="snap-en" title="' + K.tt('English label line · draft, not yet checked by a pharmacist', 'โจทย์ภาษาอังกฤษ · คำแปลยังไม่ผ่านการตรวจโดยเภสัชกร', '영어 문제 · 번역 약사 검토 전') + '">EN' + (C().EN_CHECKED ? '' : ' · ' + esc(C().EN_NOTE)) + '</small>' : '');
     }
     /** S14 the checked-by badge on a card back: ✓ + the checkers' own icons in check order (no names), then the pharmacist line */
     var MARK = { grok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c3.5 2.5 5 6.5 4.5 11.5l-2 2.5h-5l-2-2.5C7 8.5 8.5 4.5 12 2z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10.5 18.5L12 22l1.5-3.5z" fill="currentColor"/></svg>',
@@ -205,8 +207,8 @@
         var glow = g.phase === 'miss' && g.last ? g.last.id : null;
         return '<div class="snap-board" id="snap-board" role="group" aria-label="Medicine cards">' + g.board.map(function (id, i) {
             if (!id) return '<div class="snap-card off" id="snap-c' + i + '" aria-hidden="true"></div>';
-            var c = g.by[id], cl = (id === glow ? ' glow' : '') + (i === ui.bad ? ' bad' : '');
-            return '<button type="button" class="snap-card' + cl + '" id="snap-c' + i + '" data-id="' + id + '" onclick="SNAP.tap(' + i + ')" title="' + K.tt(c.en, c.th, '') + '">' + art(c) + '<span>' + esc(c.short) + '</span></button>';
+            var c = g.by[id], cl = (id === glow ? ' glow' : '') + (i === ui.bad ? ' bad' : ''), eo = !!(g.round && g.round.enOpt && c.en);   // S19b: English card names this round
+            return '<button type="button" class="snap-card' + cl + '" id="snap-c' + i + '" data-id="' + id + '" onclick="SNAP.tap(' + i + ')" title="' + K.tt(c.en, c.th, '') + '">' + art(c) + '<span' + (eo ? ' lang="en" class="snap-en-name' + (/\S{13,}/.test(c.en) ? ' snap-en-long' : '') + '"' : '') + '>' + esc(eo ? c.en : c.short) + '</span></button>';
         }).join('') + '</div>';
     }
     function playHtml() {

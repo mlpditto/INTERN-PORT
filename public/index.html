@@ -658,6 +658,22 @@
         @media (prefers-reduced-motion: reduce) { .expl-egg-pop { animation:none; } }
         .expl-tools .expl-peer-button { width:auto; min-width:34px; height:34px; min-height:0; margin:0; padding:0 8px; border:1px solid rgba(255,255,255,.92); border-radius:10px; font-size:12px; background:rgba(255,255,255,.92); color:#475569; cursor:pointer; }
         .expl-peer-list { overflow-wrap:anywhere; }
+        /* V101.602 (owner 2026-12-23 "แบบ ก: เพิ่มการ์ด "ช่อง YouTube" ใน Explore"): channel tiles = plain links (new tab), no Beri, no tools */
+        .expl-yt-wrap { margin:0 0 14px; }
+        .expl-yt-head { font-size:0.78em; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:#64748b; margin:0 2px 8px; }
+        .expl-yt-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:10px; }
+        /* V101.605: cover tiles (owner "ทำปก ลด text ซ้ำ") - 16:9 cover, name on one line, @handle only when it differs, small ▶ badge; the whole tile is the link */
+        a.expl-yt-card { position:relative; display:flex; flex-direction:column; gap:6px; min-width:0; text-decoration:none; color:#0f172a; border-radius:14px; padding:0 0 8px; cursor:pointer; }
+        a.expl-yt-card:focus-visible { outline:2px solid #ea580c; outline-offset:2px; }
+        a.expl-yt-card > * { pointer-events:none; }
+        .expl-yt-cover { position:relative; display:block; width:100%; aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:linear-gradient(135deg, hsl(var(--h,210) 62% 44%), hsl(calc(var(--h,210) + 40) 58% 28%)); box-shadow:0 1px 3px rgba(15,23,42,.18); }
+        .expl-yt-cover img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+        .expl-yt-letter { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:2.1em; font-weight:900; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.35); }
+        .expl-yt-cover img.expl-yt-avatar { position:absolute; inset:auto; left:6px; bottom:6px; width:40px; height:40px; border-radius:50%; border:2px solid #fff; box-sizing:border-box; object-fit:cover; background:#fff; box-shadow:0 1px 4px rgba(15,23,42,.35); }
+        .expl-yt-play { position:absolute; right:6px; bottom:6px; width:26px; height:26px; border-radius:50%; background:rgba(15,23,42,.72); color:#fff; font-size:11px; line-height:26px; text-align:center; padding-left:2px; box-sizing:border-box; }
+        .expl-yt-card .expl-name { display:block; font-size:0.86em; font-weight:800; line-height:1.3; padding:0 2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .expl-yt-card .expl-cat { display:block; font-size:0.68em; color:#64748b; line-height:1.2; margin-top:-4px; padding:0 2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        @media (max-width:360px) { .expl-yt-list { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; } .expl-yt-card .expl-name { font-size:0.72em; letter-spacing:-0.01em; } .expl-yt-play { width:22px; height:22px; line-height:22px; font-size:9px; right:5px; bottom:5px; } .expl-yt-cover img.expl-yt-avatar { width:36px; height:36px; left:5px; bottom:5px; } }
         .expl-peer-list[hidden] { display:none; }
         /* V101.36: days left of the internship as a faint number behind the card, top-left (set by updateTimelineBar). */
         /* V101.585 (owner 2026-12-22 "UI โดนบัง"): isolation makes the card its own layer at level 0, so the 🎮 games menu (z 60 inside it) went UNDER the
@@ -2722,7 +2738,8 @@
 <link rel="stylesheet" href="google-nudge.css?v=V101.484">
 <script src="personal-profile-tabs.js?v=V101.328"></script>
 <link rel="stylesheet" href="submit-system-grid.css?v=V101.133">
-<link rel="stylesheet" href="case-extras.css?v=V101.304">
+<link rel="stylesheet" href="case-extras.css?v=V101.597">
+<link rel="stylesheet" href="ai-photo-ok.css?v=V101.601">
 <script defer src="submit-system-grid.js?v=V101.133"></script>
 <script defer src="case-extras.js?v=V101.551"></script>
 <link rel="stylesheet" href="case-daily-log-export.css?v=V101.271">
@@ -5022,6 +5039,8 @@
                                      button text ("เปิดลิงก์") and admin-entered Thai link titles,
                                      did not. Collapsed the button to ~32x18px (no visible text) and
                                      hid Thai titles entirely under the EN-default body. -->
+                                <!-- V101.602: 📺 YouTube channels (EXPLORE_YT + admin review_links of type youtube) — plain links, no Beri (renderExploreChannels); V101.605 cover tiles -->
+                                <div id="explore-yt" class="lang-no-toggle expl-yt-wrap"><div class="expl-yt-head" title="Opens YouTube in a new tab · no Beri" data-th-title="เปิด YouTube ในแท็บใหม่ · ไม่ได้ Beri" data-kr-title="새 탭에서 YouTube 열기 · Beri 없음">📺 YouTube channels</div><div id="explore-yt-list" class="expl-yt-list"></div></div>
                                 <div id="explore-links-list" class="lang-no-toggle" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(158px, 1fr)); grid-auto-flow:dense; gap:10px;"></div>
                                 <div id="explore-links-empty" class="lang-no-toggle" style="display:none; padding:30px; text-align:center; color:#94a3b8; font-size:0.86em;">
                                     No links yet
@@ -5542,15 +5561,16 @@
                                         <div id="p-photo-preview" style="display:none; margin-top:10px;">
                                             <img id="p-photo-img" alt="Product photo preview"
                                                 style="max-width:100%; max-height:220px; border-radius:12px; border:1px solid #e2e8f0; display:block;">
+                                            <!-- V101.601 owner "A เพิ่มขั้นยืนยัน": the AI button waits for this tick -->
+                                            <div id="p-ai-ok-row" class="ai-ok-row"><label class="ai-ok ai-ok-l1"><input type="checkbox" id="p-ai-ok" onchange="aiOkSync('p')"> <span><span class="l1-en">This picture has no patient data: no name, HN, face, ID number or address</span><span class="l1-kr">이 사진에는 환자 정보가 없습니다: 이름, HN, 얼굴, 신분증 번호, 주소 없음</span><span class="l1-th">รูปนี้ไม่มีข้อมูลผู้ป่วย: ไม่มีชื่อ HN ใบหน้า เลขบัตร หรือที่อยู่</span></span></label></div>
                                             <div
                                                 style="display:flex; align-items:center; gap:10px; margin-top:8px; flex-wrap:wrap;">
                                                 <span id="p-photo-meta" style="font-size:0.75em; color:#64748b;"></span>
                                                 <!-- V96.40 Phase 6: Typhoon vision reads the box and fills
                                                      the form. Price is deliberately never filled. -->
-                                                <button type="button" id="p-vision-btn" class="pl-ai-btn"
+                                                <button type="button" id="p-vision-btn" class="pl-ai-btn ai-ok-l1" disabled
                                                     onclick="readProductPhotoWithAI()"
-                                                    title="Let AI read the box and fill in name, pack size, category and description">🔎
-                                                    Read label 라벨 읽기</button>
+                                                    title="Let AI read the box and fill in name, pack size, category and description"><span class="l1-en">🔍 Read with AI</span><span class="l1-kr">🔍 AI로 읽기</span><span class="l1-th">🔍 ให้ AI อ่าน</span></button>
                                                 <button type="button" class="pl-photo-remove"
                                                     onclick="clearProductPhoto()">✕ Remove 삭제</button>
                                             </div>
@@ -5645,12 +5665,16 @@
                         </div>
 <!-- Case Form -->
                         <div id="case-form-section" class="form-section">
+                            <!-- V101.597 (owner phase 1 2026-12-23, faculty handbook: revealing patient data = fail): no patient identity in the case text or files -->
+                            <div id="u-pdpa-warn" class="u-pdpa-warn" role="note"><span class="l1-en">🔒 No patient identity: never type or attach the patient's name, HN, phone, address, ID number or a photo of their face (notes, symptoms, Daily log, PDF / photo). The faculty handbook fails an intern who reveals patient data.</span><span class="l1-kr">🔒 환자 신원 정보 금지: 메모, 증상, 일일 기록, 첨부 문서·사진에 환자 이름, HN, 전화번호, 주소, 신분증 번호, 얼굴 사진을 넣지 마세요. 실습 지침상 환자 정보를 공개하면 불합격입니다.</span><span class="l1-th">🔒 ห้ามใส่ข้อมูลที่ระบุตัวผู้ป่วย: ชื่อ HN เบอร์โทร ที่อยู่ เลขบัตร หรือรูปหน้า ทั้งในหมายเหตุ อาการ บันทึกรายวัน และไฟล์หรือรูปที่แนบ คู่มือคณะให้ถือว่าการเปิดเผยข้อมูลผู้ป่วยไม่ผ่านการฝึก</span></div>
 <div class="submit-patient-fields">
-                            <div class="u-req" style="margin-bottom:16px;"><label class="u-sr" for="u-case-id">🆔 Case No. (HN) *</label><input type="text" id="u-case-id" placeholder="🆔 Case No. (HN)" data-th-placeholder="🆔 เลข HN" data-kr-placeholder="🆔 HN 번호"
+                            <div class="u-req" style="margin-bottom:16px;"><label class="u-sr" for="u-case-id">🆔 Case No. (your own number) *</label><input type="text" id="u-case-id" maxlength="30" autocomplete="off" aria-describedby="u-case-id-hint" placeholder="🆔 Case no., e.g. C-001" data-th-placeholder="เลขเคส เช่น C-001" data-kr-placeholder="케이스 번호 예: C-001"
                                        style="width:100%; padding:12px; border:1px solid #e2e8f0; border-radius:10px; font-size:0.95em;">
+                            <div id="u-case-id-hint" class="u-case-id-hint"><span class="l1-en">Make up your own number. Never the HN or an ID number.</span><span class="l1-kr">직접 번호를 정하세요. HN이나 신분증 번호는 쓰지 마세요</span><span class="l1-th">ตั้งเลขเองได้ ห้ามใช้ HN หรือเลขบัตรประชาชน</span></div>
                             </div>
 
-                            <div style="margin-bottom:16px;">
+                            <!-- V101.597 (owner 2026-12-23 via PO "A ซ่อนชื่อ ใช้เลขเคส"): the patient name is not asked any more; the field stays hidden so old readers keep working -->
+                            <div id="u-case-customer-row" hidden style="margin-bottom:16px;">
                                 <label class="u-sr" for="u-case-customer">👤 Patient Name / 환자 이름</label><input type="text" id="u-case-customer" placeholder="👤 Patient name" data-th-placeholder="👤 ชื่อผู้ป่วย" data-kr-placeholder="👤 환자 이름"
                                        style="width:100%; padding:12px; border:1px solid #e2e8f0; border-radius:10px; font-size:0.95em;">
                             </div>
@@ -5773,7 +5797,8 @@
                                 onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
                             🚀 Send / 보내기 / ส่ง
                         </button>
-                        <div id="u-pdf-cond" class="u-pdf-cond" data-th="การแนบ PDF หรือรูปถ่าย ถือว่าคุณปิดชื่อผู้ป่วย, HN, เลขบัตร และที่อยู่ทุกหน้าแล้ว">Attaching a PDF or photo means you covered the patient name, HN, ID number and address on every page. PDF나 사진을 첨부하면 모든 페이지의 환자 이름, HN, 신분증 번호, 주소를 가린 것으로 간주합니다.</div>
+                        <label id="u-pdpa" class="u-pdpa"><input type="checkbox" id="u-pdpa-ok"> <span><span class="l1-en">I checked: no name, HN, phone, address, ID number or other data that identifies the patient in the case details or files.</span><span class="l1-kr">사례 내용과 파일에 환자를 알아볼 수 있는 이름, HN, 전화번호, 주소, 신분증 번호 등이 없음을 확인했습니다</span><span class="l1-th">ตรวจแล้ว ไม่มีชื่อ HN เบอร์โทร ที่อยู่ เลขบัตร หรือข้อมูลที่ระบุตัวผู้ป่วย ในรายละเอียดเคสและไฟล์แนบ</span></span></label>
+                        <div id="u-pdf-cond" class="u-pdf-cond"><span class="l1-en">Attaching a PDF or photo means you covered the patient's name, HN, phone, ID number and address on every page.</span><span class="l1-kr">PDF나 사진을 첨부하면 모든 페이지의 환자 이름, HN, 전화번호, 신분증 번호, 주소를 가린 것으로 간주합니다</span><span class="l1-th">การแนบ PDF หรือรูปถ่าย ถือว่าคุณปิดชื่อผู้ป่วย HN เบอร์โทร เลขบัตร และที่อยู่ทุกหน้าแล้ว</span></div>
                     </div>
                 </div>
             </div>
@@ -6099,6 +6124,8 @@
                     <button type="button" id="dx-image-btn" class="dc-submit-image-btn" onclick="document.getElementById('dx-image-input').click()">📷 Fill from image</button>
                     <span class="dc-submit-image-hint">Infographic · page · label → AI fills the empty fields, you check · image goes to admin</span>
                     <div id="dx-image-preview" class="dc-submit-image-preview" hidden><img id="dx-image-thumb" alt=""><span id="dx-image-meta" class="dc-submit-image-meta"></span><button type="button" class="dc-submit-image-remove" onclick="ddImageClear('dx')">✕ Remove</button></div>
+                    <!-- V101.601 owner "A เพิ่มขั้นยืนยัน": no AI read on pick; see the picture, tick, then tap -->
+                    <div id="dx-ai-ok-row" class="ai-ok-row" hidden><label class="ai-ok ai-ok-l1"><input type="checkbox" id="dx-ai-ok" onchange="aiOkSync('dx')"> <span><span class="l1-en">This picture has no patient data: no name, HN, face, ID number or address</span><span class="l1-kr">이 사진에는 환자 정보가 없습니다: 이름, HN, 얼굴, 신분증 번호, 주소 없음</span><span class="l1-th">รูปนี้ไม่มีข้อมูลผู้ป่วย: ไม่มีชื่อ HN ใบหน้า เลขบัตร หรือที่อยู่</span></span></label><button type="button" id="dx-ai-read" class="ai-ok-btn ai-ok-l1" disabled onclick="ddReadImageWithAI('dx')"><span class="l1-en">🔍 Read with AI</span><span class="l1-kr">🔍 AI로 읽기</span><span class="l1-th">🔍 ให้ AI อ่าน</span></button></div>
                     <div id="dx-image-note" class="dc-submit-image-note" hidden></div>
                 </div>
 
@@ -6262,6 +6289,8 @@
                     <button type="button" id="dc-image-btn" class="dc-submit-image-btn" onclick="document.getElementById('dc-image-input').click()">📷 Fill from image</button>
                     <span class="dc-submit-image-hint">Infographic · page · label → AI fills the empty fields, you check · image goes to admin</span>
                     <div id="dc-image-preview" class="dc-submit-image-preview" hidden><img id="dc-image-thumb" alt=""><span id="dc-image-meta" class="dc-submit-image-meta"></span><button type="button" class="dc-submit-image-remove" onclick="ddImageClear('dc')">✕ Remove</button></div>
+                    <!-- V101.601 owner "A เพิ่มขั้นยืนยัน": no AI read on pick; see the picture, tick, then tap -->
+                    <div id="dc-ai-ok-row" class="ai-ok-row" hidden><label class="ai-ok ai-ok-l1"><input type="checkbox" id="dc-ai-ok" onchange="aiOkSync('dc')"> <span><span class="l1-en">This picture has no patient data: no name, HN, face, ID number or address</span><span class="l1-kr">이 사진에는 환자 정보가 없습니다: 이름, HN, 얼굴, 신분증 번호, 주소 없음</span><span class="l1-th">รูปนี้ไม่มีข้อมูลผู้ป่วย: ไม่มีชื่อ HN ใบหน้า เลขบัตร หรือที่อยู่</span></span></label><button type="button" id="dc-ai-read" class="ai-ok-btn ai-ok-l1" disabled onclick="ddReadImageWithAI('dc')"><span class="l1-en">🔍 Read with AI</span><span class="l1-kr">🔍 AI로 읽기</span><span class="l1-th">🔍 ให้ AI อ่าน</span></button></div>
                     <div id="dc-image-note" class="dc-submit-image-note" hidden></div>
                 </div>
 
@@ -11569,19 +11598,68 @@
             slot._eggTimer = setTimeout(() => { slot.innerHTML = ''; logo.style.boxShadow = ''; }, 2000);
         }
 
+        // V101.602 (owner 2026-12-23 via PO "แบบ ก: เพิ่มการ์ด "ช่อง YouTube" ใน Explore"): YouTube channel tiles above the shops.
+        // Built-in list + any review_links doc the admin saved with type 'youtube' (admin form ▶️ YouTube). A plain link to a new tab:
+        // no Beri, no review / copy tools, no explOpenLink, no Firestore write, no player.
+        // V101.605 (owner via PO "ทำปก ลด text ซ้ำ"): each built-in channel has its own AI-drawn cover (public/explore-yt/*.webp,
+        // Gemini web - no logo, profile picture, banner, face or text from the channel). An admin-added channel has no cover file, so it
+        // gets a gradient + first letter made from a hash of its name: no admin.html change, no picture fetched from YouTube.
+        // V101.605 (owner via PO "ภาพจริงของช่องทำเป็นเล็กๆ มุมซ้ายล่าง ทับภาพที่เราวาด"): built-in channels also show the channel's own
+        // profile picture as a small circle at the bottom-left of the cover. It is loaded from YouTube's image server when shown (no copy in
+        // this repo, no change to the picture, no referrer sent); if it does not load the circle is removed and the cover stays.
+        // Only the URLs written here are used (yt3.googleusercontent.com); an admin-added channel gets no picture.
+        // '@9arm.' keeps its dot: that is the real handle ('@9arm' is another channel).
+        const EXPLORE_YT = [
+            { id: 'yt-9arm', title: '9arm', url: 'https://www.youtube.com/@9arm.', cover: 'explore-yt/9arm.webp', alt: 'Illustration: a laptop, circuit lines and a robot arm', avatar: 'https://yt3.googleusercontent.com/akMx9Hn1be32NzcpB9VovBgQTmgew0_yBhMGmk_Uj2gIdlEaM6158lA5r2NShIUTp-UT0URIYg=s88-c-k-c0x00ffffff-no-rj' },
+            { id: 'yt-sundayboyinvest', title: 'SundayBoyInvest', url: 'https://www.youtube.com/@SundayboyInvest', cover: 'explore-yt/sundayboyinvest.webp', alt: 'Illustration: a rising bar chart, coins and a small plant', avatar: 'https://yt3.googleusercontent.com/2LhAvuDSc_S6QZwHGZX9pSm8Y4A5MrrvvrbSfb-fDevju-LszPLx_aF-MR4Bo3qAePbOnv9DAlw=s88-c-k-c0x00ffffff-no-rj' },
+        ];
+        function explYtOk(url) { return /^https:\/\/(www\.|m\.)?youtube\.com\/@[A-Za-z0-9._-]+\/?$/.test(String(url || '')); }
+        function explYtList() {
+            const seen = new Set(), out = [];
+            EXPLORE_YT.concat(reviewLinksCache.filter(l => l.type === 'youtube')).forEach(l => {
+                const key = String(l.url || '').toLowerCase().replace(/\/+$/, '');
+                if (!explYtOk(l.url) || seen.has(key)) return;
+                seen.add(key); out.push(l);
+            });
+            return out;
+        }
+        function explYtKey(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9ก-๙]/g, ''); }
+        function explYtHue(t) { let h = 0; for (const c of String(t || '')) h = (h * 31 + c.codePointAt(0)) >>> 0; return h % 360; }
+        function renderExploreChannels() {
+            const box = document.getElementById('explore-yt'), list = document.getElementById('explore-yt-list');
+            if (!box || !list) return;
+            const ch = explYtList();
+            box.hidden = !ch.length;
+            list.innerHTML = ch.map(l => {
+                const title = String(l.title || 'YouTube'), name = escapeHtml(title), at = (String(l.url).match(/\/(@[^/?#]+)/) || [])[1] || '';
+                const letter = escapeHtml((Array.from(title).find(c => /[A-Za-z0-9ก-ฮ]/.test(c)) || '?').toUpperCase());
+                const cover = l.cover && /^explore-yt\/[a-z0-9-]+\.webp$/.test(l.cover)   // built-in covers only (an admin link has no cover field)
+                    ? `<img src="${l.cover}" alt="${escapeHtml(l.alt || '')}" width="320" height="180" loading="lazy" decoding="async" onerror="this.remove()">` : '';
+                const own = EXPLORE_YT.includes(l) && /^https:\/\/yt3\.googleusercontent\.com\/[A-Za-z0-9_-]+=s88-c-k-c0x00ffffff-no-rj$/.test(l.avatar || '')   // built-in list only
+                    ? `<img class="expl-yt-avatar" src="${l.avatar}" alt="" width="44" height="44" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+                const handle = explYtKey(at) && explYtKey(at) !== explYtKey(title) ? `<span class="expl-cat">${escapeHtml(at)}</span>` : '';   // the @handle only when it is not just the name again
+                return `<a class="expl-yt-card" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" data-yt="${escapeHtml(l.id || '')}" aria-label="Open the YouTube channel ${name} (new tab)" title="Opens YouTube in a new tab · no Beri" data-th-title="เปิด YouTube ในแท็บใหม่ · ไม่ได้ Beri" data-kr-title="새 탭에서 YouTube 열기 · Beri 없음">`
+                    + `<span class="expl-yt-cover" style="--h:${explYtHue(title)}"><span class="expl-yt-letter" aria-hidden="true">${letter}</span>${cover}${own}<span class="expl-yt-play" aria-hidden="true">▶</span></span><span class="expl-name">${name}</span>${handle}</a>`;
+            }).join('');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => { try { renderExploreChannels(); } catch (e) { console.warn('explore channels', e); } });   // V101.602: shown before the links load
+
         function renderExploreLinks() {
             const container = document.getElementById('explore-links-list');
             const empty = document.getElementById('explore-links-empty');
+            renderExploreChannels();   // V101.602
             if (!container) return; // tab not in DOM yet / not on this page
-            if (!reviewLinksCache.length) {
+            const shops = reviewLinksCache.filter(l => l.type !== 'youtube');   // V101.602: YouTube links are channel tiles, not shops
+            if (!shops.length) {
                 container.innerHTML = '';
                 if (empty) empty.style.display = 'block';
                 return;
             }
             if (empty) empty.style.display = 'none';
             // V101.154: the two highest-reward shops not yet earned are drawn double-width (ties: list order)
-            const featured = new Set(reviewLinksCache.map((l, i) => [l, i]).filter(([l]) => !reviewLinkClicksCache[l.id]).sort((a, b) => (b[0].beriReward || 0) - (a[0].beriReward || 0) || a[1] - b[1]).slice(0, 2).map(([l]) => l.id));
-            container.innerHTML = reviewLinksCache.map(link => {
+            const featured = new Set(shops.map((l, i) => [l, i]).filter(([l]) => !reviewLinkClicksCache[l.id]).sort((a, b) => (b[0].beriReward || 0) - (a[0].beriReward || 0) || a[1] - b[1]).slice(0, 2).map(([l]) => l.id));
+            container.innerHTML = shops.map(link => {
                 const clicked = !!reviewLinkClicksCache[link.id];
                 const safeTitle = escapeHtml(link.title || 'Untitled');
                 // V96.67: a claimed card is a light-green tint + a bare ✓ (was the
@@ -19222,6 +19300,7 @@
                 const meta = document.getElementById('p-photo-meta');
                 if (meta) meta.textContent = `${width}×${height} · ${(blob.size / 1024).toFixed(0)} KB`;
                 if (btn) btn.innerHTML = '📷 Change photo 사진 변경';
+                aiOkReset('p', true);   // V101.601: a new photo needs a new tick
             } catch (err) {
                 console.warn('onProductPhotoPicked failed:', err);
                 setProductPhotoNote('Could not process that photo — please try another one. 처리하지 못했습니다.', 'error');
@@ -19241,6 +19320,7 @@
         function clearProductPhoto() {
             clearProductPhotoPreviewUrl();
             window.productPhotoBlob = null;
+            aiOkReset('p', false);   // V101.601
             const preview = document.getElementById('p-photo-preview');
             if (preview) preview.style.display = 'none';
             const img = document.getElementById('p-photo-img');
@@ -19290,6 +19370,7 @@
                 setProductPhotoNote('Attach a photo first. 사진을 먼저 첨부해주세요.', 'error');
                 return;
             }
+            if (!aiOkTicked('p')) { setProductPhotoNote(aiOkSay('Tick "no patient data" first.', '먼저 "환자 정보 없음"에 체크하세요.', 'ติ๊กยืนยันว่าไม่มีข้อมูลผู้ป่วยก่อน'), 'warn'); return; }   // V101.601
 
             const targets = ['p-name', 'p-size', 'p-description'];
             const occupied = targets.some(id => (document.getElementById(id) || {}).value) || getProductFormState().category;
@@ -19355,6 +19436,7 @@
                 setProductPhotoNote('Could not read the photo right now — please fill the form in yourself or try again. 지금은 읽을 수 없습니다.', 'error');
             } finally {
                 if (btn) { btn.disabled = false; btn.innerHTML = previousLabel; }
+                aiOkSync('p');   // V101.601
             }
         }
         // ────────────────────────────────────────────────────────────────────
@@ -20997,6 +21079,7 @@
             st.sourceImage = null;
             const input = document.getElementById(kind + '-image-input'); if (input) input.value = '';
             ddImageShowPreview(kind, '', ''); ddImageNote(kind, '', '');
+            aiOkReset(kind, false);   // V101.601
         }
         // Edit-pending: show the image already on the draft; submit keeps its url/path.
         function ddSetSourceImageFromDraft(kind, draft) {
@@ -21004,6 +21087,23 @@
             if (!draft || !draft.sourceImageUrl) return;
             DD_IMAGE_FORMS[kind].state().sourceImage = { url: draft.sourceImageUrl, path: draft.sourceImagePath || '', existing: true };
             ddImageShowPreview(kind, draft.sourceImageUrl, 'Image attached to this draft');
+        }
+        // V101.601 (owner 2026-12-23 via PO "A เพิ่มขั้นยืนยัน"): a picture goes to AI only after the intern has seen it, ticked
+        // "no patient data" and tapped the AI button. k = 'dx' | 'dc' | 'p' (Product). A new or removed picture clears the tick.
+        function aiOkLang() { const b = document.body && document.body.classList; return !b ? 'en' : b.contains('lang-th-on') ? 'th' : b.contains('lang-kr-on') ? 'kr' : 'en'; }
+        function aiOkSay(en, kr, th) { const l = aiOkLang(); return l === 'th' ? th : l === 'kr' ? kr : en; }
+        function aiOkTicked(k) { const c = document.getElementById(k + '-ai-ok'); return !!(c && c.checked); }
+        function aiOkHasPic(k) { if (k === 'p') return !!window.productPhotoBlob; const st = DD_IMAGE_FORMS[k].state(); return !!(st.sourceImage && st.sourceImage.blob); }
+        function aiOkSync(k) {
+            const btn = document.getElementById(k === 'p' ? 'p-vision-btn' : k + '-ai-read'), row = document.getElementById(k + '-ai-ok-row');
+            if (btn) btn.disabled = !(aiOkTicked(k) && aiOkHasPic(k));
+            if (row) { if (aiOkTicked(k)) row.classList.add('ai-ok-on'); else row.classList.remove('ai-ok-on'); }
+        }
+        function aiOkReset(k, show) {
+            const c = document.getElementById(k + '-ai-ok'), row = document.getElementById(k + '-ai-ok-row');
+            if (c) c.checked = false;
+            if (row && k !== 'p') row.hidden = !show;
+            aiOkSync(k);
         }
         async function ddImagePicked(ev, kind) {
             const file = ev.target.files && ev.target.files[0];
@@ -21019,7 +21119,8 @@
                 const previewUrl = URL.createObjectURL(blob);
                 st.sourceImage = { blob, previewUrl, existing: false };
                 ddImageShowPreview(kind, previewUrl, width + '×' + height + ' · ' + Math.round(blob.size / 1024) + ' KB');
-                await ddReadImageWithAI(kind);
+                aiOkReset(kind, true);   // V101.601: no AI read on pick
+                ddImageNote(kind, aiOkSay('Check the picture, tick the box, then tap 🔍 Read with AI.', '사진을 확인하고 체크한 뒤 🔍 AI로 읽기를 누르세요.', 'ดูรูปก่อน ติ๊กช่องยืนยัน แล้วกด 🔍 ให้ AI อ่าน'), '');
             } catch (e) {
                 ddImageNote(kind, '⚠️ ' + (e && e.message ? e.message : 'Could not use that image'), 'error');
             }
@@ -21028,7 +21129,10 @@
             const st = DD_IMAGE_FORMS[kind].state();
             const btn = document.getElementById(kind + '-image-btn');
             if (!st.sourceImage || !st.sourceImage.blob) return;
+            if (!aiOkTicked(kind)) { ddImageNote(kind, aiOkSay('Tick "no patient data" first.', '먼저 "환자 정보 없음"에 체크하세요.', 'ติ๊กยืนยันว่าไม่มีข้อมูลผู้ป่วยก่อน'), 'warn'); return; }   // V101.601
+            const read = document.getElementById(kind + '-ai-read');
             if (btn) btn.disabled = true;
+            if (read) read.disabled = true;
             ddImageNote(kind, '🔍 AI is reading the image…', '');
             try {
                 const authUser = await ensureFirebaseAuthReady(10000);
@@ -21052,6 +21156,7 @@
                 ddImageNote(kind, '⚠️ AI could not read the image: ' + (e && e.message ? e.message : 'unknown error') + '. The image will still be attached.', 'warn');
             } finally {
                 if (btn) btn.disabled = false;
+                aiOkSync(kind);
             }
         }
         // Content-addressed like product photos, under the intern's own uid so the
@@ -27268,14 +27373,25 @@ async function archiveDoneCard(cardId) {
             el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'click', clear, { once: true });
         }
 
+        // V101.597 owner "A แต่ admin เห็นปกติ": an old case's patient name shows as initials on the intern side only
+        // ("นายสมชาย ใจดี" -> "ส.ใ."; titles dropped, leading Thai vowels skipped like admin alabastaInitials). Firestore keeps the name; admin sees it in full.
+        function caseInitials(name) {
+            const t = String(name || '').trim().replace(/^(นางสาว|นาง|นาย|น\.ส\.|ด\.ช\.|ด\.ญ\.|เด็กชาย|เด็กหญิง|(mr|mrs|ms|miss|dr)\.?\s)\s*/i, '');
+            return t.split(/\s+/).filter(Boolean).slice(0, 2).map(w => { const core = w.replace(/^[เแโใไ]+/, '') || w; return Array.from(core)[0] + '.'; }).join('');
+        }
+        // V101.597: the language the page shows (TH wins when TH + KR are both on, like the .l1-* CSS)
+        function uLang1() { const c = document.body.classList; return c.contains('lang-th-on') ? 'th' : c.contains('lang-kr-on') ? 'kr' : 'en'; }
         async function submitUnifiedCase() {
             if (!requireRegistered()) return;   // V101.159
             const caseId = document.getElementById('u-case-id').value.trim();
-            const customer = document.getElementById('u-case-customer').value.trim();
+            const customer = '';   // V101.597 owner A (ซ่อนชื่อ ใช้เลขเคส): the patient name is no longer asked or saved
             const systemKey = selectedCaseSystems[0] || '';
             const note = document.getElementById('u-case-note').value.trim();
-            if (!caseId) { markUnifiedErr('u-case-id'); throw new Error('Case No. is required · กรุณากรอก Case No.'); }
-            if (!systemKey) { markUnifiedErr('u-case-system'); throw new Error('Please pick a disease system · กรุณาเลือกระบบโรค'); }
+            const l1 = uLang1(), say = (en, kr, th) => l1 === 'th' ? th : l1 === 'kr' ? kr : en;   // V101.597: one language, the one in use
+            if (!caseId) { markUnifiedErr('u-case-id'); throw new Error(say('Case No. is required', '케이스 번호를 입력하세요', 'กรุณากรอกเลขเคส')); }
+            if (!systemKey) { markUnifiedErr('u-case-system'); throw new Error(say('Please pick a disease system', '질환 체계를 선택하세요', 'กรุณาเลือกระบบโรค')); }
+            // V101.597: the intern confirms there is no patient identity in the case text or files (faculty handbook: revealing patient data = fail)
+            if (!document.getElementById('u-pdpa-ok').checked) { markUnifiedErr('u-pdpa'); throw new Error(say('Please tick: no patient identity in the case', '환자 신원 정보가 없음을 확인해 체크하세요', 'กรุณาติ๊กยืนยันว่าไม่มีข้อมูลที่ระบุตัวผู้ป่วย')); }
             const systemLabels = {
                 respiratory: 'Respiratory / ระบบทางเดินหายใจ',
                 cardio: 'Cardiovascular / ระบบหัวใจ',
@@ -27309,6 +27425,7 @@ async function archiveDoneCard(cardId) {
             document.getElementById('u-case-id').value = '';
             document.getElementById('u-case-customer').value = '';
             document.getElementById('u-case-note').value = '';
+            document.getElementById('u-pdpa-ok').checked = false;   // V101.597 ask again for the next case
             window.caseExtrasReset?.();
             document.getElementById('u-case-symptom-other').value = '';
             resetCaseSystems();
@@ -27654,7 +27771,7 @@ async function archiveDoneCard(cardId) {
             const tagPreview = (symptomTags || []).slice(0, 3).join(', ');
             const tagOverflow = (symptomTags || []).length > 3 ? '…' : '';
             summaryEl.innerHTML = `
-                <div><strong>HN ${escapeHtml(caseId)}</strong> · ${sysLabel}</div>
+                <div><strong>Case ${escapeHtml(caseId)}</strong> · ${sysLabel}</div>
                 ${tagPreview ? `<div style="margin-top:4px;">${escapeHtml(tagPreview)}${tagOverflow}</div>` : ''}
                 ${customer ? `<div style="margin-top:4px;">👤 ${escapeHtml(customer)}</div>` : ''}
             `;
@@ -28293,7 +28410,7 @@ async function archiveDoneCard(cardId) {
                 }
             };
 
-            if (!caseId) return alert("Please specify Case No. (HN / Ref No.)\n환자번호(HN)를 입력해주세요.");
+            if (!caseId) return alert("Please specify the Case No.\n케이스 번호를 입력하세요\nกรุณากรอกเลขเคส");
 
             // 🔥 V91.49: Enhanced submit button with loading state
             const submitBtn = document.getElementById('case-submit-btn');
@@ -28395,7 +28512,7 @@ async function archiveDoneCard(cardId) {
                 // Notify LINE
                 if (liff.isInClient()) {
                     try {
-                        const msg = `🩺 New Case Submitted!\n\n👤 ${userProfile.displayName}\n🆔 HN: ${caseId}\n🏥 System: ${disease}\n👤 Patient: ${customer || '-'}`;
+                        const msg = `🩺 New Case Submitted!\n\n👤 ${userProfile.displayName}\n🆔 Case No.: ${caseId}\n🏥 System: ${disease}`;   // V101.597: no patient name, no HN
                         await liff.sendMessages([{ type: "text", text: msg }]);
                     } catch (err) { console.error("LINE Notify Error:", err); }
                 }
@@ -28627,9 +28744,9 @@ async function archiveDoneCard(cardId) {
                             <div class="case-card${isPending ? ' is-pending' : ' is-reviewed'}${dlMiss ? ' dl-miss' : ''}"${isPending ? ' title="Pending review" data-th-title="รอตรวจ" data-kr-title="검토 대기"' : ''} data-emoji="${sysEmoji(sys)}" data-n="${ci + 1}" style="--h:${sysHue(sys)}">
                                 <div class="case-card-top">
                                     <div class="case-card-line">
-                                        <div class="case-card-id" title="HN / Ref"><span class="case-card-sys" title="${escapeHtml(sys)}" aria-hidden="true">${sysEmoji(sys)}</span><span class="case-card-pre">HN / Ref: </span>${escapeHtml(c.caseGroup?.base || c.caseId)}${parts.length ? ' <span class="case-parts-n">PDF · ' + parts.length + ' cases</span>' : ''}</div>
+                                        <div class="case-card-id" title="Case No."><span class="case-card-sys" title="${escapeHtml(sys)}" aria-hidden="true">${sysEmoji(sys)}</span><span class="case-card-pre">Case No.: </span>${escapeHtml(c.caseGroup?.base || c.caseId)}${parts.length ? ' <span class="case-parts-n">PDF · ' + parts.length + ' cases</span>' : ''}</div>
                                         <div class="case-card-meta">
-                                            ${c.customer ? `<span class="lang-no-toggle"><i class="fa-solid fa-user"></i> ${c.customer}</span>` : '<span><i class="fa-solid fa-user"></i> Unnamed patient</span>'}
+                                            ${c.customer ? `<span class="lang-no-toggle case-card-pt" title="Patient initials (old case)"><i class="fa-solid fa-user"></i> ${escapeHtml(caseInitials(c.customer))}</span>` : ''}
                                             ${dateText ? `<span><i class="fa-solid fa-calendar"></i> ${dateText}</span>` : ''}
                                             ${dlMiss ? `<span class="case-dl-miss" title="Daily log: ${!dl.plan && !dl.assessment ? 'Plan and Assessment' : !dl.plan ? 'Plan' : 'Assessment'} empty" data-th-title="Daily log: ยังไม่ได้เขียน ${!dl.plan && !dl.assessment ? 'Plan และ Assessment' : !dl.plan ? 'Plan' : 'Assessment'}" data-kr-title="Daily log: ${!dl.plan && !dl.assessment ? 'Plan · Assessment' : !dl.plan ? 'Plan' : 'Assessment'} 미작성" aria-label="Daily log incomplete">⚠️</span>` : ''}
                                         </div>
@@ -28965,9 +29082,9 @@ async function archiveDoneCard(cardId) {
 <script src="karaoke-songs.js?v=V101.519" defer></script>
 <script src="karaoke.js?v=V101.522" defer></script>   <!-- V101.519 🎤 KARA-O (solo, docs/features/karaoke.md) -->
 <script src="karaoke-anim.js?v=V101.522" defer></script>   <!-- V101.522 🎬 KARA-O step tutorial (docs/features/karaoke-tutorial.md) -->
-<script src="snap-cards.js?v=V101.593" defer></script>   <!-- V101.571 💊 13 cards: the v7 wording (owner OK to ship 2026-12-20; cards still show the not-checked label) -->
-<script src="snap-rules.js?v=V101.537" defer></script>   <!-- V101.537 💊 the board shuffles every card (S4a) -->
-<script src="snap.js?v=V101.593" defer></script>   <!-- V101.570 💊 a pharmacist-read card shows a person icon (S14) · V101.534 💊 Label Snap (you + 3 bots, docs/features/label-snap.md) -->
+<script src="snap-cards.js?v=V101.594" defer></script>   <!-- V101.571 💊 13 cards: the v7 wording (owner OK to ship 2026-12-20; cards still show the not-checked label) -->
+<script src="snap-rules.js?v=V101.594" defer></script>   <!-- V101.537 💊 the board shuffles every card (S4a) -->
+<script src="snap.js?v=V101.594" defer></script>   <!-- V101.570 💊 a pharmacist-read card shows a person icon (S14) · V101.534 💊 Label Snap (you + 3 bots, docs/features/label-snap.md) -->
 <script src="code-ich-open.js?v=V101.572" defer></script>   <!-- V101.572 🚨 CODE ICH (solo, docs/features/code-ich.md) -->
 <script src="kidney-rescue-open.js?v=V101.586" defer></script>   <!-- V101.574 🫘 Kidney Rescue (solo, docs/features/kidney-rescue.md) -->
 <script src="game-lock.js?v=V101.591" defer></script>
