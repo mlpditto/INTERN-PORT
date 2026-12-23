@@ -6,9 +6,9 @@ The intern Schedule page (week strip, month card, agenda buckets, check-in pill,
 
 Intern: home ▸ Schedule. Admin: Events form ▸ 🎌 Holidays panel; Dashboard 🗓 strip.
 
-## B2 layout (V101.617)
+## B2 layout (V101.619)
 
-Owner 2026-12-23 via PO: "B / ปรับให้สวยงาม ลดข้อความซ้ำซ้อน / AI icon ลดการใช้ text" → picked "ใช้ B2 ส่งทีมทำฉบับร่าง". Language rule, owner's answer: "อังกฤษ + ภาษารอง (Recommended)" — every new label is English bold on top with the chosen second language (TH / KR) small underneath; English is always shown. Look and placement only: every button keeps its id, its handler and what it saves.
+Owner 2026-12-23 via PO: "B / ปรับให้สวยงาม ลดข้อความซ้ำซ้อน / AI icon ลดการใช้ text" → picked "ใช้ B2 ส่งทีมทำฉบับร่าง". Round 2 (owner "แก้ 2 จุดก่อน แล้วขอดูอีกรอบ"): Check-in / Journal / Case in one row of 3, the training-dates note on its own line. Release: owner "ขึ้นเมื่อทดสอบผ่านครบ (Recommended)" → V101.619. Language rule, owner's answer: "อังกฤษ + ภาษารอง (Recommended)" — every new label is English bold on top with the chosen second language (TH / KR) small underneath; English is always shown. Look and placement only: every button keeps its id, its handler and what it saves.
 
 Top to bottom:
 
@@ -27,7 +27,7 @@ QA: `schedule-b2-qa` (every point above, the old handlers still run, 320 / 390 �
 
 ## Scripts that drive it
 
-- `schedule-b2-qa` — V101.617 B2 layout: one strip with Day log dots, Today tiles with status circles, Day log chips + icon buttons, This month under Today with 4 labelled buttons, 44 px, 320 / 390 × EN / TH / KR + dark
+- `schedule-b2-qa` — V101.619 B2 layout: one strip with Day log dots, Today tiles with status circles, Day log chips + icon buttons, This month under Today with 4 labelled buttons, 44 px, 320 / 390 × EN / TH / KR + dark
 - `schedule-ui-qa` — one-page Schedule: range row, week strip rings, month card, agenda list, tiles
 - `schedule-s1-qa` — month card names its month and folds (clock pinned to Thu 22 Oct 2026)
 - `schedule-s2-qa` — "Day N / M" bar + days left under the title (clock pinned)

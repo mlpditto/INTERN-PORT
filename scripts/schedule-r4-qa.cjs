@@ -107,7 +107,7 @@ const rowTitles = page => page.evaluate(() => [...document.querySelectorAll('#sc
         ({ page, ctx } = await open(browser, true));
         const tiles = await page.evaluate(() => [...document.querySelectorAll('#sch-agenda .sch-tile')].map(t => ({ t: t.querySelector('.tt').textContent.trim(), done: t.classList.contains('done'), op: getComputedStyle(t).opacity, st: t.querySelector('.tst') && t.querySelector('.tst').getAttribute('aria-label') })));
         assert.deepEqual(tiles.map(t => t.t), ['Journal', 'Case'], 'tiles stay in order: ' + JSON.stringify(tiles));
-        assert.ok(tiles.every(t => t.done && +t.op < 1 && t.st === 'Done today'), 'both faded, with the green ✓ circle (V101.617 B2): ' + JSON.stringify(tiles));
+        assert.ok(tiles.every(t => t.done && +t.op < 1 && t.st === 'Done today'), 'both faded, with the green ✓ circle (V101.619 B2): ' + JSON.stringify(tiles));
         const counted = await page.evaluate(() => { const its = schAgendaItems(); const m = schWeekMarks(its)[schDateKey(new Date())] || {}; return { today: its.filter(it => schBucketOf(it, new Date()) === 'today').map(it => it.kind), jo: !!m.jo, co: !!m.co }; });
         assert.ok(!counted.today.includes('j') && !counted.today.includes('c') && !counted.jo && !counted.co, 'a done tile is not a to-do (badge / ring): ' + JSON.stringify(counted));
         assert.ok(!(await page.textContent('#sch-agenda')).includes('All done'), 'no "All done" message');

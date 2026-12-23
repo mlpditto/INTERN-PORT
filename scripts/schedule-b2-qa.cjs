@@ -1,4 +1,4 @@
-// V101.617 🗓 Schedule B2 (docs/features/schedule.md § B2 layout). Owner 2026-12-23 via PO: "B / ปรับให้สวยงาม ลดข้อความซ้ำซ้อน / AI icon ลดการใช้ text"
+// V101.619 🗓 Schedule B2 (docs/features/schedule.md § B2 layout). Owner 2026-12-23 via PO: "B / ปรับให้สวยงาม ลดข้อความซ้ำซ้อน / AI icon ลดการใช้ text"
 // → "ใช้ B2 ส่งทีมทำฉบับร่าง"; labels "อังกฤษ + ภาษารอง (Recommended)". The REAL public/index.html (file://, network blocked, Firebase stubbed,
 // clock pinned to Wed 23 Dec 2026 12:30 Bangkok). Look and placement only: every old button keeps its id and handler.
 'use strict';
@@ -10,8 +10,8 @@ const T0 = new Date('2026-12-23T12:30:00+07:00').getTime();
 let n = 0; const ok = (c, m) => { n++; assert.ok(c, m); };
 
 const html = fs.readFileSync('public/index.html', 'utf8');
-ok(/<title>[^<]*V101\.617[^<]*<\/title>/.test(html.slice(0, 600)), 'title carries V101.617');
-ok(/schedule-b2\.css\?v=V101\.617/.test(html) && fs.existsSync('public/schedule-b2.css'), 'the page loads schedule-b2.css?v=V101.617');
+ok(/<title>[^<]*V101\.619[^<]*<\/title>/.test(html.slice(0, 600)), 'title carries V101.619');
+ok(/schedule-b2\.css\?v=V101\.619/.test(html) && fs.existsSync('public/schedule-b2.css'), 'the page loads schedule-b2.css?v=V101.619');
 
 async function open(browser, w, opts = {}) {
     const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, timezoneId: 'Asia/Bangkok', colorScheme: opts.dark ? 'dark' : 'light' });
