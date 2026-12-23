@@ -28,8 +28,14 @@ ok(C({ ...base, coMeds: ['warfarin'] }).level === 'red' && C({ ...base, coMeds: 
 ok(C({ ...base, comorbid: ['age65'], coMeds: ['steroid_ssri'] }).level === 'red', 'age ≥ 65 + steroid / SSRI → 🔴 (prototype rule, see PR notes vs ACG 2009)');
 r = C({ ...base, comorbid: ['age65'] }); ok(r.level === 'amber' && r.warns.includes('wa_gi') && /PPI/.test(H.msg('wa_gi', 'en')), 'age ≥ 65 alone → 🟡 moderate GI risk, PPI advised');
 r = C({ ...base, contra: ['preg_20_29'] }); ok(r.level === 'red' && r.title === 't_preg' && r.avoids.includes('av_preg20') && r.refers.includes('rf_preg20') && /48/.test(H.msg('rf_preg20', 'en')), 'pregnant 20–29 wk → 🔴 avoid; only if prescribed, lowest dose, > 48 h ultrasound (FDA 2020)');
-r = C({ ...base, contra: ['preg_30'] }); ok(r.level === 'red' && r.avoids.includes('av_preg30') && !r.avoids.includes('av_preg20') && /ductus/.test(H.msg('av_preg30', 'en')), 'pregnant ≥ 30 wk → 🔴 contraindicated (ductus arteriosus)');
+r = C({ ...base, contra: ['preg_30'] }); ok(r.level === 'red' && r.title === 't_preg30' && r.avoids.includes('av_preg30') && !r.avoids.includes('av_preg20') && /ductus/.test(H.msg('av_preg30', 'en')), 'pregnant ≥ 30 wk → 🔴 contraindicated (ductus arteriosus)');
 r = C({ ...base, contra: ['preg_u20'] }); ok(r.level === 'amber' && r.warns.includes('wa_preg_u20'), 'pregnant < 20 wk → 🟡 amber');
+ok(/^Paracetamol \(ขนาดเหมาะสม\) หรือยาทาเฉพาะที่ \(topical NSAID\) \(/.test(H.msg('ok_default', 'th')) && /a topical NSAID/.test(H.msg('ok_default', 'en')) && /외용 NSAID/.test(H.msg('ok_default', 'kr')), 'owner 2026-12-23 (#2762 item 5): Thai names the term once as "ยาทาเฉพาะที่ (topical NSAID)"; EN / KR keep topical NSAID');
+ok(H.msg('t_preg30', 'th') === 'ตั้งครรภ์ ≥ 30 สัปดาห์' && H.msg('t_preg', 'th') === 'ตั้งครรภ์ 20–29 สัปดาห์' && H.msg('t_preg30', 'en') === 'Pregnant ≥ 30 weeks' && H.msg('t_preg', 'en') === 'Pregnant 20–29 weeks' && H.msg('t_preg30', 'kr') === '임신 30주 이상' && H.msg('t_preg', 'kr') === '임신 20–29주', 'K84 v3: the ≥ 30 wk result title is its own (no longer "≥ 20 wk" for both ranges), TH / EN / KR');
+{ const t = (k) => H.CONTRA.find((x) => x[0] === k); const aw = t('asthma_only')[2]; const st = H.UI.steps[1];
+  ok(aw[0] === 'ยังไม่เคยหอบหลังใช้ NSAIDs หรือแอสไพริน' && /NSAID or aspirin/.test(aw[1]) && /NSAID 또는 아스피린/.test(aw[2]) && /NSAIDs หรือแอสไพริน/.test(H.msg('wa_asthma', 'th')) && /NSAID or aspirin/.test(H.msg('wa_asthma', 'en')) && /NSAID 또는 아스피린/.test(H.msg('wa_asthma', 'kr'))
+    && ![aw.join(), H.M.wa_asthma.join()].some((x) => /ยาแก้ปวด|painkiller|진통제/.test(x)), 'K84 v3: asthma-only second line and its warning say "NSAIDs or aspirin", not "painkiller" (TH / EN / KR)');
+  ok(st[0] === '2 · ข้อห้าม/ข้อควรระวัง' && st[1] === '2 · Contraindications & cautions' && st[2] === '2 · 금기·주의', 'K84 v3: the step-2 bar label matches its question (contraindication or caution)'); }
 ok(['preg_u20', 'preg_20_29', 'preg_30'].every(k => C({ ...base, contra: [k] }).warns.includes('wa_preg_asa')) && /81/.test(H.msg('wa_preg_asa', 'th')), 'any pregnancy: prescribed low-dose aspirin 81 mg is not covered by the warning (FDA 2020)');
 r = C({ ...base, contra: ['lactation'] }); ok(r.level === 'green' && r.oks[0] === 'ok_lact' && /ibuprofen/i.test(H.msg('ok_lact', 'en')), 'breastfeeding is NOT red → 🟢, short-term ibuprofen suggested');
 r = C({ ind: 'headtooth', dur: 'lt3', coMeds: ['antiplatelet'], nsaids: ['ibuprofen'] });
@@ -83,8 +89,10 @@ H.act(S, 'multi', 'comorbid', 'egfr_u30'); H.act(S, 'multi', 'comorbid', 'egfr_3
 H.act(S, 'none', 'contra'); ok(S.contra.size === 0 && S.none.contra, '"None" clears the step');
 H.act(S, 'multi', 'contra', 'lactation'); ok(!S.none.contra && S.contra.has('lactation'), 'a chip after "None" turns "None" off');
 H.act(S, 'one', 'ind', 'fever'); H.act(S, 'one', 'ind', 'fever'); ok(S.ind === '', 'tapping the picked indication again un-picks it');
-{ const h = H.html(H.fresh(), 'th'); const b = h.match(/<button type="button" class="nh-lb"[^>]*>/g) || [];
-  ok(b.length === 3 && /data-k="th"[^>]*lang="th"[^>]*aria-pressed="true"/.test(b[0]) && /data-k="en"[^>]*lang="en"[^>]*aria-pressed="false"/.test(b[1]) && /data-k="kr"[^>]*lang="ko"/.test(b[2]), 'V101.592 header: TH / EN / KR switch, the shown language pressed, lang attributes th / en / ko'); }
+{ const one = (l) => { const h = H.html(H.fresh(), l); return { h, b: h.match(/<button type="button" class="nh-lb"[^>]*>[\s\S]*?<\/button>/g) || [], f: (h.match(/<span class="nh-flag" data-emoji="([^"]+)"[^>]*><svg/) || [])[1] }; };
+  const th = one('th'), en = one('en'), kr = one('kr');
+  ok([th, en, kr].every((x) => x.b.length === 1 && !/nh-caret|nh-lc|aria-haspopup/.test(x.b[0]) && !/class="nh-lmenu"/.test(x.h)) && /data-act="lang" data-k="en" data-cur="th" lang="th" aria-label="ภาษา: ภาษาไทย · แตะเพื่อเปลี่ยนเป็น English"/.test(th.b[0]) && /data-act="lang" data-k="kr" data-cur="en" lang="en"/.test(en.b[0]) && /data-act="lang" data-k="th" data-cur="kr" lang="ko"/.test(kr.b[0])
+    && th.f === '🇹🇭' && en.f === '🇺🇸' && kr.f === '🇰🇷' && H.LANG_LIST === undefined, 'K84 v3 header: ONE cycling language chip, flag only (🇹🇭 / 🇺🇸 / 🇰🇷 drawn as SVG), no list menu; a tap goes EN → KR → TH → EN like the app toggle; the name stays in aria-label / title'); }
 ok(!/data-act="practice"|data-act="case"/.test(H.html(H.fresh(), 'en')) && !/data-act="case"/.test(H.html(S, 'th')), 'V101.591 the live helper has no practice switch and no case chips');
 const P = H.pstate;
 ok(P !== H.state && P.practice, 'practice runs on its own state (live answers never mix with a case)');
@@ -224,14 +232,15 @@ const chipSel = (g, k) => `#nh-sheet .nh-chip[data-g="${g}"][data-k="${k}"]`;
         const leftover = (re) => page.evaluate(({ src, flags, ok }) => { const t = document.querySelector('#nh-sheet .nh-card').innerText + ' ' + ((document.querySelector('#nh-sheet .nh-soap') || {}).value || '');
             return [...new Set((t.replace(new RegExp(ok.src, ok.flags), ' ').match(new RegExp(src, flags)) || []))]; }, { src: re.source, flags: re.flags, ok: { src: LATIN_OK.source, flags: LATIN_OK.flags } });
         const step5 = () => page.$eval('#nh-sheet .nh-res', x => x.dataset.level);
-        await page.click('#nh-sheet .nh-lb[data-k="th"]'); await page.waitForTimeout(80);
+        const pickLang = async (k) => { for (let i = 0; i < 3; i++) { if (await page.$eval('#nh-sheet .nh-lb', b => b.dataset.cur) === k) return; await page.click('#nh-sheet .nh-lb'); await page.waitForTimeout(40); } };   // K84 v3 one cycling chip: tap until it shows k
+        await pickLang('th'); await page.waitForTimeout(80);
         ok(/5 \/ 5/.test(await meta()) && /ผลคัดกรอง/.test(await meta()) && await step5() === 'red' && /^\[คัดกรอง NSAIDs/.test(await page.$eval('#nh-sheet .nh-soap', t => t.value)) && await page.evaluate(() => NsaidHistory.lang === 'th' && !document.body.classList.contains('lang-th-on') && NsaidHistory.state.coMeds.has('diuretic')),
             'TH in the header: still step 5, same 🔴 result, SOAP in Thai, answers kept; the site stays EN (this window only)');
-        ok(await page.$eval('#nh-sheet .nh-lb[data-k="th"]', b => b.getAttribute('aria-pressed') === 'true' && document.activeElement === b), 'the pressed language button keeps focus and shows aria-pressed');
+        ok(await page.$eval('#nh-sheet .nh-lb', b => b.dataset.cur === 'th' && b.dataset.k === 'en' && b.querySelector('.nh-flag').dataset.emoji === '🇹🇭' && !!b.querySelector('svg') && !/[A-Z]/.test(b.textContent) && document.activeElement === b && /ภาษาไทย/.test(b.title)), 'K84 v3 the one chip keeps focus after a tap and shows 🇹🇭 only (next: EN)');
         const thLeft = [];
         for (const k of [0, 1, 2, 3, 4]) { await page.click(`#nh-sheet .nh-seg[data-k="${k}"]`); await page.waitForTimeout(40); thLeft.push(...await leftover(/[A-Za-z]{2,}/g)); }
         ok(thLeft.length === 0, 'TH mode: steps 1–5, the result and the SOAP note are Thai (only drug names and abbreviations stay Latin) ' + [...new Set(thLeft)].join(','));
-        await page.click('#nh-sheet .nh-lb[data-k="kr"]'); await page.waitForTimeout(60);
+        await pickLang('kr'); await page.waitForTimeout(60);
         ok(/위험도/.test(await meta()) && await step5() === 'red' && /^\[NSAID 선별/.test(await page.$eval('#nh-sheet .nh-soap', t => t.value)), 'KR in the header: Korean result + SOAP, same step');
         const krLeft = [];
         for (const k of [0, 1, 2, 3, 4]) { await page.click(`#nh-sheet .nh-seg[data-k="${k}"]`); await page.waitForTimeout(40); krLeft.push(...await leftover(/[A-Za-z]{2,}|[\u0E00-\u0E7F]+/g)); }
@@ -272,12 +281,12 @@ const chipSel = (g, k) => `#nh-sheet .nh-chip[data-g="${g}"][data-k="${k}"]`;
         ok(/Next case/.test(await page.$eval('#nh-sheet .nh-foot .nh-nav.next', b => b.textContent)) && /✓ 1 \/ 5/.test(await page.$eval('#nh-sheet .nh-sub', s => s.textContent)), 'practice step 5: "Next case →" and ✓ 1 / 5 matched');
         await page.click('#nh-sheet .nh-foot .nh-nav.next'); await page.waitForTimeout(80);
         ok(/1 \/ 5/.test(await meta()) && /\(C5\)/.test(await page.$eval('#nh-sheet .nh-vig', v => v.textContent)), 'Next case → C5 at step 1');
-        await page.click('#nh-sheet .nh-lb[data-k="th"]'); await page.waitForTimeout(60);
+        await pickLang('th'); await page.waitForTimeout(60);
         const pTh = [];
         for (const k of [0, 1, 2, 3, 4]) { await page.click(`#nh-sheet .nh-seg[data-k="${k}"]`); await page.waitForTimeout(40); pTh.push(...await leftover(/[A-Za-z]{2,}/g)); }
         ok(pTh.length === 0 && /ฝึกคัดกรอง NSAIDs/.test(await page.$eval('#nh-title', t => t.textContent)) && /ตอบให้ครบทุกขั้นก่อน/.test(await page.$eval('#nh-sheet .nh-cmp', c => c.textContent)) && await page.evaluate(() => NsaidHistory.mode === 'practice' && NsaidHistory.pstate.caseId === 'C5' && document.querySelector('#nh-sheet .nh-vig.ans').dataset.answer === 'hidden' && !/ไข้เลือดออก ใช้ Paracetamol/.test(document.querySelector('#nh-sheet .nh-card').innerText)),
             '🎮 practice in TH (header switch): title, case, steps, answer and "answer every step first" all Thai; C5 not judged while half done ' + [...new Set(pTh)].join(','));
-        await page.click('#nh-sheet .nh-seg[data-k="0"]'); await page.click('#nh-sheet .nh-lb[data-k="en"]'); await page.waitForTimeout(40);
+        await page.click('#nh-sheet .nh-seg[data-k="0"]'); await pickLang('en'); await page.waitForTimeout(40);
         await page.evaluate(() => NsaidHistory.act(NsaidHistory.pstate, 'multi', 'nsaids', 'mystery'));
         await page.click('#nh-sheet [data-act="close"]'); await page.evaluate(() => NsaidHistory.open());
         ok(await page.evaluate(() => NsaidHistory.mode === 'live' && NsaidHistory.state.ind === 'muscle' && !NsaidHistory.state.nsaids.has('mystery')) && !(await page.$('#nh-sheet [data-act="case"]')), 'back in the Drug Codex: the live helper with its own answers');
@@ -311,6 +320,55 @@ const chipSel = (g, k) => `#nh-sheet .nh-chip[data-g="${g}"][data-k="${k}"]`;
         const lt = await boot(browser, 390); await lt.page.evaluate(() => NsaidHistory.open());
         ok(await lt.page.$eval('#nh-sheet .nh-card', c => getComputedStyle(c).backgroundColor) === 'rgb(255, 255, 255)', 'light mode: white card');
         await lt.page.close();
+        // K84 3-language review (OB-MAC): Korean must break between words, never inside one ("아스피 / 린", "알 / 레르기"), step 2 and the ≥ 30 wk result, 320 / 390
+        for (const w of [320, 390]) {
+            const kp = await boot(browser, w); await kp.page.evaluate(() => { NsaidHistory.open(); NsaidHistory.setLang('kr'); });
+            const split = () => kp.page.evaluate(() => { const bad = [], card = document.querySelector('#nh-sheet .nh-card'), tw = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+                for (let n; (n = tw.nextNode());) { const re = /[\uac00-\ud7a3]{2,}/g; let m; while ((m = re.exec(n.data))) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+                    const tops = new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))); if (tops.size > 1) bad.push(m[0]); } }
+                return { bad, keep: getComputedStyle(card).wordBreak, sw: card.scrollWidth - card.clientWidth }; });
+            await kp.page.click('#nh-sheet .nh-seg[data-k="1"]'); await kp.page.waitForTimeout(80);
+            const s2 = await split();
+            await kp.page.evaluate(() => { const S = NsaidHistory.state; S.ind = 'headtooth'; S.dur = 'lt3'; S.nsaids.add('ibuprofen'); S.contra.add('preg_30'); S.coMeds.add('antiplatelet'); S.none.comorbid = true; });
+            await kp.page.click('#nh-sheet .nh-seg[data-k="4"]'); await kp.page.waitForTimeout(120);
+            const s5 = await split();
+            ok(s2.keep === 'keep-all' && !s2.bad.length && !s5.bad.length && s2.sw <= 0 && s5.sw <= 0, `K84 review (kr, ${w} px): no Korean word is split across lines on step 2 or the ≥ 30 wk result, no side scroll (${s2.bad.concat(s5.bad).join(', ')})`);
+            await kp.page.close();
+        }
+        // V101.596 sample: step 2 picture chips (owner "ใช้ AI สร้างภาพ ช่วยลด text") — picture + the same name, the second line once picked
+        for (const f of Object.values(H.PIC.contra)) { const fp = path.resolve('public/assets/nsaid-history', f + '.webp'); ok(fs.existsSync(fp) && fs.statSync(fp).size <= 4096, 'step 2 picture ' + f + '.webp is there and small'); }
+        for (const [, f] of H.ORGAN) { const fp = path.resolve('public/assets/nsaid-history', f + '.webp'); ok(fs.existsSync(fp) && fs.statSync(fp).size <= 6144, 'K84 step 3 organ icon ' + f + '.webp is there and small'); }
+        for (const [w, l] of [[320, 'th'], [390, 'en'], [390, 'kr']]) {
+            const pg = await boot(browser, w, { colorScheme: 'dark' }); await pg.page.evaluate((l) => { NsaidHistory.open(); NsaidHistory.setLang(l); }, l);
+            await pg.page.click('#nh-sheet .nh-seg[data-k="1"]'); await pg.page.waitForTimeout(80);
+            await pg.page.waitForFunction(() => [...document.querySelectorAll('#nh-sheet .nh-chip.pic img')].every((i) => i.complete), null, { timeout: 5000 });
+            const v = await pg.page.evaluate((l) => [...document.querySelectorAll('#nh-sheet .nh-chip.pic')].map((b) => { const row = NsaidHistory.CONTRA.find((r) => r[0] === b.dataset.k), i = b.querySelector('img'), lay = b.querySelector('.lay'), li = { th: 0, en: 1, kr: 2 }[l];
+                return { k: b.dataset.k, name: b.querySelector('.pt > span').textContent.replace(/\u00a0/g, ' ').replace(/\u2060/g, '') === row[1][li], img: i.naturalWidth === 128 && i.alt === '', hid: !!lay && !lay.classList.contains('sr') && lay.textContent === row[2][li] && lay.getBoundingClientRect().width > 40, top: Math.round(b.getBoundingClientRect().top), hh: Math.round(b.getBoundingClientRect().height), src: i.getAttribute('src'), wk: (b.querySelector('.nh-pi .wk') || {}).textContent || '', h: b.getBoundingClientRect().height >= 43.5, fit: b.getBoundingClientRect().right <= document.documentElement.clientWidth }; }), l);
+            const rows = {}; v.forEach((x) => (rows[x.top] = rows[x.top] || []).push(x.hh));
+            ok(Object.values(rows).every((hs) => Math.max(...hs) - Math.min(...hs) <= 1), `K84 step 2 (${l}, ${w} px): chips in one row share one height ` + JSON.stringify(rows));
+            const pg3 = v.filter((x) => /^preg_/.test(x.k));
+            ok(pg3.length === 3 && new Set(pg3.map((x) => x.src)).size === 1 && pg3.map((x) => x.wk).join() === '<20,20–29,≥30' && v.filter((x) => !/^preg_/.test(x.k)).every((x) => !x.wk), `K84 step 2 (${l}): the 3 pregnancy chips share one picture with their weeks on it`);
+            ok(await pg.page.$eval('#nh-sheet .nh-chip.pic[data-k="asthma_polyp"] .nw', (e) => e.textContent === 'ริดสีดวงจมูก' && getComputedStyle(e).whiteSpace === 'nowrap').catch(() => l !== 'th') , `K84 step 2 (${l}): "ริดสีดวงจมูก" never breaks before จมูก`);
+            ok(v.length === 7 && v.every((x) => x.name && x.img && x.hid && x.h && x.fit), `step 2 (${l}, ${w} px): 7 picture chips, the name word for word (numbers kept), picture loaded with empty alt, the second line always shown (K84), ≥ 44 px, inside the screen ` + JSON.stringify(v.filter((x) => !(x.name && x.img && x.hid && x.h && x.fit))));
+            const before = await pg.page.$$eval('#nh-sheet .nh-chip.pic', (bs) => bs.map((b) => Math.round(b.getBoundingClientRect().top + document.querySelector('#nh-sheet .nh-body').scrollTop) + ':' + Math.round(b.getBoundingClientRect().height)).join());
+            await pg.page.click('#nh-sheet .nh-chip.pic[data-k="preg_30"]'); await pg.page.waitForTimeout(60);
+            ok(await pg.page.$$eval('#nh-sheet .nh-chip.pic', (bs) => bs.map((b) => Math.round(b.getBoundingClientRect().top + document.querySelector('#nh-sheet .nh-body').scrollTop) + ':' + Math.round(b.getBoundingClientRect().height)).join()) === before, `K84 step 2 (${l}, ${w} px): picking a chip moves no chip`);
+            ok(await pg.page.$eval('#nh-sheet .nh-chip.pic[data-k="preg_30"]', (b) => b.getAttribute('aria-pressed') === 'true' && !b.querySelector('.lay').classList.contains('sr') && b.querySelector('.lay').getBoundingClientRect().width > 40) && await pg.page.evaluate(() => NsaidHistory.state.contra.has('preg_30')), `step 2 (${l}): a picked picture chip shows its second line and counts like before`);
+            // K84 step 3: 9 chips under 5 organ icons (GI · kidney · heart · liver · age), no picture on step 4
+            await pg.page.click('#nh-sheet .nh-seg[data-k="2"]'); await pg.page.waitForTimeout(80);
+            await pg.page.waitForFunction(() => [...document.querySelectorAll('#nh-sheet .nh-ogh img')].every((i) => i.complete), null, { timeout: 5000 });
+            const og = await pg.page.evaluate(() => [...document.querySelectorAll('#nh-sheet .nh-og')].map((g) => ({ g: g.dataset.og, img: g.querySelector('.nh-ogh img').naturalWidth === 128 && g.querySelector('.nh-ogh img').alt === '', name: g.querySelector('.nh-ogh span').textContent, ks: [...g.querySelectorAll('[data-act="multi"]')].map((b) => b.dataset.k).join() })));
+            ok(og.map((x) => x.g).join() === 'gi,kidney,cv,liver,age' && og.every((x) => x.img && x.name) && og.map((x) => x.ks).join('|') === 'gi_ulcer|egfr_u30,egfr_30_59,dehyd|cv_major,chf,htn_unc|cirrhosis|age65' && await pg.page.$$eval('#nh-sheet [data-act="multi"][data-g="comorbid"]', (b) => b.length) === 9, `K84 step 3 (${l}): 9 chips in 5 organ groups, each with its icon and name ` + JSON.stringify(og));
+            await pg.page.click('#nh-sheet .nh-seg[data-k="3"]'); await pg.page.waitForTimeout(60);
+            ok(await pg.page.$$eval('#nh-sheet .nh-body img', (i) => i.length) === 0, `K84 step 4 (${l}): no pictures on the medicine list`);
+            await pg.page.close();
+        }
+        { const pg = await boot(browser, 320);
+          await pg.page.evaluate(() => { NsaidHistory.open(); NsaidHistory.setLang('en'); });
+          const seq = []; for (let i = 0; i < 3; i++) { await pg.page.click('#nh-sheet .nh-lb'); await pg.page.waitForTimeout(40); seq.push(await pg.page.evaluate(() => NsaidHistory.lang + ':' + (document.activeElement && document.activeElement.classList.contains('nh-lb')) + ':' + document.querySelectorAll('#nh-sheet .nh-lmenu').length)); }
+          const sz = await pg.page.$eval('#nh-sheet .nh-lb', (b) => { const r = b.getBoundingClientRect(); return r.width >= 43.5 && r.height >= 43.5; });
+          ok(seq.join() === 'kr:true:0,th:true:0,en:true:0' && sz, 'K84 v3 320 px: each tap goes EN → KR → TH → EN, no list opens, focus stays on the 44 px chip ' + seq.join());
+          await pg.page.close(); }
         console.log(`\nnsaid-history-qa: ${n} checks passed`);
     } finally { await browser.close(); }
 })().catch(e => { console.error('FAIL', e && e.message); process.exit(1); });
