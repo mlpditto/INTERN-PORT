@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.608)</title>
+    <title>Internship Portfolio (V101.609)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -1042,6 +1042,22 @@
         #finModal .fin-bill-add { margin-top:6px; }
         #finModal .fin-btn:disabled { opacity:0.55; cursor:not-allowed; }
         #finModal .fin-bill .del { min-width:44px; min-height:44px; }
+        /* V101.609 FIN B (docs/features/fin-checkup.md): 🩺 Money check card, next-step cards, the learning-only line */
+        #finModal .fin-prof-chip { width:100%; min-height:44px; margin:2px 0 8px; border:1px dashed #cbd5e1; border-radius:12px; background:#f8fafc; color:#334155; font:inherit; font-size:0.84em; font-weight:700; cursor:pointer; overflow-wrap:anywhere; }
+        #finModal .fin-prof-form { border:1px dashed #a7f3d0; border-radius:12px; padding:8px; margin:2px 0 8px; display:grid; gap:8px; }
+        #finModal .fin-prof-form label { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px; font-size:0.82em; font-weight:800; color:#334155; }
+        #finModal .fin-prof-form label small { flex:1 1 100%; order:2; font-weight:600; color:#64748b; }
+        #finModal .fin-prof-form label span { display:inline-flex; align-items:center; gap:4px; }
+        #finModal .fin-prof-form input { width:120px; min-height:40px; margin:0; border:1.5px solid #e2e8f0; border-radius:10px; padding:6px 10px; font-weight:800; text-align:right; }
+        #finModal .fin-prof-form .fin-btn { min-height:44px; }
+        #finModal .fin-fund { font-size:0.88em; font-weight:700; color:#0f172a; margin-bottom:6px; overflow-wrap:anywhere; } #finModal .fin-fund small { display:block; font-weight:600; color:#64748b; }
+        #finModal .fin-chk { display:flex; gap:8px; align-items:flex-start; padding:6px 0; border-top:1px solid #f1f5f9; font-size:0.86em; font-weight:700; color:#0f172a; }
+        #finModal .fin-chk i { flex:none; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-weight:900; background:#f1f5f9; color:#64748b; }
+        #finModal .fin-chk.ok i { background:#dcfce7; color:#15803d; } #finModal .fin-chk.bad i { background:#fee2e2; color:#b91c1c; }
+        #finModal .fin-chk span { min-width:0; overflow-wrap:anywhere; } #finModal .fin-chk small { display:block; font-weight:600; color:#64748b; }
+        #finModal .fin-next { border-color:#bfdbfe; background:#eff6ff; } #finModal .fin-next-t { font-size:0.88em; font-weight:700; color:#0f172a; overflow-wrap:anywhere; }
+        #finModal .fin-src { margin-top:6px; font-size:0.72em; color:#64748b; overflow-wrap:anywhere; } #finModal .fin-src a { color:#2563eb; }
+        #finModal .fin-edu { margin-top:6px; padding-top:6px; border-top:1px dashed #e2e8f0; font-size:0.7em; line-height:1.45; color:#64748b; overflow-wrap:anywhere; }
         #finModal .fin-week { margin-top:6px; }
         #finModal .fin-billsum { margin-top:4px; }
         #finModal .fin-weeks .fin-lbl { margin-bottom:4px; }
@@ -23210,15 +23226,15 @@
         // phone and laptop see one plan — see the sync block below. Two fields were added:
         // every record carries `upd` (ms, last edit) and deletes leave `tomb[id] = ms`.
         const FIN_CATS = ['🍜 Food', '🥤 Drink', '☕ Coffee', '🚌 Travel', '🛒 Groceries', '📱 Subs', '🎉 Fun', '💊 Health', '📚 Study', '📦 Other'];
-        const finState = { tab: 'today', month: null, cat: FIN_CATS[0], selDay: null, editId: null, editCat: null, editBudget: false, editDaily: false, capCat: null, calCat: null, billEdit: null, billCat: null };
+        const finState = { tab: 'today', month: null, cat: FIN_CATS[0], selDay: null, editId: null, editCat: null, editBudget: false, editDaily: false, capCat: null, calCat: null, billEdit: null, billCat: null, profEdit: false };
         // V101.274 (owner pick 1+2+3, mockup-fin-month-donut-caps-calendar.html): one colour per category for the Month donut + its list dots
         const FIN_CAT_COLOR = { '🍜 Food': '#f59e0b', '🥤 Drink': '#06b6d4', '☕ Coffee': '#92400e', '🚌 Travel': '#3b82f6', '🛒 Groceries': '#10b981', '📱 Subs': '#64748b', '🎉 Fun': '#ec4899', '💊 Health': '#ef4444', '📚 Study': '#8b5cf6', '📦 Other': '#94a3b8' };
         function finKey() { return 'fin_v1_' + (userId || 'anon'); }
-        function finEmpty() { return { plans: {}, expenses: [], tomb: {}, caps: {}, capUpd: {}, bills: {}, billTomb: {} }; }   // V101.608 FIN A: bills = monthly bills by id, billTomb = their deletes   // V101.274: caps = ฿ per month per category (every month), capUpd = its stamps
+        function finEmpty() { return { plans: {}, expenses: [], tomb: {}, caps: {}, capUpd: {}, bills: {}, billTomb: {}, prof: {} }; }   // V101.609 FIN B: prof = { income, fund, upd } (optional, the intern's own numbers)   // V101.608 FIN A: bills = monthly bills by id, billTomb = their deletes   // V101.274: caps = ฿ per month per category (every month), capUpd = its stamps
         function finLoad() {
             try {
                 const d = JSON.parse(localStorage.getItem(finKey()) || 'null');
-                if (d && d.plans && Array.isArray(d.expenses)) { d.tomb = d.tomb || {}; d.caps = d.caps || {}; d.capUpd = d.capUpd || {}; d.bills = d.bills || {}; d.billTomb = d.billTomb || {}; return d; }   // v1 rows have no tomb; before V101.274 no caps
+                if (d && d.plans && Array.isArray(d.expenses)) { d.tomb = d.tomb || {}; d.caps = d.caps || {}; d.capUpd = d.capUpd || {}; d.bills = d.bills || {}; d.billTomb = d.billTomb || {}; d.prof = d.prof || {}; return d; }   // v1 rows have no tomb; before V101.274 no caps
             } catch (_) {}
             return finEmpty();
         }
@@ -23331,7 +23347,8 @@
                 + '|' + Object.keys(d.plans).map(plan).join(',')
                 + '|' + Object.keys(Object.assign({}, d.caps || {}, d.capUpd || {})).sort().map(c => c + '=' + (Number.isFinite((d.caps || {})[c]) ? d.caps[c] : '-') + '@' + (Number((d.capUpd || {})[c]) || 0)).join(';')   // V101.274
                 + '|' + Object.keys(d.bills || {}).sort().map(id => id + '@' + finStamp(d.bills[id])).join(',')   // V101.608 FIN A: every bill edit (paid / skip too) bumps upd
-                + '|' + Object.keys(d.billTomb || {}).sort().map(id => id + '@' + d.billTomb[id]).join(',');
+                + '|' + Object.keys(d.billTomb || {}).sort().map(id => id + '@' + d.billTomb[id]).join(',')
+                + '|prof@' + finStamp(d.prof);   // V101.609 FIN B: every prof edit bumps upd
         }
         // V100.95: plan fields carry their OWN stamps. Until now one `plan.upd` versioned the
         // whole month, and two different screens write into that month — the Today tab writes
@@ -23428,11 +23445,14 @@
             });
             out.bills = {}; Object.keys(bills).sort().forEach(k => { out.bills[k] = bills[k]; });
             out.billTomb = {}; Object.keys(btomb).sort().forEach(k => { out.billTomb[k] = btomb[k]; });
+            // V101.609 FIN B: prof is one small record, the newest upd wins whole (equal stamps: the same pick on both devices)
+            const pa = (a && a.prof) || {}, pb = (b && b.prof) || {};
+            out.prof = Object.assign({}, finStamp(pa) > finStamp(pb) || (finStamp(pa) === finStamp(pb) && JSON.stringify(pa) >= JSON.stringify(pb)) ? pa : pb);
             return out;
         }
         function finCanon(d) { return finMerge(d, finEmpty()); }
         function finFromRemote(d) {
-            return { plans: (d && d.plans) || {}, expenses: Array.isArray(d && d.expenses) ? d.expenses : [], tomb: (d && d.tomb) || {}, caps: (d && d.caps) || {}, capUpd: (d && d.capUpd) || {}, bills: (d && d.bills) || {}, billTomb: (d && d.billTomb) || {} };
+            return { plans: (d && d.plans) || {}, expenses: Array.isArray(d && d.expenses) ? d.expenses : [], tomb: (d && d.tomb) || {}, caps: (d && d.caps) || {}, capUpd: (d && d.capUpd) || {}, bills: (d && d.bills) || {}, billTomb: (d && d.billTomb) || {}, prof: (d && d.prof) || {} };
         }
         function finSetSync(state, why) {
             const el = document.getElementById('fin-sync');
@@ -23496,7 +23516,7 @@
                     const m = finMerge(finLoad(), remote);
                     if (finSig(m) !== finSig(finCanon(remote))) {
                         const keep = snap.exists && (snap.data() || {}).dlog;   // V101.607: the Day log lives in this doc too — carry it through FIN's write
-                        tx.set(ref, Object.assign({ userId, plans: m.plans, expenses: m.expenses, tomb: m.tomb, caps: m.caps, capUpd: m.capUpd, bills: m.bills, billTomb: m.billTomb, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, keep ? { dlog: keep } : {}));
+                        tx.set(ref, Object.assign({ userId, plans: m.plans, expenses: m.expenses, tomb: m.tomb, caps: m.caps, capUpd: m.capUpd, bills: m.bills, billTomb: m.billTomb, prof: m.prof, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, keep ? { dlog: keep } : {}));
                     }
                     return m;
                 });
@@ -23542,7 +23562,7 @@
             finSync();   // pull whatever the other device added since last time
         }
         function finClose() { document.getElementById('finModal').style.display = 'none'; }
-        function finTab(t) { finState.tab = t; finState.selDay = null; finState.editId = null; finState.editBudget = false; finState.editDaily = false; finState.billEdit = null; finRender(); }
+        function finTab(t) { finState.tab = t; finState.selDay = null; finState.editId = null; finState.editBudget = false; finState.editDaily = false; finState.billEdit = null; finState.profEdit = false; finRender(); }
         function finShiftMonth(delta) {
             const [y, m] = finState.month.split('-').map(Number);
             const d = new Date(y, m - 1 + delta, 1);
@@ -23775,6 +23795,90 @@
             </div>`;
         }
 
+        // ===== V101.609 FIN B — 🩺 Money check: emergency fund in months, 4 ✓ / ✗ checks, at most 2 next steps (docs/features/fin-checkup.md) =====
+        // Owner 2026-12-23 via PO: E1 "A ถาม แบบไม่บังคับ" (income optional, kept in fin/<userId> only) · E2 "A ถูก/ผิด 4 ข้อ" (no overall grade,
+        // at most 2 next-step cards). The figures come only from the BOT and SET Happy Money pages in FIN_SRC (opened 2026-12-23).
+        const FIN_FUND_LOW = 3, FIN_FUND_HIGH = 6, FIN_SAVE_START = 10, FIN_SAVE_BOT = 25, FIN_PROF_MAX = 10000000, FIN_NEXT_MAX = 2;
+        const FIN_EDU = 'ⓘ General information for learning, not personal financial advice · ข้อมูลทั่วไปเพื่อการเรียนรู้ ไม่ใช่คำแนะนำทางการเงินเฉพาะบุคคล · 학습을 위한 일반 정보이며 개인 맞춤 금융 조언이 아닙니다';
+        const FIN_SRC = {
+            setSave: ['SET Happy Money · 4 savings accounts', 'https://www.set.or.th/th/education-research/education/happymoney/knowledge/article/18-4-savings-accounts-and-savings-tips'],
+            setPlan: ['SET Happy Money · financial plan', 'https://www.set.or.th/th/education-research/education/happymoney/financial-plan'],
+            setBills: ['SET Happy Money · budgeting tips', 'https://www.set.or.th/th/education-research/education/happymoney/knowledge/article/16-budgeting-tips'],
+            botSave: ['Bank of Thailand · saving', 'https://www.bot.or.th/th/satang-story/money-plan/saving.html'],
+            botBudget: ['Bank of Thailand · budgeting', 'https://www.bot.or.th/th/satang-story/money-plan/budgeting.html'],
+            botBills: ['Bank of Thailand · bills', 'https://www.bot.or.th/th/satang-story/money-plan/bill-mgt.html'],
+            botLate: ['Bank of Thailand · late-payment interest', 'https://www.bot.or.th/th/satang-story/managing-debt/default-interest.html'],
+            botDebt: ['Bank of Thailand · debt help', 'https://www.bot.or.th/th/satang-story/managing-debt/consumer-loan-restructuring.html']
+        };
+        function finEduHtml() { return `<div class="fin-edu">${finEsc(FIN_EDU)}</div>`; }
+        function finSrcHtml(keys) { return `<div class="fin-src">Source: ${keys.map(k => `<a href="${FIN_SRC[k][1]}" target="_blank" rel="noopener">${finEsc(FIN_SRC[k][0])}</a>`).join(' · ')}</div>`; }
+        function finProfNum(v) { return Number.isFinite(v) && v > 0 ? v : 0; }
+        // B1: the 3 full months before this one; a month counts as logged when it has at least one expense (bills included: this is all spending)
+        function finFund(data, today) {
+            const cur = today.slice(0, 7), months = [finYmAdd(cur, -1), finYmAdd(cur, -2), finYmAdd(cur, -3)];
+            const logged = months.filter(ym => data.expenses.some(e => e.date.slice(0, 7) === ym)).length;
+            const fund = finProfNum((data.prof || {}).fund);
+            const avg = logged === 3 ? finRound(months.reduce((s, ym) => s + finSpent(data, e => e.date.slice(0, 7) === ym), 0) / 3) : 0;
+            return { months, logged, fund, avg, ratio: logged === 3 && avg > 0 && fund > 0 ? Math.round(fund / avg * 10) / 10 : null };
+        }
+        // B2: 4 checks, each ok (✓) / bad (✗) / na (needs a number first); there is no overall score
+        function finChecks(data, today) {
+            const ym = today.slice(0, 7), keys = Array.from({ length: Number(today.slice(8)) }, (_, i) => finDayKey(ym, i + 1));
+            const budget = finRound(keys.reduce((s, k) => s + finBudget(data, k), 0)), spent = finRound(finSpent(data, e => e.date.slice(0, 7) === ym && e.date <= today && !finIsBill(e)));
+            const f = finFund(data, today), income = finProfNum((data.prof || {}).income), last = finYmAdd(ym, -1);
+            const lastSpent = finSpent(data, e => e.date.slice(0, 7) === last), lastLogged = data.expenses.some(e => e.date.slice(0, 7) === last);
+            const late = Object.values(data.bills || {}).filter(b => { const due = finBillDue(b, ym); return due < today && !(b.from && due < b.from) && !finBillPaid(data, b, ym) && !(b.skip && b.skip[ym]); });
+            const keep = income > 0 && lastLogged ? Math.round((income - lastSpent) / income * 100) : null;
+            return [
+                { id: 'budget', st: budget > 0 ? (spent <= budget ? 'ok' : 'bad') : 'na', t: 'Spending within this month\'s budget',
+                  d: budget > 0 ? `${finFmt(spent)} of ${finFmt(budget)} so far · bills not counted` : 'Set a daily budget to see this' },
+                { id: 'fund', st: f.ratio == null ? 'na' : (f.ratio >= FIN_FUND_LOW ? 'ok' : 'bad'), t: `Emergency fund ≥ ${FIN_FUND_LOW} months`,
+                  d: f.ratio != null ? `${f.ratio} months now` : (f.fund > 0 ? `Keep logging for ${3 - f.logged} more ${3 - f.logged === 1 ? 'month' : 'months'} to see this` : 'Add the amount you set aside to see this') },
+                { id: 'bills', st: late.length ? 'bad' : 'ok', t: 'No late bills this month',
+                  d: late.length ? `${late.length} late: ${late.map(b => finEsc(b.name)).join(', ')}` : (Object.keys(data.bills || {}).length ? 'All bills on time so far' : 'No bills added') },
+                { id: 'save', st: keep == null ? 'na' : (keep >= FIN_SAVE_START ? 'ok' : 'bad'), t: `Saving ≥ ${FIN_SAVE_START}% of income`,
+                  d: keep != null ? `Last month you kept ${keep}% (income − spending in FIN) · start ${FIN_SAVE_START}%, BOT about ${FIN_SAVE_BOT}%` : (income > 0 ? 'Log a full month to see this' : 'Add your monthly income to see this') }
+            ];
+        }
+        // B3: one next step per ✗, in check order, at most FIN_NEXT_MAX shown
+        const FIN_NEXT = {
+            budget: ['Set a daily budget you can keep, and save first, then spend.', ['setPlan']],
+            fund: ['Put a little aside each month in a separate savings account until it covers 3 months.', ['botSave']],
+            bills: ['Add your bills to 🔁 Bills so FIN reminds you; if you use auto-debit, keep enough money in the account.', ['botBills']],
+            save: ['Try saving 10% of your income first, the day the money comes in.', ['setSave']]
+        };
+        function finNextSteps(checks) { return checks.filter(c => c.st === 'bad').slice(0, FIN_NEXT_MAX).map(c => Object.assign({ id: c.id }, { t: FIN_NEXT[c.id][0], src: FIN_NEXT[c.id][1] })); }
+        function finProfOpen() { finState.profEdit = !finState.profEdit; finRender(); const i = document.getElementById('fin-prof-income'); if (i) i.focus(); }
+        // E1: both numbers optional; an empty box clears it; 0 – 10,000,000 with up to 2 decimals
+        function finProfSave() {
+            const rd = id => { const el = document.getElementById(id); if (!el) return undefined; const t = String(el.value || '').trim(); if (!t) return null; const v = finRound(parseFloat(t)); return Number.isFinite(v) && v >= 0 && v <= FIN_PROF_MAX ? v : NaN; };
+            const vals = { income: rd('fin-prof-income'), fund: rd('fin-prof-fund') };
+            if (Object.values(vals).some(v => Number.isNaN(v))) { showToast(`A number from 0 to ${FIN_PROF_MAX.toLocaleString('en-US')}`); return; }
+            const data = finLoad(), p = Object.assign({}, data.prof || {});
+            Object.entries(vals).forEach(([k, v]) => { if (v === undefined) return; if (v > 0) p[k] = v; else delete p[k]; });
+            p.upd = Date.now(); data.prof = p;
+            finState.profEdit = false; finSave(data); finRender();
+        }
+        function finCheckHtml(data) {
+            const today = finToday(), p = data.prof || {}, f = finFund(data, today), checks = finChecks(data, today), next = finNextSteps(checks);
+            const fundLine = f.ratio != null
+                ? `🛟 Emergency fund ${finFmt(f.fund)} = <b>${f.ratio} months</b> <small>target ${FIN_FUND_LOW}–${FIN_FUND_HIGH} · ${f.ratio < FIN_FUND_LOW ? 'below the band' : f.ratio <= FIN_FUND_HIGH ? 'in the band' : 'above the band'}</small>`
+                : `🛟 Emergency fund <small>${f.fund > 0 ? `keep logging for ${3 - f.logged} more ${3 - f.logged === 1 ? 'month' : 'months'} to see this` : 'add the amount you set aside to see this'}</small>`;
+            const icon = { ok: '✓', bad: '✗', na: '–' };
+            return `<div class="fin-card fin-check-card"><div class="fin-lbl" title="4 checks, each ✓ or ✗ · no overall score">🩺 Money check</div>
+                ${finState.profEdit ? `<div class="fin-prof-form">
+                    <label>Monthly income / allowance <small>optional · only in your FIN</small><span>฿ <input id="fin-prof-income" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${finProfNum(p.income) || ''}"></span></label>
+                    <label>Emergency fund set aside <small>optional</small><span>฿ <input id="fin-prof-fund" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${finProfNum(p.fund) || ''}"></span></label>
+                    <div class="fin-row"><button type="button" class="fin-btn sm" onclick="finProfSave()">Save</button><button type="button" class="fin-btn ghost sm" onclick="finProfOpen()">Cancel</button></div>
+                </div>` : `<button type="button" class="fin-prof-chip" onclick="finProfOpen()">${finProfNum(p.income) ? `Income ${finFmt(p.income)}/month` : '＋ income (optional)'} · ${finProfNum(p.fund) ? `Fund ${finFmt(p.fund)}` : '＋ emergency fund'} ✎</button>`}
+                <div class="fin-fund">${fundLine}</div>
+                <div class="fin-checks">${checks.map(c => `<div class="fin-chk ${c.st}" data-chk="${c.id}"><i aria-label="${c.st === 'ok' ? 'yes' : c.st === 'bad' ? 'no' : 'not yet'}">${icon[c.st]}</i><span>${c.t}<small>${c.d}</small></span></div>`).join('')}</div>
+                ${finSrcHtml(['setSave', 'botSave', 'botBudget', 'botBills'])}
+                ${finEduHtml()}
+            </div>
+            ${next.map(n => `<div class="fin-card fin-next" data-next="${n.id}"><div class="fin-lbl">What to do next</div><div class="fin-next-t">${finEsc(n.t)}</div>${finSrcHtml(n.src)}${finEduHtml()}</div>`).join('')}`;
+        }
+
         function finRender() { finRenderBody(); finIcoWrap(); }   // palette 1: category emoji → AI icons after every render
         function finRenderBody() {
             const data = finLoad(), body = document.getElementById('fin-body');
@@ -23968,6 +24072,7 @@
                 </div>`;
             body.insertAdjacentHTML('beforeend', finCapsHtml(data));   // V101.274
             body.insertAdjacentHTML('beforeend', finBillsHtml(data));   // V101.608 FIN A
+            body.insertAdjacentHTML('beforeend', finCheckHtml(data));   // V101.609 FIN B
             if (finState.billEdit) finBillCheck();
             const dailyEl = finState.editDaily && document.getElementById('fin-default'); if (dailyEl) { dailyEl.focus(); dailyEl.select(); }
             const dayAmt = document.getElementById('fin-day-amt'); if (dayAmt) dayAmt.focus();
@@ -24154,6 +24259,7 @@
         Object.assign(window, { dlTap, dlAgain, dlUndo, dlName, dlSync, dlOpenMood });
         window.finCapEdit = finCapEdit; window.finCapSave = finCapSave; window.finCalCat = finCalCat;   // V101.274
         Object.assign(window, { finBillPay, finBillSkip, finBillOpen, finBillPickCat, finBillCheck, finBillSave, finBillDel });   // V101.608 FIN A
+        Object.assign(window, { finProfOpen, finProfSave });   // V101.609 FIN B
 
         // V96.41: `source` is 'manual' when the ✅ chip is tapped, 'activity' when a
         // submission auto-checks the intern in. Both paths stamp checkinLastDate, which

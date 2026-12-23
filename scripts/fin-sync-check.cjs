@@ -344,6 +344,22 @@ fin.finState.month = '2026-09';   // finOpen() normally sets this; the mutators 
         check('12e2. nothing changed → no write', writes, 0);
     }
 
+    // ---- 13. V101.609 FIN B: prof (income + fund) travels too (docs/features/fin-checkup.md K7) ----
+    {
+        const KB = 'fin_v1_U-intern-1', A = {}, B = {}; remoteDoc = null;
+        const T0 = Date.now() - 5000;
+        A[KB] = JSON.stringify({ plans: {}, expenses: [], tomb: {}, caps: {}, capUpd: {}, bills: {}, billTomb: {}, prof: { income: 8000, fund: 12000, upd: T0 } });
+        on(A); await fin.finSync(); on(B); await fin.finSync();
+        check('13a. income + fund set on device A reach device B', stateOf(B).prof, { income: 8000, fund: 12000, upd: T0 });
+        check('13a2. the remote doc carries prof', !!(remoteDoc && remoteDoc.prof), true);
+        on(B); B[KB] = JSON.stringify(Object.assign(stateOf(B), { prof: { fund: 15000, upd: T0 + 2000 } })); await fin.finSync();
+        on(A); A[KB] = JSON.stringify(Object.assign(stateOf(A), { prof: { income: 9000, fund: 12000, upd: T0 + 1000 } })); await fin.finSync();
+        check('13b. the newer edit wins the whole record (B cleared income later than A changed it)', stateOf(A).prof, { fund: 15000, upd: T0 + 2000 });
+        check('13c. the signature changes with prof', fin.finSig(fin.finCanon({ plans: {}, expenses: [], tomb: {}, prof: { fund: 1, upd: 5 } })) !== fin.finSig(fin.finCanon({ plans: {}, expenses: [], tomb: {}, prof: { fund: 1, upd: 6 } })), true);
+        remoteDoc = { plans: {}, expenses: [{ id: 'p1', date: '2026-09-20', amount: 10, cat: '☕ Coffee', note: '', ts: T0, upd: T0 }], tomb: {} }; const C = {}; on(C); await fin.finSync();
+        check('13d. an old doc without prof still syncs (prof starts empty)', JSON.stringify(stateOf(C).prof), '{}');
+    }
+
     let bad = 0;
     for (const [name, got, want] of checks) {
         const ok = JSON.stringify(got) === JSON.stringify(want);
