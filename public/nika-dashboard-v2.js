@@ -2093,7 +2093,7 @@
       .catch(function () { /* keep empty state */ });
   }
 
-  // V102.795: no Zine card here (it has its own tab); the issues are loaded for Search only
+  // V102.798: no Zine card here (it has its own tab); the issues are loaded for Search only
   function loadZineIssues(force) {
     if (typeof window.db === 'undefined' || !window.db) return;
     var now = state.nowMs();

@@ -22,8 +22,9 @@ Admin: Dashboard (first screen after login).
 - `kanban-done-fold-qa` — Kanban ✅ Done folded to one line
 - `quiz-matrix-qa` — 🎯 Live quizzes: every live quiz on an urgency grid (public/quiz-matrix.js)
 - `up-next-qa` — 🚀 Up next: five quizzes that could go live next, with a chip rail (public/up-next.js)
-- `nika-dashboard-v2-qa` — Nika Dashboard Hybrid V2: static wiring, no innerHTML / inline onclick, the pure data builders; Up next starts folded (V102.775) — head counts stay, the fold button / a filter / a metric jump opens it; game stats start folded too (V102.778) — the fold button / a sort tap / the metric jump / a search hit opens them; ไฟล์เคสรอขีดทับ (V102.794): case files waiting to be covered before AI reads them, one row per file, oldest first; profile edits start folded too (V102.782) — the fold button / the period select / the metric jump / a search hit opens them; no Zine card (V102.795): it has its own tab, Search opens an issue there
+- `nika-dashboard-v2-qa` — Nika Dashboard Hybrid V2: static wiring, no innerHTML / inline onclick, the pure data builders; Up next starts folded (V102.775) — head counts stay, the fold button / a filter / a metric jump opens it; game stats start folded too (V102.778) — the fold button / a sort tap / the metric jump / a search hit opens them; ไฟล์เคสรอขีดทับ (V102.794): case files waiting to be covered before AI reads them, one row per file, oldest first; profile edits start folded too (V102.782) — the fold button / the period select / the metric jump / a search hit opens them; no Zine card (V102.798): it has its own tab, Search opens an issue there
 - `csv-formula-guard-admin-qa` — the admin CSV exports neutralise formula-looking cells
+- `pdfjs-eval-off-check` — every pdf.js `getDocument` call in `public/` turns `isEvalSupported` off (V102.797, published advisory CVE-2024-4367); a new call or a new page that uses pdf.js fails here first
 
 ## What usually lies
 

@@ -48,7 +48,7 @@ window.historyLean = (() => {
     function titleOf(s) {
         const m = s.metadata || {};
         switch (s.submissionType) {
-            case 'case': return 'HN ' + (m.caseId || 'N/A');
+            case 'case': return 'Case ' + (m.caseId || 'N/A');   // V101.597: the intern's own case no., not an HN
             case 'reflective': return 'Reflective Log - ' + (m.mood || 'Unknown');
             case 'learning_note': return s.title || 'Untitled Note';
             case 'article': { const t = String(s.title || ''); const bare = t.replace(/^[\s\p{Extended_Pictographic}\uFE0F]+|[\s\p{Extended_Pictographic}\uFE0F]+$/gu, '').trim(); return bare || t || 'Article'; }   // V101.189
@@ -175,11 +175,16 @@ window.historyLean = (() => {
         }
         return '<div class="hl-acts">' + a + '</div>';
     }
+    // V101.597 owner "A แต่ admin เห็นปกติ": the same rule as index.html caseInitials (titles dropped, leading Thai vowels skipped)
+    function initials(name) {
+        const t = String(name || '').trim().replace(/^(นางสาว|นาง|นาย|น\.ส\.|ด\.ช\.|ด\.ญ\.|เด็กชาย|เด็กหญิง|(mr|mrs|ms|miss|dr)\.?\s)\s*/i, '');
+        return t.split(/\s+/).filter(Boolean).slice(0, 2).map(w => { const core = w.replace(/^[เแโใไ]+/, '') || w; return Array.from(core)[0] + '.'; }).join('');
+    }
     function detailHtml(s, ctx) {
         const type = s.submissionType, m = s.metadata || {};
         let body = '';
         if (type === 'case') {
-            const rows = [['Patient', m.customer], ['Symptoms', m.symptoms], ['Notes', m.notes]].filter(r => r[1]);
+            const rows = [['Patient', initials(m.customer)], ['Symptoms', m.symptoms], ['Notes', m.notes]].filter(r => r[1]);   // V101.597: an old case's name as initials only
             if (rows.length) body = '<div class="hl-facts">' + rows.map(r => '<span>' + r[0] + '</span><span>' + esc(r[1]) + '</span>').join('') + '</div>';
         } else if (type === 'bug') {
             body = window.bugReport ? bugReport.detailHtml(s) : '';   // V101.589 🐞 the page / game + the public Issue link
