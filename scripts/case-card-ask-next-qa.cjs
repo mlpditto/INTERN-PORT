@@ -31,7 +31,7 @@ const DRAFT = {
             window.db = { collection: () => ({ doc: () => ({ update: async v => { window.__writes.push(v); } }) }) };
             window.getAlabastaCaseById = () => ({ id: 'd1', caseId: '27442', disease: 'Nausea / abdominal pain', customer: 'นางสาว ลับมาก' });
             window.caseAskNext.setCase('d1');
-            document.getElementById('alabasta-case-card-safe-summary').value = 'A relative asked for a 21-year-old woman with severe abdominal pain (9/10) and nausea after clindamycin and azithromycin.';
+            document.getElementById('alabasta-case-card-safe-summary').value = '27442 นางสาว ลับมาก A relative asked for a 21-year-old woman with severe abdominal pain (9/10) and nausea after clindamycin and azithromycin.';
             document.getElementById('alabasta-case-card-prompt').value = 'BASE PROMPT';
             const f = document.getElementById('cs-ask');
             return { fold: !!f, after: f && f.previousElementSibling && f.previousElementSibling.id, model: !!document.getElementById('cs-ask-model'), exp: !!document.querySelector('.cs-ask-exp') };

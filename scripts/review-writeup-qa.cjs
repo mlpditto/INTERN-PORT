@@ -1,9 +1,9 @@
 // V102.507–508 / V101.244: 📰 in the quiz Review header (right after the PDF icon) = a PERSONAL review for this one intern — the REAL reviewQuiz()
 // in public/admin.html (file://, network blocked, Firebase = self-returning Proxy, fake attempt doc, stubbed callUniversalAI + db).
 // Checks: the button sits next to PDF, icon-only with EN + TH + KO tooltips; the click opens the panel under the header and runs NO AI (V102.511) — ✨ drafts;
-// the prompt carries the wrong / partial questions (stem, the pick, the key, the explanation) and NO name, id or picture, and asks for
+// the prompt carries the wrong / partial questions (V102.771: tagged [Qn] / [GENERAL] / [REFERENCES] blocks) (stem, the pick, the key, the explanation) and NO name, id or picture, and asks for
 // V102.550: short stories grouped by concept, each with its reason and a 🧠 memory aid, no invented facts, not a per-question key; the draft lands in the textarea, nothing is written until Send;
-// Send writes quiz_attempts.adminComment (+At/+By) and nothing else; ✨ asks before replacing text; the language chip changes the prompt;
+// Send writes quiz_attempts.adminComment (+At/+By, + adminCommentByQ V102.771) and nothing else; ✨ asks before replacing text; the language chip changes the prompt;
 // an existing adminComment prefills the box and does NOT auto-draft; an all-correct attempt gets a dimmed button and no panel; phone 390 px fits.
 // Static: the intern's result card + History row escape the comment and keep line breaks; Articles.fromMistakes is gone.
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
@@ -33,7 +33,7 @@ assert.match(idx, /history-compact\.css\?v=V101\.(24[4-9]|2[5-9]\d|[3-9]\d\d)/, 
   const fmt = new Function('escapeHtml', 'const window = {}; ' + line + ' return window.fmtAdminNote;')(escapeHtml);
   assert.equal(fmt('• x **ต้องตรวจ potassium** <b>y</b>\n**a** and **b**'), '• x <strong class="adm-key">ต้องตรวจ potassium</strong> &lt;b&gt;y&lt;/b&gt;\n<strong class="adm-key">a</strong> and <strong class="adm-key">b</strong>', 'bold marks become highlighted strong, HTML is escaped, newlines kept');
   assert.equal(fmt('**unclosed and 2*3'), '**unclosed and 2*3', 'stray asterisks stay as typed');
-  assert.ok(fs.readFileSync('public/history-lean.js', 'utf8').includes('esc(s.adminComment).replace(/\\*\\*([^*\\n]{1,200}?)\\*\\*/g, \'<strong class="adm-key">$1</strong>\')'), 'history-lean.js applies the same bold rule');
+  assert.ok(fs.readFileSync('public/history-lean.js', 'utf8').includes('.replace(/\\*\\*([^*\\n]{1,200}?)\\*\\*/g, \'<strong class="adm-key">$1</strong>\')') && fs.readFileSync('public/history-lean.js', 'utf8').includes("'<div class=\"hl-comment\">💬 ' + esc(s.adminComment)"), 'history-lean.js applies the same bold rule (V101.558: after the [Qn] tag swap)');
   assert.ok(/\.adm-key \{[^}]*background:#fef3c7/.test(idx), 'the .adm-key highlight style exists');
   assert.match(idx, /history-lean\.js\?v=V101\.(24[5-9]|2[5-9]\d|[3-9]\d\d)/, 'history-lean.js cache-busted');
 }
@@ -132,7 +132,7 @@ const waitIdle = page => page.waitForFunction(() => !document.getElementById('rv
       assert.equal(p.length, 1, 'one AI call, only after ✨');
       const pr = p[0].prompt;
       for (const s of ['Which advantage of the 24/4 regimen', 'Less weight gain', 'Shorter hormone-free interval reduces withdrawal symptoms', 'A shorter HFI blunts hormone withdrawal', 'Rank progestins', 'Second-generation progestins', 'Migraine with aura', 'No precautions', 'Estrogen is contraindicated',
-        'short learning story in Thai', 'Contraceptive Knowledge', 'starts with "• "', 'grouped by concept', 'Do NOT go question by question', 'do NOT mention scores', 'starting with "🧠 "', 'why it feels right', 'invent no number, dose, study or guideline', 'no names', 'ครับ / ค่ะ', 'headed "Read more" (in Thai)', '2–4 specific sources', 'no URLs, no invented sources', 'in English (Latin script)', 'never transliterate', 'in **double asterisks**', 'and the **…** marks'])
+        'short per-question review in Thai', 'Contraceptive Knowledge', 'one short block per wrong question', 'starts with its tag ALONE', '[Q2,Q5]', '[GENERAL]', 'a line [REFERENCES]', 'do NOT mention scores', 'starting with "🧠 "', 'why it feels right', 'invent no number, dose, study or guideline', 'no names', 'ครับ / ค่ะ', '2–4 specific sources', 'no URLs, no invented sources', 'in English (Latin script)', 'never transliterate', 'in **double asterisks**', 'and the **…** marks'])
         assert(pr.includes(s), 'the prompt carries: ' + s);
       for (const s of ['Postpartum breastfeeding', 'Skipped question', 'u-secret-77', 'example.test', 'Bew', 'Sample', 'article', 'popup'])
         assert(!new RegExp('(^|[^A-Za-z])' + s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^A-Za-z]|$)', 'i').test(pr), 'the prompt must not carry: ' + s);   // whole word: "particles" is not "article"
@@ -193,7 +193,7 @@ const waitIdle = page => page.waitForFunction(() => !document.getElementById('rv
       // edit, then Send
       await page.locator('#rv-writeup-text').fill(DRAFT + '\nแก้โดยแอดมิน');
       await page.locator('#rv-writeup-send').click(); await page.waitForTimeout(150);
-      assert.deepEqual(await page.evaluate(() => window.__writes), [['update', 'quiz_attempts', 'a1', ['adminComment', 'adminCommentAt', 'adminCommentBy'], DRAFT + '\nแก้โดยแอดมิน', 'medlifeplus@gmail.com']], 'Send = one update of adminComment on the attempt, nothing else');
+      assert.deepEqual(await page.evaluate(() => window.__writes), [['update', 'quiz_attempts', 'a1', ['adminComment', 'adminCommentAt', 'adminCommentBy', 'adminCommentByQ'], DRAFT + '\nแก้โดยแอดมิน', 'medlifeplus@gmail.com']], 'Send = one update of adminComment (+ adminCommentByQ, V102.771) on the attempt, nothing else');
       assert.equal(await page.locator('#rv-writeup-note').innerText(), '', 'V102.554: no note, the pill says it'); assert.equal(await page.locator('#rv-writeup .rv-g-on, #rv-writeup .rv-g-done, #rv-writeup.rv-guiding').count(), 0, 'V102.555: Send ends the guide'); assert.match(await page.locator('#rv-writeup-state').innerText(), /^✓ Sent/); assert.deepEqual(await page.evaluate(() => window.__toasts), ['📰 Sent and copied']); assert.equal(await page.evaluate(() => window.__clip), await page.locator('#rv-writeup-text').inputValue(), 'V102.556: Send copies the box');
       await btn.click(); assert.equal(await panel.isHidden(), true, 'the button folds the panel again'); assert.equal(await btn.getAttribute('aria-expanded'), 'false');
       assert.deepEqual(errs.filter(e => !noise(e)), [], 'no page errors: ' + errs);

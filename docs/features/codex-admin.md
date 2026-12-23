@@ -31,6 +31,14 @@ Admin: Dashboard ▸ Drug Codex / Disease Codex.
 - `pk-card-batch-qa` — V102.654: 📥 ▸ 🧠 Card lines sheet (`pk-card-batch.js`) — drugs with PK text and no `pkCard`, ten at a time; 🤖 Shorten = one AI call per empty row, ✓ per row, 💾 writes only ticked rows.
 - `drug-verify-gate-check-qa` — V102.638 owner pick AI Review + Jev: the "tabs unverified" gate's 🔍 Check — AI Review (another model than the drafter) gives the reason, Jev (jevCheckDrug) flags a tab that may be about another drug and Thai ≠ English in Education; each tab ✓ / ⚠️ + one line, "✓ n clear" ticks only clear tabs; advice only
 - `jev-drug-check-check` — functions/jev-drug-check.js: on_topic per known tab, same_meaning per Education field with EN + TH, cached, ok / look / bad (quiz thresholds, not calibrated on drug text), admin-only, writes nothing to the drug
+- `ai-capsule-qa` — the AI capsule on the Drug + Disease Codex forms
+- `codex-gallery-poneglyph-qa` — the Codex Gallery lives in PONEGLYPH (🖼️ Gallery on the rail), not in the Grand Line Deck
+- `rj-gallery-qa` — 📰 Ranya Journal posts in the Gallery (V102.779): ＋ RJ uploads one picture (Storage `rj-posts/<sha256>`, list in `_meta/rj_gallery`, `public/rj-gallery.js`), status pill ร่าง · รอตรวจข้าม · รอเจ้าของ · เผยแพร่แล้ว saves on change, 🗑 asks in the tile; board cards (ink border, hard shadow, a colour mat per kind). Lies: the status is typed by the admin, nothing checks it against the real post; a PDF is refused (pictures only)
+- `codex-make-quiz-qa` — 🧪 Make a quiz on a published Disease Codex row: AI writes 5 single-best-answer questions
+- `codex-write-article-qa` — 📰 Write article on a published Disease Codex row: AI condenses the monograph into a short article
+- `dca-ai-trail-qa` — Drug Codex form: which model filled the entry (🤖) and which checked it (🔍), kept on the saved entry
+- `dxa-ai-trail-qa` — Disease Codex form: the same 🤖 / 🔍 model trail
+- `drug-add-btn-line-qa` — Drug Codex list toolbar: "+ Add Drug" stays on the same line at ~1000 px
 
 ## What usually lies
 

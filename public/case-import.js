@@ -1,106 +1,40 @@
 // V102.560: Import PDF into Alabasta. The file stays in this browser: the admin draws bars, the pages are flattened to new JPEGs, and only those go to be read.
 // Nothing is kept but the text the admin approves. The card has no intern, so it is written as reviewed and carries no points.
+// V102.794: the covering itself is case-cover.js: every page is covered or ticked, and the finished pictures are looked at before Send.
 (function () {
-    const MAX_PAGES = 6, SCALE = 1.6, QUALITY = 0.82;
+    const MAX_PAGES = 6;
     const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const WARN = { hn: 'an HN', id: 'an ID number', email: 'an e-mail', phone: 'a phone number', name: 'a name', place: 'a hospital or clinic name' };
     const FLAG = { high: '▲ High', low: '▼ Low', limit: '● At limit' };
-    let box, st = null;
+    let box, st = null, isOpen;
 
-    function shell(html) {
-        if (!box) { box = document.createElement('dialog'); box.id = 'cim-box'; box.className = 'lang-no-toggle'; box.addEventListener('close', wipe); document.body.append(box); }
-        box.innerHTML = `<div class="cim-h"><b>📄 Import PDF</b><button type="button" class="cim-x" aria-label="Close">×</button></div>${html}`;
-        box.querySelector('.cim-x').onclick = () => box.close();
-        if (!box.open) box.showModal();
-    }
-    function wipe() {   // the pages leave memory with the box
-        if (st) st.pages.forEach(p => { p.canvas.width = p.canvas.height = 0; });
-        st = null;
-    }
+    const shell = html => { box = caseCover.shell(html); };
     function start() {
-        shell('<p class="cim-n">Pick a PDF. It stays in this browser. You cover private details next, and only the covered pages are sent.</p><input type="file" id="cim-file" accept="application/pdf">');
-        box.querySelector('#cim-file').onchange = e => { if (e.target.files[0]) load(e.target.files[0]); };
+        isOpen = caseCover.open('<p class="cim-n">Pick a PDF. It stays in this browser. You cover private details next, and only the covered pages are sent.</p><input type="file" id="cim-file" accept="application/pdf">', '📄 Import PDF');
+        document.getElementById('cim-file').onchange = e => { if (e.target.files[0]) load(e.target.files[0]); };
     }
     async function load(file) {
+        const still = isOpen;
         shell('<p class="cim-n" role="status">Opening the PDF…</p>');
         try {
-            const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-            if (pdf.numPages > MAX_PAGES) { pdf.destroy(); return shell(`<p class="cim-n">This PDF has ${pdf.numPages} pages. The limit is ${MAX_PAGES}.</p>`); }
-            const pages = [];
-            for (let i = 1; i <= pdf.numPages; i++) {
-                const page = await pdf.getPage(i), vp = page.getViewport({ scale: SCALE }), canvas = document.createElement('canvas');
-                canvas.width = vp.width; canvas.height = vp.height;
-                await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-                pages.push({ canvas, bars: [] });
-            }
-            pdf.destroy();
-            st = { pages, at: 0 };
-            cover();
-        } catch (e) { console.warn('case import', e && e.message); shell('<p class="cim-n">Could not open this PDF.</p>'); }
+            const pages = await caseCover.pdfPages(await file.arrayBuffer(), MAX_PAGES);
+            if (still()) caseCover.start({ pages, to: 'Google', send });
+        } catch (e) {
+            console.warn('case import', e && e.message);
+            if (still()) shell(`<p class="cim-n">${e && e.pages ? `This PDF has ${Number(e.pages)} pages. The limit is ${MAX_PAGES}.` : 'Could not open this PDF.'}</p>`);
+        }
     }
-    function cover() {
-        const p = st.pages[st.at], n = st.pages.length, bars = st.pages.reduce((a, x) => a + x.bars.length, 0);
-        shell(`<p class="cim-n">Drag to cover: name, HN, address, phone, doctor, signature, <b>hospital name</b> and <b>stamp</b>. Tap a bar to remove it.</p>
-            <div class="cim-pg"><button type="button" id="cim-prev" aria-label="Previous page"${st.at ? '' : ' disabled'}>‹</button><span>Page ${st.at + 1} / ${n}</span><button type="button" id="cim-next" aria-label="Next page"${st.at < n - 1 ? '' : ' disabled'}>›</button><small>${bars} bars</small></div>
-            <div class="cim-stage" id="cim-stage"></div>
-            <div class="cim-a"><button type="button" class="cim-go" id="cim-send">Send covered pages</button></div>`);
-        const stage = box.querySelector('#cim-stage');
-        p.canvas.className = 'cim-page'; stage.append(p.canvas);
-        paintBars(stage, p);
-        const rel = e => { const r = p.canvas.getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }; };
-        let from = null, live = null;
-        stage.onpointerdown = e => {
-            if (e.target.closest('.cim-bar')) return;
-            e.preventDefault(); from = rel(e); live = { x: from.x, y: from.y, w: 0, h: 0 };
-            stage.setPointerCapture(e.pointerId);
-        };
-        stage.onpointermove = e => {
-            if (!from) return;
-            const at = rel(e);
-            live = { x: Math.min(from.x, at.x), y: Math.min(from.y, at.y), w: Math.abs(at.x - from.x), h: Math.abs(at.y - from.y) };
-            paintBars(stage, p, live);
-        };
-        stage.onpointerup = () => {
-            if (!from) return;   // a tap on a bar: its own click removes it
-            if (live.w > 0.01 && live.h > 0.005) p.bars.push(live);
-            from = null; live = null;
-            cover();
-        };
-        box.querySelector('#cim-prev').onclick = () => { st.at--; cover(); };
-        box.querySelector('#cim-next').onclick = () => { st.at++; cover(); };
-        box.querySelector('#cim-send').onclick = send;
-    }
-    function paintBars(stage, p, live) {
-        stage.querySelectorAll('.cim-bar').forEach(b => b.remove());
-        p.bars.concat(live ? [live] : []).forEach((b, i) => {
-            const el = document.createElement('button');
-            el.type = 'button'; el.className = 'cim-bar'; el.setAttribute('aria-label', 'Remove this bar');
-            el.style.cssText = `left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%`;
-            el.onclick = () => { p.bars.splice(i, 1); cover(); };
-            stage.append(el);
-        });
-    }
-    // a new canvas: the bars are burnt in, and a JPEG has no text layer to read under them
-    function flatten(p) {
-        const c = document.createElement('canvas'), x = c.getContext('2d');
-        c.width = p.canvas.width; c.height = p.canvas.height;
-        x.drawImage(p.canvas, 0, 0);
-        x.fillStyle = '#000';
-        p.bars.forEach(b => x.fillRect(b.x * c.width, b.y * c.height, b.w * c.width, b.h * c.height));
-        return c.toDataURL('image/jpeg', QUALITY).split(',')[1];
-    }
-    async function send() {
-        const bare = st.pages.map((p, i) => (p.bars.length ? 0 : i + 1)).filter(Boolean);
-        if (bare.length && !confirm(`Page ${bare.join(', ')} has no bars. Send anyway?`)) return;
-        const images = st.pages.map(flatten);
+    async function send(images) {
+        const still = isOpen;
         shell('<p class="cim-n" role="status">Reading the covered pages…</p>');
         try {
             const r = (await adminApp.functions().httpsCallable('importCaseRead', { timeout: 150000 })({ images })).data || {};
-            if (!r.read) { st.at = 0; return cover(); }
-            st.read = r.read; review();
+            if (!still()) return;
+            if (!r.read) return caseCover.again();
+            st = { read: r.read }; review();
         } catch (e) {
             console.warn('importCaseRead', e && e.message);
-            shell('<p class="cim-n">The pages could not be read. Please try again.</p>');
+            if (still()) shell('<p class="cim-n">The pages could not be read. Please try again.</p>');
         }
     }
     function review() {
@@ -114,7 +48,7 @@
             ${r.sensitive.length ? `<label class="cim-s"><input type="checkbox" id="cim-sens"> Add ${r.sensitive.length} sensitive finding${r.sensitive.length > 1 ? 's' : ''} to the card (left out by default)</label>` : ''}
             ${warn}
             <div class="cim-a"><button type="button" id="cim-back">‹ Cover more</button><button type="button" class="cim-go" id="cim-make"${r.warnings.length ? ' disabled' : ''}>Create case card</button></div>`);
-        box.querySelector('#cim-back').onclick = () => { st.at = 0; cover(); };
+        box.querySelector('#cim-back').onclick = () => caseCover.again();
         box.querySelector('#cim-make').onclick = make;
     }
     function noteOf(r, withSensitive) {
@@ -135,7 +69,7 @@
                 note: noteOf(r, sens), caseLabs: r.labs, importedFrom: 'pdf', importedBy: ALLOWED_EMAIL || 'admin',
                 status: 'reviewed', isArchived: false, adminBonus: 0, timestamp: ts, reviewedAt: ts
             });
-            box.close();
+            caseCover.close();
             if (typeof showToast === 'function') showToast('Case card created: ' + title);
         } catch (e) { console.warn('case import save', e && e.message); btn.disabled = false; alert('Could not save the card.'); }
     }

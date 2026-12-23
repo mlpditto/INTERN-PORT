@@ -46,7 +46,7 @@ assert.ok(/'spot', 'midnight'[,\]]/.test(fs.readFileSync(path.resolve('firestore
 
   // the doorway: the 8th tile, 2 rows of 4, English first, Thai + Korean on hover; the PC menu has it too
   const tiles = await page.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ t: x.textContent.replace(/\s+/g, ''), y: Math.round(x.getBoundingClientRect().top), w: x.scrollWidth <= x.clientWidth + 1, title: x.title })));
-  assert.equal(tiles.length, 19); assert.match(tiles[7].t, /^🌙Midnight$/);
+  assert.equal(tiles.length, 23); assert.match(tiles[7].t, /^🌙Midnight$/);
   assert.deepEqual([0, 3, 6].map((i) => new Set(tiles.slice(i, i + 3).map((x) => x.y)).size), [1, 1, 1], 'V101.412: 3 rows of 3 (was 2 rows of 4)'); assert.ok(tiles[3].y > tiles[0].y && tiles[6].y > tiles[3].y);
   assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   assert.match(tiles[7].title, /^Midnight Market · [฀-๿ ]+\n[^\n]*[가-힯]/, 'hover: a Thai line, then a Korean line');
@@ -76,6 +76,14 @@ assert.ok(/'spot', 'midnight'[,\]]/.test(fs.readFileSync(path.resolve('firestore
   assert.deepEqual(await page.$$eval('#mmModal .mm-grp button', (b) => b.map((x) => x.id)), ['mm-n4', 'mm-n5', 'mm-n6', 'mm-n7', 'mm-lv1', 'mm-lv2', 'mm-lv3']);
   assert.equal(await page.$eval('#mmModal .mm-note', (e) => /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title) && /^[\x20-\x7E⇄→💼·]+$/u.test(e.textContent)), true, 'the rules line: English, Thai + Korean on hover');
   assert.deepEqual(await page.$eval('#mm-clock', (e) => [e.textContent, /[\u0E00-\u0E7F]/.test(e.title) && /[\uAC00-\uD7AF]/.test(e.title)]), ['⏱ 45 s a swap · time out = auto swap', true], 'the lobby announces the clock before the game');
+  // V101.568 🎧 the podcast: a tap plays midnight-voice/podcast.mp3, the next pauses, leaving the lobby (stop()) ends it
+  const pod = () => page.evaluate(() => [document.getElementById('mm-pod').textContent, window.__played.slice(-1)[0]]);
+  assert.equal((await pod())[0], '🎧 Podcast · 5:15');
+  await page.click('#mm-pod'); assert.deepEqual(await pod(), ['⏸ Podcast', 'midnight-voice/podcast.mp3'], 'plays');
+  await page.click('#mm-pod'); assert.deepEqual(await pod(), ['🎧 Podcast · 5:15', 'stop'], 'pauses');
+  await page.click('#mm-pod'); await page.click('#mm-n5'); assert.equal((await pod())[0], '⏸ Podcast', 'a lobby pick keeps it playing');
+  await page.evaluate(() => MM.lobby()); assert.deepEqual(await pod(), ['🎧 Podcast · 5:15', 'stop'], 'stop() ends it');
+  assert.ok(require('fs').statSync(require('path').join(__dirname, '..', 'public', 'midnight-voice', 'podcast.mp3')).size > 1e6, 'the podcast file ships');
   await page.click('#mm-n6'); await page.click('#mm-lv2');
   assert.deepEqual(await page.evaluate(() => [localStorage.getItem('mmSeats'), localStorage.getItem('mmLevel'), document.getElementById('mm-n6').getAttribute('aria-pressed'), document.getElementById('mm-n5').getAttribute('aria-pressed')]), ['6', '2', 'true', 'false']);
   await page.evaluate(() => { MM._step(15); MM._clock(45, 1e7); }); await page.click('#mm-start');   // the clock ticks only when this test says so

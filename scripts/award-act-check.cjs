@@ -67,7 +67,7 @@ const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, (msg || '') + ' ' 
   const TODAY = '2026-11-30', DAY = 86400000;
   const db = fakeDb(() => T);
   const S = db.store, get = (p) => S.get(p);
-  const link = (x, u, data) => { S.set('user_auth_links/auth' + x, { effectiveUserId: u }); if (data) S.set('users/' + u, data); };
+  const link = (x, u, data) => { S.set('user_auth_links/auth' + x, { effectiveUserId: u, verified: true, verifiedUserId: u }); if (data) S.set('users/' + u, data); };
   link('A', 'UA', { displayName: 'Ann', score: 1, beri: 600, createdAt: 1, firstName: 'Ann', lastName: 'Lee', pictureUrl: 'https://x/a.png' });
   link('B', 'UB', { displayName: 'Bo', group: 'G1', beri: 100 });
   link('C', 'UC', { displayName: 'Cy', enrollmentCode: 'C1', score: 0 });
@@ -79,8 +79,13 @@ const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, (msg || '') + ' ' 
   // ---- identity: login, a user link, a CODE; an unknown kind
   await refused(call(null, { kind: 'checkin' }), 'unauthenticated');
   await refused(call('N', { kind: 'checkin' }), 'permission-denied');   // no user_auth_links doc
-  S.set('user_auth_links/authZ', { effectiveUserId: 'UZ' });
+  S.set('user_auth_links/authZ', { effectiveUserId: 'UZ', verified: true, verifiedUserId: 'UZ' });
   await refused(call('Z', { kind: 'checkin' }), 'permission-denied');   // linked to a user doc that does not exist
+  // 🔐 stage A switch: a link linkLine did not prove (the page's own write from before) pays nothing, even to a real user
+  S.set('user_auth_links/authV', { effectiveUserId: 'UA' });
+  await refused(call('V', { kind: 'checkin' }), 'permission-denied');
+  S.set('user_auth_links/authV', { effectiveUserId: 'UA', verified: true, verifiedUserId: 'UB' });
+  await refused(call('V', { kind: 'checkin' }), 'permission-denied');   // verified for another userId
   await refused(call('X', { kind: 'checkin' }), 'not-registered');
   await refused(call('A', { kind: 'gimme' }), 'invalid-argument');
   await refused(call('A', { kind: 'exploreLink', linkId: '../users/UA' }), 'invalid-argument');

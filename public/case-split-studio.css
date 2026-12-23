@@ -69,6 +69,7 @@
 #alabastaCaseCardModal .case-studio-settings .cs-seg button:focus-visible{outline:2px solid #e9d5ff;outline-offset:-2px}
 #alabastaCaseCardModal .cs-logo{width:16px;height:16px;flex:none;background:center/contain no-repeat}
 #alabastaCaseCardModal .cs-logo[data-owner=gemini]{background-image:url(assets/logos/gemini-spark-color.svg)}
+#alabastaCaseCardModal .cs-logo[data-owner=meta]{background-image:url(assets/logos/meta-color.svg)}
 #alabastaCaseCardModal .cs-logo[data-owner=openai]{background-image:url(assets/logos/openai-blossom-white.svg)}
 #alabastaCaseCardModal .cs-seg button[aria-checked=true] .cs-logo[data-owner=openai]{background-image:url(assets/logos/openai-blossom-black.svg)}
 #alabastaCaseCardModal .cs-logo[data-owner=grok]{background-image:url(assets/logos/grok-white.svg)}
@@ -204,6 +205,10 @@
 #alabastaCaseCardModal .case-studio-settings .cs-seg button{flex:none!important;width:auto;min-width:0;height:30px;min-height:30px;padding:0 10px!important;border:0;border-radius:99px;background:transparent;color:#4b4158;font-size:13px;font-weight:600;gap:5px;overflow:visible}
 #alabastaCaseCardModal .case-studio-settings .cs-seg button:hover:not(:disabled){background:#f1ebf5}
 #alabastaCaseCardModal .case-studio-settings .cs-seg button[aria-checked=true]{background:#1e1b2e;color:#fff;font-weight:800}
+#alabastaCaseCardModal .case-studio-settings .cs-seg button[data-api-pending]{position:relative;overflow:visible!important;color:#94a3b8!important;background:transparent!important;cursor:not-allowed!important}
+#alabastaCaseCardModal .case-studio-settings .cs-seg button[data-api-pending]:hover::after,#alabastaCaseCardModal .case-studio-settings .cs-seg button[data-api-pending]:focus-visible::after{content:attr(data-api-pending);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);padding:5px 10px;border-radius:8px;background:#0f172a;color:#f8fafc;font-size:11.5px;font-weight:700;line-height:1.3;white-space:nowrap;box-shadow:0 6px 18px rgba(15,23,42,.24);pointer-events:none;z-index:60}
+#alabastaCaseCardModal .cs-maker[data-owner=meta]:has(button[data-api-pending]){background:#f1f5f9}
+#alabastaCaseCardModal .cs-maker[data-owner=meta]:has(button[data-api-pending]) .cs-logo{opacity:.42;filter:grayscale(1)}
 #alabastaCaseCardModal #cs-model-lbl + .cs-seg{gap:6px}
 #alabastaCaseCardModal .cs-maker{display:inline-flex;align-items:center;gap:1px;padding:2px 3px 2px 9px;border-radius:99px;background:#f6f2f8}
 #alabastaCaseCardModal .cs-maker .cs-logo{margin-right:3px}

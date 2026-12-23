@@ -45,9 +45,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await page.evaluate(() => document.querySelector('#dca-ai-models [data-value="claude-haiku-5-5"]').click());
         let names = await page.evaluate(() => [document.querySelector('.dca-ai-model-name').textContent, document.getElementById('dt-model-name').textContent, document.getElementById('dca-ai-model-val').value]);
         assert.deepEqual(names, ['Haiku 5.5', 'Haiku 5.5', 'claude-haiku-5-5'], 'pick on the list page → form chip follows');
-        await page.evaluate(() => document.querySelector('#dt-models [data-value="gemini-3.8-flash"]').click());
+        await page.evaluate(() => document.querySelector('#dt-models [data-value="as/gemini-helium"]').click());
         names = await page.evaluate(() => [document.querySelector('.dca-ai-model-name').textContent, document.getElementById('dt-model-name').textContent, document.getElementById('dca-ai-model-val').value]);
-        assert.deepEqual(names, ['Flash 3.8', 'Flash 3.8', 'gemini-3.8-flash'], 'pick in the form → list chip follows');
+        assert.deepEqual(names, ['Helium', 'Helium', 'as/gemini-helium'], 'pick in the form → list chip follows');
 
         // ---- fill: idle → running → done → idle
         const fillTitle = await $e('#dca-form-ai-fill-btn', e => e.title);
@@ -57,7 +57,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         assert.deepEqual([run.dis, run.cap, run.ic, run.tm, run.call], [true, 'run', '⏳', '0:00', 1]); assert.match(run.title, /^Filling \d+ fields…$/);
         assert.equal(run.flip, 'aic-flip', 'the hourglass flips'); assert.equal(run.sh, 'block'); assert.equal(run.shAnim, 'aic-sh', 'the shimmer sweeps');
         await page.waitForFunction(() => document.querySelector('#dca-form-ai-fill-btn .aic-tm').textContent === '0:01', null, { timeout: 4000 });
-        await page.evaluate(() => window.__res({ text: JSON.stringify({ drugClass: 'Biguanide' }), model: 'gemini-3.8-flash' }));
+        await page.evaluate(() => window.__res({ text: JSON.stringify({ drugClass: 'Biguanide' }), model: 'as/gemini-helium' }));
         await page.waitForSelector('#dt-ai-cap[data-ai-state="done"]');
         await page.waitForFunction(() => getComputedStyle(document.getElementById('dt-ai-cap')).backgroundColor === 'rgb(220, 252, 231)', null, { timeout: 1500 });   // the .2s colour transition
         const done = await page.evaluate(() => { const b = document.getElementById('dca-form-ai-fill-btn'), c = document.getElementById('dt-ai-cap'); return { txt: b.textContent, dis: b.disabled, bg: getComputedStyle(c).backgroundColor }; });
@@ -101,14 +101,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await page.evaluate(() => document.querySelector('#dxa-ai-models [data-value="claude-haiku-5-5"]').click());
         names = await page.evaluate(() => [document.getElementById('dxa-ai-model-name').textContent, document.getElementById('dxa-form-model-name').textContent, document.getElementById('dxa-ai-model-val').value]);
         assert.deepEqual(names, ['Haiku 5.5', 'Haiku 5.5', 'claude-haiku-5-5']);
-        await page.evaluate(() => document.querySelector('#dxa-form-model-rail [data-value="gemini-3.8-flash"]').click());
+        await page.evaluate(() => document.querySelector('#dxa-form-model-rail [data-value="as/gemini-helium"]').click());
         names = await page.evaluate(() => [document.getElementById('dxa-ai-model-name').textContent, document.getElementById('dxa-form-model-name').textContent]);
-        assert.deepEqual(names, ['Flash 3.8', 'Flash 3.8']);
+        assert.deepEqual(names, ['Helium', 'Helium']);
         // fill states on the disease form
         await page.evaluate(() => { document.getElementById('dxa-f-diseaseName').value = 'Asthma'; window.__calls.length = 0; window.__fill = dxaAiFillEmptyFields(); });
         await page.waitForSelector('#dxa-ai-cap[data-ai-state="run"]');
         assert.deepEqual(await page.evaluate(() => { const b = document.getElementById('dxa-form-ai-fill-btn'); return [b.disabled, b.querySelector('.aic-flip').textContent, b.querySelector('.aic-tm').textContent, getComputedStyle(document.querySelector('#dxa-ai-cap .sh')).animationName]; }), [true, '⏳', '0:00', 'aic-sh']);
-        await page.evaluate(() => window.__res({ text: JSON.stringify({ category: 'Respiratory' }), model: 'gemini-3.8-flash' }));
+        await page.evaluate(() => window.__res({ text: JSON.stringify({ category: 'Respiratory' }), model: 'as/gemini-helium' }));
         await page.waitForSelector('#dxa-ai-cap[data-ai-state="done"]');
         await page.waitForFunction(() => !document.getElementById('dxa-ai-cap').dataset.aiState && document.getElementById('dxa-form-ai-fill-btn').textContent === '🤖', null, { timeout: 4000 }); await page.evaluate(() => window.__fill);
         await page.evaluate(() => { document.getElementById('dxa-f-diseaseName').value = 'Asthma'; window.__fill = dxaAiFillEmptyFields(); });

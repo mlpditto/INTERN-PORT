@@ -37,14 +37,14 @@ const ok = (text = '* Monitor BP') => ({ answer: { state: 'SUCCEEDED', answerTex
     { chunkInfo: { documentMetadata: { title: 'Amlodipine', structData: { kind: 'drug', sourceId: 'd1', title: 'Amlodipine', section: 'Monitoring' } } } },
     { chunkInfo: { documentMetadata: { title: 'HTN', structData: { kind: 'disease', sourceId: 'x1', title: 'Hypertension' } } } },
     { chunkInfo: { documentMetadata: { structData: { kind: 'drug', sourceId: 'unused', title: 'Not cited' } } } }] } });
-const fresh = () => { DB = { user_auth_links: { anon1: { effectiveUserId: 'U1' } }, users: { U1: { displayName: 'Ann' } }, quiz_attempts: {} }; posted = []; reply = ok(); };
+const fresh = () => { DB = { user_auth_links: { anon1: { effectiveUserId: 'U1', verified: true, verifiedUserId: 'U1' } }, users: { U1: { displayName: 'Ann' } }, quiz_attempts: {} }; posted = []; reply = ok(); };
 
 (async () => {
     // who may ask
     fresh();
     await assert.rejects(N.handle({ data: { question: 'abc' } }, deps), e => e.code === 'unauthenticated');
     await assert.rejects(ask({ question: 'abc' }, { uid: 'nobody', token: {} }), e => e.code === 'permission-denied', 'no LIFF link');
-    DB.user_auth_links.ghost = { effectiveUserId: 'U9' };
+    DB.user_auth_links.ghost = { effectiveUserId: 'U9', verified: true, verifiedUserId: 'U9' };
     await assert.rejects(ask({ question: 'abc' }, { uid: 'ghost', token: {} }), e => e.code === 'permission-denied', 'a link to no user');
     assert.equal(posted.length, 0, 'nothing reached the paid API');
     await assert.rejects(ask({ question: 'a' }), e => e.code === 'invalid-argument');

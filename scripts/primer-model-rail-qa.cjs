@@ -55,7 +55,7 @@ assert.ok(!/class="pra-all"/.test(admin) && !/_praModelRail/.test(admin), 'the �
             out.all = models.slice();
             out.stripDone = strip();
             // the strip pick = every question again, remembered
-            window._praPickModel('claude-sonnet-5-5');
+            window._praPickModel('claude-sonnet-5-6');
             out.afterStrip = rows().map(x => [row(x).value, row(x).own]); out.remembered2 = localStorage.getItem('ai_primer_model');
             return out;
         });
@@ -72,8 +72,8 @@ assert.ok(!/class="pra-all"/.test(admin) && !/_praModelRail/.test(admin), 'the �
         assert.deepEqual(r.all, [r.picked, 'gpt-6-luna'], '⚡ drafts the 2 empty ones, each with its own model');
         assert.match(r.stripDone.text, /3\/3 ✓/, 'all filled: n/n ✓: ' + r.stripDone.text);
         assert.equal(r.stripDone.go, false, 'no ⚡ when nothing is empty');
-        assert.deepEqual(r.afterStrip, [['claude-sonnet-5-5', false], ['claude-sonnet-5-5', false], ['claude-sonnet-5-5', false]], 'a strip pick = every question, rings gone');
-        assert.equal(r.remembered2, 'claude-sonnet-5-5', 'the strip pick is remembered');
+        assert.deepEqual(r.afterStrip, [['claude-sonnet-5-6', false], ['claude-sonnet-5-6', false], ['claude-sonnet-5-6', false]], 'a strip pick = every question, rings gone');
+        assert.equal(r.remembered2, 'claude-sonnet-5-6', 'the strip pick is remembered');
         if (process.env.OUTDIR) {
             await page.evaluate(() => { const rows = document.querySelectorAll('.quiz-q-item .q-primer-row'); rows[1].querySelector('.q-primer').value = ''; rows[0].querySelector('.q-primer-model').value = 'gemini-3.8-flash'; window._qpRowPaint(rows[0]); window._qPrimerStrip(); });
             await page.evaluate(() => {   // the editor modal is not laid out offline: show a copy of the strip + the first two questions' Read first

@@ -28,6 +28,7 @@ Admin: Assignments ▸ Quiz Engine.
 - `coverage-neuro-mental-qa` — Mental Health + Neurological are one system
 - `coverage-supplements-qa` — Supplements is a system before Other
 - `empty-quiz-sweep-qa` — blank quizzes older than 12 h deleted once per session, logged
+- `digest-one-round-check` — the real runQuizDigest: two rounds a week (Sun + Thu 23:00), a quiet day stays quiet, a case never rides the digest
 
 ## Deadline alerts (LINE)
 

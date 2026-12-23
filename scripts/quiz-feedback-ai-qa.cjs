@@ -9,7 +9,7 @@ const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
 const idx = fs.readFileSync('public/index.html', 'utf8');
 assert.ok(idx.includes('quiz-feedback-ai.js?v=') && /fbAi\.start\(currentQuizIdForFeedback\)/.test(idx) && idx.includes('fbAi.cancel()'), 'AI script loaded, started on both entries, cancelled on close');
 const ai = fs.readFileSync('public/quiz-feedback-ai.js', 'utf8');
-assert.ok(ai.includes("provider: 'typhoon'") && ai.includes('intern_quiz_next_topics'), 'typhoon only (interns may not use other providers), feature-tagged');
+assert.ok(ai.includes('body: JSON.stringify({ task: FEATURE, input: taskInput(quizId, l) })') && ai.includes('intern_quiz_next_topics'), 'a named task only — the server writes the prompt (V101.550)');
 assert.ok(!/userId|displayName|userProfile|comment/.test(ai.replace(/\/\/.*$/gm, '')), 'the request code never reads names / ids / comments');
 
 const pickFb = async (page, l) => { for (let i = 0; i < 3; i++) { if (await page.evaluate(() => fbLang.current()) === l) return; await page.locator('.fb-lang button').click(); } };   // V101.237: the language chip cycles TH → EN → KR
@@ -32,7 +32,7 @@ const pickFb = async (page, l) => { for (let i = 0; i < 3; i++) { if (await page
                 if (delay) await new Promise(res => setTimeout(res, delay));
                 if (mode === 'http500') return r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"boom"}' });
                 if (mode === 'hang') return; // never answered → aborted by the script's timeout
-                const lang = /in Korean\./.test(body.prompt) ? 'ko' : /in Thai\./.test(body.prompt) ? 'th' : 'en';
+                const lang = body.input.lang;
                 return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ text: mode === 'wronglang' ? answers.en : answers[lang] }) });
             }
             return r.abort();
@@ -81,12 +81,10 @@ const pickFb = async (page, l) => { for (let i = 0; i < 3; i++) { if (await page
         // ---- the request
         const r0 = reqs[0];
         assert.equal(r0.headers['authorization'], 'Bearer TEST-TOKEN', 'Bearer ID token');
-        assert.deepEqual([r0.body.provider, r0.body.feature, r0.body.isJson], ['typhoon', 'intern_quiz_next_topics', false], 'typhoon text call, feature-tagged');
         const sent = JSON.stringify(r0.body);
-        assert.ok(/Allergic Rhinitis-2/.test(sent) && /Allergy, ENT/.test(sent) && /Score: 70%/.test(sent), 'title (short), tags and score % are in the prompt');
-        assert.ok(/Weak areas: Pharmacology, Anticoagulants, Renal/.test(sent), 'weakest tags (< 60 %, most frequent first) are in the prompt: ' + sent.slice(sent.indexOf('Weak'), sent.indexOf('Weak') + 80));
+        assert.deepEqual(r0.body, { task: 'intern_quiz_next_topics', input: { title: 'Allergic Rhinitis-2', tags: ['Allergy', 'ENT'], score: 70, weak: ['Pharmacology', 'Anticoagulants', 'Renal'], lang: 'en' } },
+            'only the task name + title (short), tags, score %, weakest tags (< 60 %, most frequent first), language — no prompt, provider or model: ' + sent);
         assert.ok(!/Secret Name|U-secret-1|private comment/.test(sent), 'no name / id / comment is sent');
-        assert.ok(/in English\./.test(r0.body.prompt) && /exactly 4 lines/.test(r0.body.prompt) && /does NOT have to match an existing quiz/.test(r0.body.prompt), 'prompt: language, 4 lines, topics need not exist');
 
         // ---- tapping a chip fills nextTopic; typing un-presses
         await page.locator('.fb-tchip', { hasText: 'Antihistamines' }).click();
@@ -102,7 +100,7 @@ const pickFb = async (page, l) => { for (let i = 0; i < 3; i++) { if (await page
         await settle();
         assert.deepEqual(await chips(), ['비염 치료', '항히스타민제', '천식 단계별 치료', '만성 부비동염'], 'Korean chips');
         assert.equal(reqs.length, n1 + 1);
-        assert.ok(/in Korean\./.test(reqs[n1].body.prompt));
+        assert.equal(reqs[n1].body.input.lang, 'ko');
         assert.equal(await page.locator('#fb-topic-chip-rail .fb-mark').getAttribute('title'), '추천 주제');
         await pickFb(page, 'th');
         await settle();
@@ -138,7 +136,7 @@ const pickFb = async (page, l) => { for (let i = 0; i < 3; i++) { if (await page
         await page.waitForTimeout(1400);
         delay = 0;
         assert.ok((await page.evaluate(() => document.querySelectorAll('#fb-topic-chip-rail .fb-tchip').length)) === 4, 'the newest open wins');
-        assert.ok(/Quiz q10/.test(reqs[reqs.length - 1].body.prompt), 'the newest open asked about its own quiz');
+        assert.ok(/Quiz q10/.test(reqs[reqs.length - 1].body.input.title), 'the newest open asked about its own quiz');
 
         // ---- the tag fallback also covers a catalogue with no tags (rail hidden) and the feature switched off
         await page.evaluate(() => { fbAi.enabled = false; quizzesCache.forEach(q => q.tags = ''); });

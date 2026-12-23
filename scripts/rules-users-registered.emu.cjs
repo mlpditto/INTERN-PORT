@@ -33,7 +33,7 @@ const ok = r => r.status === 200, denied = r => r.status === 403;
     t('beri on that unregistered doc', denied, await patch(a, a.uid, { beri: 5 }));
     t('a profile field on it', ok, await patch(a, a.uid, { nickname: 'x' }));
     // 3. enrollment itself: carries enrollmentCode (+ createdAt when new) and may set score 0
-    t('claim into an existing unregistered doc (no score: round 2)', ok, await patch(a, a.uid, { enrollmentCode: 'ABCD', group: 'EXTERN' }));
+    t('claim into an existing unregistered doc (no score: round 2)', ok, await patch(a, a.uid, { enrollmentCode: 'ABCD' }));   // the group rides only on the real enrollment write (rules-zine.emu.cjs)
     t('score 0 on an existing doc', denied, await patch(a, a.uid, { score: 0 }));
     // 4. now registered: earning works
     t('score on a registered doc (round 2: the server)', denied, await patch(a, a.uid, { score: 1.5 }));

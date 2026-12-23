@@ -60,9 +60,9 @@ const tgStart = (chat, text, lang) => ({ update_id: 1, message: { message_id: 1,
     try {
         // ---------- 1a. tgLinkCode ----------
         const store = new Map([
-            ['user_auth_links/a1', { effectiveUserId: 'U1', rawLiffUserId: 'Uraw1' }],
-            ['user_auth_links/a2', { effectiveUserId: 'U2', rawLiffUserId: 'U2' }],
-            ['user_auth_links/a9', { effectiveUserId: 'U9' }],
+            ['user_auth_links/a1', { effectiveUserId: 'U1', verified: true, verifiedUserId: 'U1', rawLiffUserId: 'Uraw1' }],
+            ['user_auth_links/a2', { effectiveUserId: 'U2', verified: true, verifiedUserId: 'U2', rawLiffUserId: 'U2' }],
+            ['user_auth_links/a9', { effectiveUserId: 'U9', verified: true, verifiedUserId: 'U9' }],
             ['users/U1', { displayName: 'Ann', preferredLanguage: 'th' }],
             ['users/U2', { displayName: 'Bee', preferredLanguage: 'kr' }]
         ]);
@@ -150,7 +150,7 @@ const tgStart = (chat, text, lang) => ({ update_id: 1, message: { message_id: 1,
 
         // ---------- 2. the REAL three callables ----------
         const cut = (from, to) => { const a = backend.indexOf(from); assert.ok(a >= 0, from); const b = backend.indexOf(to, a); assert.ok(b > a, to); return backend.slice(a, b); };
-        const src = cut('const LINE_LANGS = ', '// === Quest Submission API') + '\n' +
+        const src = cut('const LINE_LANGS = ', '// === Admin Security: Custom Claims Bootstrap') + '\n' +
             cut('exports.notifyOnReviewMessage = onCall(', '// ============================================================\n// notifyAdminOnNewCase');
         const db2 = new Map();
         let linePosts = [];
@@ -167,7 +167,7 @@ const tgStart = (chat, text, lang) => ({ update_id: 1, message: { message_id: 1,
         for (const n of ['notifyOnReviewMessage', 'notifyQuizReminder', 'notifyOnAdminEdit']) assert.deepEqual([...E[n].opts.secrets], ['LINE_CHANNEL_ACCESS_TOKEN', 'TELEGRAM_NOTIFY_TOKEN'], n + ' secrets');
         db2.set('submissions/s1', { authUid: 'au', adminBonus: 3, adminQualityStars: 4, reviewState: 'revision_requested' });
         db2.set('submissions/s1/messages/m1', { authorRole: 'admin', authorName: 'Dr. Mint', body: 'คุณสมชาย ใจดี HN 6612345 ต้องปรับยา warfarin' });
-        db2.set('user_auth_links/au', { rawLiffUserId: 'Uintern', effectiveUserId: 'Uintern' });
+        db2.set('user_auth_links/au', { rawLiffUserId: 'Uintern', effectiveUserId: 'Uintern', verified: true, verifiedUserId: 'Uintern' });
         db2.set('users/Uintern', { preferredLanguage: 'th' });
         db2.set('learning_path_entries/e1', { userId: 'Uintern', title: 'Asthma step-up', editHistory: [{ type: 'edit', fieldsBefore: { title: 'a' }, fieldsAfter: { title: 'b' }, reason: 'ผู้ป่วยนายสมชาย HN 6612345' }], lastAdminEdit: { reason: 'ผู้ป่วยนายสมชาย HN 6612345', editorEmail: 'admin@x' } });
         const calls = {

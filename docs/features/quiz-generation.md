@@ -23,6 +23,7 @@ Admin: Quiz Editor ▸ ✨ Curate / Expand quiz / Suggested questions.
 - `expand-quiz-regions-qa` — style chips grouped by region, EN-first captions
 - `fetch-link-text-check` — fetchLinkText function: SSRF guard + HTML → text
 - `evie-quota-check` — exhausted-credit batches stop, answers preserved, skipped rows explained
+- `rank-aware-tools-qa` — tagging prompt, Expand quiz + Regenerate and Curate treat a Rank question as a ranking
 
 ## What usually lies
 
