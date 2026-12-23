@@ -1,11 +1,12 @@
-// V102.547: Admin ▸ Cases ▸ Review: the PDF the intern attached. Gemini read it after Send (functions/case-file-read.js), so this shows the result:
+// V102.547: Admin ▸ Cases ▸ Review: the PDF the intern attached. The admin covers it and a reader copies the text (functions/case-file-read.js); this shows the result:
 // the file row, ✨ how many lines to check, Compare (the page beside the text), and a warning when the reader saw a patient identifier.
 // The admin scores: nothing here touches the score. The file goes when the case is reviewed or deleted (window.caseFileReview.purge).
 // V102.548: a file holding several cases is split into cards (caseGroup): Compare draws only that card's pages, Fix the split changes the ranges.
 (function () {
     const STALE_MS = 5 * 60 * 1000;
-    // V102.550: a retry can ask another reader. One press reads, and the file then goes to that vendor; the read after Send stays Gemini.
-    // V102.713: the read after Send (and a plain "Try again") = iApp OCR → Gemini on the text; Gemini alone reads the page (handwriting)
+    // V102.794: nothing is read after Send. Every read starts here (or from the Dashboard list): the admin covers the pages first (case-cover.js),
+    // and only those pictures go to the reader picked. The file itself never leaves. iApp = iApp OCR → Gemini on the text (thin text: Gemini on the pictures).
+    const MAX_PAGES = 30;
     const READERS = { 'iapp-gemini': 'iApp', 'gemini-3.8-flash': 'Gemini', 'claude-opus-5-5': 'Opus 5.5', 'claude-opus-5-6': 'Opus 5.6', 'gpt-6-sol': 'Sol 6' }, OTHERS = [['gemini-3.8-flash', 'Google'], ['claude-opus-5-6', 'Anthropic'], ['gpt-6-sol', 'OpenAI']];
     const isPhoto = f => /\.(jpg|png|webp)$/.test((f && f.path) || '');
     const KIND = { hn: 'an HN', name: 'a patient name', id: 'an ID number', address: 'an address', phone: 'a phone number' };
@@ -21,7 +22,7 @@
     const groupDocs = id => db.collection('cases').where('caseGroup.id', '==', id).get();
 
     const reader = read => (read && READERS[read.model]) || 'Gemini';
-    const others = cls => OTHERS.map(([m, who]) => '<button type="button" class="' + cls + '" data-a="retry" data-m="' + m + '" title="Read with ' + READERS[m] + '. The file goes to ' + who + '.' + (m === 'gemini-3.8-flash' ? ' Best for handwriting.' : '') + '">' + READERS[m] + '</button>').join('');
+    const others = cls => OTHERS.map(([m, who]) => '<button type="button" class="' + cls + '" data-a="retry" data-m="' + m + '" title="Cover, then read with ' + READERS[m] + '. Only the covered pages go to ' + who + '.' + (m === 'gemini-3.8-flash' ? ' Best for handwriting.' : '') + '">' + READERS[m] + '</button>').join('');
     // V102.550: the admin corrects each line and its heading here; Copy all puts the same lines under their headings.
     const HEADS = ['CC', 'HPI', 'PMH', 'U/D', 'MH', 'ALL', 'DRPs', 'Plan', 'Assessment'];
     const headOpts = label => [...new Set([...HEADS, 'Note', label])].map(h => '<option' + (h === label ? ' selected' : '') + '>' + esc(h) + '</option>').join('');
@@ -34,7 +35,7 @@
         }).filter(Boolean).join('\n\n');
     }
     function statusHtml(read) {
-        if (!read) return '<div class="crf-done"><span>Not read yet</span><div class="crf-acts"><button type="button" class="crf-btn" data-a="retry">Read now</button>' + others('crf-btn') + '</div></div>';
+        if (!read) return '<div class="crf-done"><span>Not read yet</span><div class="crf-acts"><button type="button" class="crf-btn" data-a="retry" title="Cover private details, then iApp and Google read the covered pages">Cover and read</button>' + others('crf-btn') + '</div></div>';
         if (read.status === 'reading' && Date.now() - ms(read.at) < STALE_MS) return '<div class="crf-done"><span><i class="crai-dot"></i>' + reader(read) + ' is reading…</span></div>';
         if (read.status !== 'done') return '<div class="crf-done bad"><span>' + reader(read) + ' could not read this file. You can still open it.</span><div class="crf-acts"><button type="button" class="crf-btn" data-a="retry">Try again</button>' + others('crf-btn') + '</div></div>';
         const n = (read.rows || []).filter(r => r.unsure).length;
@@ -64,7 +65,7 @@
         if (!box || !window.pdfjsLib) return;
         try {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-            const pdf = await pdfjsLib.getDocument({ url }).promise;
+            const pdf = await pdfjsLib.getDocument({ url, isEvalSupported: false }).promise;
             box.innerHTML = '';
             for (let n = g.from; n <= g.to && n <= pdf.numPages; n++) {
                 const page = await pdf.getPage(n), width = box.clientWidth - 2, base = page.getViewport({ scale: 1 }), view = page.getViewport({ scale: Math.max(.5, width / base.width) * (window.devicePixelRatio || 1) });
@@ -130,6 +131,33 @@
         await db.collection('cases').doc(c.id).update({ 'caseFileRead.rows': c.caseFileRead.rows });
     }
 
+    // V102.794: the file opens in this browser, every page is covered or ticked, and only the finished pictures are sent
+    async function coverAndRead(c, model) {
+        const path = c.caseFile.path, still = caseCover.open('<p class="cim-n" role="status">Opening the file…</p>', '🖍 Cover, then AI reads');
+        let pages;
+        try {
+            const res = await fetch(await adminApp.storage().ref(path).getDownloadURL());
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            pages = isPhoto(c.caseFile) ? await caseCover.photoPages(await res.blob()) : await caseCover.pdfPages(await res.arrayBuffer(), MAX_PAGES);
+        } catch (e) {
+            console.warn('caseFile cover', e && e.message);
+            if (still()) caseCover.shell('<p class="cim-n">' + (e && e.pages ? 'This PDF has ' + Number(e.pages) + ' pages. The limit is ' + MAX_PAGES + '.' : 'Could not open this file.') + ' Nothing was sent. You can still open it and read it yourself.</p>');
+            return;
+        }
+        if (still()) caseCover.start({ pages, key: path, to: (OTHERS.find(o => o[0] === model) || [0, 'iApp and Google'])[1], send: images => sendCovered(c, model, images) });
+    }
+    async function sendCovered(c, model, images) {
+        caseCover.close();
+        const before = c.caseFileRead, mine = () => current && current.id === c.id;
+        const back = why => { if (mine() && current.caseFileRead && current.caseFileRead.local) { current.caseFileRead = before; render(); } toast(why, 'error'); };
+        if (mine()) { current.caseFileRead = { status: 'reading', local: true, model: model || 'iapp-gemini', at: { toMillis: () => Date.now() } }; render(); }   // no model named = the server's default, iApp
+        toast('Covered pages sent');
+        try {
+            const r = (await adminApp.functions().httpsCallable('readCaseFile', { timeout: 300000 })({ caseDocId: c.id, images, ...(model ? { model } : {}) })).data || {};
+            if (!r.ok) back(r.skipped ? 'This case has no file to read any more.' : 'AI could not read the covered pages. Try again or open the file.');
+        } catch (e) { console.warn('readCaseFile', e && e.message); back('The covered pages could not be sent. Please try again.'); }
+    }
+
     async function act(a, model) {
         const c = current; if (!c) return;
         if (a === 'open') window.open(await getUrl(), '_blank', 'noopener');
@@ -138,15 +166,8 @@
         else if (a === 'prev') go(-1);
         else if (a === 'next') go(1);
         else if (a === 'fix') openFix(c);
-        else if (a === 'retry') {
-            const before = c.caseFileRead;
-            c.caseFileRead = { status: 'reading', model: model || 'iapp-gemini', at: { toMillis: () => Date.now() } }; render();   // no model named = the server's default, iApp
-            adminApp.functions().httpsCallable('readCaseFile')({ caseDocId: c.id, retry: true, ...(model ? { model } : {}) }).then(r => {
-                if (!r || !r.data || r.data.reason !== 'paused') return;   // V102.793: nothing was sent and nothing was written
-                c.caseFileRead = before; if (current === c) render();
-                toast('⏸ AI reading is paused. The file was not sent. Open it to read it yourself.', 'info');
-            }).catch(e => console.warn('readCaseFile', e));
-        } else if (a === 'clear') await db.collection('cases').doc(c.id).update({ 'caseFileRead.identifiersCleared': true });
+        else if (a === 'retry') await coverAndRead(c, model);
+        else if (a === 'clear') await db.collection('cases').doc(c.id).update({ 'caseFileRead.identifiersCleared': true });
         else if (a === 'delete') {
             if (!confirm('Delete this file? The case and its score stay.')) return;
             if (c.caseGroup) await removeWholeFile(c); else await removeFile(c.id, c.caseFile.path);
@@ -221,6 +242,7 @@
     });
 
     window.caseFileReview = {
+        cover: coverAndRead,   // the Dashboard list of files waiting to be covered
         start(caseItem, box) {
             this.stop();
             boxId = box || 'case-file-box';
