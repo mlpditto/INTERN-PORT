@@ -2798,7 +2798,7 @@
 <link rel="stylesheet" href="submit-system-grid.css?v=V101.133">
 <link rel="stylesheet" href="case-extras.css?v=V101.597">
 <link rel="stylesheet" href="ai-photo-ok.css?v=V101.601">
-<link rel="stylesheet" href="day-log.css?v=V101.611">
+<link rel="stylesheet" href="day-log.css?v=V101.613">
 <script defer src="submit-system-grid.js?v=V101.133"></script>
 <script defer src="case-extras.js?v=V101.551"></script>
 <link rel="stylesheet" href="case-daily-log-export.css?v=V101.271">
@@ -24193,9 +24193,9 @@
         // entries; 4 photos device-only → stopped: WebKit may wipe script storage on its own (docs/features/day-log.md "Photos: stopped");
         // 6 no streak, "บันทึกแล้ว x จาก 7 วัน"; 7 "Day log · บันทึกวันนี้"; 8 Mood = the Journal's own picker (dlOpenMood).
         const DL_KEY = 'dlog_v1_', DL_TOMB_DAYS = 90, DL_NAME_MAX = 40, DL_AGAIN = 3;
-        const DL_ICON = { ate: '🍚', water: '💧', move: '🏃' };
+        const DL_ICON = { ate: '🍚', drink: '🥤', water: '💧', move: '🏃' };   // V101.613 R14: 🥤 drink = any drink you may name; 💧 stays plain water
         const DL_MEAL = { b: 'Breakfast มื้อเช้า 아침', l: 'Lunch มื้อกลางวัน 점심', d: 'Dinner มื้อเย็น 저녁', s: 'Snack ของว่าง 간식' };
-        const DL_KIND = { water: 'Water น้ำ 물', move: 'Moved ออกกำลังแล้ว 운동했어요' };
+        const DL_KIND = { drink: 'Drink เครื่องดื่ม 음료', water: 'Water น้ำ 물', move: 'Moved ออกกำลังแล้ว 운동했어요' };
         let dlTimer = null, dlState = '', dlNameFor = null, dlMealFor = null;   // V101.611: dlMealFor = the entry whose meal choices are open
         function dlKey() { return DL_KEY + (userId || 'anon'); }
         function dlEmpty() { return { e: [], tomb: {} }; }
@@ -24295,7 +24295,7 @@
             d.e.unshift(x);
             if (!dlSaveLocal(d)) return null;
             dlQueue();
-            dlNameFor = (!t && k !== 'water') ? x.id : null;   // a fresh ate / moved tap offers the optional name box
+            dlNameFor = (!t && k !== 'water') ? x.id : null;   // a fresh ate / drink / moved tap offers the optional name box
             dlPaint();
             return x;
         }
@@ -24347,9 +24347,10 @@
             const last = dlLastToday(d), again = dlAgainList();
             const badge = k => n(k) ? '<em class="dl-n">×' + n(k) + '</em>' : '';
             let h = '<div id="dl-card" class="dl-card">'
-                + '<div class="dl-head"><b>📒 Day log · บันทึกวันนี้ 오늘 기록</b><span class="dl-wk" id="dl-days" data-n="' + logged + '" title="Days with an entry this week, Mon–Sun">' + `Logged ${logged} of 7 days · บันทึกแล้ว ${logged} จาก 7 วัน · 7일 중 ${logged}일 기록` + '</span></div>'
+                + '<div class="dl-head"><b class="dl-name"><span class="l1-en">📒 Day log · Today\'s log</span><span class="l1-th">📒 Day log · บันทึกวันนี้</span><span class="l1-kr">📒 Day log · 오늘 기록</span></b><span class="dl-wk" id="dl-days" data-n="' + logged + '" title="Days with an entry this week, Mon–Sun">' + `Logged ${logged} of 7 days · บันทึกแล้ว ${logged} จาก 7 วัน · 7일 중 ${logged}일 기록` + '</span></div>'
                 + '<div class="dl-btns">'
                 + '<button type="button" id="dl-ate" class="dl-btn" onclick="dlTap(\'ate\')">🍚 Ate กินแล้ว 먹었어요' + badge('ate') + '</button>'
+                + '<button type="button" id="dl-drink" class="dl-btn" onclick="dlTap(\'drink\')">🥤 Drink เครื่องดื่ม 음료' + badge('drink') + '</button>'   // V101.613 R14
                 + '<button type="button" id="dl-water" class="dl-btn" onclick="dlTap(\'water\')">💧 +1 glass น้ำ 1 แก้ว 물 한 잔' + badge('water') + '</button>'
                 + '<button type="button" id="dl-move" class="dl-btn" onclick="dlTap(\'move\')">🏃 Moved ออกกำลังแล้ว 운동했어요' + badge('move') + '</button>'
                 + '</div>';

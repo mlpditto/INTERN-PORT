@@ -1,11 +1,11 @@
-// V101.607 📒 Day log card in Schedule ▸ Today (docs/features/day-log.md R1–R7, R9–R11, R13 change the meal V101.611; owner answers 2026-12-23). The REAL public/index.html on a touch phone
+// V101.607 📒 Day log card in Schedule ▸ Today (docs/features/day-log.md R1–R7, R9–R11, R13 change the meal V101.611, R14 🥤 drink V101.613; owner answers 2026-12-23). The REAL public/index.html on a touch phone
 // (file://, network blocked, Firebase stubbed, clock pinned to Wed 23 Dec 2026 12:30 Bangkok). SHOT=<dir> writes 320 / 390 px PNGs.
 'use strict';
 const path = require('node:path'), fs = require('node:fs'), assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const INDEX = pathToFileURL(path.resolve('public/index.html')).href;
-const SHOT = process.env.SHOT || '', MSHOT = process.env.MEAL_SHOT || '';   // MEAL_SHOT=<dir>: R13 meal change shots (EN + TH)
+const SHOT = process.env.SHOT || '', MSHOT = process.env.MEAL_SHOT || '', DSHOT = process.env.DRINK_SHOT || '';   // MEAL_SHOT=<dir>: R13 meal change shots · DRINK_SHOT=<dir>: R14 drink shots (EN + TH)
 const idx = fs.readFileSync('public/index.html', 'utf8');
 let n = 0; const ok = (c, m) => { n++; assert.ok(c, m); };
 const T0 = new Date('2026-12-23T12:30:00+07:00').getTime();
@@ -58,7 +58,7 @@ const S = page => page.evaluate(() => {
     const vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none';
     return { card: !!card, today: d.e.filter(x => x.d === '2026-12-23'), all: d.e, tomb: d.tomb || {},
         ate: txt('#dl-ate'), water: txt('#dl-water'), move: txt('#dl-move'), last: txt('.dl-last > span'), undo: !!q('#dl-undo'), name: vis(q('#dl-name')),
-        again: [...card.querySelectorAll('.dl-chip')].map(c => c.textContent.trim()), days: q('#dl-days') ? q('#dl-days').dataset.n + '/7' : '', daysText: txt('#dl-days'), head: txt('.dl-head > b'), mood: txt('#dl-mood'), own: txt('.dl-own'),
+        again: [...card.querySelectorAll('.dl-chip')].map(c => c.textContent.trim()), days: q('#dl-days') ? q('#dl-days').dataset.n + '/7' : '', daysText: txt('#dl-days'), head: (q('.dl-head > b') || {}).innerText || '', headTh: txt('.dl-head > b .l1-th'), mood: txt('#dl-mood'), own: txt('.dl-own'),
         photo: !!card.querySelector('input[type=file], img, video, canvas, [capture], [accept*=image]') || /data:image|blob:/.test(card.innerHTML + localStorage.getItem(dlKey())), moodPicker: !!card.querySelector('.mood-btn, #mood-picker'),
         dots: [...card.querySelectorAll('.dl-dots i')].map(i => (i.classList.contains('on') ? '1' : '0') + (i.classList.contains('now') ? '*' : '')).join(' '),
         inAgenda: !!(card && card.closest('#sch-agenda')), award: window.__award,
@@ -77,7 +77,16 @@ const S = page => page.evaluate(() => {
             ok(s.card && s.inAgenda, `user POV 1 ${w}: the 📒 Day log card sits in Schedule's agenda`);
             ok(s.today.length === 0 && !s.undo && !/×/.test(s.ate + s.water + s.move), `R3 + R4 ${w}: nothing today → no ×N and no Undo (yesterday's 2 waters do not count)`);
             ok(s.days === '2/7' && s.dots === '1 1 0* 0 0 0 0', `R7 ${w}: this week Mon–Sun has 2 days with an entry (Mon, Tue; last week's Wed not counted), today ringed (${s.days} · ${s.dots})`);
-            ok(/^📒 Day log · บันทึกวันนี้/.test(s.head), `Q7 ${w}: the card is named "Day log · บันทึกวันนี้" (${s.head})`);
+            ok(s.headTh === '📒 Day log · บันทึกวันนี้', `Q7 ${w}: the card's Thai name is "Day log · บันทึกวันนี้" (${s.headTh}; shown now: ${s.head})`);
+            {   // R15: one full name per language mode (EN · TH · KR), exactly one visible
+                const heads = await page.evaluate(() => { const b = document.body, out = {}; const was = [b.classList.contains('lang-th-on'), b.classList.contains('lang-kr-on')];
+                    const read = () => { const h = document.querySelector('#dl-card .dl-head > b'); return { t: h.innerText.replace(/\s+/g, ' ').trim(), n: [...h.querySelectorAll('.l1-en, .l1-th, .l1-kr')].filter(x => x.getClientRects().length).length }; };
+                    b.classList.remove('lang-th-on', 'lang-kr-on'); out.en = read(); b.classList.add('lang-th-on'); out.th = read(); b.classList.add('lang-kr-on'); out.both = read(); b.classList.remove('lang-th-on'); out.kr = read();
+                    b.classList.toggle('lang-th-on', was[0]); b.classList.toggle('lang-kr-on', was[1]); return out; });
+                ok(heads.en.t === "📒 Day log · Today's log" && heads.en.n === 1, `R15 ${w}: English mode names the card in full: "📒 Day log · Today's log" (${heads.en.t})`);
+                ok(heads.th.t === '📒 Day log · บันทึกวันนี้' && heads.th.n === 1 && heads.both.t === heads.th.t, `R15 + Q7 ${w}: TH on shows the owner's name exactly "📒 Day log · บันทึกวันนี้" (${heads.th.t} · both on: ${heads.both.t})`);
+                ok(heads.kr.t === '📒 Day log · 오늘 기록' && heads.kr.n === 1, `R15 ${w}: KR on (TH off) shows "📒 Day log · 오늘 기록" (${heads.kr.t})`);
+            }
             ok(/Logged 2 of 7 days/.test(s.daysText) && /บันทึกแล้ว 2 จาก 7 วัน/.test(s.daysText) && /7일 중 2일/.test(s.daysText) && !/streak|🔥/i.test(s.daysText), `Q6 + R7 ${w}: "บันทึกแล้ว x จาก 7 วัน" (EN / KR too), no streak (${s.daysText})`);
             ok(/Mood → Journal/.test(s.mood) && !s.moodPicker, `Q8 + R11 ${w}: 🙂 Mood → Journal, and no mood picker of its own in the card (${s.mood})`);
             ok(/admin sees only the number of days/.test(s.own) && /แอดมินเห็นแค่จำนวนวัน/.test(s.own), `Q3 ${w}: the card says the admin sees only the number of days (${s.own})`);
@@ -167,6 +176,10 @@ const S = page => page.evaluate(() => {
             await page.evaluate(() => { document.body.classList.add('lang-th-on'); schRenderAgenda(); });
             const thHead = await page.evaluate(() => document.querySelector('#dl-card .dl-head').innerText.replace(/\s+/g, ' '));
             ok(/บันทึกวันนี้/.test(thHead) && /บันทึกแล้ว 3 จาก 7 วัน/.test(thHead), `Q6 + Q7 ${w}: with TH on, the head reads "บันทึกวันนี้" and "บันทึกแล้ว 3 จาก 7 วัน" (${thHead})`);
+            {   // R15: the Thai loanword "ซิงก์" in the sync note stays whole (one line box) with TH on
+                const nb = await page.evaluate(() => { dlState = 'local'; schRenderAgenda(); const e = document.querySelector('#dl-card .dl-sync .dl-nb'); return e ? { t: e.textContent, boxes: e.getClientRects().length } : null; });
+                ok(nb && nb.t === 'ซิงก์ทีหลัง' && nb.boxes === 1, `R15 ${w}: with TH on, "ซิงก์ทีหลัง" does not break inside the word (${JSON.stringify(nb)})`);
+            }
             if (SHOT) await page.locator('#dl-card').screenshot({ path: path.join(SHOT, `day-log-v2-th-${w}.png`) });
             await page.evaluate(() => { document.body.classList.remove('lang-th-on'); schRenderAgenda(); });
             await page.evaluate(() => { window.__mt = []; const f = window.switchMissionTab; window.switchMissionTab = t => { window.__mt.push(t); try { return f && f(t); } catch (_) {} }; });
@@ -189,6 +202,62 @@ const S = page => page.evaluate(() => {
         });
         ok(un.m === 'd' && un.bad === false && un.gone && un.tomb, `R13 + R4: a changed meal (Dinner) is still undone by ↶ Undo with a tombstone; an unknown meal is refused (${JSON.stringify(un)})`);
         await ctx.close();
+        // R14 (V101.613): 🥤 Drink beside 🍚 — one tap = one drink entry, optional name, Same again, Undo; 💧 stays plain water
+        for (const w of [390, 320]) {
+            const { page, errors, net, ctx } = await open(browser, w);
+            net.length = 0;
+            const L = () => page.evaluate(() => {
+                const card = document.getElementById('dl-card'), bs = [...card.querySelectorAll('.dl-btns .dl-btn')], cr = card.getBoundingClientRect();
+                const badges = [...card.querySelectorAll('.dl-btns .dl-n')]; badges.forEach(b => { b.style.display = 'none'; });   // the ×N badge sits over the corner on purpose
+                const r = bs.map(b => b.getBoundingClientRect());
+                const fitNow = bs.every((b, i) => b.scrollWidth <= b.clientWidth + 1); badges.forEach(b => { b.style.display = ''; });
+                return { ids: bs.map(b => b.id).join(','), cols: getComputedStyle(card.querySelector('.dl-btns')).gridTemplateColumns.split(' ').length, h: Math.min(...r.map(x => x.height)),
+                    row1: Math.abs(r[0].top - r[1].top) < 1, fit: fitNow && bs.every((b, i) => r[i].left >= cr.left - 0.5 && r[i].right <= cr.right + 0.5), sw: document.documentElement.scrollWidth,
+                    drink: card.querySelector('#dl-drink').innerText.replace(/\s+/g, ' ').trim() };
+            });
+            let l = await L();
+            ok(l.ids === 'dl-ate,dl-drink,dl-water,dl-move' && l.cols === 2 && l.row1, `R14 ${w}: 4 buttons in 2 × 2, 🥤 Drink beside 🍚 Ate (${l.ids}, ${l.cols} cols)`);
+            ok(l.h >= 44 && l.fit && l.sw <= w && /^🥤 Drink/.test(l.drink), `R14 + R10 ${w}: every button ≥ 44 px, inside the card, nothing cut, no side scroll (${Math.round(l.h)} px, page ${l.sw}, "${l.drink}")`);
+            if (DSHOT) await page.locator('#dl-card').screenshot({ path: path.join(DSHOT, `day-log-drink-start-en-${w}.png`) });
+            await page.click('#dl-drink'); let s = await S(page);
+            const dr = s.today.filter(x => x.k === 'drink');
+            ok(s.today.length === 1 && dr.length === 1 && !('m' in dr[0]) && dr[0].d === '2026-12-23', `R14 + R1 ${w}: one 🥤 tap = one drink entry for today, no meal (${JSON.stringify(dr[0])})`);
+            const dtx = await page.evaluate(() => document.querySelector('#dl-drink').textContent);
+            ok(/×1/.test(dtx) && !/×/.test(s.water) && /Drink/.test(s.last) && s.undo && s.name, `R14 + R3 + R5 ${w}: 🥤 shows ×1 (💧 still none), last entry "Drink", Undo and the optional name box show (${s.last})`);
+            if (DSHOT) await page.locator('#dl-card').screenshot({ path: path.join(DSHOT, `day-log-drink-name-en-${w}.png`) });
+            await page.fill('#dl-name', 'กาแฟ'); await page.keyboard.press('Enter'); s = await S(page);
+            ok(s.today[0].t === 'กาแฟ' && !s.name && s.again[0] === '🥤 กาแฟ', `R14 + R5 + R6 ${w}: the name "กาแฟ" is saved on that drink and leads Same again (${s.again.join('|')})`);
+            await tick(page, 60000); await page.click('#dl-water'); s = await S(page);
+            ok(!s.name && s.today.filter(x => x.k === 'water').length === 1 && !s.today.find(x => x.k === 'water').t, `R14 ${w}: 💧 +1 glass stays plain water: its own entry, no name box`);
+            await tick(page, 120000); await page.click('#dl-again-0'); s = await S(page);
+            ok(s.today.filter(x => x.k === 'drink' && x.t === 'กาแฟ').length === 2 && /×2/.test(await page.evaluate(() => document.querySelector('#dl-drink').textContent)), `R14 + R6 ${w}: Same again "🥤 กาแฟ" adds a NEW drink entry today (×2)`);
+            const gone = s.today[0].id; await page.click('#dl-undo'); s = await S(page);
+            ok(!s.today.some(x => x.id === gone) && s.tomb[gone] && s.today.filter(x => x.k === 'drink').length === 1, `R14 + R4 ${w}: Undo removes the newest drink with a tombstone`);
+            if (DSHOT) await page.locator('#dl-card').screenshot({ path: path.join(DSHOT, `day-log-drink-used-en-${w}.png`) });
+            await page.evaluate(() => { document.body.classList.add('lang-th-on'); schRenderAgenda(); });
+            l = await L();
+            ok(/เครื่องดื่ม/.test(l.drink) && l.h >= 44 && l.fit && l.sw <= w, `R14 + R10 ${w}: with TH on "🥤 Drink เครื่องดื่ม" reads in Thai, ≥ 44 px, nothing cut (${l.drink})`);
+            if (DSHOT) await page.locator('#dl-card').screenshot({ path: path.join(DSHOT, `day-log-drink-used-th-${w}.png`) });
+            s = await S(page);
+            ok(!s.photo && s.award === 0 && !net.length && !errors.filter(e => !/firebase|Firebase/.test(e)).length, `R14 + R9 ${w}: no photo, no Beri, no network, no page errors (${errors.join(' | ').slice(0, 150)})`);
+            {   // R16 (V101.613): ↶ Undo and the name-box ✓ are at least 44 × 44 in every language mode, no overlap, nothing outside the card
+                await page.evaluate(() => { dlAdd('drink'); });
+                for (const [m, cls] of [['en', []], ['th', ['lang-th-on']], ['kr', ['lang-kr-on']], ['th+kr', ['lang-th-on', 'lang-kr-on']]]) {
+                    const t = await page.evaluate(c => {
+                        document.body.classList.remove('lang-th-on', 'lang-kr-on'); c.forEach(x => document.body.classList.add(x)); dlPaint();
+                        const card = document.getElementById('dl-card').getBoundingClientRect(), box = s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
+                        const u = box('#dl-undo'), k = box('#dl-name-ok'), others = [...document.querySelectorAll('#dl-card button, #dl-card input')].filter(e => e.id !== 'dl-undo' && e.id !== 'dl-name-ok').map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
+                        const hit = (a, b) => Math.min(a.r, b.right) - Math.max(a.l, b.left) > 1 && Math.min(a.b, b.bottom) - Math.max(a.t, b.top) > 1;
+                        const inCard = a => a.l >= card.left - 1 && a.r <= card.right + 1;
+                        return { u, k, overlap: [u, k].filter(Boolean).reduce((n, a) => n + others.filter(o => hit(a, o)).length, 0), inside: !!u && !!k && inCard(u) && inCard(k), sw: document.documentElement.scrollWidth };
+                    }, cls);
+                    ok(t.u && t.u.w >= 44 && t.u.h >= 44, `R16 ${w} ${m}: ↶ Undo is at least 44 × 44 (${t.u && Math.round(t.u.w) + '×' + Math.round(t.u.h)})`);
+                    ok(t.k && t.k.w >= 44 && t.k.h >= 44, `R16 ${w} ${m}: the name-box ✓ is at least 44 × 44 (${t.k && Math.round(t.k.w) + '×' + Math.round(t.k.h)})`);
+                    ok(t.overlap === 0 && t.inside && t.sw <= w, `R16 ${w} ${m}: Undo and ✓ overlap nothing and stay inside the card, no side scroll (${JSON.stringify({ o: t.overlap, in: t.inside, sw: t.sw })})`);
+                }
+            }
+            await ctx.close();
+        }
     } finally { await browser.close(); }
-    console.log('PASS: Day log — one tap ate / water / moved, meal from the Bangkok clock (tap to change it), ×N today, undo newest, optional name, Same again (3), x of 7 days Mon–Sun, Mood → Journal, no photo, no Beri / network, 320 / 390 · ' + n + ' checks');
+    console.log('PASS: Day log — one tap ate / 🥤 drink / water / moved, meal from the Bangkok clock (tap to change it), ×N today, undo newest, optional name, Same again (3), x of 7 days Mon–Sun, Mood → Journal, Undo / ✓ ≥ 44 × 44, no photo, no Beri / network, 320 / 390 · ' + n + ' checks');
 })().catch(e => { console.error('FAIL: ' + e.message); process.exit(1); });
