@@ -68,25 +68,25 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         // 1 · a Suggest with non-default settings → close → open: the same settings + result, no AI call
         const modes = await page.evaluate(() => [...document.querySelectorAll('#quiz-curate-dialog [data-mode]')].map(b => b.dataset.mode));
         const otherMode = modes.find(m => m !== 'balanced'); assert.ok(otherMode, 'a second strategy exists: ' + modes);
-        await page.evaluate(m => { const d = document.getElementById('quiz-curate-dialog'); d.querySelector('[data-model="gemini-3.8-flash"]').click(); d.querySelector('[data-mode="' + m + '"]').click(); }, otherMode);
+        await page.evaluate(m => { const d = document.getElementById('quiz-curate-dialog'); d.querySelector('[data-model="as/gemini-helium"]').click(); d.querySelector('[data-mode="' + m + '"]').click(); }, otherMode);
         await page.locator('#curate-target').fill('8');
         await page.evaluate(() => { const rows = [...document.querySelectorAll('#quiz-curate-dialog .curate-pin')]; rows[2].click(); });   // 📌 Q3
         await page.evaluate(() => { const t = document.getElementById('curate-instructions'); t.value = 'Prefer paediatric cases'; t.dispatchEvent(new Event('input', { bubbles: true })); });
         await suggest(proposal([2, 4, 7, 9]));
         assert.equal(await page.evaluate(() => store.length), 1, 'the run is saved');
         const saved = await page.evaluate(() => ({ model: store[0].model, target: store[0].target, mode: store[0].mode, pins: store[0].pins, instructions: store[0].instructions }));
-        assert.deepEqual(saved, { model: 'gemini-3.8-flash', target: 8, mode: otherMode, pins: [3], instructions: 'Prefer paediatric cases' }, 'saved with its settings: ' + JSON.stringify(saved));
+        assert.deepEqual(saved, { model: 'as/gemini-helium', target: 8, mode: otherMode, pins: [3], instructions: 'Prefer paediatric cases' }, 'saved with its settings: ' + JSON.stringify(saved));
         await close();
         const callsBefore = await page.evaluate(() => calls.length);
         await open();
         v = await view();
-        assert.deepEqual([v.model, v.target, v.mode, v.instructions], ['gemini-3.8-flash', '8', otherMode, 'Prefer paediatric cases'], 'reopened on the last run\'s model, Keep, strategy and instructions: ' + JSON.stringify(v));
+        assert.deepEqual([v.model, v.target, v.mode, v.instructions], ['as/gemini-helium', '8', otherMode, 'Prefer paediatric cases'], 'reopened on the last run\'s model, Keep, strategy and instructions: ' + JSON.stringify(v));
         assert.match(await page.evaluate(() => document.getElementById('curate-coverage').textContent), /· 1 pinned$/, 'the pin is counted again');
         await page.evaluate(() => [...document.querySelectorAll('#quiz-curate-dialog button')].find(b => /^Keep · \d+$/.test(b.textContent.trim())).click()); await frame();
         assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#quiz-curate-dialog .curate-pin[aria-pressed="true"]')].map(b => b.closest('.curate-actions').parentElement.querySelector('.curate-number').textContent)), ['Q3'], 'and Q3 is the pinned one (Keep tab)');
         await page.evaluate(() => [...document.querySelectorAll('#quiz-curate-dialog button')].find(b => /^Remove · \d+$/.test(b.textContent.trim())).click()); await frame();
         assert.deepEqual([v.tabs, v.ring, v.reasons], ['Keep · 8 | Remove · 4', true, true], 'and its result is on screen (🕘 ringed green): ' + JSON.stringify(v));
-        assert.match(v.status, /^Saved result · gemini-3\.8-flash · .* · No AI call$/, 'the status says where it came from');
+        assert.match(v.status, /^Saved result · as\/gemini-helium · .* · No AI call$/, 'the status says where it came from');
         assert.equal(await page.evaluate(() => calls.length), callsBefore, 'no AI call was made to show it');
         assert.equal(await page.evaluate(() => document.getElementById('curate-instructions').closest('details').open), true, 'the instructions box is open because it has text');
         assert.equal(await page.evaluate(() => { const t = document.querySelector('#quiz-curate-dialog .audit-provider[aria-pressed="true"]'); return t && t.dataset.provider; }), 'Gemini', 'the rail shows the adopted model\'s vendor');
@@ -129,7 +129,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         // 5 · a run whose model left the catalogue is skipped; the next matching run is used
         await page.evaluate(() => { store[0].model = 'retired-model-x'; });
         await open(); v = await view();
-        assert.deepEqual([v.model, v.target, v.tabs], ['gemini-3.8-flash', '8', 'Keep · 8 | Remove · 4'], 'the retired-model run is skipped, the older valid one is shown: ' + JSON.stringify(v));
+        assert.deepEqual([v.model, v.target, v.tabs], ['as/gemini-helium', '8', 'Keep · 8 | Remove · 4'], 'the retired-model run is skipped, the older valid one is shown: ' + JSON.stringify(v));
         await close();
 
         assert.deepEqual(errors, [], 'no page errors: ' + errors.join(' | '));

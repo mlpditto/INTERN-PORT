@@ -229,10 +229,71 @@ const FIX_ZINE = [
     assert.deepEqual(await page.evaluate(() => window.__calls.filter((c) => c[0] === 'reviewQuiz' || c[0] === 'openQuickReview')),
       [['reviewQuiz', 'a1'], ['openQuickReview', 'quiz'], ['openQuickReview', 'quiz']], 'ตรวจ -> reviewQuiz(id); ดูคำขอ / ทั้งหมด -> openQuickReview(quiz)');
 
+    // V102.794: case files waiting to be covered — one row per file, oldest first; read, fresh reading, reviewed and file-less cases stay out
+    assert.equal(await page.$eval('#ndv2-cover', (e) => e.hidden), true, 'no files waiting: no panel');
+    await page.evaluate((now) => {
+      const at = (h) => ({ toMillis: () => now - h * 3600e3 }), f = (n) => ({ path: 'case-files/u1/' + n, size: 1468006 });
+      window.caseFileReview = { cover: (c) => window.__calls.push(['cover', c.id]) };
+      window.nikaDashV2.onCases([
+        { id: 'new', caseId: 'QA-2', displayName: 'ผู้ทดสอบ บี', status: 'pending', timestamp: at(1), caseFile: f('b.jpg') },
+        { id: 'old', caseId: 'QA-1', displayName: '<img src=x onerror=window.__xss3=1>', timestamp: at(9), caseFile: f('a.pdf'), caseFileRead: { status: 'failed' } },
+        { id: 'stuck', caseId: 'QA-3', displayName: 'ผู้ทดสอบ ซี', status: 'pending', timestamp: at(5), caseFile: f('c.pdf'), caseFileRead: { status: 'reading', at: at(1) } },
+        { id: 'split1', caseId: 'QA-4 · 1/2', displayName: 'ผู้ทดสอบ ดี', status: 'pending', timestamp: at(4), caseFile: f('d.pdf'), caseGroup: { base: 'QA-4' }, caseFileRead: { status: 'failed' } },
+        { id: 'split2', caseId: 'QA-4 · 2/2', displayName: 'ผู้ทดสอบ ดี', status: 'pending', timestamp: at(4), caseFile: f('d.pdf'), caseGroup: { base: 'QA-4' }, caseFileRead: { status: 'failed' } },
+        { id: 'done', status: 'pending', timestamp: at(2), caseFile: f('e.pdf'), caseFileRead: { status: 'done' } },
+        { id: 'busy', status: 'pending', timestamp: at(2), caseFile: f('g.pdf'), caseFileRead: { status: 'reading', at: at(0.01) } },
+        { id: 'rev', status: 'reviewed', timestamp: at(2), caseFile: f('h.pdf') },
+        { id: 'nofile', status: 'pending', timestamp: at(2) },
+      ]);
+    }, FIXED_NOW);
+    assert.equal(await page.$eval('#ndv2-cover-count', (e) => e.textContent), '4', 'four files wait');
+    const coverRows = await page.$$eval('#ndv2-cover-list li', (lis) => lis.map((li) => [li.querySelector('button').dataset.cover, li.querySelector('.ndv2-q-title').textContent, li.querySelector('.ndv2-q-meta').textContent]));
+    assert.deepEqual(coverRows.map((r) => r[0]), ['old', 'stuck', 'split1', 'new'], 'oldest first, one row per file');
+    assert.ok(coverRows[2][1] === 'เคส QA-4' && /PDF 1\.4 MB/.test(coverRows[0][2]) && /อ่านไม่สำเร็จ/.test(coverRows[0][2]) && /รูป 1\.4 MB/.test(coverRows[3][2]), JSON.stringify(coverRows));
+    assert.equal(await page.evaluate(() => window.__xss3), undefined, 'sender name is text');
+    await page.click('#ndv2-cover-list button[data-cover="new"]');
+    assert.deepEqual(await page.evaluate(() => window.__calls.filter((c) => c[0] === 'cover')), [['cover', 'new']]);
+    if (process.env.SHOT) { await page.evaluate(() => { document.querySelector('#ndv2-cover-list .ndv2-chip.c-req').lastChild.textContent = 'ผู้ทดสอบ เอ'; }); await page.locator('#ndv2-cover').screenshot({ path: path.join(process.env.SHOT, 'dashboard-cover-queue.png') }); }
+
     // LINE quota >= 80% warning badges (desktop nav + mobile menu)
     assert.equal(await page.$eval('#ndv2-nav-badge', (e) => e.hidden), false, 'nav warning badge visible at 82%');
     assert.equal(await page.$eval('#ndv2-menu-badge', (e) => e.hidden), false, 'mobile menu warning badge visible at 82%');
     assert.ok(await page.$eval('#ndv2-quota-breakdown', (e) => e.textContent.includes('ส่งนอกระบบ / OA Manager')), 'OA Manager drift row shown');
+
+    // V102.801 (owner): Patch notes and LINE quota start folded — the head keeps the short facts, which the open card says itself
+    const pq = () => page.evaluate(() => { const v = (id) => !!document.getElementById(id).offsetParent, x = (id) => document.getElementById(id).getAttribute('aria-expanded'); return { patch: [v('ndv2-patch-list'), x('ndv2-patch-fold'), v('ndv2-patch-latest'), v('ndv2-patch-game')], quota: [v('ndv2-quota-body'), x('ndv2-quota-fold'), v('ndv2-quota-sum'), v('ndv2-quota-reset')] }; });
+    const FOLDED = [false, 'false', true, true], OPEN = [true, 'true', false, true];
+    assert.deepEqual(await pq(), { patch: FOLDED, quota: FOLDED }, 'both are folded on load, the short facts show');
+    assert.match(await page.textContent('#ndv2-patch-latest'), /^ล่าสุด \d+ \S+ \d\d$/);
+    assert.equal(await page.textContent('#ndv2-quota-sum'), '⚠️ 246/300 (82%)', 'use on the folded head, ⚠️ from 80%');
+    assert.equal(await page.textContent('#ndv2-patch-fold') + '|' + await page.textContent('#ndv2-quota-fold'), 'เปิด Patch notes|เปิด โควตาข้อความ LINE');
+    await page.click('#ndv2-patch-fold'); await page.click('#ndv2-quota-fold');
+    assert.deepEqual(await pq(), { patch: OPEN, quota: OPEN }, 'the fold buttons open them; no number twice');
+    await page.click('#ndv2-patch-list details:nth-of-type(2) > summary'); await page.click('#ndv2-patch-fold'); await page.click('#ndv2-patch-fold');
+    assert.equal(await page.$eval('#ndv2-patch-list details:nth-of-type(2)', (d) => d.open), true, 'an open note stays open through a fold');
+    await page.evaluate(() => window.nikaDashV2._setTestData({}));
+    assert.deepEqual(await pq(), { patch: OPEN, quota: OPEN }, 'new data does not fold them');
+    await page.click('#ndv2-patch-fold'); await page.click('#ndv2-quota-fold');
+    assert.deepEqual(await pq(), { patch: FOLDED, quota: FOLDED }, 'and they fold again');
+    await page.selectOption('#ndv2-patch-game', { index: 1 }); assert.deepEqual((await pq()).patch.slice(0, 2), [true, 'true'], 'a game pick opens Patch notes');
+    await page.selectOption('#ndv2-patch-game', 'all'); await page.click('#ndv2-patch-fold');
+    for (const go of ['#ndv2-metrics .ndv2-metric:nth-child(6)', '#nika-line']) {
+      await page.evaluate((s) => document.querySelector(s).click(), go);
+      assert.deepEqual([(await pq()).quota, await page.evaluate(() => document.activeElement.id)], [OPEN, 'ndv2-quota-h'], go + ' opens LINE quota');
+      await page.click('#ndv2-quota-fold');
+    }
+
+    // V102.775 (owner): Up next starts folded — the head keeps the counts, the fold button opens and closes the list, a filter tap opens it
+    const fold = () => page.evaluate(() => ({ hidden: document.getElementById('ndv2-upnext-body').hidden, shown: !!document.getElementById('ndv2-queue').offsetParent, exp: document.getElementById('ndv2-upnext-fold').getAttribute('aria-expanded'), count: document.querySelector('#ndv2-queue-filters [data-count="all"]').textContent }));
+    let fd = await fold();
+    assert.deepEqual([fd.hidden, fd.shown, fd.exp], [true, false, 'false'], 'Up next is folded on load');
+    assert.ok(Number(fd.count) > 0, 'the folded head still shows the count');
+    await page.click('#ndv2-upnext-fold'); fd = await fold();
+    assert.deepEqual([fd.hidden, fd.shown, fd.exp], [false, true, 'true'], 'the fold button opens it');
+    await page.click('#ndv2-upnext-fold'); fd = await fold();
+    assert.deepEqual([fd.hidden, fd.exp], [true, 'false'], 'and folds it again');
+    await page.click('#ndv2-queue-filters button[data-filter="all"]'); fd = await fold();
+    assert.deepEqual([fd.hidden, fd.shown], [false, true], 'a filter tap opens the list');
 
     // Up next: ready quizzes first, New tab includes never-opened WITH requests!
     const upAll = await page.$$eval('#ndv2-queue .ndv2-q', (lis) => lis.map((li) => ({
@@ -286,6 +347,15 @@ const FIX_ZINE = [
     assert.deepEqual(await page.evaluate(() => window.__calls.filter((c) => c[0] === 'toggleQuizStatus')), [['toggleQuizStatus', 'q-r1', false]], 'confirm calls toggleQuizStatus(id, false)');
 
     // Profile edits: grouped repeated edits, 3+ actor categories, all-days count + shortcut, review + auto-collapse + undo + period hides notice
+    // V102.782 (owner): the panel starts folded — the head (title, period) stays; the fold button opens and closes the body
+    const rfold = () => page.evaluate(() => ({ hidden: document.getElementById('ndv2-review-body').hidden, shown: !!document.getElementById('ndv2-count-box').offsetParent, exp: document.getElementById('ndv2-review-fold').getAttribute('aria-expanded'), head: !!document.getElementById('ndv2-period').offsetParent }));
+    assert.deepEqual(await rfold(), { hidden: true, shown: false, exp: 'false', head: true }, 'profile edits are folded on load');
+    await page.click('#ndv2-review-fold');
+    assert.deepEqual(await rfold(), { hidden: false, shown: true, exp: 'true', head: true }, 'the fold button opens profile edits');
+    await page.click('#ndv2-review-fold');
+    assert.equal((await rfold()).hidden, true, 'and folds them again');
+    await page.selectOption('#ndv2-period', '30'); assert.equal((await rfold()).hidden, false, 'a period pick opens them');
+    await page.selectOption('#ndv2-period', '7');
     const countBoxText = await page.$eval('#ndv2-count-box', (e) => e.textContent);
     assert.ok(countBoxText.includes('2 รายการ') && countBoxText.includes('3 รายการ') && countBoxText.includes('ดูทุกวัน'), 'shows 7d pending (2) AND all-days pending (3) + shortcut: ' + countBoxText);
     const pendingCards = await page.$$eval('#ndv2-list-pending details.ndv2-change', (ds) => ds.map((d) => d.querySelector('summary').textContent));
@@ -312,6 +382,13 @@ const FIX_ZINE = [
     assert.equal(await page.$eval('#ndv2-review-notice', (e) => e.hidden), true, 'changing period hides notice bar');
     assert.equal(await page.$eval('#ndv2-pending-chip', (e) => e.textContent), '2', 'all days shows remaining 2 pending (including 45d-old)');
 
+    // V102.778 (owner): game stats start folded — the head (title, sort, Patch notes, per-person) stays, the fold button opens and closes the table + chart
+    const gfold = () => page.evaluate(() => ({ hidden: document.getElementById('ndv2-an-body').hidden, shown: !!document.getElementById('ndv2-game-rows').offsetParent, exp: document.getElementById('ndv2-an-fold').getAttribute('aria-expanded'), head: !!document.getElementById('ndv2-sort-btns').offsetParent }));
+    assert.deepEqual(await gfold(), { hidden: true, shown: false, exp: 'false', head: true }, 'game stats are folded on load');
+    await page.click('#ndv2-an-fold');
+    assert.deepEqual(await gfold(), { hidden: false, shown: true, exp: 'true', head: true }, 'the fold button opens game stats');
+    await page.click('#ndv2-an-fold');
+    assert.equal((await gfold()).hidden, true, 'and folds them again; a sort tap (below) opens them');
     // Game Analytics: sort toggle, unique players total, 0-play game has no NaN
     assert.equal(await page.$eval('#ndv2-t-players', (e) => e.textContent), '3', 'unique players across games = 3 (u1, u2, u3)');
     assert.ok(await page.$eval('#ndv2-game-rows tr:first-child', (r) => r.textContent.includes('Count Fast') || r.textContent.includes('Fume Hall')), 'top game by minutes');
@@ -347,6 +424,7 @@ const FIX_ZINE = [
     const openPatches = await page.$$eval('#ndv2-patch-list details.ndv2-patch', (ds) => ds.filter((d) => d.open).map((d) => d.textContent));
     assert.equal(openPatches.length, 1, 'Search opens ONLY the selected patch note');
     assert.ok(openPatches[0].includes('ตาบอดสี'));
+    assert.deepEqual((await pq()).patch, OPEN, 'the search hit opened the folded card');
 
     // Esc closes dialog and returns focus to opener!
     await page.click('#ndv2-search-btn');
@@ -354,20 +432,32 @@ const FIX_ZINE = [
     assert.equal(await page.$eval('#ndv2-dlg-search', (d) => d.open), false, 'Esc closed dialog');
     assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), 'ndv2-search-btn', 'focus returned to search button after Esc');
 
-    // Zine chevron & tab button
-    assert.equal(await page.$$eval('#ndv2-zine-list details.ndv2-zine-i summary .ndv2-chev', (xs) => xs.length), 2, 'Zine issues have clear chevrons');
-    // 1440px (<1600px): shell expands beyond 1200px, keeps 2-column layout (Up next | Profile, full-width Analytics, Patch | Zine+Quota)
+    // No Zine card with issues loaded (owner 2026-12-23); Search still finds an issue and opens it in the Zine tab
+    assert.equal(await page.$$eval('[id^="ndv2-zine"]', (xs) => xs.length), 0, 'no Zine card on the Dashboard');
+    assert.ok(await page.$('.tab-nav .tab-btn[onclick*="tab-zine"]'), 'the Zine tab stays');
+    const zineGo = await page.evaluate(async () => {
+      const calls = [], keep = [window.switchTab, window.zineSetGroup, window.zineSetMonth];
+      window.switchTab = (t) => calls.push(t); window.zineSetGroup = (g) => calls.push(g); window.zineSetMonth = (m) => calls.push(m);
+      document.getElementById('ndv2-search-btn').click();
+      const i = document.getElementById('ndv2-search-input'); i.value = 'ยาเย็นต้องรู้'; i.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 400));
+      document.querySelector('#ndv2-search-results button').click();
+      [window.switchTab, window.zineSetGroup, window.zineSetMonth] = keep;
+      return calls;
+    });
+    assert.deepEqual(zineGo, ['tab-zine', 'CP200', '2026-11'], 'Search opens the issue in the Zine tab');
+    // 1440px (<1600px): shell expands beyond 1200px, keeps 2-column layout (Up next | Profile, full-width Analytics, Patch | Quota)
     const lay1440 = await page.evaluate(() => {
       const r = (id) => document.getElementById(id).getBoundingClientRect();
       return {
         shellW: Math.round(document.querySelector('.ndv2-shell').getBoundingClientRect().width),
-        up: r('ndv2-upnext'), rev: r('ndv2-review'), an: r('ndv2-analytics'), pat: r('ndv2-patches'), zin: r('ndv2-zine'), quo: r('ndv2-quota'),
+        up: r('ndv2-upnext'), rev: r('ndv2-review'), an: r('ndv2-analytics'), pat: r('ndv2-patches'), quo: r('ndv2-quota'),
       };
     });
     assert.ok(lay1440.shellW > 1300 && lay1440.shellW <= 1440, '1440px shell uses wider container: ' + lay1440.shellW);
     assert.ok(lay1440.rev.left > lay1440.up.right - 2 && Math.abs(lay1440.rev.top - lay1440.up.top) < 4, '1440px: Up next & Profile edits side by side');
     assert.ok(lay1440.an.top >= Math.min(lay1440.up.bottom, lay1440.rev.bottom) && lay1440.an.width > lay1440.up.width * 1.6, '1440px: Analytics spans full width below row 1');
-    assert.ok(lay1440.zin.left > lay1440.pat.right - 2 && lay1440.quo.top >= lay1440.zin.bottom - 2, '1440px: Patch left, Zine + Quota stacked right');
+    assert.ok(lay1440.quo.left > lay1440.pat.right - 2 && Math.abs(lay1440.quo.top - lay1440.pat.top) < 4, '1440px: Patch left, LINE Quota right, tops level');
     // Empty quiz queue hides the panel, KPI turns 0
     await page.evaluate(() => window.nikaDashV2._setTestData({ pendingQuizzes: [] }));
     assert.equal(await page.$eval('#ndv2-quizrev', (e) => e.hidden), true, 'quiz panel hidden when nothing waits');
@@ -409,7 +499,7 @@ const FIX_ZINE = [
       assert.equal(geo.wrappedX, 0, `vw=${vw}: x-axis labels do not wrap`);
 
       assert.equal(await r.page.locator('.ndv2-top').count(), 0);
-      assert.equal(await r.page.locator('.tab-nav .tab-btn').count(), 8);
+      assert.equal(await r.page.locator('.tab-nav .tab-btn').count(), 9);
       await r.page.click('#nika-tools summary');
       assert.ok(await r.page.isVisible('#btn-logout'));
       await r.page.keyboard.press('Escape');
@@ -424,6 +514,7 @@ const FIX_ZINE = [
       await r.page.keyboard.press('Escape');
       await r.page.click('.ndv2-an-tools button:text("Patch notes")');
       assert.equal(await r.page.evaluate(() => document.activeElement.id), 'ndv2-patch-h');
+      assert.equal(await r.page.isVisible('#ndv2-patch-list'), true, 'the Patch notes button opens the folded card');
 
       if (vw <= 390) {
         // 2 unmatched requests + 35 local drafts must all show, even on a small screen.
@@ -449,7 +540,8 @@ const FIX_ZINE = [
           assert.equal(await r.page.$eval('#ndv2-queue-more', (b) => b.getAttribute('aria-expanded')), 'true', `vw=${vw}: expand state persists across tab switch`);
         }
 
-        // Test mobile tap on game row focuses chart
+        // Test mobile tap on game row focuses chart (V102.778: the panel starts folded — open it first)
+        await r.page.click('#ndv2-an-fold');
         await r.page.click('#ndv2-game-rows button[data-game="fume"]');
         assert.equal(await r.page.evaluate(() => document.activeElement && document.activeElement.id), 'ndv2-chart', `vw=${vw}: tapping game focuses chart`);
       }
@@ -458,19 +550,19 @@ const FIX_ZINE = [
         await r.page.screenshot({ path: path.join(process.env.SHOT, 'nika-v2-desktop-1440.png'), fullPage: true });
       }
       if (vw === 1920) {
-        // Wide PC Option B (>=1600px): shell capped at 1680px, top 3 columns (Up next | Profile | Analytics+Quota), bottom 2 columns (Patch | Zine)
+        // Wide PC Option B (>=1600px): shell capped at 1680px, top 3 columns (Up next | Profile | Analytics+Quota), Patch notes full width below
         const lay1920 = await r.page.evaluate(() => {
           const b = (id) => document.getElementById(id).getBoundingClientRect();
           return {
             shellW: Math.round(document.querySelector('.ndv2-shell').getBoundingClientRect().width),
-            up: b('ndv2-upnext'), rev: b('ndv2-review'), an: b('ndv2-analytics'), quo: b('ndv2-quota'), pat: b('ndv2-patches'), zin: b('ndv2-zine'),
+            up: b('ndv2-upnext'), rev: b('ndv2-review'), an: b('ndv2-analytics'), quo: b('ndv2-quota'), pat: b('ndv2-patches'),
           };
         });
         assert.ok(lay1920.shellW >= 1600 && lay1920.shellW <= 1680, '1920px shell width = 1680px: ' + lay1920.shellW);
         assert.ok(lay1920.rev.left > lay1920.up.right - 2 && lay1920.an.left > lay1920.rev.right - 2, '1920px: 3 columns on top (Up next | Profile | Analytics)');
         assert.ok(Math.abs(lay1920.up.top - lay1920.rev.top) < 4 && Math.abs(lay1920.up.top - lay1920.an.top) < 4, '1920px: top 3 columns align at top');
         assert.ok(Math.abs(lay1920.quo.left - lay1920.an.left) < 4 && lay1920.quo.top >= lay1920.an.bottom + 10, '1920px: LINE Quota sits under Analytics in column 3');
-        assert.ok(lay1920.zin.left > lay1920.pat.right - 2 && Math.abs(lay1920.pat.top - lay1920.zin.top) < 4, '1920px: Patch notes | Zine side by side in bottom 2 columns');
+        assert.ok(Math.abs(lay1920.pat.left - lay1920.up.left) < 4 && Math.abs(lay1920.pat.right - lay1920.quo.right) < 4, '1920px: Patch notes takes the full bottom row');
         assert.ok(lay1920.pat.top >= lay1920.quo.bottom && lay1920.pat.top >= lay1920.up.bottom, '1920px: bottom row sits below top 3 columns');
         if (process.env.SHOT) {
           await r.page.screenshot({ path: path.join(process.env.SHOT, 'nika-v2-desktop-1920.png'), fullPage: true });
@@ -484,7 +576,7 @@ const FIX_ZINE = [
       await r.page.close();
     }
 
-    console.log(`PASS: nika-dashboard-v2-qa (${ver}) — 6 metrics, ควิซรอตรวจ panel (oldest first + review/request buttons + hidden when empty), service-account edits = system, Up next (ready first + New includes requested + Create linked + persist expand), Profile edits (grouped + 3+ actor types + review/undo/persist + all-days), 21d Game Analytics (sort + 0-day safe + mobile chart focus), Patch notes (ทุกเกม + BE year + single-open search), Zine, LINE quota (>=80% badges + drift), XSS-free, >=44px targets, 0 overflow @ 320/390/768/1024/1440/1920px + wide PC 3-col Option B`);
+    console.log(`PASS: nika-dashboard-v2-qa (${ver}) — 6 metrics, ควิซรอตรวจ panel (oldest first + review/request buttons + hidden when empty), service-account edits = system, Up next (ready first + New includes requested + Create linked + persist expand), Profile edits (grouped + 3+ actor types + review/undo/persist + all-days), 21d Game Analytics (sort + 0-day safe + mobile chart focus), Patch notes (ทุกเกม + BE year + single-open search), no Zine card (Search opens the tab), LINE quota (>=80% badges + drift), XSS-free, >=44px targets, 0 overflow @ 320/390/768/1024/1440/1920px + wide PC 3-col Option B`);
   } finally {
     await browser.close();
   }

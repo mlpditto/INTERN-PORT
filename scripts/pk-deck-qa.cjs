@@ -68,7 +68,7 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; console.log('  ✓
         b = await btn();
         ok(b.shown && b.n === '4', '🧠 4 — drugs with lines (pkCard, or picture labels); blank lines and no lines do not count: ' + JSON.stringify(b));
         ok(b.sameRow && b.right && b.fits && b.noScroll && b.h >= 36, 'beside the search box on one row, inside 390 px, tappable');
-        ok(b.searchW >= 180 && b.flaskW <= 60, 'V101.559 the search box keeps the row (' + b.searchW + ' px); the 🧪 button is a chip (' + b.flaskW + ' px)');
+        ok(b.searchW >= 130 && b.flaskW <= 60 && await page.evaluate(() => document.getElementById('dc-nh-btn').getBoundingClientRect().width <= 46), 'V101.559 the search box keeps the row (' + b.searchW + ' px); the 🧪 button is a chip (' + b.flaskW + ' px) · V101.590 with 🧠 shown, 🩺 is an icon chip too (search was ≥ 180 before the 4th button)');
         await shot(page, 'deck-entry');
         await page.fill('#dc-search-input', 'sal'); await page.waitForTimeout(50);
         ok((await btn()).n === '1', 'follows the search: "sal" → 🧠 1');

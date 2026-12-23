@@ -1,7 +1,7 @@
 /* V102.758 — Nika Dashboard Hybrid V2 (public/nika-dashboard-v2.js)
    Renders the approved Hybrid V2 Dashboard inside #nika-dash-v2 (top of #tab-sidequest), wired to real
    INTERN-PORT data: quizzesData + quiz_feedback (Up next), profile_change_logs + _meta/profile_log_reviews
-   (Profile edits review), game_plays 21-day analytics, game-patch-notes.json, zine_issues, and
+   (Profile edits review), game_plays 21-day analytics, game-patch-notes.json, zine_issues (Search only), and
    line_usage/{YYYY-MM} (LINE quota).
    Zero innerHTML with untrusted data (DOM API / textContent only), zero inline event handlers,
    >= 44px touch targets, Esc + backdrop/outside close with focus return. */
@@ -548,6 +548,7 @@
     nowMs: function () { return Date.now(); },
     queueFilter: 'all',
     moreOpen: false,
+    upnextOpen: false,   // V102.775 (owner): Up next starts folded — the head keeps the four counts; a filter, a metric jump or the fold button opens it
     drafts: readLS(LS_DRAFTS, []),
     reviewedMap: readLS(LS_REVIEWS, {}),
     rawProfileLogs: [],
@@ -563,14 +564,19 @@
     sortKey: 'minutes',
     selectedGame: 'count',
     gamesMoreOpen: false,
+    reviewOpen: false,   // V102.782 (owner): profile edits start folded — the fold button, the period select, the metric jump or a search hit opens them
+    patchOpen: false,   // V102.801 (owner): Patch notes and LINE quota start folded too — the fold button, the game select, a jump (metric, menu, Patch notes button) or a search hit opens them
+    quotaOpen: false,
+    gamesOpen: false,   // V102.778 (owner): game stats start folded — the fold button, the metric jump, a sort tap or a search hit opens them
     showLegacyGt: false,
     notesJson: null,
     notesFetched: false,
     patchFilter: 'all',
     pendingQuizzes: null,
+    cases: [],
+    coverOpen: false,
     zineIssues: [],
     zineLoadedAt: 0,
-    zineError: null,
     lineQuota: { shown: 0, cap: 300, total: 0, apiFresh: false, api: null, byTag: {}, month: '', loaded: false }
   };
 
@@ -689,9 +695,11 @@
     els.queueHint = el('p', { class: 'ndv2-hint', id: 'ndv2-queue-hint' });
     els.queueList = el('ul', { class: 'ndv2-queue', id: 'ndv2-queue' });
     els.queueMore = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-queue-more', 'aria-expanded': 'false', hidden: true });
+    els.upnextFold = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-upnext-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-upnext-body' });
+    els.upnextBody = el('div', { class: 'ndv2-p-body', id: 'ndv2-upnext-body', hidden: true }, els.queueHint, els.queueList, el('div', { class: 'ndv2-more-row' }, els.queueMore));
     var upnextPanel = el('section', { class: 'ndv2-panel orange', id: 'ndv2-upnext', 'aria-labelledby': 'ndv2-upnext-h' },
-      el('div', { class: 'ndv2-p-head' }, els.upnextH, els.queueFilters),
-      el('div', { class: 'ndv2-p-body' }, els.queueHint, els.queueList, el('div', { class: 'ndv2-more-row' }, els.queueMore))
+      el('div', { class: 'ndv2-p-head' }, els.upnextH, els.queueFilters, els.upnextFold),
+      els.upnextBody
     );
 
     // Panel 0: quizzes interns sent for grading (quiz_attempts pending / requesting) — shown above the board
@@ -702,6 +710,15 @@
     els.quizPanel = el('section', { class: 'ndv2-panel orange ndv2-quizrev', id: 'ndv2-quizrev', 'aria-labelledby': 'ndv2-quizrev-h', hidden: true },
       el('div', { class: 'ndv2-p-head' }, els.quizH, els.quizAll),
       el('div', { class: 'ndv2-p-body' }, els.quizList)
+    );
+
+    // V102.794: files interns attached to a Case, waiting for the admin to cover private details before AI reads them
+    els.coverCount = el('span', { class: 'ndv2-chip c-pending', id: 'ndv2-cover-count', text: '0' });
+    els.coverList = el('ul', { class: 'ndv2-queue', id: 'ndv2-cover-list' });
+    els.coverPanel = el('section', { class: 'ndv2-panel orange ndv2-quizrev', id: 'ndv2-cover', 'aria-labelledby': 'ndv2-cover-h', hidden: true },
+      el('div', { class: 'ndv2-p-head' },
+        el('h2', { id: 'ndv2-cover-h', title: 'ไฟล์จะยังไม่ถูกส่งให้ AI จนกว่าจะขีดทับชื่อ HN และข้อมูลส่วนตัว' }, el('span', { class: 'ndv2-h-ic' }, icon('pen')), 'ไฟล์เคสรอขีดทับ ', els.coverCount)),
+      el('div', { class: 'ndv2-p-body' }, els.coverList)
     );
 
     // Panel 2: Profile edits review
@@ -728,12 +745,13 @@
       el('summary', null, icon('chev', 'ndv2-chev'), els.verifiedLabel),
       els.listVerified
     );
+    els.reviewFold = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-review-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-review-body' });
     els.reviewPanel = el('section', { class: 'ndv2-panel', id: 'ndv2-review', 'aria-labelledby': 'ndv2-review-h' },
       el('div', { class: 'ndv2-p-head' },
         els.reviewH,
-        el('div', { class: 'ndv2-review-tools' }, el('label', { class: 'ndv2-sr', for: 'ndv2-period', text: 'ช่วงเวลา' }), els.period)
+        el('div', { class: 'ndv2-review-tools' }, el('label', { class: 'ndv2-sr', for: 'ndv2-period', text: 'ช่วงเวลา' }), els.period, els.reviewFold)
       ),
-      el('div', { class: 'ndv2-p-body' },
+      els.reviewBody = el('div', { class: 'ndv2-p-body', id: 'ndv2-review-body', hidden: true },
         els.countBox,
         els.reviewNotice,
         el('h3', { class: 'ndv2-sub-h' }, 'รอตรวจ ', els.pendingChip),
@@ -752,6 +770,7 @@
       el('button', { type: 'button', 'data-sort': 'rounds', 'aria-pressed': 'false', text: 'จำนวนรอบ' })
     );
     els.gtDetailToggle = el('button', { type: 'button', class: 'ndv2-btn small soft', id: 'ndv2-gt-detail-btn', 'aria-pressed': 'false', text: '⏱ รายคน / 🏆 อันดับ' });
+    els.anFold = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-an-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-an-body' });
     els.gameRows = el('tbody', { id: 'ndv2-game-rows' });
     els.gamesMore = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-games-more', 'aria-expanded': 'false', hidden: true });
     els.tRounds = el('td', { id: 'ndv2-t-rounds', text: '0' });
@@ -776,8 +795,8 @@
       els.chartNote
     );
     var analyticsPanel = el('section', { class: 'ndv2-panel green', id: 'ndv2-analytics', 'aria-labelledby': 'ndv2-an-h' },
-      el('div', { class: 'ndv2-p-head' }, els.anH, el('div', { class: 'ndv2-an-tools' }, els.sortBtns, els.patchJump, els.gtDetailToggle)),
-      el('div', { class: 'ndv2-p-body ndv2-an-grid' },
+      el('div', { class: 'ndv2-p-head' }, els.anH, el('div', { class: 'ndv2-an-tools' }, els.sortBtns, els.patchJump, els.gtDetailToggle, els.anFold)),
+      els.anBody = el('div', { class: 'ndv2-p-body ndv2-an-grid', id: 'ndv2-an-body', hidden: true },
         el('div', { class: 'ndv2-an-table-wrap' },
           el('table', { class: 'ndv2-table' },
             el('caption', { class: 'ndv2-sr', text: 'อันดับเกม กดชื่อเกมเพื่อดูกราฟ' }),
@@ -798,27 +817,22 @@
     );
 
     // Panel 4: Patch notes
-    els.patchH = el('h2', { id: 'ndv2-patch-h', tabindex: '-1' }, el('span', { class: 'ndv2-h-ic' }, icon('flag')), 'Patch notes');
+    els.patchH = el('h2', { id: 'ndv2-patch-h', tabindex: '-1' }, el('span', { class: 'ndv2-h-ic' }, icon('flag')), 'Patch notes ', els.patchLatest = el('span', { class: 'ndv2-chip', id: 'ndv2-patch-latest', hidden: true }));
     els.patchGame = el('select', { id: 'ndv2-patch-game' });
-    els.patchList = el('div', { class: 'ndv2-p-body', id: 'ndv2-patch-list' });
+    els.patchList = el('div', { class: 'ndv2-p-body', id: 'ndv2-patch-list', hidden: true });
+    els.patchFold = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-patch-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-patch-list' });
     var patchPanel = el('section', { class: 'ndv2-panel', id: 'ndv2-patches', 'aria-labelledby': 'ndv2-patch-h' },
       el('div', { class: 'ndv2-p-head' },
         els.patchH,
-        el('div', { class: 'ndv2-filter-row' }, el('label', { class: 'ndv2-sr', for: 'ndv2-patch-game', text: 'เลือกเกม' }), els.patchGame)
+        el('div', { class: 'ndv2-filter-row' }, el('label', { class: 'ndv2-sr', for: 'ndv2-patch-game', text: 'เลือกเกม' }), els.patchGame, els.patchFold)
       ),
       els.patchList
     );
 
-    // Panel 5: Zine
-    els.zineH = el('h2', { id: 'ndv2-zine-h', tabindex: '-1' }, el('span', { class: 'ndv2-h-ic' }, icon('book')), 'Zine');
-    els.zineList = el('div', { class: 'ndv2-p-body', id: 'ndv2-zine-list' });
-    var zinePanel = el('section', { class: 'ndv2-panel orange', id: 'ndv2-zine', 'aria-labelledby': 'ndv2-zine-h' },
-      el('div', { class: 'ndv2-p-head' }, els.zineH),
-      els.zineList
-    );
-
-    // Panel 6: LINE Quota
+    // Panel 5: LINE Quota
     els.quotaH = el('h2', { id: 'ndv2-quota-h', tabindex: '-1' }, el('span', { class: 'ndv2-h-ic' }, icon('msg')), 'โควตาข้อความ LINE');
+    els.quotaSum = el('span', { class: 'ndv2-chip', id: 'ndv2-quota-sum' });   // folded head only: the body says the same in words
+    els.quotaFold = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-quota-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-quota-body' });
     els.quotaReset = el('span', { class: 'ndv2-chip', id: 'ndv2-quota-reset' });
     els.quotaStatus = el('div', { class: 'ndv2-q-status', id: 'ndv2-quota-status' });
     els.quotaFill = el('i', { id: 'ndv2-quota-fill' });
@@ -827,8 +841,8 @@
     els.quotaBreakdown = el('ul', { class: 'ndv2-breakdown', id: 'ndv2-quota-breakdown' });
     els.quotaDigestBtn = el('button', { type: 'button', class: 'ndv2-btn small soft', id: 'ndv2-quota-digest-btn' }, icon('eye'), 'พรีวิว / ส่ง Digest LINE');
     var quotaPanel = el('section', { class: 'ndv2-panel green', id: 'ndv2-quota', 'aria-labelledby': 'ndv2-quota-h' },
-      el('div', { class: 'ndv2-p-head' }, els.quotaH, els.quotaReset),
-      el('div', { class: 'ndv2-p-body' },
+      el('div', { class: 'ndv2-p-head' }, els.quotaH, els.quotaSum, els.quotaReset, els.quotaFold),
+      els.quotaBody = el('div', { class: 'ndv2-p-body', id: 'ndv2-quota-body', hidden: true },
         els.quotaStatus,
         els.quotaMeter,
         els.quotaNote,
@@ -840,12 +854,12 @@
     var main = el('div', { class: 'ndv2-shell ndv2-main' },
       hero,
       els.quizPanel,
+      els.coverPanel,
       el('div', { class: 'ndv2-board' },
         upnextPanel,
         els.reviewPanel,
         analyticsPanel,
         patchPanel,
-        zinePanel,
         quotaPanel
       )
     );
@@ -996,15 +1010,15 @@
       { cls: quizPend ? 't-red' : 't-green', ic: 'check', label: 'ควิซรอตรวจ', val: String(quizPend), note: 'ที่ผู้ใช้ส่งมาให้ตรวจ',
         go: function () { if (quizPend) scrollFocus(els.quizH); else goQuizTable(); } },
       { cls: 't-green', ic: 'play', label: 'พร้อมเปิด', val: String(ready), note: 'ควิซที่กดเปิดได้เลย',
-        go: function () { state.queueFilter = 'all'; renderQueue(); scrollFocus(els.upnextH); } },
+        go: function () { state.queueFilter = 'all'; state.upnextOpen = true; renderQueue(); scrollFocus(els.upnextH); } },
       { cls: 't-orange', ic: 'plus', label: 'รอสร้าง', val: String(toCreate), note: 'คำขอและร่างในคิว',
-        go: function () { state.queueFilter = 'create'; renderQueue(); scrollFocus(els.upnextH); } },
+        go: function () { state.queueFilter = 'create'; state.upnextOpen = true; renderQueue(); scrollFocus(els.upnextH); } },
       { cls: pendAll ? 't-amber' : 't-green', ic: 'alert', label: 'แก้โปรไฟล์รอตรวจ', val: String(pendAll), note: 'ยังไม่ทราบผู้แก้ (ทุกวัน)',
         go: function () { els.period.value = 'all'; onPeriodChange(); scrollFocus(els.reviewH); } },
       { cls: 't-violet', ic: 'clock', label: 'นาทีเล่นวันนี้', val: fmtMin(an.todayMinutes), note: 'ทุกเกมรวมกัน',
-        go: function () { scrollFocus(els.anH); } },
+        go: function () { state.gamesOpen = true; renderAnalytics(); scrollFocus(els.anH); } },
       { cls: qt, ic: 'msg', label: 'โควตา LINE', val: (q.loaded ? pct + '%' : '–'), note: (q.loaded ? (q.shown + '/' + q.cap + ' ข้อความ') : 'กำลังโหลด…'),
-        go: function () { scrollFocus(els.quotaH); } }
+        go: function () { openQuota(true); scrollFocus(els.quotaH); } }
     ];
 
     els.metrics.replaceChildren();
@@ -1058,9 +1072,56 @@
     }
   }
 
+  /** Open cases whose attached file no reader has seen yet, or whose read failed or stopped. One row per file (split cards share one), oldest first. */
+  function buildCoverQueue(cases, now) {
+    var seen = {};
+    return (Array.isArray(cases) ? cases : []).filter(function (c) {
+      var path = c && c.caseFile && c.caseFile.path, read = c && c.caseFileRead;
+      if (!path || (c.status || 'pending') !== 'pending' || seen[path]) return false;
+      if (read && read.status === 'done') return false;
+      if (read && read.status === 'reading' && now - tsMs(read.at) < 5 * 60e3) return false;
+      seen[path] = true;
+      return true;
+    }).sort(function (a, b) { return tsMs(a.timestamp) - tsMs(b.timestamp); });
+  }
+
+  function renderCover() {
+    if (!els.coverList) return;
+    var list = buildCoverQueue(state.cases, state.nowMs());
+    els.coverPanel.hidden = list.length === 0;
+    els.coverCount.textContent = String(list.length);
+    els.coverList.replaceChildren();
+    list.slice(0, state.coverOpen ? list.length : QUIZREV_LIMIT).forEach(function (c) {
+      var name = 'เคส ' + ((c.caseGroup && c.caseGroup.base) || c.caseId || 'ไม่มีเลข');
+      var who = senderName(c), ms = tsMs(c.timestamp), p = ms ? bkkParts(ms) : null;
+      var btn = el('button', { type: 'button', class: 'ndv2-btn small primary', 'data-cover': c.id }, icon('pen'), 'ขีดทับ',
+        el('span', { class: 'ndv2-sr', text: ': ' + name + ' — ' + who }));
+      btn.addEventListener('click', function () { if (window.caseFileReview && window.caseFileReview.cover) window.caseFileReview.cover(c); });
+      els.coverList.append(el('li', { class: 'ndv2-q' },
+        el('div', null,
+          el('div', { class: 'ndv2-q-title', text: name }),
+          el('div', { class: 'ndv2-q-meta' },
+            chip('c-req', who, 'user'),
+            chip('', (/\.pdf$/.test(c.caseFile.path) ? 'PDF ' : 'รูป ') + (Number(c.caseFile.size || 0) / 1048576).toFixed(1) + ' MB'),
+            c.caseFileRead ? chip('c-create', 'อ่านไม่สำเร็จ') : null,
+            p ? chip('', fmtParts(p) + ' ' + p.hhmm, 'clock') : null)
+        ),
+        el('div', { class: 'ndv2-q-acts' }, btn)
+      ));
+    });
+    if (!state.coverOpen && list.length > QUIZREV_LIMIT) {
+      var more = el('button', { type: 'button', class: 'ndv2-btn soft small' }, icon('chev', 'ndv2-chev'), 'ดูอีก ' + (list.length - QUIZREV_LIMIT) + ' ไฟล์');
+      more.addEventListener('click', function () { state.coverOpen = true; renderCover(); });
+      els.coverList.append(el('li', { class: 'ndv2-more-row' }, more));
+    }
+  }
+
   function renderQueue() {
     if (!els.queueList) return;
     var allItems = getUpNextItems();
+    els.upnextBody.hidden = !state.upnextOpen;
+    els.upnextFold.setAttribute('aria-expanded', String(state.upnextOpen));
+    els.upnextFold.replaceChildren(icon('chev', 'ndv2-chev'), state.upnextOpen ? 'พับ' : 'เปิด', el('span', { class: 'ndv2-sr', text: ' Up next' }));
 
     Array.prototype.forEach.call(els.queueFilters.querySelectorAll('button'), function (b) {
       var fk = b.dataset.filter;
@@ -1209,6 +1270,9 @@
 
   function renderReview() {
     if (!els.countBox) return;
+    els.reviewBody.hidden = !state.reviewOpen;
+    els.reviewFold.setAttribute('aria-expanded', String(state.reviewOpen));
+    els.reviewFold.replaceChildren(icon('chev', 'ndv2-chev'), state.reviewOpen ? 'พับ' : 'เปิด', el('span', { class: 'ndv2-sr', text: ' ตรวจการแก้โปรไฟล์' }));
     if (state.profileError) {
       els.countBox.classList.remove('ok');
       els.countBox.replaceChildren(el('span', { text: 'อ่าน profile_change_logs ไม่สำเร็จ: ' + state.profileError }));
@@ -1313,11 +1377,15 @@
 
   function onPeriodChange() {
     state.noticeHidden = true;
+    state.reviewOpen = true;
     renderReview();
   }
 
   function renderAnalytics() {
     if (!els.gameRows) return;
+    els.anBody.hidden = !state.gamesOpen;
+    els.anFold.setAttribute('aria-expanded', String(state.gamesOpen));
+    els.anFold.replaceChildren(icon('chev', 'ndv2-chev'), state.gamesOpen ? 'พับ' : 'เปิด', el('span', { class: 'ndv2-sr', text: ' สถิติเกม' }));
     Array.prototype.forEach.call(els.sortBtns.querySelectorAll('button'), function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.sort === state.sortKey));
     });
@@ -1421,11 +1489,30 @@
     if (!els.patchGame.value) { state.patchFilter = 'all'; els.patchGame.value = 'all'; }
   }
 
+  // Patch notes and LINE quota: opening or folding leaves the content as it was (an open note stays open)
+  function openPatches(open) {
+    state.patchOpen = open;
+    paintFold(els.patchFold, els.patchList, open, 'Patch notes');
+    els.patchLatest.hidden = open || !els.patchLatest.textContent;
+  }
+  function openQuota(open) {
+    state.quotaOpen = open;
+    paintFold(els.quotaFold, els.quotaBody, open, 'โควตาข้อความ LINE');
+    els.quotaSum.hidden = open;
+  }
+  function paintFold(btn, body, open, name) {
+    body.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.replaceChildren(icon('chev', 'ndv2-chev'), open ? 'พับ' : 'เปิด', el('span', { class: 'ndv2-sr', text: ' ' + name }));
+  }
+
   function renderPatches(openId) {
     if (!els.patchList) return;
     els.patchList.replaceChildren();
     var allP = getPatches();
     var list = allP.filter(function (p) { return state.patchFilter === 'all' || p.game === state.patchFilter; }).slice(0, 20);
+    els.patchLatest.textContent = list.length ? 'ล่าสุด ' + fmtDateStr(list[0].dateStr).split(' (')[0] : '';
+    openPatches(state.patchOpen);
     if (!list.length) {
       els.patchList.append(el('p', { class: 'ndv2-empty', text: state.notesJson ? 'ยังไม่มีบันทึกอัปเดตของเกมนี้' : 'กำลังโหลดบันทึกอัปเดต…' }));
       return;
@@ -1459,6 +1546,7 @@
   function openPatch(id) {
     state.patchFilter = 'all';
     if (els.patchGame) els.patchGame.value = 'all';
+    state.patchOpen = true;
     renderPatches(id);
     var d = document.getElementById('ndv2-patch-' + id);
     if (d) {
@@ -1466,66 +1554,6 @@
       var s = d.querySelector('summary');
       if (s) s.focus();
     }
-  }
-
-  function renderZine() {
-    if (!els.zineList) return;
-    els.zineList.replaceChildren();
-    if (state.zineError) {
-      els.zineList.append(
-        el('div', { class: 'ndv2-empty' },
-          el('p', { text: 'เปิด Zine ไม่ได้ กรุณาตรวจสิทธิ์ของบัญชีและการเชื่อมต่อ แล้วลองอีกครั้ง' }),
-          el('div', { class: 'ndv2-ch-actions', style: 'margin-top:8px' },
-            el('button', { type: 'button', class: 'ndv2-btn small soft', 'data-zine-tab': '1', text: 'เปิดแท็บ 📰 Zine' })
-          )
-        )
-      );
-      return;
-    }
-    if (!state.zineIssues.length) {
-      els.zineList.append(
-        el('div', { class: 'ndv2-empty' },
-          el('p', { text: 'ยังไม่มีฉบับ Zine ที่บันทึกไว้' }),
-          el('div', { class: 'ndv2-ch-actions', style: 'margin-top:8px' },
-            el('button', { type: 'button', class: 'ndv2-btn small primary', 'data-zine-tab': '1' }, icon('pen'), 'สร้างฉบับแรกในแท็บ Zine')
-          )
-        )
-      );
-      return;
-    }
-
-    state.zineIssues.forEach(function (z) {
-      var pub = !!z.published;
-      var readerCount = Array.isArray(z.readers) ? z.readers.length : 0;
-      var updatedMs = tsMs(z.publishedAt || z.updatedAt);
-      var dateText = updatedMs ? fmtParts(bkkParts(updatedMs)) : (z.month || '');
-      var titleText = (z.no != null && z.no !== '' ? ('ฉบับที่ ' + z.no + ' · ') : '') + (z.headline || (z.group + ' ' + z.month));
-      var metaText = (z.group ? z.group + ' · ' : '') + (pub ? 'เผยแพร่ ' : 'อัปเดต ') + dateText + (pub ? (' · ผู้มีสิทธิ์อ่าน ' + readerCount + ' คน') : '');
-
-      var btn = el('button', {
-        type: 'button',
-        class: 'ndv2-btn small ' + (pub ? 'soft' : 'primary'),
-        'data-zine-group': z.group || '',
-        'data-zine-month': z.month || ''
-      }, icon(pub ? 'eye' : 'pen'), pub ? 'เปิดดูในแท็บ Zine' : 'แก้ร่างต่อในแท็บ Zine');
-
-      els.zineList.append(
-        el('details', { class: 'ndv2-zine-i', id: 'ndv2-zine-' + z.id },
-          el('summary', null,
-            el('span', { class: 'ndv2-ps-main' },
-              el('b', { text: titleText }),
-              el('span', { class: 'ndv2-ps-meta', text: metaText })
-            ),
-            chip(pub ? 'c-ready' : 'c-draft', pub ? 'เผยแพร่แล้ว' : 'ร่าง'),
-            icon('chev', 'ndv2-chev')
-          ),
-          el('div', { class: 'ndv2-pb' },
-            z.why ? el('p', { text: z.why }) : el('p', { class: 'ndv2-hint', text: 'เดือน ' + (z.month || '—') + ' · กลุ่ม ' + (z.group || '—') }),
-            el('div', { class: 'ndv2-ch-actions', style: 'margin-top:8px' }, btn)
-          )
-        )
-      );
-    });
   }
 
   function renderQuota() {
@@ -1556,6 +1584,11 @@
       statusMsg += ' · คาดสิ้นเดือน ~' + q.api.projected + (q.api.runOutDay ? (' (เต็มวันที่ ' + q.api.runOutDay + ')') : '');
     }
     els.quotaStatus.textContent = statusMsg;
+
+    els.quotaSum.textContent = (level ? '⚠️ ' : '') + used + '/' + cap + ' (' + pct + '%)';
+    els.quotaSum.className = 'ndv2-chip ' + (level === 'full' ? 'c-full' : level ? 'c-pending' : '');
+    els.quotaSum.title = statusMsg;
+    openQuota(state.quotaOpen);
 
     els.quotaMeter.className = 'ndv2-meter ' + level;
     els.quotaMeter.setAttribute('aria-valuenow', String(Math.min(100, pct)));
@@ -1600,6 +1633,7 @@
         text: [q.title, q.group, q.cap, st.label, q.status === 'draft' ? 'ร่าง draft' : '', 'up next ควิซ quiz'].join(' '),
         go: function () {
           state.queueFilter = 'all';
+          state.upnextOpen = true;
           state.moreOpen = true;
           renderQueue();
           flashEl('ndv2-quiz-' + q.id);
@@ -1621,6 +1655,7 @@
           els.period.value = 'all';
           state.noticeHidden = true;
           state.expanded.add(g.id);
+          state.reviewOpen = true;
           if (g.actorType !== 'unknown') els.verifiedBox.open = true;
           renderReview();
           var s = document.querySelector('#ndv2-chg-' + g.id + ' > summary');
@@ -1653,13 +1688,9 @@
         sub: (pub ? 'เผยแพร่แล้ว ' : 'ร่าง ') + (z.group || '') + ' · ' + (z.month || ''),
         text: [t, z.group, z.month, z.why, 'zine ซีน ฉบับ', pub ? 'เผยแพร่' : 'ร่าง draft'].join(' '),
         go: function () {
-          var d = document.getElementById('ndv2-zine-' + z.id);
-          if (d) {
-            d.open = true;
-            try { d.scrollIntoView({ block: 'center' }); } catch (_) {}
-            var s = d.querySelector('summary');
-            if (s) s.focus();
-          }
+          if (typeof window.switchTab === 'function') window.switchTab('tab-zine');
+          if (z.group && typeof window.zineSetGroup === 'function') window.zineSetGroup(z.group);
+          if (z.month && typeof window.zineSetMonth === 'function') window.zineSetMonth(z.month);
         }
       });
     });
@@ -1674,6 +1705,7 @@
         go: function () {
           state.selectedGame = g.id;
           state.gamesMoreOpen = true;
+          state.gamesOpen = true;
           renderAnalytics();
           scrollFocus(els.chartCard);
         }
@@ -1686,7 +1718,7 @@
       title: 'โควตาข้อความ LINE',
       sub: state.lineQuota.shown + '/' + state.lineQuota.cap + ' ข้อความ (' + quotaPct() + '%)',
       text: 'โควตา line quota ข้อความ แจ้งเตือน digest',
-      go: function () { scrollFocus(els.quotaH); }
+      go: function () { openQuota(true); scrollFocus(els.quotaH); }
     });
 
     return idx;
@@ -1780,6 +1812,12 @@
       var b = e.target.closest('button[data-filter]');
       if (!b) return;
       state.queueFilter = b.dataset.filter;
+      state.upnextOpen = true;
+      renderQueue();
+    });
+
+    els.upnextFold.addEventListener('click', function () {
+      state.upnextOpen = !state.upnextOpen;
       renderQueue();
     });
 
@@ -1865,6 +1903,7 @@
       els.dlgCreate.close();
       if (state.queueFilter !== 'create') {
         state.queueFilter = 'all';
+        state.upnextOpen = true;
         state.moreOpen = true;
       }
       renderMetrics();
@@ -1889,13 +1928,23 @@
       els.countBox.focus();
     });
     els.period.addEventListener('change', onPeriodChange);
+    els.reviewFold.addEventListener('click', function () {
+      state.reviewOpen = !state.reviewOpen;
+      renderReview();
+    });
 
     els.sortBtns.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-sort]');
       if (!b) return;
       state.sortKey = b.dataset.sort;
+      state.gamesOpen = true;
       renderAnalytics();
       renderPatchFilter();
+    });
+
+    els.anFold.addEventListener('click', function () {
+      state.gamesOpen = !state.gamesOpen;
+      renderAnalytics();
     });
 
     els.gamesMore.addEventListener('click', function () {
@@ -1928,16 +1977,12 @@
 
     els.patchGame.addEventListener('change', function () {
       state.patchFilter = els.patchGame.value;
+      state.patchOpen = true;
       renderPatches();
     });
 
-    els.zineList.addEventListener('click', function (e) {
-      var b = e.target.closest('button[data-zine-group], button[data-zine-tab]');
-      if (!b) return;
-      if (typeof window.switchTab === 'function') window.switchTab('tab-zine');
-      if (b.dataset.zineGroup && typeof window.zineSetGroup === 'function') window.zineSetGroup(b.dataset.zineGroup);
-      if (b.dataset.zineMonth && typeof window.zineSetMonth === 'function') window.zineSetMonth(b.dataset.zineMonth);
-    });
+    els.patchFold.addEventListener('click', function () { openPatches(!state.patchOpen); });
+    els.quotaFold.addEventListener('click', function () { openQuota(!state.quotaOpen); });
 
     els.quotaDigestBtn.addEventListener('click', function () {
       if (typeof window.toggleLineUsagePop === 'function') {
@@ -1973,9 +2018,10 @@
       });
     });
 
-    els.patchJump.addEventListener('click', function () { scrollFocus(els.patchH); });
+    els.patchJump.addEventListener('click', function () { openPatches(true); scrollFocus(els.patchH); });
     document.getElementById('nika-line').addEventListener('click', function () {
       ensureDashboard();
+      openQuota(true);
       scrollFocus(els.quotaH);
     });
     document.addEventListener('click', function (e) {
@@ -2082,6 +2128,7 @@
       .catch(function () { /* keep empty state */ });
   }
 
+  // V102.798: no Zine card here (it has its own tab); the issues are loaded for Search only
   function loadZineIssues(force) {
     if (typeof window.db === 'undefined' || !window.db) return;
     var now = state.nowMs();
@@ -2095,13 +2142,8 @@
             return String(b.month || '').localeCompare(String(a.month || '')) || (tsMs(b.updatedAt) - tsMs(a.updatedAt));
           })
           .slice(0, 10);
-        state.zineError = null;
-        renderZine();
       })
-      .catch(function (e) {
-        state.zineError = (e && e.message) || 'permission-denied';
-        renderZine();
-      });
+      .catch(function () { /* search just finds no Zine issue; the Zine tab shows its own error */ });
   }
 
   function renderAll() {
@@ -2109,12 +2151,12 @@
     if (!state.mounted) return;
     renderMetrics();
     renderQuizReview();
+    renderCover();
     renderQueue();
     renderReview();
     renderAnalytics();
     renderPatchFilter();
     renderPatches();
-    renderZine();
     renderQuota();
   }
 
@@ -2143,6 +2185,10 @@
       state.pendingQuizzes = Array.isArray(list) ? list : [];
       if (state.mounted) { renderMetrics(); renderQuizReview(); }
     },
+    onCases: function (list) {
+      state.cases = Array.isArray(list) ? list : [];
+      if (state.mounted) renderCover();
+    },
     onLineQuota: function (q) {
       if (!q) return;
       state.lineQuota = Object.assign({ loaded: true }, q);
@@ -2164,10 +2210,10 @@
       if ('profileLogs' in o) { state.rawProfileLogs = o.profileLogs || []; state.profileLoaded = true; state.profileError = null; }
       if ('plays' in o) state.rawPlays = o.plays || [];
       if ('notesJson' in o) { state.notesJson = o.notesJson; state.notesFetched = true; }
-      if ('zineIssues' in o) { state.zineIssues = o.zineIssues || []; state.zineError = null; }
-      if ('zineError' in o) state.zineError = o.zineError;
+      if ('zineIssues' in o) { state.zineIssues = o.zineIssues || []; }
       if ('lineQuota' in o) state.lineQuota = Object.assign({ loaded: true }, o.lineQuota);
       if ('pendingQuizzes' in o) state.pendingQuizzes = o.pendingQuizzes;
+      if ('cases' in o) state.cases = o.cases;
       renderAll();
     }
   };

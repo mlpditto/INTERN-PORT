@@ -50,7 +50,7 @@ async function open(browser, authUid) {
         const ov = document.getElementById('loading-overlay'); if (ov) ov.style.setProperty('display', 'none', 'important');
         // live listeners → polling the node store; any direct write is counted (there must be none)
         window.__writes = 0;
-        const poll = (fn, cb) => { let last = ''; const tick = async () => { const s = await fn(); if (s !== last) { last = s; cb(s); } }; tick(); const h = setInterval(tick, 120); return () => clearInterval(h); };
+        const poll = (fn, cb) => { let last = '', off = false, busy = false; const tick = async () => { if (busy) return; busy = true; try { const s = await fn(); if (!off && s !== last) { last = s; cb(s); } } finally { busy = false; } }; tick(); const h = setInterval(tick, 120); return () => { off = true; clearInterval(h); }; };   // like Firestore: nothing after unsubscribe, one question at a time
         const wr = () => { window.__writes++; return Promise.resolve(); };
         db.collection = (name) => ({
             where: (f, op, uid) => ({ onSnapshot: (cb) => poll(() => window.__mine(uid), (s) => cb({ docs: JSON.parse(s).map(x => ({ id: x.__id, data: () => { const y = Object.assign({}, x); delete y.__id; return y; } })) })) }),

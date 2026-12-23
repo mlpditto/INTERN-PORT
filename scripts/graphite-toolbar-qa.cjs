@@ -38,7 +38,7 @@ const { chromium } = require('playwright');
         for (const id of ['ai-audit-popup', 'ai-analysis-popup']) {
             const popup = page.locator('#' + id);
             // V101.05 added Qwen/DeepSeek chips; V101.21 gave them provider tabs; V101.52 adds the Grok trial chip here only.
-            assert.equal(await popup.locator('.text-ai-chips button').count(), 23); // V102.689: + Gemini 4 Carbon; V102.642: + Inkling 2 Small trial chip; V102.518: + Qwen 3.8 Omni Flash; V102.432: + Kimi K3.1 Pro trial chip; V102.365: + Gemini 4 Argon; V102.268: + Muse Spark Open; V102.242: + Gemma 4 26B A4B; V101.64: + Claude Opus 5.5; V102.76: + local Ollama trial chip
+            assert.equal(await popup.locator('.text-ai-chips button').count(), 22); // V102.689: + Gemini 4 Carbon; V102.642: + Inkling 2 Small trial chip; V102.518: + Qwen 3.8 Omni Flash; V102.432: + Kimi K3.1 Pro trial chip; V102.365: + Gemini 4 Argon; V102.268: + Muse Spark Open; V102.242: + Gemma 4 26B A4B; V101.64: + Claude Opus 5.5; V102.76: + local Ollama trial chip
             if (id === 'ai-analysis-popup') {   // V102.659 (owner pick D): on Rewrites the model row is folded into a chip beside ↻ Rewrite; a tap opens it
                 assert.equal(await popup.locator('.text-ai-chips button:visible').count(), 0, 'the model row starts folded');
                 assert.equal(await popup.locator('.audit-model-chip').getAttribute('aria-expanded'), 'false');
@@ -138,7 +138,7 @@ const { chromium } = require('playwright');
             window._aiAnalysisItems = [];
             syncAuditFixHints();
         });
-        for (const [value, label] of [['gpt-6.3-astra', 'GPT 6.3 Astra'], ['gemini-3.8-flash', 'Gemini 3.8 Flash']]) {
+        for (const [value, label] of [['gpt-6.3-astra', 'GPT 6.3 Astra'], ['as/gemini-helium', 'Gemini Helium']]) {
             await page.locator('#ai-audit-popup [data-provider="' + label.split(' ')[0] + '"]').click();
             await page.locator('#ai-audit-popup [data-value="' + value + '"]').click();
             const fix = page.locator('.audit-fix-control button');
@@ -160,7 +160,7 @@ const { chromium } = require('playwright');
         const fixLogo = await page.locator('.audit-fix-control .text-ai-logo').boundingBox();
         await page.mouse.move(fixLogo.x + fixLogo.width / 2, fixLogo.y + fixLogo.height / 2, { steps: 5 });
         await page.mouse.down(); await page.mouse.up();
-        assert.equal(await page.evaluate(() => window.fixRequest && window.fixRequest.model), 'gemini-3.8-flash', 'one click runs Suggest fix');
+        assert.equal(await page.evaluate(() => window.fixRequest && window.fixRequest.model), 'as/gemini-helium', 'one click runs Suggest fix');
         await page.evaluate(() => document.getElementById('ai-audit-popup').style.display = 'block');
         // V101.52: a picked trial model (Grok) is kept; every other value still normalises.
         assert(html.includes("const selectedModel = opts?.model ? resolveTrialTextAIModel(opts.model) : textAIModel('ai-analyzer-model-val');"));

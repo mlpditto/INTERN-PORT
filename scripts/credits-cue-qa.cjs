@@ -3,7 +3,7 @@
 // ① the blue dot's tooltip = "paid by Google Cloud credits first" (EN + TH); the dot also on the Case Card / ✨ Scene image rails (Google models only)
 //    and the Gemini / Cloud TTS engines; ② the ✨ button carries the dot while a credit-covered model is picked (Read first, ✨ Scene, Articles Draft,
 //    Case Card) and loses it on any other pick; ③ the 💳 Google Cloud credits strip sits above the Google Cloud bill card: pools, the real provider
-//    mix, the busiest features with "Default → Flash 3.8" that really changes the saved default; ④ the where-credits-apply table; fits 320 px.
+//    mix, the busiest features with "Default → Helium" that really changes the saved default; ④ the where-credits-apply table; fits 320 px.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -28,7 +28,7 @@ const DOT_BG = 'rgb(66, 133, 244)';
         const pseudo = (sel, which) => page.evaluate(([sel, which]) => { const e = document.querySelector(sel); if (!e) return 'missing'; const cs = getComputedStyle(e, which); return cs.content === 'none' ? 'none' : cs.backgroundColor; }, [sel, which]);
 
         // ① tooltip wording on the shared chips
-        const tips = await page.evaluate(() => { const box = document.createElement('div'); box.innerHTML = textAIChipsHtml('', 'gpt-6-luna', ''); return { g: box.querySelector('[data-value="gemini-3.8-flash"]').title, o: box.querySelector('[data-value="gpt-6-luna"]').title, tip: window.CREDIT_TIP }; });
+        const tips = await page.evaluate(() => { const box = document.createElement('div'); box.innerHTML = textAIChipsHtml('', 'gpt-6-luna', ''); return { g: box.querySelector('[data-value="as/gemini-helium"]').title, o: box.querySelector('[data-value="gpt-6-luna"]').title, tip: window.CREDIT_TIP }; });
         assert.match(tips.g, /paid by Google Cloud credits first · จ่ายด้วยเครดิต Google Cloud ก่อนตัดบัตร/, 'Gemini chip tooltip: ' + tips.g);
         assert.ok(!/credits/.test(tips.o), 'a GPT chip says nothing about credits');
 
@@ -42,7 +42,7 @@ const DOT_BG = 'rgb(66, 133, 244)';
         });
         await page.waitForTimeout(200);
         const pick = id => page.evaluate(id => { const mi = document.querySelector('.quiz-q-item .q-primer-model'); mi.value = id; window._qpRowPaint(mi.closest('.q-primer-row')); }, id);   // V102.631: the row's model = its corner logo
-        await pick('gemini-3.8-flash');
+        await pick('as/gemini-helium');
         assert.equal(await pseudo('.quiz-q-item .q-primer-ai', '::after'), DOT_BG, 'Read first ✨ carries the blue dot with a Gemini pick');
         assert.equal(await page.locator('.quiz-q-item .q-primer-review').count(), 0, 'V102.631: 📖 All lives in the strip, not the row');
         await pick('gpt-6-luna');
@@ -67,8 +67,8 @@ const DOT_BG = 'rgb(66, 133, 244)';
             window.db = { collection: () => ({ get: async () => ({ docs: Object.keys(docs).map(id => ({ id, data: () => docs[id] })) }), doc: () => ({ update: async () => {}, set: async () => {} }), add: async () => ({ id: 'x' }), where: () => ({ orderBy: () => ({ get: async () => ({ docs: [] }) }) }) }) };
             Articles.open(); await new Promise(r => setTimeout(r, 100)); Articles.edit('a1');
         });
-        await page.evaluate(() => Articles.model('gemini-3.8-flash'));
-        assert.equal(await pseudo('.art-ai .go', '::after'), DOT_BG, 'Articles ✨ Draft has the dot with Flash 3.8');
+        await page.evaluate(() => Articles.model('as/gemini-helium'));
+        assert.equal(await pseudo('.art-ai .go', '::after'), DOT_BG, 'Articles ✨ Draft has the dot with Helium');
         assert.equal(await page.locator('.art-ai .mdl').getAttribute('data-bill'), 'google');
         await page.evaluate(() => Articles.model('gpt-6-luna'));
         assert.equal(await pseudo('.art-ai .go', '::after'), 'none', '…and not with GPT');
@@ -93,15 +93,15 @@ const DOT_BG = 'rgb(66, 133, 244)';
         await page.evaluate(() => {
             const date = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
             const docs = [{ date, totalCount: 100, totalTokens: 10000, models: {
-                g: { provider: 'gemini-aistudio', model: 'gemini-3.8-flash', count: 20, tokens: 2000 },
+                g: { provider: 'gemini-aistudio', model: 'as/gemini-helium', count: 20, tokens: 2000 },
                 o: { provider: 'openai', model: 'gpt-6-luna', count: 50, tokens: 5000 },
                 t: { provider: 'typhoon', model: 'typhoon-v2.5', count: 25, tokens: 2500 },
                 r: { provider: 'openrouter', model: 'or/x-ai/grok-4.7', count: 5, tokens: 500 } },
                 features: { quiz_translation: { count: 40 }, intern_quiz_translate: { count: 30 }, quiz_analyzer: { count: 20 }, untagged: { count: 99 }, article_draft: { count: 5 } } }];
             window.db = { collection: () => ({ where: () => ({ orderBy: () => ({ get: async () => ({ docs: docs.map(d => ({ data: () => d })) }) }) }) }) };
-            try { localStorage.setItem('ai_default_translate_model', 'gpt-6-luna'); localStorage.setItem('ai_default_analyzer_model', 'gemini-3.8-flash'); } catch (_) {}
+            try { localStorage.setItem('ai_default_translate_model', 'gpt-6-luna'); localStorage.setItem('ai_default_analyzer_model', 'as/gemini-helium'); } catch (_) {}
             const tin = document.getElementById('toolbar-ai-translate-model'); if (tin) tin.value = 'gpt-6-luna';
-            const ain = document.getElementById('ai-analyzer-model-val'); if (ain) ain.value = 'gemini-3.8-flash';
+            const ain = document.getElementById('ai-analyzer-model-val'); if (ain) ain.value = 'as/gemini-helium';
             const h = document.createElement('div'); h.id = 'qa-ov'; h.style.width = '900px'; document.body.prepend(h);
         });
         await page.evaluate(() => window.aiUsageOverview.mount('qa-ov', false, true));
@@ -121,9 +121,9 @@ const DOT_BG = 'rgb(66, 133, 244)';
         assert.match(card.line, /last 7 days · 100 calls · 20% on credits/, 'the line: ' + card.line);
         assert.deepEqual(card.bar, [['Google (credits)', 20], ['OpenAI', 50], ['Typhoon', 25], ['OpenRouter', 5]], 'the mix bar, Google first: ' + JSON.stringify(card.bar));
         assert.deepEqual(card.rows.map(r => [r[0], r[1]]), [['quiz_translation', '40'], ['intern_quiz_translate', '30'], ['quiz_analyzer', '20'], ['article_draft', '5']], 'busiest features, untagged left out');
-        assert.match(card.rows[0][2], /Luna 6\s*Default → 🔵 Flash 3\.8/, 'translation follows GPT → offers the switch: ' + card.rows[0][2]);
+        assert.match(card.rows[0][2], /Luna 6\s*Default → 🔵 Helium/, 'translation follows GPT → offers the switch: ' + card.rows[0][2]);
         assert.equal(card.rows[1][2], 'intern side · later');
-        assert.equal(card.rows[2][2], '🔵 on credits · Flash 3.8', 'the analyzer default is already on credits');
+        assert.equal(card.rows[2][2], '🔵 on credits · Helium', 'the analyzer default is already on credits');
         assert.equal(card.rows[3][2], 'the model picked in its own rail');
         assert.equal(card.map, 8, 'the where-credits-apply table: header + 7 rows');
         const shown = await page.evaluate(() => ({ credits: document.querySelector('#qa-ov .gc-credits').innerText, bill: document.querySelector('#qa-ov .gc-bill').innerText, noToggle: ['gc-credits', 'gc-bill'].map(c => document.querySelector('#qa-ov .' + c).classList.contains('lang-no-toggle')), open: document.querySelector('#qa-ov .gcc-map').open }));
@@ -133,12 +133,12 @@ const DOT_BG = 'rgb(66, 133, 244)';
         // the switch really changes the saved default
         await page.locator('#qa-ov .gcc-row[data-feature="quiz_translation"] button').evaluate(b => b.click());
         const after = await page.evaluate(() => ({ ls: localStorage.getItem('ai_default_translate_model'), win: window.DEFAULT_TRANSLATE_MODEL, side: document.querySelector('#qa-ov .gcc-row[data-feature="quiz_translation"] .gcc-side').textContent.trim() }));
-        assert.deepEqual(after, { ls: 'gemini-3.8-flash', win: 'gemini-3.8-flash', side: '🔵 on credits · Flash 3.8' }, 'Default → Flash 3.8 saved: ' + JSON.stringify(after));
+        assert.deepEqual(after, { ls: 'as/gemini-helium', win: 'as/gemini-helium', side: '🔵 on credits · Helium' }, 'Default → Helium saved: ' + JSON.stringify(after));
         // fits a phone
         for (const w of [320, 390]) { await page.evaluate(w => { document.getElementById('qa-ov').style.width = w + 'px'; }, w); await page.waitForTimeout(50); assert.ok(await page.locator('#qa-ov').evaluate(n => n.scrollWidth <= n.clientWidth + 1), 'no sideways scroll at ' + w + ' px'); }
 
         const noise = e => /ServiceWorker|mermaid is not defined|reading 'auth'|db\.collection|firebase/.test(e);
         assert.deepEqual(errors.filter(e => !noise(e)), [], 'no page errors: ' + errors);
-        console.log('PASS: credits cue — ① chip tooltip "paid by Google Cloud credits first" (EN+TH), dot on Case Card / ✨ Scene Google chips and Gemini / Cloud TTS engines; ② ✨ dot follows the pick (Read first, ✨ Scene, Articles Draft, Case Card ::before); ③ 💳 strip above the bill card: pools, real mix, busiest features with a working Default → Flash 3.8; ④ where-credits-apply table; 320 px');
+        console.log('PASS: credits cue — ① chip tooltip "paid by Google Cloud credits first" (EN+TH), dot on Case Card / ✨ Scene Google chips and Gemini / Cloud TTS engines; ② ✨ dot follows the pick (Read first, ✨ Scene, Articles Draft, Case Card ::before); ③ 💳 strip above the bill card: pools, real mix, busiest features with a working Default → Helium; ④ where-credits-apply table; 320 px');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

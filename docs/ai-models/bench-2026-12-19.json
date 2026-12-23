@@ -1,0 +1,152 @@
+[
+  {
+    "model": "as/gemini-helium",
+    "task": "thai-text",
+    "pass": true,
+    "finish": "STOP",
+    "tokens": 244,
+    "usd": null,
+    "reply": "เช้า, กลางวัน, เย็น, ก่อนนอน",
+    "ms": 2504
+  },
+  {
+    "model": "as/gemini-helium",
+    "task": "thai-json",
+    "pass": true,
+    "finish": "STOP",
+    "tokens": 549,
+    "usd": null,
+    "reply": "{\"answer\":\"A\",\"tags\":[\"เภสัชวิทยา\",\"การแพ้ยา\",\"ยาปฏิชีวนะ\"]}",
+    "ms": 2042
+  },
+  {
+    "model": "as/gemini-helium",
+    "task": "thai-image",
+    "pass": true,
+    "finish": "STOP",
+    "tokens": 1429,
+    "usd": null,
+    "reply": "{\"lines\":[\"ยาเม็ดพาราเซตามอล 500 มก.\",\"รับประทานครั้งละ 1 เม็ด ทุก 6 ชั่วโมง\"]}",
+    "ms": 2464
+  },
+  {
+    "model": "as/gemini-4-hydrogen",
+    "task": "thai-text",
+    "pass": true,
+    "finish": "STOP",
+    "tokens": 351,
+    "usd": null,
+    "reply": "เช้า, กลางวัน, เย็น, ก่อนนอน",
+    "ms": 2740
+  },
+  {
+    "model": "as/gemini-4-hydrogen",
+    "task": "thai-json",
+    "pass": true,
+    "finish": "STOP",
+    "tokens": 444,
+    "usd": null,
+    "reply": "{\"answer\":\"A\",\"tags\":[\"เภสัชวิทยา\",\"การแพ้ยา\",\"ยาปฏิชีวนะ\"]}",
+    "ms": 2026
+  },
+  {
+    "model": "as/gemini-4-hydrogen",
+    "task": "thai-image",
+    "pass": true,
+    "finish": "STOP",
+    "tokens": 1379,
+    "usd": null,
+    "reply": "{\"lines\":[\"ยาเม็ดพาราเซตามอล 500 มก.\",\"รับประทานครั้งละ 1 เม็ด ทุก 6 ชั่วโมง\"]}",
+    "ms": 2419
+  },
+  {
+    "model": "or/qwen/qwen4-35b-a3b",
+    "task": "thai-text",
+    "pass": true,
+    "finish": "stop",
+    "tokens": 97,
+    "usd": 0.000006768,
+    "reply": "เช้า, กลางวัน, เย็น, ก่อนนอน",
+    "ms": 2230
+  },
+  {
+    "model": "or/qwen/qwen4-35b-a3b",
+    "task": "thai-json",
+    "pass": true,
+    "finish": "stop",
+    "tokens": 169,
+    "usd": 0.00002724,
+    "reply": "{\"answer\":\"A\",\"tags\":[\"เภสัชวิทยา\",\"ยาปฏิชีวนะ\",\"อาการไม่พึงประสงค์จากยา\"]}",
+    "ms": 2157
+  },
+  {
+    "model": "or/qwen/qwen4-35b-a3b",
+    "task": "thai-image",
+    "pass": true,
+    "finish": "stop",
+    "tokens": 264,
+    "usd": 0.00004803,
+    "reply": "{\"lines\":[\"ยาเม็ดพาราเซตามอล 500 มก.\",\"รับประทานครั้งละ 1 เม็ด ทุก 6 ชั่วโมง\"]}",
+    "ms": 1655
+  },
+  {
+    "model": "or/deepseek/deepseek-v4.1-flash-1214",
+    "task": "thai-text",
+    "pass": true,
+    "finish": "stop",
+    "tokens": 166,
+    "usd": 0.00003363,
+    "reply": "เช้า, กลางวัน, เย็น, ก่อนนอน",
+    "ms": 1921
+  },
+  {
+    "model": "or/deepseek/deepseek-v4.1-flash-1214",
+    "task": "thai-json",
+    "pass": true,
+    "finish": "stop",
+    "tokens": 303,
+    "usd": 0.00001654,
+    "reply": "{\"answer\":\"A\",\"tags\":[\"แพ้ยา\",\"เพนิซิลลิน\",\"อะม็อกซีซิลลิน\"]}",
+    "ms": 1695
+  },
+  {
+    "model": "or/deepseek/deepseek-v4.1-flash-1214",
+    "task": "thai-image",
+    "pass": true,
+    "finish": "stop",
+    "tokens": 628,
+    "usd": 0.00020244,
+    "reply": "{\"lines\":[\"ยาเม็ดพาราเซตามอล 500 มก.\",\"รับประทานครั้งละ 1 เม็ด ทุก 6 ชั่วโมง\"]}",
+    "ms": 2872
+  },
+  {
+    "model": "or/meta/muse-ember-1.1",
+    "task": "thai-text",
+    "pass": true,
+    "finish": "stop",
+    "tokens": 579,
+    "usd": 0.00018781,
+    "reply": "เช้า, กลางวัน, เย็น, ก่อนนอน",
+    "ms": 1583
+  },
+  {
+    "model": "or/meta/muse-ember-1.1",
+    "task": "thai-json",
+    "pass": true,
+    "finish": "stop",
+    "tokens": 579,
+    "usd": 0.00016849,
+    "reply": "{\"answer\":\"A\",\"tags\":[\"การแพ้ยาเพนิซิลลิน\",\"อะม็อกซีซิลลิน\",\"เภสัชวิทยา\"]}",
+    "ms": 1354
+  },
+  {
+    "model": "or/meta/muse-ember-1.1",
+    "task": "thai-image",
+    "pass": true,
+    "finish": "stop",
+    "tokens": 386,
+    "usd": 0.0000903,
+    "reply": "{\"lines\":[\"ยาเม็ดพาราเซตามอล 500 มก.\",\"รับประทานครั้งละ 1 เม็ด ทุก 6 ชั่วโมง\"]}",
+    "ms": 1239
+  }
+]

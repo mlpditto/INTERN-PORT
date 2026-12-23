@@ -50,7 +50,7 @@ const MP4 = 'data:video/mp4;base64,AAAAIGZ0eXBpc29t';
 
         // 1. defaults: image intent, image chips only, Brief is the current step, 4 fields shown, textarea hidden
         assert.deepEqual(await page.$$eval('#gm-intent button.on', b => b.map(x => x.dataset.intent)), ['image']);
-        assert.deepEqual(await visibleChips(), ['as/gemini-nano-banana-3', 'or/openai/gpt-5.4-image-2', 'or/bytedance-seed/seedream-5-0-flash', 'or/openai/gpt-image-2.6-sunburst'], 'image intent shows image engines only (V102.315: + Seedream 5 · Sunburst)');
+        assert.deepEqual(await visibleChips(), ['as/gemini-nano-banana-3', 'mm/muse-image-2.0', 'or/openai/gpt-5.4-image-2', 'or/bytedance-seed/seedream-5-0-flash', 'or/openai/gpt-image-2.6-sunburst'], 'image intent shows image engines only (V102.315: + Seedream 5 · Sunburst · V102.776: + Muse Image 2)');
         assert.deepEqual(await steps(), ['✓Intent🖼 Image', '▶Brief', '·Style', '·Enhance', '·Createpaid', '·Review']);
         assert.equal(await page.isVisible('#gm-brief'), true); assert.equal(await page.isVisible('#design-prompt'), false);
         assert.match(await page.textContent('#gm-style-text'), /friendly Thai pharmacist in a white coat/, '🎨 line shows the default style (V102.333: Pharmacist explainer)');
@@ -82,7 +82,7 @@ const MP4 = 'data:video/mp4;base64,AAAAIGZ0eXBpc29t';
         // 4. Intent: Image 2 → Series (clip family, default Omni) → Veo Lite → Image (back to Image 2) → Series (back to Veo Lite)
         await page.evaluate(() => selectDesignEngine(document.querySelector('.alabasta-genmage-quick-chip[data-value="or/openai/gpt-5.4-image-2"]')));
         await page.click('#gm-intent button[data-intent="series"]');
-        assert.equal(await page.inputValue('#design-engine'), 'as/gemini-omni-1.1-flash');
+        assert.equal(await page.inputValue('#design-engine'), 'as/gemini-omni-1.2-flash');
         assert.ok((await visibleChips()).every(v => !/nano-banana|image-2/.test(v)) && (await visibleChips()).length >= 5, 'series intent shows clip engines only');
         assert.match(await page.textContent('#btn-generate-design'), /Plan 10 episodes/);
         await page.evaluate(() => selectDesignEngine(document.querySelector('.alabasta-genmage-quick-chip[data-value="or/google/veo-3.1-lite"]')));

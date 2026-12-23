@@ -227,7 +227,7 @@
             institute: institute,
             periodLabel: formatPeriodLabel(u),
             isIgnored: !!(u && u.isIgnored),
-            included: typeof ov.included === 'boolean' ? ov.included : false,   // V102.769 opt-in: off until the admin has the member's OK
+            included: typeof ov.included === 'boolean' ? ov.included : false,
             customName: String(ov.customName || '').trim(),
             customQuote: String(ov.customQuote || '').trim().slice(0, 220),
             badges: badges
@@ -254,7 +254,8 @@
             const prev = entryMap[id] || {};
             const ov = Object.assign(
                 {
-                    included: typeof prev.included === 'boolean' ? prev.included : false,
+                    // Preselect trainees only for a new book. Never expand a saved roster.
+                    included: savedDoc ? prev.included === true : ['INTERN', 'EXTERN', 'JUNIOR'].includes(normalizeGroup(u.group)),
                     customName: prev.customName || '',
                     customQuote: prev.customQuote || '',
                     badges: Array.isArray(prev.badges) ? prev.badges : []
@@ -348,6 +349,7 @@
         const on = k => !!(o.edit || showStats[k]);                // …and every number, so one that is off can be switched on
         const stats = model.stats || computeYearbookStats(model.entries || [], model.monthlyZineCount || 0);
         const chapters = orderGroups(shown.map(e => e.group));
+        const inBook = orderGroups(entries.map(e => e.group));
 
         const statCards = [];
         if (on('members')) {
@@ -365,7 +367,7 @@
                 num: stats.groupCount + ' กลุ่ม',
                 color: '#ea580c',
                 label: 'บทบาทในคอมมูนิตี',
-                sub: chapters.slice(0, 5).map(g => g === 'CONTENT CREATOR' ? 'CC' : (g === 'PHARMACISTS' ? 'Pharm' : g)).join(' · ') || '—'
+                sub: inBook.slice(0, 5).map(g => g === 'CONTENT CREATOR' ? 'CC' : (g === 'PHARMACISTS' ? 'Pharm' : g)).join(' · ') || '—'
             });
         }
         if (on('institutes')) {
@@ -387,7 +389,8 @@
             });
         }
 
-        const tocHtml = chapters.map((g, idx) => {
+        const tocHtml = inBook.map(g => {
+            const idx = chapters.indexOf(g);
             const gm = groupMeta(g);
             const cnt = entries.filter(e => e.group === g).length;
             return '<div class="yb-toc-item">' +
@@ -475,7 +478,7 @@
             : 'window.__zybAutoPrint = false;';
 
         return '<!doctype html>\n<html lang="th">\n<head>\n' +
-            '<meta charset="utf-8">\n' +
+            '<meta charset="utf-8">\n<meta name="color-scheme" content="light only">\n<meta name="darkreader-lock">\n' +   // V102.781 a dark-mode extension must not repaint the print page (pale text on white paper)
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
             '<title>' + esc(headline) + ' · Intern Zine Yearbook</title>\n' +
             '<style>\n' +
@@ -622,7 +625,7 @@
                         '</div>' +
                         '<div class="yb-collage">' + collageHtml + '</div>' +
                     '</section>' +
-                    (chapters.length ? '<section class="yb-toc"><div class="yb-toc-head"><h3>สารบัญบททำเนียบรุ่น ' + year + '</h3><span style="font-size:12px;color:var(--muted);font-weight:700;">' + chapters.length + ' บท · ' + entries.length + ' การ์ดสมาชิก</span></div><div class="yb-toc-grid">' + tocHtml + '</div></section>' : '') +
+                    (inBook.length ? '<section class="yb-toc"><div class="yb-toc-head"><h3>สารบัญบททำเนียบรุ่น ' + year + '</h3><span style="font-size:12px;color:var(--muted);font-weight:700;">' + inBook.length + ' บท · ' + entries.length + ' การ์ดสมาชิก</span></div><div class="yb-toc-grid">' + tocHtml + '</div></section>' : '') +
                 '</div>' +
                 '<div class="yb-filterbar no-print">' +
                     '<div class="yb-fpills" id="yb-fpills">' + filterPillsHtml + '</div>' +
@@ -704,6 +707,120 @@
             '</script>\n</body>\n</html>';
     }
 
+    // V102.780 ONE PAGE (owner pick A + C): the members who are in, on one A4 sheet.
+    // 'wall' = photo grid, 'timeline' = one column per start month of the year. No quotes, no badges, no user ids.
+    // shortcut: sizes shrink with the head count (wall ~150 members, timeline ~20 in one month); past that it runs onto a second sheet — print the full book.
+    const ONE_PAGE = { wall: '🖼️ หน้าเดียว · รูปรุ่น', timeline: '🗓️ หน้าเดียว · เส้นเวลา', month: '📅 หน้าเดียว · ตามเดือน', inst: '🎓 หน้าเดียว · ตามมหาวิทยาลัย' };
+    function buildOnePageHtml(model, layout, opts) {
+        const o = opts || {};
+        const year = Number(model.year || 2026);
+        const theme = THEMES[model.theme] || THEMES.nika;
+        const headline = String(model.headline || defaultHeadline(year)).trim() || defaultHeadline(year);
+        const entries = (model.entries || []).filter(e => e.included);
+        const stats = model.stats || computeYearbookStats(model.entries || [], model.monthlyZineCount || 0);
+        const show = Object.assign({ members: true, groups: true, institutes: true }, model.showStats || {});
+        const line = [
+            show.members ? stats.includedCount + ' สมาชิก' : '',
+            show.groups ? stats.groupCount + ' กลุ่ม' : '',
+            show.institutes && stats.instituteCount ? stats.instituteCount + ' สถาบัน' : ''
+        ].filter(Boolean).join(' · ');
+        const person = (m, sub) => {
+            const pic = safeImageUrl(m.pictureUrl);
+            const gm = groupMeta(m.group);
+            return '<div class="op-m"><div class="op-av" style="background:' + gm.bg + ';color:' + gm.ink + ';border-color:' + gm.bar + ';">' +
+                (pic ? '<img src="' + esc(pic) + '" alt="" referrerpolicy="no-referrer">' : '') +
+                '<span' + (pic ? ' style="display:none;"' : '') + '>' + esc(m.initials) + '</span></div>' +
+                '<b>' + esc(m.subNickname || m.primaryName) + '</b>' + (sub && m.institute ? '<i>' + esc(m.institute) + '</i>' : '') + '</div>';
+        };
+        let body, css;
+        if (layout === 'timeline') {
+            const cols = THAI_MONTHS_SHORT.map(lbl => ({ lbl: lbl, list: entries.filter(m => startMonthLabel(m.periodLabel) === lbl + ' ' + year) }));
+            const rest = entries.filter(m => !cols.some(c => c.list.indexOf(m) !== -1));
+            if (rest.length) cols.push({ lbl: 'อื่น ๆ', list: rest });
+            const most = Math.max.apply(null, cols.map(c => c.list.length).concat(1));
+            const av = Math.max(3, Math.min(12, Math.floor(205 / most - 6)));   // mm: 205 of column height, 6 for the name under each photo
+            body = '<div class="op-tl" style="grid-template-columns:repeat(' + cols.length + ',minmax(0,1fr));">' +
+                cols.map(c => '<div class="op-mo"><h3>' + esc(c.lbl) + '</h3>' + c.list.map(m => person(m, false)).join('') + '</div>').join('') + '</div>';
+            css = '.op-tl{display:grid;gap:1.2mm;flex:1;}.op-mo{background:rgba(255,255,255,0.7);border-radius:2.5mm;padding:2mm 0.6mm;display:flex;flex-direction:column;align-items:center;gap:1.4mm;}' +
+                '.op-mo h3{margin:0;font-size:8.5pt;color:var(--accent);}.op-av{width:' + av + 'mm;font-size:' + Math.max(5, av * 0.9) + 'pt;}.op-m b{font-size:6.5pt;}';
+        } else if (layout === 'month' || layout === 'inst') {
+            // V102.786 owner picks C + D: one strip per start month, or one box per institute in two columns; the photo is as big as still fits the sheet
+            const byMonth = layout === 'month';
+            let secs;
+            if (byMonth) {
+                secs = THAI_MONTHS_SHORT.map(lbl => ({ lbl: lbl, list: entries.filter(m => startMonthLabel(m.periodLabel) === lbl + ' ' + year) }));
+                const rest = entries.filter(m => !secs.some(s => s.list.indexOf(m) !== -1));
+                secs = secs.filter(s => s.list.length);
+                if (rest.length) secs.push({ lbl: 'อื่น ๆ', list: rest });
+            } else {
+                const by = {};
+                entries.forEach(m => { const k = m.institute || 'ไม่ระบุ'; (by[k] = by[k] || []).push(m); });
+                secs = Object.keys(by).map(k => ({ lbl: k, list: by[k] })).sort((a, b) => (a.lbl === 'ไม่ระบุ') - (b.lbl === 'ไม่ระบุ') || b.list.length - a.list.length || a.lbl.localeCompare(b.lbl));
+            }
+            const inner = byMonth ? 173 : 89, txt = w => (w >= 10 ? 4.5 : 3.2) + (byMonth && w >= 10 ? 3 : 0);   // mm: room for the photos in a strip / a box; the text under a photo
+            const fits = w => {
+                const per = Math.max(1, Math.floor((inner + 2.5) / (w + 2.5)));
+                const h = secs.map(s => { const r = Math.ceil(s.list.length / per); return r * (w + txt(w)) + (r - 1) * 1.5 + (byMonth ? 5 : 10); });
+                if (byMonth) return h.reduce((a, b) => a + b, 0) <= 225;
+                let col = 0, used = 0;
+                h.forEach(x => { if (used + x > 225) { col++; used = 0; } used += x; });
+                return col < 2 && Math.max.apply(null, h) <= 225;   // 225 mm: the sheet under the short header
+            };
+            let w = 26;
+            while (w > 4 && !fits(w)) w--;
+            body = '<div class="' + (byMonth ? 'op-secs' : 'op-cols') + '">' + secs.map(s => '<section class="op-sec"><h3>' + esc(s.lbl) + ' <small>' + s.list.length + ' คน</small></h3><div class="op-flow">' +
+                s.list.map(m => person(m, byMonth && w >= 10)).join('') + '</div></section>').join('') + '</div>';
+            css = '.op-page header{display:grid;grid-template-columns:auto 1fr;column-gap:5mm;align-items:end;}.op-eye{grid-column:1/3;}.op-yr{grid-row:2/4;font-size:44pt;}' +
+                '.op-sec{background:rgba(255,255,255,0.7);border-radius:2.5mm;}.op-sec h3{margin:0;font-size:9pt;color:var(--accent);}.op-sec h3 small{font-size:6.5pt;font-weight:600;color:#64607a;}' +
+                (byMonth ? '.op-secs{display:flex;flex-direction:column;gap:2mm;flex:1;}.op-sec{display:grid;grid-template-columns:13mm minmax(0,1fr);gap:2mm;align-items:center;padding:1.5mm 2mm 1.5mm 0;}.op-sec h3{text-align:center;}.op-sec h3 small{display:block;}'
+                    : '.op-cols{column-count:2;column-gap:4mm;flex:1;}.op-sec{break-inside:avoid;margin-bottom:2mm;padding:1.5mm 2mm;}.op-sec h3{margin-bottom:1mm;}') +
+                '.op-flow{display:flex;flex-wrap:wrap;gap:1.5mm 2.5mm;}.op-flow .op-m{width:' + w + 'mm;}.op-av{width:100%;font-size:' + Math.max(5, Math.round(w * 0.9)) + 'pt;}' +
+                '.op-m b{font-size:' + Math.max(5, Math.min(9, Math.round(w * 7) / 10)) + 'pt;}.op-m b,.op-m i{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}';
+        } else {
+            let c = 5;   // the fewest columns whose rows still fit the sheet (3 mm gap, 11 mm of text under a photo)
+            while (c < 14 && Math.ceil(entries.length / c) * ((190 - (c - 1) * 3) / c + 11) > 205) c++;
+            body = '<div class="op-wall" style="grid-template-columns:repeat(' + c + ',minmax(0,1fr));">' + entries.map(m => person(m, true)).join('') + '</div>';
+            css = '.op-wall{display:grid;gap:3mm;align-content:start;flex:1;}.op-av{width:100%;font-size:' + Math.round(90 / c) + 'pt;}.op-m b{font-size:' + (c > 9 ? 6.5 : 8.5) + 'pt;}';
+        }
+        const groups = orderGroups(entries.map(e => e.group));
+        return '<!doctype html>\n<html lang="th">\n<head>\n<meta charset="utf-8">\n<meta name="color-scheme" content="light only">\n<meta name="darkreader-lock">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+            '<title>' + esc(headline) + ' · ONE PAGE</title>\n<style>\n' +
+            ':root{--accent:' + theme.accent + ';}\n' +
+            '*,*::before,*::after{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}\n' +
+            '@page{size:A4 portrait;margin:10mm;}\n' +
+            'html,body{margin:0;padding:0;background:#e9e7f2;color:#1e1b2e;font:10pt/1.3 "Noto Sans Thai","Sarabun","Leelawadee UI","Segoe UI",Tahoma,system-ui,sans-serif;}\n' +
+            '.op-page{width:210mm;min-height:297mm;margin:6mm auto;padding:10mm;background:' + theme.coverBg + ';display:flex;flex-direction:column;gap:4mm;}\n' +
+            '.op-eye{font-size:7.5pt;font-weight:800;letter-spacing:0.1em;color:' + theme.eyebrowInk + ';}\n' +
+            '.op-yr{font-size:58pt;font-weight:900;line-height:0.9;letter-spacing:-0.04em;color:var(--accent);}\n' +
+            '.op-page h1{margin:0;font-size:17pt;line-height:1.2;}\n' +
+            '.op-sub{font-size:8.5pt;color:#64607a;}\n' +
+            '.op-m{display:flex;flex-direction:column;align-items:center;gap:0.8mm;min-width:0;max-width:100%;text-align:center;break-inside:avoid;}\n' +
+            '.op-av{aspect-ratio:1;border-radius:50%;border:0.6mm solid;overflow:hidden;display:grid;place-items:center;font-weight:800;flex:none;}\n' +
+            '.op-av img{width:100%;height:100%;object-fit:cover;display:block;}\n' +
+            '.op-m b{max-width:100%;line-height:1.15;overflow-wrap:anywhere;}\n' +
+            '.op-m i{font-style:normal;font-size:6.5pt;color:#64607a;}\n' +
+            '.op-foot{display:flex;justify-content:space-between;gap:4mm;flex-wrap:wrap;font-size:7pt;color:#64607a;border-top:0.3mm solid #e5e1f5;padding-top:2mm;}\n' +
+            '.op-key{display:inline-flex;align-items:center;gap:1mm;margin-right:3mm;}.op-key::before{content:"";width:2.4mm;height:2.4mm;border-radius:50%;background:var(--k);}\n' +
+            css + '\n' +
+            '@media print{html,body{background:none;}.op-page{width:auto;min-height:0;height:276mm;margin:0;padding:0;background:none;}}\n' +
+            '</style>\n</head>\n<body>\n<main class="op-page" data-layout="' + (ONE_PAGE[layout] ? layout : 'wall') + '">' +
+                '<header><div class="op-eye">★ CLASS OF ' + year + '</div><div class="op-yr">' + year + '</div><h1>' + esc(headline) + '</h1>' +
+                (line ? '<div class="op-sub">' + esc(line) + '</div>' : '') + '</header>' +
+                (entries.length ? body : '<div class="op-sub" style="flex:1;">ยังไม่มีสมาชิกที่เลือกแสดงในทำเนียบรุ่นนี้</div>') +
+                '<footer class="op-foot"><span>' + groups.map(g => '<span class="op-key" style="--k:' + groupMeta(g).bar + ';">' + esc(groupMeta(g).label) + '</span>').join('') + '</span>' +
+                '<span>INTERN-PORT Intern Zine · ทำเนียบรุ่น ' + year + ' (พ.ศ. ' + (year + 543) + ')</span></footer>' +
+            '</main>\n<script>\n(function(){\n' +
+            'var auto=' + (o.autoPrint ? 'true' : 'false') + ',left=0,done=false;\n' +
+            'function bad(i){i.style.display="none";if(i.nextElementSibling)i.nextElementSibling.style.display="";}\n' +
+            'function go(){if(auto&&left<=0&&!done){done=true;setTimeout(function(){try{window.focus();window.print();}catch(_){}},180);}}\n' +
+            '[].slice.call(document.querySelectorAll(".op-av img")).forEach(function(i){\n' +
+            '  if(i.complete){if(!i.naturalWidth)bad(i);return;}\n' +
+            '  left++;i.addEventListener("load",function(){left--;go();});i.addEventListener("error",function(){bad(i);left--;go();});\n' +
+            '});\n' +
+            'if(auto){setTimeout(function(){left=0;go();},3500);go();}\n' +
+            '})();\n</script>\n</body>\n</html>';
+    }
+
     // ── Stateful Admin Builder Controller ──
     const state = {
         year: 2026,
@@ -717,6 +834,7 @@
         theme: 'nika',
         showStats: { members: true, groups: true, institutes: true, zines: true },
         readerScope: 'included_only',   // V102.769 the narrowest readers by default
+        pdfLayout: 'book',              // V102.780 'book' | 'wall' | 'timeline' | V102.786 'month' | 'inst' — what 📄 PDF prints; not saved with the yearbook
         published: false,
         readers: [],
         mount: null,
@@ -771,15 +889,9 @@
         if (typeof window.db !== 'undefined' && window.db && typeof window.db.collection === 'function') {
             const col = window.db.collection('zine_issues');
             if (typeof col.doc === 'function') {
-                try {
-                    const snap = await col.doc(state.docId).get();
-                    if (snap && snap.exists && typeof snap.data === 'function') {
-                        docData = snap.data();
-                    }
-                } catch (e) {
-                    // Propagate permission errors cleanly to caller
-                    if (e && /permission/i.test(String(e.message || e.code || ''))) throw e;
-                }
+                // A failed read must not turn a saved roster into a new preselected book.
+                const snap = await col.doc(state.docId).get();
+                if (snap.exists) docData = snap.data();
             }
             // Optional count of published monthly zines for that year (best-effort, never blocks builder)
             try {
@@ -872,7 +984,9 @@
             toast('กรุณาเลือกสมาชิกอย่างน้อย 1 คนก่อนส่งออก PDF');
             return false;
         }
-        const docHtml = buildYearbookDocumentHtml(model, { autoPrint: true });
+        const docHtml = ONE_PAGE[state.pdfLayout]
+            ? buildOnePageHtml(model, state.pdfLayout, { autoPrint: true })
+            : buildYearbookDocumentHtml(model, { autoPrint: true });
         let win = null;
         try { win = window.open('', '_blank', 'width=1024,height=900'); } catch (_) { win = null; }
         if (win && win.document) {
@@ -1033,7 +1147,7 @@
     function barHtml(stats) {
         const pub = state.published;
         return '<span><b>' + stats.includedCount + '</b> ในเล่ม</span>' +
-            '<span class="zyb-bar-pg">~' + stats.estimatedPages + ' หน้า A4</span>' +
+            '<span class="zyb-bar-pg">' + (ONE_PAGE[state.pdfLayout] ? '1' : '~' + stats.estimatedPages) + ' หน้า A4</span>' +
             '<span class="zyb-bar-actions">' +
                 '<button type="button" class="zyb-btn zyb-btn-pdf" id="zyb-btn-pdf" aria-label="Export PDF"><span>📄<span class="zyb-bar-x"> PDF</span></span></button>' +
                 (pub
@@ -1069,6 +1183,14 @@
                     '<button type="button" class="zyb-scope-opt' + (state.readerScope === 'year_all' ? ' active' : '') + '" data-zyb-scope="year_all"' + (pub ? ' disabled' : '') + '>สมาชิกปี ' + state.year + ' ทั้งหมด (' + stats.totalYearUsers + ')</button>' +
                     '<button type="button" class="zyb-scope-opt' + (state.readerScope === 'included_only' ? ' active' : '') + '" data-zyb-scope="included_only"' + (pub ? ' disabled' : '') + '>เฉพาะผู้ที่อยู่ในเล่ม</button>' +
                     '<button type="button" class="zyb-scope-opt' + (state.readerScope === 'all_users' ? ' active' : '') + '" data-zyb-scope="all_users"' + (pub ? ' disabled' : '') + '>ทุกคนในระบบ</button>' +
+                '</div>' +
+            '</div>' +
+            '<div class="zyb-field">' +
+                '<span class="zyb-field-label">📄 PDF</span>' +
+                '<div class="zyb-scope-grid">' +
+                    [['book', '📖 ทั้งเล่ม']].concat(Object.keys(ONE_PAGE).map(k => [k, ONE_PAGE[k]])).map(x =>
+                        '<button type="button" class="zyb-scope-opt' + (state.pdfLayout === x[0] ? ' active' : '') + '" data-zyb-pdf="' + x[0] + '" aria-pressed="' + (state.pdfLayout === x[0]) + '">' + x[1] + '</button>'
+                    ).join('') +
                 '</div>' +
             '</div>';
     }
@@ -1128,12 +1250,13 @@
                                 '<div class="zyb-tool-group">' +
                                     '<button type="button" class="zyb-btn zyb-btn-soft zyb-btn-sm" id="zyb-select-filtered"' + (pub ? ' disabled' : '') + '>✓ ใส่ทุกคน</button>' +
                                     '<button type="button" class="zyb-btn zyb-btn-sm" id="zyb-clear-filtered"' + (pub ? ' disabled' : '') + '>เอาออกทุกคน</button>' +
+                                    '<button type="button" class="zyb-btn zyb-btn-sm" id="zyb-clear-nophoto"' + (pub ? ' disabled' : '') + '>🖼️ ไม่มีรูปออก</button>' +
                                 '</div>' +
                                 '<button type="button" class="zyb-btn zyb-btn-soft zyb-btn-sm" id="zyb-refresh-roster">🔄 ดึงรายชื่อปี ' + state.year + '</button>' +
                             '</div>' +
                             '<iframe id="zyb-book-frame" class="zyb-book-frame" data-key="' + esc(key) + '" title="ทำเนียบรุ่น ' + state.year + '"></iframe>' +
                             '<div class="zyb-privacy-foot">' +
-                                '🔒 <b>ความเป็นส่วนตัว:</b> แตะรูปเพื่อใส่ในเล่ม เฉพาะคนที่ยินยอมให้ลงทำเนียบแล้ว (รวมไฟล์ PDF ที่ส่งต่อได้) · การ์ดทำเนียบแสดงเฉพาะรูป LINE, ชื่อที่แสดง (ไม่ใช้ชื่อจริง), ชื่อเล่น, กลุ่ม/สถาบัน/ช่วงเดือนที่ฝึก และคำโปรย — ไม่แสดงเบอร์โทร อีเมล วันเกิด ที่อยู่ หรือเลขใบอนุญาต' +
+                                '🔒 <b>ความเป็นส่วนตัว:</b> แตะรูปเพื่อเลือกหรือเอาออก ตรวจให้เหลือเฉพาะคนที่ยินยอมให้ลงทำเนียบแล้ว (รวมไฟล์ PDF ที่ส่งต่อได้) · การ์ดทำเนียบแสดงเฉพาะรูป LINE, ชื่อที่แสดง (ไม่ใช้ชื่อจริง), ชื่อเล่น, กลุ่ม/สถาบัน/ช่วงเดือนที่ฝึก และคำโปรย — ไม่แสดงเบอร์โทร อีเมล วันเกิด ที่อยู่ หรือเลขใบอนุญาต' +
                             '</div>' +
                         '</div>' +
                         '<div class="zn-card zyb-settings-card"></div>' +
@@ -1195,6 +1318,22 @@
         if (clrBtn) clrBtn.addEventListener('click', () => {
             state.entries.forEach(e => { e.included = false; });
             paintBuilder();
+        });
+        // V102.780: "no photo" = what the page shows (no picture, or one that failed to load);
+        // a picture still loading counts as a photo, so nobody is dropped by a slow network.
+        const npBtn = box.querySelector('#zyb-clear-nophoto');
+        if (npBtn) npBtn.addEventListener('click', () => {
+            const d = box.querySelector('#zyb-book-frame').contentDocument;
+            if (!d) return;
+            let n = 0;
+            d.querySelectorAll('.yb-card[data-uid]').forEach(card => {
+                const img = card.querySelector('.yb-avatar img');
+                if (img && !(img.complete && !img.naturalWidth)) return;
+                const m = state.entries.find(x => x.userId === card.getAttribute('data-uid'));
+                if (m && m.included) { m.included = false; n++; }
+            });
+            toast(n ? '🖼️ เอาคนไม่มีรูปออก ' + n + ' คน' : 'ทุกคนในเล่มมีรูปแล้ว');
+            if (n) paintBuilder();
         });
 
         // The book: its height follows its content; taps and typing on a page change the state
@@ -1267,6 +1406,10 @@
             });
         });
 
+        box.querySelectorAll('[data-zyb-pdf]').forEach(btn => {
+            btn.addEventListener('click', () => { state.pdfLayout = btn.getAttribute('data-zyb-pdf'); paintBuilder(); });
+        });
+
         box.querySelectorAll('[data-zyb-scope]').forEach(btn => {
             btn.addEventListener('click', () => {
                 state.readerScope = btn.getAttribute('data-zyb-scope') || 'included_only';
@@ -1316,6 +1459,7 @@
         computeYearbookStats: computeYearbookStats,
         resolveReaders: resolveReaders,
         buildYearbookDocumentHtml: buildYearbookDocumentHtml,
+        buildOnePageHtml: buildOnePageHtml,
         getCurrentModel: currentModel,
         openPreviewModal: openPreviewModal,
         exportYearbookPdf: exportYearbookPdf,

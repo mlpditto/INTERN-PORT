@@ -47,6 +47,7 @@ The **Admin Portal** page has 3 ways in — use any one:
 | 📦 **Assignments** | Manage Quizzes, exams, restaurant-review links, the reward shop | A **red badge** on the tab = Quizzes waiting to be reviewed |
 | 👥 **User Hub** | Intern list, scores, ranking, groups | Search an intern → see their history and scores |
 | 📰 **Zine** | The monthly intern-group magazine: story review queue + issue builder + Publish | A **red badge** on the tab = stories waiting for review |
+| 🐞 **Bugs** | Bug reports, newest first | **Refresh** to check the latest status |
 | 🏴‍☠️ **Grand Line Deck** | AI tools for the team (chat, image generation, Podcast Studio) | Use when needed — nothing waiting here |
 | 🏝️ **Laugh Tale** | Review interns' **Reflections** and **Quiz feedback** | Open the feedback the AI marked "Needs a fix" |
 | 🏜️ **Alabasta** | Review queue for **Case** (patient cases) and **Product** (product listings) | Filter Pending → review one by one |
@@ -85,6 +86,12 @@ The **Admin Portal** page has 3 ways in — use any one:
 - Pick a **group** and a **month** → the queue of intern stories: ✅ approve · ✏️ edit · ↩ send back with a note (the writer sees the note and can resend)
 - **Issue**: cover headline, closing date, ✅ We decided (optional), pick approved stories ≤ 8, 🔢 group numbers computed from real game data (no per-person score)
 - ▶ **Publish** copies stories + numbers + the reader list into the issue and **freezes** it · 🔄 refresh readers for late joiners · ⏸ Unpublish to edit
+
+### 🐞 Bugs
+- Expand a report for steps and team-only screenshots and errors. Select its # to open the GitHub Issue.
+- **Test mode** keeps reports in Nika. Check the **Would post** preview for personal details in the proposed title and text.
+- Enable **🌐 Post to GitHub · เปิดสาธารณะ** only with owner approval. Confirm the change to allow public posts. The switch stays off until changed manually. Saved previews stay private and turning the switch off leaves existing posts in place.
+- With public posting on, **Held** means publication is pending. Review the text and steps, select **Create Issue now**, then **Publish to GitHub** to confirm. The server checks for personal information again before posting publicly. If the result is unclear, check GitHub before retrying.
 
 ### 🏝️ Laugh Tale
 - 📓 **Reflections** (reflective notes) and 🧠 **Quiz** (feedback on Quizzes) each have the tabs **Needs a fix · Analysis · Patterns · Comments**

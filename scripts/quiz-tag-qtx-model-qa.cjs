@@ -52,46 +52,46 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
         // 2 · browsing a vendor changes nothing but the list; a pick on the ask view is remembered and only moves the selection
         await vendor('Gemini');
-        v = await view(); assert.deepEqual(v.pressed, ['Lite 3.5', 'Flash 3.8', 'Neon 4', 'Carbon 4', 'Gemma 4 26B'], 'Gemini models (Gemma via OpenRouter sits with them, as everywhere)'); assert.equal(v.vendors[0], 'Gemini*');
+        v = await view(); assert.deepEqual(v.pressed, ['Helium', 'Hydrogen 4', 'Gemma 4 26B'], 'Gemini models (Gemma via OpenRouter sits with them, as everywhere)'); assert.equal(v.vendors[0], 'Gemini*');
         assert.equal(await page.evaluate(() => localStorage.getItem('quizTagAiModel')), null, 'browsing a vendor stores nothing'); assert.equal(await page.evaluate(() => __calls.length), 0);
-        await vendor('Claude'); v = await view(); assert.deepEqual(v.pressed, ['Haiku 5.5', 'Sonnet 5.5', 'Opus 5.5', 'Fable 5.2']); await vendor('Grok'); v = await view(); assert.deepEqual(v.pressed, ['4.7'], 'the icon says Grok, the chip says the version');
-        await vendor('DeepSeek'); v = await view(); assert.deepEqual(v.pressed, ['Flash V4.1', 'Pro V4']); await vendor('Qwen'); v = await view(); assert.deepEqual(v.pressed, ['Flash 3.8', 'Omni Flash 3.8', 'Max 4']); await vendor('GPT'); v = await view(); assert.deepEqual(v.pressed, ['Luna 6', 'Terra 6.1', 'Sol 6.2', 'Astra 6.3']);
-        await vendor('Muse'); v = await view(); assert.deepEqual(v.pressed, ['Spark Open'], 'V102.646: Muse is offered here now'); await vendor('Kimi'); v = await view(); assert.deepEqual(v.pressed, ['K3.1 Pro'], 'and Kimi');
-        await vendor('Gemini'); await chip('Flash 3.8');
-        v = await view(); assert.deepEqual(v.pressed, ['Lite 3.5', 'Flash 3.8*', 'Neon 4', 'Carbon 4', 'Gemma 4 26B']); assert.equal(v.vendors[0], 'Gemini*'); assert.match(v.title, /Tags incomplete/);
-        assert.equal(await page.evaluate(() => localStorage.getItem('quizTagAiModel')), 'gemini-3.8-flash'); assert.equal(await page.evaluate(() => __calls.length), 0, 'no AI call from a mere pick');
+        await vendor('Claude'); v = await view(); assert.deepEqual(v.pressed, ['Haiku 5.5', 'Sonnet 5.6', 'Opus 5.6', 'Fable 5.2']); await vendor('Grok'); v = await view(); assert.deepEqual(v.pressed, ['4.7'], 'the icon says Grok, the chip says the version');
+        await vendor('DeepSeek'); v = await view(); assert.deepEqual(v.pressed, ['Flash V4.1', 'Pro V4']); await vendor('Qwen'); v = await view(); assert.deepEqual(v.pressed, ['4 35B', 'Omni Flash 3.8', 'Max 4']); await vendor('GPT'); v = await view(); assert.deepEqual(v.pressed, ['Luna 6', 'Terra 6.1', 'Sol 6.2', 'Astra 6.3']);
+        await vendor('Muse'); v = await view(); assert.deepEqual(v.pressed, ['Spark Open', 'Ember 1.1'], 'V102.646: Muse is offered here now'); await vendor('Kimi'); v = await view(); assert.deepEqual(v.pressed, ['K3.1 Pro'], 'and Kimi');
+        await vendor('Gemini'); await chip('Helium');
+        v = await view(); assert.deepEqual(v.pressed, ['Helium*', 'Hydrogen 4', 'Gemma 4 26B']); assert.equal(v.vendors[0], 'Gemini*'); assert.match(v.title, /Tags incomplete/);
+        assert.equal(await page.evaluate(() => localStorage.getItem('quizTagAiModel')), 'as/gemini-helium'); assert.equal(await page.evaluate(() => __calls.length), 0, 'no AI call from a mere pick');
 
         // 3 · Fix with AI runs the picked model; the result names it and keeps the rail
         await click('Fix with AI'); await ready(/AI suggests/);
-        assert.deepEqual(await page.evaluate(() => __calls), ['gemini-3.8-flash']);
-        v = await view(); assert.match(v.title, /AI suggests\s*·\s*Gemini 3\.8 Flash/); assert.deepEqual(v.pressed, ['Lite 3.5', 'Flash 3.8*', 'Neon 4', 'Carbon 4', 'Gemma 4 26B']);
+        assert.deepEqual(await page.evaluate(() => __calls), ['as/gemini-helium']);
+        v = await view(); assert.match(v.title, /AI suggests\s*·\s*Gemini Helium/); assert.deepEqual(v.pressed, ['Helium*', 'Hydrogen 4', 'Gemma 4 26B']);
         assert.ok(/Allergic Rhinitis/.test(v.sub) && /Geriatrics/.test(v.sub), 'the suggestion is shown');
 
         // 4 · V102.656: a pick on the result view only REMEMBERS the model — nothing runs, the proposal stays; ↻ in the footer runs again with it
         const ring = id => page.evaluate(id => { const b = document.querySelector('#qtx-overlay .qtx-rail > button[data-value="' + id + '"]'), cs = getComputedStyle(b); return [b.hidden, b.classList.contains('qtx-pend'), cs.outlineColor, cs.outlineStyle, b.getAttribute('aria-pressed')]; }, id);
         const footer = () => page.evaluate(() => [...document.querySelectorAll('#qtx-overlay button[aria-label]')].filter(b => b.querySelector('i.fa-solid')).map(b => b.getAttribute('aria-label') + (b.textContent.trim() ? '+text' : '')));
         const rerunBg = () => page.evaluate(() => getComputedStyle(document.querySelector('#qtx-overlay button[aria-label^="Run again"]')).backgroundColor);
-        assert.deepEqual(await footer(), ['Back', 'Run again with Gemini 3.8 Flash', 'Apply only (no save yet)', 'Apply & save'], 'footer: ← ↻ 🏷 💾, icons only, ↻ names its model');
+        assert.deepEqual(await footer(), ['Back', 'Run again with Gemini Helium', 'Apply only (no save yet)', 'Apply & save'], 'footer: ← ↻ 🏷 💾, icons only, ↻ names its model');
         assert.equal(await rerunBg(), 'rgb(255, 255, 255)', '↻ is plain while the model in use is the picked one');
         await vendor('Ollama'); v = await view(); assert.equal(await page.evaluate(() => __calls.length), 1, 'a vendor tap on the result view does not re-run'); assert.match(v.title, /AI suggests/);
         await chip('Ollama'); v = await view();
         assert.equal(await page.evaluate(() => __calls.length), 1, 'a model tap on the result view does not re-run');
-        assert.match(v.title, /AI suggests\s*·\s*Gemini 3\.8 Flash/, 'the dialog still shows the proposal of the model that made it'); assert.ok(/Allergic Rhinitis/.test(v.sub) && /Geriatrics/.test(v.sub), 'the proposal is still there');
+        assert.match(v.title, /AI suggests\s*·\s*Gemini Helium/, 'the dialog still shows the proposal of the model that made it'); assert.ok(/Allergic Rhinitis/.test(v.sub) && /Geriatrics/.test(v.sub), 'the proposal is still there');
         assert.equal(await page.evaluate(() => localStorage.getItem('quizTagAiModel')), 'ol/local', 'the tapped model is remembered at once');
         assert.deepEqual(await ring('ol/local'), [false, true, 'rgb(217, 119, 6)', 'solid', 'false'], 'the tapped model is ringed amber, on screen, and is not the model in use');
         assert.deepEqual((await footer())[1], 'Run again with Ollama local'); assert.equal(await rerunBg(), 'rgb(217, 119, 6)', '↻ turns amber and names the tapped model');
         if (process.env.SHOT) await page.locator('#qtx-overlay > div').screenshot({ path: process.env.SHOT });
-        await vendor('Gemini'); await chip('Flash 3.8');
+        await vendor('Gemini'); await chip('Helium');
         assert.equal(await page.evaluate(() => document.querySelectorAll('#qtx-overlay .qtx-pend').length), 0, 'tapping the model in use again clears the ring'); assert.equal(await rerunBg(), 'rgb(255, 255, 255)');
         const rerun = async (ven, name, n, title) => { await vendor(ven); await chip(name); assert.equal(await page.evaluate(() => __calls.length), n - 1, name + ': the tap runs nothing'); await click('Run again'); await page.waitForFunction(n => __calls.length === n, n); await ready(title); };
         await rerun('Ollama', 'Ollama', 2, /AI suggests\s*·\s*Ollama local/);
-        assert.deepEqual(await page.evaluate(() => __calls), ['gemini-3.8-flash', 'ol/local']);
+        assert.deepEqual(await page.evaluate(() => __calls), ['as/gemini-helium', 'ol/local']);
         v = await view(); assert.equal(v.pressed[0], 'Ollama*'); assert.equal(await page.evaluate(() => document.querySelectorAll('#qtx-overlay .qtx-pend').length), 0, 'after ↻ the new model is the one in use — no ring');
         // every vendor runs with ITS model id
-        await rerun('Claude', 'Sonnet 5.5', 3, /Claude Sonnet 5\.5/);
-        assert.equal((await page.evaluate(() => __calls))[2], 'claude-sonnet-5-5');
-        await rerun('Qwen', 'Flash 3.8', 4, /Qwen 3\.8 Flash/);
-        assert.equal((await page.evaluate(() => __calls))[3], 'or/qwen/qwen3.8-flash', 'the same short name under two vendors is told apart: the Qwen one ran, and the title says Qwen');
+        await rerun('Claude', 'Sonnet 5.6', 3, /Claude Sonnet 5\.6/);
+        assert.equal((await page.evaluate(() => __calls))[2], 'claude-sonnet-5-6');
+        await rerun('Qwen', '4 35B', 4, /Qwen 4 35B A3B/);
+        assert.equal((await page.evaluate(() => __calls))[3], 'or/qwen/qwen4-35b-a3b', 'the same short name under two vendors is told apart: the Qwen one ran, and the title says Qwen');
         await rerun('Grok', '4.7', 5, /Grok 4\.7/); assert.equal((await page.evaluate(() => __calls))[4], 'or/x-ai/grok-4.7');
         await rerun('DeepSeek', 'Pro V4', 6, /DeepSeek V4 Pro/); assert.equal((await page.evaluate(() => __calls))[5], 'or/deepseek/deepseek-v4-pro-0813');
         await rerun('Ollama', 'Inkling 2 Small', 7, /Inkling 2 Small/); assert.equal((await page.evaluate(() => __calls))[6], 'or/thinkingmachines/inkling-2-small', 'V102.646: a trial model added to the catalogue is here without touching the dialog');
@@ -104,10 +104,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await click('Back'); await click('Fix with AI'); await ready(/could not suggest/);
         v = await view(); assert.match(v.sub, /Ollama is not reachable/); assert.equal(v.pressed[0], 'Ollama*', 'error view shows the model that failed');
         const nErr = await page.evaluate(() => __calls.length);
-        await vendor('Gemini'); await chip('Lite 3.5'); v = await view();
-        assert.equal(await page.evaluate(() => __calls.length), nErr, 'error view: a model tap runs nothing'); assert.match(v.title, /could not suggest/); assert.deepEqual(v.pressed, ['Lite 3.5*', 'Flash 3.8', 'Neon 4', 'Carbon 4', 'Gemma 4 26B'], 'the tapped model is the selected one');
-        await click('Try again'); await ready(/AI suggests\s*·\s*Gemini 3\.5 Flash-Lite/);
-        assert.equal((await page.evaluate(() => __calls)).slice(-1)[0], 'as/gemini-3.5-flash-lite');
+        await vendor('Gemini'); await chip('Hydrogen 4'); v = await view();
+        assert.equal(await page.evaluate(() => __calls.length), nErr, 'error view: a model tap runs nothing'); assert.match(v.title, /could not suggest/); assert.deepEqual(v.pressed, ['Helium', 'Hydrogen 4*', 'Gemma 4 26B'], 'the tapped model is the selected one');
+        await click('Try again'); await ready(/AI suggests\s*·\s*Gemini 4 Hydrogen/);
+        assert.equal((await page.evaluate(() => __calls)).slice(-1)[0], 'as/gemini-4-hydrogen');
 
         // 5b · V102.505: model first — the rail sits right under the title, above the chips. V102.656: after an edit a model tap still changes nothing; ↻ asks before replacing (EN only)
         const order = await page.evaluate(() => { const o = document.getElementById('qtx-overlay'), m = o.querySelector('.qtx-model'), t = o.querySelector('#qtx-title'), s = o.querySelector('select'), g = o.querySelector('.qtx-rail'); return [m.contains(t), !!(m.compareDocumentPosition(g) & 4), !!(g.compareDocumentPosition(s) & 4)]; });
@@ -138,14 +138,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         // style D: icon-only footer, Back · ↻ · Apply only · Apply & save (main action last), no visible title words
         assert.deepEqual(await footer(), ['Back', 'Run again with Claude Haiku 5.5', 'Apply only (no save yet)', 'Apply & save'], 'footer order, no text on the buttons');
         assert.deepEqual(await page.evaluate(() => { const h = document.querySelector('#qtx-overlay #qtx-title'), sr = h.querySelector('span'); return [h.firstChild.textContent, sr.getBoundingClientRect().width <= 1, h.title]; }), ['✨', true, 'AI suggests · Claude Haiku 5.5'], 'the title is an icon; its words are in the tooltip (and for screen readers)');
-        await vendor('Gemini'); await chip('Lite 3.5'); await click('Run again');   // no edits → ↻ runs straight away
-        await page.waitForFunction((n) => __calls.length === n + 2, n0); await ready(/Gemini 3\.5 Flash-Lite/);
+        await vendor('Gemini'); await chip('Hydrogen 4'); await click('Run again');   // no edits → ↻ runs straight away
+        await page.waitForFunction((n) => __calls.length === n + 2, n0); await ready(/Gemini 4 Hydrogen/);
 
         // 6 · the last pick is remembered for the next dialog; Apply still works
         await click('Apply only'); await page.waitForFunction(() => window.__done === false);   // Apply only = write the tags, do not save yet
         assert.match(await page.evaluate(() => document.getElementById('quiz-tags').value), /Allergic Rhinitis/);
         await page.evaluate(() => { document.getElementById('quiz-tags').value = ''; window.__done = null; confirmQuizEditorTags('Save').then(v => { window.__done = v; }); });
-        v = await view(); assert.deepEqual(v.pressed, ['Lite 3.5*', 'Flash 3.8', 'Neon 4', 'Carbon 4', 'Gemma 4 26B'], 'remembered across dialogs — and the dialog opens on that vendor'); assert.equal(v.vendors[0], 'Gemini*'); await click('Cancel');
+        v = await view(); assert.deepEqual(v.pressed, ['Helium', 'Hydrogen 4*', 'Gemma 4 26B'], 'remembered across dialogs — and the dialog opens on that vendor'); assert.equal(v.vendors[0], 'Gemini*'); await click('Cancel');
         // a remembered id that is no longer a model falls back to local
         assert.equal(await page.evaluate(() => { localStorage.setItem('quizTagAiModel', 'gone-model-1'); return window.qtxModel(); }), 'ol/local', 'an unknown remembered model → local');
 

@@ -135,7 +135,7 @@
         ],
         prepay: { thb: 93, autoReload: false }
     };
-    const CREDIT_MODEL = 'gemini-3.8-flash';
+    const CREDIT_MODEL = 'as/gemini-helium';   // V102.774: Flash 3.8 left the rails
     const PROVIDER_MIX = { 'gemini-aistudio': 'Google (credits)', gemini: 'Google (credits)', cloud_tts: 'Google (credits)', openai: 'OpenAI', typhoon: 'Typhoon', openrouter: 'OpenRouter', anthropic: 'Anthropic' };
     const MIX_COLOR = { 'Google (credits)': '#4285F4', OpenAI: '#10a37f', Typhoon: '#f59e0b', OpenRouter: '#8b5cf6', Anthropic: '#d97757', other: '#cbd5e1' };
     // feature → [model input id, saved default key, window default name] — the features that follow an admin default model

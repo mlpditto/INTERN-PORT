@@ -48,13 +48,13 @@ fs.writeFileSync(tmp, `<!DOCTYPE html><html><head><meta charset="utf-8"><link re
     assert.equal(await page.locator('#bm').count(), 1, 'B: the hidden input / ids are kept');
 
     // 2 · style C (textAIChipsHtml: every model on one long rail) → vendor-first
-    await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<div id="c" style="width:900px">' + textAIChipsHtml('', 'claude-opus-5-5', '', TEXT_AI_TRIAL_MODELS) + '</div>'); });
+    await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<div id="c" style="width:900px">' + textAIChipsHtml('', 'claude-opus-5-6', '', TEXT_AI_TRIAL_MODELS) + '</div>'); });
     await wait();
     g = await geo('#c .text-ai-chips');
     assert.equal(await page.locator('#c .mr-vendor').count(), 9, 'C: 9 vendor icons (7 + Grok + Ollama)');
     assert.equal(await page.locator('#c .mr-vendor[data-provider="Ollama"] .text-ai-logo').count(), 1, 'C: Ollama is a logo, not the word');
     assert.ok(g.spread <= 4 && seated(g.seq) && g.seq.includes('[Claude*]'), 'C: one line, only the picked vendor’s chips after its icon: ' + g.seq.join(' '));
-    assert.equal(await page.locator('#c .text-ai-chips > button[data-value]').count(), 23, 'C: every chip still in the DOM');   // V102.689: + Gemini 4 Carbon;   // V102.642: + Inkling 2 Small
+    assert.equal(await page.locator('#c .text-ai-chips > button[data-value]').count(), 22, 'C: every chip still in the DOM');   // V102.689: + Gemini 4 Carbon;   // V102.642: + Inkling 2 Small
 
     // 3 · Compare B (B · its own vendor icons · that vendor's models) → chips after the picked icon
     await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<div id="d" style="width:900px">' + _compareModelBPickerHtml() + '</div>'); });

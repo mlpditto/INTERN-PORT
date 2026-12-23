@@ -24,7 +24,7 @@ const SignalRules = require(path.resolve(H.ROOT, 'public/signal-rules.js'));
 const read = (f) => fs.readFileSync(path.resolve(H.ROOT, f), 'utf8');
 
 const html = read('public/index.html');
-for (const [f, v] of [['signal-rules.js', 'V101.475'], ['signal-commentary.js', 'V101.543'], ['signal.js', 'V101.555'], ['signal-anim.js', 'V101.521']]) assert.ok(html.includes('<script src="' + f + '?v=' + v + '" defer></script>'), f + ' is loaded with ?v=' + v);   // V101.529 👀 Watch bots + the commentary booth (V101.475 no night/คืน wording + the Peek quota once in the round head)
+for (const [f, v] of [['signal-rules.js', 'V101.475'], ['signal-commentary.js', 'V101.588'], ['signal.js', 'V101.588'], ['signal-anim.js', 'V101.521']]) assert.ok(html.includes('<script src="' + f + '?v=' + v + '" defer></script>'), f + ' is loaded with ?v=' + v);   // V101.529 👀 Watch bots + the commentary booth (V101.475 no night/คืน wording + the Peek quota once in the round head)
 assert.ok(html.indexOf('"game-kit.js') < html.indexOf('"signal.js'), 'the kit before the game');
 assert.ok(/'party', 'signal'(, 'mosaic')?(, 'tide')?(, 'fume')?(, 'karaoke')?(, 'snap')?\]/.test(read('firestore.rules')), "rule 38: game_plays: game signal (add to firestore.rules — deploy rules)");
 for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) {
@@ -46,7 +46,7 @@ assert.match(read('public/signal.js'), /assets\/sounds\/signal-bgm\.mp3/, 'rule 
   // the doorway: the 15th tile (after 🎪), hover, the PC tile and menu, 🔒 LV.4 (rule 43)
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
   const last = tiles[14];
-  assert.equal(tiles.length, 20); assert.equal(last.id, 'sch-signal-btn', 'rule 43: Games grid ▸ 📈 Signal Market (15th tile, after 🎪)'); assert.equal(last.t, '📈Signal'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
+  assert.equal(tiles.length, 23); assert.equal(last.id, 'sch-signal-btn', 'rule 43: Games grid ▸ 📈 Signal Market (15th tile, after 🎪)'); assert.equal(last.t, '📈Signal'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
   assert.ok(tip.length === 3 && /^Signal Market · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 4–10', 'rule 43: hover: Thai, Korean, 👥 🤖 4–10 (V101.500: solo with bots · a table of 4–10 seats, the lobby chips)');
   assert.deepEqual(await p.$eval('#u-signal-chip', (b) => [b.textContent, b.getAttribute('onclick')]), ['📈Signal Markethidden-rule market', 'signalOpen()']);

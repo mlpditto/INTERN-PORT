@@ -14,6 +14,10 @@
 .cim-a button { width: auto; min-height: 40px; margin: 0; padding: 0 14px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #334155; font-weight: 700; cursor: pointer; }
 .cim-a .cim-go { background: #4f46e5; border-color: #4f46e5; color: #fff; }
 .cim-a .cim-go:disabled { opacity: .5; cursor: default; }
+/* V102.794: tick a page, then look at the finished pictures (case-cover.js) */
+.cim-left { margin-right: auto; align-self: center; font-size: .82em; color: #92400e; font-weight: 700; }
+.cim-final { touch-action: auto; cursor: default; }
+@media (pointer: coarse) { .cim-x, .cim-pg button { width: 44px; min-height: 44px; } .cim-a button { min-height: 44px; } }
 .cim-t { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 700; }
 .cim-t input { flex: 1; min-width: 0; margin: 0; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
 .cim-b { margin: 8px 0; color: #334155; }

@@ -10,7 +10,7 @@ The top card is **you**: photo, name, points (**pts**), 🪙 Beri, level, and a 
 |---|---|
 | 🎮 **Games** | PC (wide window) only: the games menu. On a phone the games are a row under **History** |
 | 📅 **Schedule** | Your training calendar and goals (💰 **FIN** money plan inside). The number on the corner = items due **today** |
-| ✏️ **Personal Info** | Your profile, internship dates, social handles · ⚙️ **Settings** top-right = privacy, 🔔 Telegram alerts, **📖 Guide** (this page), 📌 **Add to Home Screen**, reload |
+| ✏️ **Personal Info** | Your profile, internship dates, social handles · ⚙️ **Settings** top-right = privacy, 🔔 Telegram alerts, **📖 Guide** (this page), 📌 **Add to Home Screen**, 📍 **Find a lost phone** (iPhone / Android steps), reload |
 | 🇺🇸 **Flag** | Language — each tap cycles 🇺🇸 EN → 🇰🇷 KR → 🇹🇭 TH → 🇰🇷🇹🇭 both |
 | 🌊 **Flood watch** | Button colour = flood risk at your training site; dot top-right = home, dot bottom-right = site. It opens by itself when the app opens and the risk is not calm |
 | ⋯ **Activity details** | Opens a panel under the check-in card: monthly progress, 🏅 certificate, ✨ next level + 🏆 **Leaderboard**, 🔥 Streak |
@@ -165,7 +165,7 @@ Everything you submit shows up in **History** with its status. Cases are also in
 
 | LV | Games |
 |---|---|
-| 1 | 🧊 Count Fast · 🔢 Secret number · ⚫ Shadow tiles · 💊 Label Snap |
+| 1 | 🧊 Count Fast · 🔢 Secret number · ⚫ Shadow tiles · 💊 Label Snap · 🚨 CODE ICH · 🫘 Kidney Rescue · 🩺 NSAID Triage |
 | 2 | 🪨 Carry 13 · 🎤 KARA-O · 🥣 Cereal |
 | 3 | 🪞 Memory Fracture · 🎪 Party Night · 🐺 Werewolf |
 | 4 | 🌙 Midnight Market · 📈 Signal Market |
@@ -183,3 +183,28 @@ Everything you submit shows up in **History** with its status. Cases are also in
 - 👀 **Watch bots** (📈 Signal Market · 🧪 Fume Hall) — an all-bot match with live commentary; ⏸ Pause and 1x / 2x / 4x speed
 - 🧑‍🎨 **My pixel** — tap ✏️ next to your face in a lobby to build your pixel character (or use your 🖼 LINE photo), then 💾 **Save**
 - 🔊 / 🔇 in a game's header turns its sound off (some games add a button for the music only)
+
+---
+
+## 10. 📋 Rotation
+
+> A summary of the **Siam University Faculty of Pharmacy professional practice handbook (community pharmacy), December 2026 edition**, only as a reminder. **The faculty handbook comes first** wherever it and this page differ.
+
+**Hours:** 8 h a day · 40 h a week · 4 weeks a rotation · at most 1 day of leave a rotation
+
+**The 4 weeks:** W1 orientation + drug selection + service · W2 drug management (purchasing, storage) + service · W3 service + drug information / health promotion · W4 present an idea or media to improve the drug system + evaluation + wrap-up
+
+| What to hand in | Where in the app today |
+|---|---|
+| **ปส.2** structure · **ปส.3** drug selection · **ปส.4** purchasing and storage | Outside the app for now |
+| **ปส.7/1** 11 dosage forms with a photo, trade name, generic name and strength | Outside the app for now (🛒 Product in Submit New is the shop's product list, not form ปส.7) |
+| **ปส.7/2** compare solution / suspension and cream / lotion / emulsion / ointment / paste | Outside the app for now |
+| **ปส.8** one clip, picked from 14 topics, performed by you | Make the clip outside the app; send its link with **Submit New ▸ 📄 Work** · practise special-technique products in the 💊 **Label Snap** game |
+| **ปส.9** case studies of 6 kinds: GI · respiratory · skin · DRP · pharmaceutical calculation · drug information with references, at least 6 cases in total | **Submit New ▸ 🩺 Case** with 📋 **Daily log** (Pt · CC · HPI · PMH · U/D · MH · ALL · DRPs · Plan · Assessment); the app has no tags for the 6 kinds or a counter yet |
+| **ปส.10** 3 questions | Outside the app for now |
+| **Daily Log** every day, signed by the site preceptor | Write it in **Mission ▸ Journal** and the Case 📋 Daily log (Word / PDF download in 📊 My Cases); the signature is outside the app for now |
+| **Week 4 presentation** (an idea or media to improve the drug system) | Send its link with **Submit New ▸ 📄 Work** |
+
+**Grading:** training site 70% (behaviour 40 + skills 30) · faculty 30% (report 15 + presentation and prescription analysis 15) · points and Beri in the app are separate and do not count toward the grade
+
+- 🔒 **Never reveal patient data** — no name, phone, address, ID number or face photo in any work, in or outside the app; the faculty handbook fails an intern who does

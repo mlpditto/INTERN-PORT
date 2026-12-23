@@ -31,7 +31,7 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) asser
   // the doorway: the 12th tile (after ♟ Blind Grid), hover, the PC tile and menu, 🔒 LV.8
   const tiles = await p.$$eval('#u-games-row .u-game', (b) => b.map((x) => ({ id: x.id, t: x.textContent.replace(/\s+/g, ''), title: x.title, w: x.scrollWidth <= x.clientWidth + 1 })));
   const last = tiles[11];   // V101.455 🔦 Half-Lit Room is the 13th, after 🎲
-  assert.equal(tiles.length, 20); assert.equal(last.id, 'sch-house-btn', 'House Rule is the 12th tile'); assert.equal(last.t, '🎲House'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
+  assert.equal(tiles.length, 23); assert.equal(last.id, 'sch-house-btn', 'House Rule is the 12th tile'); assert.equal(last.t, '🎲House'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
   assert.ok(tip.length === 3 && /^House Rule · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 2–4', 'hover: Thai, Korean, 👥');
   assert.deepEqual(await p.$eval('#u-house-chip', (b) => [b.textContent, b.getAttribute('onclick')]), ['🎲House Ruleguess the rule', 'houseOpen()']);
@@ -62,6 +62,14 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) asser
   assert.deepEqual(await p.evaluate(() => [localStorage.getItem('hrSeats'), localStorage.getItem('hrLevel')]), ['3', '3'], 'both kept');
   assert.match(await p.textContent('#hr-lvnote'), /^🥄 sets both: the rule and the bots$/);
   assert.equal(await p.textContent('#hr-clock'), '⏱ 30 s a turn · out of time = a random card is played');
+  // V101.567 🎧 the podcast: one tap plays house-voice/podcast.mp3 and ducks the music, the next pauses; ▸ Start stops it
+  const pod = () => p.evaluate(() => { const a = window.__auds.filter((x) => /podcast\.mp3$/.test(x.src)); return [document.getElementById('hr-pod').textContent, a.length, a[0] ? a[0].paused : null, HR.K._music().vol]; });
+  assert.deepEqual(await pod(), ['🎧 Podcast · 5:19', 0, null, 0.25], 'no player until the tap');
+  await p.click('#hr-pod'); assert.deepEqual(await pod(), ['⏸ Podcast', 1, false, 0.08], 'plays, the music ducks');
+  await p.click('#hr-pod'); assert.deepEqual(await pod(), ['🎧 Podcast · 5:19', 1, true, 0.25], 'pauses, the music is back');
+  await p.click('#hr-pod'); await p.click('#hr-n2'); assert.deepEqual(await pod(), ['⏸ Podcast', 1, false, 0.08], 'a lobby pick keeps it playing, one player');
+  await p.evaluate(() => { HR.K.start(1); HR.K.lobby(); }); assert.deepEqual(await pod(), ['🎧 Podcast · 5:19', 1, true, 0.25], '▸ Start stops it');
+  assert.ok(require('fs').statSync(require('path').join(__dirname, '..', 'public', 'house-voice', 'podcast.mp3')).size > 1e6, 'the podcast file ships');
   assert.ok(await p.$('#hrModal [data-gtop="house"]'), 'the 🏆 Top 5 line');
   const rule = await p.$eval('#hr-rule1', (e) => [e.innerText, e.title]);
   assert.match(rule[0], /^A secret house rule decides which cards may join the row\n/); assert.ok(H.TH.test(rule[1]) && H.KO.test(rule[1]));

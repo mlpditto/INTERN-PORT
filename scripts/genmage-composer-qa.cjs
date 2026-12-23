@@ -52,8 +52,8 @@ const PUB = path.resolve('public').replace(/\\/g, '/');
         const shown = await bar.locator('.text-ai-chips > button:not([hidden])').evaluateAll(bs => bs.filter(b => getComputedStyle(b).display !== 'none').map(b => b.getAttribute('aria-label')));
         assert.ok(shown.length > 0 && shown.length < ids.length && shown.every(l => l.startsWith('GPT ')), "only the default's provider is shown: " + shown.join(','));
         assert.equal(await bar.locator('.text-ai-chips > button.active').getAttribute('data-value'), 'gpt-6-luna');
-        assert.equal(await bar.locator('.alabasta-genmage-quick-rail[aria-label="Engine quick switch"] button').count(), 9, 'engine chips kept (+ Clip 9:16 from V102.291, + 4 OpenRouter clip engines V102.306, + Seedream 5 · Sunburst V102.315)');
-        assert.equal(await bar.locator('.alabasta-genmage-quick-rail[aria-label="Engine quick switch"] button .gm-ghost').count(), 9, 'V102.306: ghost price · time on every engine chip');
+        assert.equal(await bar.locator('.alabasta-genmage-quick-rail[aria-label="Engine quick switch"] button').count(), 11, 'engine chips kept (+ Clip 9:16 from V102.291, + 4 OpenRouter clip engines V102.306, + Seedream 5 · Sunburst V102.315, + Muse Image 2 · Muse Video V102.776)');
+        assert.equal(await bar.locator('.alabasta-genmage-quick-rail[aria-label="Engine quick switch"] button .gm-ghost').count(), 11, 'V102.306: ghost price · time on every engine chip');
         assert.equal(await bar.locator('#design-engine').count(), 1);
         const create = bar.locator('#btn-generate-design');
         assert.match((await create.textContent()).trim(), /^Create$/);
@@ -66,10 +66,10 @@ const PUB = path.resolve('public').replace(/\\/g, '/');
         // pick: Claude tab → Claude chips; Opus → input + pref key; getter follows; engine untouched
         await bar.locator('.audit-provider[data-provider="Claude"]').evaluate(b => b.click());
         assert.ok((await bar.locator('.text-ai-chips > button:not([hidden])').evaluateAll(bs => bs.map(b => b.getAttribute('aria-label')))).every(l => /^Claude /.test(l)));
-        await bar.locator('.text-ai-chips > button[data-value="claude-opus-5-5"]').evaluate(b => b.click());
-        assert.equal(await page.locator('#ai-model-design-enhancer').inputValue(), 'claude-opus-5-5');
-        assert.equal(await page.evaluate(() => getAIDesignEnhancerModel()), 'claude-opus-5-5');
-        assert.equal(await page.evaluate(() => localStorage.getItem('ai_default_design_enhancer_model')), 'claude-opus-5-5', 'same pref key as before');
+        await bar.locator('.text-ai-chips > button[data-value="claude-opus-5-6"]').evaluate(b => b.click());
+        assert.equal(await page.locator('#ai-model-design-enhancer').inputValue(), 'claude-opus-5-6');
+        assert.equal(await page.evaluate(() => getAIDesignEnhancerModel()), 'claude-opus-5-6');
+        assert.equal(await page.evaluate(() => localStorage.getItem('ai_default_design_enhancer_model')), 'claude-opus-5-6', 'same pref key as before');
         assert.equal(await bar.locator('.text-ai-chips > button[aria-pressed="true"]').count(), 1);
         assert.equal(await page.locator('#design-engine').inputValue(), 'as/gemini-nano-banana-3');
         // engine switch still works in the new bar
@@ -78,7 +78,7 @@ const PUB = path.resolve('public').replace(/\\/g, '/');
         // reload: pick restored, tab follows; a retired id saved by an older version is normalised
         await settle(page);
         await open();
-        assert.equal(await page.locator('#ai-model-design-enhancer').inputValue(), 'claude-opus-5-5', 'restored');
+        assert.equal(await page.locator('#ai-model-design-enhancer').inputValue(), 'claude-opus-5-6', 'restored');
         assert.equal(await bar.locator('.audit-provider[aria-pressed="true"]').getAttribute('data-provider'), 'Claude');
         await page.evaluate(() => localStorage.setItem('ai_default_design_enhancer_model', 'gpt-5.6-sol'));
         await settle(page);

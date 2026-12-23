@@ -1,4 +1,4 @@
-# 🔒 PDPA name mask before AI (admin V102.728)
+# 🔒 PDPA name mask before AI (admin V102.792)
 
 Before an admin's ✨ AI button sends a case, a Learning Note or a Journal entry out to an outside AI model, the server swaps people's names and ID-like numbers for placeholders. The AI never sees them. The reply comes back with the real names put back, so the admin reads it as before. Thai names are found by OpenThai 2.0 NLP Core Lite (OpenThai × iApp, CC BY-SA 4.0), which runs on our own Firebase server; the text is not sent anywhere else to be checked.
 
@@ -20,16 +20,18 @@ Interns see nothing new: their AI path is translation only, and that is not touc
   - Case Note: `case_review_ai` (✨ AI review), `case_note_translate` (Translate), `case_card_ask` and `case_article`.
   - Learning Note: `lnr_ai_review`.
   - Journal / Reflective: `reflective_feedback`, `writing_analysis`, `learning_entry` and `learning_summary`.
+  - `laboon_brief` (case coaching), `casecard_translate`, `casecard_prompt` and `casecard_image` (text prompt only).
   - `case_to_quiz`, when a case is turned into quiz questions.
   
-  The Drug and Disease Codex reviews (`ai_review`, `disease_ai_review`), quiz tools (including `review_writeup`), images and voice are not touched.
+  The Drug and Disease Codex reviews (`ai_review`, `disease_ai_review`), quiz tools (including `review_writeup`), other images and voice are not touched.
 - **No way around it:** for these tags the browser's direct-to-provider fallback (`callUniversalAI` with keys stored in the browser) is turned off, so a failed proxy call fails closed instead of sending unmasked text.
+- **Before the request:** Case tools replace known patient names, current / previous case references and split-file base references in text locally, even on the local model path. Laboon uses Case A instead of the stored identifiers. Its editable draft and the handoff to speech use the same local filter. Server counts cover only additional matches by the server. A browser-only edit or a new name in free text can escape literal matching. Review the script before speaking it.
 - **What is hidden:**
   - every PERSON the model finds, including nicknames and titles (นาง, คุณ, ป้า, น้อง, ภก.), becomes `[ชื่อ1]`, `[ชื่อ2]` and so on;
   - an HN (`HN` followed by digits), a 13-digit Thai ID card number (with or without dashes) and a phone number (0x-xxx-xxxx and variants) become `[HN1]`, `[เลขบัตร1]` and `[โทร1]`, numbered so that two different HNs come back correctly.
 - **What is kept:** age, dates, drug names, disease names, places and hospital or shop names. They matter to the review and do not name a person.
 - **Same name, same placeholder:** the same person gets the same placeholder everywhere in one request, so the AI can follow the story.
-- **Names come back:** placeholders in the AI's reply are swapped back to the real text on our server before it reaches the admin's browser. A placeholder the AI changed, such as `[ชื่อ 1]`, is still matched. `case_article`, `case_card_ask` and `case_to_quiz` keep the placeholders (`[ชื่อ1]`, `[HN1]` …) in their reply, because their output reaches interns and must stay anonymous; the grey 🔒 count line or toast still shows for them.
+- **Names come back:** placeholders in the AI's reply are swapped back to the real text on our server before it reaches the admin's browser. A placeholder the AI changed, such as `[ชื่อ 1]`, is still matched. `case_article`, `case_card_ask`, `case_to_quiz`, Laboon briefs and Case Card outputs keep placeholders such as `[ชื่อ1]` and `[HN1]` for reuse in teaching, image prompts or speech.
 - **Fail closed:** if the mask service fails or takes longer than 10 s, no text goes to the AI, and the admin gets the offline message.
 - **What is logged:** only counts per kind (names, HN, ID, phone), stored beside the usage record. Never the names.
 - **Credit:** AI API Settings ▸ Usage shows the line "Thai name finder: OpenThai 2.0 NLP Core Lite by OpenThai × iApp (CC BY-SA 4.0)" with a link to the model page.
@@ -50,5 +52,5 @@ Interns see nothing new: their AI path is translation only, and that is not touc
 ## What usually lies
 
 - The model misses some names, for example a name written without a title in the middle of English text. The mask lowers the risk; it is not a guarantee. Admins should still not paste ID card photos or full records.
-- Images (casecard_image, OCR) are not masked: the model reads text only.
+- Only text going to Case Card image generation is masked. Pixels, document readers / OCR, local image stamps and voice synthesis are separate paths.
 - A cold start of the Python function adds a few seconds to the first ✨ AI press after a quiet period.

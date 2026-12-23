@@ -45,7 +45,7 @@ ${code}
         await page.evaluate(t => {
             _gsCvText = t; _gsCvReviewHtml = '';
             _gsCvRows = gsCvBuildRows({ 'gs-fullname-th': 'ภัทราพร', 'gs-tel': '' }, { fullName: 'ภัทราพร', phone: '0812345678' });
-            gsCvRender('CV_test.pdf', '✓ text read from the PDF · 🤖 Claude Opus 5.5');
+            gsCvRender('CV_test.pdf', '✓ text read from the PDF · 🤖 Claude Opus 5.6');
         }, cvText);
         const btn = page.locator('#gs-cv-review-btn');
         assert.equal(await btn.count(), 1, 'chip in the header');
