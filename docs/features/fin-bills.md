@@ -1,0 +1,61 @@
+# FIN · Bills that repeat + this week vs budget (FIN A, draft for the owner)
+
+Status: **Draft for the owner's OK. No code yet.** Part A of 3 (B = emergency fund + health score, C = cost in work hours + lessons; separate docs and PRs).
+The intern's personal money plan (💰 FIN in Schedule) gets two things: bills that come back every month with a reminder before the due day, and a
+weekly line that compares what was spent with the daily budgets of the same 7 days. Everything stays the intern's own data (`fin/<userId>`, no admin read).
+
+## How to get to it (user POV)
+
+1. Home ▸ Schedule ▸ 💰. FIN opens on **Today** as now.
+2. **Plan** tab ▸ new card **🔁 Bills** under the day grid: "＋ Add bill".
+   Name (free text, up to 40 characters, e.g. "Room rent"), amount ฿, category (the same 10 FIN chips), due day of the month (1–31). Save.
+3. The bill is now a row: `🏠 Room rent · ฿4,500 · every month on the 5th ✎ ✕`.
+4. From 3 days before the due day until it is paid, **Today** shows a strip above the add card:
+   `🔔 Room rent ฿4,500 · due in 2 days  [Paid ✓]`. On the day: "due today". After the day, red: "2 days late".
+5. **Paid ✓** adds an expense today (amount, category and the bill name as the note, all editable later like any item) and the strip goes away
+   for this month. **Not this month** hides it for this month without an expense.
+6. Schedule: a bill due in the next 7 days also appears in the agenda (Today / This week buckets) as `💰 Room rent ฿4,500 due` and the 💰 button
+   gets a small red dot when a bill is due today or late. Tapping the row opens FIN on Today.
+7. **Today** hero gets one more line under the bar: `This week ฿1,240 of ฿2,100 · 59%` (Mon–Sun, Bangkok).
+8. **Month** tab gets a **Weeks** card: one row per Mon–Sun week touching the month, e.g. `21–27 Dec · ฿2,350 of ฿2,100 · over ฿250`,
+   ✓ green when within, amber when over. Today's week is marked "this week".
+
+## Rules (checkable)
+
+- **R1 Bill fields.** name 1–40 characters (trimmed), amount > 0 with up to 2 decimals, category one of `FIN_CATS`, day 1–31. Missing name or amount: the Save button stays off and says what is missing.
+- **R2 Short months.** A bill on day 29–31 is due on the month's last day when the month is shorter (31 → 30 Apr, 28/29 Feb).
+- **R3 Reminder window.** The Today strip shows a bill from 3 days before its due day (Bangkok date) until it is paid or skipped for that month. Late bills stay until paid or skipped; a bill from an earlier month that was never paid does not carry over (one month at a time).
+- **R4 Paid.** "Paid ✓" creates exactly one expense: date = today (Bangkok), amount = bill amount, cat = bill category, note = bill name, plus `bill: <billId>` on the expense. The bill records `paid['YYYY-MM'] = expenseId`. Tapping again does nothing (the strip is gone).
+- **R5 Undo.** Deleting that expense in Today / Month puts the bill back to unpaid for that month.
+- **R6 Skip.** "Not this month" stores `skip['YYYY-MM'] = true`; no expense, no Beri.
+- **R7 Budget.** A bill payment counts in the Month total, the donut and its category cap like any expense. It does **not** count against the **daily** budget (Today "left today", the day grid colours, the under-budget streak, and the weekly line), because one ฿4,500 rent day would turn every daily view red. (Owner decision D1.)
+- **R8 This week.** Mon–Sun in Bangkok time. Spent = expenses dated in those 7 days without `bill`; budget = the sum of `finBudget()` of those 7 days (default or per-day override, the same numbers Plan shows). No budget set for any of the 7 days: the line reads `This week ฿1,240 spent` (no %).
+- **R9 Weeks card.** Every Mon–Sun week that has at least one day in the shown month is one row; days outside the month still count in their week (so a week's row is the same in both months it touches). Over = spent > budget.
+- **R10 Beri.** Logging a bill as paid gives **no** Beri (owner decision D2): a bill can be added and paid again on purpose, and FIN Beri is for daily logging. Normal expenses keep `finAwardBeri` exactly as now (1 per expense, 5 a day).
+- **R11 Sync.** Bills travel with the rest of FIN to the intern's other device: `bills[id] = { name, amount, cat, day, paid, skip, upd }`, deletes leave `billTomb[id] = ms` (like expense tombstones, 90 days). Last write wins per bill on `upd`. A device that has never seen bills keeps working (empty map).
+- **R12 Limits.** At most 30 bills. Firestore rules for `fin/<userId>` already allow any field for the owner only; **no rules change, no functions change**.
+- **R13 Privacy.** Bills never leave the intern's own doc: nothing is sent to admin, AI, LINE or Telegram. Reminders are in-app only in A (push by LINE / Telegram would need the server to read FIN, which it does not today; not part of A).
+- **R14 Language.** FIN is English-only today; the new labels follow that (no TH / KR in A).
+- **R15 Sizes.** No side scroll and no text cut at 320 / 390 px; buttons ≥ 44 px tall on touch.
+
+## Owner decisions (please pick)
+
+- **D1 Bills and the daily budget** — (A, recommended) bills count in the Month total but not in the daily budget / weekly line · (B) bills count everywhere like any expense.
+- **D2 Beri for a paid bill** — (A, recommended) no Beri · (B) 1 Beri like any expense, inside the same 5-a-day cap.
+- **D3 Reminder** — (A, recommended) in-app only: Today strip + Schedule agenda + red dot · (B) also a LINE / Telegram push the evening before (needs a function that reads FIN; privacy and a functions deploy; a later PR).
+- **D4 Repeats** — (A, recommended) monthly only in A · (B) also weekly and yearly.
+
+## Scripts that drive it
+
+- `fin-bills-qa` (new, Playwright, the real index.html, clock pinned): R1–R10, R14, R15 — add / edit / delete a bill, short months, the 3-day window, Paid ✓ → one expense, undo by deleting the expense, skip, daily budget untouched, the weekly line and the Weeks card numbers, no Beri call on a paid bill, 320 / 390 px.
+- `fin-sync-check` (extended): R11 — a bill added on device A and deleted on device B stays deleted; a paid month merges; an old doc without bills still syncs.
+- `schedule-checkin-fin-qa` (extended): R3, step 6 — the agenda row and the red dot.
+- Must still pass unchanged: `fin-sync-check`, `fin-month-donut-caps-qa`, `schedule-checkin-fin-qa`.
+
+## What usually lies
+
+- **Bangkok dates.** "Today", "due in N days" and the Mon–Sun week use `finToday()` (Bangkok), never `toISOString()` (UTC = yesterday until 07:00).
+- **The signature.** `finSig()` must include bills, `paid`, `skip` and `billTomb`, or a change merges but never lands on the other device (the V100.95 bug class).
+- **Undo by delete.** The bill reads its paid state from `paid[month]` AND the expense still existing; a synced delete from the other device must reopen the bill.
+- **Caps.** A paid bill does count in its category cap (R7); a test that only checks "left today" misses that.
+- **Short months** are the classic off-by-one: test 31 Jan → 28 Feb 2027 and 31 Mar → 30 Apr.
