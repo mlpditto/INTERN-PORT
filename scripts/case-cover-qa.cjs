@@ -1,11 +1,12 @@
 // V102.794: 🖍 the file an intern attached to a Case, from the Dashboard's / Review's button to the call that leaves the browser.
 // The real case-cover.js + case-file-review.js, a drawn page with made-up details, stubbed Storage and callable. No real file, no AI. 1024 and 390 px.
-// PDFJS_DIR=<pdfjs-dist/build> runs the same path on a real PDF through the real pdf.js instead of the stand-in (local only; CI has no pdf.js).
+// Runs twice: with a stand-in for pdf.js, then on real PDFs through the real pdf.js (pdfjs-dist 3.11.174, or PDFJS_DIR=<its build folder>). CI must have it.
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const read = f => fs.readFileSync(f, 'utf8');
 const css = read('public/case-import.css'), js = read('public/case-cover.js') + '\n' + read('public/case-file-review.js'), admin = read('public/admin.html');
-const REAL = process.env.PDFJS_DIR;
+let PDFJS = process.env.PDFJS_DIR;
+if (!PDFJS) try { PDFJS = path.dirname(require.resolve('pdfjs-dist/build/pdf.min.js')); } catch (_) { assert.ok(!process.env.GITHUB_ACTIONS, 'CI installs pdfjs-dist (qa.yml)'); }
 
 assert.ok(admin.indexOf('src="case-cover.js?v=') > 0 && admin.indexOf('src="case-cover.js?v=') < admin.indexOf('src="case-import.js?v='), 'admin.html loads the tool before Import PDF');
 assert.match(admin, /nikaDashV2\.onCases\(casesData\)/, 'the live case list feeds the Dashboard');
@@ -30,8 +31,8 @@ function pdf(n) {
 (async () => {
     const browser = await chromium.launch();
     try {
-        for (const width of [1024, 390]) {
-            const page = await browser.newPage({ viewport: { width, height: 900 } }), errs = [], files = { 'long.pdf': pdf(8), 'huge.pdf': pdf(31) }, gone = [];
+        for (const REAL of [null, PDFJS].filter((x, i) => !i || x)) for (const width of [1024, 390]) {
+            const page = await browser.newPage({ viewport: { width, height: 900 } }), errs = [], files = { 'long.pdf': pdf(8), 'huge.pdf': pdf(31), 'max.pdf': pdf(30), 'heavy.pdf': pdf(30) }, gone = [];
             page.on('pageerror', e => errs.push(e.message));
             await page.route('**/*', r => {
                 const u = new URL(r.request().url()), name = path.basename(u.pathname);
@@ -54,6 +55,7 @@ function pdf(n) {
                     return { promise: Promise.resolve({ numPages: n, destroy() {}, getPage: async i => ({ getViewport: ({ scale }) => ({ width: 595 * scale, height: 842 * scale, scale }), render: ({ canvasContext: x, viewport: v }) => {
                         x.fillStyle = '#fff'; x.fillRect(0, 0, v.width, v.height); x.fillStyle = '#000'; x.font = 18 * v.scale + 'px sans-serif';
                         x.fillText('Name: TEST PERSON   HN: 000000', 60 * v.scale, 82 * v.scale); x.fillText('Page ' + i + ': cough for 3 days, no fever', 60 * v.scale, 142 * v.scale);
+                        if (window.__noise) x.drawImage(window.__noise, 0, v.height * .3);   // scans that are hard to pack
                         return { promise: Promise.resolve() };
                     } }) }) };
                 } };
@@ -66,6 +68,7 @@ function pdf(n) {
             // 8 pages: more than Import PDF takes
             await open('long.pdf'); await page.waitForSelector('#cim-stage');
             assert.match(await page.locator('.cim-pg').innerText(), /Page 1 \/ 8/);
+            assert.deepEqual(await page.locator('.cim-page').evaluate(c => [c.width, c.height]), [1190, 1684], 'V102.799: A4 at 144 dpi, small handwriting stays readable');
             await drag(.08, .06, .75, .12); assert.equal(await page.locator('.cim-bar').count(), 1);
             if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/cover-' + width + '.png' });
             // closed halfway: the bars are still there next time, and nothing was sent
@@ -80,6 +83,9 @@ function pdf(n) {
             assert.match(await page.locator('#cim-box').innerText(), /go to iApp and Google/);
             if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/look-' + width + '.png' });
             for (let i = 2; i <= 8; i++) { assert.equal(await off('#cim-send'), true); await page.click('#cim-next'); }
+            // a bar changed after the look: every page has to be looked at again
+            assert.equal(await off('#cim-send'), false); await page.click('#cim-back'); await drag(.08, .3, .5, .34); await page.click('#cim-look');
+            for (let i = 2; i <= 8; i++) { assert.equal(await off('#cim-send'), true, 'look again after a change'); await page.click('#cim-next'); }
             assert.equal((await page.evaluate(() => window.__sent)).length, 0, 'nothing left before Send');
             assert.ok(await page.locator('#cim-box').evaluate(b => b.scrollWidth <= b.clientWidth + 1), 'fits @' + width);
             await page.click('#cim-send'); await page.waitForFunction(() => window.__sent.length === 1);
@@ -109,6 +115,25 @@ function pdf(n) {
             await page.evaluate(() => { window.caseFileReview.cover({ id: 'c1', caseFile: { path: 'case-files/u1/long.pdf' } }); document.getElementById('cim-box').close(); });
             await page.waitForTimeout(300); assert.equal(await page.locator('#cim-box').evaluate(b => b.open), false, 'a slow load does not bring the box back');
 
+            // 30 pages, the most there is: heavy scans are packed harder until they fit; scans that never fit are not sent
+            if (width === 1024) {
+                const fill = async name => { await open(name); await page.waitForSelector('#cim-stage'); for (let i = 1; i <= 30; i++) { await page.check('#cim-clear'); if (i < 30) await page.click('#cim-next'); } await page.click('#cim-look'); };
+                const noise = h => page.evaluate(h => { const c = window.__noise = document.createElement('canvas'); c.width = 1190; c.height = h; const x = c.getContext('2d'), d = x.createImageData(1190, h); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); }, h);
+                await page.evaluate(() => { window.__fail = false; });
+                if (!REAL) await noise(900);
+                await fill('max.pdf'); for (let i = 2; i <= 30; i++) await page.click('#cim-next');
+                await page.click('#cim-send'); await page.waitForFunction(() => window.__sent.length === 1);
+                const most = (await page.evaluate(() => window.__sent))[0][1].images, total = most.reduce((n, s) => n + s.length, 0);
+                assert.ok(most.length === 30 && require(server).validImages(most), '30 pages pass the server limits: ' + total);
+                if (!REAL) {
+                    assert.ok(total > 12 * 1024 * 1024, 'close to the 18 MB limit: ' + total);
+                    await page.evaluate(() => { window.__sent = []; }); await noise(1178);
+                    await fill('heavy.pdf'); assert.match(await page.locator('#cim-box').innerText(), /too large to send/); await page.click('.cim-x');
+                    assert.equal((await page.evaluate(() => window.__sent)).length, 0);
+                }
+                await page.evaluate(() => { window.__sent = []; window.__noise = null; });
+            }
+
             // a photo: one page, shrunk to 1900 px, sent as a new JPEG
             await page.unroute('**/*'); await page.route('**/photo.jpg', async r => r.fulfill({ contentType: 'image/jpeg', body: Buffer.from(photo, 'base64') }));
             const photo = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 1200; c.height = 2200; const x = c.getContext('2d'); x.fillStyle = '#eee'; x.fillRect(0, 0, 1200, 2200); return c.toDataURL('image/jpeg').split(',')[1]; });
@@ -120,9 +145,19 @@ function pdf(n) {
             await page.waitForFunction(() => window.__sent.length === 1);
             assert.notEqual((await page.evaluate(() => window.__sent))[0][1].images[0], photo, 'never the original photo');
 
+            // a phone photo taken sideways (EXIF orientation 6): shown and sent upright
+            await page.evaluate(() => { window.__sent = []; });
+            const raw = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 2200; c.height = 1200; const x = c.getContext('2d'); x.fillStyle = '#eee'; x.fillRect(0, 0, 2200, 1200); x.fillStyle = '#f00'; x.fillRect(0, 0, 400, 300); return c.toDataURL('image/jpeg').split(',')[1]; }), 'base64');
+            const exif = Buffer.from('ffe1002245786966000049492a00080000000100120103000100000006000000' + '00000000', 'hex');
+            await page.unroute('**/photo.jpg'); await page.route('**/photo.jpg', r => r.fulfill({ contentType: 'image/jpeg', body: Buffer.concat([raw.subarray(0, 2), exif, raw.subarray(2)]) }));
+            await page.evaluate(() => { window.caseFileReview.cover({ id: 'c1', caseFile: { path: 'case-files/u1/photo.jpg', size: 9 } }); });
+            await page.waitForSelector('#cim-stage'); await page.click('#cim-look');   // the bar of the photo above is kept under the same name
+            assert.deepEqual(await page.locator('.cim-page').evaluate(async i => { await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); const red = (a, b) => { const p = x.getImageData(a, b, 1, 1).data; return p[0] > 200 && p[1] < 60; }; return [c.width, c.height, red(c.width - 20, 20), red(20, 20)]; }), [1036, 1900, true, false], 'upright');
+            await page.click('.cim-x');
+
             assert.deepEqual(gone.map(u => path.basename(u)), ['missing.pdf']); assert.deepEqual(errs, []);
             await page.close();
         }
-        console.log('PASS case-cover-qa' + (REAL ? ' (real pdf.js)' : ''));
+        console.log('PASS case-cover-qa' + (PDFJS ? ' (stand-in + real pdf.js)' : ' (stand-in only: no pdfjs-dist here)'));
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

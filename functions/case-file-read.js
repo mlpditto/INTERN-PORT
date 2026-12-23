@@ -14,6 +14,7 @@ const MAX_PAGES = 30, MAX_B64 = 2 * 1024 * 1024, MAX_TOTAL = 18 * 1024 * 1024;  
 const THIN = 40;   // fewer letters than this per page from iApp = probably handwriting → Gemini reads the pictures
 const LIM = { rows: 240, label: 60, text: 1000, marks: 20, parts: 20 };
 const MAX_OUT = 32000, TIMEOUT = 270000;
+const IAPP_TIME = 150000;   // all pages together: a long file on a slow day must leave Gemini time inside the function's 300 s
 const KINDS = ['hn', 'name', 'id', 'address', 'phone'];
 
 const PROMPT = 'These images are the pages, in order, of a pharmacy intern\'s case log, typed, scanned or handwritten, in Thai and English. Copy what is written, line by line, in reading order, in the same language. '
@@ -119,30 +120,32 @@ async function readOpenAI(images, key, model) {
     return { read: parseRead(extractJson(text)), inputTokens: u.input_tokens || 0, outputTokens: u.output_tokens || 0, tokens: u.total_tokens || 0 };
 }
 
-async function readGemini(parts, prompt, key) {
+async function readGemini(parts, prompt, key, timeout = TIMEOUT) {
     const res = await axios.post(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${key}`, {
         contents: [{ role: 'user', parts: [...parts, { text: prompt }] }],
         generationConfig: { responseMimeType: 'application/json' },
         systemInstruction: { parts: [{ text: SYSTEM }] }
-    }, { timeout: TIMEOUT, maxBodyLength: Infinity });
+    }, { timeout, maxBodyLength: Infinity });
     const answer = (((res.data.candidates || [])[0] || {}).content || {}).parts;
     const usage = res.data.usageMetadata || {};
     return { read: parseRead((answer || []).map(p => p.text || '').join('')), inputTokens: usage.promptTokenCount || 0, outputTokens: usage.candidatesTokenCount || 0, tokens: usage.totalTokenCount || 0 };
 }
 
 // iApp OpenThai OCR Markdown, one covered page per request, four at a time → "=== page N ===" sections. Never stored, never logged.
+// Out of time or a failed page: no further page goes to iApp, and Gemini reads the pictures instead.
 async function iappText(images, key) {
-    const pages = new Array(images.length);
+    const pages = new Array(images.length), end = Date.now() + IAPP_TIME;
     let next = 0;
     const work = async () => {
         while (next < images.length) {
-            const i = next++, form = new FormData();
+            const i = next++, form = new FormData(), left = end - Date.now();
+            if (left <= 0) throw new Error('out of time at page ' + (i + 1) + ' of ' + images.length);
             form.append('file', new Blob([Buffer.from(images[i], 'base64')], { type: 'image/jpeg' }), 'page.jpg');
-            const d = (await axios.post('https://api.iapp.co.th/v3/store/ocr/document/markdown', form, { headers: { apikey: key }, timeout: 60000, maxBodyLength: Infinity, maxContentLength: Infinity })).data || {};
+            const d = (await axios.post('https://api.iapp.co.th/v3/store/ocr/document/markdown', form, { headers: { apikey: key }, timeout: Math.min(60000, left), maxBodyLength: Infinity, maxContentLength: Infinity })).data || {};
             pages[i] = Array.isArray(d.pages) && d.pages.length ? d.pages.map(p => String(p.markdown || '')).join('\n') : String(d.markdown || '');
         }
     };
-    await Promise.all(Array.from({ length: Math.min(4, images.length) }, work));
+    await Promise.all(Array.from({ length: Math.min(4, images.length) }, () => work().catch(e => { next = images.length; throw e; })));
     const letters = pages.reduce((n, p) => n + p.replace(/<[^>]+>|[\s#*|>_-]/g, '').length, 0);
     return { text: pages.map((p, i) => '=== page ' + (i + 1) + ' ===\n' + p).join('\n\n'), thin: letters / pages.length < THIN };
 }
@@ -150,14 +153,15 @@ async function iappText(images, key) {
 // images = the covered pages, base64 JPEG, in order. The file itself never comes here.
 // out.model = the reader that really answered: iApp → Gemini text, or Gemini on the pictures when iApp's text was too thin or iApp failed
 async function readPages(images, keys, model = IAPP) {
+    const start = Date.now(), left = () => TIMEOUT - (Date.now() - start);
     if (READERS[model] === 'anthropic') return { ...(await readClaude(images, keys.anthropic, model)), model };
     if (READERS[model] === 'openai') return { ...(await readOpenAI(images, keys.openai, model)), model };
     if (READERS[model] === 'iapp' && keys.iapp) {
         let ocr = null;
         try { ocr = await iappText(images, keys.iapp); } catch (e) { console.warn('[case-file-read] iApp', e.response ? e.response.status : e.message); }
-        if (ocr && !ocr.thin) return { ...(await readGemini([{ text: ocr.text }], TEXT_PROMPT, keys.gemini)), model: IAPP, iappPages: images.length };
+        if (ocr && !ocr.thin) return { ...(await readGemini([{ text: ocr.text }], TEXT_PROMPT, keys.gemini, left())), model: IAPP, iappPages: images.length };
     }
-    return { ...(await readGemini(images.map(data => ({ inlineData: { mimeType: 'image/jpeg', data } })), PROMPT, keys.gemini)), model: MODEL };
+    return { ...(await readGemini(images.map(data => ({ inlineData: { mimeType: 'image/jpeg', data } })), PROMPT, keys.gemini, left())), model: MODEL };
 }
 
 module.exports = { MODEL, IAPP, READERS, MAX_PAGES, MAX_B64, MAX_TOTAL, THIN, TEXT_PROMPT, allowedPath, validImages, parseRead, readPages, validParts, partRead, applySplit };
