@@ -142,13 +142,14 @@ const hsl = c => { const m = /rgb\((\d+), (\d+), (\d+)\)/.exec(c); return m ? (0
         assert.ok(!(await page.evaluate(() => document.getElementById('u-more-btn').classList.contains('on'))), '⋯ is off again');
         assert.ok(await page.evaluate(() => document.getElementById('u-more-btn').querySelector('i') !== null), '⋯ is back to the icon');
 
-        // ---- Case form: HN + patient on ONE row, required star on HN, one-line note
+        // ---- Case form: V101.597 the case no. (the intern's own) takes the row, the patient name is hidden; required star; one-line note
         const form = await page.evaluate(() => {
             const a = document.getElementById('u-case-id').getBoundingClientRect(), b = document.getElementById('u-case-customer').getBoundingClientRect(), n = document.getElementById('u-case-note').getBoundingClientRect();
             const star = getComputedStyle(document.getElementById('u-case-id').parentElement, '::after');
-            return { sameRow: Math.abs(a.top - b.top) < 3 && b.left > a.right, h: Math.round(a.height), noteH: Math.round(n.height), star: star.content, starColor: star.color, labelHidden: getComputedStyle(document.querySelector('label[for="u-case-id"]')).position === 'absolute' };
+            const wrap = document.querySelector('.submit-patient-fields').getBoundingClientRect(), hint = document.getElementById('u-case-id-hint');
+            return { sameRow: b.width === 0 && document.getElementById('u-case-customer-row').hidden && a.width >= wrap.width - 2 && !!hint && /HN/.test(hint.textContent) && /C-001/.test(document.getElementById('u-case-id').placeholder), h: Math.round(a.height), noteH: Math.round(n.height), star: star.content, starColor: star.color, labelHidden: getComputedStyle(document.querySelector('label[for="u-case-id"]')).position === 'absolute' };
         });
-        assert.ok(form.sameRow && form.h >= 44, 'HN + patient name share a row, 44px tall: ' + JSON.stringify(form));
+        assert.ok(form.sameRow && form.h >= 44, 'V101.597 the case no. takes the whole row (patient name hidden), its hint says never the HN, 44px tall: ' + JSON.stringify(form));
         assert.ok(form.star.includes('*') && form.starColor === 'rgb(220, 38, 38)', 'red required star on HN');
         assert.ok(form.noteH <= 48 && form.labelHidden, 'note is one line, labels are screen-reader only');
         assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('u-case-note')).resize), 'none', 'no resize grip on the one-line note (inline resize:vertical must not win)');
@@ -163,7 +164,7 @@ const hsl = c => { const m = /rgb\((\d+), (\d+), (\d+)\)/.exec(c); return m ? (0
         assert.ok(sys.maxH <= 40 && sys.width, 'small chips that wrap inside the form: ' + JSON.stringify(sys));
         // required = pale green, skippable = pale grey-blue
         const bg = await page.evaluate(() => Object.fromEntries(['u-case-id', 'u-case-customer', 'u-case-note'].map(i => [i, getComputedStyle(document.getElementById(i)).backgroundColor])));
-        assert.equal(bg['u-case-id'], 'rgb(236, 253, 245)', 'HN: pale green'); assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.u-sys-chip')).backgroundColor), 'rgb(236, 253, 245)', 'Disease System chip: pale green');
+        assert.equal(bg['u-case-id'], 'rgb(236, 253, 245)', 'case no.: pale green'); assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.u-sys-chip')).backgroundColor), 'rgb(236, 253, 245)', 'Disease System chip: pale green');
         assert.equal(bg['u-case-customer'], 'rgb(241, 245, 249)', 'patient name (optional): pale'); assert.equal(bg['u-case-note'], 'rgb(241, 245, 249)', 'note (optional): pale');
         // picking works and opens the symptoms
         const chip = k => page.locator(`.u-sys-chip[data-key="${k}"]`);
@@ -331,19 +332,35 @@ const hsl = c => { const m = /rgb\((\d+), (\d+), (\d+)\)/.exec(c); return m ? (0
         await page.evaluate(() => { document.getElementById('u-case-id').value = ''; resetCaseSystems(); });
         const r1 = await page.evaluate(async () => { try { await submitUnifiedCase(); return 'no throw'; } catch (e) { return e.message; } });
         assert.ok(/Case No\. is required/.test(r1), 'toast text unchanged: ' + r1);
-        assert.ok(await page.evaluate(() => document.getElementById('u-case-id').classList.contains('u-err')), 'HN gets the red frame');
+        assert.ok(await page.evaluate(() => document.getElementById('u-case-id').classList.contains('u-err')), 'the case no. gets the red frame');
         await page.locator('#u-case-id').fill('12345');
         assert.ok(!(await page.evaluate(() => document.getElementById('u-case-id').classList.contains('u-err'))), 'typing clears it');
         const r2 = await page.evaluate(async () => { try { await submitUnifiedCase(); return 'no throw'; } catch (e) { return e.message; } });
         assert.ok(/disease system/.test(r2), 'then the system is asked for: ' + r2);
         assert.ok(await page.evaluate(() => document.getElementById('u-case-system').classList.contains('u-err')), 'the chip row gets the red frame');
+        // V101.597: no patient identity — the warning sits on top of the Case form; Send needs the tick (case only), the tick clears after a send
+        const pd = await page.evaluate(async () => { const $ = i => document.getElementById(i); selectSubmissionType('case');
+            document.querySelector('.u-sys-chip[data-key="gi"]').click(); $('u-pdpa-ok').checked = false;
+            let msg = ''; try { await submitUnifiedCase(); } catch (e) { msg = e.message; }
+            const w = $('u-pdpa-warn'), f = $('case-form-section'), lab = $('u-pdpa'), send = $('u-submit-btn').getBoundingClientRect();
+            const vis = (el) => [...el.querySelectorAll('.l1-en, .l1-kr, .l1-th')].filter((x) => getComputedStyle(x).display !== 'none').map((x) => x.className).join();
+            const one = {}; for (const [k, c] of [['en', []], ['kr', ['lang-kr-on']], ['th', ['lang-th-on']], ['both', ['lang-kr-on', 'lang-th-on']]]) { document.body.classList.remove('lang-kr-on', 'lang-th-on'); c.forEach((x) => document.body.classList.add(x)); let m2 = ''; try { await submitUnifiedCase(); } catch (e) { m2 = e.message; } one[k] = [vis(w), vis(lab), vis($('u-pdf-cond')), vis($('u-case-id-hint')), m2]; }
+            document.body.classList.remove('lang-kr-on', 'lang-th-on');
+            const o = { msg, one, err: lab.classList.contains('u-err'), first: f.firstElementChild === w, warn: /never type or attach/.test(w.textContent) && /ห้ามใส่ข้อมูลที่ระบุตัวผู้ป่วย/.test(w.textContent) && /환자 신원 정보 금지/.test(w.textContent),
+                above: lab.getBoundingClientRect().bottom <= send.top + 1, h: lab.getBoundingClientRect().height >= 44 };
+            selectSubmissionType('work'); o.hiddenOnWork = getComputedStyle(lab).display === 'none'; selectSubmissionType('case'); resetCaseSystems(); return o; });
+        assert.ok(/Please tick: no patient identity/.test(pd.msg) && pd.err, 'V101.597 Send without the tick: asks for it and frames it red · ' + pd.msg);
+        assert.ok(pd.first && pd.warn, 'V101.597 the no-patient-identity warning is the first thing in the Case form (EN · KR · TH)');
+        assert.deepEqual(Object.fromEntries(Object.entries(pd.one).map(([k, v]) => [k, v.slice(0, 4)])), { en: ['l1-en', 'l1-en', 'l1-en', 'l1-en'], kr: ['l1-kr', 'l1-kr', 'l1-kr', 'l1-kr'], th: ['l1-th', 'l1-th', 'l1-th', 'l1-th'], both: ['l1-th', 'l1-th', 'l1-th', 'l1-th'] }, 'V101.597 owner "A แก้ทั้งสอง": the warning, the tick, the PDF line and the case-no. hint show ONE language (TH when TH + KR are on)');
+        assert.ok(/^Please tick/.test(pd.one.en[4]) && /체크하세요$/.test(pd.one.kr[4]) && /^กรุณาติ๊ก/.test(pd.one.th[4]) && /^กรุณาติ๊ก/.test(pd.one.both[4]) && !/[ก-๙]/.test(pd.one.en[4]) && !/[A-Za-z]/.test(pd.one.th[4]), 'V101.597 the no-tick message is one language too: ' + JSON.stringify(Object.values(pd.one).map((v) => v[4])));
+        assert.ok(pd.above && pd.h && pd.hiddenOnWork, 'V101.597 the tick sits above Send, ≥ 44 px, and only on Case');
 
         // ---- V101.258: the first pick stays diseaseSystemKey for every existing reader; only a multi-system case gets diseaseSystemKeys
         const sent = await page.evaluate(async () => {
             const out = [], realSubmit = submitCase;
             submitCase = async () => { out.push({ primary: document.getElementById('c-disease-system').value, disease: document.getElementById('c-disease').value, keys: window.caseExtras?.diseaseSystemKeys }); };
             for (const picks of [['renal', 'gi'], ['neuro']]) {
-                document.getElementById('u-case-id').value = '12345';
+                document.getElementById('u-case-id').value = '12345'; document.getElementById('u-pdpa-ok').checked = true;   // V101.597
                 picks.forEach(k => document.querySelector(`.u-sys-chip[data-key="${k}"]`).click());
                 await submitUnifiedCase();
                 out.push(document.querySelectorAll('.u-sys-chip[aria-pressed="true"]').length);
@@ -459,6 +476,6 @@ const hsl = c => { const m = /rgb\((\d+), (\d+), (\d+)\)/.exec(c); return m ? (0
         assert.equal(await page.evaluate(() => document.getElementById('unified-submit-modal').style.display), 'none', '✕ closes the dialog');
         assert.deepEqual(errors.filter(e => !/firebase\./.test(e)), [], 'no page errors');
         await ctx.close();
-        console.log('PASS: Submit New lean — no header/label, ✕ in the launchers row, inline HN + patient, one-line note, Disease System = unbiased multi-select chips, required = pale green / optional = pale, optional details (meds / labs / rights / appointment / ⚠️ ADR Naranjo: 10 questions, live score, saved as `adr`), red frame on a missing field, Submit pinned (no Cancel)');
+        console.log('PASS: Submit New lean — no header/label, ✕ in the launchers row, the case no. alone on its row (patient name hidden, V101.597), one-language patient-identity warning + tick, one-line note, Disease System = unbiased multi-select chips, required = pale green / optional = pale, optional details (meds / labs / rights / appointment / ⚠️ ADR Naranjo: 10 questions, live score, saved as `adr`), red frame on a missing field, Submit pinned (no Cancel)');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

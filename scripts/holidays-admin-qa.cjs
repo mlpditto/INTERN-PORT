@@ -69,6 +69,8 @@ const NAGER_JP = [{ date: '2026-02-11', name: 'Foundation Day', localName: '建�
       await Holidays.load(); out.jpReload = [qa('.hol-list tr').length, qa('.hol-list input:checked').length];
       // ---- the Dashboard strip: saved holidays + health / cat days around TODAY
       const t = n => dayStr(n);
+      // Keep country-panel fixtures out of the rolling window and the month view (e.g. SG Christmas on Dec 20 + 5).
+      S.saved = {};
       S.saved['TH_' + year] = [{ d: t(-1), en: 'Yesterday Holiday', local: '' }, { d: t(5), en: 'Soon Holiday', local: '' }, { d: t(20), en: 'Far Holiday', local: '' }, { d: t(-4), en: 'Too Old Holiday', local: '' }];
       S.obsList = [{ md: t(2).slice(5), k: 'm', en: 'Health Day' }, { md: t(2).slice(5), k: 'c', en: 'Cat Day' }, { md: t(14).slice(5), k: 'm', en: 'Edge Day' }, { md: t(15).slice(5), k: 'm', en: 'Beyond Day' }];
       S.obs = {}; S.obs[t(2).slice(0, 4)] = [{ d: t(2), k: 'c', en: 'Cat Day' }];
@@ -76,10 +78,16 @@ const NAGER_JP = [{ date: '2026-02-11', name: 'Foundation Day', localName: '建�
       const strip = () => document.getElementById('hol-strip'), pills = () => [...strip().querySelectorAll('.hol-pill')].map(p => ({ title: p.title, text: p.textContent.replace(/\s+/g, ' ').trim(), op: p.style.opacity, ok: p.querySelector('.hol-ok').classList.contains('on'), fixed: p.querySelector('.hol-ok').classList.contains('fixed') }));
       out.strip = pills(); out.stripHost = strip().parentElement.id;
       // approve the health day, hide the cat kind, then break a write and see it roll back
-      strip().querySelectorAll('.hol-ok')[1].click(); await new Promise(r => setTimeout(r, 50));
-      out.obsWrite = (() => { const w2 = writes[writes.length - 1]; return [w2[1], w2[2].items.map(i => i.k + ':' + i.en).sort()]; })();
+      const approval = title => strip().querySelector('.hol-pill[title="' + title + '"] button.hol-ok');
+      const start = writes.length;
+      approval('Health Day').click(); await new Promise(r => setTimeout(r, 50));
+      out.healthDate = t(2);
+      out.obsWrites = writes.slice(start).map(([name, id, data]) => [name + '/' + id, data.items.map(i => i.d + ':' + i.k + ':' + i.en).sort()]);
       Holidays.toggleKind('c'); out.noCat = pills().map(p => p.title === 'Cat Day').includes(true); Holidays.toggleKind('c');
-      failWrites = true; const before = pills().filter(p => p.ok).length; strip().querySelectorAll('.hol-ok')[4].click(); await new Promise(r => setTimeout(r, 50)); out.rollback = [before, pills().filter(p => p.ok).length]; failWrites = false;
+      failWrites = true;
+      const edgeOn = () => approval('Edge Day').classList.contains('on');
+      out.rollback = [edgeOn()]; approval('Edge Day').click(); out.rollback.push(edgeOn());
+      await new Promise(r => setTimeout(r, 50)); out.rollback.push(edgeOn()); failWrites = false;
       // ---- V102.276: the month view. 🗓 ▾ opens it; a pill opens its own day; any month; ✓ works inside; the kind switch applies
       const cal = () => document.getElementById('hol-cal'), cells = () => [...cal().querySelectorAll('.hol-c:not(.e)')];
       out.calClosed = [!!cal() && cal().hidden, strip().querySelector('.hol-calbtn').getAttribute('aria-expanded')];
@@ -89,7 +97,6 @@ const NAGER_JP = [{ date: '2026-02-11', name: 'Foundation Day', localName: '建�
       const dayCell = d => cells().find(c => c.querySelector('b').textContent === String(Number(d.slice(8))));
       const inMonth = d => d.slice(0, 7) === todayKey.slice(0, 7);
       // a day of this month that carries the soon holiday (t(5) may fall in the next month: then use the pill route)
-      // by name, not by place: on 20 Dec t(5) is 25 Dec, the day of the SG Christmas fixture, so the pill moved and the day lists two holidays
       [...strip().querySelectorAll('.hol-pill')].find(p => (p.title + p.textContent).includes('Soon Holiday')).click();
       out.pillOpen = [cal().hidden, !!cal().querySelector('.hol-cd'), [...cal().querySelectorAll('.hol-cr')].some(x => x.textContent.includes('Soon Holiday')), Math.min(1, cal().querySelectorAll('.hol-cr .hol-ok.fixed').length)];
       // V102.277 lean + colour: one-line cells, colour by kind, weekend tint, counts in the header, the day's items inline
@@ -106,7 +113,7 @@ const NAGER_JP = [{ date: '2026-02-11', name: 'Foundation Day', localName: '建�
         };
       })();
       // the ✓ inside a pill still toggles (does not just open the calendar)
-      const w0 = writes.length; strip().querySelectorAll('.hol-ok')[1].click(); await new Promise(r => setTimeout(r, 50)); out.pillOkStillWrites = writes.length - w0;
+      const w0 = writes.length; approval('Health Day').click(); await new Promise(r => setTimeout(r, 50)); out.pillOkStillWrites = writes.length - w0;
       // move: next month, back, Today
       const title0 = cal().querySelector('.hol-ch b').textContent;
       cal().querySelector('[aria-label="Next month"]').click(); const title1 = cal().querySelector('.hol-ch b').textContent;
@@ -142,7 +149,9 @@ const NAGER_JP = [{ date: '2026-02-11', name: 'Foundation Day', localName: '建�
       document.getElementById('dashboard-container').style.display = 'block';
       const lg = document.getElementById('login-overlay'); if (lg) lg.style.display = 'none';
       const ag = document.getElementById('adminGuideOverlay'); if (ag) ag.style.display = 'none';
-      S.cal.open = true; S.cal.y = ty; S.cal.m = tm - 1; S.cal.sel = ''; Holidays.renderStrip();
+      // Measure a populated month even when all the upcoming events fall in the next month or year.
+      const soon = t(5);
+      S.cal.open = true; S.cal.y = Number(soon.slice(0, 4)); S.cal.m = Number(soon.slice(5, 7)) - 1; S.cal.sel = ''; Holidays.renderStrip();
       const calR = cal().querySelector('.hol-cal-pane').getBoundingClientRect();
       const sideR = cal().querySelector('.hol-side-pane').getBoundingClientRect();
       out.splitDesktop = {
@@ -165,12 +174,12 @@ const NAGER_JP = [{ date: '2026-02-11', name: 'Foundation Day', localName: '建�
     assert.deepEqual(r.kr, [0, 'idle'], '204 = an empty list, not an error');
     assert.equal(r.err[0], 'error'); assert.match(r.err[1], /permission-denied/, 'a failed save shows the error on the ring (tooltip)');
     assert.deepEqual(r.jpSaved, [1, 1, 'saved'], 'a saved calendar comes back as ticked rows'); assert.deepEqual(r.jpReload, [4, 1], 're-loading the source list keeps the saved ticks');
-    const pills = r.strip.filter(p => p.title !== 'Christmas Day');   // V101.518: the SG ✓ fixture (25 Dec this year) is not part of the window test — from 11 Dec it falls inside "14 ahead" and broke every run
+    const pills = r.strip;
     assert.deepEqual(pills.map(p => p.title), ['Yesterday Holiday', 'Health Day', 'Cat Day', 'Soon Holiday', 'Edge Day'], 'window: 3 days back … 14 ahead (4 days old, 15 and 20 ahead are out): ' + JSON.stringify(pills.map(p => p.text)));
     assert.equal(pills[0].op, '0.5', 'a day that is past is faded'); assert.ok(pills[0].fixed && pills[0].ok && pills[3].fixed, 'public holidays are ✓ (ticked in the panel), not switchable here');
     assert.deepEqual(pills.filter(p => !p.fixed).map(p => p.ok), [false, true, false], 'health / cat days need an approval: only the Cat Day is approved'); assert.equal(r.stripHost, 'tab-sidequest', 'the strip sits at the top of the Dashboard');
-    assert.equal(r.obsWrite[0].startsWith('OBS_'), true, 'approvals are saved in holidays/OBS_<year>'); assert.deepEqual(r.obsWrite[1], ['c:Cat Day', 'm:Health Day'], 'approving the health day keeps the cat day');
-    assert.equal(r.noCat, false, 'the kind switch hides the cat days'); assert.deepEqual(r.rollback, [r.rollback[0], r.rollback[0]], 'a failed write rolls the ✓ back'); assert.deepEqual(r.emptyHidden, [false, 0, true], 'nothing in the window → no pills, but the 🗓 button stays so the month view is reachable');
+    assert.deepEqual(r.obsWrites, [['holidays/OBS_' + r.healthDate.slice(0, 4), [r.healthDate + ':c:Cat Day', r.healthDate + ':m:Health Day']]], 'one approval write in the event year keeps the cat day');
+    assert.equal(r.noCat, false, 'the kind switch hides the cat days'); assert.deepEqual(r.rollback, [false, true, false], 'a failed write rolls the ✓ back'); assert.deepEqual(r.emptyHidden, [false, 0, true], 'nothing in the window → no pills, but the 🗓 button stays so the month view is reachable');
     assert.deepEqual(r.calClosed, [true, 'false'], 'the month view is closed until 🗓 is tapped');
     assert.equal(r.calOpen[0], false); assert.match(r.calOpen[1], /\d{4}$/); assert.equal(r.calOpen[2], r.calOpen[3], 'one cell per day of the month'); assert.equal(r.calOpen[4], 1, 'today has its own mark');
     assert.deepEqual(r.pillOpen, [false, true, true, 1], 'a pill opens the month on its day, lists it, a public holiday is a fixed ✓');
