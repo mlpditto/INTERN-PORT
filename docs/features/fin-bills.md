@@ -37,6 +37,7 @@ weekly line that compares what was spent with the daily budgets of the same 7 da
 - **R13 Privacy.** Bills never leave the intern's own doc: nothing is sent to admin, AI, LINE or Telegram. Reminders are in-app only in A (push by LINE / Telegram would need the server to read FIN, which it does not today; not part of A).
 - **R14 Language.** FIN is English-only today; the new labels follow that (no TH / KR in A).
 - **R15 Sizes.** No side scroll and no text cut at 320 / 390 px; buttons ≥ 44 px tall on touch.
+- **R16 Look (palette 1 · mint, owner 2026-12-23: "1 แต่ปุ่มกด บางอันดูใหญ่ ไม่ค่อยสวย").** Mint background and tabs, white cards with a soft shadow, category chips tinted by category (ON = the dark shade, white text ≥ 4.5:1). Each category emoji in FIN shows an AI-drawn icon (`public/fin-icons/*.webp`, Gemini web, no text / logo / brand / person); the emoji stays in the text for screen readers and comes back if any icon file fails to load. Smaller buttons: in the bill strip **Paid ✓** is a small pill and **Not this month** a text button, both on the bill's own line at 390 px (the due text goes beside the name at 320 px) with a 44 px tap height; **＋ Add** is a pill beside the note. Numbers, text, logic and the green / orange / red status colours do not change.
 
 ## Owner decisions (2026-12-23: A on all four)
 
@@ -47,7 +48,7 @@ weekly line that compares what was spent with the daily budgets of the same 7 da
 
 ## Scripts that drive it
 
-- `fin-bills-qa` (new, Playwright, the real index.html, clock pinned): R1–R10, R14, R15 — add / edit / delete a bill, short months, the 3-day window, Paid ✓ → one expense, undo by deleting the expense, skip, daily budget untouched, the weekly line and the Weeks card numbers, no Beri call on a paid bill, 320 / 390 px.
+- `fin-bills-qa` (new, Playwright, the real index.html, clock pinned): R1–R10, R14, R15, R16 — add / edit / delete a bill, short months, the 3-day window, Paid ✓ → one expense, undo by deleting the expense, skip, daily budget untouched, the weekly line and the Weeks card numbers, no Beri call on a paid bill, 320 / 390 px.
 - `fin-sync-check` (extended): R11 — a bill added on device A and deleted on device B stays deleted; a paid month merges; an old doc without bills still syncs.
 - step 6 (the agenda row and the red dot) is driven in `fin-bills-qa` too; `schedule-checkin-fin-qa` and `schedule-ui-qa` still pass unchanged.
 - Must still pass unchanged: `fin-sync-check`, `fin-month-donut-caps-qa`, `schedule-checkin-fin-qa`.

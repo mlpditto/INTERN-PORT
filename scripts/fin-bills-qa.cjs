@@ -96,6 +96,24 @@ const side = page => page.evaluate(() => { const m = document.querySelector('#fi
         ok(!(await dueRows(page)).some(r => r.startsWith('bGym|')) && await page.evaluate(() => finLoad().bills.bGym.skip['2026-12'] === true && finLoad().expenses.length) === n1, 'R6 Not this month hides it for December, no expense');
         ok(await page.$$eval('#finModal .fin-due-row .fin-btn', b => b.every(x => x.getBoundingClientRect().height >= 43.5)), 'R15 strip buttons ≥ 44 px');
         ok(!(await side(page)), 'R15 Today with the strip: no side scroll at 390');
+        // R16 palette 1 (owner 2026-12-23 "1 แต่ปุ่มกด บางอันดูใหญ่ ไม่ค่อยสวย")
+        await page.waitForFunction(() => document.documentElement.classList.contains('fin-ico-ok'), null, { timeout: 5000 }).catch(() => {});
+        const look = await page.evaluate(() => {
+            const L = c => { const m = c.match(/\d+(\.\d+)?/g).map(Number); const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); };
+            const cr = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+            const row = document.querySelector('#finModal .fin-due-row'), t = row.querySelector('.t').getBoundingClientRect(), bs = [...row.querySelectorAll('.fin-btn')].map(b => b.getBoundingClientRect());
+            const chip = document.querySelector('#finModal .fin-cat[data-cat="🍜 Food"]'), on = document.querySelector('#finModal .fin-cat.on'), ico = chip.querySelector('.fin-ico');
+            const add = document.querySelector('#finModal .fin-btn.fin-add').getBoundingClientRect(), note = document.getElementById('fin-note').getBoundingClientRect();
+            const lbl = document.querySelector('#finModal .fin-lbl'), tab = document.querySelector('#finModal .fin-tabs button.on');
+            return { ok: document.documentElement.classList.contains('fin-ico-ok'), chipText: chip.textContent, k: ico && ico.dataset.k, bg: ico ? getComputedStyle(ico).backgroundImage : '',
+                cats: [...document.querySelectorAll('#finModal .fin-cats .fin-cat')].every(c => c.querySelector('.fin-ico')), oneRow: bs.every(b => Math.abs((b.top + b.bottom) / 2 - (t.top + t.bottom) / 2) < 12), rowH: Math.round(row.getBoundingClientRect().height),
+                addH: Math.round(add.height), addRow: Math.abs(add.top + add.height / 2 - (note.top + note.height / 2)) < 6, addW: Math.round(add.width),
+                onCr: cr(getComputedStyle(on).color, getComputedStyle(on).backgroundColor), lblCr: cr(getComputedStyle(lbl).color, 'rgb(255,255,255)'), tabCr: cr(getComputedStyle(tab).color, getComputedStyle(tab).backgroundColor) };
+        });
+        ok(look.ok && look.cats && look.k === 'food' && /fin-icons\/food\.webp/.test(look.bg) && look.chipText === '🍜 Food', 'R16 every category chip shows its AI icon (fin-icons/*.webp) and keeps its emoji text: ' + JSON.stringify([look.chipText, look.k]));
+        ok(look.oneRow && look.rowH <= 60, 'R16 Paid ✓ and Not this month sit on the bill\'s own line at 390 (row ' + look.rowH + ' px, was about 90)');
+        ok(look.addRow && look.addH >= 43.5 && look.addW < 140, 'R16 ＋ Add is a pill beside the note (' + look.addW + ' × ' + look.addH + ' px), not a full-width bar');
+        ok(look.onCr >= 4.5 && look.lblCr >= 4.5 && look.tabCr >= 4.5, 'R16 contrast ≥ 4.5: chip ON ' + look.onCr.toFixed(2) + ', label ' + look.lblCr.toFixed(2) + ', tab ON ' + look.tabCr.toFixed(2));
         // Schedule: agenda + dot
         const ag = await page.evaluate(() => { finBillDot(); const it = schAgendaItems().filter(x => x.icon === '💰'); const b = document.getElementById('sch-fin-btn'); return { it: it.map(x => x.title + '|' + (x.bucket || '') + '|' + (x.tag || '') + '|' + x.act), dot: b.classList.contains('has-due'), label: b.getAttribute('aria-label') }; });
         ok(JSON.stringify(ag.it) === JSON.stringify(['Internet <b> ฿ 599 due|today|3 days late|finOpen()', 'Room rent ฿ 4,500 due|||finOpen()']),

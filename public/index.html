@@ -827,15 +827,15 @@
         .lean-activity .activity-more { width:36px; height:36px; min-width:36px; min-height:36px; padding:0; border-radius:50%; background:rgba(255,255,255,.6); }
         /* V100.78: FIN money-plan popup */
         #finModal { z-index:10000; }   /* V101.82: opened from Schedule (also z 9999, later in the page) — must stack above it */
-        #finModal .modal-content { text-align:left; padding:14px 14px calc(18px + env(safe-area-inset-bottom)); max-width:430px; max-height:88vh; max-height: 88dvh; }
+        #finModal .modal-content { text-align:left; padding:14px 14px calc(18px + env(safe-area-inset-bottom)); max-width:430px; background:linear-gradient(180deg,#d1fae5 0,#f0fdf4 160px,#fff 420px); max-height:88vh; max-height: 88dvh; }
         #finModal .fin-head { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
-        #finModal .fin-head h3 { margin:0; font-size:1.05em; font-weight:900; color:#065f46; }
+        #finModal .fin-head h3 { margin:0; font-size:1.05em; font-weight:900; color:#047857; }
         #finModal .fin-x { width:30px; height:30px; border:1px solid #e2e8f0; border-radius:8px; background:#fff; color:#475569; cursor:pointer; padding:0; }
         #finModal .fin-sync { width:auto; min-height:0; margin:0 0 0 auto; padding:3px 9px; border:1px solid #e2e8f0; border-radius:999px; background:#f8fafc; color:#64748b; font-size:0.68em; font-weight:800; cursor:pointer; white-space:nowrap; font-variant-numeric:tabular-nums; }
         #finModal .fin-sync.bad { border-color:#fecaca; background:#fef2f2; color:#b91c1c; }
-        #finModal .fin-tabs { display:flex; gap:4px; background:#f1f5f9; border-radius:999px; padding:3px; margin-bottom:10px; }
-        #finModal .fin-tabs button { flex:1; border:0; background:transparent; border-radius:999px; padding:7px; font-weight:800; font-size:0.8em; color:#64748b; cursor:pointer; margin:0; width:auto; }
-        #finModal .fin-tabs button.on { background:#fff; color:#065f46; box-shadow:0 1px 3px rgba(15,23,42,0.12); }
+        #finModal .fin-tabs { display:flex; gap:4px; background:#a7f3d0; border-radius:999px; padding:3px; margin-bottom:10px; }
+        #finModal .fin-tabs button { flex:1; border:0; background:transparent; border-radius:999px; padding:7px; font-weight:800; font-size:0.8em; color:#065f46; cursor:pointer; margin:0; width:auto; }
+        #finModal .fin-tabs button.on { background:#047857; color:#fff; box-shadow:0 2px 6px rgba(5,150,105,0.35); }
         #finModal .fin-nav { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:8px; font-weight:800; font-size:0.9em; color:#0f172a; }
         /* Scoped to .fin-nav-arrow so it cannot squash the budget chip that also sits here. */
         /* Six items share this row on Month. The title must not shrink-and-wrap (at 360px it
@@ -867,14 +867,15 @@
         #finModal .fin-mini { font-size:0.75em; font-weight:700; color:#64748b; margin-bottom:7px; }
         #finModal .fin-stats { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:0.78em; color:#475569; }
         #finModal .fin-stats b { font-weight:800; }
-        #finModal .fin-card { border:1px solid #e2e8f0; border-radius:14px; padding:10px 12px; margin-bottom:8px; background:#fff; }
+        #finModal .fin-card { border:0; border-radius:16px; padding:10px 12px; margin-bottom:8px; background:#fff; box-shadow:0 1px 8px rgba(15,23,42,0.08); }
         /* V100.91: Today's hero is a borderless two-row strip; V100.94 gave Month the same
            shape, so the gradient .fin-card.hero and the .fin-kv grid it used are both gone. */
-        #finModal .fin-hero { padding:2px 2px 10px; margin-bottom:8px; border-bottom:1px solid #e2e8f0; }
+        #finModal .fin-hero { padding:12px; margin-bottom:8px; background:#fff; border-radius:16px; box-shadow:0 2px 10px rgba(5,150,105,0.12); }
+        #finModal .fin-hero:has(.fin-big.over) { background:#fff1f2; box-shadow:0 2px 10px rgba(220,38,38,0.15); }
         #finModal .fin-hero-row { display:flex; align-items:baseline; gap:8px; }
         #finModal .fin-hero-row .fin-big { flex:1; min-width:0; }
         #finModal .fin-hero-row.bar { align-items:center; margin-top:9px; }
-        #finModal .fin-hero-row.bar .fin-bar { flex:1; height:5px; margin:0; }
+        #finModal .fin-hero-row.bar .fin-bar { flex:1; height:10px; margin:0; }
         #finModal .fin-hero-row.bar .fin-sub { margin:0; white-space:nowrap; }
         #finModal .fin-budget { width:auto; min-height:0; margin:0; padding:5px 11px; border:1px solid #a7f3d0; border-radius:999px; background:#fff; color:#065f46; font-size:0.75em; font-weight:800; cursor:pointer; white-space:nowrap; }
         #finModal .fin-budget.unset { border-style:dashed; color:#047857; }
@@ -884,24 +885,54 @@
         #finModal .fin-budget-edit { display:flex; align-items:center; gap:5px; }
         #finModal .fin-budget-edit input { width:72px; margin:0; border:1.5px solid #6ee7b7; border-radius:999px; padding:5px 10px; font-weight:800; text-align:right; }
         #finModal .fin-budget-ok { width:30px; height:30px; min-height:0; margin:0; padding:0; border:0; border-radius:999px; background:#10b981; color:#fff; font-weight:900; cursor:pointer; }
-        #finModal .fin-lbl { font-size:0.66em; font-weight:900; text-transform:uppercase; letter-spacing:0.07em; color:#64748b; }
-        #finModal .fin-big { font-size:1.8em; font-weight:900; color:#065f46; line-height:1.15; }
+        #finModal .fin-lbl { font-size:0.66em; font-weight:900; text-transform:uppercase; letter-spacing:0.07em; color:#047857; }
+        #finModal .fin-big { font-size:1.8em; font-weight:900; color:#047857; line-height:1.15; }
         #finModal .fin-big.over { color:#b91c1c; }
         #finModal .fin-big.none { color:#94a3b8; }
         #finModal .fin-big small { font-size:0.45em; color:#64748b; font-weight:700; }
         #finModal .fin-sub { font-size:0.76em; color:#475569; margin-top:2px; }
-        #finModal .fin-bar { height:8px; border-radius:999px; background:#e2e8f0; overflow:hidden; margin:8px 0 4px; }
-        #finModal .fin-bar > i { display:block; height:100%; background:#10b981; border-radius:999px; }
-        #finModal .fin-bar > i.warn { background:#f59e0b; } #finModal .fin-bar > i.over { background:#ef4444; }
+        #finModal .fin-bar { height:10px; border-radius:999px; background:#d1fae5; overflow:hidden; margin:8px 0 4px; }
+        #finModal .fin-bar > i { display:block; height:100%; background:linear-gradient(90deg,#34d399,#059669); border-radius:999px; }
+        #finModal .fin-bar > i.warn { background:linear-gradient(90deg,#fcd34d,#d97706); } #finModal .fin-bar > i.over { background:linear-gradient(90deg,#f87171,#dc2626); }
         #finModal .fin-amt { display:flex; align-items:center; gap:6px; border:1.5px solid #e2e8f0; border-radius:12px; padding:4px 10px; margin-bottom:8px; background:#fff; }
         #finModal .fin-amt span { color:#64748b; font-weight:800; }
         #finModal .fin-amt input { border:0; outline:0; font-size:1.25em; font-weight:900; width:100%; color:#0f172a; margin:0; padding:4px 0; background:transparent; }
         #finModal .fin-cats { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
         #finModal .fin-cat { width:auto; margin:0; border:1px solid #e2e8f0; background:#fff; border-radius:999px; padding:4px 9px; font-size:0.74em; font-weight:800; color:#475569; cursor:pointer; min-height:32px; }
         #finModal .fin-cat.on { background:#ecfdf5; border-color:#6ee7b7; color:#065f46; }
+        /* V101.598 palette 1 · mint (owner 2026-12-23 via PO: "1 แต่ปุ่มกด บางอันดูใหญ่ ไม่ค่อยสวย"): category chips tinted by category, ON = the dark shade (white text ≥ 4.5:1) */
+        #finModal .fin-cat[data-cat="🍜 Food"] { background:rgba(249,115,22,0.12); border-color:rgba(249,115,22,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="🍜 Food"].on { background:#c2410c; border-color:#c2410c; color:#fff; }
+        #finModal .fin-cat[data-cat="🥤 Drink"] { background:rgba(6,182,212,0.12); border-color:rgba(6,182,212,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="🥤 Drink"].on { background:#0e7490; border-color:#0e7490; color:#fff; }
+        #finModal .fin-cat[data-cat="☕ Coffee"] { background:rgba(180,83,9,0.12); border-color:rgba(180,83,9,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="☕ Coffee"].on { background:#92400e; border-color:#92400e; color:#fff; }
+        #finModal .fin-cat[data-cat="🚌 Travel"] { background:rgba(37,99,235,0.12); border-color:rgba(37,99,235,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="🚌 Travel"].on { background:#1d4ed8; border-color:#1d4ed8; color:#fff; }
+        #finModal .fin-cat[data-cat="🛒 Groceries"] { background:rgba(22,163,74,0.12); border-color:rgba(22,163,74,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="🛒 Groceries"].on { background:#15803d; border-color:#15803d; color:#fff; }
+        #finModal .fin-cat[data-cat="📱 Subs"] { background:rgba(124,58,237,0.12); border-color:rgba(124,58,237,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="📱 Subs"].on { background:#6d28d9; border-color:#6d28d9; color:#fff; }
+        #finModal .fin-cat[data-cat="🎉 Fun"] { background:rgba(219,39,119,0.12); border-color:rgba(219,39,119,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="🎉 Fun"].on { background:#be185d; border-color:#be185d; color:#fff; }
+        #finModal .fin-cat[data-cat="💊 Health"] { background:rgba(220,38,38,0.12); border-color:rgba(220,38,38,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="💊 Health"].on { background:#b91c1c; border-color:#b91c1c; color:#fff; }
+        #finModal .fin-cat[data-cat="📚 Study"] { background:rgba(79,70,229,0.12); border-color:rgba(79,70,229,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="📚 Study"].on { background:#4338ca; border-color:#4338ca; color:#fff; }
+        #finModal .fin-cat[data-cat="📦 Other"] { background:rgba(13,148,136,0.12); border-color:rgba(13,148,136,0.45); color:#1f2937; } #finModal .fin-cat[data-cat="📦 Other"].on { background:#0f766e; border-color:#0f766e; color:#fff; }
+        /* AI-drawn category icons (public/fin-icons/*.webp, Gemini web): the emoji stays in the text (screen readers, copy, tests) and is swapped for
+           the picture only after every icon file has loaded (html.fin-ico-ok, finIcoPreload); if one fails, all stay emoji. */
+        html.fin-ico-ok #finModal .fin-ico { display:inline-block; width:1.3em; height:1.3em; vertical-align:-0.3em; overflow:hidden; white-space:nowrap; text-indent:200%; background:center / contain no-repeat; border-radius:24%; }
+        html.fin-ico-ok #finModal .fin-ico[data-k="food"] { background-image:url("fin-icons/food.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="drink"] { background-image:url("fin-icons/drink.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="coffee"] { background-image:url("fin-icons/coffee.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="travel"] { background-image:url("fin-icons/travel.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="groceries"] { background-image:url("fin-icons/groceries.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="subs"] { background-image:url("fin-icons/subs.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="fun"] { background-image:url("fin-icons/fun.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="health"] { background-image:url("fin-icons/health.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="study"] { background-image:url("fin-icons/study.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="other"] { background-image:url("fin-icons/other.webp"); }
+        html.fin-ico-ok #finModal .fin-ico[data-k="bill"] { background-image:url("fin-icons/bill.webp"); }
+        html.fin-ico-ok #finModal .fin-item .ic, html.fin-ico-ok #finModal .fin-rate-row .ic { background:transparent; } html.fin-ico-ok #finModal .fin-item .ic .fin-ico { width:26px; height:26px; vertical-align:0; }
+        html.fin-ico-ok #finModal .fin-donut .c .fin-ico { width:44px; height:44px; } html.fin-ico-ok #finModal .fin-cal s .fin-ico { width:20px; height:20px; vertical-align:middle; }
+        /* Note + Add on one row: Add is a compact pill (44 px tap height) instead of a full-width bar */
+        #finModal .fin-add-row { display:flex; align-items:center; gap:8px; } #finModal .fin-add-row .fin-note { flex:1 1 auto; min-width:0; margin:0; }
+        #finModal .fin-btn.fin-add { flex:0 0 auto; width:auto; min-height:44px; padding:0 18px; border-radius:999px; font-size:0.84em; font-weight:800; }
         #finModal .fin-note { width:100%; border:1.5px solid #e2e8f0; border-radius:12px; padding:7px 10px; font-size:0.85em; margin:0 0 8px; }
         #finModal .fin-time { width:auto; flex:0 0 auto; margin:0; padding:5px 6px; font-weight:800; font-variant-numeric:tabular-nums; }
-        #finModal .fin-btn { width:100%; border:0; border-radius:12px; padding:10px; margin:0; font-weight:900; font-size:0.88em; cursor:pointer; background:linear-gradient(135deg,#10b981,#059669); color:#fff; }
+        #finModal .fin-btn { width:100%; border:0; border-radius:12px; padding:10px; margin:0; font-weight:900; font-size:0.88em; cursor:pointer; background:linear-gradient(135deg,#059669,#047857); color:#fff; }
         #finModal .fin-btn.ghost { background:#fff; color:#065f46; border:1px solid #a7f3d0; }
         #finModal .fin-btn.sm { width:auto; padding:6px 12px; font-size:0.78em; }
         #finModal .fin-item { display:flex; align-items:center; gap:8px; font-size:0.84em; padding:6px 2px; border-bottom:1px dashed #e2e8f0; }
@@ -909,7 +940,7 @@
         #finModal .fin-item.editing { flex-wrap:wrap; }
         #finModal .fin-item.editing .fin-cats { flex-basis:100%; margin:6px 0 2px; }
         #finModal .fin-item.editing .fin-time { width:6ch; text-align:center; }
-        #finModal .fin-item .ic { width:26px; height:26px; border-radius:8px; background:#f1f5f9; display:grid; place-items:center; flex:0 0 auto; }
+        #finModal .fin-item .ic { width:26px; height:26px; border-radius:10px; background:#f1f5f9; display:grid; place-items:center; flex:0 0 auto; }
         #finModal .fin-item .n { flex:1; min-width:0; overflow-wrap:anywhere; cursor:pointer; } #finModal .fin-item .n small { display:block; color:#94a3b8; font-size:0.85em; }
         #finModal .fin-item .a { font-weight:900; white-space:nowrap; }
         #finModal .fin-item .del { width:auto; min-height:0; margin:0; padding:2px 6px; border:0; background:transparent; color:#cbd5e1; cursor:pointer; font-size:1em; }
@@ -940,14 +971,18 @@
         #finModal .fin-row { display:flex; align-items:center; gap:8px; }
         #finModal .fin-row input { margin:0; width:110px; border:1.5px solid #e2e8f0; border-radius:10px; padding:6px 10px; font-weight:800; text-align:right; }
         /* V101.598 FIN A (docs/features/fin-bills.md): 🔔 due strip on Today, 🔁 Bills card on Plan, Weeks card on Month, the week line */
-        #finModal .fin-due { border-color:#fcd34d; background:#fffbeb; }
-        #finModal .fin-due-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:4px 0 6px; }
-        #finModal .fin-due-row + .fin-due-row { border-top:1px dashed #fcd34d; padding-top:8px; }
-        #finModal .fin-due-row .t { flex:1 1 100%; min-width:0; font-size:0.86em; font-weight:800; color:#0f172a; overflow-wrap:anywhere; }
+        #finModal .fin-due { background:linear-gradient(135deg,#fff7ed,#ffedd5); border-left:5px solid #f97316; }
+        #finModal .fin-due-row { display:flex; flex-wrap:nowrap; align-items:center; gap:0 2px; padding:2px 0; }
+        #finModal .fin-due-row + .fin-due-row { border-top:1px dashed #fcd34d; padding-top:2px; }
+        #finModal .fin-due-row .t { flex:1 1 auto; min-width:0; font-size:0.82em; font-weight:800; color:#0f172a; overflow-wrap:anywhere; }
         #finModal .fin-due-row .t small { display:block; font-weight:700; color:#92400e; }
         #finModal .fin-due-row.now .t small { color:#b45309; } #finModal .fin-due-row.late .t small { color:#b91c1c; }
-        #finModal .fin-due-row.late { color:#b91c1c; }
-        #finModal .fin-due-row .fin-btn { flex:1 1 0; min-height:44px; }
+        #finModal .fin-due-row.late, #finModal .fin-due-row.late .t { color:#b91c1c; }
+        /* Paid ✓ = a small solid pill, Not this month = a text button; both keep a 44 px tap height (transparent border around a 34 px pill) */
+        #finModal .fin-due-row .fin-btn { flex:0 0 auto; width:auto; min-height:44px; padding:0 9px; border:5px solid transparent; background-clip:padding-box; border-radius:999px; font-size:0.74em; font-weight:800; white-space:nowrap; }
+        #finModal .fin-due-row .t + .fin-btn { margin-left:auto; } #finModal .fin-due-row .t b { white-space:nowrap; }
+        #finModal .fin-due-row .fin-btn.ghost { background:transparent; border-color:transparent; padding:0 3px; color:#065f46; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+        @media (max-width:360px) { #finModal .fin-due-row { flex-wrap:wrap; } #finModal .fin-due-row .t { flex-basis:100%; } #finModal .fin-due-row .t small { display:inline; margin-left:6px; } }
         #finModal .fin-bill-form { border:1px dashed #a7f3d0; border-radius:12px; padding:8px; margin:6px 0; }
         #finModal .fin-bill-form .fin-note { width:100%; margin:0 0 6px; }
         #finModal .fin-bill-nums { flex-wrap:wrap; margin-bottom:6px; font-size:0.8em; font-weight:800; color:#475569; }
@@ -23346,6 +23381,29 @@
             }
         }
 
+        // Palette 1 icons: wrap each category emoji in the FIN modal in <span class="fin-ico" data-k=…> (text unchanged, so textContent,
+        // screen readers and tests read the same emoji); CSS shows the picture only when html.fin-ico-ok is set (every file loaded).
+        const FIN_ICO = { '🍜': 'food', '🥤': 'drink', '☕': 'coffee', '🚌': 'travel', '🛒': 'groceries', '📱': 'subs', '🎉': 'fun', '💊': 'health', '📚': 'study', '📦': 'other', '🔁': 'bill', '🔔': 'bill' };
+        const FIN_ICO_RE = /(🍜|🥤|☕|🚌|🛒|📱|🎉|💊|📚|📦|🔁|🔔)\uFE0F?/g;
+        let finIcoState = '';
+        function finIcoPreload() {
+            if (finIcoState) return; finIcoState = 'loading';
+            const ks = [...new Set(Object.values(FIN_ICO))]; let left = ks.length;
+            ks.forEach(k => { const im = new Image(); im.onload = () => { if (--left === 0 && finIcoState === 'loading') { finIcoState = 'ok'; document.documentElement.classList.add('fin-ico-ok'); } }; im.onerror = () => { finIcoState = 'fail'; }; im.src = 'fin-icons/' + k + '.webp'; });
+        }
+        function finIcoWrap() {
+            if (typeof document === 'undefined' || typeof document.querySelector !== 'function' || typeof NodeFilter === 'undefined') return;   // fin-sync-check runs this code without a page
+            const root = document.querySelector('#finModal .modal-content'); if (!root) return;
+            finIcoPreload();
+            const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => { const p = n.parentElement; return !p || p.closest('.fin-ico, input, textarea, select, option, .n') && !p.closest('.n small') ? NodeFilter.FILTER_REJECT : (FIN_ICO_RE.test(n.nodeValue) ? (FIN_ICO_RE.lastIndex = 0, NodeFilter.FILTER_ACCEPT) : NodeFilter.FILTER_SKIP); } });
+            const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+            nodes.forEach(n => {
+                const f = document.createDocumentFragment(); let last = 0; const v = n.nodeValue; FIN_ICO_RE.lastIndex = 0; let m;
+                while ((m = FIN_ICO_RE.exec(v))) { if (m.index > last) f.appendChild(document.createTextNode(v.slice(last, m.index))); const s = document.createElement('span'); s.className = 'fin-ico'; s.dataset.k = FIN_ICO[m[1]]; s.textContent = m[0]; f.appendChild(s); last = m.index + m[0].length; }
+                if (last < v.length) f.appendChild(document.createTextNode(v.slice(last)));
+                n.parentNode.replaceChild(f, n);
+            });
+        }
         function finOpen() {
             finState.tab = 'today'; finState.month = finToday().slice(0, 7); finState.selDay = null; finState.editId = null; finState.editBudget = false; finState.editDaily = false; finState.billEdit = null;
             finRender();
@@ -23741,7 +23799,8 @@
             </div>`;
         }
 
-        function finRender() {
+        function finRender() { finRenderBody(); finIcoWrap(); }   // palette 1: category emoji → AI icons after every render
+        function finRenderBody() {
             const data = finLoad(), body = document.getElementById('fin-body');
             if (!body) return;
             document.querySelectorAll('#finModal .fin-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === finState.tab));
@@ -23816,8 +23875,7 @@
                         <div class="fin-amt"><span>฿</span><input id="fin-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" oninput="finHoursHint()"></div>
                         <div class="fin-hours" id="fin-hours" style="display:none" aria-live="polite"></div>
                         <div class="fin-cats">${FIN_CATS.map(c => `<button type="button" class="fin-cat${c === finState.cat ? ' on' : ''}" data-cat="${c}" onclick="finPickCat(this)">${c}</button>`).join('')}</div>
-                        <input id="fin-note" class="fin-note" maxlength="80" placeholder="Note (optional)">
-                        <button type="button" class="fin-btn" onclick="finAdd()">＋ Add</button>
+                        <div class="fin-add-row"><input id="fin-note" class="fin-note" maxlength="80" placeholder="Note (optional)"><button type="button" class="fin-btn fin-add" onclick="finAdd()">＋ Add</button></div>
                     </div>
                     <div class="fin-card">
                         ${items.length ? '<div class="fin-lbl" style="margin-bottom:4px;">Items</div>' + items.map(e => finState.editId === e.id
