@@ -33,7 +33,12 @@ ok(D.PHARM === 'ยังไม่ผ่านการตรวจโดยเ�
 const REVIEWED = ['cala', 'antacid', 'eye-drop', 'eye-oint', 'nasal-ster', 'vag-tab', 'abx-cap', 'cpm', 'nsaid', 'fung-cream', 'insulin'];
 ok(JSON.stringify(L.filter(c => c.reviewed && c.reviewed.at === '2026-12-20').map(c => c.id).sort()) === JSON.stringify(REVIEWED.slice().sort()), 'S14 exactly the 11 cards passed on 2026-12-20 carry that review (got ' + L.filter(c => c.reviewed && c.reviewed.at === '2026-12-20').map(c => c.id).join(', ') + ')');
 REVIEWED.forEach(id => { const r = by[id] && by[id].reviewed; ok(!!r && r.by === 'owner' && r.role === 'pharmacist' && r.at === '2026-12-20' && r.agree === 'Duet + Grok', 'S14 ' + id + ' reviewed = owner · pharmacist · 2026-12-20 · Duet + Grok'); });
-ok(L.filter(c => c.special).every(c => !c.reviewed), 'S14 no ★ special card is marked reviewed');
+// V101.594 K82: the owner (a pharmacist) passed ★ 34–36 on 2026-12-23 ("A ผ่าน ติดป้ายตรวจแล้ว"); the 9 older ★ (25–33) are not read yet
+const REVIEWED3 = ['levo', 'simva', 'metro'];
+ok(JSON.stringify(L.filter(c => c.special && c.reviewed).map(c => c.id)) === JSON.stringify(REVIEWED3) && L.slice(24, 33).every(c => !c.reviewed), 'S14 of the ★ cards only 34–36 carry reviewed; 25–33 do not');
+REVIEWED3.forEach(id => { const r = by[id] && by[id].reviewed; ok(!!r && r.by === 'owner' && r.role === 'pharmacist' && r.at === '2026-12-23' && Object.isFrozen(r) && !/[A-Z][a-z]+ [A-Z]/.test(JSON.stringify(r)), 'S14 ' + id + ' reviewed = owner · pharmacist · 2026-12-23 (no person name)'); });
+const SHA3 = require('crypto').createHash('sha256').update(REVIEWED3.map(id => by[id].th + '|' + by[id].clue + '|' + by[id].back + '|' + by[id].src).join('\n')).digest('hex');
+ok(SHA3 === '13ef3fb78671c2d6397bf4b1a605548fa6911e9d1c7b492cc274a28d959f7074', 'S14 ★ 34–36 keep the exact name / label / back / source the owner passed (sha ' + SHA3 + ')');
 // V101.593 K39: the owner (a pharmacist) passed the other 13 basic cards of data v7-2026-12-20 on 2026-12-23 ("K39-A = ตรวจครบแล้ว ผ่านทั้ง 24 ใบ")
 const REVIEWED2 = ['para-tab', 'nasal-dec', 'supp', 'ster-cream', 'lozenge', 'para-syr', 'ors', 'ear-drop', 'inh-ster', 'inh-rel', 'abx-dry', 'ntg', 'effer'];
 REVIEWED2.forEach(id => { const r = by[id] && by[id].reviewed; ok(!!r && r.by === 'owner' && r.role === 'pharmacist' && r.at === '2026-12-23' && Object.isFrozen(r) && !/[A-Z][a-z]+ [A-Z]/.test(JSON.stringify(r)), 'S14 ' + id + ' reviewed = owner · pharmacist · 2026-12-23 (no person name)'); });
@@ -42,7 +47,7 @@ ok(D.DATA_VER === 'v8-2026-12-23', 'S14 the data version is v8-2026-12-23 (V101.
 const SHA24 = require('crypto').createHash('sha256').update(L.filter(c => !c.special).map(c => c.id + '|' + c.th + '|' + c.clue + '|' + c.back + '|' + c.src).join('\n')).digest('hex');
 // V101.594 K82: the one change since the owner's read is para-tab's clue + "ผู้ใหญ่" (owner, a pharmacist, 2026-12-23 via PO: "A เติม \"ผู้ใหญ่\"")
 ok(SHA24 === 'a98e1678e457fc9add21c1c6a6efa225a98d0302995b760a4a0ca0542fbea6ea', 'S14 the 24 basic cards keep the exact name / label / back / source the owner read (sha ' + SHA24 + ')');
-ok(D.reviewedDeck(1) && D.reviewedDeck(2) && !D.reviewedDeck(3), 'S14 Easy / Medium decks are all pharmacist-read; Hard (with the 9 ★) is not');
+ok(D.reviewedDeck(1) && D.reviewedDeck(2) && !D.reviewedDeck(3), 'S14 Easy / Medium decks are all pharmacist-read; Hard (with the 9 ★ 25–33) is not');
 // the 11 kept their wording: clue + back exactly as v6 (sha256 of the 11 clue|back lines)
 const REV_SHA = require('crypto').createHash('sha256').update(REVIEWED.map(id => by[id].clue + '|' + by[id].back).join('\n')).digest('hex');
 ok(REV_SHA === '23508dad4ca9d4ff0ac4507dab36dd610608b4aca108a4e72fdaff4de480e6e6', 'S14 the 11 reviewed cards keep the exact wording the owner read (sha ' + REV_SHA + ')');

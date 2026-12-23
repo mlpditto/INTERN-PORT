@@ -20,6 +20,8 @@
     // so all 24 basic cards carry `reviewed` (the person icon, no "ยังไม่ผ่านการตรวจโดยเภสัชกร"). Text, answers and sources unchanged. The 9 ★ cards were
     // not in that review and keep the line; the sample banner now shows only for a deck that still has an unread card (🥄🥄🥄 Hard).
     var REV2 = { by: 'owner', role: 'pharmacist', at: '2026-12-23', agree: 'all 24 basic cards' };
+    // V101.594 K82 (owner, a pharmacist, 2026-12-23 via PO: "A ผ่าน ติดป้ายตรวจแล้ว"): ★ 34 levo · 35 simva · 36 metro pass; text unchanged.
+    var REV3 = { by: 'owner', role: 'pharmacist', at: '2026-12-23', agree: 'NHS cards 34-36' };
     // V101.594 K82 (owner, a pharmacist, 2026-12-23 via PO: "A เติม \"ผู้ใหญ่\""): para-tab's label line says the cap is for adults, TH + EN; 500 mg and 8 unchanged.
     var NHS = 'https://www.nhs.uk/medicines/', MP = 'https://medlineplus.gov/druginfo/meds/', EMC = 'https://www.medicines.org.uk/emc/product/';
     var list = [
@@ -90,13 +92,13 @@
         { id: 'colch', th: 'ยาโคลชิซีน (เกาต์กำเริบ)', en: 'Colchicine (gout flare)', short: 'โคลชิซีน', art: ['tab', '#e9d5ff', '#7c3aed'], pic: '🦶⏱️', clue: 'เกาต์กำเริบ: 1.2 มก. + 0.6 มก. อีก 1 ชม.',
             back: 'เม็ด 0.6 มก. (ฉลาก COLCRYS สหรัฐฯ): เริ่มมีอาการกิน 1.2 มก. อีก 1 ชม. กิน 0.6 มก. รวมไม่เกิน 1.8 มก. ต่อชุด มีโรคไต โรคตับ หรือใช้ยาอื่น ให้ถามแพทย์หรือเภสัชกรก่อน', src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a80036fe-3016-4541-aa42-6c06cf37ae55', partner: 'ec-pill', special: true },
         // V101.594 K82 (owner 2026-12-23 via PO "B เพิ่ม 4 ใบ" = the NHS topics that clash with no card; alendronic acid is card 29 already, so
-        // the owner picked "เพิ่ม 3 ใบพอ"): 3 more ★ cards, Hard only, not read by a pharmacist (no `reviewed`). Every line from the NHS page in src,
+        // the owner picked "เพิ่ม 3 ใบพอ"): 3 more ★ cards, Hard only; the owner passed them the same day (`reviewed` REV3). Every line from the NHS page in src,
         // opened 2026-12-23. 34 levo ↔ 35 simva = "the same time each day" pair; 36 metro ↔ 16 abx-dry = the antibiotic pair, so Hard deals all 36.
-        { id: 'levo', th: 'ยาไทรอยด์ เลโวไทรอกซีน', en: 'Levothyroxine', short: 'เลโวไทรอกซีน', art: ['tab', '#ffffff', '#7c3aed'], pic: '🌅☕', clue: 'ยาไทรอยด์: ท้องว่าง 30–60 นาทีก่อนมื้อแรก',
+        { id: 'levo', reviewed: REV3, th: 'ยาไทรอยด์ เลโวไทรอกซีน', en: 'Levothyroxine', short: 'เลโวไทรอกซีน', art: ['tab', '#ffffff', '#7c3aed'], pic: '🌅☕', clue: 'ยาไทรอยด์: ท้องว่าง 30–60 นาทีก่อนมื้อแรก',
             back: 'มักกินวันละครั้ง ตอนท้องว่าง 30–60 นาทีก่อนอาหารมื้อแรกของวัน ก่อนชา กาแฟ หรือเครื่องดื่มที่มีคาเฟอีน และก่อนยาอื่น กินเวลาเดิมทุกวัน กลืนทั้งเม็ดกับน้ำ 1 แก้ว', src: NHS + 'levothyroxine/', partner: 'simva', special: true },
-        { id: 'simva', th: 'ยาลดไขมัน ซิมวาสแตติน', en: 'Simvastatin', short: 'ซิมวาสแตติน', art: ['oblong', '#fecaca', '#b91c1c'], pic: '🌙🍊', clue: 'ยาลดไขมัน: มักกินตอนเย็น งดน้ำเกรปฟรุต',
+        { id: 'simva', reviewed: REV3, th: 'ยาลดไขมัน ซิมวาสแตติน', en: 'Simvastatin', short: 'ซิมวาสแตติน', art: ['oblong', '#fecaca', '#b91c1c'], pic: '🌙🍊', clue: 'ยาลดไขมัน: มักกินตอนเย็น งดน้ำเกรปฟรุต',
             back: 'กินเวลาเดิมทุกวัน มักเป็นตอนเย็น พร้อมหรือไม่พร้อมอาหารก็ได้ กลืนทั้งเม็ดกับน้ำ ไม่ดื่มน้ำเกรปฟรุตระหว่างใช้ยา คำแนะนำเรื่องตอนเย็นเป็นของซิมวาสแตติน ยาลดไขมันตัวอื่นให้ดูฉลากของตัวเอง', src: NHS + 'simvastatin/how-and-when-to-take-simvastatin/', partner: 'levo', special: true },
-        { id: 'metro', th: 'ยาปฏิชีวนะ เมโทรนิดาโซล', en: 'Metronidazole', short: 'เมโทรนิดาโซล', art: ['tab', '#f8fafc', '#0f766e'], pic: '🚫🍺', clue: 'ยาปฏิชีวนะ: งดแอลกอฮอล์ ถึง 2 วันหลังหยุดยา',
+        { id: 'metro', reviewed: REV3, th: 'ยาปฏิชีวนะ เมโทรนิดาโซล', en: 'Metronidazole', short: 'เมโทรนิดาโซล', art: ['tab', '#f8fafc', '#0f766e'], pic: '🚫🍺', clue: 'ยาปฏิชีวนะ: งดแอลกอฮอล์ ถึง 2 วันหลังหยุดยา',
             back: 'ชนิดเม็ด ยาน้ำ และยาเหน็บ: ห้ามดื่มแอลกอฮอล์ระหว่างใช้ยาและต่ออีก 2 วันหลังใช้ยาครบ อาจทำให้คลื่นไส้ อาเจียน ปวดท้อง ร้อนวูบวาบ ใจสั่น ปวดศีรษะ ครีมหรือเจลทาผิวเกิดได้น้อยกว่า ใช้ยาให้ครบแม้รู้สึกดีขึ้น', src: NHS + 'metronidazole/common-questions-about-metronidazole/', partner: 'abx-dry', special: true }
     ];
     // V101.594 S19 (owner 2026-12-23 "สุ่มให้มีโจทย์วิธีใช้ยาภาษาอังกฤษบ้าง"): an English draft of each basic card's label line (`clue`), a
@@ -128,7 +130,7 @@
         'insulin': 'Unopened pen: keep in the fridge, do not freeze',
         'effer': 'Effervescent tablet: dissolve fully in water before drinking'
     };
-    Object.freeze(REV); Object.freeze(REV2);
+    Object.freeze(REV); Object.freeze(REV2); Object.freeze(REV3);
     var by = {}; list.forEach(function (c) { by[c.id] = c; if (!c.pending) c.checked = c.ruled ? ['grok', 'gpt', 'claude'] : ['grok', 'gpt']; if (EN_DRAFT[c.id]) c.clueEn = EN_DRAFT[c.id]; });
     /** the cards dealt at level lv: never a pending card; the special cards on 🥄🥄🥄 Hard only; Hard deals whole look-alike pairs, so a
         card whose partner points elsewhere would sit Hard out (none since V101.594: abx-dry ↔ metro) (S2) */
