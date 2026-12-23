@@ -669,10 +669,11 @@
         .expl-yt-cover { position:relative; display:block; width:100%; aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:linear-gradient(135deg, hsl(var(--h,210) 62% 44%), hsl(calc(var(--h,210) + 40) 58% 28%)); box-shadow:0 1px 3px rgba(15,23,42,.18); }
         .expl-yt-cover img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
         .expl-yt-letter { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:2.1em; font-weight:900; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.35); }
+        .expl-yt-cover img.expl-yt-avatar { position:absolute; inset:auto; left:6px; bottom:6px; width:40px; height:40px; border-radius:50%; border:2px solid #fff; box-sizing:border-box; object-fit:cover; background:#fff; box-shadow:0 1px 4px rgba(15,23,42,.35); }
         .expl-yt-play { position:absolute; right:6px; bottom:6px; width:26px; height:26px; border-radius:50%; background:rgba(15,23,42,.72); color:#fff; font-size:11px; line-height:26px; text-align:center; padding-left:2px; box-sizing:border-box; }
         .expl-yt-card .expl-name { display:block; font-size:0.86em; font-weight:800; line-height:1.3; padding:0 2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .expl-yt-card .expl-cat { display:block; font-size:0.68em; color:#64748b; line-height:1.2; margin-top:-4px; padding:0 2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-        @media (max-width:360px) { .expl-yt-list { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; } .expl-yt-card .expl-name { font-size:0.72em; letter-spacing:-0.01em; } .expl-yt-play { width:22px; height:22px; line-height:22px; font-size:9px; right:5px; bottom:5px; } }
+        @media (max-width:360px) { .expl-yt-list { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; } .expl-yt-card .expl-name { font-size:0.72em; letter-spacing:-0.01em; } .expl-yt-play { width:22px; height:22px; line-height:22px; font-size:9px; right:5px; bottom:5px; } .expl-yt-cover img.expl-yt-avatar { width:36px; height:36px; left:5px; bottom:5px; } }
         .expl-peer-list[hidden] { display:none; }
         /* V101.36: days left of the internship as a faint number behind the card, top-left (set by updateTimelineBar). */
         /* V101.585 (owner 2026-12-22 "UI โดนบัง"): isolation makes the card its own layer at level 0, so the 🎮 games menu (z 60 inside it) went UNDER the
@@ -11521,10 +11522,14 @@
         // V101.605 (owner via PO "ทำปก ลด text ซ้ำ"): each built-in channel has its own AI-drawn cover (public/explore-yt/*.webp,
         // Gemini web - no logo, profile picture, banner, face or text from the channel). An admin-added channel has no cover file, so it
         // gets a gradient + first letter made from a hash of its name: no admin.html change, no picture fetched from YouTube.
+        // V101.605 (owner via PO "ภาพจริงของช่องทำเป็นเล็กๆ มุมซ้ายล่าง ทับภาพที่เราวาด"): built-in channels also show the channel's own
+        // profile picture as a small circle at the bottom-left of the cover. It is loaded from YouTube's image server when shown (no copy in
+        // this repo, no change to the picture, no referrer sent); if it does not load the circle is removed and the cover stays.
+        // Only the URLs written here are used (yt3.googleusercontent.com); an admin-added channel gets no picture.
         // '@9arm.' keeps its dot: that is the real handle ('@9arm' is another channel).
         const EXPLORE_YT = [
-            { id: 'yt-9arm', title: '9arm', url: 'https://www.youtube.com/@9arm.', cover: 'explore-yt/9arm.webp', alt: 'Illustration: a laptop, circuit lines and a robot arm' },
-            { id: 'yt-sundayboyinvest', title: 'SundayBoyInvest', url: 'https://www.youtube.com/@SundayboyInvest', cover: 'explore-yt/sundayboyinvest.webp', alt: 'Illustration: a rising bar chart, coins and a small plant' },
+            { id: 'yt-9arm', title: '9arm', url: 'https://www.youtube.com/@9arm.', cover: 'explore-yt/9arm.webp', alt: 'Illustration: a laptop, circuit lines and a robot arm', avatar: 'https://yt3.googleusercontent.com/akMx9Hn1be32NzcpB9VovBgQTmgew0_yBhMGmk_Uj2gIdlEaM6158lA5r2NShIUTp-UT0URIYg=s88-c-k-c0x00ffffff-no-rj' },
+            { id: 'yt-sundayboyinvest', title: 'SundayBoyInvest', url: 'https://www.youtube.com/@SundayboyInvest', cover: 'explore-yt/sundayboyinvest.webp', alt: 'Illustration: a rising bar chart, coins and a small plant', avatar: 'https://yt3.googleusercontent.com/2LhAvuDSc_S6QZwHGZX9pSm8Y4A5MrrvvrbSfb-fDevju-LszPLx_aF-MR4Bo3qAePbOnv9DAlw=s88-c-k-c0x00ffffff-no-rj' },
         ];
         function explYtOk(url) { return /^https:\/\/(www\.|m\.)?youtube\.com\/@[A-Za-z0-9._-]+\/?$/.test(String(url || '')); }
         function explYtList() {
@@ -11548,9 +11553,11 @@
                 const letter = escapeHtml((Array.from(title).find(c => /[A-Za-z0-9ก-ฮ]/.test(c)) || '?').toUpperCase());
                 const cover = l.cover && /^explore-yt\/[a-z0-9-]+\.webp$/.test(l.cover)   // built-in covers only (an admin link has no cover field)
                     ? `<img src="${l.cover}" alt="${escapeHtml(l.alt || '')}" width="320" height="180" loading="lazy" decoding="async" onerror="this.remove()">` : '';
+                const own = EXPLORE_YT.includes(l) && /^https:\/\/yt3\.googleusercontent\.com\/[A-Za-z0-9_-]+=s88-c-k-c0x00ffffff-no-rj$/.test(l.avatar || '')   // built-in list only
+                    ? `<img class="expl-yt-avatar" src="${l.avatar}" alt="" width="44" height="44" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
                 const handle = explYtKey(at) && explYtKey(at) !== explYtKey(title) ? `<span class="expl-cat">${escapeHtml(at)}</span>` : '';   // the @handle only when it is not just the name again
                 return `<a class="expl-yt-card" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" data-yt="${escapeHtml(l.id || '')}" aria-label="Open the YouTube channel ${name} (new tab)" title="Opens YouTube in a new tab · no Beri" data-th-title="เปิด YouTube ในแท็บใหม่ · ไม่ได้ Beri" data-kr-title="새 탭에서 YouTube 열기 · Beri 없음">`
-                    + `<span class="expl-yt-cover" style="--h:${explYtHue(title)}"><span class="expl-yt-letter" aria-hidden="true">${letter}</span>${cover}<span class="expl-yt-play" aria-hidden="true">▶</span></span><span class="expl-name">${name}</span>${handle}</a>`;
+                    + `<span class="expl-yt-cover" style="--h:${explYtHue(title)}"><span class="expl-yt-letter" aria-hidden="true">${letter}</span>${cover}${own}<span class="expl-yt-play" aria-hidden="true">▶</span></span><span class="expl-name">${name}</span>${handle}</a>`;
             }).join('');
         }
 

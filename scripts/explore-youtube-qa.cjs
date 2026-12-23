@@ -1,5 +1,5 @@
 // V101.602 📺 Explore ▸ YouTube channels (owner 2026-12-23 via PO "แบบ ก: เพิ่มการ์ด "ช่อง YouTube" ใน Explore").
-// V101.605 cover tiles (owner via PO "ทำปก ลด text ซ้ำ"). docs/features/explore-shops.md Y1–Y7. The REAL public/index.html + renderExploreLinks in Chromium (file://, network blocked).
+// V101.605 cover tiles (owner via PO "ทำปก ลด text ซ้ำ"). docs/features/explore-shops.md Y1–Y8 (Y8 channel picture: "ภาพจริงของช่องทำเป็นเล็กๆ มุมซ้ายล่าง ทับภาพที่เราวาด"). The REAL public/index.html + renderExploreLinks in Chromium (file://, network blocked).
 // SHOT=<dir> writes 320 / 390 px PNGs.
 'use strict';
 const path = require('node:path'), fs = require('node:fs'), assert = require('node:assert/strict');
@@ -9,17 +9,24 @@ const idx = fs.readFileSync('public/index.html', 'utf8');
 const SHOT = process.env.SHOT || '';
 let n = 0; const ok = (c, m) => { n++; assert.ok(c, m); };
 
-ok(/\{ id: 'yt-9arm', title: '9arm', url: 'https:\/\/www\.youtube\.com\/@9arm\.', cover: 'explore-yt\/9arm\.webp', alt: 'Illustration: [^']+' \}/.test(idx), 'Y1: 9arm keeps the trailing dot of its real handle (@9arm.)');
-ok(/\{ id: 'yt-sundayboyinvest', title: 'SundayBoyInvest', url: 'https:\/\/www\.youtube\.com\/@SundayboyInvest', cover: 'explore-yt\/sundayboyinvest\.webp', alt: 'Illustration: [^']+' \}/.test(idx), 'Y1: SundayBoyInvest');
+ok(/\{ id: 'yt-9arm', title: '9arm', url: 'https:\/\/www\.youtube\.com\/@9arm\.', cover: 'explore-yt\/9arm\.webp', alt: 'Illustration: [^']+', avatar: 'https:\/\/yt3\.googleusercontent\.com\/[A-Za-z0-9_-]+=s88-c-k-c0x00ffffff-no-rj' \}/.test(idx), 'Y1: 9arm keeps the trailing dot of its real handle (@9arm.)');
+ok(/\{ id: 'yt-sundayboyinvest', title: 'SundayBoyInvest', url: 'https:\/\/www\.youtube\.com\/@SundayboyInvest', cover: 'explore-yt\/sundayboyinvest\.webp', alt: 'Illustration: [^']+', avatar: 'https:\/\/yt3\.googleusercontent\.com\/[A-Za-z0-9_-]+=s88-c-k-c0x00ffffff-no-rj' \}/.test(idx), 'Y1: SundayBoyInvest');
 for (const f of ['9arm', 'sundayboyinvest']) { const b = fs.readFileSync(`public/explore-yt/${f}.webp`); ok(b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP' && b.length < 30000, `Y7: cover ${f}.webp is a small webp file (${b.length} bytes)`); }
 const block = idx.slice(idx.indexOf('const EXPLORE_YT = ['), idx.indexOf('function renderExploreLinks() {'));
 ok(block.length > 200 && !/<iframe|youtube\.com\/embed|googleapis|ytimg|explOpenLink\(|\.collection\(|award/i.test(block.replace(/no explOpenLink/g, '')), 'Y2 + Y3: no player, no API, no pictures from YouTube, no explOpenLink, no Firestore write, no award in the channel code');
 
-async function run(browser, w, links, tag) {
+const AV_STUB = fs.readFileSync('public/explore-yt/9arm.webp');   // stands in for YouTube's image server (the test is offline)
+async function run(browser, w, links, tag, avatarOk = true) {
     const page = await browser.newPage({ viewport: { width: w, height: 900 }, deviceScaleFactor: 2 });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(() => { window.firebase = new Proxy(function () {}, { get: () => window.firebase, apply: () => window.firebase }); try { localStorage.setItem('xm_hint_on_seen', '1'); } catch (e) {} });   // the seasonal music hint would cover the shots
-    await page.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+    const avReq = [];
+    await page.route('**/*', r => {
+        const u = r.request().url();
+        if (u.startsWith('file:')) return r.continue();
+        if (u.startsWith('https://yt3.googleusercontent.com/')) { avReq.push({ u, ref: r.request().headers().referer || '' }); return avatarOk ? r.fulfill({ status: 200, contentType: 'image/webp', body: AV_STUB }) : r.abort(); }
+        return r.abort();
+    });
     await page.goto(pathToFileURL(path.resolve('public/index.html')).href, { waitUntil: 'load' });
     await page.waitForTimeout(400);
     const r = await page.evaluate(async links => {
@@ -39,10 +46,14 @@ async function run(browser, w, links, tag) {
             names: tiles.map(t => t.querySelector('.expl-name').textContent), hrefs: tiles.map(t => t.getAttribute('href')), handles: tiles.map(t => (t.querySelector('.expl-cat') || {}).textContent || ''),
             target: tiles.every(t => t.target === '_blank'), rel: tiles.every(t => /\bnoopener\b/.test(t.rel) && /\bnoreferrer\b/.test(t.rel)),
             text: tiles.map(t => { const c = t.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach(e => e.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); }), coin: tiles.some(t => t.querySelector('.expl-coin, .expl-tools, button, iframe')),
-            imgs: tiles.map(t => [...t.querySelectorAll('img')].map(i => ({ src: i.getAttribute('src'), alt: i.alt, cover: !!i.closest('.expl-yt-cover'), ok: i.complete && i.naturalWidth > 0 }))),
+            imgs: tiles.map(t => [...t.querySelectorAll('img:not(.expl-yt-avatar)')].map(i => ({ src: i.getAttribute('src'), alt: i.alt, cover: !!i.closest('.expl-yt-cover'), ok: i.complete && i.naturalWidth > 0 }))),
             play: tiles.map(t => { const p = t.querySelector('.expl-yt-cover .expl-yt-play'); return !!p && p.getAttribute('aria-hidden') === 'true' && p.textContent === '▶'; }),
             fallback: tiles.map(t => { const c = t.querySelector('.expl-yt-cover'), L = t.querySelector('.expl-yt-letter'); return { h: c ? c.style.getPropertyValue('--h') : '', letter: L ? L.textContent : '', bg: c ? getComputedStyle(c).backgroundImage : '' }; }),
             labels: tiles.map(t => t.getAttribute('aria-label')),
+            av: tiles.map(t => { const i = t.querySelector('.expl-yt-cover img.expl-yt-avatar'); if (!i) return null; const c = t.querySelector('.expl-yt-cover').getBoundingClientRect(), b = i.getBoundingClientRect(), p = t.querySelector('.expl-yt-play').getBoundingClientRect(), cs = getComputedStyle(i);
+                return { src: i.getAttribute('src'), ref: i.referrerPolicy, ok: i.complete && i.naturalWidth > 0, w: Math.round(b.width), round: cs.borderRadius === '50%', white: cs.borderTopColor === 'rgb(255, 255, 255)' && parseFloat(cs.borderTopWidth) >= 2,
+                    left: b.left - c.left <= 8 && c.bottom - b.bottom <= 8, overPlay: !(b.right <= p.left || p.right <= b.left || b.bottom <= p.top || p.bottom <= b.top) }; }),
+            imgCount: document.querySelectorAll('#explore-yt-list img').length,
             cover: tiles.map(t => { const c = t.querySelector('.expl-yt-cover').getBoundingClientRect(), b = t.getBoundingClientRect(); return { r: +(c.width / c.height).toFixed(2), full: Math.abs(c.width - b.width) < 1.5 }; }),
             iframe: !!document.querySelector('#pane-mission-explore iframe'), shopTitles: shops.map(c => c.querySelector('.expl-name').textContent),
             emptyShown: getComputedStyle(document.getElementById('explore-links-empty')).display !== 'none',
@@ -61,7 +72,7 @@ async function run(browser, w, links, tag) {
     const opened = await page.evaluate(() => window.__opened.length);
     if (SHOT) await page.locator('#pane-mission-explore').screenshot({ path: path.join(SHOT, `explore-yt-${tag}-${w}.png`) });
     await page.close();
-    return { ...r, popUrl, opened, errors };
+    return { ...r, popUrl, opened, errors, avReq };
 }
 
 (async () => {
@@ -70,7 +81,7 @@ async function run(browser, w, links, tag) {
         const SHOPS = [
             { id: 'a', title: 'BEARHOUSE', url: 'https://e.com/a', beriReward: 10, category: 'meat' },
             { id: 'b', title: 'Solsot', url: 'https://e.com/b', beriReward: 8, category: 'health' },
-            { id: 'y1', title: 'Admin channel', url: 'https://www.youtube.com/@AdminChannel', type: 'youtube', beriReward: 5, cover: 'https://evil.example/x.webp' },   // admin ▶️ YouTube type; a cover field from data is ignored
+            { id: 'y1', title: 'Admin channel', url: 'https://www.youtube.com/@AdminChannel', type: 'youtube', beriReward: 5, cover: 'https://evil.example/x.webp', avatar: 'https://yt3.googleusercontent.com/abc=s88-c-k-c0x00ffffff-no-rj' },   // admin ▶️ YouTube type; a cover field from data is ignored
             { id: 'y4', title: 'Pharma Talk', url: 'https://www.youtube.com/@RxDailyTH', type: 'youtube' },                     // handle differs from the name → shown
             { id: 'y2', title: '9arm again', url: 'https://www.youtube.com/@9arm./', type: 'youtube' },                          // same URL as built-in → once
             { id: 'y3', title: 'Bad', url: 'https://evil.example/@x', type: 'youtube' },                                        // not youtube.com/@ → dropped
@@ -84,6 +95,9 @@ async function run(browser, w, links, tag) {
             ok(a.text.join('|') === '9arm|SundayBoyInvest|Admin channel|Pharma Talk@RxDailyTH', `Y7 ${w}: no repeated text on a tile: no "Open channel" words, only the name (+ a different @handle) (${a.text.join('|')})`);
             ok(a.imgs[0].length === 1 && a.imgs[0][0].src === 'explore-yt/9arm.webp' && a.imgs[1].length === 1 && a.imgs[1][0].src === 'explore-yt/sundayboyinvest.webp' && a.imgs.slice(0, 2).every(x => x[0].cover && x[0].ok && /^Illustration: /.test(x[0].alt)), `Y7 ${w}: 9arm and SundayBoyInvest each show their own cover file (loaded, with alt text) (${JSON.stringify(a.imgs.slice(0, 2))})`);
             ok(a.imgs[2].length === 0 && a.imgs[3].length === 0 && a.fallback[2].letter === 'A' && a.fallback[3].letter === 'P' && /linear-gradient/.test(a.fallback[2].bg) && a.fallback[2].h !== a.fallback[3].h, `Y7 ${w}: an admin-added channel has no picture (a cover field in the data is ignored) and gets a gradient + first letter whose colour comes from its name (${JSON.stringify(a.fallback.slice(2))})`);
+            ok(a.av[0] && a.av[1] && /^https:\/\/yt3\.googleusercontent\.com\//.test(a.av[0].src) && a.av[0].src !== a.av[1].src && a.av.slice(0, 2).every(v => v.ok && v.ref === 'no-referrer'), `Y8 ${w}: 9arm and SundayBoyInvest each show their own channel picture from YouTube's image server, no referrer (${JSON.stringify(a.av.slice(0, 2).map(v => v && v.ok))})`);
+            ok(a.av.slice(0, 2).every(v => v.round && v.white && v.left && !v.overPlay && v.w >= 34 && v.w <= 44), `Y8 ${w}: a small round picture with a white edge at the bottom-left of the cover, not over the ▶ badge (${a.av.slice(0, 2).map(v => v.w + 'px').join(',')})`);
+            ok(a.av[2] === null && a.av[3] === null && a.avReq.length === 2 && a.avReq.every(q => !q.ref), `Y8 ${w}: an admin-added channel gets no picture (an avatar field in the data is ignored); only the 2 built-in pictures are requested, without a Referer (${a.avReq.length})`);
             ok(a.play.every(Boolean), `Y7 ${w}: a small ▶ badge on every cover, hidden from screen readers`);
             ok(a.labels[0] === 'Open the YouTube channel 9arm (new tab)' && a.labels.every(l => /^Open the YouTube channel .+ \(new tab\)$/.test(l)), `Y7 ${w}: the whole tile is one link with a readable label (${a.labels[0]})`);
             ok(a.cover.every(c => c.r >= 1.7 && c.r <= 1.8 && c.full), `Y7 ${w}: each cover is 16:9 and as wide as its tile (${a.cover.map(c => c.r).join(',')})`);
@@ -98,6 +112,8 @@ async function run(browser, w, links, tag) {
             ok(/ไม่ได้ Beri/.test(a.thTitle) && /Beri 없음/.test(a.krTitle), `${w}: hover title in TH and KR too`);
             ok(!a.errors.length, `${w}: no page errors (${a.errors.join(' | ').slice(0, 200)})`);
             const b = await run(browser, w, [], 'no-shops');
+            const f = await run(browser, w, [], 'picture-fails', false);
+            ok(f.av.every(v => v === null) && f.imgs.slice(0, 2).every(x => x.length === 1 && x[0].ok) && !f.errors.length, `Y8 ${w}: when the channel picture does not load, the circle is removed and the cover stays`);
             const m = await run(browser, w, SHOPS.filter(l => l.type !== 'youtube'), 'mockup');
             ok(m.names.join('|') === '9arm|SundayBoyInvest' && m.shopTitles.join('|') === 'BEARHOUSE|Solsot', `mockup ${w}: the 2 channels above the shops`);
             ok(b.names.join('|') === '9arm|SundayBoyInvest' && b.emptyShown, `Y5 ${w}: the channels show even with no shop links (the shop empty note stays)`);
