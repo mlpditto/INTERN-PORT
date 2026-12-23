@@ -1010,12 +1010,13 @@
         #finModal .fin-edu { margin-top:6px; padding-top:6px; border-top:1px dashed #e2e8f0; font-size:0.7em; line-height:1.45; color:#64748b; overflow-wrap:anywhere; }
         /* V101.600 FIN C (docs/features/fin-lessons.md): ⏱ hours hint, ⭐ Worth it? card, 📘 lessons */
         #finModal .fin-hours { margin:-2px 0 8px; font-size:0.78em; font-weight:700; color:#475569; overflow-wrap:anywhere; }
-        #finModal .fin-rate-row { padding:6px 0; border-top:1px solid #f1f5f9; }
+        #finModal .fin-rate-row { padding:4px 0 2px; border-top:1px solid #f1f5f9; }
         #finModal .fin-rate-row .t { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 6px; font-size:0.85em; font-weight:700; color:#0f172a; overflow-wrap:anywhere; }
-        #finModal .fin-rate-row .t small { flex:1 1 100%; font-weight:600; color:#64748b; }
-        #finModal .fin-rate-row .stars { display:flex; gap:4px; margin-top:4px; }
-        #finModal .fin-rate-row .stars button { flex:1 1 0; min-width:0; min-height:44px; border:1px solid #fde68a; border-radius:10px; background:#fffbeb; font:inherit; font-size:0.9em; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:2px; }
-        #finModal .fin-rate-row .stars i { font-style:normal; font-size:0.8em; font-weight:800; color:#92400e; }
+        #finModal .fin-rate-row .t small { flex:0 1 auto; margin-left:auto; font-weight:600; color:#64748b; }
+        #finModal .fin-rate-row .stars { display:flex; gap:2px; margin-top:0; }
+        #finModal .fin-rate-row .stars button { flex:0 0 44px; width:44px; min-width:44px; min-height:44px; padding:0; border:0; border-radius:999px; background:transparent; font:inherit; font-size:0.84em; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:1px; }   /* palette 1: light star buttons, still 44 × 44 px to tap */
+        #finModal .fin-rate-row .stars button:hover, #finModal .fin-rate-row .stars button:focus-visible { background:#fef3c7; }
+        #finModal .fin-rate-row .stars i { font-style:normal; font-size:0.8em; font-weight:700; color:#92400e; }
         #finModal .fin-lowrate { margin-top:4px; }
         #finModal .fin-lesson-chips { display:flex; flex-wrap:wrap; gap:4px; }
         #finModal .fin-lesson-chips button { width:auto; min-height:36px; padding:0 10px; border:1px solid #e2e8f0; border-radius:999px; background:#fff; font:inherit; font-size:0.8em; font-weight:700; color:#334155; cursor:pointer; }

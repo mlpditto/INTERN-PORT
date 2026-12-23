@@ -22,6 +22,7 @@ Lesson lines come only from the content draft and the Bank of Thailand (BOT) / S
 - **C4 Wording.** Every lesson card (and the closed lessons card) carries the learning-only line in EN · TH · KR and its BOT / SET source. The only numbers are the draft's: 10% start and 20–30% (SET), about 1 in 4 (BOT), 3–6 times monthly spending (SET) / essential spending plus debt payments (BOT), late-payment interest at most the contract rate plus 3%, only on the overdue amount, since 1 April 2021 (BOT). **Not used:** the 5% / 8% credit-card minimum-payment figures (they were for 2022 and 2023 only). No product, bank, fund or app names.
 - **C5 Beri, privacy, sync (E4).** Lessons, ratings and the hint give no Beri, call no award and add no server action. `learn` travels with FIN's own sync (newest `at` wins per lesson; unknown ids dropped; in `finSig`), `rate` rides its expense. Nothing goes to admin, AI, LINE or Telegram. **No rules change, no functions change.**
 - **C6 Sizes.** The hint, the Worth it? card, the Month line and an open lesson stay inside the modal at 320 / 390 px; buttons ≥ 44 px tall.
+- **C7 Look (palette 1, owner 2026-12-23: "1 แต่ปุ่มกด บางอันดูใหญ่ ไม่ค่อยสวย").** The 1–5 ⭐ buttons are light (no box, no fill; a soft yellow on hover / focus), 44 × 44 px each, in a row on the left; the date sits on the item's line. Each row's category shows its AI icon like the rest of FIN (see fin-bills R16).
 
 ## The 5 lessons (as shown)
 

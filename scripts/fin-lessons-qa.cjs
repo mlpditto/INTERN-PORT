@@ -76,6 +76,8 @@ async function shot(page, sel, name) {
         ok(JSON.stringify(await rows()) === JSON.stringify(['u1', 'u2']), 'C2 Worth it? lists the unrated items of the 7 days before today, newest first; not today, not a bill, not one older than 7 days, not one already rated: ' + JSON.stringify(await rows()));
         ok(await page.$eval('#finModal .fin-rate-row[data-id="u1"] .t', e => e.innerHTML.includes('Lunch &lt;b&gt;')), 'the note is escaped');
         ok(await page.$$eval('#finModal .fin-rate-row .stars button', b => b.length === 10 && b.every(x => x.getBoundingClientRect().height >= 43.5)), 'C2 5 stars per row, each ≥ 44 px');
+        const st = await page.$$eval('#finModal .fin-rate-row .stars button', b => b.map(x => { const r = x.getBoundingClientRect(), c = getComputedStyle(x); return { w: Math.round(r.width), h: Math.round(r.height), bg: c.backgroundColor, bw: c.borderTopWidth }; }));
+        ok(st.every(x => x.w >= 43.5 && x.w <= 46 && x.h >= 43.5 && x.bg === 'rgba(0, 0, 0, 0)' && x.bw === '0px'), 'C7 palette 1: light star buttons (no box, no fill), still 44 × 44 px to tap: ' + JSON.stringify(st[0]));
         await shot(page, '#finModal .fin-card', 'fin-c-today-390.png');
         await page.click('#finModal .fin-rate-row[data-id="u1"] .stars button:nth-child(2)');
         const u1 = await page.evaluate(() => finLoad().expenses.find(e => e.id === 'u1'));
