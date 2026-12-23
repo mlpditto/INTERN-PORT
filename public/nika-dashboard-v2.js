@@ -1,7 +1,7 @@
 /* V102.758 — Nika Dashboard Hybrid V2 (public/nika-dashboard-v2.js)
    Renders the approved Hybrid V2 Dashboard inside #nika-dash-v2 (top of #tab-sidequest), wired to real
    INTERN-PORT data: quizzesData + quiz_feedback (Up next), profile_change_logs + _meta/profile_log_reviews
-   (Profile edits review), game_plays 21-day analytics, game-patch-notes.json, zine_issues, and
+   (Profile edits review), game_plays 21-day analytics, game-patch-notes.json, zine_issues (Search only), and
    line_usage/{YYYY-MM} (LINE quota).
    Zero innerHTML with untrusted data (DOM API / textContent only), zero inline event handlers,
    >= 44px touch targets, Esc + backdrop/outside close with focus return. */
@@ -573,7 +573,6 @@
     pendingQuizzes: null,
     zineIssues: [],
     zineLoadedAt: 0,
-    zineError: null,
     lineQuota: { shown: 0, cap: 300, total: 0, apiFresh: false, api: null, byTag: {}, month: '', loaded: false }
   };
 
@@ -816,15 +815,7 @@
       els.patchList
     );
 
-    // Panel 5: Zine
-    els.zineH = el('h2', { id: 'ndv2-zine-h', tabindex: '-1' }, el('span', { class: 'ndv2-h-ic' }, icon('book')), 'Zine');
-    els.zineList = el('div', { class: 'ndv2-p-body', id: 'ndv2-zine-list' });
-    var zinePanel = el('section', { class: 'ndv2-panel orange', id: 'ndv2-zine', 'aria-labelledby': 'ndv2-zine-h' },
-      el('div', { class: 'ndv2-p-head' }, els.zineH),
-      els.zineList
-    );
-
-    // Panel 6: LINE Quota
+    // Panel 5: LINE Quota
     els.quotaH = el('h2', { id: 'ndv2-quota-h', tabindex: '-1' }, el('span', { class: 'ndv2-h-ic' }, icon('msg')), 'โควตาข้อความ LINE');
     els.quotaReset = el('span', { class: 'ndv2-chip', id: 'ndv2-quota-reset' });
     els.quotaStatus = el('div', { class: 'ndv2-q-status', id: 'ndv2-quota-status' });
@@ -852,7 +843,6 @@
         els.reviewPanel,
         analyticsPanel,
         patchPanel,
-        zinePanel,
         quotaPanel
       )
     );
@@ -1485,66 +1475,6 @@
     }
   }
 
-  function renderZine() {
-    if (!els.zineList) return;
-    els.zineList.replaceChildren();
-    if (state.zineError) {
-      els.zineList.append(
-        el('div', { class: 'ndv2-empty' },
-          el('p', { text: 'เปิด Zine ไม่ได้ กรุณาตรวจสิทธิ์ของบัญชีและการเชื่อมต่อ แล้วลองอีกครั้ง' }),
-          el('div', { class: 'ndv2-ch-actions', style: 'margin-top:8px' },
-            el('button', { type: 'button', class: 'ndv2-btn small soft', 'data-zine-tab': '1', text: 'เปิดแท็บ 📰 Zine' })
-          )
-        )
-      );
-      return;
-    }
-    if (!state.zineIssues.length) {
-      els.zineList.append(
-        el('div', { class: 'ndv2-empty' },
-          el('p', { text: 'ยังไม่มีฉบับ Zine ที่บันทึกไว้' }),
-          el('div', { class: 'ndv2-ch-actions', style: 'margin-top:8px' },
-            el('button', { type: 'button', class: 'ndv2-btn small primary', 'data-zine-tab': '1' }, icon('pen'), 'สร้างฉบับแรกในแท็บ Zine')
-          )
-        )
-      );
-      return;
-    }
-
-    state.zineIssues.forEach(function (z) {
-      var pub = !!z.published;
-      var readerCount = Array.isArray(z.readers) ? z.readers.length : 0;
-      var updatedMs = tsMs(z.publishedAt || z.updatedAt);
-      var dateText = updatedMs ? fmtParts(bkkParts(updatedMs)) : (z.month || '');
-      var titleText = (z.no != null && z.no !== '' ? ('ฉบับที่ ' + z.no + ' · ') : '') + (z.headline || (z.group + ' ' + z.month));
-      var metaText = (z.group ? z.group + ' · ' : '') + (pub ? 'เผยแพร่ ' : 'อัปเดต ') + dateText + (pub ? (' · ผู้มีสิทธิ์อ่าน ' + readerCount + ' คน') : '');
-
-      var btn = el('button', {
-        type: 'button',
-        class: 'ndv2-btn small ' + (pub ? 'soft' : 'primary'),
-        'data-zine-group': z.group || '',
-        'data-zine-month': z.month || ''
-      }, icon(pub ? 'eye' : 'pen'), pub ? 'เปิดดูในแท็บ Zine' : 'แก้ร่างต่อในแท็บ Zine');
-
-      els.zineList.append(
-        el('details', { class: 'ndv2-zine-i', id: 'ndv2-zine-' + z.id },
-          el('summary', null,
-            el('span', { class: 'ndv2-ps-main' },
-              el('b', { text: titleText }),
-              el('span', { class: 'ndv2-ps-meta', text: metaText })
-            ),
-            chip(pub ? 'c-ready' : 'c-draft', pub ? 'เผยแพร่แล้ว' : 'ร่าง'),
-            icon('chev', 'ndv2-chev')
-          ),
-          el('div', { class: 'ndv2-pb' },
-            z.why ? el('p', { text: z.why }) : el('p', { class: 'ndv2-hint', text: 'เดือน ' + (z.month || '—') + ' · กลุ่ม ' + (z.group || '—') }),
-            el('div', { class: 'ndv2-ch-actions', style: 'margin-top:8px' }, btn)
-          )
-        )
-      );
-    });
-  }
-
   function renderQuota() {
     if (!els.quotaStatus) return;
     var q = state.lineQuota;
@@ -1672,13 +1602,9 @@
         sub: (pub ? 'เผยแพร่แล้ว ' : 'ร่าง ') + (z.group || '') + ' · ' + (z.month || ''),
         text: [t, z.group, z.month, z.why, 'zine ซีน ฉบับ', pub ? 'เผยแพร่' : 'ร่าง draft'].join(' '),
         go: function () {
-          var d = document.getElementById('ndv2-zine-' + z.id);
-          if (d) {
-            d.open = true;
-            try { d.scrollIntoView({ block: 'center' }); } catch (_) {}
-            var s = d.querySelector('summary');
-            if (s) s.focus();
-          }
+          if (typeof window.switchTab === 'function') window.switchTab('tab-zine');
+          if (z.group && typeof window.zineSetGroup === 'function') window.zineSetGroup(z.group);
+          if (z.month && typeof window.zineSetMonth === 'function') window.zineSetMonth(z.month);
         }
       });
     });
@@ -1968,14 +1894,6 @@
       renderPatches();
     });
 
-    els.zineList.addEventListener('click', function (e) {
-      var b = e.target.closest('button[data-zine-group], button[data-zine-tab]');
-      if (!b) return;
-      if (typeof window.switchTab === 'function') window.switchTab('tab-zine');
-      if (b.dataset.zineGroup && typeof window.zineSetGroup === 'function') window.zineSetGroup(b.dataset.zineGroup);
-      if (b.dataset.zineMonth && typeof window.zineSetMonth === 'function') window.zineSetMonth(b.dataset.zineMonth);
-    });
-
     els.quotaDigestBtn.addEventListener('click', function () {
       if (typeof window.toggleLineUsagePop === 'function') {
         var pop = document.getElementById('line-usage-pop');
@@ -2119,6 +2037,7 @@
       .catch(function () { /* keep empty state */ });
   }
 
+  // V102.795: no Zine card here (it has its own tab); the issues are loaded for Search only
   function loadZineIssues(force) {
     if (typeof window.db === 'undefined' || !window.db) return;
     var now = state.nowMs();
@@ -2132,13 +2051,8 @@
             return String(b.month || '').localeCompare(String(a.month || '')) || (tsMs(b.updatedAt) - tsMs(a.updatedAt));
           })
           .slice(0, 10);
-        state.zineError = null;
-        renderZine();
       })
-      .catch(function (e) {
-        state.zineError = (e && e.message) || 'permission-denied';
-        renderZine();
-      });
+      .catch(function () { /* search just finds no Zine issue; the Zine tab shows its own error */ });
   }
 
   function renderAll() {
@@ -2151,7 +2065,6 @@
     renderAnalytics();
     renderPatchFilter();
     renderPatches();
-    renderZine();
     renderQuota();
   }
 
@@ -2201,8 +2114,7 @@
       if ('profileLogs' in o) { state.rawProfileLogs = o.profileLogs || []; state.profileLoaded = true; state.profileError = null; }
       if ('plays' in o) state.rawPlays = o.plays || [];
       if ('notesJson' in o) { state.notesJson = o.notesJson; state.notesFetched = true; }
-      if ('zineIssues' in o) { state.zineIssues = o.zineIssues || []; state.zineError = null; }
-      if ('zineError' in o) state.zineError = o.zineError;
+      if ('zineIssues' in o) { state.zineIssues = o.zineIssues || []; }
       if ('lineQuota' in o) state.lineQuota = Object.assign({ loaded: true }, o.lineQuota);
       if ('pendingQuizzes' in o) state.pendingQuizzes = o.pendingQuizzes;
       renderAll();
