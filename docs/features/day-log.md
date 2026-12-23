@@ -33,7 +33,7 @@ A meal photo could therefore vanish without the intern doing anything, which bre
 2. Tap **🍚 Ate**, **🥤 Drink**, **💧 +1 glass** or **🏃 Moved** (2 × 2, Ate and Drink side by side). It is saved at once; the button shows ×N for today.
 3. Under the buttons: the last entry today ("🍚 Lunch · 12:30") with **↶ Undo**. For a 🍚 entry the meal is a button ("Lunch ▾"): tap it, pick **Breakfast / Lunch / Dinner / Snack**, done. After 🍚, 🥤 or 🏃 a small box offers **Name it (optional)** ✓ (e.g. "khao man gai", "กาแฟ", "walk").
 4. Named entries show up as **Same again** chips (the last 3 different ones). One tap logs it again, today.
-5. The week row M T W T F S S lights the days that have an entry; the head says **Logged x of 7 days · บันทึกแล้ว x จาก 7 วัน**.
+5. The week row M T W T F S S lights the days that have an entry; the head says **Logged x of 7 days · บันทึกแล้ว x จาก 7 วัน**. V101.619 (Schedule B2): the head shows a chip **x / 7 days** (+ "Optional") instead, and the days with an entry are green dots on the Schedule day strip (the card's own M–S row is gone).
 6. **🙂 Mood → Journal** opens the Journal's own mood picker (after a Journal entry today it shows that day's mood emoji).
 7. 🔒 "Only you see what you log · admin sees only the number of days". Without a connection the card says "Saved on this device · syncs later".
 
@@ -44,7 +44,7 @@ A meal photo could therefore vanish without the intern doing anything, which bre
 - R4. ↶ Undo removes today's newest entry only (a tombstone, so another device cannot bring it back). Nothing to undo → no Undo button.
 - R5. After a 🍚, 🥤 or 🏃 tap the optional name box shows; ✓ or Enter saves the name (max 40 characters) on that entry. 💧 has no name box.
 - R6. Same again = up to 3 most recent named entries, different by kind + name (case-insensitive). A tap adds a NEW entry today with that kind and name. Unnamed taps never show there (they are the buttons).
-- R7. x = the days Mon–Sun of this week that have at least one entry, shown as "Logged x of 7 days · บันทึกแล้ว x จาก 7 วัน · 7일 중 x일 기록"; the week row lights the same days and rings today. No streak.
+- R7. x = the days Mon–Sun of this week that have at least one entry, shown as "Logged x of 7 days · บันทึกแล้ว x จาก 7 วัน · 7일 중 x일 기록"; the week row lights the same days and rings today. No streak. V101.619: the same x as a chip "x / 7 days" (TH "x / 7 วัน", KR "7일 중 x일") and green dots on the Schedule day strip (docs/features/schedule.md § B2).
 - R8. Sync: the card's data is the field `dlog` of the intern's own `fin/<uid>` doc. Per-entry last-write-wins on `upd`, deletes travel as tombstones (90 days), two devices merge to the same list. A Day log write touches only `dlog` (+ `dlogAt`); a FIN write carries `dlog` through unchanged. Not signed in or offline → saved on the device and the card says so.
 - R9. Nothing else: no Beri / award call, no AI call, no photo (no file input, camera, image or blob in the card or its sync), no admin read of `fin/<uid>` (owner-only rule, unchanged).
 - R11. Mood: the card has no mood picker. 🙂 Mood → Journal closes Schedule and opens Mission ▸ Journal (Day tab) at the existing mood picker. If the intern's own Journal entry today has a mood, the button shows that emoji. The Day log writes no mood.

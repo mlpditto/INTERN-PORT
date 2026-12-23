@@ -18,8 +18,9 @@ ok(FIX.test(css), 'day-log.css has the V101.616 meal-button wrap rule');
 const OLD = css.replace(FIX, '');
 ok(OLD !== css && !/V101\.616/.test(OLD), 'the OLD css (rule removed) is built for the proof run');
 ok(/day-log\.css\?v=V101\.616/.test(fs.readFileSync('public/index.html', 'utf8')), 'the page asks for day-log.css?v=V101.616 (new cache key)');
+// V101.619 (Schedule B2): the panel is full width at <= 360 px, so the old button has more room — the steps go up to 0.3em to still find the spill on narrow CI fonts
 // 'family+N' adds N em of letter-spacing to stand in for a WIDER fallback font, so the proof does not hang on which fonts the machine has (CI Linux fonts are narrower than Windows ones)
-const FONTS = ['sans-serif', 'serif', 'monospace', 'Arial', 'Tahoma'], SPACING = [0, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12], MEALS = ['b', 'l', 'd', 's'], LANGS = ['en', 'th', 'kr'];
+const FONTS = ['sans-serif', 'serif', 'monospace', 'Arial', 'Tahoma'], SPACING = [0, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.16, 0.2, 0.25, 0.3], MEALS = ['b', 'l', 'd', 's'], LANGS = ['en', 'th', 'kr'];
 
 async function open(browser, w, cssOverride) {
     const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Asia/Bangkok' });
