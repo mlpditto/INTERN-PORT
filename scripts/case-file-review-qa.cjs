@@ -172,6 +172,15 @@ window.confirm = () => true; window.showToast = () => {};
             assert.deepEqual((await p.evaluate(() => window.calls)).pop(), ['readCaseFile', { caseDocId: 'c1', retry: true }]);
             assert.match(await p.textContent(box), /iApp is reading/, 'V102.713: a plain retry = the default reader, iApp');
 
+            // V102.793: paused on the server → the card goes back to what it was and says the file was not sent
+            await p.evaluate(() => { window.said = []; window.showToast = m => window.said.push(m); window.realFns = window.adminApp.functions; window.adminApp.functions = () => ({ httpsCallable: () => async () => ({ data: { skipped: true, reason: 'paused' } }) }); });
+            await start({ id: 'c1', caseFile: file });
+            await p.click(box + ' [data-m="gpt-6-sol"]');
+            await p.waitForFunction(() => window.said.length === 1);
+            assert.match(await p.textContent(box), /Not read yet/);
+            assert.match((await p.evaluate(() => window.said))[0], /paused.*not sent/i);
+            await p.evaluate(() => { window.adminApp.functions = window.realFns; });
+
             await p.evaluate(f => window.push({ caseFile: f, caseFileRead: { status: 'failed' } }), file);
             assert.match(await p.textContent(box), /could not read/);
             assert.equal(await p.locator(box + ' [data-a="open"]').count(), 1, 'the file still opens');
