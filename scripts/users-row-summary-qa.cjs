@@ -56,9 +56,14 @@ const helpers = ['function toggleUserSeenSort(', 'function copyUserRow(', 'funct
         const now = Date.now();
         const bits = await page.evaluate(now => rowBits({ id: 'u1', displayName: 'Bua', fullName: 'ณัชชา โคตรบุปผา', score: 13.75, beri: 257.4, lastSeen: { toMillis: () => now - 3 * 86400000 } }), now);
         assert.deepEqual([bits._qN, bits.logsN, bits._cN], [2, 3, 1], 'approved quizzes · every journal (archived + Learning Notes, V102.536) · cases');
-        assert.match(bits._logsHtml, /<span class="u-qjc"[^>]*><button type="button" class="ok" onclick="userRowQuick\('u1', 'history'\)"[^>]*>Q2<\/button><button type="button" class="ok" onclick="userRowQuick\('u1', 'journal'\)"[^>]*>J3<\/button><span class="ok"[^>]*>C1<\/span><\/span>/, 'Q·J·C chips, green: ' + bits._logsHtml);
+        assert.match(bits._logsHtml, /<span class="u-qjc"[^>]*><button type="button" class="ok" onclick="userRowQuick\('u1', 'history'\)"[^>]*>Q2<\/button><button type="button" class="ok" onclick="userRowQuick\('u1', 'journal'\)"[^>]*>J3<\/button><span class="ok"[^>]*>C1<\/span><span class=""[^>]*>📒0<\/span><\/span>/, 'Q·J·C chips, green; no Day log yet = grey 📒0: ' + bits._logsHtml);
         assert.match(bits._logsHtml, /<span class="u-seen" title="Last seen [^"]+"><i class="fa-regular fa-clock" aria-hidden="true"><\/i> 3d<\/span>$/, '3 days = plain 🕓');
         assert.equal(bits._copyText, 'ณัชชา โคตรบุปผา — Quiz 2 · Journal 3 · Case 1 · 13.75 pts · 🪙257', 'the panel\'s one-line Copy text');
+        // V102.800: 📒 = users/<uid>.dlogDays, the number of days with an entry; the intern's own page writes it, so only a whole number > 0 is shown
+        const dlog = await page.evaluate(vals => vals.map(v => rowBits({ id: 'u1', displayName: 'Bua', dlogDays: v })._logsHtml.match(/<span class="([^"]*)"[^>]*aria-label="Day log days ([^"]*)">(.*?)<\/span>/).slice(1)), [12, 0, null, -3, 2.5, '7', '<img src=x onerror=alert(1)>']);
+        assert.deepEqual(dlog, [['ok', '12', '📒12'], ...Array(6).fill(['', '0', '📒0'])], 'the day count, green; anything else = grey 0');
+        assert.ok(!/\bdlog\b(?!Days)|collection\('fin'\)/.test(html), 'the admin page never reads the Day log entries (fin/<uid>.dlog)');
+        assert.match(html, /\.u-qjc \{[^}]*white-space: nowrap/, 'on a phone 📒12 stays on one line');
         // V102.536: J opens the Hub History on Logs, the rows that hold everything it counts
         const quick = html.slice(html.indexOf('function userRowQuick(uid, act) {'), html.indexOf('// V102.53: score / Beri are adjusted'));
         const jump = await page.evaluate(async src => {
