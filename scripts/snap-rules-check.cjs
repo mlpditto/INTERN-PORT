@@ -4,7 +4,7 @@
 'use strict';
 const path = require('path');
 const R = require(path.join(__dirname, '..', 'public', 'snap-rules.js'));
-const SC = require(path.join(__dirname, '..', 'public', 'snap-cards.js')), DECK = lv => SC.deck(lv), CARDS = DECK(2);   // S2: 24 / 24 / 32
+const SC = require(path.join(__dirname, '..', 'public', 'snap-cards.js')), DECK = lv => SC.deck(lv), CARDS = DECK(2);   // S2: 24 / 24 / 36
 let fails = 0, n = 0;
 function ok(c, m) { n++; if (!c) { fails++; console.error('FAIL ' + m); } }
 const LV0 = ['Easy', 'Medium', 'Hard'];
@@ -12,7 +12,7 @@ const once = {}; function ok1(c, m) { if (c) { n++; return; } if (once[m]) retur
 
 // ---- S3 the board ---------------------------------------------------------------------------------------------------------------
 [[1, 8], [2, 12], [3, 12]].forEach(([lv, size]) => {
-    const g = R.create(DECK(lv), lv, 7, 4), N = lv === 3 ? 32 : 24;
+    const g = R.create(DECK(lv), lv, 7, 4), N = lv === 3 ? 36 : 24;
     ok(g.board.length === size && g.board.every(Boolean), 'S3 level ' + lv + ' board has ' + size + ' cards face up');
     ok(g.total === N && g.deck.length === N - size, 'S3 level ' + lv + ' the rest (' + (N - size) + ' of ' + N + ') wait in the deck');
 });
@@ -168,7 +168,7 @@ for (let lv = 1; lv <= 3; lv++) {
 // a player who always taps the right card at the sharp moment takes them all (bots are never faster than 1.6 s)
 for (let lv = 1; lv <= 3; lv++) {
     const g = play(lv, 99, () => true).g;
-    const N = lv === 3 ? 32 : 24;
+    const N = lv === 3 ? 36 : 24;
     ok(g.seats[0].score === N && R.places(g)[0] === 1, 'S7 ' + LV[lv - 1] + ': the fastest right taps win all ' + N + ' cards');
 }
 // seeded: the same seed plays the same game
