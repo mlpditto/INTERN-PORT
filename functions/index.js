@@ -2530,9 +2530,6 @@ const CASE_LINE_PUSH = false;
 const PRODUCT_LINE_PUSH = false;       // 🛒 new product (admin 1:1 + group)
 const QUIZ_SUBMIT_LINE_PUSH = false;   // ✅ quiz submitted (the 🔔 EVERY opt-in)
 const PURGE_LINE_PUSH = false;         // 🗑 notes about to be purged (admin 1:1, Mondays)
-// V102.547: Gemini reads the PDF on a Case right after Send (a callable from the page: Firestore triggers cannot deploy in this region).
-// The intern's call reads once; the admin's retry reads again. A failure leaves the case as it is and says so on it.
-// V102.550: the admin's retry may name another reader; the intern's call cannot.
 // V102.560: Import PDF in Alabasta. Covered JPEGs in, text out; nothing is stored here (case-import.js).
 exports.importCaseRead = onCall({ secrets: ['GEMINI_API_KEY'], timeoutSeconds: 150, memory: '512MiB' }, async (request) => {
     if (!request.auth || !isAdminToken(request.auth.token)) throw new HttpsError('permission-denied', 'Admin only');
@@ -2544,12 +2541,12 @@ exports.importCaseRead = onCall({ secrets: ['GEMINI_API_KEY'], timeoutSeconds: 1
     return { read: out.read };
 });
 
-// V102.793: ⏸ no attached case file goes to an AI service until names and HN can be covered first. To read again: false, then deploy readCaseFile.
-const CASE_FILE_READ_PAUSED = true;
-// V102.713: the read after Send = iApp OCR → Gemini on the text (names hidden); a case file may be a photo (JPEG / PNG / WebP)
+// V102.547: the text of the file an intern attached to a Case. A failure leaves the case as it is and says so on it.
+// V102.794: only the pages an admin has covered (JPEGs from public/case-cover.js) are read; the stored file is never opened here.
+// The call the intern's page still makes after Send, and any call without covered pages, does nothing.
 exports.readCaseFile = onCall({ secrets: ['GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'IAPP_API_KEY'], timeoutSeconds: 300, memory: '512MiB' }, async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'Login required');
-    const { caseDocId, retry } = request.data || {};
+    const { caseDocId, images } = request.data || {};
     if (!caseDocId || typeof caseDocId !== 'string') throw new HttpsError('invalid-argument', 'caseDocId required');
     const callerAdmin = isAdminToken(request.auth.token);
     const ref = admin.firestore().collection('cases').doc(caseDocId);
@@ -2557,22 +2554,18 @@ exports.readCaseFile = onCall({ secrets: ['GEMINI_API_KEY', 'ANTHROPIC_API_KEY',
     if (!snap.exists) return { skipped: true, reason: 'case-not-found' };
     const c = snap.data() || {};
     if (!callerAdmin && c.authUid !== request.auth.uid) throw new HttpsError('permission-denied', 'Not your case');
-    if (CASE_FILE_READ_PAUSED) return { skipped: true, reason: 'paused' };   // before the file is opened and before any write
+    if (!callerAdmin || images === undefined) return { skipped: true, reason: 'cover-first' };
     const file = c.caseFile || {};
     const reader = require('./case-file-read');
     if (!reader.allowedPath(file.path, c.authUid)) return { skipped: true, reason: 'no-file' };
-    if (c.caseFileRead && !(callerAdmin && retry)) return { skipped: true, reason: 'already-read' };
+    if (!reader.validImages(images)) throw new HttpsError('invalid-argument', 'Covered JPEG pages only');
     const stamp = () => admin.firestore.FieldValue.serverTimestamp();
     const requested = aiModelRegistry.adminClaudeAliases[request.data.model] || request.data.model;
-    const model = callerAdmin && retry && Object.hasOwn(reader.READERS, requested) ? requested : reader.IAPP;
+    const model = Object.hasOwn(reader.READERS, requested) ? requested : reader.IAPP;
     await ref.update({ caseFileRead: { status: 'reading', model, at: stamp() } });
     try {
-        const obj = admin.storage().bucket('intern-port-edfa7.firebasestorage.app').file(file.path);
-        const [meta] = await obj.getMetadata();
-        if (Number(meta.size) > reader.MAX_BYTES || !reader.TYPES[meta.contentType]) throw new Error('not a PDF or photo under the limit');
-        const [buf] = await obj.download();
-        const out = await reader.readFile(buf, { gemini: process.env.GEMINI_API_KEY, anthropic: process.env.ANTHROPIC_API_KEY, openai: process.env.OPENAI_API_KEY, iapp: process.env.IAPP_API_KEY }, model, meta.contentType);
-        const used = out.model || model;   // iApp → Gemini, or Gemini on the page when iApp gave too little text
+        const out = await reader.readPages(images, { gemini: process.env.GEMINI_API_KEY, anthropic: process.env.ANTHROPIC_API_KEY, openai: process.env.OPENAI_API_KEY, iapp: process.env.IAPP_API_KEY }, model);
+        const used = out.model || model;   // iApp → Gemini, or Gemini on the pictures when iApp gave too little text
         if (used === reader.IAPP) recordAiUsage('iapp_ocr', 'openthai-ocr-markdown', 0, callerAdmin, 'case_file_read', { pages: out.iappPages || 0 });
         recordAiUsage(used === reader.IAPP ? 'gemini-aistudio' : reader.READERS[used], used === reader.IAPP ? reader.MODEL : used, out.tokens, callerAdmin, 'case_file_read', { inputTokens: out.inputTokens, outputTokens: out.outputTokens });
         if (!out.read) throw new Error('unusable answer');

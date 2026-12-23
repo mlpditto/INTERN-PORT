@@ -15,7 +15,7 @@ const reply = u => u.includes('iapp.co.th') ? (() => { if (__ocr instanceof Erro
     : { candidates: [{ content: { parts: [{ text: ANSWER }] } }], usageMetadata: { totalTokenCount: 7 } };
 const ANSWER = '{"pages":1,"rows":[{"page":1,"label":"CC","text":"cough"}]}';
 Module._load = (id, ...a) => id === 'axios' ? { post: async (u, b, o) => { sent.push({ u, b, o }); return { data: reply(u) }; } } : load(id, ...a);
-const { allowedPath, parseRead, MAX_BYTES, validParts, partRead, applySplit, READERS, readPdf, readFile, IAPP, MODEL, TYPES, TEXT_PROMPT } = require('../functions/case-file-read.js');
+const { allowedPath, parseRead, validImages, validParts, partRead, applySplit, READERS, readPages, IAPP, MODEL, MAX_PAGES, TEXT_PROMPT } = require('../functions/case-file-read.js');
 Module._load = load;
 
 const admin = fs.readFileSync('public/admin.html', 'utf8').replace(/\r\n/g, '\n');
@@ -27,9 +27,11 @@ const js = fs.readFileSync('public/case-file-review.js', 'utf8');
 assert.equal(allowedPath('case-files/u1/a1_b-2.pdf', 'u1'), true);
 for (const p of ['case-files/u2/a.pdf', 'case-files/u1/../u2/a.pdf', 'case-files/u1/x/a.pdf', 'certificate-files/1/a.pdf', 'case-files/u1/a.gif', 'case-files/u1/a.jpeg', '', null]) assert.equal(allowedPath(p, 'u1'), false, 'refused: ' + p);
 for (const p of ['case-files/u1/k1-x.jpg', 'case-files/u1/k1.png', 'case-files/u1/k1.webp']) assert.equal(allowedPath(p, 'u1'), true, 'V102.713: a photo of the case note: ' + p);
-assert.deepEqual(Object.keys(TYPES), ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
 assert.equal(allowedPath('case-files//a.pdf', ''), false, 'no owner, no read');
-assert.equal(MAX_BYTES, 5 * 1024 * 1024);
+// V102.794: only covered JPEG pages pass; a PDF, a PNG, an empty list, too many or too heavy pages do not
+const jpg = '/9j/' + 'A'.repeat(200);
+assert.equal(validImages([jpg]), true); assert.equal(validImages(Array(MAX_PAGES).fill(jpg)), true);
+for (const bad of [undefined, [], jpg, [jpg, 'JVBERi0' + 'A'.repeat(200)], ['iVBORw0' + 'A'.repeat(200)], Array(MAX_PAGES + 1).fill(jpg), ['/9j/' + 'A'.repeat(2 * 1024 * 1024)], Array(12).fill('/9j/' + 'A'.repeat(1.6 * 1024 * 1024))]) assert.equal(validImages(bad), false);
 
 // the parser never throws, and only keeps what it knows
 assert.equal(parseRead('not json'), null);
@@ -65,10 +67,8 @@ assert.ok(rule, 'storage rule');
 assert.ok(/allow read: if isAdmin\(\);/.test(rule[1]) && /auth\.uid == ownerUid/.test(rule[1]) && /5 \* 1024 \* 1024/.test(rule[1]) && /contentType\.matches\('application\/pdf\|image\/\(jpeg\|png\|webp\)'\)/.test(rule[1]), 'admin reads; owner creates a PDF or photo under 5 MB');
 assert.ok(!/allow update/.test(rule[1]), 'no overwrite');
 assert.ok(/exports\.readCaseFile = onCall\(\{ secrets: \['GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'IAPP_API_KEY'\]/.test(fn), 'callable (V102.713: + the iApp key)');
-assert.ok(/!reader\.TYPES\[meta\.contentType\]/.test(fn) && /reader\.readFile\(buf, \{[^}]*iapp: process\.env\.IAPP_API_KEY \}, model, meta\.contentType\)/.test(fn), 'the stored type goes to the reader; a PDF or a photo only');
 assert.ok(/read = \{ \.\.\.rest, model: used \}/.test(fn), 'the card says who really read it (iApp, or Gemini when iApp gave too little)');
 assert.ok(/c\.authUid !== request\.auth\.uid/.test(fn) && /reader\.allowedPath\(file\.path, c\.authUid\)/.test(fn), 'own case, own folder');
-assert.ok(/callerAdmin && retry/.test(fn), 'only the admin reads twice');
 assert.ok(/<script src="case-file-review\.js\?v=V102\.\d+"><\/script>/.test(admin));
 assert.ok(!/onclick="closeEditCaseNoteModal\(\)" style="min-width:120px/.test(admin), 'the ✕ closes Open case: no second Cancel');
 assert.ok(admin.includes('<div id="edit-case-file-box" class="lang-no-toggle" hidden></div>') && /caseFileReview\.start\(casesData\.find\(x => x\.id === caseDocId\), 'edit-case-file-box'\)/.test(admin), 'Edit Case Note shows the file too');
@@ -79,45 +79,61 @@ assert.equal((admin.match(/class="crf-mark"/g) || []).length, 2, 'the row and th
 assert.equal((admin.match(/caseFileReview\.purge\(/g) || []).length, 5, 'review, the Score card, bulk review, delete, bulk delete drop the file');
 assert.ok(!/score|bonus/i.test(js.replace(/^\/\/.*$/gm, '').replace(/its score stay|keep their score|Score it as one|case-score-modal-shell|caseReviewScoreModal|closeCaseReviewScoreModal/g, '')), 'never touches the score');
 
-// V102.550: each reader gets the PDF itself and comes back through the same parser; only the admin's retry can name one
+// V102.794: every reader gets the covered pictures, in order, and nothing else; the answers come back through the same parser
 const readerCheck = async () => {
+    const A = Buffer.from('PAGE-ONE').toString('base64'), B = Buffer.from('PAGE-TWO').toString('base64'), two = [A, B];
     assert.deepEqual(Object.keys(READERS), ['iapp-gemini', 'gemini-3.8-flash', 'claude-opus-5-6', 'gpt-6-sol']);
-    for (const m of Object.keys(READERS).slice(1)) assert.equal((await readPdf(Buffer.from('x'), { gemini: 'g', anthropic: 'a', openai: 'o' }, m)).read.rows[0].text, 'cough', m);
+    for (const m of Object.keys(READERS).slice(1)) assert.equal((await readPages(two, { gemini: 'g', anthropic: 'a', openai: 'o' }, m)).read.rows[0].text, 'cough', m);
     assert.ok(sent[0].u.includes('generativelanguage') && sent[1].u.includes('api.anthropic.com') && sent[2].u.includes('api.openai.com'));
     assert.equal(sent[1].b.model, 'claude-opus-5-6');
     assert.equal(sent[1].b.output_config.effort, 'low');
     assert.equal(sent[1].b.thinking, undefined);
-    assert.equal(sent[1].b.messages[0].content[0].source.media_type, 'application/pdf');
-    assert.ok(sent[2].b.input[0].content[0].file_data.startsWith('data:application/pdf;base64,'));
-    assert.ok(/callerAdmin && retry && Object\.hasOwn\(reader\.READERS, requested\) \? requested : reader\.IAPP/.test(fn), 'V102.713: the read after Send (and an intern) gets iApp → Gemini');
-    // V102.713: iApp reads the photo, Gemini gets only the TEXT (never the page) with the hide-the-identifiers rules
+    assert.deepEqual(sent[0].b.contents[0].parts.slice(0, 2).map(x => [x.inlineData.mimeType, x.inlineData.data]), [['image/jpeg', A], ['image/jpeg', B]]);
+    assert.deepEqual(sent[1].b.messages[0].content.slice(0, 2).map(x => [x.type, x.source.media_type, x.source.data]), [['image', 'image/jpeg', A], ['image', 'image/jpeg', B]]);
+    assert.deepEqual(sent[2].b.input[0].content.slice(0, 2).map(x => [x.type, x.image_url]), [['input_image', 'data:image/jpeg;base64,' + A], ['input_image', 'data:image/jpeg;base64,' + B]]);
+    // iApp reads one covered page per request, Gemini gets only the TEXT with the hide-the-identifiers rules
     sent.length = 0;
-    let out = await readFile(Buffer.from('JPEGDATA'), { gemini: 'g', iapp: 'K-iapp' }, IAPP, 'image/jpeg');
-    assert.equal(sent.length, 2);
-    assert.equal(sent[0].u, 'https://api.iapp.co.th/v3/store/ocr/document/markdown');
-    const f = sent[0].b.get('file');
-    assert.deepEqual([sent[0].o.headers.apikey, f.type, f.name, Buffer.from(await f.arrayBuffer()).toString()], ['K-iapp', 'image/jpeg', 'case.jpg', 'JPEGDATA'], 'the photo goes to iApp as multipart file, the key in the header');
-    const g = sent[1].b.contents[0].parts;
-    assert.ok(sent[1].u.includes('generativelanguage') && !g.some(x => x.inlineData), 'Gemini gets no page, only text');
-    assert.ok(/=== page 1 ===\n\*\*CC\*\* ไอมา 3 วัน/.test(g[0].text) && g[1].text === TEXT_PROMPT, 'the OCR text by page + the text prompt');
-    assert.ok(/NEVER copy a patient name, HN, national ID number/.test(TEXT_PROMPT) && /\[hidden\]/.test(TEXT_PROMPT) && /OCR text/.test(TEXT_PROMPT) && !/This PDF is/.test(TEXT_PROMPT), 'the text prompt keeps every hiding rule');
-    assert.deepEqual([out.model, out.iappPages, out.read.rows[0].text], [IAPP, 1, 'cough'], 'the answer goes through the same parser; model = iApp');
-    // too little text (handwriting) → Gemini reads the page itself
-    __ocr = { markdown: '', pages: [{ page: 1, markdown: '  ' }, { page: 2, markdown: 'ก ข' }], iapp: { page: 2 } }; sent.length = 0;
-    out = await readFile(Buffer.from('%PDF'), { gemini: 'g', iapp: 'K' }, IAPP, 'application/pdf');
-    assert.deepEqual([sent.length, out.model, sent[1].b.contents[0].parts[0].inlineData.mimeType], [2, MODEL, 'application/pdf'], 'handwriting: iApp\'s thin text is dropped, Gemini reads the page');
-    // iApp down → Gemini reads the page; no iApp key → straight to Gemini
+    let out = await readPages(two, { gemini: 'g', iapp: 'K-iapp' });
+    assert.equal(sent.length, 3);
+    for (const [i, want] of ['PAGE-ONE', 'PAGE-TWO'].entries()) {
+        const f = sent[i].b.get('file');
+        assert.deepEqual([sent[i].u, sent[i].o.headers.apikey, f.type, Buffer.from(await f.arrayBuffer()).toString()], ['https://api.iapp.co.th/v3/store/ocr/document/markdown', 'K-iapp', 'image/jpeg', want]);
+    }
+    const g = sent[2].b.contents[0].parts;
+    assert.ok(sent[2].u.includes('generativelanguage') && !g.some(x => x.inlineData), 'Gemini gets no page, only text');
+    assert.ok(/=== page 1 ===\n\*\*CC\*\* ไอมา 3 วัน[\s\S]*=== page 2 ===/.test(g[0].text) && g[1].text === TEXT_PROMPT, 'the OCR text by page + the text prompt');
+    assert.ok(/NEVER copy a patient name, HN, national ID number/.test(TEXT_PROMPT) && /\[hidden\]/.test(TEXT_PROMPT) && /OCR text/.test(TEXT_PROMPT) && !/These images are/.test(TEXT_PROMPT), 'the text prompt keeps every hiding rule');
+    assert.deepEqual([out.model, out.iappPages, out.read.rows[0].text], [IAPP, 2, 'cough'], 'the answer goes through the same parser; model = iApp');
+    // too little text (handwriting), iApp down, or no iApp key → Gemini reads the covered pictures
+    const pics = s => s[s.length - 1].b.contents[0].parts.slice(0, -1).map(x => x.inlineData.data);
+    __ocr = { pages: [{ page: 1, markdown: 'ก ข' }] }; sent.length = 0;
+    out = await readPages(two, { gemini: 'g', iapp: 'K' }); assert.deepEqual([out.model, pics(sent)], [MODEL, two]);
     __ocr = Object.assign(new Error('503'), { response: { status: 503 } }); sent.length = 0;
-    out = await readFile(Buffer.from('x'), { gemini: 'g', iapp: 'K' }, IAPP, 'image/png');
-    assert.deepEqual([out.model, sent[1].b.contents[0].parts[0].inlineData.mimeType], [MODEL, 'image/png'], 'iApp failed → Gemini on the photo');
-    sent.length = 0; out = await readFile(Buffer.from('x'), { gemini: 'g' }, IAPP, 'application/pdf');
-    assert.deepEqual([sent.length, out.model], [1, MODEL], 'no iApp key → Gemini');
-    // a photo to the other readers goes as an image
-    sent.length = 0;
-    await readFile(Buffer.from('x'), { anthropic: 'a' }, 'claude-opus-5-6', 'image/webp');
-    await readFile(Buffer.from('x'), { openai: 'o' }, 'gpt-6-sol', 'image/jpeg');
-    assert.deepEqual([sent[0].b.messages[0].content[0].type, sent[0].b.messages[0].content[0].source.media_type], ['image', 'image/webp']);
-    assert.ok(sent[1].b.input[0].content[0].type === 'input_image' && sent[1].b.input[0].content[0].image_url.startsWith('data:image/jpeg;base64,'));
+    out = await readPages(two, { gemini: 'g', iapp: 'K' }); assert.deepEqual([out.model, pics(sent)], [MODEL, two]);
+    sent.length = 0; out = await readPages(two, { gemini: 'g' }); assert.deepEqual([sent.length, out.model], [1, MODEL], 'no iApp key → Gemini');
+};
+
+// V102.794: the real readCaseFile body. Without covered pages from an admin nothing is written or read; the stored file is never opened by anyone.
+const serverCheck = async () => {
+    const from = fn.indexOf('exports.readCaseFile = onCall('), body = fn.slice(from, fn.indexOf('\n});\n', from) + 5);
+    assert.ok(!/storage\(\)|download\(/.test(body), 'the function has no code that opens the file');
+    class HttpsError extends Error { constructor(code, m) { super(m); this.code = code; } }
+    const call = async (uid, isAdmin, data) => {
+        const seen = [], out = {}, snap = { exists: true, data: () => ({ authUid: 'u1', caseFile: { path: 'case-files/u1/a.pdf' } }) };
+        const adm = { firestore: Object.assign(() => ({ collection: () => ({ doc: () => ({ get: async () => snap, update: async u => { seen.push(u.caseFileRead.status); } }) }) }), { FieldValue: { serverTimestamp: () => 'T' } }), storage: () => { throw new Error('file opened'); } };
+        const reader = { allowedPath, validImages, READERS, IAPP, MODEL, partRead, readPages: async (im, k, m) => { seen.push(['AI', m, im.length]); return { read: parseRead(ANSWER), model: m, tokens: 1 }; } };
+        new Function('exports', 'onCall', 'HttpsError', 'isAdminToken', 'admin', 'require', 'aiModelRegistry', 'recordAiUsage', 'process', body)(out, (o, f) => f, HttpsError, t => t.a, adm, () => reader, { adminClaudeAliases: {} }, () => {}, { env: {} });
+        const answer = await out.readCaseFile({ auth: { uid, token: { a: isAdmin } }, data: { caseDocId: 'c1', ...data } }).catch(e => e.code);
+        return [answer, seen];
+    };
+    const no = { skipped: true, reason: 'cover-first' };
+    assert.deepEqual(await call('u1', false, {}), [no, []], 'the call after Send does nothing');
+    assert.deepEqual(await call('u1', false, { images: [jpg] }), [no, []], 'an intern cannot send pages');
+    assert.deepEqual(await call('u2', false, { images: [jpg] }), ['permission-denied', []]);
+    assert.deepEqual(await call('boss', true, { retry: true, model: 'gpt-6-sol' }), [no, []], 'an old admin tab cannot start an uncovered read');
+    assert.deepEqual(await call('boss', true, { images: ['JVBERi0' + 'A'.repeat(200)] }), ['invalid-argument', []], 'a PDF is refused');
+    assert.deepEqual(await call('boss', true, { images: [jpg, jpg] }), [{ ok: true, pages: 1 }, ['reading', ['AI', IAPP, 2], 'done']]);
+    assert.deepEqual((await call('boss', true, { images: [jpg], model: 'gpt-6-sol' }))[1][1], ['AI', 'gpt-6-sol', 1]);
 };
 
 const applyCheck = async () => {
@@ -141,7 +157,9 @@ const shell = /<div class="modal-content case-score-modal-shell"[\s\S]*?<div cla
 const css = /\/\* V102\.547: the intern's PDF[\s\S]*?\.crai-dot \{/.exec(admin)[0].replace('.crai-dot {', '');
 const page = `<!doctype html><meta charset="utf-8"><style>${css}</style><div id="caseReviewScoreModal">${shell}
 <script>
-window.calls = []; window.docs = {}; let cb = null;
+window.calls = []; window.docs = {}; window.covered = [];
+window.caseCover = { open: () => () => true, shell() {}, close() {}, pdfPages: async () => [{}], photoPages: async () => [{}], start: o => { window.covered.push([o.key, o.to]); o.send(['/9j/covered']); } };
+window.fetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(4), blob: async () => new Blob([]) }); let cb = null;
 window.push = d => { window.docs = d; cb && cb({ data: () => d }); };
 window.db = { collection: () => ({ doc: id => ({ onSnapshot(f) { cb = f; return () => { cb = null; window.calls.push('unwatch'); }; }, update: async u => { window.calls.push(['update', id, Object.keys(u)]); } }) }) };
 window.firebase = { firestore: { FieldValue: { delete: () => 'DEL' } } };
@@ -151,6 +169,7 @@ window.confirm = () => true; window.showToast = () => {};
 
 (async () => {
     await readerCheck();
+    await serverCheck();
     await applyCheck();
     const browser = await chromium.launch();
     try {
@@ -168,25 +187,24 @@ window.confirm = () => true; window.showToast = () => {};
             await start({ id: 'c1', caseFile: file });
             assert.match(await p.textContent(box), /1\.4 MB · from the intern/);
             assert.match(await p.textContent(box), /Not read yet/, 'the read never started: the admin can start it');
-            await p.click(box + ' [data-a="retry"]');
-            assert.deepEqual((await p.evaluate(() => window.calls)).pop(), ['readCaseFile', { caseDocId: 'c1', retry: true }]);
+            await p.evaluate(() => { const real = window.adminApp.functions; window.adminApp.functions = () => ({ httpsCallable: n => async d => { await real().httpsCallable(n)(d); return new Promise(ok => { window.answer = r => ok({ data: r }); }); } }); });
+            await p.click(box + ' .crf-done [data-a="retry"]:not([data-m])');
+            await p.waitForFunction(() => window.calls.some(c => c[0] === 'readCaseFile'));
+            assert.deepEqual((await p.evaluate(() => window.calls)).pop(), ['readCaseFile', { caseDocId: 'c1', images: ['/9j/covered'] }], 'V102.794: only covered pages go out');
+            assert.deepEqual((await p.evaluate(() => window.covered)).pop(), [file.path, 'iApp and Google'], 'the cover tool says who gets the pages');
             assert.match(await p.textContent(box), /iApp is reading/, 'V102.713: a plain retry = the default reader, iApp');
-
-            // V102.793: paused on the server → the card goes back to what it was and says the file was not sent
-            await p.evaluate(() => { window.said = []; window.showToast = m => window.said.push(m); window.realFns = window.adminApp.functions; window.adminApp.functions = () => ({ httpsCallable: () => async () => ({ data: { skipped: true, reason: 'paused' } }) }); });
-            await start({ id: 'c1', caseFile: file });
-            await p.click(box + ' [data-m="gpt-6-sol"]');
-            await p.waitForFunction(() => window.said.length === 1);
-            assert.match(await p.textContent(box), /Not read yet/);
-            assert.match((await p.evaluate(() => window.said))[0], /paused.*not sent/i);
-            await p.evaluate(() => { window.adminApp.functions = window.realFns; });
 
             await p.evaluate(f => window.push({ caseFile: f, caseFileRead: { status: 'failed' } }), file);
             assert.match(await p.textContent(box), /could not read/);
             assert.equal(await p.locator(box + ' [data-a="open"]').count(), 1, 'the file still opens');
             await p.click(box + ' [data-m="claude-opus-5-6"]');
-            assert.deepEqual((await p.evaluate(() => window.calls)).pop(), ['readCaseFile', { caseDocId: 'c1', retry: true, model: 'claude-opus-5-6' }]);
+            await p.waitForFunction(() => window.calls.filter(c => c[0] === 'readCaseFile').length === 2);
+            assert.deepEqual((await p.evaluate(() => window.calls)).pop(), ['readCaseFile', { caseDocId: 'c1', images: ['/9j/covered'], model: 'claude-opus-5-6' }]);
+            assert.equal((await p.evaluate(() => window.covered)).pop()[1], 'Anthropic');
             assert.match(await p.textContent(box), /Opus 5\.6 is reading/);
+            await p.evaluate(() => { window.said = []; window.showToast = m => window.said.push(m); window.answer({ ok: false }); });
+            await p.waitForFunction(() => window.said.length === 1);
+            assert.doesNotMatch(await p.textContent(box), /is reading/, 'a read that failed does not stay on reading');
             await p.evaluate(f => window.push({ caseFile: f, caseFileRead: { status: 'failed', model: 'gpt-6-sol' } }), file);
             assert.match(await p.textContent(box), /Sol 6 could not read/);
 
@@ -252,6 +270,6 @@ window.confirm = () => true; window.showToast = () => {};
             assert.deepEqual(errs, []);
             await p.context().close();
         }
-        console.log('PASS: Case PDF — own-folder path, parser, Storage rule, Review states, Compare, identifier warning, delete, 1100 + 390 px');
+        console.log('PASS: Case PDF — own-folder path, parser, Storage rule, Review states, covered pages only (server + page), Compare, identifier warning, delete, 1100 + 390 px');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
