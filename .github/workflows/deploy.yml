@@ -23,7 +23,7 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url || steps.deployment3.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -49,8 +49,41 @@ jobs:
         with:
           path: 'public'
 
+      # GitHub sometimes lists the artifact seconds after the upload, so deploy-pages stops with "Found 0 artifact(s)"
+      # (actions/deploy-pages#451: usually under 6 s, up to about a minute). Three attempts, with a wait before the 2nd and 3rd.
+      # No page_url = no deployment was created yet, so a new attempt is safe. With a page_url the deployment itself failed: stop at once.
+      # The 3rd attempt has no continue-on-error, so a lasting error still makes the run red.
+      # Do not use "Re-run" on a failed run (it uploads a second artifact with the same name): use "Run workflow".
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+
+      - name: Wait before attempt 2
+        if: steps.deployment.outcome == 'failure'
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          if [ -n "$PAGE_URL" ]; then echo "::error::The Pages deployment was created but failed, no retry"; exit 1; fi
+          sleep 20
+
+      - name: Deploy to GitHub Pages (attempt 2)
+        id: deployment2
+        if: steps.deployment.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+
+      - name: Wait before attempt 3
+        if: steps.deployment2.outcome == 'failure'
+        env:
+          PAGE_URL: ${{ steps.deployment2.outputs.page_url }}
+        run: |
+          if [ -n "$PAGE_URL" ]; then echo "::error::The Pages deployment was created but failed, no retry"; exit 1; fi
+          sleep 60
+
+      - name: Deploy to GitHub Pages (attempt 3, last)
+        id: deployment3
+        if: steps.deployment2.outcome == 'failure'
         uses: actions/deploy-pages@v5
 
       # V101.524 (owner 2026-12-12): the same build also goes to the backup copy https://intern-port.pages.dev (Cloudflare Pages
