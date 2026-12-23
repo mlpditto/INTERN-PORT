@@ -240,8 +240,24 @@ const S = page => page.evaluate(() => {
             if (DSHOT) await page.locator('#dl-card').screenshot({ path: path.join(DSHOT, `day-log-drink-used-th-${w}.png`) });
             s = await S(page);
             ok(!s.photo && s.award === 0 && !net.length && !errors.filter(e => !/firebase|Firebase/.test(e)).length, `R14 + R9 ${w}: no photo, no Beri, no network, no page errors (${errors.join(' | ').slice(0, 150)})`);
+            {   // R16 (V101.613): ↶ Undo and the name-box ✓ are at least 44 × 44 in every language mode, no overlap, nothing outside the card
+                await page.evaluate(() => { dlAdd('drink'); });
+                for (const [m, cls] of [['en', []], ['th', ['lang-th-on']], ['kr', ['lang-kr-on']], ['th+kr', ['lang-th-on', 'lang-kr-on']]]) {
+                    const t = await page.evaluate(c => {
+                        document.body.classList.remove('lang-th-on', 'lang-kr-on'); c.forEach(x => document.body.classList.add(x)); dlPaint();
+                        const card = document.getElementById('dl-card').getBoundingClientRect(), box = s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
+                        const u = box('#dl-undo'), k = box('#dl-name-ok'), others = [...document.querySelectorAll('#dl-card button, #dl-card input')].filter(e => e.id !== 'dl-undo' && e.id !== 'dl-name-ok').map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
+                        const hit = (a, b) => Math.min(a.r, b.right) - Math.max(a.l, b.left) > 1 && Math.min(a.b, b.bottom) - Math.max(a.t, b.top) > 1;
+                        const inCard = a => a.l >= card.left - 1 && a.r <= card.right + 1;
+                        return { u, k, overlap: [u, k].filter(Boolean).reduce((n, a) => n + others.filter(o => hit(a, o)).length, 0), inside: !!u && !!k && inCard(u) && inCard(k), sw: document.documentElement.scrollWidth };
+                    }, cls);
+                    ok(t.u && t.u.w >= 44 && t.u.h >= 44, `R16 ${w} ${m}: ↶ Undo is at least 44 × 44 (${t.u && Math.round(t.u.w) + '×' + Math.round(t.u.h)})`);
+                    ok(t.k && t.k.w >= 44 && t.k.h >= 44, `R16 ${w} ${m}: the name-box ✓ is at least 44 × 44 (${t.k && Math.round(t.k.w) + '×' + Math.round(t.k.h)})`);
+                    ok(t.overlap === 0 && t.inside && t.sw <= w, `R16 ${w} ${m}: Undo and ✓ overlap nothing and stay inside the card, no side scroll (${JSON.stringify({ o: t.overlap, in: t.inside, sw: t.sw })})`);
+                }
+            }
             await ctx.close();
         }
     } finally { await browser.close(); }
-    console.log('PASS: Day log — one tap ate / 🥤 drink / water / moved, meal from the Bangkok clock (tap to change it), ×N today, undo newest, optional name, Same again (3), x of 7 days Mon–Sun, Mood → Journal, no photo, no Beri / network, 320 / 390 · ' + n + ' checks');
+    console.log('PASS: Day log — one tap ate / 🥤 drink / water / moved, meal from the Bangkok clock (tap to change it), ×N today, undo newest, optional name, Same again (3), x of 7 days Mon–Sun, Mood → Journal, Undo / ✓ ≥ 44 × 44, no photo, no Beri / network, 320 / 390 · ' + n + ' checks');
 })().catch(e => { console.error('FAIL: ' + e.message); process.exit(1); });
