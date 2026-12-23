@@ -122,12 +122,12 @@ Labels are safe as a gate: on GitHub only people with triage access (the owner a
 
 ### Turning it off for a while
 - **Quickest:** pause the routine in OpenBot ▸ Routines. Requests still arrive, but nothing runs.
-- **Stop sending:** set the repo variable `OPENBOT_ISSUES_OFF` = `1` (GitHub ▸ Settings ▸ Secrets and variables ▸ Actions ▸ Variables). Delete it to switch back on. Or disable the workflow: Actions ▸ "Bug Issue → OpenBot (phase 2)" ▸ ⋯ ▸ Disable workflow.
+- **Sending is off by default** (owner 2026-12-23). Switch on: set the repo variable `OPENBOT_ISSUES_ON` = `1` (GitHub ▸ Settings ▸ Secrets and variables ▸ Actions ▸ Variables). Switch off again: delete it. Or disable the workflow: Actions ▸ "Bug Issue → OpenBot (phase 2)" ▸ ⋯ ▸ Disable workflow.
 - **Rotate the secret:** make a new one on the routine's page, then replace `OPENBOT_WEBHOOK_SECRET` in GitHub. Requests signed with the old one get 401 and are not retried.
 
 ### What the owner must do for phase 2 (in this order)
 1. **Make the signing secret:** OpenBot ▸ Routines ▸ "INTERN-PORT รับ Issue บั๊กจากแอปอัตโนมัติ (เฟส 2)" ▸ create the webhook secret. OpenBot keeps a copy for the routine; never paste it in chat.
-2. **Put the same value in GitHub:** repo ▸ Settings ▸ Secrets and variables ▸ Actions ▸ **New repository secret**, name `OPENBOT_WEBHOOK_SECRET`. Then ▸ Variables ▸ **New repository variable**, name `OPENBOT_WEBHOOK_URL`, value = the routine's webhook URL (on the same routine page). The team's GitHub sign-in cannot write repo secrets or variables (`gh` answers 403), so this step is the owner's.
+2. **Put the same value in GitHub:** repo ▸ Settings ▸ Secrets and variables ▸ Actions ▸ **New repository secret**, name `OPENBOT_WEBHOOK_SECRET`. Then ▸ Variables ▸ **New repository variable**, name `OPENBOT_WEBHOOK_URL`, value = the routine's webhook URL (on the same routine page), and `OPENBOT_ISSUES_ON` = `1` when sending should start. The team's GitHub sign-in cannot write repo secrets or variables (`gh` answers 403), so this step is the owner's.
 3. **Phase 1:** the `GITHUB_ISSUES_TOKEN` (K65) and the steps in "What the owner must do" above.
 4. **"Merge 2732".** The workflow ships with the merge. GitHub runs workflows from `production`, so nothing fires before that.
 
@@ -162,5 +162,5 @@ Labels are safe as a gate: on GitHub only people with triage access (the owner a
   - ไม่แตะ workflow, rules, secret และระบบล็อกอิน
   - ไม่เกิน 5 PR ต่อวัน
   - เจ้าของต้องตั้ง secret `OPENBOT_WEBHOOK_SECRET` และตัวแปร `OPENBOT_WEBHOOK_URL` ใน GitHub เอง (ไม่มี URL ใน repo สาธารณะ)
-  - ปิดชั่วคราวได้ด้วยการหยุด routine ใน OpenBot หรือตั้งตัวแปร `OPENBOT_ISSUES_OFF` = 1 ใน GitHub
+  - ปิดชั่วคราวได้ด้วยการหยุด routine ใน OpenBot หรือลบตัวแปร `OPENBOT_ISSUES_ON` ใน GitHub (ค่าเริ่มต้นคือปิด จะส่งเมื่อตั้งเป็น 1 เท่านั้น)
 - **สัปดาห์แรกเป็นโหมดทดสอบ (dry-run):** รายงานเก็บใน Nika อย่างเดียว ไม่ขึ้น GitHub · เปิดสาธารณะเมื่อเจ้าของสั่ง โดยแอดมินตั้งค่า `app_settings/bug_report` เป็น `public: true` (ไม่ต้อง deploy ใหม่) · ปิดกลับได้ด้วย `public: false`
