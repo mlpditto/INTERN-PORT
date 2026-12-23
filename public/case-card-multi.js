@@ -35,7 +35,7 @@
         if (r.english || !r.summary.trim()) return;
         const mark = on => { r.translating = on; const el = document.querySelector('.ccm-row[data-i="' + rows.indexOf(r) + '"]'); if (el) el.classList.toggle('is-tr', on); };
         mark(true);
-        const from = r.summary, en = await translateAlabastaSummaryToEnglish(from, r.taxonomy, consentOf(r));
+        const from = r.summary, en = await translateAlabastaSummaryToEnglish(from, r.taxonomy, consentOf(r), r.c);
         mark(false);
         if (r.summary !== from) return;   // the admin typed meanwhile: their words stay
         r.summary = en || from; r.english = true;

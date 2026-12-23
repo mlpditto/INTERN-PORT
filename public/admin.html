@@ -9230,15 +9230,15 @@
     <!-- V93.08: cache-bust on taxonomy.js for the LP Firestore overlay rollout -->
     <script src="ai-model-registry.js?v=V102.793"></script>
     <script src="ai-model-ui.js?v=V102.793"></script>
-    <script src="pii-mask.js?v=V102.728"></script>
+    <script src="pii-mask.js?v=V102.793"></script>
     <script defer src="lnr-ai.js?v=V102.728"></script>
     <script src="ollama-local.js?v=V102.109"></script>
 <script src="case-dup.js?v=V102.569"></script>
-<script src="case-article.js?v=V102.728"></script>
+<script src="case-article.js?v=V102.793"></script>
 <script src="dca-ai-trail.js?v=V102.726"></script>
 <script src="pk-card-batch.js?v=V102.654"></script>
 <script src="dxa-ai-trail.js?v=V102.726"></script>
-<script src="case-review-ai.js?v=V102.728"></script>
+<script src="case-review-ai.js?v=V102.793"></script>
 <script src="case-file-review.js?v=V102.793"></script>
 <link rel="stylesheet" href="case-import.css?v=V102.560">
 <link rel="stylesheet" href="case-jev-system.css?v=V102.565">
@@ -9264,7 +9264,7 @@
     <link rel="stylesheet" href="quiz-resource-cards.css?v=V102.344">
     <link rel="stylesheet" href="case-split-studio.css?v=V102.793">
     <script src="case-studio-steps.js?v=V102.793" defer></script>
-    <script src="case-card-ask-next.js?v=V102.728" defer></script>
+    <script src="case-card-ask-next.js?v=V102.793" defer></script>
     <script src="case-studio-tour.js?v=V102.597" defer></script>
     <script src="quiz-term-ai.js?v=V102.405" defer></script>
     <link rel="stylesheet" href="reflection-compact.css?v=V101.83">
@@ -9286,7 +9286,7 @@
     <script src="quiz-watch-story.js?v=V102.697"></script>
     <script src="quiz-watch-tour.js?v=V102.686"></script>
     <link rel="stylesheet" href="case-card-multi.css?v=V102.583">
-    <script src="case-card-multi.js?v=V102.741"></script>
+    <script src="case-card-multi.js?v=V102.793"></script>
     <link rel="stylesheet" href="quiz-compact-toolbar.css?v=V102.406">
     <script src="taxonomy.js?v=V94.55"></script>
     <!-- V91.84: cache-busting on case-taxonomy.js so browser refetches when shim changes (script URL is otherwise constant) -->
@@ -22053,8 +22053,8 @@ RULES:
             const allHits = new Set();
             const scan = (txt) => piiSweepText(txt).forEach(h => allHits.add(h));
             // A missing redactedCaseContent IS the finding: the caller falls back
-            // to the RAW note, and scanning an empty string returns no hits, so
-            // the unredacted case would otherwise be filled into the form with
+            // to a locally scrubbed note, and scanning an empty string returns no hits, so
+            // the case would otherwise be filled into the form with
             // nothing flagged at all.
             if (!String(result.redactedCaseContent || '').trim()) allHits.add('redaction-missing');
             scan(result.redactedCaseContent);
@@ -22121,7 +22121,7 @@ RULES:
         window.generateQuizFromCase = async function(caseId) {
             const caseItem = (casesData || []).find(c => c.id === caseId);
             if (!caseItem) return alert('Case not found.');
-            const note = (caseItem.note || '').trim();
+            const note = window.piiAi.caseText(caseItem.note, caseItem).trim();
             if (note.length < 30) return alert('Case note too short to generate questions from (need 30+ chars).');
 
             if (!confirm(`Generate 5 quiz questions from case ${caseItem.caseId || caseId}?\n\nPII (HN, attending name, ward, date, age 90+) will be anonymised by the AI prompt + post-checked.\n\nThe new quiz opens in the editor for review — nothing is saved until you click Save Quiz.`)) return;
@@ -22147,9 +22147,9 @@ RULES:
                 const piiHits = piiPostSweep(result);
 
                 const quizData = {
-                    title: result.title || `Case-based: ${caseItem.disease || caseItem.caseId || 'Untitled'}`,
-                    shortTitle: (result.shortTitle || `CASE-${(caseItem.caseId || caseId).toString().slice(0, 14)}`).slice(0, 32),
-                    description: result.description || `Generated from Alabasta case ${caseItem.caseId || caseId}`,
+                    title: result.title || `Case-based: ${window.piiAi.caseText(caseItem.disease, caseItem) || 'Untitled'}`,
+                    shortTitle: (result.shortTitle || 'Case study').slice(0, 32),
+                    description: result.description || 'Generated from an Alabasta case',
                     tags: '',
                     tagList: [], // V101.15
                     source: 'ai_from_case', // V101.10: provenance is a field, not a tag
@@ -46495,12 +46495,16 @@ They can connect again from LINE.
             previewEl.innerHTML = '<span style="color:#a16207;">Translating...</span>';
 
             try {
+                const item = getAlabastaCaseById(document.getElementById('edit-case-note-id')?.value);
+                if (!item) throw new Error('Case not found');
+                const edited = { caseId: document.getElementById('edit-case-note-ref')?.value,
+                    customer: document.getElementById('edit-case-note-customer')?.value };
                 const prompt = [
                     'Translate this Thai medical case note into English and Korean.',
                     'Keep clinical/medical terms accurate; do not add or omit facts.',
                     'Respond with ONE JSON object only, no prose: {"en": "...", "ko": "..."}',
                     '',
-                    sourceText
+                    window.piiAi.caseText(window.piiAi.caseText(sourceText, item), edited)
                 ].join('\n');
                 const ai = await window.callUniversalAI(textAIModel('case-note-ai-model'), prompt, true, null, '', { feature: 'case_note_translate', piiBtn: btn });
                 const result = (typeof safeJsonParse === 'function' ? safeJsonParse(ai.text) : null) || {};
@@ -46732,19 +46736,14 @@ They can connect again from LINE.
 
         function buildAlabastaCaseSnapshot(caseItem) {
             if (!caseItem) return '';
-            const ts = caseItem.timestamp && caseItem.timestamp.toDate ? caseItem.timestamp.toDate().toLocaleString('th-TH') : '-';
-            const score = Number(caseItem.adminBonus || 0).toFixed(2);
+            // Laboon can also receive this editable draft without an AI generation.
+            // No caseId (historically an HN), patient, intern or document ID in either path.
+            const safe = value => window.piiAi.caseText(value, caseItem).trim();
             return [
-                `Case Ref: ${caseItem.caseId || '-'}`,
-                `User: ${caseItem.displayName || caseItem.userId || '-'}`,
-                `Disease: ${caseItem.disease || '-'}`,
-                `Customer: ${caseItem.customer || '-'}`,
-                `Status: ${caseItem.status || 'pending'}`,
-                `Score: ${score} pts`,
-                `Submitted At: ${ts}`,
-                '',
-                'Raw Note:',
-                String(caseItem.note || '-')
+                'Case A',
+                'Disease: ' + (safe(caseItem.disease) || '-'),
+                'Clinical note:',
+                safe(caseItem.note) || '-'
             ].join('\n');
         }
 
@@ -46805,7 +46804,7 @@ They can connect again from LINE.
         function buildSafeAlabastaCaseVisualPayload(caseItem = {}) {
             const taxonomy = getAlabastaCaseTaxonomy(caseItem);
             const rawNote = String(caseItem.note || '').trim();
-            const safeNote = scrubAlabastaCaseIdentifiers(rawNote, caseItem);
+            const safeNote = scrubAlabastaCaseIdentifiers(window.piiAi.caseText(rawNote, caseItem), caseItem);
             const safeSummary = safeNote
                 ? `Educational case summary: ${safeNote}`
                 : `Educational case summary for ${taxonomy.primarySystemLabel} with tags: ${taxonomy.symptomTags.join(', ') || 'not specified'}.`;
@@ -47123,8 +47122,9 @@ They can connect again from LINE.
             }
         };
 
-        async function translateAlabastaSummaryToEnglish(summary, taxonomyLabel = '', consent = false) {
-            const cleanSummary = String(summary || '').trim();
+        async function translateAlabastaSummaryToEnglish(summary, taxonomyLabel = '', consent = false, item = null) {
+            const cleanSummary = window.piiAi.caseText(summary, item).trim();
+            taxonomyLabel = window.piiAi.caseText(taxonomyLabel, item);
             if (!cleanSummary) return '';
             try {
                 const prompt = [
@@ -47189,7 +47189,10 @@ They can connect again from LINE.
             }
             if (metaEl && !options.quiet) metaEl.textContent = 'Converting anonymized summary to English for GenMage prompt...';
             const consent = !!(document.getElementById('alabasta-case-card-consent') || {}).checked;   // V102.414
-            const englishSummary = await translateAlabastaSummaryToEnglish(currentSummary, taxonomyLabel, consent);
+            const caseDocId = document.getElementById('alabasta-case-card-id')?.value;
+            const item = caseDocId ? getAlabastaCaseById(caseDocId) : null;
+            if (caseDocId && !item) throw new Error('Case not found');
+            const englishSummary = await translateAlabastaSummaryToEnglish(currentSummary, taxonomyLabel, consent, item);
             if (englishSummary) { safeSummaryEl.value = englishSummary; safeSummaryEl.dataset.auto = englishSummary; }
             const prompt = alabastaCaseCardPromptFor(englishSummary || currentSummary, taxonomyLabel, consent, alabastaCaseCardDispensed());
             promptEl.value = prompt;
@@ -47211,6 +47214,8 @@ They can connect again from LINE.
             const refineBtn = document.getElementById('alabasta-case-card-refine-btn');
             if (!safeSummaryEl || !taxonomyEl || !safePayloadEl || !promptEl) return;
 
+            const item = getAlabastaCaseById(document.getElementById('alabasta-case-card-id')?.value);
+            if (!item) return alert('Case not found');
             const safeSummary = String(safeSummaryEl.value || '').trim();
             const taxonomySummary = String(taxonomyEl.value || '').trim();
             const currentPrompt = String(promptEl.value || '').trim() || await rebuildAlabastaCaseCardPromptFromInputs({ quiet: true });
@@ -47255,7 +47260,7 @@ They can connect again from LINE.
                     refineBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Refining';
                 }
                 if (metaEl) metaEl.textContent = `${modelName} is refining the GenMage prompt...`;
-                const { text, model } = await window.callUniversalAI(modelName, refinePrompt, false, null, '', { feature: 'casecard_prompt' });
+                const { text, model } = await window.callUniversalAI(modelName, window.piiAi.caseText(refinePrompt, item), false, null, '', { feature: 'casecard_prompt' });
                 const refinedPrompt = String(text || '').replace(/^```(?:text)?/i, '').replace(/```$/g, '').trim();
                 if (!refinedPrompt) throw new Error(`${modelName} returned an empty prompt.`);
                 promptEl.value = refinedPrompt;
@@ -47790,7 +47795,7 @@ They can connect again from LINE.
         async function alabastaCaseCardMakeImage(caseItem, prompt, selectedModel, compositeMode, metaEl) {
             const imageResponse = await window.callUniversalAI(
                 selectedModel,
-                prompt,
+                window.piiAi.caseText(prompt, caseItem),
                 false,
                 null,
                 '',
@@ -47919,7 +47924,7 @@ They can connect again from LINE.
                 const prompt = `You are Laboon, an admin-side case coaching assistant.
 
 Create a concise but useful case brief from the following submitted case.
-Return plain text only.
+Return plain text only. Refer to Case A and the patient. Never infer or repeat personal identifiers.
 
 Required sections:
 1. Case Summary
@@ -47931,11 +47936,15 @@ Required sections:
 Case Data:
 ${buildAlabastaCaseSnapshot(caseItem)}`;
 
-                const { text } = await window.callUniversalAI(textAIModel('tts-polish-model'), prompt, true, null, '', { feature: 'laboon_brief' });
-                outputEl.value = String(text || '').trim();
+                const { text } = await window.callUniversalAI(textAIModel('tts-polish-model'), prompt, false, null, '', { feature: 'laboon_brief', piiBtn: btnEl });
+                if (document.getElementById('alabasta-laboon-case-id')?.value !== caseDocId) return;
+                outputEl.value = window.piiAi.caseText(text, caseItem).trim();
                 if (metaEl) metaEl.textContent = 'AI brief generated. You can edit it here or send it to Laboon studio.';
             } catch (e) {
-                console.error('Failed to generate Laboon brief:', e);
+                if (window.piiAi.isOffline(e)) {
+                    if (metaEl) metaEl.textContent = window.piiAi.OFFLINE;
+                    return;
+                }
                 alert('Failed to generate Laboon brief: ' + e.message);
                 if (metaEl) metaEl.textContent = 'AI brief generation failed.';
             } finally {
@@ -47946,7 +47955,9 @@ ${buildAlabastaCaseSnapshot(caseItem)}`;
 
         function sendAlabastaCaseToLaboon() {
             const outputEl = document.getElementById('alabasta-laboon-output');
-            const text = String(outputEl?.value || '').trim();
+            const item = getAlabastaCaseById(document.getElementById('alabasta-laboon-case-id')?.value);
+            if (!item) return alert('Case not found');
+            const text = window.piiAi.caseText(outputEl?.value, item).trim();
             if (!text) return alert('No Laboon content to send yet.');
 
             if (typeof switchTab === 'function') switchTab('tab-ai-hub');

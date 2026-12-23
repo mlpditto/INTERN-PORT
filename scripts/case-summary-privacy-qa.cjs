@@ -7,6 +7,8 @@ const cut = (a, b) => { const i = html.indexOf(a); assert.ok(i > 0, a); return h
 const ctx = { prompts: [] }; vm.createContext(ctx);
 ctx.window = { callUniversalAI: async (m, p) => { ctx.prompts.push(p); return { text: 'ok' }; } };
 ctx.textAIModel = () => 'm';
+ctx.document = { createElement: () => ({}), head: { appendChild() {} } };
+vm.runInContext(fs.readFileSync('public/pii-mask.js', 'utf8'), ctx);
 vm.runInContext(cut('        function scrubAlabastaCaseIdentifiers(', '        function getAlabastaCaseTaxonomy(')
     + cut('        async function translateAlabastaSummaryToEnglish(', '        async function rebuildAlabastaCaseCardPromptFromInputs(')
     + '\nthis.scrub = scrubAlabastaCaseIdentifiers; this.translate = translateAlabastaSummaryToEnglish;', ctx);
@@ -36,7 +38,7 @@ assert.equal(s('Pop 27153 x', { caseId: '27153', displayName: 'Pop' }).includes(
 assert.equal(ctx.scrub('เคยรับยา วันที่ 23/6/69 เกิด 12 มิ.ย. 2530', { privacyConsent: { details: true } }), 'เคยรับยา วันที่ 23/6/69 เกิด 12 มิ.ย. 2530', 'consent: dates stay');
 assert.equal(ctx.scrub('เคยรับยา วันที่ 23/6/69', { privacyConsent: { details: false } }), 'เคยรับยา วันที่ [date]', 'consent false = still scrubbed');
 assert.equal(ctx.scrub('bill 27153', { privacyConsent: { details: true } }), 'bill [redacted-number]', 'consent never frees ids / long numbers');
-assert.ok(html.includes("translateAlabastaSummaryToEnglish(currentSummary, taxonomyLabel, consent)"), 'the rebuild passes the checkbox on');
+assert.ok(html.includes("translateAlabastaSummaryToEnglish(currentSummary, taxonomyLabel, consent, item)"), 'the rebuild passes the checkbox on');
 // the employer / workplace rule lives in the prompt the model gets
 (async () => {
     await ctx.translate('ช อายุ 40 ทำงานที่ฮอนด้า', 'GI');
