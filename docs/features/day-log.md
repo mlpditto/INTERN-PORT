@@ -14,7 +14,7 @@ Size **S** from the concept doc (`Shared\intern-port\daily-log\daily-log-concept
 8. "A ใช้ของ Journal เดิม": a 🙂 Mood button opens the existing Journal mood picker (R11); the Day log stores no mood of its own.
 9. "A บันทึกได้ ส่งขึ้นทีหลัง": saved on the device first, synced later like FIN (R8).
 
-The meal clock (before 10:30 / 15:00 / 21:00) is our own choice, not the owner's; the PO will ask the owner.
+The meal clock (before 10:30 / 15:00 / 21:00) was our own choice; owner's answer 2026-12-23 (via PO): "A ใช้ชุดนี้ (Recommended)". The meal is set from the clock when the entry is made; this version has no way to change it afterwards.
 
 ### Photos: stopped
 The PO's condition: photos only in the browser's own storage on the phone, never uploaded; if that storage can be wiped by the browser on its own in iOS Safari or the LINE in-app browser, stop the photo part. WebKit's own pages say it can:
