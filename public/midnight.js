@@ -62,16 +62,19 @@
         } catch (e) { }
     }
     function duck(on) { ducks = Math.max(0, ducks + (on ? 1 : -1)); if (bgm) bgm.volume = ducks > 0 ? DUCK : VOL; }
-    // V101.568 🎧 the game's podcast in the lobby (owner 2026-12-20, as 🎲 House Rule V101.567; a NotebookLM Audio Overview, Thai, 5:15):
+    // V101.568 🎧 the game's podcast in the lobby (owner 2026-12-20, as 🎲 House Rule V101.567).
+    // V101.621 the episode is K50 midnight-v9-no-male (owner 2026-12-24: "ลงแบบไม่มีผู้ชายไปก่อน"; one woman's voice, VoxCPM2, Thai, 5:09);
+    // it replaces the NotebookLM Audio Overview (5:15, still in git at c44280a8). To ship v10: overwrite midnight-voice/podcast.mp3, change POD below.
+    var POD = { src: 'midnight-voice/podcast.mp3?v=k50-v9', len: '5:09' };   // ?v= busts the browser cache when the file changes under the same name
     // one tap plays, the next pauses; the music ducks under it; stop() (▸ Start, ❓, ✕) ends it. shortcut: no seek bar, add one if a longer episode ships.
     var pod = null;
     function podOn() { return !!(pod && !pod.paused && !pod.ended); }
-    function podLabel() { return podOn() ? '⏸ Podcast' : '🎧 Podcast · 5:15'; }
+    function podLabel() { return podOn() ? '⏸ Podcast' : '🎧 Podcast · ' + POD.len; }
     function podPaint() { var b = document.getElementById('mm-pod'); if (b) b.textContent = podLabel(); }
     function podStop() { if (podOn()) { pod.pause(); duck(false); } podPaint(); }
     function podTap() {
         if (podOn()) return podStop();
-        if (!pod) { pod = new Audio('midnight-voice/podcast.mp3'); pod.onended = function () { duck(false); podPaint(); }; }
+        if (!pod) { pod = new Audio(POD.src); pod.onended = function () { duck(false); podPaint(); }; }
         duck(true); var p = pod.play(); if (p && p.catch) p.catch(function () { duck(false); podPaint(); }); podPaint();
     }
     document.addEventListener('visibilitychange', function () { music(!document.hidden); });
