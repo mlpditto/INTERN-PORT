@@ -75,14 +75,18 @@ const LBL = 'Listen to the podcast · ฟังพอดแคสต์วิธ
       if (SHOT && w === 390) await page.locator('#u-games-card').screenshot({ path: path.join(SHOT, `card-${w}.png`) });
       await page.locator('#sch-mm-btn').scrollIntoViewIfNeeded(); c = await corner(page, 'sch-mm-pod');   // the shot may scroll
       // P3 the corner and the edges of its tap area play / pause, the game stays shut
-      const pts = [[c.cx, c.cy], [c.x - 9, c.y - 9], [c.r + 9, c.y - 9], [c.x - 9, c.b + 9], [c.r + 9, c.b + 9]];
-      for (const [i, [x, y]] of pts.entries()) {
+      // the card is centred before each tap: once it plays, the bottom player covers whatever sits at the bottom of the screen (by design)
+      const mid = async () => { await page.evaluate(() => document.getElementById('sch-mm-btn').scrollIntoView({ block: 'center' })); return corner(page, 'sch-mm-pod'); };
+      for (let i = 0; i < 5; i++) {
+        c = await mid();
+        const [x, y] = [[c.cx, c.cy], [c.x - 9, c.y - 9], [c.r + 9, c.y - 9], [c.x - 9, c.b + 9], [c.r + 9, c.b + 9]][i];
         ok(await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && e.id === 'sch-mm-pod'; }, [x, y]), `P3 ${w}: point ${i} (${Math.round(x)},${Math.round(y)}) belongs to 🎧`);
         await page.mouse.click(x, y);
         const st = await page.evaluate(() => ({ n: window.__pods.length, paused: window.__pods[0] && window.__pods[0].paused, src: window.__pods[0] && window.__pods[0].src }));
         ok(!(await modal(page)) && st.n === 1 && st.paused === (i % 2 === 1) && st.src === 'midnight-voice/podcast.mp3?v=k50-v9', `P3 ${w}: tap ${i} ${i % 2 ? 'pauses' : 'plays'} the one podcast, the game does not open`);
       }
       // a tap just outside the 44 px area (on the card) opens the game as before
+      c = await mid();
       await page.mouse.click(c.cx + 30, c.cy + 30);
       ok(await modal(page), `P3 ${w}: a tap on the card away from 🎧 still opens the game`);
       await page.evaluate(() => MM.close());
