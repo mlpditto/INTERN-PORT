@@ -80,7 +80,7 @@ How screens in this project are designed. Read it before any UI work. `CLAUDE.md
 | 🔁 | rounds in a game lobby (the chips beside it are the counts) | 👥 n | players at the table, you included (the chip's title says You + 🤖 n−1) |
 | 🪪 | a profile edit / the profile-edit log | 📍 | find a lost phone guide |
 | 🐞 | report a bug (a public GitHub Issue, names removed) | ➕ | your report was added to the same Issue |
-| 📒 | Day log: how many days have an entry (admin sees the number only) | | |
+| 📒 | Day log: how many days have an entry (admin sees the number only) | 🏮 | Question Lanterns: the question board |
 
 ## 6. AI model picker
 *Why: 19 models plus trials. One style lets the admin find a model the same way on every screen.*
