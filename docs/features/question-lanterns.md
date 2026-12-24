@@ -7,7 +7,7 @@ Pictures (made-up questions): ![Home, list, ask, EN, KO, presenter](img/question
 
 ## How to get to it (user POV)
 
-- Intern: Home ▸ the 🏮 **Question Lanterns** row (under the Intern Zine card). Vote, take the vote back, ＋ Release a lantern, 🗑 on an own question. Tap the moon = a lantern flies (Easter egg).
+- Intern: Home ▸ the 🏮 **Question Lanterns** row. Vote, take the vote back, ＋ Release a lantern, 🗑 on an own question. Tap the moon = a lantern flies (Easter egg).
 - Admin: ⋯ ▸ **🏮 Lanterns** = the presenter view: 22 px questions, ✓ Answered, ↩ Not yet, 🗑 Remove (two taps). It never says who asked.
 
 ## Rules
