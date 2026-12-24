@@ -67,14 +67,39 @@
     // it replaces the NotebookLM Audio Overview (5:15, still in git at c44280a8). To ship v10: overwrite midnight-voice/podcast.mp3, change POD below.
     var POD = { src: 'midnight-voice/podcast.mp3?v=k50-v9', len: '5:09' };   // ?v= busts the browser cache when the file changes under the same name
     // one tap plays, the next pauses; the music ducks under it; stop() (▸ Start, ❓, ✕) ends it. shortcut: no seek bar, add one if a longer episode ships.
-    var pod = null;
+    var pod = null, bar = false;   // V101.622 bar: the 🎧 on the 🌙 card started it → the bottom player shows (hidden while the 🌙 window is open)
     function podOn() { return !!(pod && !pod.paused && !pod.ended); }
     function podLabel() { return podOn() ? '⏸ Podcast' : '🎧 Podcast · ' + POD.len; }
-    function podPaint() { var b = document.getElementById('mm-pod'); if (b) b.textContent = podLabel(); }
+    function podPaint() {
+        var b = document.getElementById('mm-pod'); if (b) b.textContent = podLabel();
+        var c = document.querySelectorAll('.gw-pod'); for (var i = 0; i < c.length; i++) c[i].setAttribute('aria-pressed', String(podOn()));
+        podBar();
+    }
+    // V101.622 🎧 on the 🌙 card (owner pick A, 2026-12-24): the same one Audio as the lobby button, so the two can never play at once.
+    // Opening 🌙 while it plays keeps it playing (the lobby button shows ⏸ and controls it); ▸ Start, ❓, ✕, 🌐 and the first-open tutorial pause it as before.
+    var PB_PLAY = 'Play the podcast · ฟังพอดแคสต์ต่อ · 팟캐스트 재생', PB_PAUSE = 'Pause the podcast · หยุดพอดแคสต์ชั่วคราว · 팟캐스트 일시정지', PB_CLOSE = 'Close the podcast · ปิดพอดแคสต์ · 팟캐스트 닫기';
+    function mmss(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+    function podBar() {
+        var b = document.getElementById('mm-podbar');
+        if (!(bar && pod && !pod.ended && !shown())) { if (b) b.hidden = true; document.body.classList.remove('mm-podbar-on'); return; }
+        if (!b) {
+            b = document.createElement('div'); b.id = 'mm-podbar'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Midnight Market podcast · พอดแคสต์ Midnight Market · 미드나잇 마켓 팟캐스트');
+            b.innerHTML = '<span class="pb-i" aria-hidden="true">🌙</span><span class="pb-t"><b class="pb-n">Podcast<span class="lang-th"> · ฟังวิธีเล่น</span><span class="lang-kr"> · 게임 방법</span></b><span class="pb-tm" id="mm-podbar-tm"></span></span>'
+                + '<button type="button" class="pb-pp" id="mm-podbar-pp" onclick="MM.pod()"></button>'
+                + '<button type="button" class="pb-x" id="mm-podbar-x" onclick="MM.podClose()" aria-label="' + PB_CLOSE + '" title="' + PB_CLOSE + '">✕</button>'
+                + '<span class="pb-p" id="mm-podbar-p" role="progressbar" aria-label="Podcast progress · ความคืบหน้า · 진행" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></span>';
+            document.body.appendChild(b);
+        }
+        b.hidden = false; document.body.classList.add('mm-podbar-on');
+        var d = pod.duration > 0 && isFinite(pod.duration) ? pod.duration : 0, t = pod.currentTime || 0, pct = d ? Math.min(100, Math.round(t / d * 100)) : 0;
+        document.getElementById('mm-podbar-tm').textContent = mmss(t) + ' / ' + (d ? mmss(d) : POD.len);
+        var pp = document.getElementById('mm-podbar-pp'), on = podOn(); pp.textContent = on ? '⏸' : '▶'; pp.setAttribute('aria-label', on ? PB_PAUSE : PB_PLAY); pp.title = on ? PB_PAUSE : PB_PLAY;
+        var pr = document.getElementById('mm-podbar-p'); pr.setAttribute('aria-valuenow', String(pct)); pr.firstChild.style.width = pct + '%';
+    }
     function podStop() { if (podOn()) { pod.pause(); duck(false); } podPaint(); }
     function podTap() {
         if (podOn()) return podStop();
-        if (!pod) { pod = new Audio(POD.src); pod.onended = function () { duck(false); podPaint(); }; }
+        if (!pod) { pod = new Audio(POD.src); pod.onended = function () { duck(false); bar = false; podPaint(); }; pod.ontimeupdate = podBar; pod.onloadedmetadata = podBar; }
         duck(true); var p = pod.play(); if (p && p.catch) p.catch(function () { duck(false); podPaint(); }); podPaint();
     }
     document.addEventListener('visibilitychange', function () { music(!document.hidden); });
@@ -339,7 +364,7 @@
     }
 
     // ---- the table: bots swap one by one with a short pause, then it is your turn ----------------------------------------------
-    function stop() { podStop(); clearTimeout(timer); timer = null; clearInterval(clock); clock = null; }
+    function stop(keepPod) { if (!keepPod) podStop(); clearTimeout(timer); timer = null; clearInterval(clock); clock = null; }
     function after() {   // a swap was made
         var l = g.log[g.log.length - 1]; if (l) ui.hit = ['p' + l.by, l.to];
         if (g.phase === 'show') { ui.hist.push(String(g.res[0].sum)); ui.hit = null; cue('show'); }
@@ -369,7 +394,9 @@
 
     window.MM = {
         open: function () {
-            stop(); g = null; root().style.display = 'flex'; music(true);   // the tap that opened the game starts the music
+            stop(true); g = null; root().style.display = 'flex'; music(true);   // the tap that opened the game starts the music · V101.622 a playing podcast goes on
+            if (!get('mmAnimSeen') && window.MMAnim) podStop();   // V101.622 …but not over the first-open tutorial's voice
+            podPaint();
             if (!get('mmAnimSeen') && window.MMAnim && MMAnim.start()) return;   // V101.445 the first open: the animated tutorial
             if (!get('mmTourSeen')) return MM.tour(); render();
         },
@@ -382,6 +409,7 @@
         set: function (k, v) { if (k === 'n' && v >= 4 && v <= 7) { cfg.n = v; put('mmSeats', String(v)); } if (k === 'lv' && v >= 1 && v <= 3) { cfg.lv = v; put('mmLevel', String(v)); } render(); },
         lobby: function () { stop(); g = null; render(); },
         pod: podTap,
+        podClose: function () { bar = false; podStop(); podPaint(); },   // V101.622 ✕ on the bottom player
         start: function (seed) {
             stop();
             var PA = window.PixelAvatar, ps = [{ id: 'me', name: (PA && PA.nameOf && PA.nameOf()) || 'You' }];
@@ -402,7 +430,7 @@
         swap: function () { if (demo) return demo.tap && demo.tap('swap'); if (!g || !ui.sel || R().turn(g) !== 0) return; var N = net(); if (N) return N.swap(ui.sel); if (!R().swap(g, 0, ui.sel)) return cue('no'); cue('swap'); after(); },
         coach: function () { put('mmCoachOpen', coachOpen() ? '0' : '1'); render(); },   // V101.432 🧭 open / fold, kept (an explicit "open" may scroll)
         next: function () { if (demo) return demo.tap && demo.tap('next'); if (!g || g.phase !== 'show') return; var N = net(); if (N) return N.next(); R().next(g); ui.hit = null; ui.left = TURN; render(); run(); },
-        close: function () { if (window.MMAnim) MMAnim.stop(true); demo = null; stop(); hush(); tour = -1; music(false); if (window.MMOnline) MMOnline.close(); var m = document.getElementById('mmModal'); if (m) m.style.display = 'none'; },
+        close: function () { if (window.MMAnim) MMAnim.stop(true); demo = null; stop(); hush(); tour = -1; music(false); if (window.MMOnline) MMOnline.close(); var m = document.getElementById('mmModal'); if (m) m.style.display = 'none'; podPaint(); },   // V101.622 back on the hub: the bottom player shows again if 🎧 started it
         _demo: {   // V101.445 for midnight-anim.js
             set: function (d) { demo = d; if (d) stop(); render(); }, render: function () { render(); }, cue: function (k) { cue(k); }, duck: duck, get: get, put: put,
             view: function (gs, us) { var og = g, ou = ui; g = gs; ui = us; try { return g.phase === 'end' ? endHtml() : g.phase === 'show' ? showHtml() : playHtml(); } finally { g = og; ui = ou; } },
@@ -414,4 +442,5 @@
         _g: function () { return g; }, _step: function (ms) { STEP = ms; }, _render: function () { render(); }, _clock: function (sec, ms) { TURN = sec; if (ms != null) TICK = ms; if (ui) ui.left = sec; }, _second: function () { second(); }, _left: function () { return ui ? ui.left : -1; }
     };
     window.midnightOpen = function () { MM.open(); };
+    window.midnightPodCorner = function () { bar = true; podTap(); };   // V101.622 🎧 on the 🌙 card: play / pause here, the game stays shut
 })();

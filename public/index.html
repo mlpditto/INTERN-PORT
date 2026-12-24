@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.621)</title>
+    <title>Internship Portfolio (V101.622)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -4329,6 +4329,35 @@
                 .gw-watch:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
                 #u-games-row .u-game.gl-lock + .gw-watch, #section-games .gs-tile.gl-lock + .gw-watch { display: none; }
                 @media (prefers-reduced-motion: reduce) { .gw-watch:active { transform: none; } }
+                /* V101.622 🎧 the 🌙 Midnight podcast on its card (owner pick A, 2026-12-24): like 👀 a sibling button (a tap never opens the game),
+                   22 px seen, 44 × 44 tap; phone top-left (the room count stays top-right), PC top-right (the room count moves left like 👀) */
+                .gp-wrap { position: relative; display: flex; min-width: 0; }
+                .gp-wrap > .u-game, .gp-wrap > .gs-tile { flex: 1; width: 100%; }
+                .gw-pod { position: absolute; left: 6px; top: 6px; z-index: 2; display: inline-grid; place-items: center; width: 22px; height: 22px; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 1px solid #c4b5fd; border-radius: 999px; background: #ede9fe; color: #5b21b6; font: 400 12px/1 inherit; cursor: pointer; transition: none; box-shadow: none; }
+                .gw-pod::before { content: ''; position: absolute; inset: -11px; }   /* 44 × 44 tap area, the card does not grow */
+                .gw-pod[aria-pressed="true"] { background: #7c3aed; border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124, 58, 237, .25); }
+                .gw-pod:active { transform: scale(.92); }
+                .gw-pod:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
+                #section-games .gw-pod { left: auto; right: 6px; }
+                #section-games .gp-wrap > .gs-tile .n { right: 34px; }
+                #u-games-row .u-game.gl-lock + .gw-pod, #section-games .gs-tile.gl-lock + .gw-pod { display: none; }
+                /* the bottom player: left of the ➕ tab (48 px at the right edge, same bottom), never under it; the page gets room under it */
+                #mm-podbar { position: fixed; left: 8px; right: 64px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); max-width: 440px; z-index: 9998; display: flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 52px; padding: 4px 4px 7px 12px; border-radius: 16px; background: #0f172a; color: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, .35); font-family: inherit; text-align: left; overflow: hidden; }
+                #mm-podbar[hidden] { display: none; }
+                #mm-podbar .pb-i { flex: none; font-size: 19px; line-height: 1; }
+                #mm-podbar .pb-t { flex: 1; min-width: 0; line-height: 1.25; }
+                #mm-podbar .pb-n { display: block; font-weight: 800; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                #mm-podbar .pb-n .lang-th, #mm-podbar .pb-n .lang-kr { font-weight: 600; opacity: .8; }
+                #mm-podbar .pb-tm { display: block; font-size: 11.5px; font-weight: 700; opacity: .85; font-variant-numeric: tabular-nums; white-space: nowrap; }
+                #mm-podbar .pb-p { position: absolute; left: 12px; right: 12px; bottom: 3px; height: 3px; border-radius: 2px; background: #334155; overflow: hidden; }
+                #mm-podbar .pb-p > i { display: block; height: 100%; width: 0; background: #facc15; }
+                #mm-podbar button { flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; font: 700 16px/1 inherit; cursor: pointer; display: grid; place-items: center; box-shadow: none; transform: none; }
+                #mm-podbar .pb-pp { background: #facc15; color: #0f172a; }
+                #mm-podbar .pb-x { background: #334155; color: #fff; }
+                #mm-podbar button:focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }
+                @media (max-width: 359px) { #mm-podbar .pb-n .lang-th, #mm-podbar .pb-n .lang-kr { display: none; } }   /* 320: "Podcast" + time; the 3-language name stays in aria-label */
+                body.mm-podbar-on { padding-bottom: 84px; }
+                @media (prefers-reduced-motion: reduce) { .gw-pod:active { transform: none; } }
                 #sch-week .sch-rg-today { width: auto; min-height: 44px; padding: 0 8px; border: none; background: transparent; color: #7c3aed; font-weight: 800; font-size: 0.8em; cursor: pointer; font-family: inherit; }
                 #sch-week .sch-rg-edit { width: 44px; min-height: 44px; padding: 0; flex: 0 0 auto; border: none; background: transparent; color: #7c3aed; font-size: 18px; font-weight: 800; cursor: pointer; font-family: inherit; }
                 #sch-week .sch-wk-row { display: flex; }
@@ -5964,7 +5993,7 @@
                         <button type="button" class="gs-tile" id="gs-cereal" onclick="cerealOpen()" title="Cereal Killer · เกมนักสืบ 2–3 คน&#10;Cereal Killer · 2–3인 추리 게임&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 2–3 · 🌐 2–3" aria-label="Cereal Killer game · with friends"><span class="e" aria-hidden="true">🥣</span><span class="t"><b>Cereal</b><small>2–3 player detective</small></span></button>
                         <button type="button" class="gs-tile" id="gs-spot" onclick="spotOpen()" title="Memory Fracture · จำชั้นยา หาจุดที่เปลี่ยน&#10;Memory Fracture · 선반을 기억하고 바뀐 곳 찾기&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 1 · 🌐 2–7" aria-label="Memory Fracture game · with friends"><span class="e" aria-hidden="true">🪞</span><span class="t"><b>Memory Fracture</b><small>spot changes</small></span></button>
                         <button type="button" class="gs-tile" id="gs-wolf" onclick="wolfOpen()" title="มนุษย์หมาป่า · บทบาทลับ · เล่นกับบอทหรือเพื่อน&#10;늑대인간 · 숨겨진 역할 · 봇이나 친구와 대결&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 5–12 · 🌐 2–12" aria-label="Werewolf game · with friends"><span class="e" aria-hidden="true">🐺</span><span class="t"><b>Werewolf</b><small>hidden roles</small></span></button>
-                        <button type="button" class="gs-tile" id="gs-mm" onclick="midnightOpen()" title="Midnight Market · สลับไพ่คว่ำให้ตรงใจนายหน้า&#10;미드나잇 마켓 · 카드를 바꿔 장물아비와 맞추기&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 4–7 · 🌐 3–7" aria-label="Midnight Market game · with friends"><span class="e" aria-hidden="true">🌙</span><span class="t"><b>Midnight Market</b><small>swap &amp; match</small></span></button>
+                        <div class="gp-wrap"><button type="button" class="gs-tile" id="gs-mm" onclick="midnightOpen()" title="Midnight Market · สลับไพ่คว่ำให้ตรงใจนายหน้า&#10;미드나잇 마켓 · 카드를 바꿔 장물아비와 맞추기&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 4–7 · 🌐 3–7" aria-label="Midnight Market game · with friends"><span class="e" aria-hidden="true">🌙</span><span class="t"><b>Midnight Market</b><small>swap &amp; match</small></span></button><button type="button" class="gw-pod" id="gs-mm-pod" onclick="event.stopPropagation();window.midnightPodCorner&amp;&amp;midnightPodCorner()" title="Listen to the podcast · ฟังพอดแคสต์วิธีเล่น · 팟캐스트 듣기" aria-label="Listen to the podcast · ฟังพอดแคสต์วิธีเล่น · 팟캐스트 듣기" aria-pressed="false">🎧</button></div>
                         <div class="gw-wrap"><button type="button" class="gs-tile" id="gs-sb" onclick="sealedOpen()" title="Sealed Bid · ประมูลลับ ใครให้สูงสุดได้รางวัล&#10;실드 비드 · 비밀 입찰, 최고가가 상품을 가져가요&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 3–6 · 🌐 2–6" aria-label="Sealed Bid game · with friends"><span class="e" aria-hidden="true">💰</span><span class="t"><b>Sealed Bid</b><small>bid in secret</small></span></button><button type="button" class="gw-watch" id="gs-sb-watch" data-game="sealed" onclick="event.stopPropagation();sealedWatch()" title="Watch bots · ดูบอทเล่น · 봇 관전" aria-label="Watch bots · ดูบอทเล่น · 봇 관전">👀</button></div>   <!-- V101.562 👀 Watch bots -->
                         <button type="button" class="gs-tile" id="gs-liar" onclick="liarOpen()" title="Liar's Ledger · บลัฟยอดรวมไพ่ลับ จับโกหกให้ทัน&#10;라이어스 레저 · 숨긴 카드 합으로 블러핑, 거짓말을 잡아요&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 2–6 · 🌐 2–6" aria-label="Liar's Ledger game · with friends"><span class="e" aria-hidden="true">🃏</span><span class="t"><b>Liar's Ledger</b><small>bluff the total</small></span></button>
                         <button type="button" class="gs-tile" id="gs-grid" onclick="gridOpen()" title="Blind Grid · เลือกช่องลับพร้อมกัน ต่อกลุ่มให้ใหญ่ที่สุด&#10;블라인드 그리드 · 동시에 비밀로 칸을 골라 가장 큰 무리를 만들어요&#10;🌐 เล่นกับเพื่อนได้ · 친구와 플레이&#10;👥 🤖 2 · 🌐 2" aria-label="Blind Grid game · with friends"><span class="e" aria-hidden="true">♟</span><span class="t"><b>Blind Grid</b><small>secret squares</small></span></button>
@@ -6040,7 +6069,7 @@
                 <button type="button" id="sch-cereal-btn" class="u-game" onclick="cerealOpen()" title="Cereal Killer · เกมนักสืบ 2–3 คน&#10;Cereal Killer · 2–3인 추리 게임&#10;👥 🤖 2–3 · 🌐 2–3" aria-label="Cereal Killer game"><span aria-hidden="true">🥣</span><small>Cereal</small></button>
                 <button type="button" id="sch-spot-btn" class="u-game" onclick="spotOpen()" title="Memory Fracture · จำชั้นยา หาจุดที่เปลี่ยน&#10;Memory Fracture · 선반을 기억하고 바뀐 곳 찾기&#10;👥 1 · 🌐 2–7" aria-label="Memory Fracture game"><span aria-hidden="true">🪞</span><small>Memory</small></button>   <!-- V101.400 🪞 the 7th game -->
                 <button type="button" id="sch-wolf-btn" class="u-game" onclick="wolfOpen()" title="มนุษย์หมาป่า · บทบาทลับ · เล่นกับบอทหรือเพื่อน&#10;늑대인간 · 숨겨진 역할 · 봇이나 친구와 대결&#10;👥 🤖 5–12 · 🌐 2–12" aria-label="Werewolf game"><span aria-hidden="true">🐺</span><small>Wolf</small></button>
-                <button type="button" id="sch-mm-btn" class="u-game" onclick="midnightOpen()" title="Midnight Market · สลับไพ่คว่ำให้ตรงใจนายหน้า&#10;미드나잇 마켓 · 카드를 바꿔 장물아비와 맞추기&#10;👥 🤖 4–7 · 🌐 3–7" aria-label="Midnight Market game"><span aria-hidden="true">🌙</span><small>Midnight</small></button>   <!-- V101.402 🌙 the 8th game -->
+                <div class="gp-wrap"><button type="button" id="sch-mm-btn" class="u-game" onclick="midnightOpen()" title="Midnight Market · สลับไพ่คว่ำให้ตรงใจนายหน้า&#10;미드나잇 마켓 · 카드를 바꿔 장물아비와 맞추기&#10;👥 🤖 4–7 · 🌐 3–7" aria-label="Midnight Market game"><span aria-hidden="true">🌙</span><small>Midnight</small></button><button type="button" class="gw-pod" id="sch-mm-pod" onclick="event.stopPropagation();window.midnightPodCorner&amp;&amp;midnightPodCorner()" title="Listen to the podcast · ฟังพอดแคสต์วิธีเล่น · 팟캐스트 듣기" aria-label="Listen to the podcast · ฟังพอดแคสต์วิธีเล่น · 팟캐스트 듣기" aria-pressed="false">🎧</button></div>   <!-- V101.402 🌙 the 8th game -->
                 <div class="gw-wrap"><button type="button" id="sch-sb-btn" class="u-game" onclick="sealedOpen()" title="Sealed Bid · ประมูลลับ ใครให้สูงสุดได้รางวัล&#10;실드 비드 · 비밀 입찰, 최고가가 상품을 가져가요&#10;👥 🤖 3–6 · 🌐 2–6" aria-label="Sealed Bid game"><span aria-hidden="true">💰</span><small>Sealed</small></button><button type="button" class="gw-watch" id="sch-sb-watch" data-game="sealed" onclick="event.stopPropagation();sealedWatch()" title="Watch bots · ดูบอทเล่น · 봇 관전" aria-label="Watch bots · ดูบอทเล่น · 봇 관전">👀</button></div>   <!-- V101.412 💰 the 9th game · V101.562 👀 Watch bots -->
                 <button type="button" id="sch-liar-btn" class="u-game" onclick="liarOpen()" title="Liar's Ledger · บลัฟยอดรวมไพ่ลับ จับโกหกให้ทัน&#10;라이어스 레저 · 숨긴 카드 합으로 블러핑, 거짓말을 잡아요&#10;👥 🤖 2–6 · 🌐 2–6" aria-label="Liar's Ledger game"><span aria-hidden="true">🃏</span><small>Liar</small></button>   <!-- V101.422 🃏 the 10th game -->
                 <button type="button" id="sch-grid-btn" class="u-game" onclick="gridOpen()" title="Blind Grid · เลือกช่องลับพร้อมกัน ต่อกลุ่มให้ใหญ่ที่สุด&#10;블라인드 그리드 · 동시에 비밀로 칸을 골라 가장 큰 무리를 만들어요&#10;👥 🤖 2 · 🌐 2" aria-label="Blind Grid game"><span aria-hidden="true">♟</span><small>Grid</small></button>   <!-- V101.454 ♟ the 11th game (on game-kit.js like 🎲) -->
@@ -29580,7 +29609,7 @@ async function archiveDoneCard(cardId) {
   <script src="spot-anim.js?v=V101.515" defer></script>   <!-- V101.515 🪞 step tutorial (docs/features/spot-tutorial.md) -->
 <script src="midnight-rules.js?v=V101.403" defer></script>
 <script src="midnight-coach.js?v=V101.432" defer></script>
-<script src="midnight.js?v=V101.621" defer></script>
+<script src="midnight.js?v=V101.622" defer></script>
 <script src="midnight-anim.js?v=V101.460" defer></script>
 <script src="midnight-online.js?v=V101.449" defer></script>
 <script src="sealed-rules.js?v=V101.412" defer></script>

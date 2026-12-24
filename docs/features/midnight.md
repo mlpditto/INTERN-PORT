@@ -144,6 +144,18 @@ Owner 2026-12-12 (via HP-Personal Organizer): "เพิ่มกระดาน
 - `scripts/midnight-qa.cjs`: the line fits a 320 × 568 lobby.
 - **🎧 Podcast (V101.568, owner 2026-12-20, as 🎲 House Rule):** a lobby button `#mm-pod` (`🎧 Podcast · 5:09`) plays `public/midnight-voice/podcast.mp3` (Thai, 48 kbps mono, 24 kHz); the next tap pauses; the music ducks under it; ▸ Start, ❓ and ✕ stop it. No seek bar. It loads only on the first tap. `scripts/midnight-qa.cjs` checks it with the fake `Audio` (not by ear).
   - **V101.621 the episode (owner 2026-12-24: "ลงแบบไม่มีผู้ชายไปก่อนใน Project"):** K50 `midnight-v9-no-male` (one woman's voice all the way, VoxCPM2, music at the start and end, 5:09; source 192 kbps, MD5 a2a72bfa…, −16.6 LUFS, re-encoded to 48 kbps mono → 1.86 MB, −17.0 LUFS). It replaces the NotebookLM Audio Overview (5:15), which stays in git history (commit c44280a8). **v10 swap:** overwrite `podcast.mp3` and change the one line `var POD = { src: 'midnight-voice/podcast.mp3?v=…', len: '…' }` in `public/midnight.js` (new `?v=` so phones do not play the cached file), then the length in `midnight-qa.cjs`.
+- **🎧 on the card (V101.622, owner pick A 2026-12-24: corner 🎧 on the 🌙 card in the Games row + a now-playing bar at the bottom):**
+  - How to get to it: the 🎮 Games bar (phone, unfold it) or the PC 🎮 Games card → the small 🎧 on the 🌙 Midnight card (phone top-left, PC top-right). Tap = play, tap again = pause. The game does not open.
+  - P1 The 🎧 is its own button next to the card button (like 👀), 22 px seen, 44 × 44 tap area, inside the card, clear of 🌙, the name and the room count. aria-label + title: "Listen to the podcast · ฟังพอดแคสต์วิธีเล่น · 팟캐스트 듣기"; aria-pressed follows play / pause.
+  - P2 Nothing loads before the first tap (the same `POD.src`, so the v10 swap is still the one `POD` line).
+  - P3 Taps anywhere in the 44 px area (centre and its 4 corners) play / pause and never open the game; a tap on the card away from it opens the game as before.
+  - P4 A bottom player shows while it is on: 🌙 Podcast (+ · ฟังวิธีเล่น / · 게임 방법 from 360 px), time `1:12 / 5:09`, a thin progress line, ▶ / ⏸ and ✕ (44 px, 3-language aria-labels). It sits left of the ➕ tab with an 8 px gap or more, same bottom line, max 440 px wide on PC.
+  - P5 While it shows, the page gets 84 px of room at the bottom, so the last line can scroll above it.
+  - P6 EN / TH / KR: the name is never cut; under 360 px it is just "Podcast" (the second language stays in aria-label).
+  - P7 One Audio for the card and the lobby button, so they never play at once. Opening 🌙 while it plays **keeps it playing** (the lobby shows ⏸ Podcast and controls the same audio; the bar hides while the 🌙 window is open). ▸ Start, ❓, 🌐 Friends and ✕ pause it as before; the first open (animated tutorial not seen yet) pauses it, so the tutorial voice is alone. Back on the hub the bar shows again, paused where it was.
+  - P8 ✕ on the bar pauses and hides it (the room at the bottom goes); the end of the episode hides it too; 🎧 brings it back.
+  - P9 A locked 🌙 (below LV.4) shows no 🎧, like 👀.
+  - Script: `scripts/midnight-pod-card-qa.cjs` (fake Audio, 320 / 390 / 1024). Not covered: another game's own sound started while the bar plays is not paused by it.
 - `midnight-coach-check` — 🧭 Coach (public/midnight-coach.js): a revealed heist becomes up to 4 short lines
 
 ## What usually lies
