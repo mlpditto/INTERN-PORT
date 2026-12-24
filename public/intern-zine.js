@@ -8,8 +8,11 @@
 //   no-patient-data box is ticked. Writes zine_stories as `pending` (create) or, for a story the admin sent back, edits it back to `pending`.
 //   At most 2 stories a month (the page keeps it; rules cannot count). No pictures (no Storage), no Beri, no AI, no LINE / push.
 // Reads and writes only what the live firestore.rules already allow (scripts/rules-zine-reader.emu.cjs proves it with this file's payloads).
+// V101.624 owner 2026-12-25 "Zine ให้เฉพาะ ADMIN ใช้ ยังไม่ต้องมี UI ให้ user": the Home card is OFF (ON = false). Nothing is shown and
+// nothing is read on the intern page; the admin side (admin.html ▸ 📰 Zine) is unchanged. internZine.enable() is for the QA script only.
 (function () {
     'use strict';
+    var ON = false;
     var LIM = { title: 60, body: 600, quote: 120, learned: 3, line: 80, site: 60, perMonth: 2 };
     var CATS = ['case', 'counter', 'tip'];   // 'photo' is a valid rule category, but this version sends no pictures
     var T = {
@@ -305,12 +308,13 @@
 
     var booted = false;
     function onUserDoc() {
+        if (!ON) { var b = el('section-zine'); if (b) { b.hidden = true; b.innerHTML = ''; } return; }
         if (!booted) {
             booted = true;
             try { new MutationObserver(function () { if (S.loaded) paintCard(); if (el('iz-reader') && !el('iz-reader').hidden) paintReader(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
         }
         load();
     }
-    Object.assign(api, { load: load, paintCard: paintCard, open: open, flip: flip, go: go, list: list, close: close, write: write, cat: cat, send: send, check: check, onUserDoc: onUserDoc });
+    Object.assign(api, { load: load, paintCard: paintCard, open: open, flip: flip, go: go, list: list, close: close, write: write, cat: cat, send: send, check: check, onUserDoc: onUserDoc, enable: function () { ON = true; } });
     window.internZine = api;
 })();
