@@ -88,7 +88,11 @@ async function open(browser, w, user) {
         userId = user.id; window.myUserDoc = user; internZine.onUserDoc();
     }, { ISSUES, MINE, user });
     await page.waitForTimeout(300);
-    return { page, errors, net, ctx, before };
+    // V101.624 owner: "Zine ให้เฉพาะ ADMIN ใช้ ยังไม่ต้องมี UI ให้ user" — the real page shows no card and reads nothing
+    const off = await page.evaluate(() => ({ hidden: document.getElementById('section-zine').hidden, card: !!document.getElementById('iz-card'), html: document.getElementById('section-zine').innerHTML, q: window.__q.length, w: window.__w.length }));
+    await page.evaluate(() => { internZine.enable(); internZine.onUserDoc(); });   // the rest of this script checks the switched-off reader for later
+    await page.waitForTimeout(300);
+    return { page, errors, net, ctx, before, off };
 }
 const box = (page, sel) => page.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return { id: e.id || e.className, w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right) }; }), sel);
 const fits = (page, w) => page.evaluate(w => { const st = document.getElementById('iz-stage'); return document.documentElement.scrollWidth <= w && (!st || st.scrollWidth <= st.clientWidth + 1); }, w);
@@ -105,7 +109,8 @@ const shot = async (page, sel, name) => { if (SHOT) await page.locator(sel).firs
     const MINT = { id: 'U1', displayName: 'Mintra Example', nickname: 'Mint', group: ' rx2569 ', institute: 'ร้านยาสาขา A', startDate: '2026-12-01' };
     try {
         for (const w of [390, 320]) {
-            const { page, errors, net, ctx, before } = await open(browser, w, MINT);
+            const { page, errors, net, ctx, before, off } = await open(browser, w, MINT);
+            ok(off.hidden && !off.card && off.html === '' && off.q === 0 && off.w === 0, `${w}: V101.624 Zine is admin-only: signed in, the intern Home shows no Zine card and reads / writes nothing (${JSON.stringify(off)})`);
             ok(before.hidden && !before.card, `${w}: signed out (no user id yet) the Zine card is not shown`);
             // Home card
             let c = await page.evaluate(() => { const q = s => document.querySelector(s); return { shown: !q('#section-zine').hidden, fresh: !!q('#iz-new'), latest: q('#iz-latest').textContent, read: !!q('#iz-read'), write: !!q('#iz-write'),
