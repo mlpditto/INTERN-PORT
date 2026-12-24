@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="drug-list-ui.css?v=V102.710">
     <link rel="stylesheet" href="mypath-ui.css?v=V102.143">
     <link rel="stylesheet" href="nika-dashboard-v2.css?v=V102.804">
+    <link rel="stylesheet" href="question-lanterns.css?v=V102.805">
     <link rel="stylesheet" href="nika-zine-yearbook.css?v=V102.804">
     <link rel="stylesheet" href="nika-bugs.css?v=V102.804">
     <!-- Release: 2026-04-28 21:00 UTC+7 (V91.69: Auto-sync version badge from title — prevents drift) -->
@@ -9253,6 +9254,7 @@
 <script src="nika-snap-report.js?v=V102.804"></script>
 <script src="rj-gallery.js?v=V102.804"></script>
 <script src="nika-dashboard-v2.js?v=V102.804"></script>
+<script src="question-lanterns.js?v=V102.805" defer></script>
 <script src="nika-zine-yearbook.js?v=V102.804"></script>
 <script src="nika-bugs.js?v=V102.804"></script>
 <script src="tester-admin.js?v=V102.711"></script>
@@ -9451,6 +9453,7 @@ document.addEventListener('DOMContentLoaded', applyAdminTheme);</script>
                     <summary aria-label="More · เครื่องมือ · 더보기">⋯<span id="ndv2-menu-badge" hidden>!</span></summary>
                     <div id="nika-panel">
                         <span id="admin-email" style="font-size:0.7em; font-weight:normal; margin-top:2px;"></span>
+                        <button type="button" id="btn-lanterns" onclick="QuestionLanterns.open({present:true})" title="Question Lanterns: presenter view · โคมคำถาม มุมมองผู้นำเสนอ · 질문 등불 발표자 화면">🏮 Lanterns</button>
                         <button type="button" id="nika-line">LINE · Quota <span id="ndv2-nav-badge" hidden>!</span></button>
                         <button class="btn-sm" onclick="openArchiveModal()" title="View Archive" aria-label="View Archive" style="background:#1e293b; color:white; border:none; border-radius:12px; padding:6px 16px; font-weight:800; cursor:pointer; display:flex; align-items:center; gap:6px; transition:0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
                             📥
