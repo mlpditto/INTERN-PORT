@@ -565,7 +565,7 @@
     selectedGame: 'count',
     gamesMoreOpen: false,
     reviewOpen: false,   // V102.782 (owner): profile edits start folded — the fold button, the period select, the metric jump or a search hit opens them
-    patchOpen: false,   // V102.801 (owner): Patch notes and LINE quota start folded too — the fold button, the game select, a jump (metric, menu, Patch notes button) or a search hit opens them
+    patchOpen: false,   // V102.801 (owner): Patch notes and LINE quota start folded too — the fold button, the game select, a jump (metric, menu) or a search hit opens them
     quotaOpen: false,
     gamesOpen: false,   // V102.778 (owner): game stats start folded — the fold button, the metric jump, a sort tap or a search hit opens them
     showLegacyGt: false,
@@ -670,7 +670,6 @@
     els.createBtn = document.getElementById('ndv2-create-btn');
     els.menuBadge = document.getElementById('ndv2-menu-badge');
     els.navBadge = document.getElementById('ndv2-nav-badge');
-    els.patchJump = el('button', { type: 'button', class: 'ndv2-btn small soft', text: 'Patch notes' });
 
     // Hero + Metrics
     els.todayLabel = el('p', { class: 'ndv2-eyebrow', id: 'ndv2-today-label' });
@@ -686,7 +685,7 @@
 
     // Panel 1: Up next
     els.upnextH = el('h2', { id: 'ndv2-upnext-h', tabindex: '-1' }, el('span', { class: 'ndv2-h-ic' }, icon('rocket')), 'Up next');
-    els.queueFilters = el('div', { class: 'ndv2-seg', role: 'group', 'aria-label': 'กรองหัวข้อ', id: 'ndv2-queue-filters' },
+    els.queueFilters = el('div', { class: 'ndv2-seg ndv2-p-tools', role: 'group', 'aria-label': 'กรองหัวข้อ', id: 'ndv2-queue-filters' },
       el('button', { type: 'button', 'data-filter': 'all', 'aria-pressed': 'true' }, 'ทั้งหมด', el('span', { class: 'n', 'data-count': 'all' })),
       el('button', { type: 'button', 'data-filter': 'create', 'aria-pressed': 'false' }, 'รอสร้าง', el('span', { class: 'n', 'data-count': 'create' })),
       el('button', { type: 'button', 'data-filter': 'asked', 'aria-pressed': 'false' }, 'มีคนขอ', el('span', { class: 'n', 'data-count': 'asked' })),
@@ -695,7 +694,7 @@
     els.queueHint = el('p', { class: 'ndv2-hint', id: 'ndv2-queue-hint' });
     els.queueList = el('ul', { class: 'ndv2-queue', id: 'ndv2-queue' });
     els.queueMore = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-queue-more', 'aria-expanded': 'false', hidden: true });
-    els.upnextFold = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-upnext-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-upnext-body' });
+    els.upnextFold = el('button', { type: 'button', class: 'ndv2-btn soft small ndv2-fold', id: 'ndv2-upnext-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-upnext-body' });
     els.upnextBody = el('div', { class: 'ndv2-p-body', id: 'ndv2-upnext-body', hidden: true }, els.queueHint, els.queueList, el('div', { class: 'ndv2-more-row' }, els.queueMore));
     var upnextPanel = el('section', { class: 'ndv2-panel orange', id: 'ndv2-upnext', 'aria-labelledby': 'ndv2-upnext-h' },
       el('div', { class: 'ndv2-p-head' }, els.upnextH, els.queueFilters, els.upnextFold),
@@ -745,11 +744,12 @@
       el('summary', null, icon('chev', 'ndv2-chev'), els.verifiedLabel),
       els.listVerified
     );
-    els.reviewFold = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-review-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-review-body' });
+    els.reviewFold = el('button', { type: 'button', class: 'ndv2-btn soft small ndv2-fold', id: 'ndv2-review-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-review-body' });
     els.reviewPanel = el('section', { class: 'ndv2-panel', id: 'ndv2-review', 'aria-labelledby': 'ndv2-review-h' },
       el('div', { class: 'ndv2-p-head' },
         els.reviewH,
-        el('div', { class: 'ndv2-review-tools' }, el('label', { class: 'ndv2-sr', for: 'ndv2-period', text: 'ช่วงเวลา' }), els.period, els.reviewFold)
+        el('div', { class: 'ndv2-review-tools ndv2-p-tools' }, el('label', { class: 'ndv2-sr', for: 'ndv2-period', text: 'ช่วงเวลา' }), els.period),
+        els.reviewFold
       ),
       els.reviewBody = el('div', { class: 'ndv2-p-body', id: 'ndv2-review-body', hidden: true },
         els.countBox,
@@ -770,7 +770,7 @@
       el('button', { type: 'button', 'data-sort': 'rounds', 'aria-pressed': 'false', text: 'จำนวนรอบ' })
     );
     els.gtDetailToggle = el('button', { type: 'button', class: 'ndv2-btn small soft', id: 'ndv2-gt-detail-btn', 'aria-pressed': 'false', text: '⏱ รายคน / 🏆 อันดับ' });
-    els.anFold = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-an-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-an-body' });
+    els.anFold = el('button', { type: 'button', class: 'ndv2-btn soft small ndv2-fold', id: 'ndv2-an-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-an-body' });
     els.gameRows = el('tbody', { id: 'ndv2-game-rows' });
     els.gamesMore = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-games-more', 'aria-expanded': 'false', hidden: true });
     els.tRounds = el('td', { id: 'ndv2-t-rounds', text: '0' });
@@ -795,7 +795,7 @@
       els.chartNote
     );
     var analyticsPanel = el('section', { class: 'ndv2-panel green', id: 'ndv2-analytics', 'aria-labelledby': 'ndv2-an-h' },
-      el('div', { class: 'ndv2-p-head' }, els.anH, el('div', { class: 'ndv2-an-tools' }, els.sortBtns, els.patchJump, els.gtDetailToggle, els.anFold)),
+      el('div', { class: 'ndv2-p-head' }, els.anH, el('div', { class: 'ndv2-an-tools ndv2-p-tools' }, els.sortBtns, els.gtDetailToggle), els.anFold),
       els.anBody = el('div', { class: 'ndv2-p-body ndv2-an-grid', id: 'ndv2-an-body', hidden: true },
         el('div', { class: 'ndv2-an-table-wrap' },
           el('table', { class: 'ndv2-table' },
@@ -820,19 +820,20 @@
     els.patchH = el('h2', { id: 'ndv2-patch-h', tabindex: '-1' }, el('span', { class: 'ndv2-h-ic' }, icon('flag')), 'Patch notes ', els.patchLatest = el('span', { class: 'ndv2-chip', id: 'ndv2-patch-latest', hidden: true }));
     els.patchGame = el('select', { id: 'ndv2-patch-game' });
     els.patchList = el('div', { class: 'ndv2-p-body', id: 'ndv2-patch-list', hidden: true });
-    els.patchFold = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-patch-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-patch-list' });
+    els.patchFold = el('button', { type: 'button', class: 'ndv2-btn soft small ndv2-fold', id: 'ndv2-patch-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-patch-list' });
     var patchPanel = el('section', { class: 'ndv2-panel', id: 'ndv2-patches', 'aria-labelledby': 'ndv2-patch-h' },
       el('div', { class: 'ndv2-p-head' },
         els.patchH,
-        el('div', { class: 'ndv2-filter-row' }, el('label', { class: 'ndv2-sr', for: 'ndv2-patch-game', text: 'เลือกเกม' }), els.patchGame, els.patchFold)
+        el('div', { class: 'ndv2-filter-row ndv2-p-tools' }, el('label', { class: 'ndv2-sr', for: 'ndv2-patch-game', text: 'เลือกเกม' }), els.patchGame),
+        els.patchFold
       ),
       els.patchList
     );
 
     // Panel 5: LINE Quota
     els.quotaH = el('h2', { id: 'ndv2-quota-h', tabindex: '-1' }, el('span', { class: 'ndv2-h-ic' }, icon('msg')), 'โควตาข้อความ LINE');
-    els.quotaSum = el('span', { class: 'ndv2-chip', id: 'ndv2-quota-sum' });   // folded head only: the body says the same in words
-    els.quotaFold = el('button', { type: 'button', class: 'ndv2-btn soft small', id: 'ndv2-quota-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-quota-body' });
+    els.quotaSum = el('span', { class: 'ndv2-chip', id: 'ndv2-quota-sum' });   // folded head, from 80 % only: below that the number card on top says it (V102.804)
+    els.quotaFold = el('button', { type: 'button', class: 'ndv2-btn soft small ndv2-fold', id: 'ndv2-quota-fold', 'aria-expanded': 'false', 'aria-controls': 'ndv2-quota-body' });
     els.quotaReset = el('span', { class: 'ndv2-chip', id: 'ndv2-quota-reset' });
     els.quotaStatus = el('div', { class: 'ndv2-q-status', id: 'ndv2-quota-status' });
     els.quotaFill = el('i', { id: 'ndv2-quota-fill' });
@@ -841,7 +842,7 @@
     els.quotaBreakdown = el('ul', { class: 'ndv2-breakdown', id: 'ndv2-quota-breakdown' });
     els.quotaDigestBtn = el('button', { type: 'button', class: 'ndv2-btn small soft', id: 'ndv2-quota-digest-btn' }, icon('eye'), 'พรีวิว / ส่ง Digest LINE');
     var quotaPanel = el('section', { class: 'ndv2-panel green', id: 'ndv2-quota', 'aria-labelledby': 'ndv2-quota-h' },
-      el('div', { class: 'ndv2-p-head' }, els.quotaH, els.quotaSum, els.quotaReset, els.quotaFold),
+      el('div', { class: 'ndv2-p-head' }, els.quotaH, el('div', { class: 'ndv2-filter-row ndv2-p-tools' }, els.quotaSum, els.quotaReset), els.quotaFold),
       els.quotaBody = el('div', { class: 'ndv2-p-body', id: 'ndv2-quota-body', hidden: true },
         els.quotaStatus,
         els.quotaMeter,
@@ -1119,9 +1120,7 @@
   function renderQueue() {
     if (!els.queueList) return;
     var allItems = getUpNextItems();
-    els.upnextBody.hidden = !state.upnextOpen;
-    els.upnextFold.setAttribute('aria-expanded', String(state.upnextOpen));
-    els.upnextFold.replaceChildren(icon('chev', 'ndv2-chev'), state.upnextOpen ? 'พับ' : 'เปิด', el('span', { class: 'ndv2-sr', text: ' Up next' }));
+    paintFold(els.upnextFold, els.upnextBody, state.upnextOpen, 'Up next');
 
     Array.prototype.forEach.call(els.queueFilters.querySelectorAll('button'), function (b) {
       var fk = b.dataset.filter;
@@ -1270,9 +1269,7 @@
 
   function renderReview() {
     if (!els.countBox) return;
-    els.reviewBody.hidden = !state.reviewOpen;
-    els.reviewFold.setAttribute('aria-expanded', String(state.reviewOpen));
-    els.reviewFold.replaceChildren(icon('chev', 'ndv2-chev'), state.reviewOpen ? 'พับ' : 'เปิด', el('span', { class: 'ndv2-sr', text: ' ตรวจการแก้โปรไฟล์' }));
+    paintFold(els.reviewFold, els.reviewBody, state.reviewOpen, 'ตรวจการแก้โปรไฟล์');
     if (state.profileError) {
       els.countBox.classList.remove('ok');
       els.countBox.replaceChildren(el('span', { text: 'อ่าน profile_change_logs ไม่สำเร็จ: ' + state.profileError }));
@@ -1383,9 +1380,7 @@
 
   function renderAnalytics() {
     if (!els.gameRows) return;
-    els.anBody.hidden = !state.gamesOpen;
-    els.anFold.setAttribute('aria-expanded', String(state.gamesOpen));
-    els.anFold.replaceChildren(icon('chev', 'ndv2-chev'), state.gamesOpen ? 'พับ' : 'เปิด', el('span', { class: 'ndv2-sr', text: ' สถิติเกม' }));
+    paintFold(els.anFold, els.anBody, state.gamesOpen, 'สถิติเกม');
     Array.prototype.forEach.call(els.sortBtns.querySelectorAll('button'), function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.sort === state.sortKey));
     });
@@ -1498,12 +1493,15 @@
   function openQuota(open) {
     state.quotaOpen = open;
     paintFold(els.quotaFold, els.quotaBody, open, 'โควตาข้อความ LINE');
-    els.quotaSum.hidden = open;
+    els.quotaSum.hidden = open || !els.quotaSum.dataset.warn;
   }
+  // every fold button: an arrow (turns when open); the word is for screen readers and the mouse tip
   function paintFold(btn, body, open, name) {
+    var word = open ? 'พับ' : 'เปิด';
     body.hidden = !open;
     btn.setAttribute('aria-expanded', String(open));
-    btn.replaceChildren(icon('chev', 'ndv2-chev'), open ? 'พับ' : 'เปิด', el('span', { class: 'ndv2-sr', text: ' ' + name }));
+    btn.title = word;
+    btn.replaceChildren(icon('chev', 'ndv2-chev'), el('span', { class: 'ndv2-sr', text: word + ' ' + name }));
   }
 
   function renderPatches(openId) {
@@ -1588,6 +1586,7 @@
     els.quotaSum.textContent = (level ? '⚠️ ' : '') + used + '/' + cap + ' (' + pct + '%)';
     els.quotaSum.className = 'ndv2-chip ' + (level === 'full' ? 'c-full' : level ? 'c-pending' : '');
     els.quotaSum.title = statusMsg;
+    els.quotaSum.dataset.warn = level;
     openQuota(state.quotaOpen);
 
     els.quotaMeter.className = 'ndv2-meter ' + level;
@@ -2018,7 +2017,6 @@
       });
     });
 
-    els.patchJump.addEventListener('click', function () { openPatches(true); scrollFocus(els.patchH); });
     document.getElementById('nika-line').addEventListener('click', function () {
       ensureDashboard();
       openQuota(true);

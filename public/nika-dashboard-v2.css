@@ -466,6 +466,22 @@ body.dark-mode .ndv2-hello {
   color: var(--nd-ink);
 }
 
+/* V102.804: heading + arrow on the first line, the tools under them; one line when the panel is wide enough */
+.ndv2-panel { container-type: inline-size; }
+.ndv2-p-tools { order: 3; flex: 1 0 100%; }
+.ndv2-p-tools:not(:has(> :not([hidden]):not(.ndv2-sr))) { display: none; }
+#nika-dash-v2 .ndv2-fold { width: 44px; padding: 0; flex: none; }
+#nika-dash-v2 .ndv2-fold[aria-expanded="true"] .ndv2-chev { transform: rotate(180deg); }
+@container (min-width: 430px) {
+  :is(#ndv2-review, #ndv2-patches, #ndv2-quota) .ndv2-p-head { flex-wrap: nowrap; }
+  :is(#ndv2-review, #ndv2-patches, #ndv2-quota) .ndv2-p-tools { order: 0; flex: 0 1 auto; }
+}
+@container (min-width: 600px) {
+  :is(#ndv2-upnext, #ndv2-analytics) .ndv2-p-head { flex-wrap: nowrap; }
+  :is(#ndv2-upnext, #ndv2-analytics) .ndv2-p-tools { order: 0; flex: 0 1 auto; }
+  #ndv2-upnext .ndv2-p-head h2 { min-width: 120px; }
+}
+
 .ndv2-h-ic {
   display: grid;
   place-items: center;
@@ -1265,6 +1281,15 @@ body.dark-mode .ndv2-chip.c-human {
 #tab-sidequest.ndv2-on #quiz-dash {
   display: block;
 }
+
+/* V102.804 (owner "UI บางส่วนดูซ้ำซ้อน"): one LINE count (the number card), no empty box, no search over an empty board.
+   The old chip comes back by itself if Hybrid V2 is not on; a typed search keeps the box so it can be cleared. */
+#tab-sidequest.ndv2-on #line-usage-chip,
+#tab-sidequest.ndv2-on #quiz-dash:has(> #qmx-card[hidden]),
+#tab-sidequest.ndv2-on:not(:has(.kanban-col:not(.empty-col))) #board-tools:has(#board-search:placeholder-shown) {
+  display: none !important;
+}
+#tab-sidequest.ndv2-on #board-search { min-height: 44px; box-sizing: border-box; }
 
 /* Responsive */
 @media (min-width: 921px) and (max-width: 1599px) {
