@@ -10,7 +10,7 @@ const T0 = new Date('2026-12-23T12:30:00+07:00').getTime();
 let n = 0; const ok = (c, m) => { n++; assert.ok(c, m); };
 
 const html = fs.readFileSync('public/index.html', 'utf8');
-ok(/<title>[^<]*V101\.619[^<]*<\/title>/.test(html.slice(0, 600)), 'title carries V101.619');
+ok(+((html.slice(0, 600).match(/<title>[^<]*V101\.(\d+)[^<]*<\/title>/) || [])[1] || 0) >= 619, 'title carries V101.619 or a later release (B2 shipped in V101.619)');
 ok(/schedule-b2\.css\?v=V101\.619/.test(html) && fs.existsSync('public/schedule-b2.css'), 'the page loads schedule-b2.css?v=V101.619');
 
 async function open(browser, w, opts = {}) {

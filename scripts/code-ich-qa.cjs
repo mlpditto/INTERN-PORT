@@ -55,6 +55,7 @@ const WARN_TH = 'ร่างเพื่อการเรียนรู้ ·
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
     if (window.top !== window) return;   // the game page in the iframe runs as it is
+    localStorage.setItem('gamesRowOpen', '1');   // V101.620: the phone Games bar folds by default; this test taps the tile
     window.firebase = { auth: () => ({ currentUser: { uid: 'u1' }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }), functions: () => ({ httpsCallable: () => () => Promise.resolve({ data: {} }) }), firestore: Object.assign(() => ({}), { FieldValue: { serverTimestamp: () => 0 } }), initializeApp: () => ({}), apps: [] };
     const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 15000) return 0; return st.call(this, fn, ms, ...a); };
   });

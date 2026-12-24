@@ -17,7 +17,7 @@ Owner pick 2026-12-18: C ("แถบพับแสดงสรุป"). On a wi
 F1. **Only numbers the page already has.** `hubFoldSum()` copies the Mission tab bubbles (`#mtab-quiz-count`, `#mtab-reflection-count`), the codex badges (`#dc-count-badge`, `#dx-count-badge`) and counts the game tiles. No Firestore read is added.
 F2. **0 or unknown shows no chip.** The DD Codex counts are known only after the codex was opened once in the session, so its bar is empty until then.
 F3. **Each number once.** The summary shows only while its section is folded (CSS `:has()` on the section content's inline `display: none`).
-F4. **PC only.** Under 1024 px no summary shows (the phone bars are already full).
+F4. **PC only.** Under 1024 px no summary shows (the phone bars are already full). Exception since V101.620: the phone 🎮 Games bar (`#u-games-sum`, see [games-row-fold](games-row-fold.md)) shows 🔓 / ✨ while folded, filled by the same `hubFoldSum()`.
 F5. **Hover in three languages** (English, Thai, Korean) on every chip.
 F6. **Games bar order:** title · summary · LV line (`#gs-lv`) · chevron, no overlap.
 
