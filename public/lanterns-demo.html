@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- Trial page for the owner's phone. NOT for production: it lives only on the branch demo/question-lanterns (never merged) and runs only on the PR preview host.
+     The real question-lanterns.js + .css over made-up questions in this page's memory. The policy below blocks every network connection from the page's code. -->
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'">
+<title>ลองโคมคำถาม (ข้อมูลสมมติ)</title><link rel="stylesheet" href="question-lanterns.css">
+<style>
+body{margin:0;font:16px/1.5 "Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif;background:#fff6e3;color:#3a1410}main{max-width:480px;margin:0 auto;padding:20px 16px 40px}h1{font-size:22px;margin:0 0 4px}
+.info{background:#1f3a6e;color:#fff;border-radius:10px;padding:10px 14px;margin:12px 0}.dgo{display:block;width:100%;min-height:56px;margin:0 0 10px;border:0;border-radius:28px;background:#d62828;color:#fff;font:inherit;font-weight:700;cursor:pointer}.dgo.b{background:#1f3a6e}
+.l{display:flex;gap:8px}.l button{flex:1;min-height:44px;border:1px solid #d9b98a;border-radius:22px;background:#fffdf7;color:inherit;font:inherit}.l button[aria-pressed=true]{background:#f7b733;font-weight:700}li{margin:6px 0}ol{padding-left:22px}
+</style></head><body class="lang-th-on"><main>
+<h1>🏮 ลองโคมคำถาม</h1>
+<p class="info">หน้าทดลอง ข้อมูลสมมติทั้งหมด ไม่บันทึกลงระบบจริง รีเฟรชแล้วเริ่มใหม่</p>
+<div id="on" hidden>
+<button class="dgo" id="u">เปิดแบบนักศึกษา</button><button class="dgo b" id="a">เปิดแบบแอดมิน (มุมมองผู้นำเสนอ)</button>
+<div class="l" role="group" aria-label="ภาษา"><button data-l="th" aria-pressed="true">ไทย</button><button data-l="en" aria-pressed="false">English</button><button data-l="ko" aria-pressed="false">한국어</button></div>
+<ol><li>เปิดแบบนักศึกษา กดโคมสีเหลืองเพื่อโหวต กดซ้ำเพื่อยกเลิก</li><li>กด “ปล่อยโคมคำถาม” พิมพ์คำถามสมมติแล้วส่ง</li><li>กด ✕ แล้วเปิดแบบแอดมิน จะเห็นคำถามเมื่อครู่ ลองกด “ตอบแล้ว”</li><li>กลับไปแบบนักศึกษา ดูแท็บ “ตอบแล้ว” และลองลบคำถามของตัวเอง</li></ol></div>
+<p id="off" hidden>หน้านี้เปิดได้เฉพาะในหน้าพรีวิวเท่านั้น</p></main>
+<script>
+var OK = /(^|\.)intern-port-preview\.pages\.dev$/.test(location.hostname) || location.protocol === 'file:';
+document.getElementById(OK ? 'on' : 'off').hidden = false;
+var userId = 'demo', isPreview = false;
+(function () {
+  var D = { lantern_questions: {}, lantern_askers: {}, lantern_votes: {} }, subs = [], n = 0, TS = { ts: 1 }, t0 = Date.now() - 1e6;
+  [['ลูกค้าขอซื้อยาปฏิชีวนะเอง ควรเริ่มคุยอย่างไรไม่ให้เขารู้สึกโดนปฏิเสธ', 14, '', 'open'], ['เวลาเจอใบสั่งยาที่อ่านลายมือไม่ออก พี่ ๆ ทำอย่างไร', 11, 'น้องเอ (สมมติ)', 'open'], ['ยาน้ำเด็ก คำนวณขนาดตามน้ำหนักแล้วได้เลขไม่ลงตัว ปัดอย่างไร', 9, '', 'open'], ['ขอเทคนิคจำชื่อการค้ากับชื่อสามัญให้เร็วขึ้น', 6, '', 'open'], ['ถ้าตอบลูกค้าผิดไปแล้วนึกได้ทีหลัง ควรทำอย่างไร', 5, 'น้องบี (สมมติ)', 'open'], ['สัปดาห์หน้าต้องเตรียมอะไรก่อนเข้าเวร', 8, '', 'done']]
+    .forEach(function (q, i) { D.lantern_questions['s' + i] = { text: q[0], votes: q[1], name: q[2], status: q[3], createdAt: at(t0 + i) }; });
+  function at(ms) { return { toMillis: function () { return ms; } }; }
+  function snap(c, f) { return { docs: Object.keys(D[c]).filter(function (k) { return !f || D[c][k][f[0]] === f[1]; }).map(function (k) { return { id: k, data: function () { return D[c][k]; } }; }) }; }
+  function commit(ops) { return new Promise(function (res) { setTimeout(function () {
+    ops.forEach(function (o) { var r = o[1], old = o[0] === 'update' ? D[r.c][r.id] : {}, d = Object.assign({}, old); if (o[0] === 'delete') { delete D[r.c][r.id]; return; }
+      Object.keys(o[2]).forEach(function (k) { var v = o[2][k]; d[k] = v === TS ? at(Date.now()) : v && v.inc ? (old[k] || 0) + v.inc : v; }); D[r.c][r.id] = d; });
+    subs.forEach(function (s) { s(snap('lantern_questions')); }); res(); }, 250); }); }
+  function col(c, f) { return { orderBy: function () { return col(c, f); }, limit: function () { return col(c, f); }, where: function (k, op, v) { return col(c, [k, v]); }, get: function () { return Promise.resolve(snap(c, f)); },
+    onSnapshot: function (cb) { subs.push(cb); setTimeout(function () { cb(snap(c)); }, 150); return function () { subs = subs.filter(function (s) { return s !== cb; }); }; },
+    doc: function (id) { var r = { c: c, id: id || 'n' + (++n) }; r.update = function (d) { return commit([['update', r, d]]); }; return r; } }; }
+  window.firebase = { firestore: { FieldValue: { serverTimestamp: function () { return TS; }, increment: function (v) { return { inc: v }; } } } };
+  window.DEMO = { collection: function (c) { return col(c); }, batch: function () { var o = [], add = function (op) { return function (r, d) { o.push([op, r, d]); }; }; return { set: add('set'), update: add('update'), delete: add('delete'), commit: function () { return commit(o); } }; } };
+})();
+</script>
+<script src="question-lanterns.js"></script>
+<script>
+if (OK) {
+  QuestionLanterns.api.db = DEMO;
+  document.getElementById('u').onclick = function () { QuestionLanterns.open(); };
+  document.getElementById('a').onclick = function () { QuestionLanterns.open({ present: true }); };
+  document.querySelectorAll('[data-l]').forEach(function (b) { b.onclick = function () { document.body.className = b.dataset.l === 'th' ? 'lang-th-on' : b.dataset.l === 'ko' ? 'lang-kr-on' : ''; document.querySelectorAll('[data-l]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); }; });
+}
+</script></body></html>
