@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.622)</title>
+    <title>Internship Portfolio (V101.623)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -4336,27 +4336,27 @@
                 .gw-pod { position: absolute; left: 6px; top: 6px; z-index: 2; display: inline-grid; place-items: center; width: 22px; height: 22px; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 1px solid #c4b5fd; border-radius: 999px; background: #ede9fe; color: #5b21b6; font: 400 12px/1 inherit; cursor: pointer; transition: none; box-shadow: none; }
                 .gw-pod::before { content: ''; position: absolute; inset: -11px; }   /* 44 × 44 tap area, the card does not grow */
                 .gw-pod[aria-pressed="true"] { background: #7c3aed; border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124, 58, 237, .25); }
-                .gw-pod:active { transform: scale(.92); }
+                .gw-pod:active { filter: brightness(.88); }   /* V101.623 no scale: a shrink also shrank the 44 px tap area, so a press near its edge lost the tap */
                 .gw-pod:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
                 #section-games .gw-pod { left: auto; right: 6px; }
                 #section-games .gp-wrap > .gs-tile .n { right: 34px; }
                 #u-games-row .u-game.gl-lock + .gw-pod, #section-games .gs-tile.gl-lock + .gw-pod { display: none; }
-                /* the bottom player: left of the ➕ tab (48 px at the right edge, same bottom), never under it; the page gets room under it */
-                #mm-podbar { position: fixed; left: 8px; right: 64px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); max-width: 440px; z-index: 9998; display: flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 52px; padding: 4px 4px 7px 12px; border-radius: 16px; background: #0f172a; color: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, .35); font-family: inherit; text-align: left; overflow: hidden; }
+                /* V101.623 the player is a small floating pill (owner 2026-12-24: "Podcast ปรับให้ lean และ float ย้ายตำแหน่งได้"): ▶/⏸ in a progress ring · 🌙 time · ✕;
+                   drag it (finger / mouse) or move it with the arrow keys; it stays on screen, off the ➕ tab and the safe areas; midnight.js places it (left / top) */
+                #mm-podbar { position: fixed; left: 8px; top: auto; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 9998; display: flex; align-items: center; gap: 4px; box-sizing: border-box; height: 48px; padding: 2px 2px 2px 2px; border-radius: 999px; background: #0f172a; color: #fff; box-shadow: 0 6px 18px rgba(15, 23, 42, .35); font-family: inherit; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
                 #mm-podbar[hidden] { display: none; }
-                #mm-podbar .pb-i { flex: none; font-size: 19px; line-height: 1; }
-                #mm-podbar .pb-t { flex: 1; min-width: 0; line-height: 1.25; }
-                #mm-podbar .pb-n { display: block; font-weight: 800; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-                #mm-podbar .pb-n .lang-th, #mm-podbar .pb-n .lang-kr { font-weight: 600; opacity: .8; }
-                #mm-podbar .pb-tm { display: block; font-size: 11.5px; font-weight: 700; opacity: .85; font-variant-numeric: tabular-nums; white-space: nowrap; }
-                #mm-podbar .pb-p { position: absolute; left: 12px; right: 12px; bottom: 3px; height: 3px; border-radius: 2px; background: #334155; overflow: hidden; }
-                #mm-podbar .pb-p > i { display: block; height: 100%; width: 0; background: #facc15; }
-                #mm-podbar button { flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; font: 700 16px/1 inherit; cursor: pointer; display: grid; place-items: center; box-shadow: none; transform: none; }
-                #mm-podbar .pb-pp { background: #facc15; color: #0f172a; }
-                #mm-podbar .pb-x { background: #334155; color: #fff; }
+                #mm-podbar.pb-drag { cursor: grabbing; box-shadow: 0 12px 28px rgba(15, 23, 42, .45); }
+                #mm-podbar:focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }
+                #mm-podbar .pb-tm { flex: none; padding: 0 2px; font-size: 12px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+                #mm-podbar button { position: relative; flex: none; margin: 0; padding: 0; border: 0; border-radius: 50%; font: 700 15px/1 inherit; cursor: pointer; display: grid; place-items: center; box-shadow: none; transform: none; min-height: 0; min-width: 0; }
+                #mm-podbar .pb-pp { width: 44px; height: 44px; background: #facc15; color: #0f172a; }
+                #mm-podbar .pb-pp svg { position: absolute; inset: 0; width: 44px; height: 44px; transform: rotate(-90deg); pointer-events: none; }
+                #mm-podbar .pb-pp svg circle { fill: none; stroke-width: 3; }
+                #mm-podbar .pb-x { width: 28px; height: 28px; margin: 0 8px 0 2px; background: #334155; color: #fff; font-size: 12px; }
+                #mm-podbar .pb-x::before { content: ''; position: absolute; inset: -8px; }   /* 44 × 44 tap area */
                 #mm-podbar button:focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }
-                @media (max-width: 359px) { #mm-podbar .pb-n .lang-th, #mm-podbar .pb-n .lang-kr { display: none; } }   /* 320: "Podcast" + time; the 3-language name stays in aria-label */
-                body.mm-podbar-on { padding-bottom: 84px; }
+                #mm-podbar .pb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+                html.xm:not(.xm-game) #mm-podbar { z-index: 2147483001; }   /* above the 🎄 snow (2147483000) on the hub; the snow hides while a game is open, so the pill then sits under game windows again */
                 @media (prefers-reduced-motion: reduce) { .gw-pod:active { transform: none; } }
                 #sch-week .sch-rg-today { width: auto; min-height: 44px; padding: 0 8px; border: none; background: transparent; color: #7c3aed; font-weight: 800; font-size: 0.8em; cursor: pointer; font-family: inherit; }
                 #sch-week .sch-rg-edit { width: 44px; min-height: 44px; padding: 0; flex: 0 0 auto; border: none; background: transparent; color: #7c3aed; font-size: 18px; font-weight: 800; cursor: pointer; font-family: inherit; }
@@ -29609,7 +29609,7 @@ async function archiveDoneCard(cardId) {
   <script src="spot-anim.js?v=V101.515" defer></script>   <!-- V101.515 🪞 step tutorial (docs/features/spot-tutorial.md) -->
 <script src="midnight-rules.js?v=V101.403" defer></script>
 <script src="midnight-coach.js?v=V101.432" defer></script>
-<script src="midnight.js?v=V101.622" defer></script>
+<script src="midnight.js?v=V101.623" defer></script>
 <script src="midnight-anim.js?v=V101.460" defer></script>
 <script src="midnight-online.js?v=V101.449" defer></script>
 <script src="sealed-rules.js?v=V101.412" defer></script>

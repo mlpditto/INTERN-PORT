@@ -156,6 +156,17 @@ Owner 2026-12-12 (via HP-Personal Organizer): "เพิ่มกระดาน
   - P8 ✕ on the bar pauses and hides it (the room at the bottom goes); the end of the episode hides it too; 🎧 brings it back.
   - P9 A locked 🌙 (below LV.4) shows no 🎧, like 👀.
   - Script: `scripts/midnight-pod-card-qa.cjs` (fake Audio, 320 / 390 / 1024). Not covered: another game's own sound started while the bar plays is not paused by it.
+- **🎧 lean + float (V101.623, owner 2026-12-24 after seeing the V101.622 bar live: "Podcast ปรับให้ lean และ float ย้ายตำแหน่งได้"):** the bottom bar of P4–P6 becomes a small floating pill; P1–P3 and P7–P9 stay.
+  - F1 A pill ≤ 150 × 48 px: ▶/⏸ (44 px) inside a progress ring · `🌙 1:12` (time so far) · ✕ (28 px seen, 44 × 44 tap). The name and the full time `1:12 / 5:09` are for screen readers (region aria-label, progressbar aria-valuetext). It first sits bottom-left, 8 px from the left and 20 px from the bottom, the same line as the ➕ tab. The page gets no extra bottom room any more.
+  - F2 Drag it with a finger or the mouse, from anywhere on it. A move of 8 px or more is a drag; less is a tap. A drag that starts on ▶/⏸ or ✕ does not press it.
+  - F5 It stays 8 px inside the screen and its safe areas (notch, home bar), and 20 px above the bottom edge.
+  - F6 Dropped on the ➕ tab, it moves above it, or else to its left. This uses the tab's resting place, also while the tab has slid away on scroll.
+  - F8 Keyboard: the pill is in the tab order (Tab, then ▶/⏸, then ✕); the arrow keys move it 16 px, Shift + arrow 64 px. aria-description (EN · TH · KR) says how to move it.
+  - F9 Turning the phone or resizing keeps it on screen and off ➕, on the same side. Turning back puts it where it was.
+  - F10 The place is remembered in `localStorage.mmPodPos` (new key: `{"x":0–1,"y":0–1}`, fractions of the free room). It is used after ✕ and 🎧 again, and after a reload.
+  - F11 With the 🎄 theme on the hub, the pill is above the snow (z 2147483001 over 2147483000). While a game is open the snow hides (`html.xm-game`), and the pill goes back to 9998, under game windows.
+  - F12 🎧 on the card no longer shrinks while pressed (it darkens instead). The shrink also shrank its 44 px tap area, so a press near the edge of that area lost the tap with a mouse.
+  - Scripts: `scripts/midnight-pod-float-qa.cjs` (normal motion, mouse + real touch events, 320 / 390); `midnight-pod-card-qa` updated for the pill.
 - `midnight-coach-check` — 🧭 Coach (public/midnight-coach.js): a revealed heist becomes up to 4 short lines
 
 ## What usually lies

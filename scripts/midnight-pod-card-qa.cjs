@@ -45,17 +45,19 @@ const corner = (page, id) => page.evaluate((id) => {
     overlap: parts.filter((e) => inter(r, e.getBoundingClientRect())).map((e) => e.className || e.tagName), shown: getComputedStyle(b).display !== 'none',
     aria: b.getAttribute('aria-label'), title: b.title, pressed: b.getAttribute('aria-pressed'), text: b.textContent.trim() };
 }, id);
-const barInfo = (page) => page.evaluate(() => {
+const barInfo = (page) => page.evaluate(() => {   // V101.623: the player is a floating pill (▶/⏸ in a ring · 🌙 time · ✕)
   const b = document.getElementById('mm-podbar'); if (!b || b.hidden) return { shown: false, pad: document.body.classList.contains('mm-podbar-on') };
-  const r = b.getBoundingClientRect(), fab = document.getElementById('unified-fab-btn'), fr = fab.getBoundingClientRect();
-  const btns = [...b.querySelectorAll('button')].map((x) => { const q = x.getBoundingClientRect(); return { id: x.id, w: Math.round(q.width), h: Math.round(q.height), aria: x.getAttribute('aria-label'), t: x.textContent.trim() }; });
+  const r = b.getBoundingClientRect(), fab = document.getElementById('unified-fab-btn'), fr = { left: fab.offsetLeft, top: fab.offsetTop, right: fab.offsetLeft + fab.offsetWidth, bottom: fab.offsetTop + fab.offsetHeight };
+  const hit = (x) => { const q = x.getBoundingClientRect(), bs = getComputedStyle(x, '::before'); const e = bs.content !== 'none' && bs.position === 'absolute' ? -parseFloat(bs.top) || 0 : 0; return { w: Math.round(q.width + 2 * e), h: Math.round(q.height + 2 * e) }; };
+  const btns = [...b.querySelectorAll('button')].map((x) => { const q = hit(x); return { id: x.id, w: q.w, h: q.h, aria: x.getAttribute('aria-label'), t: x.textContent.trim() }; });
   const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); let t, spill = [];
-  while ((t = tw.nextNode())) { if (!t.textContent.trim() || getComputedStyle(t.parentElement).display === 'none') continue; const rg = document.createRange(); rg.selectNodeContents(t); for (const q of rg.getClientRects()) if (q.width && (q.left < r.left - 0.5 || q.right > r.right + 0.5)) spill.push(t.textContent.trim()); }
-  const nm = b.querySelector('.pb-n');
-  return { shown: true, l: r.left, r: r.right, t: r.top, b: r.bottom, h: Math.round(r.height), iw: innerWidth, ih: innerHeight, fabL: fr.left, fabT: fr.top, fabB: fr.bottom,
-    hitsFab: !(r.right <= fr.left || r.left >= fr.right || r.bottom <= fr.top || r.top >= fr.bottom), btns, spill, nameCut: nm.scrollWidth > nm.clientWidth + 1,
-    name: nm.innerText.replace(/\s+/g, ' ').trim(), time: document.getElementById('mm-podbar-tm').textContent, pct: document.getElementById('mm-podbar-p').getAttribute('aria-valuenow'),
-    role: b.getAttribute('role'), aria: b.getAttribute('aria-label'), pad: document.body.classList.contains('mm-podbar-on'), sw: document.documentElement.scrollWidth };
+  while ((t = tw.nextNode())) { if (!t.textContent.trim() || getComputedStyle(t.parentElement).display === 'none' || t.parentElement.closest('.pb-sr')) continue; const rg = document.createRange(); rg.selectNodeContents(t); for (const q of rg.getClientRects()) if (q.width && (q.left < r.left - 0.5 || q.right > r.right + 0.5)) spill.push(t.textContent.trim()); }
+  const pr = document.getElementById('mm-podbar-p');
+  return { shown: true, l: r.left, r: r.right, t: r.top, b: r.bottom, w: Math.round(r.width), h: Math.round(r.height), iw: innerWidth, ih: innerHeight, fabL: fr.left,
+    hitsFab: !(r.right <= fr.left || r.left >= fr.right || r.bottom <= fr.top || r.top >= fr.bottom), btns, spill,
+    time: document.getElementById('mm-podbar-tm').textContent, pct: pr.getAttribute('aria-valuenow'), vt: pr.getAttribute('aria-valuetext'),
+    ring: +document.getElementById('mm-podbar-ring').getAttribute('stroke-dashoffset'),
+    role: b.getAttribute('role'), aria: b.getAttribute('aria-label'), desc: b.getAttribute('aria-description'), tab: b.tabIndex, pad: document.body.classList.contains('mm-podbar-on'), sw: document.documentElement.scrollWidth };
 });
 const LBL = 'Listen to the podcast · ฟังพอดแคสต์วิธีเล่น · 팟캐스트 듣기';
 
@@ -83,33 +85,31 @@ const LBL = 'Listen to the podcast · ฟังพอดแคสต์วิธ
         ok(await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && e.id === 'sch-mm-pod'; }, [x, y]), `P3 ${w}: point ${i} (${Math.round(x)},${Math.round(y)}) belongs to 🎧`);
         await page.mouse.click(x, y);
         const st = await page.evaluate(() => ({ n: window.__pods.length, paused: window.__pods[0] && window.__pods[0].paused, src: window.__pods[0] && window.__pods[0].src }));
-        ok(!(await modal(page)) && st.n === 1 && st.paused === (i % 2 === 1) && st.src === 'midnight-voice/podcast.mp3?v=k50-v9', `P3 ${w}: tap ${i} ${i % 2 ? 'pauses' : 'plays'} the one podcast, the game does not open`);
+        ok(!(await modal(page)) && st.n === 1 && st.paused === (i % 2 === 1) && st.src === 'midnight-voice/podcast.mp3?v=k50-v9', `P3 ${w}: tap ${i} ${i % 2 ? "pauses" : "plays"} the one podcast, the game does not open ${JSON.stringify(st)} modal=${await modal(page)}`);
       }
       // a tap just outside the 44 px area (on the card) opens the game as before
       c = await mid();
       await page.mouse.click(c.cx + 30, c.cy + 30);
       ok(await modal(page), `P3 ${w}: a tap on the card away from 🎧 still opens the game`);
       await page.evaluate(() => MM.close());
-      // P4 the bottom player
+      // P4 the floating pill (V101.623 lean): ≤ 48 px high, short, bottom-left by default
       let b = await barInfo(page);
-      ok(b.shown && b.role === 'region' && /Midnight Market podcast · พอดแคสต์/.test(b.aria), `P4 ${w}: the bottom player shows (region, 3-language label)`);
-      ok(!b.hitsFab && b.r <= b.fabL - 8 && b.b <= b.ih && b.l >= 0, `P4 ${w}: clear of the ➕ tab (bar right ${Math.round(b.r)} < tab left ${Math.round(b.fabL)}), inside the screen`);
-      ok(b.btns.length === 2 && b.btns.every((x) => x.w >= 44 && x.h >= 44 && /·.*·/.test(x.aria)), `P4 ${w}: ▶/⏸ and ✕ ≥ 44 px with 3-language labels (${JSON.stringify(b.btns.map((x) => [x.t, x.w, x.h]))})`);
-      ok(b.time === '0:00 / 5:09' && b.btns[0].t === '▶', `P4 ${w}: time ${b.time}, paused → ▶`);
-      // P5 the page gets room under the bar: at the very end the last line sits above it
-      ok(b.pad, `P5 ${w}: body gets bottom room while the bar shows`);
-      const end = await page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight); const f = document.getElementById('intern-footer-line'); const bt = document.getElementById('mm-podbar').getBoundingClientRect().top; return { fb: f.getBoundingClientRect().bottom, bt }; });
-      ok(end.fb <= end.bt, `P5 ${w}: scrolled to the end, the last line (bottom ${Math.round(end.fb)}) is above the bar (top ${Math.round(end.bt)})`);
+      ok(b.shown && b.role === 'region' && /Midnight Market podcast · พอดแคสต์/.test(b.aria) && /·.*ลาก.*·/.test(b.desc) && b.tab === 0, `P4 ${w}: the pill shows (region, 3-language label + how to move it, focusable)`);
+      ok(b.h <= 48 && b.w <= 150, `P4 ${w}: lean — ${b.w} × ${b.h} px (≤ 150 × 48)`);
+      ok(!b.hitsFab && b.b <= b.ih && b.l >= 8 && b.r <= b.iw - 8, `P4 ${w}: clear of the ➕ tab, inside the screen (bottom-left)`);
+      ok(b.btns.length === 2 && b.btns.every((x) => x.w >= 44 && x.h >= 44 && /·.*·/.test(x.aria)), `P4 ${w}: ▶/⏸ and ✕ tap areas ≥ 44 px with 3-language labels (${JSON.stringify(b.btns.map((x) => [x.t, x.w, x.h]))})`);
+      ok(b.time === '🌙 0:00' && b.vt === '0:00 / 5:09' && b.btns[0].t === '▶', `P4 ${w}: short time "${b.time}" (full "${b.vt}" for screen readers), paused → ▶`);
+      // P5 V101.623: no bottom room any more (the pill is small and can be moved)
+      ok(!b.pad, `P5 ${w}: the page gets no extra bottom room`);
       // play + time
       await page.click('#mm-podbar-pp');
       await page.evaluate(() => window.__tick(72, 309.1));
       b = await barInfo(page);
-      ok(b.time === '1:12 / 5:09' && b.pct === '23' && b.btns[0].t === '⏸' && /^Pause/.test(b.btns[0].aria), `P4 ${w}: ▶ plays, time ${b.time}, progress ${b.pct}%, ⏸ Pause`);
+      ok(b.time === '🌙 1:12' && b.vt === '1:12 / 5:09' && b.pct === '23' && Math.abs(b.ring - 125.66 * 0.77) < 0.5 && b.btns[0].t === '⏸' && /^Pause/.test(b.btns[0].aria), `P4 ${w}: ▶ plays, time ${b.time}, progress ${b.pct}% (ring ${b.ring}), ⏸ Pause`);
       ok((await corner(page, 'sch-mm-pod')).pressed === 'true', `P4 ${w}: the 🎧 corner shows it is on (aria-pressed=true)`);
       for (const l of ['en', 'th', 'kr']) {
         await lang(page, l); b = await barInfo(page);
-        const want = w < 360 ? 'Podcast' : { en: 'Podcast', th: 'Podcast · ฟังวิธีเล่น', kr: 'Podcast · 게임 방법' }[l];   // under 360 px the second language stays in aria-label only
-        ok(b.name === want && !b.nameCut && !b.spill.length && b.sw <= b.iw, `P6 ${w} ${l}: name "${b.name}" in full (not cut), nothing spills, no side scroll (${b.sw}/${b.iw})`);
+        ok(b.time === '🌙 1:12' && /·.*·/.test(b.aria) && !b.spill.length && b.sw <= b.iw, `P6 ${w} ${l}: the same short pill in every language (the 3-language name is in aria-label), nothing spills, no side scroll (${b.sw}/${b.iw})`);
         if (SHOT) await page.screenshot({ path: path.join(SHOT, `bar-${l}-${w}.png`) });
       }
       await lang(page, 'en');
@@ -126,11 +126,11 @@ const LBL = 'Listen to the podcast · ฟังพอดแคสต์วิธ
       ok(await page.evaluate(() => window.__pods[0].paused), `P7 ${w}: ▸ Start pauses it as before`);
       await page.evaluate(() => MM.close());
       b = await barInfo(page);
-      ok(b.shown && b.btns[0].t === '▶' && b.time === '1:12 / 5:09', `P7 ${w}: back on the hub the bar shows again, paused at ${b.time}`);
+      ok(b.shown && b.btns[0].t === '▶' && b.time === '🌙 1:12', `P7 ${w}: back on the hub the pill shows again, paused at ${b.time}`);
       // P8 ✕ closes the bar; the end of the episode hides it too
       await page.click('#mm-podbar-x');
       b = await barInfo(page);
-      ok(!b.shown && !b.pad && (await page.evaluate(() => window.__pods[0].paused)), `P8 ${w}: ✕ pauses and hides the bar, the page room goes`);
+      ok(!b.shown && !b.pad && (await page.evaluate(() => window.__pods[0].paused)), `P8 ${w}: ✕ pauses and hides the pill`);
       await page.locator('#sch-mm-btn').scrollIntoViewIfNeeded(); c = await corner(page, 'sch-mm-pod');
       await page.mouse.click(c.cx, c.cy);
       ok((await barInfo(page)).shown, `P8 ${w}: 🎧 again brings the bar back`);
@@ -163,11 +163,11 @@ const LBL = 'Listen to the podcast · ฟังพอดแคสต์วิธ
       ok(c.shown && !c.nested && c.cardId === 'gs-mm' && c.inside && !c.overlap.length && c.tapW >= 44, `P1 1024: 🎧 on the PC 🌙 tile, inside, clear of icon / name / room count (${c.overlap.join(',')})`);
       await page.click('#gs-mm-pod');
       const b = await barInfo(page);
-      ok(!(await modal(page)) && b.shown && b.r - b.l <= 441 && !b.hitsFab, `P4 1024: plays without opening, bar ${Math.round(b.r - b.l)} px wide, clear of ➕`);
+      ok(!(await modal(page)) && b.shown && b.w <= 150 && !b.hitsFab, `P4 1024: plays without opening, pill ${b.w} px wide, clear of ➕`);
       if (SHOT) { await page.locator('#section-games').screenshot({ path: path.join(SHOT, 'pc-1024.png') }); }
       ok(!errors.length, `1024: no page errors (${errors.join(' | ')})`);
       await ctx.close();
     }
   } finally { await browser.close(); }
-  console.log(`midnight-pod-card-qa: OK — 🎧 on the 🌙 card (22 px, 44 × 44 tap, edges never open the game), loads on tap only, bottom player clear of ➕ with time / ▶⏸ / ✕ and page room, EN / TH / KR, one Audio with the lobby button (opening 🌙 keeps it, Start / first tutorial pause it), ✕ and the end hide it, locked hides 🎧, PC tile · ${n} checks`);
+  console.log(`midnight-pod-card-qa: OK — 🎧 on the 🌙 card (22 px, 44 × 44 tap, edges never open the game), loads on tap only, floating pill (≤ 150 × 48) clear of ➕ with 🌙 time / ring / ▶⏸ / ✕, EN / TH / KR, one Audio with the lobby button (opening 🌙 keeps it, Start / first tutorial pause it), ✕ and the end hide it, locked hides 🎧, PC tile · ${n} checks`);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -79,22 +79,84 @@
     // Opening 🌙 while it plays keeps it playing (the lobby button shows ⏸ and controls it); ▸ Start, ❓, ✕, 🌐 and the first-open tutorial pause it as before.
     var PB_PLAY = 'Play the podcast · ฟังพอดแคสต์ต่อ · 팟캐스트 재생', PB_PAUSE = 'Pause the podcast · หยุดพอดแคสต์ชั่วคราว · 팟캐스트 일시정지', PB_CLOSE = 'Close the podcast · ปิดพอดแคสต์ · 팟캐스트 닫기';
     function mmss(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+    // V101.623 lean + float (owner 2026-12-24: "Podcast ปรับให้ lean และ float ย้ายตำแหน่งได้"): a 48 px pill — ▶/⏸ in a progress ring · 🌙 time · ✕.
+    // Drag it (finger / mouse: a move of 8 px or more is a drag, less is a tap) or focus it and use the arrow keys (Shift = bigger steps).
+    // It stays on screen, clear of the safe areas and the ➕ tab; the place is kept in localStorage.mmPodPos as fractions of the free room,
+    // so a turn of the phone or a resize keeps it on the same side. The page no longer gets bottom room (the pill is small and can be moved).
+    var PB_MOVE = 'Drag, or use the arrow keys, to move it · ลากหรือกดลูกศรเพื่อย้าย · 드래그하거나 화살표 키로 이동';
+    var pbPos = null, pbDrag = null, pbMoved = false;
+    try { var sp = JSON.parse(localStorage.getItem('mmPodPos') || 'null'); if (sp && isFinite(sp.x) && isFinite(sp.y)) pbPos = { x: +sp.x, y: +sp.y }; } catch (e) { }
+    function pbSafe() {   // the screen's safe-area insets (iPhone notch / home bar), read once from a probe
+        var q = document.createElement('div'); q.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+        document.body.appendChild(q); var c = getComputedStyle(q), r = { t: parseFloat(c.paddingTop) || 0, r: parseFloat(c.paddingRight) || 0, b: parseFloat(c.paddingBottom) || 0, l: parseFloat(c.paddingLeft) || 0 }; q.remove(); return r;
+    }
+    function pbRoom(b) {   // where the pill may sit: [minX, maxX] × [minY, maxY]
+        var sa = pbSafe(), M = 8, w = b.offsetWidth, h = b.offsetHeight;
+        return { x0: M + sa.l, x1: Math.max(M + sa.l, innerWidth - w - M - sa.r), y0: M + sa.t, y1: Math.max(M + sa.t, innerHeight - h - 20 - sa.b), w: w, h: h };
+    }
+    function pbFab(x, y, w, h) {   // off the ➕ tab (its resting place, also while it has slid away): go above it, or left of it
+        var f = document.getElementById('unified-fab-btn'); if (!f || !f.offsetWidth) return [x, y];
+        var fl = f.offsetLeft - 8, ft = f.offsetTop - 8, fr = f.offsetLeft + f.offsetWidth + 8, fb = f.offsetTop + f.offsetHeight + 8;
+        if (x + w <= fl || x >= fr || y + h <= ft || y >= fb) return [x, y];
+        if (ft - h >= 8) return [x, ft - h];
+        return [Math.max(8, fl - w), y];
+    }
+    function pbPlace(x, y, keep) {   // put the pill at (x, y) px, inside the room and off ➕; keep = remember it
+        var b = document.getElementById('mm-podbar'); if (!b || b.hidden) return;
+        var r = pbRoom(b); x = Math.min(r.x1, Math.max(r.x0, x)); y = Math.min(r.y1, Math.max(r.y0, y));
+        if (keep !== null) { var o = pbFab(x, y, r.w, r.h); x = Math.min(r.x1, Math.max(r.x0, o[0])); y = Math.min(r.y1, Math.max(r.y0, o[1])); }
+        b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(y) + 'px'; b.style.bottom = 'auto';
+        if (keep) { pbPos = { x: r.x1 > r.x0 ? (x - r.x0) / (r.x1 - r.x0) : 0, y: r.y1 > r.y0 ? (y - r.y0) / (r.y1 - r.y0) : 1 }; try { localStorage.setItem('mmPodPos', JSON.stringify({ x: +pbPos.x.toFixed(3), y: +pbPos.y.toFixed(3) })); } catch (e) { } }
+    }
+    function pbHome() {   // the saved place (or bottom-left), re-fitted to this screen
+        var b = document.getElementById('mm-podbar'); if (!b || b.hidden) return;
+        var r = pbRoom(b), p = pbPos || { x: 0, y: 1 };
+        pbPlace(r.x0 + p.x * (r.x1 - r.x0), r.y0 + p.y * (r.y1 - r.y0), false);
+    }
+    function pbWire(b) {
+        function move(e) {
+            if (!pbDrag || e.pointerId !== pbDrag.id) return;
+            var dx = e.clientX - pbDrag.x, dy = e.clientY - pbDrag.y;
+            if (!pbDrag.on) { if (Math.abs(dx) + Math.abs(dy) < 8) return; pbDrag.on = true; b.classList.add('pb-drag'); }
+            e.preventDefault(); pbPlace(pbDrag.l + dx, pbDrag.t + dy, null);   // free while dragging (only the screen edge holds it)
+        }
+        function end(e) {
+            if (!pbDrag || e.pointerId !== pbDrag.id) return;
+            var was = pbDrag.on; pbDrag = null; b.classList.remove('pb-drag');
+            window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end);
+            if (was) { pbMoved = true; pbPlace(b.offsetLeft, b.offsetTop, true); setTimeout(function () { pbMoved = false; }, 30); }   // only the click of this very drag is eaten (a finger drag has none)
+        }
+        b.addEventListener('pointerdown', function (e) {   // the moves are read on the window: a quick finger or mouse leaves the pill at once
+            if (e.button > 0) return; pbMoved = false; pbDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, l: b.offsetLeft, t: b.offsetTop, on: false };
+            window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+        });
+        b.addEventListener('click', function (e) { if (pbMoved) { pbMoved = false; e.preventDefault(); e.stopPropagation(); } }, true);   // a drag that ends on a button is not a tap
+        b.addEventListener('keydown', function (e) {
+            var k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!k) return;
+            e.preventDefault(); var st = e.shiftKey ? 64 : 16; pbPlace(b.offsetLeft + k[0] * st, b.offsetTop + k[1] * st, true);
+        });
+        window.addEventListener('resize', pbHome); window.addEventListener('orientationchange', pbHome);
+    }
     function podBar() {
         var b = document.getElementById('mm-podbar');
-        if (!(bar && pod && !pod.ended && !shown())) { if (b) b.hidden = true; document.body.classList.remove('mm-podbar-on'); return; }
+        if (!(bar && pod && !pod.ended && !shown())) { if (b) b.hidden = true; return; }
+        var fresh = !b || b.hidden;
         if (!b) {
-            b = document.createElement('div'); b.id = 'mm-podbar'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Midnight Market podcast · พอดแคสต์ Midnight Market · 미드나잇 마켓 팟캐스트');
-            b.innerHTML = '<span class="pb-i" aria-hidden="true">🌙</span><span class="pb-t"><b class="pb-n">Podcast<span class="lang-th"> · ฟังวิธีเล่น</span><span class="lang-kr"> · 게임 방법</span></b><span class="pb-tm" id="mm-podbar-tm"></span></span>'
-                + '<button type="button" class="pb-pp" id="mm-podbar-pp" onclick="MM.pod()"></button>'
+            b = document.createElement('div'); b.id = 'mm-podbar'; b.setAttribute('role', 'region'); b.tabIndex = 0;
+            b.setAttribute('aria-label', 'Midnight Market podcast · พอดแคสต์ Midnight Market · 미드나잇 마켓 팟캐스트'); b.setAttribute('aria-description', PB_MOVE); b.title = PB_MOVE;
+            b.innerHTML = '<button type="button" class="pb-pp" id="mm-podbar-pp" onclick="MM.pod()"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" stroke="rgba(15,23,42,.18)"/><circle id="mm-podbar-ring" cx="22" cy="22" r="20" stroke="#7c3aed" stroke-linecap="round" stroke-dasharray="125.66" stroke-dashoffset="125.66"/></svg><span id="mm-podbar-ic"></span></button>'
+                + '<span class="pb-tm" id="mm-podbar-tm"></span>'
                 + '<button type="button" class="pb-x" id="mm-podbar-x" onclick="MM.podClose()" aria-label="' + PB_CLOSE + '" title="' + PB_CLOSE + '">✕</button>'
-                + '<span class="pb-p" id="mm-podbar-p" role="progressbar" aria-label="Podcast progress · ความคืบหน้า · 진행" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></span>';
-            document.body.appendChild(b);
+                + '<span class="pb-sr" id="mm-podbar-p" role="progressbar" aria-label="Podcast progress · ความคืบหน้า · 진행" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span>';
+            document.body.appendChild(b); pbWire(b);
         }
-        b.hidden = false; document.body.classList.add('mm-podbar-on');
+        b.hidden = false;
         var d = pod.duration > 0 && isFinite(pod.duration) ? pod.duration : 0, t = pod.currentTime || 0, pct = d ? Math.min(100, Math.round(t / d * 100)) : 0;
-        document.getElementById('mm-podbar-tm').textContent = mmss(t) + ' / ' + (d ? mmss(d) : POD.len);
-        var pp = document.getElementById('mm-podbar-pp'), on = podOn(); pp.textContent = on ? '⏸' : '▶'; pp.setAttribute('aria-label', on ? PB_PAUSE : PB_PLAY); pp.title = on ? PB_PAUSE : PB_PLAY;
-        var pr = document.getElementById('mm-podbar-p'); pr.setAttribute('aria-valuenow', String(pct)); pr.firstChild.style.width = pct + '%';
+        document.getElementById('mm-podbar-tm').textContent = '🌙 ' + mmss(t);
+        var pp = document.getElementById('mm-podbar-pp'), on = podOn(); document.getElementById('mm-podbar-ic').textContent = on ? '⏸' : '▶'; pp.setAttribute('aria-label', on ? PB_PAUSE : PB_PLAY); pp.title = on ? PB_PAUSE : PB_PLAY;
+        document.getElementById('mm-podbar-ring').setAttribute('stroke-dashoffset', String(+(125.66 * (1 - pct / 100)).toFixed(2)));
+        var pr = document.getElementById('mm-podbar-p'); pr.setAttribute('aria-valuenow', String(pct)); pr.setAttribute('aria-valuetext', mmss(t) + ' / ' + (d ? mmss(d) : POD.len));
+        if (fresh) pbHome();
     }
     function podStop() { if (podOn()) { pod.pause(); duck(false); } podPaint(); }
     function podTap() {
