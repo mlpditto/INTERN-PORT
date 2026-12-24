@@ -142,7 +142,8 @@ Owner 2026-12-12 (via HP-Personal Organizer): "เพิ่มกระดาน
 ## Scripts that drive it
 - `scripts/game-top-qa.cjs`: M1–M3 in node (board `midnight`); the 🏆 line in the 🌙 lobby with a fake `gameTop`.
 - `scripts/midnight-qa.cjs`: the line fits a 320 × 568 lobby.
-- **🎧 Podcast (V101.568, owner 2026-12-20, as 🎲 House Rule):** a lobby button `#mm-pod` (`🎧 Podcast · 5:15`) plays `public/midnight-voice/podcast.mp3` (a NotebookLM Audio Overview, Thai, 48 kbps mono); the next tap pauses; the music ducks under it; ▸ Start, ❓ and ✕ stop it. No seek bar. `scripts/midnight-qa.cjs` checks it with the fake `Audio` (not by ear).
+- **🎧 Podcast (V101.568, owner 2026-12-20, as 🎲 House Rule):** a lobby button `#mm-pod` (`🎧 Podcast · 5:09`) plays `public/midnight-voice/podcast.mp3` (Thai, 48 kbps mono, 24 kHz); the next tap pauses; the music ducks under it; ▸ Start, ❓ and ✕ stop it. No seek bar. It loads only on the first tap. `scripts/midnight-qa.cjs` checks it with the fake `Audio` (not by ear).
+  - **V101.621 the episode (owner 2026-12-24: "ลงแบบไม่มีผู้ชายไปก่อนใน Project"):** K50 `midnight-v9-no-male` (one woman's voice all the way, VoxCPM2, music at the start and end, 5:09; source 192 kbps, MD5 a2a72bfa…, −16.6 LUFS, re-encoded to 48 kbps mono → 1.86 MB, −17.0 LUFS). It replaces the NotebookLM Audio Overview (5:15), which stays in git history (commit c44280a8). **v10 swap:** overwrite `podcast.mp3` and change the one line `var POD = { src: 'midnight-voice/podcast.mp3?v=…', len: '…' }` in `public/midnight.js` (new `?v=` so phones do not play the cached file), then the length in `midnight-qa.cjs`.
 - `midnight-coach-check` — 🧭 Coach (public/midnight-coach.js): a revealed heist becomes up to 4 short lines
 
 ## What usually lies

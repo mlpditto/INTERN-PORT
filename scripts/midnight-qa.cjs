@@ -28,7 +28,7 @@ assert.ok(/'spot', 'midnight'[,\]]/.test(fs.readFileSync(path.resolve('firestore
   await page.addInitScript(() => { localStorage.setItem('intern_theme', 'off');   /* no season theme: 🎄 / 🎃 turn on by the date (music, photo hold) */ 
     for (const k of ['gamesRowOpen', 'internGuideSeen', 'journalTourSeen', 'cerealTourSeen', 'wolfTourSeen', 'countTourSeen', 'bwTourSeen', 'snTourSeen', 'snAnimSeen', 'ptAnimSeen', 'r13TourSeen', 'spotTourSeen']) localStorage.setItem(k, '1'); localStorage.setItem('wolfCoachSeen', 'all');
     localStorage.setItem('mmSound', 'off'); localStorage.setItem('mmAnimSeen', '1');   /* V101.445 the animated tutorial: midnight-anim-qa.cjs */
-    window.__played = []; window.Audio = function (src) { this.src = src; this.paused = true; window.__aud = this; };
+    window.__played = []; window.__made = []; window.Audio = function (src) { this.src = src; this.paused = true; window.__aud = this; window.__made.push(src); };
     window.Audio.prototype.play = function () { this.paused = false; window.__played.push(this.src); return Promise.resolve(); };
     window.Audio.prototype.pause = function () { if (!this.paused) window.__played.push('stop'); this.paused = true; };
     window.firebase = { auth: () => ({ currentUser: { uid: 'u1' }, onAuthStateChanged: () => () => {}, signInAnonymously: () => Promise.resolve() }), functions: () => ({ httpsCallable: () => () => Promise.reject(new Error('off')) }), firestore: Object.assign(() => ({}), { FieldValue: { serverTimestamp: () => 0 } }) };
@@ -77,13 +77,16 @@ assert.ok(/'spot', 'midnight'[,\]]/.test(fs.readFileSync(path.resolve('firestore
   assert.equal(await page.$eval('#mmModal .mm-note', (e) => /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title) && /^[\x20-\x7E⇄→💼·]+$/u.test(e.textContent)), true, 'the rules line: English, Thai + Korean on hover');
   assert.deepEqual(await page.$eval('#mm-clock', (e) => [e.textContent, /[\u0E00-\u0E7F]/.test(e.title) && /[\uAC00-\uD7AF]/.test(e.title)]), ['⏱ 45 s a swap · time out = auto swap', true], 'the lobby announces the clock before the game');
   // V101.568 🎧 the podcast: a tap plays midnight-voice/podcast.mp3, the next pauses, leaving the lobby (stop()) ends it
+  // V101.621 the episode is K50 v9 no-male (5:09); it loads only on the first tap (no Audio for it before), ?v= busts the cache
+  assert.ok(!(await page.evaluate(() => window.__made)).some((s) => /podcast/.test(s)), 'V101.621: the podcast is not loaded before the first tap');
   const pod = () => page.evaluate(() => [document.getElementById('mm-pod').textContent, window.__played.slice(-1)[0]]);
-  assert.equal((await pod())[0], '🎧 Podcast · 5:15');
-  await page.click('#mm-pod'); assert.deepEqual(await pod(), ['⏸ Podcast', 'midnight-voice/podcast.mp3'], 'plays');
-  await page.click('#mm-pod'); assert.deepEqual(await pod(), ['🎧 Podcast · 5:15', 'stop'], 'pauses');
+  assert.equal((await pod())[0], '🎧 Podcast · 5:09', 'V101.621: the button shows the v9 length');
+  await page.click('#mm-pod'); assert.deepEqual(await pod(), ['⏸ Podcast', 'midnight-voice/podcast.mp3?v=k50-v9'], 'plays the v9 episode');
+  await page.click('#mm-pod'); assert.deepEqual(await pod(), ['🎧 Podcast · 5:09', 'stop'], 'pauses');
   await page.click('#mm-pod'); await page.click('#mm-n5'); assert.equal((await pod())[0], '⏸ Podcast', 'a lobby pick keeps it playing');
-  await page.evaluate(() => MM.lobby()); assert.deepEqual(await pod(), ['🎧 Podcast · 5:15', 'stop'], 'stop() ends it');
+  await page.evaluate(() => MM.lobby()); assert.deepEqual(await pod(), ['🎧 Podcast · 5:09', 'stop'], 'stop() ends it');
   assert.ok(require('fs').statSync(require('path').join(__dirname, '..', 'public', 'midnight-voice', 'podcast.mp3')).size > 1e6, 'the podcast file ships');
+  { const sz = require('fs').statSync(require('path').join(__dirname, '..', 'public', 'midnight-voice', 'podcast.mp3')).size; assert.ok(sz < 2.5e6, `V101.621: the podcast stays light like the other lobby podcasts (48 kbps mono, ${sz} bytes)`); }
   await page.click('#mm-n6'); await page.click('#mm-lv2');
   assert.deepEqual(await page.evaluate(() => [localStorage.getItem('mmSeats'), localStorage.getItem('mmLevel'), document.getElementById('mm-n6').getAttribute('aria-pressed'), document.getElementById('mm-n5').getAttribute('aria-pressed')]), ['6', '2', 'true', 'false']);
   await page.evaluate(() => { MM._step(15); MM._clock(45, 1e7); }); await page.click('#mm-start');   // the clock ticks only when this test says so
