@@ -512,9 +512,9 @@ const FIX_ZINE = [
       await r.page.click('#ndv2-search-btn');
       assert.ok(await r.page.isVisible('#tab-sidequest.active dialog[open]'));
       await r.page.keyboard.press('Escape');
-      await r.page.click('.ndv2-an-tools button:text("Patch notes")');
-      assert.equal(await r.page.evaluate(() => document.activeElement.id), 'ndv2-patch-h');
-      assert.equal(await r.page.isVisible('#ndv2-patch-list'), true, 'the Patch notes button opens the folded card');
+      await r.page.click('#ndv2-patch-fold');
+      assert.equal(await r.page.locator('.ndv2-an-tools button:text("Patch notes")').count(), 0, 'V102.804: one way to Patch notes');
+      assert.equal(await r.page.isVisible('#ndv2-patch-list'), true, 'the arrow opens the folded card');
 
       if (vw <= 390) {
         // 2 unmatched requests + 35 local drafts must all show, even on a small screen.

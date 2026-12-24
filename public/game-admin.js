@@ -108,7 +108,8 @@
         var src = registered(view === 'rank' && per === 'all' ? (all || []) : plays);
         var played = GAMES.filter(function (g) { return src.some(function (p) { return is(p, g[0]); }); });
         if (!played.length && !notesData) return '';
-        var nb = notesData ? chip(view === 'notes' || !played.length, "gameAdmin.view('notes')", '📝 Patch notes') : '';
+        var own = document.querySelector('#tab-sidequest.ndv2-on #ndv2-patches');   // V102.804: the Dashboard has its own Patch notes card
+        var nb = notesData && !(own && played.length) ? chip(view === 'notes' || !played.length, "gameAdmin.view('notes')", '📝 Patch notes') : '';
         if (view === 'notes' || !played.length) return '<div class="gt-chips" role="group" aria-label="View">' + (played.length ? chip(false, "gameAdmin.view('time')", '⏱ เวลา') + chip(false, "gameAdmin.view('rank')", '🏆 อันดับ') : '') + nb + '</div>' + notesHtml();
         var have = view === 'rank' ? GAMES : played;   // V102.742 (owner 2026-12-12): 🏆 lists every game, even one with no play
         if (!pick || !have.some(function (g) { return g[0] === pick; })) pick = have[0][0];
