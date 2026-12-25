@@ -130,6 +130,7 @@ const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('cere
         await settle(page);
         await page.reload({ waitUntil: 'load' });
         await page.evaluate(() => { userId = 'u1'; document.getElementById('main-app').style.setProperty('display', 'block', 'important'); cerealOpen(); });
+        await page.waitForSelector('#cerealModal .ck-game', { timeout: 15000 });   // CI: the lobby can paint a beat after cerealOpen() on a fresh reload
         assert.equal(await txt(page, '#cerealModal .ck-game'), 'D2 🔪 Pond vs 🕵️ Mint 🥣 1/6 · 🛡️ 3 ▸');   // V101.344: one pill, "vs"
         await page.click('#cerealModal .ck-game');
         assert.ok((await txt(page, '#cerealModal .ck-hand h4')).includes('Pond') && (await txt(page, '#ck-hand-go')).includes('🔪'));
