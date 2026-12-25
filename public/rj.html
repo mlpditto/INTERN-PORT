@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>RJ Gallery · งาน infographic (V101.625)</title>
+<!-- V101.625 RJ Gallery (owner pick B, Shared/ranya-journey/admin-gallery-mock/mock-AB.png right side):
+     a view-only page of every RJ / N-RJ / quiz artwork from the shared rj_artwork_register.
+     Data is a static snapshot (rj/rj-data.js) + 600 px thumbnails (rj/t/*.webp). No login, no
+     Firebase, no network calls, and no post / send / delete buttons. Docs: docs/features/rj-gallery.md -->
+<style>
+:root{--bg:#eef2f7;--card:#fff;--ink:#1f2a37;--mut:#64748b;--line:#e2e8f0;--top:#1e293b;--acc:#f59e0b;--ok:#166534;--okb:#dcfce7;--wait:#92400e;--waitb:#fef3c7;--old:#475569;--oldb:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai","Leelawadee UI","Segoe UI",Tahoma,-apple-system,sans-serif;line-height:1.4;overflow-wrap:anywhere}
+.top{position:sticky;top:0;z-index:5;background:var(--top);color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:17px;margin:0;font-weight:800}
+.top .upd{font-size:12px;color:#cbd5e1}
+.top .sp{flex:1}
+button,.chip{font:inherit}
+.oldbtn{background:var(--acc);color:#111;border:0;border-radius:10px;padding:0 12px;min-height:40px;font-weight:800;cursor:pointer}
+.oldbtn[aria-pressed=true]{background:#fff}
+.bar{max-width:1240px;margin:0 auto;padding:12px 14px 4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{border:1px solid #cbd5e1;background:#fff;color:var(--ink);border-radius:999px;padding:0 14px;min-height:40px;font-size:14px;cursor:pointer}
+.chip[aria-pressed=true]{background:#0f766e;border-color:#0f766e;color:#fff;font-weight:700}
+.q{flex:1 1 200px;min-height:40px;border:1px solid #cbd5e1;border-radius:999px;padding:0 14px;font:inherit;font-size:14px;background:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:8px 14px 40px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media (max-width:820px){.two{grid-template-columns:1fr}}
+.lane{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:10px}
+.lane h2{font-size:16px;margin:2px 4px 10px}
+.lane.old{margin-top:14px}
+.empty{color:var(--mut);font-size:14px;padding:6px}
+.row{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}
+.th{flex:none;width:96px;height:128px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#f1f5f9;padding:0;cursor:zoom-in;position:relative}
+.th img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.th .n{position:absolute;right:4px;bottom:4px;background:#111c;color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px}
+.info{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+.t{font-weight:700;font-size:14px;line-height:1.3}
+.m{font-size:12px;color:var(--mut)}
+.bd{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700;margin-right:4px}
+.bd.posted{background:var(--okb);color:var(--ok)}.bd.todo{background:var(--waitb);color:var(--wait)}.bd.old{background:var(--oldb);color:var(--old)}
+.bd.cat{background:#e0e7ff;color:#3730a3}
+.links{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.links a,.links button{display:inline-flex;align-items:center;min-height:32px;border:1px solid #cbd5e1;border-radius:8px;padding:0 10px;font-size:13px;color:#334155;background:#fff;text-decoration:none;cursor:pointer}
+.lb{position:fixed;inset:0;z-index:20;background:#0f172aee;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px}
+.lb[hidden]{display:none}
+.lb img{max-width:min(96vw,720px);max-height:78vh;object-fit:contain;background:#fff;border-radius:8px}
+.lb .cap{color:#fff;font-size:14px;margin:8px 0;text-align:center;max-width:720px}
+.lb .nav{display:flex;gap:8px}
+.lb .nav button,.lb .nav a{min-height:44px;min-width:44px;border:0;border-radius:10px;padding:0 14px;font-weight:700;background:#fff;color:#111;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.foot{max-width:1240px;margin:0 auto;padding:0 14px 30px;color:var(--mut);font-size:12px}
+</style></head>
+<body>
+<header class="top">
+  <h1>🖼 RJ Gallery</h1>
+  <span class="upd" id="rj-upd"></span>
+  <span class="sp"></span>
+  <button class="oldbtn" id="rj-old" type="button" aria-pressed="false">ดูฉบับเก่า</button>
+</header>
+<div class="bar" role="group" aria-label="ตัวกรอง">
+  <button class="chip" type="button" data-cat="all" aria-pressed="true">ทั้งหมด</button>
+  <button class="chip" type="button" data-cat="rj" aria-pressed="false">RJ</button>
+  <button class="chip" type="button" data-cat="nrj" aria-pressed="false">N-RJ</button>
+  <button class="chip" type="button" data-cat="quiz" aria-pressed="false">ควิซ</button>
+  <input class="q" id="rj-q" type="search" placeholder="🔍 ค้นหาชื่อเรื่องหรือรหัส" aria-label="ค้นหา">
+</div>
+<main class="wrap">
+  <div class="two">
+    <section class="lane" id="lane-posted"><h2>✅ ลงเพจแล้ว (<span class="c">0</span>)</h2><div class="list"></div></section>
+    <section class="lane" id="lane-todo"><h2>📝 ยังไม่ลง (<span class="c">0</span>)</h2><div class="list"></div></section>
+  </div>
+  <section class="lane old" id="lane-old" hidden><h2>🗂 ฉบับเก่าที่ถูกแทนแล้ว (<span class="c">0</span>)</h2><div class="list"></div></section>
+</main>
+<p class="foot">หน้าดูอย่างเดียว ภาพเป็นรูปย่อจากไฟล์งาน ข้อมูลจากทะเบียนงาน RJ ณ วันที่อัปเดตด้านบน</p>
+<div class="lb" id="rj-lb" hidden role="dialog" aria-modal="true" aria-label="ดูภาพ">
+  <img id="rj-lb-img" alt="">
+  <div class="cap" id="rj-lb-cap"></div>
+  <div class="nav">
+    <button type="button" id="rj-lb-prev" aria-label="แผ่นก่อนหน้า">‹</button>
+    <a id="rj-lb-open" target="_blank" rel="noopener">เปิดภาพ</a>
+    <button type="button" id="rj-lb-next" aria-label="แผ่นถัดไป">›</button>
+    <button type="button" id="rj-lb-x" aria-label="ปิด">✕</button>
+  </div>
+</div>
+<script src="rj/rj-data.js?v=V101.625"></script>
+<script>
+(function () {
+  'use strict';
+  var D = window.RJ_DATA || { items: [] };
+  var CAT = { rj: 'RJ', nrj: 'N-RJ', quiz: 'ควิซ' };
+  var st = { cat: 'all', q: '', old: false };
+  var lb = { pages: [], caps: [], i: 0 };
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function count(it) { return it.parts ? it.parts.length : 1; }
+  function match(it) {
+    if (st.cat !== 'all' && it.cat !== st.cat) return false;
+    if (!st.q) return true;
+    var hay = (it.title + ' ' + it.code + ' ' + (it.parts || []).map(function (p) { return p.title + ' ' + p.code; }).join(' ')).toLowerCase();
+    return hay.indexOf(st.q) !== -1;
+  }
+  function openLb(it, i) {
+    lb.pages = it.pages;
+    lb.caps = it.pages.map(function (_, k) {
+      var p = it.parts && it.parts[k];
+      return (p ? p.title + ' · ' + p.code : it.title + ' · ' + it.code) + (it.pages.length > 1 ? '  (' + (k + 1) + '/' + it.pages.length + ')' : '');
+    });
+    lb.i = i || 0; showLb(); $('rj-lb').hidden = false; $('rj-lb-x').focus();
+  }
+  function showLb() {
+    var src = lb.pages[lb.i];
+    $('rj-lb-img').src = src; $('rj-lb-img').alt = lb.caps[lb.i];
+    $('rj-lb-cap').textContent = lb.caps[lb.i]; $('rj-lb-open').href = src;
+    var many = lb.pages.length > 1;
+    $('rj-lb-prev').hidden = !many; $('rj-lb-next').hidden = !many;
+  }
+  function step(d) { lb.i = (lb.i + d + lb.pages.length) % lb.pages.length; showLb(); }
+  function closeLb() { $('rj-lb').hidden = true; $('rj-lb-img').removeAttribute('src'); }
+  function card(it) {
+    var r = el('article', 'row'); r.setAttribute('data-code', it.code);
+    var th = el('button', 'th'); th.type = 'button'; th.setAttribute('aria-label', 'ดูภาพ ' + it.title);
+    var img = el('img'); img.loading = 'lazy'; img.decoding = 'async'; img.src = it.pages[0]; img.alt = it.title; th.appendChild(img);
+    if (it.pages.length > 1) th.appendChild(el('span', 'n', it.pages.length + ' แผ่น'));
+    th.onclick = function () { openLb(it, 0); };
+    var info = el('div', 'info');
+    info.appendChild(el('div', 't', it.title));
+    var m = el('div', 'm');
+    m.appendChild(el('span', 'bd ' + it.lane, it.status));
+    m.appendChild(el('span', 'bd cat', CAT[it.cat] || it.cat));
+    m.appendChild(document.createTextNode(it.code + ' · ' + it.date));
+    info.appendChild(m);
+    var ln = el('div', 'links');
+    var b = el('button', null, it.pages.length > 1 ? 'ดูทั้ง ' + it.pages.length + ' แผ่น' : 'ดูภาพ'); b.type = 'button';
+    b.onclick = function () { openLb(it, 0); }; ln.appendChild(b);
+    var a = el('a', null, 'เปิดภาพ'); a.href = it.pages[0]; a.target = '_blank'; a.rel = 'noopener'; ln.appendChild(a);
+    if (it.post) { var p = el('a', null, 'โพสต์ ↗'); p.href = it.post; p.target = '_blank'; p.rel = 'noopener'; ln.appendChild(p); }
+    info.appendChild(ln);
+    r.appendChild(th); r.appendChild(info);
+    return r;
+  }
+  function render() {
+    ['posted', 'todo', 'old'].forEach(function (lane) {
+      var sec = $('lane-' + lane), list = sec.querySelector('.list'), n = 0;
+      list.textContent = '';
+      D.items.forEach(function (it) { if (it.lane === lane && match(it)) { list.appendChild(card(it)); n += count(it); } });
+      if (!list.children.length) list.appendChild(el('div', 'empty', 'ไม่มีรายการ'));
+      sec.querySelector('.c').textContent = n;
+    });
+    $('lane-old').hidden = !st.old;
+  }
+  $('rj-upd').textContent = 'อัปเดต ' + (D.updated || '');
+  Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (c) {
+    c.onclick = function () {
+      st.cat = c.getAttribute('data-cat');
+      Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (o) { o.setAttribute('aria-pressed', o === c ? 'true' : 'false'); });
+      render();
+    };
+  });
+  $('rj-q').oninput = function () { st.q = this.value.trim().toLowerCase(); render(); };
+  $('rj-old').onclick = function () {
+    st.old = !st.old; this.setAttribute('aria-pressed', st.old ? 'true' : 'false');
+    this.textContent = st.old ? 'ซ่อนฉบับเก่า' : 'ดูฉบับเก่า'; render();
+    if (st.old) $('lane-old').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  $('rj-lb-prev').onclick = function () { step(-1); };
+  $('rj-lb-next').onclick = function () { step(1); };
+  $('rj-lb-x').onclick = closeLb;
+  $('rj-lb').onclick = function (e) { if (e.target === this) closeLb(); };
+  document.addEventListener('keydown', function (e) {
+    if ($('rj-lb').hidden) return;
+    if (e.key === 'Escape') closeLb(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1);
+  });
+  window.rjGallery = { render: render, state: st };
+  render();
+})();
+</script>
+</body></html>
