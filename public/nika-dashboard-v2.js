@@ -671,15 +671,9 @@
     els.menuBadge = document.getElementById('ndv2-menu-badge');
     els.navBadge = document.getElementById('ndv2-nav-badge');
 
-    // Hero + Metrics
-    els.todayLabel = el('p', { class: 'ndv2-eyebrow', id: 'ndv2-today-label' });
+    // The number cards come first (V102.806: no heading box above them; today's date is on the calendar button of the strip, holidays-admin.js)
     els.metrics = el('div', { class: 'ndv2-metrics', id: 'ndv2-metrics' });
     var hero = el('section', { class: 'ndv2-hero', 'aria-label': 'ภาพรวมวันนี้' },
-      el('div', { class: 'ndv2-hello' },
-        els.todayLabel,
-        el('h1', { text: 'ภาพรวม Nika วันนี้' }),
-        el('p', { class: 'ndv2-sub', text: 'กดตัวเลขเพื่อไปยังงานนั้นได้ทันที' })
-      ),
       els.metrics
     );
 
@@ -989,8 +983,6 @@
   function renderMetrics() {
     if (!els.metrics) return;
     var now = state.nowMs();
-    var tp = bkkParts(now);
-    els.todayLabel.textContent = TH_D[tp.dow] + ' ' + fmtParts(tp);
 
     var qItems = getUpNextItems();
     var ready = qItems.filter(function (q) { return q.status === 'ready'; }).length;
