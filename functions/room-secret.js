@@ -1,11 +1,11 @@
 // 🔢 เลขลับ หลายคน — the referee for game 'secret' in the roomAct callable (owner 2026-11-27: "Yes, start it", picks: A player cards +
-// a grid per player · the host picks ⏱ 1 h or 60 s a turn; docs/MIND-GAMES-PLAN.md §3, mockup-secret-multi/). 2–6 people, each gets a
+// a grid per player · the host picks ⏱ 1 h or 60 s a turn; docs/MIND-GAMES-PLAN.md §3, mockup-secret-multi/). 2–9 people (owner 2026-12-26), each gets a
 // different secret 1–100. On your turn: ask ONE person ONE question from the menu for 🎫 1 (only you get the answer; everyone sees who
 // asked whom what), or guess someone's number — right: ⭐ +3 and they are out · wrong: ⭐ −1 and 🎫 −1. 🎫 6 each. The game ends when one
 // player is left in or nobody still in has a 🎫; most ⭐ wins. A turn past its time can be skipped by anyone else (`claim`).
 // rooms/{id}: public (players, order, turn, 🎫, ⭐, who is out, the log without answers) · rooms/{id}/secret/hands: every number (no
 // client) · rooms/{id}/hand/{login}: my number, my answers, my wrong guesses (only me). Takes its I/O as `deps` (cereal-act pattern).
-const MAX = 100, TICKETS = 6, SEATS = 6, RIGHT = 3, WRONG = -1;
+const MAX = 100, TICKETS = 6, SEATS = 9, RIGHT = 3, WRONG = -1;
 const TURN_MS = 60 * 60 * 1000, LIVE_MS = 60 * 1000;
 const isPrime = (n) => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
 // the same menu as public/secret.js (scripts/secret-multi-qa.cjs checks both answer alike); V101.387 the asked line is English, as the chips

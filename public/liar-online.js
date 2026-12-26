@@ -16,7 +16,7 @@
     function call(data) { return Promise.resolve(window.ensureAuthLink && ensureAuthLink()).then(function () { return firebase.functions().httpsCallable('roomAct')(Object.assign({ game: 'liar' }, data)); }).then(function (r) { return r.data || {}; }); }
     function msg(e) {
         var c = e && e.details && e.details.code;
-        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (6)', started: 'Already started', few: 'Needs 2 players', early: 'There is still time', 'bad-say': 'Say more than the last claim', 'no-claim': 'Nobody has said a number yet', 'not-your-turn': 'Not your turn', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game', 'bad-bots': 'Up to 6 seats' }[c]
+        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (9)', started: 'Already started', few: 'Needs 2 players', early: 'There is still time', 'bad-say': 'Say more than the last claim', 'no-claim': 'Nobody has said a number yet', 'not-your-turn': 'Not your turn', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game', 'bad-bots': 'Up to 9 seats' }[c]
             || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
     }
     function pface(p, sz) {
@@ -76,7 +76,7 @@
             h += '<button type="button" class="llo-room" data-room="' + x.id + '" onclick="LLOnline.open(\'' + x.id + '\')"><span>🃏 ' + (x.status === 'lobby' ? '🔑 ' + x.code : '👥 ' + x.order.length) + '<small>' + x.order.map(function (u) { return pname(x, u); }).join(' · ') + '</small></span>'
                 + (x.status === 'lobby' ? '<span class="wait" style="flex:none">Waiting…</span>' : '<b class="go">▶ Round ' + ((x.g && x.g.round) || 1) + '</b>') + '</button>';
         });
-        return h + '<div class="ll-note" id="llo-key" title="2–6 ที่นั่ง · เพื่อนได้ 2–6 คน · เจ้าของห้องเติม 🤖 ได้ · ตาละ 30 วินาที&#10;2–6석 · 친구 2–6명 · 방장이 🤖 추가 가능 · 차례당 30초">👥 2–6 · ＋ 🤖 if you like · ⏱ 30 s a turn</div>'
+        return h + '<div class="ll-note" id="llo-key" title="2–9 ที่นั่ง · เพื่อนได้ 2–9 คน · เจ้าของห้องเติม 🤖 ได้ · ตาละ 30 วินาที&#10;2–9석 · 친구 2–9명 · 방장이 🤖 추가 가능 · 차례당 30초">👥 2–9 · ＋ 🤖 if you like · ⏱ 30 s a turn</div>'
             + '<button type="button" class="ll-go" id="llo-new" onclick="LLOnline.create()"' + (st.busy ? ' disabled' : '') + '>＋ New room · ⚡ live</button>'
             + '<div class="llo-join"><input id="llo-code" inputmode="numeric" maxlength="4" placeholder="Room code" aria-label="Room code"><button type="button" class="ll-go" id="llo-join" onclick="LLOnline.join()">Join</button></div>';
     }

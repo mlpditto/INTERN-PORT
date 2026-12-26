@@ -15,7 +15,7 @@
     function call(data) { return Promise.resolve(window.ensureAuthLink && ensureAuthLink()).then(function () { return firebase.functions().httpsCallable('roomAct')(Object.assign({ game: 'count' }, data)); }).then(function (r) { return r.data || {}; }); }
     function msg(e) {
         var c = e && e.details && e.details.code;
-        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (6)', started: 'Already started', few: 'Needs 2 players', early: 'There is still time', late: 'Time is up', sent: 'Already answered', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game', 'bad-answer': 'A number 0–99' }[c]
+        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (9)', started: 'Already started', few: 'Needs 2 players', early: 'There is still time', late: 'Time is up', sent: 'Already answered', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game', 'bad-answer': 'A number 0–99' }[c]
             || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
     }
     function pface(p, sz) {
@@ -73,7 +73,7 @@
             h += '<button type="button" class="cgo-room" data-room="' + x.id + '" onclick="CGOnline.open(\'' + x.id + '\')"><span>🧊 ' + (x.status === 'lobby' ? '🔑 ' + x.code : '👥 ' + x.order.length) + '<small>' + x.order.map(function (u) { return pname(x, u); }).join(' · ') + '</small></span>'
                 + (x.status === 'lobby' ? '<span style="flex:none;color:#94a3b8">Waiting…</span>' : '<b class="go">▶ ' + (((x.g && x.g.q) || 0) + 1) + '/5</b>') + '</button>';
         });
-        return h + '<div class="cg-note" id="cgo-key" title="เพื่อน 2–6 คน · ภาพเดียวกันพร้อมกัน 5 ข้อ · ข้อละ 30 วินาที · ตอบถูกเร็วได้แต้มมาก&#10;친구 2–6명 · 같은 그림 5문제 · 문제당 30초 · 빨리 맞힐수록 높은 점수">👥 2–6 · the same 5 pictures · ⏱ 30 s each</div>'
+        return h + '<div class="cg-note" id="cgo-key" title="เพื่อน 2–9 คน · ภาพเดียวกันพร้อมกัน 5 ข้อ · ข้อละ 30 วินาที · ตอบถูกเร็วได้แต้มมาก&#10;친구 2–9명 · 같은 그림 5문제 · 문제당 30초 · 빨리 맞힐수록 높은 점수">👥 2–9 · the same 5 pictures · ⏱ 30 s each</div>'
             + '<button type="button" class="cg-go" id="cgo-new" onclick="CGOnline.create()"' + (st.busy ? ' disabled' : '') + '>＋ New room · ⚡ live</button>'
             + '<div class="cgo-join"><input id="cgo-code" inputmode="numeric" maxlength="4" placeholder="Room code" aria-label="Room code"><button type="button" class="cg-go" id="cgo-join" onclick="CGOnline.join()">Join</button></div>';
     }

@@ -213,7 +213,7 @@
         var free = get('countFree') === 1, lv = lvNow();
         return '<div class="cg"><div class="cg-top"><h3 title="นับไว · 빨리 세기">🧊 Count Fast</h3>' + q() + snd() + x() + '</div>'
             + (window.GameTop ? GameTop.line('count') : '')   // V101.375 🏆 Top 3 (game-top.js)
-            + (window.CGOnline ? '<div class="cg-rail" role="group" aria-label="Play with" id="cg-with"><button type="button" id="cg-solo" class="' + (multi ? '' : 'on') + '" aria-pressed="' + !multi + '" onclick="CG.online(0)" title="เล่นคนเดียว · 혼자">🤖 Solo</button><button type="button" id="cg-friends" class="' + (multi ? 'on' : '') + '" aria-pressed="' + multi + '" onclick="CG.online(1)" title="เล่นกับเพื่อน 2–6 คน · 친구와 2–6명">🌐 Friends</button></div>' : '')
+            + (window.CGOnline ? '<div class="cg-rail" role="group" aria-label="Play with" id="cg-with"><button type="button" id="cg-solo" class="' + (multi ? '' : 'on') + '" aria-pressed="' + !multi + '" onclick="CG.online(0)" title="เล่นคนเดียว · 혼자">🤖 Solo</button><button type="button" id="cg-friends" class="' + (multi ? 'on' : '') + '" aria-pressed="' + multi + '" onclick="CG.online(1)" title="เล่นกับเพื่อน 2–9 คน · 친구와 2–9명">🌐 Friends</button></div>' : '')
             + (multi && window.CGOnline ? CGOnline.lobbyHtml() + '</div>' : '')
             + (multi && window.CGOnline ? '' : ''
                 + '<div class="cg-rail" role="group" aria-label="Timer"><button type="button" id="cg-timed" class="' + (free ? '' : 'on') + '" aria-pressed="' + !free + '" onclick="CG.free(0)">⏱ แข่งเวลา ' + SEC + ' วิ</button><button type="button" id="cg-free" class="' + (free ? 'on' : '') + '" aria-pressed="' + free + '" onclick="CG.free(1)">🧘 ไม่จับเวลา</button></div>'

@@ -14,7 +14,7 @@
 // 30 s); after it anyone may `claim`: a missing bet is ×1, a missing answer is no taps. 🏳 leaving takes that seat out; one player
 // left ends the game. Takes its I/O as `deps`.
 const S = require('./spot-scene.js');
-const SEATS = 7, GEMS = 3, SHOW = 30;
+const SEATS = 9, GEMS = 3, SHOW = 30;   // owner 2026-12-26: a friends room holds up to 9
 const MS = { look: S.LOOK * 1000, bet: S.BET * 1000, find: S.FIND * 1000, show: SHOW * 1000 };
 function code(rand) { let s = ''; for (let i = 0; i < 4; i++) s += Math.floor(rand() * 10); return s; }
 const clone = (x) => JSON.parse(JSON.stringify(x));

@@ -15,7 +15,7 @@ const R = require(path.join(root, 'functions', 'room-act.js'));
 const RL = require(path.join(root, 'functions', 'room-liar.js'));
 const L = require(path.join(root, 'public', 'liar-rules.js'));
 assert.equal(fs.readFileSync(path.join(root, 'functions', 'liar-rules.js'), 'utf8').replace(/\r/g, ''), fs.readFileSync(path.join(root, 'public', 'liar-rules.js'), 'utf8').replace(/\r/g, ''), 'functions/liar-rules.js = public/liar-rules.js (copy it after a change)');
-assert.deepEqual([RL.SEATS, RL.MIN_PEOPLE, RL.MAX_BOTS, RL.TURN_MS, RL.SHOW_MS], [6, 2, 4, 30000, 30000], '2–6 seats, 0–4 🤖, 30 s a turn, 30 s at the reveal');
+assert.deepEqual([RL.SEATS, RL.MIN_PEOPLE, RL.MAX_BOTS, RL.TURN_MS, RL.SHOW_MS], [9, 2, 7, 30000, 30000], '2–9 seats, 0–7 🤖, 30 s a turn, 30 s at the reveal');
 
 function fakeDb() {
   const store = new Map(); let auto = 0;
@@ -57,7 +57,7 @@ function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { ass
   assert.equal((await call('B', { action: 'join', code: c1.code })).already, true);
   await refused(call('B', { action: 'start', roomId: c1.roomId }), 'not-host');
   const id = c1.roomId;
-  await refused(call('A', { action: 'start', roomId: id, bots: 5 }), 'bad-bots');
+  await refused(call('A', { action: 'start', roomId: id, bots: 8 }), 'bad-bots');   // 2 people + 8 🤖 is past 9 seats
   await refused(call('A', { action: 'start', roomId: id, bots: 1.5 }), 'bad-bots');
   await refused(call('A', { action: 'start', roomId: id, bots: 1, level: 4 }), 'bad-level');
   await call('A', { action: 'start', roomId: id, bots: 1, level: 3 });
@@ -127,14 +127,15 @@ function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { ass
   await refused(call('A', { action: 'say', roomId: id, n: 1 }), 'not-playing');
   sound(id);
 
-  // 6 people fill the room, the 7th is refused; a 7th seat by 🤖 is refused; the last person leaving ends it; the host cancels a waiting room
+  // 9 people fill the room, the 10th is refused; one more 🤖 is refused; the last person leaving ends it; the host cancels a waiting room
   const c2 = await call('C', { action: 'create' });
-  for (const x of ['D', 'E', 'F', 'G', 'H']) await call(x, { action: 'join', code: c2.code });
+  for (const x of ['I', 'J', 'K']) { db.store.set('user_auth_links/auth' + x, { effectiveUserId: 'U' + x, verified: true, verifiedUserId: 'U' + x }); db.store.set('users/U' + x, { nickName: 'N' + x }); }
+  for (const x of ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K']) await call(x, { action: 'join', code: c2.code });
   await refused(call('B', { action: 'join', code: c2.code }), 'full');
   await refused(call('C', { action: 'start', roomId: c2.roomId, bots: 1 }), 'bad-bots');
   await call('C', { action: 'start', roomId: c2.roomId });
-  assert.deepEqual(pub(c2.roomId).order, ['authC', 'authD', 'authE', 'authF', 'authG', 'authH'], 'no 🤖 asked for');
-  for (const x of ['C', 'D', 'E', 'F', 'G', 'H']) if (pub(c2.roomId).status === 'playing') await call(x, { action: 'resign', roomId: c2.roomId });
+  assert.deepEqual(pub(c2.roomId).order, ['authC', 'authD', 'authE', 'authF', 'authG', 'authH', 'authI', 'authJ', 'authK'], 'no 🤖 asked for');
+  for (const x of ['C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K']) if (pub(c2.roomId).status === 'playing') await call(x, { action: 'resign', roomId: c2.roomId });
   assert.deepEqual([pub(c2.roomId).status, pub(c2.roomId).result.reason], ['done', 'left']);
   const c3 = await call('D', { action: 'create' });
   await refused(call('E', { action: 'cancel', roomId: c3.roomId }), 'permission-denied');

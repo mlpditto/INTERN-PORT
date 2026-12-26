@@ -13,7 +13,7 @@ const P = (lv) => lv.map((l, i) => ({ id: 'p' + i, name: 'P' + i, bot: true, lev
 function at(k, seed, lv) { const g = R.create(P(lv || [2, 2, 2, 2]), seed || 1); while (R.cur(g).game !== k) { R.botRound(g); R.finish(g); R.next(g); } return g; }
 
 // ---- the night -----------------------------------------------------------------------------------------------------------------
-assert.throws(() => R.create(P([1, 1]), 1), /3–6/); assert.throws(() => R.create(P([1, 1, 1, 1, 1, 1, 1]), 1)); assert.doesNotThrow(() => R.create(P([1, 1, 1, 1, 1, 1]), 1));
+assert.throws(() => R.create(P([1, 1]), 1), /3–9/); assert.throws(() => R.create(P(Array(10).fill(1)), 1)); assert.doesNotThrow(() => R.create(P(Array(9).fill(1)), 1));
 const seen = new Set();
 for (let i = 0; i < 10000; i++) {
   const o = R.create(P([2, 2, 2]), 11 + i * 13).order; seen.add(o.join(''));
