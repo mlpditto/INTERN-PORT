@@ -59,7 +59,7 @@ Later (ทำทีหลัง): 🌐 friends rooms 2–6 with one shared secre
    - wrong → **lose 1 ❤** (each seat has ❤ 2), that rule card is crossed out **for everyone**, the turn ends.
 9. At ❤ 0 you may no longer 💡 guess; you keep playing cards and can still win by emptying your hand.
 10. **Empty hand → you win** at once (the last card must be ✓; a ✗ draws a card, so the hand is not empty).
-11. ❓ **Cap: after 40 turns in total** with no winner, fewest cards in hand wins; equal → 🤝 shared.
+11. ❓ **Cap: after 40 turns in total** (2–5 seats; 6–9 seats: 8 turns a seat = 48 / 56 / 64 / 72, so 7 cards can still be emptied; when no cards are left to draw, a last card that misses comes back to the hand) with no winner, fewest cards in hand wins; equal → 🤝 shared.
 12. **Timer: 30 s a turn.** At 0: the tapped card is played, else **a random card from your hand** is played. The clock never guesses for you.
 
 ### The rule library (draft — stage 1 decides the final list)

@@ -88,7 +88,7 @@
         tour: TOUR, voice: 'fume-voice/t', get voices() { return isTh() ? 7 : 6; },   // V101.538: t7 (Kore, Thai) is read in Thai mode only; English keeps t1–t6 as before
         music: 'assets/sounds/fume-bgm.mp3', musicBtn: true,
         seats: [3, 9], seat: 4, level: 2, turn: SEC.room, unit: 'room', back: 'lobby', backName: 'Lobby',
-        bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000']],
+        bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000'], ['Hen', '2102012'], ['Frog', '0312120'], ['Mole', '3021201']],
         cues: { lock: [[520, .05], [700, .07]], reveal: [[392, .07], [494, .09]], fumes: [[233, .12], [175, .2]], clean: [[523, .06], [784, .12]], clinic: [[196, .12], [147, .24]] },
         css: CSS,
         note: function (K) { return '<div class="fh-note" id="fh-clock" title="' + K.tt('', 'ห้องละ 12 วินาที · หมดเวลา = ไม่ใส่หน้ากาก · 9 ห้อง ราว 3–4 นาที', '방마다 12초 · 시간 초과 = 마스크 없음 · 9개 방 약 3–4분') + '">' + L('⏱ 12 s a room · out of time = 🙂 No mask · 9 rooms · about 3–4 min', '⏱ ห้องละ 12 วินาที · หมดเวลา = 🙂 ไม่ใส่หน้ากาก · 9 ห้อง · ราว 3–4 นาที') + '</div>'; },
@@ -402,9 +402,9 @@
 
     // ---- 👀 watch mode (docs/features/fume-watch.md W1–W9): every seat a bot, beat by beat, a 🎙️ narrator line in EN + TH -----------
     function wSpeed() { var x = +K.get(WSPEED_KEY); return [1, 2, 4].indexOf(x) >= 0 ? x : 1; }
-    /** W1: the 5 play bots + Yak, all at the 🥄 level picked */
+    /** W1: the first 5 play bots + Yak, then Hen · Frog · Mole at 7–9 seats (every name once), all at the 🥄 level picked */
     function watchPlayers(K) {
-        var B = (K.spec.bots || []).concat(WATCH_BOTS), ps = [];
+        var P = K.spec.bots || [], B = P.slice(0, 5).concat(WATCH_BOTS, P.slice(5)), ps = [];
         for (var s = 0; s < K.cfg.n; s++) ps.push({ id: 'bot' + s, name: B[s % B.length][0], px: B[s % B.length][1], bot: true, level: K.cfg.lv });
         return ps;
     }

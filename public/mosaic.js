@@ -57,7 +57,7 @@
             'เจ็ดรอบ เลือกทรงแล้วประมูลปิดซอง · จ่ายทุกเหรียญ · เส้นมากสุดชนะ', '7라운드 · 도형 선택 후 비밀 입찰 · 모든 코인 지불 · 줄이 가장 많으면 승리'],
         tour: TOUR, voice: 'mosaic-voice/t', music: 'assets/sounds/mosaic-bgm.mp3', musicBtn: true,
         seats: [6, 9], seat: 6, level: 2, turn: SEC.choose, unit: 'round', back: 'lobby', backName: 'Lobby',
-        bots: [['Ivy', '1320211'], ['Ash', '0102031'], ['Oak', '3211102'], ['Elm', '1111111'], ['Fern', '0000000'], ['Sage', '1203021'], ['Moss', '0312120'], ['Hen', '2103012']],
+        bots: [['Ivy', '1320211'], ['Ash', '0102031'], ['Oak', '3211102'], ['Elm', '1111111'], ['Fern', '0000000'], ['Sage', '1203021'], ['Moss', '0312120'], ['Hen', '2102012']],
         cues: { lock: [[520, .05], [700, .07]], reveal: [[440, .08], [554, .08], [659, .12]] },
         css: CSS,
         note: function (K) { return '<div class="mos-note" id="mos-clock" title="' + K.tt('', 'เลือกทรง 20 วินาที · ประมูล 25 วินาที · 7 รอบ ราว 6 นาที', '도형 20초 · 입찰 25초 · 7라운드 약 6분') + '">⏱ choose 20 s · bid 25 s · 7 rounds · about 6 min</div>'; },

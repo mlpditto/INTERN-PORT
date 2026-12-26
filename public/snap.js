@@ -51,7 +51,7 @@
         rule: ['Read the label piece · tap its medicine card first<br>Right first = +1 · wrong = −1 + 🔒 2 s',
             'อ่านชิ้นส่วนฉลาก แตะการ์ดยาให้ไวกว่าบอท · ถูกก่อนได้ +1 · ผิด −1 และล็อก 2 วินาที', '라벨 조각을 보고 약 카드를 먼저 눌러요 · 먼저 맞히면 +1 · 틀리면 −1 + 2초 잠김'],
         tour: TOUR, seats: [4, 9], seat: 4, level: 1, levelLab: 'Level',
-        bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000'], ['Hen', '2103012'], ['Frog', '0312120'], ['Mole', '3021201']],
+        bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000'], ['Hen', '2102012'], ['Frog', '0312120'], ['Mole', '3021201']],
         cues: { grab: [[784, .05], [1047, .1]], wrong: [[196, .16]], lost: [[440, .05], [349, .08]], miss: [[300, .08], [250, .12]] },
         css: CSS,
         board: function (K) { return 'snap' + (g ? g.lv : K.cfg.lv); },
@@ -61,7 +61,7 @@
         onClose: function () { halt(); if (g && g.phase !== 'over') { g = null; ui = null; } },   // S13: left early = no log
         start: function (K, seed) {
             halt();
-            g = R().create(C().deck(K.cfg.lv), K.cfg.lv, seed, 4);
+            g = R().create(C().deck(K.cfg.lv), K.cfg.lv, seed, K.players().length);
             ui = { id: K.newId(), gt: 0, msg: '', mcls: '', bad: -1, rec: false, pick: -1, players: K.players(), flag: {}, rep: repNew(null) };
             R().start(g, 0);
             run();
@@ -154,7 +154,7 @@
     }
     function preview() {
         var ps = K.players();
-        return '<div class="snap-prev" id="snap-prev" title="' + K.tt('You + 3 bots', 'คุณ + บอท 3 ตัว', '나 + 봇 3') + '">' + ps.map(function (p, s) { return '<span>' + K.face(s, 26, ps) + K.name(s, ps) + '</span>'; }).join('') + '</div>';
+        return '<div class="snap-prev" id="snap-prev" title="' + K.tt('You + ' + (ps.length - 1) + ' bots', 'คุณ + บอท ' + (ps.length - 1) + ' ตัว', '나 + 봇 ' + (ps.length - 1)) + '">' + ps.map(function (p, s) { return '<span>' + K.face(s, 26, ps) + K.name(s, ps) + '</span>'; }).join('') + '</div>';
     }
 
     // ---- the play screen -----------------------------------------------------------------------------------------------------------
@@ -251,7 +251,7 @@
             + (extra.length ? '<div class="snap-h" id="snap-flagh" title="' + K.tt('Cards you marked that a bot took · tap to report', 'การ์ดที่จดไว้แต่บอทได้ไป · แตะเพื่อแจ้ง', '표시했지만 봇이 가져간 카드 · 눌러서 보고') + '">🚩 จดไว้ (' + extra.length + ') · tap to report</div><div class="snap-pile" id="snap-flagged">' + extra.map(function (id, j) { return tile(id, mine.length + j); }).join('') + '</div>' : '')
             + pback;
         var me = pl[0];
-        var inner = '<div class="snap-res' + (me === 1 ? ' win' : '') + '" id="snap-res">' + (me === 1 ? '🏆 You win!' : 'Place ' + me + ' of 4') + '<small>' + LVN[g.lv - 1] + ' · ' + g.seats[0].score + ' points</small></div>'
+        var inner = '<div class="snap-res' + (me === 1 ? ' win' : '') + '" id="snap-res">' + (me === 1 ? '🏆 You win!' : 'Place ' + me + ' of ' + g.seats.length) + '<small>' + LVN[g.lv - 1] + ' · ' + g.seats[0].score + ' points</small></div>'
             + '<div class="snap-rev" id="snap-rev">' + rows + '</div>' + pile + banner('snap-banner2', g.lv);
         return K.endHtml('💊 ' + (me === 1 ? 'All cards taken 🎉' : 'All cards taken'), inner);
     }

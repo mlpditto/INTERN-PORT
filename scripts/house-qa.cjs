@@ -188,6 +188,10 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) asser
   assert.equal(await p.$$eval('#hr-rules .hr-rl.my', (r) => r.length), 0, 'rule 27: a new game starts with no notes'); assert.equal(await p.textContent('#hr-left'), '8/8 left');
   const rv = await p.$eval('#hr-row', (r) => [r.scrollLeft, r.clientWidth, r.scrollWidth]); assert.ok(rv[0] + rv[1] >= rv[2] - 2, 'the newest card is in view ' + rv);
   await H.fit(t, { key: 'hr', cut: '.hr-seat .nm, .hr-go, .hr-alt, .hr-top h3' });
+  // 9 seats: two rows, no name cut; the cap in the turn hover follows the table (72)
+  await p.evaluate(() => { HR.K.lobby(); HR.K.set('n', 9); HR.K._bots(60000, 60001); HR.K.start(5); });
+  await H.fit(t, { key: 'hr', cut: '.hr-seat .nm' });
+  assert.match(await p.$eval('#hr-turn', (e) => e.title), /72/);
   await p.click('#hr-close');
   assert.equal(await p.isVisible('#hrModal'), false); assert.equal((await t.music('hr')).on, false, '✕ stops the music');
   await t.done('house-qa: OK — 12th tile (EN + TH + KR + 👥 2–4 hover, PC tile + menu), 🔒 LV.8; one-page tour 5 lines, silent until 🔈 Listen; 🔊 ❓ ✕; music 0.25/0.08/🔇/hidden/✕; 👥 2–4 · 🥄 1–3 kept; ✓ joins, ✗ under the last ✓ + draw 1, wrong 💡 ❤ −1 + struck for all, time-out plays a card, right 💡 wins; secret shown, Top 5, ⬅ Players · ↻; game_plays house 4p-l2 p x m o g; won 1 of 1; 12 cards fit 320/360 px');

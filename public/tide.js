@@ -59,7 +59,7 @@
             'ดำน้ำสี่รอบ · เลือกดำต่อ ทอดสมอ หรือระบายฟองแบบลับ · น้ำถึงสิบเสียถุง · เก็บเข้าคลังมากสุดชนะ', '4번 잠수 · 계속 / 닻 / 배출을 비밀로 · 조류 10이면 주머니 잃음 · 가장 많이 보관하면 승리'],
         tour: TOUR, voice: 'tide-voice/t', music: 'assets/sounds/tide-bgm.mp3', musicBtn: true,
         seats: [3, 9], seat: 4, level: 2, turn: SEC.step, unit: 'step', back: 'lobby', backName: 'Lobby',
-        bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000'], ['Hen', '2103012'], ['Frog', '0312120'], ['Mole', '3021201']],
+        bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000'], ['Hen', '2102012'], ['Frog', '0312120'], ['Mole', '3021201']],
         cues: { lock: [[520, .05], [700, .07]], reveal: [[392, .07], [494, .09]], flood: [[220, .12], [165, .22]], safe: [[523, .06], [784, .12]] },
         css: CSS,
         note: function (K) { return '<div class="tv-note" id="tv-clock" title="' + K.tt('', 'ขั้นละ 15 วินาที · หมดเวลาทอดสมอให้ · ดำน้ำ 4 รอบ ราว 4–6 นาที', '단계당 15초 · 시간 초과 = 닻 · 4번 잠수 약 4–6분') + '">⏱ 15 s a step · out of time = ⚓ Anchor · 4 dives · about 4–6 min</div>'; },

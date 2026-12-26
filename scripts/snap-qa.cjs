@@ -400,5 +400,15 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   await p.evaluate(() => snapOpen());
   assert.equal(await p.isVisible('#snap-tour'), false, 'the second open skips the tour');
 
+  // S1: the seats picked in the lobby are the seats at the table (5–9), and they fit a small phone
+  for (const n of [4, 5, 9]) {
+    await p.evaluate((k) => { SNAP.K.lobby(); SNAP.K.set('n', k); SNAP.K.start(11); }, n);
+    assert.deepEqual([(await G()).scores.length, await p.$$eval('#snap-seats .snap-seat', (s) => s.length)], [n, n], 'S1: ' + n + ' seats picked = ' + n + ' at the table');
+    assert.equal(await p.$$eval('#snap-seats .nm', (x) => new Set(x.map((e) => e.textContent)).size), n, 'S1: every name once');
+    await H.fit(t, { key: 'snap', cut: '.snap-seat .nm' });
+  }
+  await p.evaluate(() => { SNAP._manual(true); const g2 = SNAP._g(); g2.seats.forEach((s) => { s.plan = null; }); for (let i = 0; i < 4000 && g2.phase !== 'over'; i++) SNAP._at(SNAP._now() + 500); });
+  assert.match(await p.textContent('#snap-res'), /You win|Place \d of 9/, 'S11: the place is out of 9');
+
   await t.done('snap-qa: ALL PASS');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -473,6 +473,12 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
   assert.equal(await p.textContent('#fh-phase'), 'Fork reveal');
   assert.equal(await p.$('#fh-fhead'), null, 'V101.538: the Thai fork heading is Thai-only (English unchanged)');
 
+  // 7–9 seats: every bot has its own name and face, at a play table and in 👀 Watch
+  for (const watch of [false, true]) {
+    await p.evaluate((w) => { FH.K.lobby(); FH.K.set('n', 9); if (w) { FH._ms({ beat: 60000 }); FH.watch(); } else FH.K.start(5); }, watch);
+    const st9 = await p.$$eval('#fh-seats .fh-seat', (x) => x.filter((e) => !e.classList.contains('me')).map((e) => [e.querySelector('.nm').textContent, (e.querySelector('.pxa svg') || {}).outerHTML || '']));
+    assert.deepEqual([st9.length, new Set(st9.map((x) => x[0])).size, new Set(st9.map((x) => x[1]).filter(Boolean)).size], Array(3).fill(watch ? 9 : 8), (watch ? 'watch, ' : '') + '9 seats: every bot has its own name and face');
+  }
   // 👀 Watch bots (docs/features/fume-watch.md W1–W9)
   await p.evaluate(() => FH.K.lobby());
   assert.match(await p.textContent('#fh-watch'), /^👀 Watch bots/, 'W1: the lobby has 👀 Watch bots');

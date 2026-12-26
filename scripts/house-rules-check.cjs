@@ -59,6 +59,18 @@ g = R.create(P([1, 1, 1]), 8, 1); g.turns = 39; g.players.forEach((p) => { p.han
 g.secret = 'a1'; g.row = [{ k: F(3, 5), x: [] }]; R.play(g, 0, 0);
 assert.deepEqual([g.over.how, g.over.win], ['cap', [0, 1, 2]], 'equal → shared');
 
+// 6–9 seats (owner 2026-12-26): the cap is 8 turns a seat, so seat after seat can still play out 7 cards; 2–5 seats keep 40
+assert.deepEqual([2, 3, 4, 5, 6, 7, 8, 9].map(R.capFor), [40, 40, 40, 40, 48, 56, 64, 72]);
+for (const n of [7, 8, 9]) for (const s0 of [0, n - 1]) {   // seat s0 always has a fitting card, the others never: it empties its hand on its 7th turn
+  g = R.create(P(Array(n).fill(1)), 12, 1); g.secret = 'a1';
+  while (!g.over) { const s = g.turn, last = g.row[g.row.length - 1].k, k = Array.from({ length: 72 }, (_, i) => i).find((x) => R.fits(g.secret, x, last) === (s === s0)); g.players[s].hand[0] = k; R.play(g, s, 0); }
+  assert.deepEqual([g.over.how, g.over.win, g.turns], ['empty', [s0], 6 * n + s0 + 1], n + ' seats: seat ' + s0 + ' wins with an empty hand before the cap');
+}
+g = R.create(P(Array(9).fill(1)), 8, 1); g.secret = 'a1'; g.turns = 71; g.players.forEach((p, s) => { p.hand = s === 3 ? [F(0, 1)] : [F(0, 1), F(0, 2)]; }); g.row = [{ k: F(3, 5), x: [] }]; g.deck = [];
+{ const e = JSON.parse(JSON.stringify(g)); e.turns = 20; e.turn = 3; e.players[3].hand = [F(0, 1)]; e.row = [{ k: F(1, 1), x: [] }]; e.secret = e.cards.find((id) => !R.fits(id, F(0, 1), F(1, 1)));
+  const r9 = R.play(e, 3, 0); assert.deepEqual([r9.fit, e.players[3].hand, e.over, e.turn], [false, [F(0, 1)], null, 4], 'a ✗ with no cards to draw: the last card comes back, the game goes on'); }
+R.play(g, 0, 0); assert.deepEqual([g.turns, g.over.how, g.over.win], [72, 'cap', [0, 3]], '9 seats: the cap is turn 72');
+
 // out of time: the tapped card, else a random card; never a guess
 g = R.create(P([1, 1]), 21, 1); const h = g.players[0].hand.slice();
 r = R.timeout(g, 0, 3); assert.equal(r.k, h[3], 'the tapped card'); assert.equal(g.last.why, 'time');
@@ -100,6 +112,11 @@ function run(levels, games, seed0) {
     if (gg.over.how === 'guess') assert.equal(gg.hist[gg.hist.length - 1].right, true);
   }
   return out;
+}
+for (const n of [6, 7, 8, 9]) for (let i = 0; i < 300; i++) {   // a big table always ends (8 seats, seed 243 used to stop on an empty hand)
+  const l = 1 + (i % 3), gg = R.create(P(Array(n).fill(l)), i * 7919 + 1, l);
+  for (let k = 0; k < 100 && !gg.over; k++) assert.ok(R.botTurn(gg, gg.turn).ok, n + ' seats, seed ' + i + ': a bot can always move');
+  assert.ok(gg.over && gg.turns <= R.capFor(n), n + ' seats, seed ' + i + ': the game ends');
 }
 const N = 2000, pct = (x, n) => Math.round(x / n * 1000) / 10;
 const hard = run([3, 2, 2, 2], N, 101), easy = run([1, 2, 2, 2], N, 202), med = run([2, 2, 2, 2], N, 303);

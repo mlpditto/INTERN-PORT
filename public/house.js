@@ -60,7 +60,7 @@
         voice: 'house-voice/t', music: 'assets/sounds/house-bgm.mp3',
         seats: [2, 9], seat: 4, level: 2, turn: 30, botMs: [700, 1700], back: 'lobby',
         timeout: ['out of time = a random card is played', 'หมดเวลา = สุ่มไพ่ในมือให้หนึ่งใบ', '시간 초과 = 손패에서 무작위 카드'],
-        bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000'], ['Hen', '2103012'], ['Frog', '0312120'], ['Mole', '3021201']],
+        bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000'], ['Hen', '2102012'], ['Frog', '0312120'], ['Mole', '3021201']],
         css: CSS,
         lobby: function (K) { return '<div class="hr-note" id="hr-lvnote" title="' + K.tt('🥄 one condition · 🥄🥄 two · 🥄🥄🥄 number + colour', 'ระดับ 🥄 ตั้งทั้งความยากของกฎและฝีมือบอท', '🥄 단계가 규칙 난이도와 봇 실력을 함께 정해요') + '">🥄 sets both: the rule and the bots</div>'
             + '<button type="button" class="hr-alt" id="hr-pod" style="width:100%;font-size:.85em" onclick="HR.pod()" title="' + K.tt('Listen to the 5-minute podcast about this game (Thai)', 'ฟังพอดแคสต์ของเกมนี้ 5 นาที', '이 게임의 5분 팟캐스트 듣기 (태국어)') + '">' + podLabel() + '</button>'; },
@@ -137,7 +137,7 @@
 
     // ---- the table --------------------------------------------------------------------------------------------------------------
     function seats() {
-        return '<div class="hr-seats" id="hr-seats">' + g.players.map(function (p, s) {
+        return '<div class="hr-seats" id="hr-seats"' + (g.n > 5 ? ' style="grid-auto-flow:row;grid-template-columns:repeat(' + Math.ceil(g.n / 2) + ',minmax(0,1fr))"' : '') + '>' + g.players.map(function (p, s) {
             return '<div class="hr-seat' + (s ? '' : ' me') + (g.turn === s ? ' now' : '') + '">' + K.face(s, 22, g.players) + K.seatName(s, g.players)
                 + '<span>🃏 ' + p.hand.length + ' <span class="hp" aria-label="' + p.hearts + ' hearts">' + hearts(p.hearts) + '</span></span><span class="st">' + (g.turn === s ? '⏳' : '') + '</span></div>';
         }).join('') + '</div>';
@@ -185,7 +185,7 @@
                 + '<div class="hr-acts"><button type="button" class="hr-go" id="hr-play" onclick="HR.play()"' + (sel === null ? ' disabled' : '') + '>▶ Play' + (sel !== null ? ' ' + R().label(sel) : '') + '</button>'
                 + '<button type="button" class="hr-alt" id="hr-guess" onclick="HR.guess(1)"' + (my && me.hearts > 0 ? '' : ' disabled') + ' title="' + K.tt('Guess the rule', 'ทายกฎ', '규칙 맞히기') + '">💡 Guess</button></div>';
         }
-        return '<div class="hr hr-play">' + K.top('🎲 House Rule', '<span class="hr-turn" id="hr-turn" title="' + K.tt('At most ' + R().CAP + ' turns, then the fewest cards wins', 'ไม่เกิน ' + R().CAP + ' ตา แล้วไพ่เหลือน้อยสุดชนะ', '최대 ' + R().CAP + '턴, 그 뒤 카드가 가장 적은 사람이 승리') + '">Turn ' + Math.min(R().CAP, g.turns + 1) + '</span>') + seats() + rowHtml()
+        return '<div class="hr hr-play">' + K.top('🎲 House Rule', '<span class="hr-turn" id="hr-turn" title="' + K.tt('At most ' + R().capFor(g.n) + ' turns, then the fewest cards wins', 'ไม่เกิน ' + R().capFor(g.n) + ' ตา แล้วไพ่เหลือน้อยสุดชนะ', '최대 ' + R().capFor(g.n) + '턴, 그 뒤 카드가 가장 적은 사람이 승리') + '">Turn ' + Math.min(R().capFor(g.n), g.turns + 1) + '</span>') + seats() + rowHtml()
             + '<div class="hr-line" id="hr-line" aria-live="polite">' + lineText() + '</div>' + body + '</div>';
     }
 
@@ -193,7 +193,7 @@
     function endHtml() {
         var w = g.over.win, me = won(), how = g.over.how;
         var who = w.length > 1 ? '🤝 ' + w.map(function (s) { return s === 0 ? 'You' : K.name(s, g.players); }).join(' · ') + ' share it' : me ? '🏆 You win' : K.name(w[0], g.players) + ' wins';
-        var why = how === 'guess' ? '💡 named the rule' : how === 'empty' ? '🃏 emptied the hand' : '⏱ ' + R().CAP + ' turns · fewest cards in hand';
+        var why = how === 'guess' ? '💡 named the rule' : how === 'empty' ? '🃏 emptied the hand' : '⏱ ' + R().capFor(g.n) + ' turns · fewest cards in hand';
         return K.endHtml('🎲 ' + (me ? 'You win' : 'Result'), '<div class="hr-res' + (me ? ' win' : '') + '" id="hr-final">' + who + '<small>' + why + ' · turn ' + g.turns + '</small></div>'
             + '<div class="hr-lab">The house rule</div>' + rulesHtml(''));
     }
