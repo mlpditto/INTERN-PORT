@@ -39,7 +39,9 @@
             + '#spModal .spo-err{color:#b91c1c;font-weight:800;text-align:center;font-size:.85em}#spModal .spo-k{font-size:.8em;color:#475569;text-align:center;font-weight:800}'
             + '#spModal .spo-rank{display:flex;flex-direction:column;gap:4px}#spModal .spo-rank>div{display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:12px;background:#f8fafc;font-size:.86em;font-weight:800}#spModal .spo-rank>div.me{background:#f5f3ff}'
             + '#spModal .spo-rank .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#spModal .spo-rank small{color:#64748b;font-weight:700;white-space:nowrap}#spModal .spo-rank b.g{color:#16a34a}#spModal .spo-rank b.r{color:#dc2626}'
-            + '#spModal .spo .sp-pic svg{max-height:calc(100dvh - 296px)}#spModal .spo .sp-gone svg{max-height:calc(100dvh - 322px)}#spModal .spo .sp-small svg{max-height:30dvh}';   /* the faces row and 🏳 take about 100 px of the timed steps */
+            + '#spModal .spo .sp-pic svg{max-height:calc(100dvh - 296px)}#spModal .spo .sp-gone svg{max-height:calc(100dvh - 322px)}#spModal .spo .sp-small svg{max-height:30dvh}'   /* the faces row and 🏳 take about 100 px of the timed steps */
+            + '#spModal .spo-row.many{gap:2px 4px}#spModal .many .spo-fr{width:26px;height:26px;border-width:2px}#spModal .many .spo-av{width:22px!important;height:22px!important}'
+            + '#spModal .many~.sp-pic svg{max-height:calc(100dvh - 324px)}#spModal .many~.sp-gone svg{max-height:calc(100dvh - 350px)}#spModal .many~.sp-small svg{max-height:30dvh}';   /* 7–9 people: two rows of smaller faces on a phone */
         document.head.appendChild(s);
     }
     // V101.408: no sign-in → the list says so and looks again RETRY_MS later, as long as it is still on screen. It used to ask again
@@ -90,7 +92,7 @@
     /** the faces: a green ring + ✓ on everyone who is ready / has sent in this step */
     function rowHtml(g) {
         var G = g.g, done = G.phase === 'look' ? G.ready : G.phase === 'show' ? {} : G.sent;
-        return '<div class="spo-row" id="spo-row">' + g.order.map(function (u, s) {
+        return '<div class="spo-row' + (g.order.length > 6 ? ' many' : '') + '" id="spo-row">' + g.order.map(function (u, s) {
             return '<div class="spo-f' + (u === st.uid ? ' me' : '') + (G.out[s] ? ' out' : done[s] ? ' ok' : '') + '" data-seat="' + s + '"><div class="spo-fr">' + face(g.players[u], 26) + '</div><span class="nm">' + name(g, u) + '</span><small>' + (G.out[s] ? '🏳' : '💎 ' + G.gem[s]) + '</small></div>';
         }).join('') + '</div>';
     }

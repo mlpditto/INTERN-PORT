@@ -97,7 +97,7 @@
         var X = (window.SN && SN._snd ? SN._snd() : '') + '<button type="button" class="sn-x" onclick="SNOnline.leave()" aria-label="Back">✕</button>';   // V101.444 🔊 / 🔇 the music in the room's header too
         if (g.status === 'lobby') {
             var host = g.creatorAuth === st.uid;
-            return '<div class="sn"><div class="sn-top"><h3>🔢 Room</h3><span class="sn-pill">' + (g.live ? '⚡ 60 s' : '⏱ 1 h') + '</span><span class="sn-pill">' + g.order.length + '/6</span>' + X + '</div>'
+            return '<div class="sn"><div class="sn-top"><h3>🔢 Room</h3><span class="sn-pill">' + (g.live ? '⚡ 60 s' : '⏱ 1 h') + '</span><span class="sn-pill">' + g.order.length + '/9</span>' + X + '</div>'
                 + '<div class="sno-code" id="sno-roomcode">' + g.code.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>'
                 + '<div class="sn-log" id="sno-seats">' + g.order.map(function (u) { return '<div><span>' + face(g.players[u], 22) + ' ' + name(g, u) + gtag(g, u) + (u === g.creatorAuth ? ' · host' : '') + '</span>' + kickBtn(g, u) + '<b class="yes">✓</b></div>'; }).join('') + '</div>'
                 + (st.msg ? '<div class="' + (/^📋/.test(st.msg) ? 'sn-note' : 'sno-err') + '">' + esc(st.msg) + '</div>' : '')

@@ -226,6 +226,9 @@ const fmt = (n) => String(Math.round(n * 10) / 10);
   await B.click('#spo-resign');
   await until(A, () => !!document.getElementById('spo-final')); assert.equal(await text(A, '#spo-final'), '🏆 You win');
   await B.evaluate(() => SP.close()); assert.equal((await mix(B)).on, false, '✕ closing the game stops the music');
+  // 9 people in one room on a small phone (scripts/lib/room-nine.cjs)
+  await require('./lib/room-nine.cjs')({ browser, phone, store, call: (uid, data) => R.handle({ auth: { uid }, data }, { db, HttpsError, now: Date.now(), rand }), game: 'spot', pre: 'spo', modal: '#spModal',
+    open: () => { spotOpen(); SP.online(1); }, seats: '#spo-row', item: '.spo-f' });
   for (const X of all) assert.deepEqual(X.errors, []);
   await browser.close();
   console.log('spot-online-qa: OK — 🤖 │ 🌐 rail, the 🥄 row is the host\'s pick; room code, 📤 ?spot=, join by code + deep link, host starts; 👀 same shelf, ✓ faces, all Ready moves on; 🎲 my bet only on my phone; 🔍 taps toggle / cap, 🔒 Sent; 📊 same ranking everywhere, my marks, host ▸; the clock alone moves the room on, late taps go by themselves; 3 rounds → same winner, logged live; 🏳 face out, last one wins; 360 × 640 🥄🥄🥄: 👀 🎲 🔍 fit; 320 px; 🎵 music in the room: 🔇 kept → quiet, 🔊 / 🔇 in the room headers (fit 320 px), on to the end, ✕ stops it');

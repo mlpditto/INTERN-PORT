@@ -127,7 +127,7 @@
     }
     function seats() {
         if (ui && ui.watch) return wSeats();
-        return '<div class="sb-seats" id="sb-seats">' + g.players.map(function (p, s) {
+        return '<div class="sb-seats" id="sb-seats"' + (g.players.length > 6 ? ' style="grid-auto-flow:row;grid-template-columns:repeat(' + Math.ceil(g.players.length / 2) + ',minmax(0,1fr))"' : '') + '>' + g.players.map(function (p, s) {
             var done = g.phase === 'bid' && g.bids[s] !== null, lg = s > 0 && g.players.length >= 5 && String(p.name || '').length >= 7;   // V101.443 Duchess · Collector · Heiress fit 6 seats
             return '<div class="sb-seat' + (s === 0 ? ' me' : '') + (done ? ' done' : '') + '" id="sb-seat-' + s + '">' + av(s, 22) + '<span class="nm' + (lg ? ' lg' : '') + '">' + nm(s) + '</span>'
                 + '<em>💰 ' + p.chips + '</em><i>⭐ ' + p.stars + '</i>' + (g.phase === 'bid' ? '<span class="st">' + (done ? '✅' : '⏳') + '</span>' : '') + '</div>';

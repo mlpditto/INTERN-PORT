@@ -195,6 +195,10 @@ const shot = (X, n) => (process.env.LL_SHOTS ? X.locator('#llModal .modal-conten
   await A.setViewportSize({ width: 360, height: 640 });
   const fit = await A.$eval('#llModal .modal-content', (c) => ({ side: c.scrollWidth <= c.clientWidth + 1, down: c.scrollHeight <= c.clientHeight + 1 }));
   assert.ok(fit.side && fit.down, '360 × 640 fits ' + JSON.stringify(fit));
+  // 9 people in one room on a small phone (scripts/lib/room-nine.cjs)
+  await require('./lib/room-nine.cjs')({ browser, phone, store, call: (uid, data) => R.handle({ auth: { uid }, data }, { db, HttpsError, now: Date.now(), rand }), game: 'liar', pre: 'llo', modal: '#llModal',
+    open: () => { liarOpen(); LL.online(1); }, seats: '#ll-seats', item: '.ll-seat',
+    lobby: async (p, n) => assert.deepEqual(await p.$$eval('#llo-bots button', (b) => b.map((x) => x.id)), Array.from({ length: Math.min(7, 9 - n) + 1 }, (_, k) => 'llo-b' + k), n + ' people: the host can add up to ' + Math.min(7, 9 - n) + ' 🤖, as the server allows') });
   for (const X of [A, B, G]) assert.deepEqual(X.errors, []);
   await browser.close();
   console.log('liar-online-qa: OK — 👥 a guest joins (· guest), host-only ✕ with confirm, the removed phone back at the rooms with the message, no rejoin; 🤖 Bots │ 🌐 Friends; room, code, 📤 ?liar=; join by code; host starts + adds a 🤖 at a level; my seat first on both phones; my own cards only (no hand in the room); only the mover gets Raise / Liar; claims show on both; 🤥 → the same reveal (every hand, total) on both; host-only Next (⏳ Host); time out → +1 (⏱); 🏳 → 🤖, back to rooms; ranking + ⬅ Rooms + game_plays liar live; 360 × 640 fits');

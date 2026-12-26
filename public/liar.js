@@ -98,7 +98,7 @@
     }
     function hearts(p) { var h = ''; for (var i = 0; i < g.lives; i++) h += i < p.lives ? '❤' : '<span class="off">❤</span>'; return '<span class="hp" aria-label="' + p.lives + ' lives">' + h + '</span>'; }
     function seats() {
-        return '<div class="ll-seats" id="ll-seats">' + g.players.map(function (p, s) {
+        return '<div class="ll-seats" id="ll-seats"' + (g.players.length > 6 ? ' style="grid-auto-flow:row;grid-template-columns:repeat(' + Math.ceil(g.players.length / 2) + ',minmax(0,1fr))"' : '') + '>' + g.players.map(function (p, s) {
             var out = p.lives <= 0, now = g.phase === 'talk' && g.turn === s;
             return '<div class="ll-seat' + (s === 0 ? ' me' : '') + (now ? ' now' : '') + (out ? ' out' : '') + '" id="ll-seat-' + s + '">' + av(s, 22) + '<span class="nm">' + nm(s) + '</span>' + (out ? '<span class="hp">💀</span>' : hearts(p)) + '</div>';
         }).join('') + '</div>';

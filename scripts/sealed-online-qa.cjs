@@ -159,6 +159,9 @@ const shot = (X, n) => (process.env.SB_SHOTS ? X.locator('#sbModal .modal-conten
   await A.setViewportSize({ width: 360, height: 640 });
   const fit = await A.$eval('#sbModal .modal-content', (c) => ({ side: c.scrollWidth <= c.clientWidth + 1, down: c.scrollHeight <= c.clientHeight + 1 }));
   assert.ok(fit.side && fit.down, '360 × 640 fits ' + JSON.stringify(fit));
+  // 9 people in one room on a small phone (scripts/lib/room-nine.cjs)
+  await require('./lib/room-nine.cjs')({ browser, phone, store, call: (uid, data) => R.handle({ auth: { uid }, data }, { db, HttpsError, now: Date.now(), rand }), game: 'sealed', pre: 'sbo', modal: '#sbModal',
+    open: () => { sealedOpen(); SB.tourEnd(); SB.online(1); }, seats: '#sb-seats', item: '.sb-seat' });
   for (const X of [A, B]) assert.deepEqual(X.errors, []);
   await browser.close();
   console.log('sealed-online-qa: OK — 🤖 Bots │ 🌐 Friends; room, code, 📤 ?sb=; join by code; host starts, 🤖 3rd seat; my seat first on both phones; my bid on my phone only (✅ elsewhere); the same reveal, highest first; host-only Next (⏳ Host); time out → 0 (⏱); 🏳 → 🤖, back to rooms; result + game_plays sealed live; 360 × 640 fits');

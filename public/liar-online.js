@@ -82,9 +82,9 @@
     }
     /** the waiting room: the code, who is in, ＋ 🤖 and ▸ Start for the host */
     function roomHtml(g) {
-        var host = g.creatorAuth === st.uid, n = g.order.length, room = 6 - n;
-        st.bots = Math.max(0, Math.min(st.bots, Math.min(4, room)));
-        var pick = host ? '<div class="ll-lab">Add bots</div><div class="ll-pick" role="group" aria-label="Bots" id="llo-bots">' + [0, 1, 2, 3, 4].filter(function (k) { return k <= room; }).map(function (k) { return '<button type="button" id="llo-b' + k + '" class="' + (st.bots === k ? 'on' : '') + '" aria-pressed="' + (st.bots === k) + '" onclick="LLOnline.set(\'bots\',' + k + ')">' + (k ? '+' + k : '0') + '<small>' + (k ? '🤖' : 'friends only') + '</small></button>'; }).join('') + '</div>'
+        var host = g.creatorAuth === st.uid, n = g.order.length, room = Math.min(7, 9 - n);   // room-liar.js: SEATS 9, MAX_BOTS 7
+        st.bots = Math.max(0, Math.min(st.bots, room));
+        var pick = host ? '<div class="ll-lab">Add bots</div><div class="ll-pick" role="group" aria-label="Bots" id="llo-bots"' + (room > 4 ? ' style="grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))"' : '') + '>' + [0, 1, 2, 3, 4, 5, 6, 7].filter(function (k) { return k <= room; }).map(function (k) { return '<button type="button" id="llo-b' + k + '" class="' + (st.bots === k ? 'on' : '') + '" aria-pressed="' + (st.bots === k) + '" onclick="LLOnline.set(\'bots\',' + k + ')">' + (k ? '+' + k : '0') + '<small>' + (k ? '🤖' : 'friends only') + '</small></button>'; }).join('') + '</div>'
             + (st.bots ? '<div class="ll-pick" role="group" aria-label="Bot level" id="llo-lv">' + LV.map(function (x, i) { var k = i + 1; return '<button type="button" id="llo-lv' + k + '" class="' + (st.lv === k ? 'on' : '') + '" aria-pressed="' + (st.lv === k) + '" onclick="LLOnline.set(\'lv\',' + k + ')">' + x[0] + '<small>' + x[1] + '</small></button>'; }).join('') + '</div>' : '') : '';
         return '<div class="ll llo"><div class="ll-top"><h3>🃏 Room</h3>' + (host ? '<button type="button" class="llo-pill" id="llo-invite" onclick="LLOnline.invite()">📤 Invite</button>' : '') + BACK + '</div>'
             + '<div class="llo-code" id="llo-roomcode">' + g.code.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>'

@@ -204,6 +204,9 @@ const KIND = { J: '💎', G: '🪙', A: '🖼', T: '📡' }, num = (n) => (n < 0
   await C.click('#mm-resign'); await until(C, () => !!document.getElementById('mmo-new'));
   const r2 = store.get(rk2), sc = r2.order.indexOf('authC');
   assert.equal(r2.players.authC.left, true); assert.equal(r2.g.players[sc].bot, true); assert.equal(r2.status, 'playing', 'the game goes on');
+  // 9 people in one room on a small phone (scripts/lib/room-nine.cjs)
+  await require('./lib/room-nine.cjs')({ browser, phone, store, call: (uid, data) => R.handle({ auth: { uid }, data }, { db, HttpsError, now: Date.now(), rand }), game: 'midnight', pre: 'mmo', modal: '#mmModal',
+    open: () => { midnightOpen(); MM.online(1); }, seats: '#mm-strip', item: '.w' });
   for (const X of all) assert.deepEqual(X.errors, []);
   await browser.close();
   console.log('midnight-online-qa: OK — 🤖 │ 🌐 rail; room code, 📤 ?mm=, join by code + link, host starts with 3, 🤖 4th seat; the table turned to each phone, my card only, buddy marked, no other card on any phone; Your turn + the room\'s seconds / "<name> is choosing…"; 👁 private; swaps as sentences, hands change; time out: the tapped card / the Bin ⏱; 📊 same everywhere, host or clock goes on; result with my sum, live log; 🏳 → 🤖; 320 × 568 + 360 × 640 fit');
