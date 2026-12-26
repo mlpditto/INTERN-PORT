@@ -45,7 +45,18 @@
         + '#hrModal .hr-hand{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}#hrModal .hr-hand button.hr-cd{cursor:pointer;transition:transform .12s}#hrModal .hr-hand button.hr-cd.on{transform:translateY(-5px);box-shadow:0 0 0 3px #fbbf24}#hrModal .hr-hand button.hr-cd:disabled{cursor:default;opacity:.8}'
         + '#hrModal .hr-acts{display:flex;gap:8px}#hrModal .hr-acts>button{flex:1;min-width:0}#hrModal .hr-alt{border:1px solid #23533d;border-radius:14px;background:#143326;color:#ecfdf5;font-weight:900;padding:10px 8px;min-height:48px;white-space:nowrap;font-size:.95em}#hrModal .hr-alt:disabled{opacity:.45;cursor:default}'
         + '#hrModal .hr-acts .hr-go{padding:10px 6px;font-size:.95em;overflow:hidden;text-overflow:ellipsis}'
-        + '@media (max-width:359px){#hrModal .hr-cd{width:31px;height:42px}#hrModal .hr-hand{gap:4px}#hrModal .hr-panel .hr-rl{font-size:.68em;padding:2px 5px;min-height:21px}}';
+        + '@media (max-width:359px){#hrModal .hr-cd{width:31px;height:42px}#hrModal .hr-hand{gap:4px}#hrModal .hr-panel .hr-rl{font-size:.68em;padding:2px 5px;min-height:21px}}'
+        // Short screens keep the rules panel open. The list scrolls inside itself, so the hand and Play / Guess stay on screen.
+        + '@media (max-height:800px),(min-width:700px) and (max-height:1100px){'
+        + '#hrModal .modal-content:has(.hr-play){display:flex;flex-direction:column;overflow:hidden;height:var(--gvh-hrModal,calc(100dvh - 16px));max-height:var(--gvh-hrModal,calc(100dvh - 16px))}'
+        + '#hrModal .modal-content:has(.hr-play)>#hr-body{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;overflow:hidden}'
+        + '#hrModal .hr-play{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;overflow:hidden}'
+        + '#hrModal .hr-play>.hr-panel{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;overflow:hidden}'
+        + '#hrModal .hr-play>.hr-seats,#hrModal .hr-play>.hr-rowbox,#hrModal .hr-play>.hr-line,#hrModal .hr-play>.hr-mine,#hrModal .hr-play>.hr-hand,#hrModal .hr-play>.hr-acts{flex:0 0 auto}'
+        + '#hrModal .hr-panel .hr-fold{flex:0 0 auto;min-height:28px}'
+        + '#hrModal .hr-panel .hr-rules{flex:1 1 auto;min-height:48px;overflow-y:scroll;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#f59e0b #0a1d14;box-shadow:inset 0 -12px 10px -8px rgba(245,158,11,.75)}'
+        + '#hrModal .hr-panel .hr-rules::-webkit-scrollbar{width:8px}#hrModal .hr-panel .hr-rules::-webkit-scrollbar-thumb{background:#f59e0b;border-radius:8px}#hrModal .hr-panel .hr-rules::-webkit-scrollbar-track{background:#0a1d14}'
+        + '#hrModal .hr-lobby .hr-rule1{line-height:1.25}#hrModal .hr-lobby .hr-pick button{min-height:40px;padding:4px 2px 3px}#hrModal .hr-lobby #hr-pod{min-height:34px;padding:4px 8px}#hrModal .hr-lobby #hr-start{min-height:42px;padding:6px 8px}}';
 
     var K = GameKit.create({
         key: 'hr', game: 'house', name: 'House Rule', icon: '🎲', th: 'กฎบ้าน', ko: '하우스 룰',
