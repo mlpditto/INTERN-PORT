@@ -75,7 +75,7 @@ const KIND = { J: '💎', G: '🪙', A: '🖼', T: '📡' }, num = (n) => (n < 0
   assert.ok(await A.$('#mm-start'), 'practice is still there'); assert.ok(await A.$('#mm-clock'));
   await A.click('#mm-mode-1'); await until(A, () => !!document.getElementById('mmo-new'));
   assert.equal(!!(await A.$('#mm-start')), false); assert.equal(await text(A, '#mmo-new'), '＋ New room · ⚡ live');
-  assert.deepEqual(await A.$eval('#mm-key', (e) => [e.textContent, /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title)]), ['👥 3–7 · 🤖 fill to 4 · ⏱ 45 s a swap', true]);
+  assert.deepEqual(await A.$eval('#mm-key', (e) => [e.textContent, /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title)]), ['👥 3–9 · 🤖 fill to 4 · ⏱ 45 s a swap', true]);
   await shot(A, 'r1-friends-tab');
   await A.click('#mmo-new'); await until(A, () => !!document.getElementById('mmo-roomcode'));
   const code = (await text(A, '#mmo-roomcode')).replace(/\D/g, ''); assert.match(code, /^\d{4}$/);
@@ -87,7 +87,7 @@ const KIND = { J: '💎', G: '🪙', A: '🖼', T: '📡' }, num = (n) => (n < 0
   await C.evaluate((c) => { midnightOpen(); MM.tourEnd(); MM.online(1); MMOnline.deepLink(c); }, code); await until(C, () => !!document.getElementById('mmo-seats'));   // what ?mm=<code> runs
   assert.equal(!!(await B.$('#mmo-start')), false, 'only the host starts'); assert.equal(await text(B, '#mmo-wait'), '⏳ Waiting for the host');
   await until(A, () => /Start · 3$/.test((document.getElementById('mmo-start') || {}).textContent || ''));
-  assert.equal(await text(A, '#mmo-key'), '3 heists · 👥 3–7 · + 🤖 1 · ⏱ 45 s a swap', '3 people: a 🤖 will take the 4th seat');
+  assert.equal(await text(A, '#mmo-key'), '3 heists · 👥 3–9 · + 🤖 1 · ⏱ 45 s a swap', '3 people: a 🤖 will take the 4th seat');
   assert.deepEqual(await A.$$eval('#mmo-seats .mmo-f', (f) => f.map((x) => x.querySelector('.nm').textContent + ':' + x.querySelector('small').textContent)), ['You:host', 'Poom:✓', 'Fern:✓']);
   await shot(A, 'r2-room-waiting');
   await A.click('#mmo-start');

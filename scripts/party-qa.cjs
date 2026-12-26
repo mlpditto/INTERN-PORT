@@ -44,7 +44,7 @@ assert.match(read('public/game-admin.js'), /party: 'night'/, 'rule 20: unit "nig
   const last = tiles[13];
   assert.equal(tiles.length, 23);   // V101.470 📈 the 15th game assert.equal(last.id, 'sch-party-btn', 'Games grid ▸ 🎪 Party Night (14th tile)'); assert.equal(last.t, '🎪Party'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
-  assert.ok(tip.length === 3 && /^Party Night · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 3–6 · 🌐 2–6', 'hover: Thai, Korean, 👥 🤖 3–6 · 🌐 2–6 (V101.509 🌐 Friends)');
+  assert.ok(tip.length === 3 && /^Party Night · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 3–6 · 🌐 2–9', 'hover: Thai, Korean, 👥 🤖 3–6 · 🌐 2–9');
   assert.deepEqual(await p.$eval('#u-party-chip', (b) => [b.textContent, b.getAttribute('onclick')]), ['🎪Party Nightmini-game night', 'partyOpen()']);
   assert.deepEqual(await p.$eval('#gs-party', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick')]), ['🎪PartyNightmini-gamenight', 'partyOpen()']);
   assert.equal(await p.evaluate(() => GameLock.need('party')), 3, 'rule 22: 🔒 opens at LV.3');

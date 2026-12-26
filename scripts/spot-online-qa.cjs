@@ -84,7 +84,7 @@ const fmt = (n) => String(Math.round(n * 10) / 10);
   await A.click('#spo-new'); await until(A, () => !!document.getElementById('spo-roomcode'));
   const code = (await text(A, '#spo-roomcode')).replace(/\D/g, ''); assert.match(code, /^\d{4}$/);
   assert.ok(await A.$eval('#spo-start', (b) => b.disabled), 'alone: Start waits'); assert.equal(await text(A, '#spo-start'), '▸ Start · needs 2');
-  assert.equal(await text(A, '#spo-key'), '🥄 · 3 rounds · 💎 3 each · 2–7 players');
+  assert.equal(await text(A, '#spo-key'), '🥄 · 3 rounds · 💎 3 each · 2–9 players');
   await A.evaluate(() => { window.__clip = null; }); await A.click('#spo-invite');
   await until(A, () => /\?spot=\d{4}/.test(window.__clip || '')); assert.match(await A.evaluate(() => window.__clip), new RegExp('Mint invites you to Memory Fracture · code ' + code));
   await B.evaluate(() => { spotOpen(); SP.online(1); }); await until(B, () => !!document.getElementById('spo-code')); await B.fill('#spo-code', code); await B.click('#spo-join'); await until(B, () => !!document.getElementById('spo-seats'));
@@ -206,7 +206,7 @@ const fmt = (n) => String(Math.round(n * 10) / 10);
   for (const X of all) await X.evaluate(() => SPOnline.leave());
   await A.evaluate(() => SP.level(3)); await A.click('#spo-new'); await until(A, () => !!document.getElementById('spo-roomcode'));
   const code2 = (await text(A, '#spo-roomcode')).replace(/\D/g, '');
-  assert.equal(await text(A, '#spo-key'), '🥄🥄🥄 · 3 rounds · 💎 3 each · 2–7 players');
+  assert.equal(await text(A, '#spo-key'), '🥄🥄🥄 · 3 rounds · 💎 3 each · 2–9 players');
   for (const X of [B, C]) { await until(X, () => !!document.getElementById('spo-code')); await X.fill('#spo-code', code2); await X.click('#spo-join'); await until(X, () => !!document.getElementById('spo-seats')); }
   await until(A, () => /Start · 3$/.test((document.getElementById('spo-start') || {}).textContent || '')); await A.click('#spo-start');
   for (const X of all) await phase(X, 'look', 1);

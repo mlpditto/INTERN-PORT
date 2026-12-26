@@ -1,6 +1,6 @@
 /* 🃏 Liar's Ledger — the rules, pure (owner pick 2026-12-01, docs/NEXT-GAMES-PLAN.md §9: a bluffing game about a hidden total, our own
    name, rules and drawings). Rules only: the page and the room referee use this file in later PRs.
-   2–6 seats, empty seats get bots. Everyone has ❤ LIVES. A round: every seat still in gets CARDS hidden cards (0…MAX), sees only its own.
+   2–9 seats, empty seats get bots. Owner 2026-12-26: a friends room holds up to 9. Practice chips stay 2–6. Everyone has ❤ LIVES. A round: every seat still in gets CARDS hidden cards (0…MAX), sees only its own.
    From the starter, in turn, a seat either SAYS a number n — "the cards on the table add up to at least n", higher than the last one —
    or calls 🤥 Liar on the last claim. Then every card turns: total ≥ n → the caller loses a ❤, else the claimer does.
    The loser starts the next round (out → the next seat still in). ❤ 0 = out. The last seat in wins.
@@ -15,15 +15,15 @@
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.LiarRules = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var MIN = 2, MAX_SEATS = 6, CARDS = 3, MAXV = 5, LIVES = 3;
+    var MIN = 2, MAX_SEATS = 9, CARDS = 3, MAXV = 5, LIVES = 3;
     function rand(g) {   // mulberry32; the state is one number in g.rs, so a game can be stored and go on
         g.rs = (g.rs + 0x6D2B79F5) >>> 0; var t = g.rs;
         t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     }
-    /** a new game: players = [{ id, name, bot, level }], 2–6 of them; seed = any whole number; opt = { cards, max, lives } for tuning */
+    /** a new game: players = [{ id, name, bot, level }], 2–9 of them; seed = any whole number; opt = { cards, max, lives } for tuning */
     function create(players, seed, opt) {
-        var n = players.length; if (n < MIN || n > MAX_SEATS) throw new Error('2–6 seats');
+        var n = players.length; if (n < MIN || n > MAX_SEATS) throw new Error('2–9 seats');
         opt = opt || {};
         var g = { n: n, rs: (seed >>> 0) || 1, cards: opt.cards || CARDS, max: opt.max || MAXV, lives: opt.lives || LIVES, round: 0, phase: '', hist: [],
             players: players.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot, level: p.level || 1, lives: opt.lives || LIVES, hand: [] }; }) };

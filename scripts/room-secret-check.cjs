@@ -29,7 +29,7 @@ const truth = { gt: (n, a) => n > a, even: (n) => n % 2 === 0, div3: (n) => n % 
 
 (async () => {
   for (const [k, f] of Object.entries(truth)) for (let n = 1; n <= 100; n++) for (const a of [0, 3, 9, 50, 99]) assert.equal(S.QS[k].test(n, a, 40), f(n, a, 40), k + ' ' + n + ' ' + a);
-  const db = fakeDb(); const U = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+  const db = fakeDb(); const U = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
   U.forEach((x) => { db.store.set('user_auth_links/auth' + x, { effectiveUserId: 'U' + x, verified: true, verifiedUserId: 'U' + x }); db.store.set('users/U' + x, { nickName: 'N' + x }); });
   let T = 1e12, seed = 11; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const call = (x, data) => R.handle({ auth: { uid: 'auth' + x }, data: Object.assign({ game: 'secret' }, data) }, { db, HttpsError, now: T, rand });
@@ -42,13 +42,13 @@ const truth = { gt: (n, a) => n > a, even: (n) => n % 2 === 0, div3: (n) => n % 
   assert.notEqual(c1.roomId, bw.roomId, 'its own room'); assert.equal(pub(c1.roomId).game, 'secret');
   await refused(R.handle({ auth: { uid: 'authB' }, data: { game: 'bw', action: 'join', code: c1.code } }, { db, HttpsError, now: T, rand }), c1.code === bw.code ? 'own-room' : 'no-room');
   await refused(call('B', { action: 'start', roomId: c1.roomId }), 'permission-denied');
-  for (const x of ['B', 'C', 'D', 'E', 'F']) await call(x, { action: 'join', code: c1.code });
-  await refused(call('G', { action: 'join', code: c1.code }), 'full');
+  for (const x of ['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']) await call(x, { action: 'join', code: c1.code });
+  await refused(call('J', { action: 'join', code: c1.code }), 'full');
   await refused(call('B', { action: 'start', roomId: c1.roomId }), 'not-host');
   await call('A', { action: 'start', roomId: c1.roomId });
   let g = pub(c1.roomId); const sec = db.store.get('rooms/' + c1.roomId + '/secret/hands').nums;
-  assert.equal(g.status, 'playing'); assert.equal(new Set(Object.values(sec)).size, 6, 'six different numbers');
-  ['A', 'B', 'C', 'D', 'E', 'F'].forEach((x) => { assert.equal(hand(c1.roomId, x).n, sec['auth' + x]); assert.equal(g.tickets['auth' + x], 6); });
+  assert.equal(g.status, 'playing'); assert.equal(new Set(Object.values(sec)).size, 9, 'nine different numbers');
+  ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].forEach((x) => { assert.equal(hand(c1.roomId, x).n, sec['auth' + x]); assert.equal(g.tickets['auth' + x], 6); });
   assert.ok(g.turnDeadline - T === S.LIVE_MS, 'live: 60 s');
   const turnX = g.turn.slice(4), other = turnX === 'A' ? 'B' : 'A';
   await refused(call(other, { action: 'ask', roomId: c1.roomId, to: 'auth' + turnX, q: 'even' }), 'not-your-turn');

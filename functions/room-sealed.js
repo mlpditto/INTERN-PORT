@@ -9,7 +9,7 @@
 // not sealed bids 0; at the reveal the game goes on after 30 s if the host does not tap. 🏳 leaving turns that seat into a 🤖.
 // Takes its I/O as `deps`.
 const R = require('./sealed-rules.js');
-const SEATS = 6, MIN_PEOPLE = 2, MIN_SEATS = 3, BID_MS = 20 * 1000, SHOW_MS = 30 * 1000, BOT_LEVEL = 2;
+const SEATS = 9, MIN_PEOPLE = 2, MIN_SEATS = 3, BID_MS = 20 * 1000, SHOW_MS = 30 * 1000, BOT_LEVEL = 2;   // owner 2026-12-26: up to 9
 function code(rand) { let s = ''; for (let i = 0; i < 4; i++) s += Math.floor(rand() * 10); return s; }
 const clone = (x) => JSON.parse(JSON.stringify(x));
 

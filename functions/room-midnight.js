@@ -9,7 +9,7 @@
 // a 📡 (players only) with a player at random; the reveal goes on after 30 s if the host does not tap. 🏳 leaving turns that seat
 // into a 🤖. Takes its I/O as `deps`.
 const R = require('./midnight-rules.js');
-const SEATS = 7, MIN_PEOPLE = 3, MIN_SEATS = 4, SWAP_MS = 45 * 1000, SHOW_MS = 30 * 1000, BOT_LEVEL = 2;
+const SEATS = 9, MIN_PEOPLE = 3, MIN_SEATS = 4, SWAP_MS = 45 * 1000, SHOW_MS = 30 * 1000, BOT_LEVEL = 2;   // owner 2026-12-26: up to 9
 function code(rand) { let s = ''; for (let i = 0; i < 4; i++) s += Math.floor(rand() * 10); return s; }
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const pk = (s) => 'p' + s;

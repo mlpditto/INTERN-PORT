@@ -14,7 +14,7 @@ const GT = require(path.join(root, 'functions', 'game-top-rank.js'));
 // R2 one rules file: the server copy is the page copy
 assert.equal(rd('functions/party-rules.js'), rd('public/party-rules.js'), 'R2 functions/party-rules.js = public/party-rules.js (copy it after a change)');
 // R1 seats · R3 deadlines · R11 5 s title + result · R6 the 0.5 s guard
-assert.deepEqual([RP.SEATS, RP.MIN_PEOPLE, RP.MIN_SEATS], [6, 2, 3], 'R1 2–6 people, 🤖 fill to 3 seats, up to 6');
+assert.deepEqual([RP.SEATS, RP.MIN_PEOPLE, RP.MIN_SEATS], [9, 2, 3], 'R1 2–9 people, 🤖 fill to 3 seats, up to 9');
 assert.deepEqual(RP.MS, { card: 5000, result: 5000, reveal: 2500, b: 25000, g: 11000, t: 20000, p: 25000 }, 'R3 🎈 25 s · 🐑 11 s a pick · ⏱ 20 s · 🎯 25 s · R11 title + result 5 s');
 assert.equal(RP.GAP, 0.5, 'R6 0.5 s');
 
@@ -59,10 +59,9 @@ function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { ass
   assert.equal((await call('A', { action: 'create' })).roomId, id, 'one open room per host');
   await refused(call('A', { action: 'start', roomId: id }), 'few');
   for (const x of ['B', 'C', 'D', 'E', 'F']) await call(x, { action: 'join', code: c1.code });
-  await refused(call('G', { action: 'join', code: c1.code }), 'full');   // R1 the 7th person
-  assert.equal(pub(id).order.length, 6);
+  assert.equal(pub(id).order.length, 6);   // this night stays 6 people; the 9-cap is a later room
   await refused(call('B', { action: 'start', roomId: id }), 'not-host');
-  await refused(call('A', { action: 'start', roomId: id, seats: 7 }), 'bad-seats');
+  await refused(call('A', { action: 'start', roomId: id, seats: 10 }), 'bad-seats');
   await refused(call('A', { action: 'start', roomId: id, seats: 5 }), 'bad-seats');   // fewer seats than people
   // 2 people → 🤖 fill to 3; the host may ask for 6
   const two = await call('G', { action: 'create' }); await call('H', { action: 'join', code: two.code });
@@ -73,6 +72,13 @@ function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { ass
   await call('B', { action: 'start', roomId: six.roomId, seats: 6 });
   assert.deepEqual(pub(six.roomId).order, ['authB', 'authC', 'bot1', 'bot2', 'bot3', 'bot4'], 'R1 the host adds 🤖 up to 6 seats');
   await refused(call('D', { action: 'join', code: six.code }), 'no-room');
+  // a full friends room: 9 people, the 10th refused. I–Q leave A–H free for the night below.
+  for (const x of ['I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q']) { db.store.set('user_auth_links/auth' + x, { effectiveUserId: 'U' + x, verified: true, verifiedUserId: 'U' + x }); db.store.set('users/U' + x, { nickName: 'N' + x }); }
+  const nine = await call('I', { action: 'create' });
+  for (const x of ['J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q']) await call(x, { action: 'join', code: nine.code });
+  assert.equal(pub(nine.roomId).order.length, 9, 'R1 9 people fill the room');
+  await refused(call('A', { action: 'join', code: nine.code }), 'full');
+  await call('I', { action: 'cancel', roomId: nine.roomId });
 
   // ---- the 6-person night, end to end -------------------------------------------------------------------------------------------
   await call('A', { action: 'start', roomId: id }); sound(id);
@@ -236,7 +242,7 @@ function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { ass
 
   // ---- R13 the tile badge + the screen-reader name + the step 8 caption -----------------------------------------------------------------
   const html = rd('public/index.html');
-  assert.ok(/id="gs-party"[^>]*aria-label="Party Night game · with friends"/.test(html) && /👥 🤖 3–6 · 🌐 2–6/.test(html.slice(html.indexOf('id="gs-party"') - 600, html.indexOf('id="gs-party"') + 600)), 'R13 the 🎪 tile says 👥 🤖 3–6 · 🌐 2–6 and the name says with friends');
+  assert.ok(/id="gs-party"[^>]*aria-label="Party Night game · with friends"/.test(html) && /👥 🤖 3–6 · 🌐 2–9/.test(html.slice(html.indexOf('id="gs-party"') - 600, html.indexOf('id="gs-party"') + 600)), 'R13 the 🎪 tile says 👥 🤖 3–6 · 🌐 2–9 and the name says with friends');
   assert.match(rd('public/party-anim.js'), /🌐 friends room/, 'R13 step 8 caption: the friends wording');
   assert.match(rd('functions/room-act.js'), /d\.game === 'party'\) return require\('\.\/room-party\.js'\)/);
 

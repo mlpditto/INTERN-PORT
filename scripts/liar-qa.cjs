@@ -45,9 +45,9 @@ assert.ok(/'sealed', 'liar'(, 'grid')?(, 'house')?(, 'escape')?(, 'party')?(, 's
   assert.deepEqual([0, 3, 6, 9].map((i) => new Set(tiles.slice(i, i + 3).map((x) => x.y)).size), [1, 1, 1, 1], 'rows of 3, the 10th on the 4th (with ♟ 🎲)');
   assert.ok(tiles[9].y > tiles[6].y, 'a 4th row'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = tiles[9].title.split('\n');
-  assert.ok(tip.length === 3 && /^Liar's Ledger · /.test(tip[0]) && TH.test(tip[0]) && KO.test(tip[1]) && tip[2] === '👥 🤖 2–6 · 🌐 2–6', 'hover: Thai, Korean, 👥 🤖 2–6 · 🌐 2–6 (V101.500: the 🌐 room count too)');
+  assert.ok(tip.length === 3 && /^Liar's Ledger · /.test(tip[0]) && TH.test(tip[0]) && KO.test(tip[1]) && tip[2] === '👥 🤖 2–6 · 🌐 2–9', 'hover: Thai, Korean, 👥 🤖 2–6 · 🌐 2–9');
   assert.deepEqual(await page.$eval('#u-liar-chip', (b) => [b.textContent, b.getAttribute('onclick')]), ["🃏Liar's Ledgerbluff the total", 'liarOpen()']);
-  assert.deepEqual(await page.$eval('#gs-liar', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick'), b.querySelector('.fb-n') && b.querySelector('.fb-n').dataset.roomMax]), ["🃏Liar'sLedgerbluffthetotal", 'liarOpen()', '6'], 'PC tile, 👥 6 friends badge (V101.428 room)');
+  assert.deepEqual(await page.$eval('#gs-liar', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick'), b.querySelector('.fb-n') && b.querySelector('.fb-n').dataset.roomMax]), ["🃏Liar'sLedgerbluffthetotal", 'liarOpen()', '9'], 'PC tile, 👥 9 friends badge');
   assert.equal(await page.evaluate(() => GameLock.need('liar')), 6, 'opens at LV.6');
 
   // the first open = the tour: one page, 5 lines, the game's name on top, silent until 🔈 Listen, then line after line

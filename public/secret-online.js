@@ -17,7 +17,7 @@
     function call(data) { return Promise.resolve(window.ensureAuthLink && ensureAuthLink()).then(function () { return firebase.functions().httpsCallable('roomAct')(Object.assign({ game: 'secret' }, data)); }).then(function (r) { return r.data || {}; }); }   // V101.383 link this sign-in first
     function msg(e) {
         var c = e && e.details && e.details.code;
-        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (6)', started: 'Already started', 'not-your-turn': 'Not your turn', out: 'That player is out', 'no-ticket': 'No 🎫 left', alone: 'Need 1 more player', early: 'They still have time' }[c]
+        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (9)', started: 'Already started', 'not-your-turn': 'Not your turn', out: 'That player is out', 'no-ticket': 'No 🎫 left', alone: 'Need 1 more player', early: 'They still have time' }[c]
             || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
     }
     function face(p, sz) { sz = sz || 28; if (p && p.px && window.PixelAvatar && PixelAvatar.ok(p.px)) return PixelAvatar.face(p.px, sz, 'sno-av'); return p && p.pic ? '<img class="sno-av" style="width:' + sz + 'px;height:' + sz + 'px" src="' + esc(p.pic) + '" alt="" referrerpolicy="no-referrer">' : '<span class="sno-av" style="width:' + sz + 'px;height:' + sz + 'px">' + esc(((p && p.name) || '?').slice(0, 1)) + '</span>'; }
@@ -72,7 +72,7 @@
                 + (x.status === 'lobby' ? '<span class="wait">Waiting…</span>' : mine ? '<b class="go">▶ Your turn</b>' : '<span class="wait">⏳ ' + name(x, x.turn) + '</span>') + '</button>';
         });
         h += '<div class="sn-lvs" role="group" aria-label="Turn time">' + [[false, '⏱ 1 h a turn'], [true, '⚡ 60 s a turn']].map(function (k) { return '<button type="button" id="sno-live-' + k[0] + '" class="' + (st.live === k[0] ? 'on' : '') + '" aria-pressed="' + (st.live === k[0]) + '" onclick="SNOnline.setLive(' + k[0] + ')">' + k[1] + '</button>'; }).join('') + '</div>'
-            + '<button type="button" class="sn-go" id="sno-new" onclick="SNOnline.create()"' + (st.busy ? ' disabled' : '') + '>＋ New room · 2–6</button>'
+            + '<button type="button" class="sn-go" id="sno-new" onclick="SNOnline.create()"' + (st.busy ? ' disabled' : '') + '>＋ New room · 2–9</button>'
             + '<div class="sno-join"><input id="sno-code" inputmode="numeric" maxlength="4" placeholder="Room code" aria-label="Room code"><button type="button" class="sn-go alt" id="sno-join" onclick="SNOnline.join()">Join</button></div>';
         return h;
     }

@@ -16,7 +16,7 @@ const RC = require(path.join(root, 'functions', 'room-count.js'));
 const C = require(path.join(root, 'public', 'count-rules.js'));
 const norm = (f) => fs.readFileSync(path.join(root, f, 'count-rules.js'), 'utf8').split(String.fromCharCode(13)).join('');
 assert.equal(norm('functions'), norm('public'), 'functions/count-rules.js = public/count-rules.js');
-assert.deepEqual([RC.SEATS, RC.MIN_PEOPLE, RC.ASK_MS, RC.SHOW_MS], [6, 2, 30000, 10000], '2–6 people, 30 s a question, 10 s at the reveal');
+assert.deepEqual([RC.SEATS, RC.MIN_PEOPLE, RC.ASK_MS, RC.SHOW_MS], [9, 2, 30000, 10000], '2–9 people, 30 s a question, 10 s at the reveal');
 function fakeDb() {
   const store = new Map(); let auto = 0;
   const clone = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
@@ -113,9 +113,10 @@ function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { ass
   assert.equal(end.result.rank[0], g.pts[0] >= g.pts[1] ? 'authA' : 'authB'); assert.equal(end.result.rank.length, 3);
   await refused(call('A', { action: 'answer', roomId: id, q: 4, a: 1 }), 'not-playing');
 
-  // cancel a waiting room · the 7th refused · the last one leaving ends it
+  // cancel a waiting room · the 10th refused · the last one leaving ends it
   const c2 = await call('D', { action: 'create' }); await refused(call('E', { action: 'cancel', roomId: c2.roomId }), 'permission-denied');
-  for (const x of ['E', 'F', 'G', 'H', 'A']) await call(x, { action: 'join', code: c2.code });
+  for (const x of ['I', 'J']) { db.store.set('user_auth_links/auth' + x, { effectiveUserId: 'U' + x, verified: true, verifiedUserId: 'U' + x }); db.store.set('users/U' + x, { nickName: 'N' + x }); }
+  for (const x of ['E', 'F', 'G', 'H', 'A', 'B', 'I', 'J']) await call(x, { action: 'join', code: c2.code });
   db.store.set('user_auth_links/authZ', { effectiveUserId: 'UZ', verified: true, verifiedUserId: 'UZ' }); db.store.set('users/UZ', { nickName: 'Z' });
   await refused(R.handle({ auth: { uid: 'authZ' }, data: { game: 'count', action: 'join', code: c2.code } }, { db, HttpsError, now: T, rand }), 'full');
   await call('D', { action: 'cancel', roomId: c2.roomId }); assert.equal(pub(c2.roomId).status, 'done');

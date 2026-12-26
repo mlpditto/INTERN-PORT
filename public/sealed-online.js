@@ -16,7 +16,7 @@
     function call(data) { return Promise.resolve(window.ensureAuthLink && ensureAuthLink()).then(function () { return firebase.functions().httpsCallable('roomAct')(Object.assign({ game: 'sealed' }, data)); }).then(function (r) { return r.data || {}; }); }
     function msg(e) {
         var c = e && e.details && e.details.code;
-        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (6)', started: 'Already started', few: 'Needs 2 players', early: 'There is still time', sealed: 'Your bid is sealed', 'bad-bid': 'Bid 0 to your chips', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game' }[c]
+        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (9)', started: 'Already started', few: 'Needs 2 players', early: 'There is still time', sealed: 'Your bid is sealed', 'bad-bid': 'Bid 0 to your chips', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game' }[c]
             || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
     }
     function pface(p, sz) {
@@ -75,7 +75,7 @@
             h += '<button type="button" class="sbo-room" data-room="' + x.id + '" onclick="SBOnline.open(\'' + x.id + '\')"><span>💰 ' + (x.status === 'lobby' ? '🔑 ' + x.code : '👥 ' + x.order.length) + '<small>' + x.order.map(function (u) { return pname(x, u); }).join(' · ') + '</small></span>'
                 + (x.status === 'lobby' ? '<span class="wait" style="flex:none">Waiting…</span>' : '<b class="go">▶ Round ' + ((x.g && x.g.round) || 1) + '/8</b>') + '</button>';
         });
-        return h + '<div class="sb-note" id="sbo-key" title="2–6 คน · ไม่ครบ 3 เติม 🤖 · รอบละ 20 วินาที&#10;2–6명 · 3명이 안 되면 🤖 · 라운드당 20초">👥 2–6 · 🤖 fill to 3 · ⏱ 20 s a round</div>'
+        return h + '<div class="sb-note" id="sbo-key" title="2–9 คน · ไม่ครบ 3 เติม 🤖 · รอบละ 20 วินาที&#10;2–9명 · 3명이 안 되면 🤖 · 라운드당 20초">👥 2–9 · 🤖 fill to 3 · ⏱ 20 s a round</div>'
             + '<button type="button" class="sb-go" id="sbo-new" onclick="SBOnline.create()"' + (st.busy ? ' disabled' : '') + '>＋ New room · ⚡ live</button>'
             + '<div class="sbo-join"><input id="sbo-code" inputmode="numeric" maxlength="4" placeholder="Room code" aria-label="Room code"><button type="button" class="sb-go" id="sbo-join" onclick="SBOnline.join()">Join</button></div>';
     }
@@ -85,7 +85,7 @@
         return '<div class="sb sbo"><div class="sb-top"><h3>💰 Room</h3>' + (host ? '<button type="button" class="sbo-pill" id="sbo-invite" onclick="SBOnline.invite()">📤 Invite</button>' : '') + BACK + '</div>'
             + '<div class="sbo-code" id="sbo-roomcode">' + g.code.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>'
             + '<div class="sbo-row" id="sbo-seats">' + g.order.map(function (u) { return '<div class="sbo-f' + (u === st.uid ? ' me' : '') + '"><div class="fr">' + pface(g.players[u], 30) + '</div><span class="nm">' + pname(g, u) + '</span><small>' + (u === g.creatorAuth ? 'host' : '✓') + gtag(g, u) + '</small>' + kickBtn(g, u) + '</div>'; }).join('') + '</div>'
-            + '<div class="sb-note" id="sbo-room-key">8 prizes · 💰 25 each · 👥 2–6' + (n < 3 ? ' · + 🤖 ' + (3 - n) : '') + ' · ⏱ 20 s a round</div>' + note()
+            + '<div class="sb-note" id="sbo-room-key">8 prizes · 💰 25 each · 👥 2–9' + (n < 3 ? ' · + 🤖 ' + (3 - n) : '') + ' · ⏱ 20 s a round</div>' + note()
             + (host ? '<button type="button" class="sb-go" id="sbo-start" onclick="SBOnline.startGame()"' + (n < 2 || st.busy ? ' disabled' : '') + '>▸ Start · ' + (n < 2 ? 'needs 2' : n) + '</button>'
                 + '<button type="button" class="sb-x sb-back" onclick="SBOnline.cancel()">✕ Close room</button>' : '<div class="sb-note" id="sbo-wait">⏳ Waiting for the host</div>') + '</div>';
     }

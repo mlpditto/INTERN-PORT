@@ -70,7 +70,7 @@ const shot = (X, n) => (process.env.LL_SHOTS ? X.locator('#llModal .modal-conten
   assert.ok(await A.$('#ll-start'), 'practice is still there');
   await A.click('#ll-mode-1'); await until(A, () => !!document.getElementById('llo-new'));
   assert.equal(!!(await A.$('#ll-start')), false); assert.equal(await text(A, '#llo-new'), '＋ New room · ⚡ live');
-  assert.deepEqual(await A.$eval('#llo-key', (e) => [e.textContent, /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title)]), ['👥 2–6 · ＋ 🤖 if you like · ⏱ 30 s a turn', true]);
+  assert.deepEqual(await A.$eval('#llo-key', (e) => [e.textContent, /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title)]), ['👥 2–9 · ＋ 🤖 if you like · ⏱ 30 s a turn', true]);
   await A.click('#llo-new'); await until(A, () => !!document.getElementById('llo-roomcode'));
   const code = (await text(A, '#llo-roomcode')).replace(/\D/g, '');
   assert.match(code, /^\d{4}$/);

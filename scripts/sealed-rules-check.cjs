@@ -9,7 +9,7 @@ const P = (lv) => lv.map((l, i) => ({ id: 'p' + i, name: 'P' + i, bot: true, lev
 const play = (g, bids) => { bids.forEach((v, s) => assert.ok(R.bid(g, s, v), 'bid ' + v + ' by seat ' + s)); };
 
 // the table
-assert.throws(() => R.create(P([1, 1]), 1)); assert.throws(() => R.create(P([1, 1, 1, 1, 1, 1, 1]), 1));
+assert.throws(() => R.create(P([1, 1]), 1)); assert.throws(() => R.create(P(Array(10).fill(1)), 1)); assert.doesNotThrow(() => R.create(P(Array(9).fill(1)), 1));
 assert.equal(R.CHIPS, 25); assert.equal(R.BONUS, 3);
 assert.deepEqual(R.PRIZES, [1, 1, 2, 3, 3, 4, 5, 6]);
 let g = R.create(P([1, 2, 3, 2]), 42);
