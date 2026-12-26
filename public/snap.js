@@ -25,7 +25,7 @@
         + '#snapModal .snap-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:900;font-size:.8em;color:#7dd3fc;white-space:nowrap}'
         + '#snapModal .snap-bar{height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}#snapModal .snap-bar u{display:block;height:100%;background:#fbbf24;border-radius:999px}#snapModal .snap-bar.low u{background:#ef4444}'
         + '#snapModal .snap-frame{position:relative;border:3px solid #d4a017;border-radius:14px;background:linear-gradient(#fffbea,#fef3c7);color:#3b2a06;min-height:104px;box-sizing:border-box;padding:8px 10px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;text-align:center;box-shadow:inset 0 0 0 2px #fde68a,0 0 0 1px #7c5a0a}'
-        + '#snapModal .snap-clue{display:flex;flex-direction:column;align-items:center;gap:2px;transition:filter .15s}#snapModal .snap-clue.blur{filter:blur(7px)}#snapModal .snap-card .snap-en-name{font-size:.62em;overflow-wrap:normal;word-break:normal;hyphens:auto}#snapModal .snap-card .snap-en-name.snap-en-long{font-size:.56em}#snapModal .snap-en{font-size:11px;font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:1px 8px;margin-top:2px}#snapModal .snap-pic{font-size:1.7em;line-height:1.15}#snapModal .snap-line{font-size:max(15px,1.05em);font-weight:800;line-height:1.4;overflow-wrap:anywhere}'
+        + '#snapModal .snap-clue{display:flex;flex-direction:column;align-items:center;gap:2px;transition:filter .15s}#snapModal .snap-clue.blur{filter:blur(7px)}#snapModal .snap-card .snap-en-name{font-size:.62em;overflow-wrap:normal;word-break:normal;hyphens:auto}#snapModal .snap-card .snap-en-name.snap-en-long{font-size:.56em}#snapModal .snap-card .snap-en-name.snap-en-short{hyphens:manual;overflow-wrap:normal;word-break:normal}#snapModal .snap-en{font-size:11px;font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:1px 8px;margin-top:2px}#snapModal .snap-pic{font-size:1.7em;line-height:1.15}#snapModal .snap-line{font-size:max(15px,1.05em);font-weight:800;line-height:1.4;overflow-wrap:anywhere}'
         + '#snapModal .snap-frame small{font-size:.74em;font-weight:800;color:#7c5a0a}#snapModal .snap-cback{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%}#snapModal .snap-cback .who{font-weight:900;font-size:.82em;color:#166534}#snapModal .snap-cback .who.bot{color:#9a3412}'
         + '#snapModal .snap-cback .nm{font-weight:900;font-size:.95em}#snapModal .snap-cback .tp{font-size:.86em;font-weight:700;line-height:1.4;overflow-wrap:anywhere}#snapModal .snap-cback .tp b{color:#0e7490}#snapModal .snap-warn{font-size:.72em!important;color:#c2410c!important;font-weight:900}'
         + '#snapModal .snap-next{position:absolute;right:6px;bottom:6px;border:0;border-radius:10px;background:#0e7490;color:#fff;font-weight:900;padding:4px 10px;min-height:32px}'
@@ -43,7 +43,8 @@
         + '#snapModal .snap-rep textarea,#snapModal .snap-rep input{width:100%;box-sizing:border-box;border:1px solid #94a3b8;border-radius:8px;padding:6px 8px;font:inherit;font-size:16px;font-weight:600;background:#fff;color:#0f172a}#snapModal .snap-rep textarea{resize:vertical;min-height:58px}'
         + '#snapModal .snap-rcount{align-self:flex-end;font-size:.78em;color:#64748b}#snapModal .snap-rwarn{color:#b91c1c;font-weight:900;font-size:.86em}#snapModal .snap-rmsg{font-weight:900;font-size:.86em;color:#b91c1c;min-height:0}#snapModal .snap-rmsg:empty{display:none}'
         + '#snapModal .snap-rbtns{display:flex;gap:6px}#snapModal .snap-rbtns button{flex:1;border:0;border-radius:10px;font-weight:900;min-height:40px}#snapModal #snap-rsend{background:#0e7490;color:#fff}#snapModal #snap-rsend:disabled{opacity:.45}#snapModal #snap-rcancel{background:#e2e8f0;color:#0f172a}'
-        + '@media (max-width:359px){#snapModal .snap-card span{font-size:.62em}#snapModal .snap-card svg{width:32px;height:32px}#snapModal .snap-line{font-size:15px}}';
+        + '@media (max-width:359px){#snapModal .snap-card span{font-size:.62em}#snapModal .snap-card svg{width:32px;height:32px}#snapModal .snap-line{font-size:15px}}'
+        + '@media (max-width:320px){#snapModal .snap-card .snap-en-name.snap-en-short{font-size:.5em;line-height:1.15;hyphens:manual;overflow-wrap:normal;word-break:normal}}';
 
     var K = GameKit.create({
         key: 'snap', game: 'snap', name: 'Label Snap', icon: '💊', th: 'แยกฉลากไว · อ่านชิ้นส่วนฉลาก แตะการ์ดยาให้ไวกว่าบอท', ko: '라벨 스냅 · 라벨 조각을 보고 약 카드를 먼저 누르기',
@@ -203,12 +204,18 @@
         }
         return '<div class="snap-frame" id="snap-frame" title="' + K.tt('A piece of a medicine label', 'ชิ้นส่วนฉลากยา', '약 라벨 조각') + '"><div class="snap-clue' + (ui.gt < R0.sharp ? ' blur' : '') + '" id="snap-clue" aria-live="polite">' + clueHtml(c) + '</div></div>';
     }
+    /** English face: enShort only while the viewport is ≤320px. Wider screens, and the answer check, keep c.en and the card id. */
+    function enFace(c) {
+        return c.enShort && window.matchMedia && window.matchMedia('(max-width: 320px)').matches ? c.enShort : c.en;
+    }
     function boardHtml() {
         var glow = g.phase === 'miss' && g.last ? g.last.id : null;
         return '<div class="snap-board" id="snap-board" role="group" aria-label="Medicine cards">' + g.board.map(function (id, i) {
             if (!id) return '<div class="snap-card off" id="snap-c' + i + '" aria-hidden="true"></div>';
             var c = g.by[id], cl = (id === glow ? ' glow' : '') + (i === ui.bad ? ' bad' : ''), eo = !!(g.round && g.round.enOpt && c.en);   // S19b: English card names this round
-            return '<button type="button" class="snap-card' + cl + '" id="snap-c' + i + '" data-id="' + id + '" onclick="SNAP.tap(' + i + ')" title="' + K.tt(c.en, c.th, '') + '">' + art(c) + '<span' + (eo ? ' lang="en" class="snap-en-name' + (/\S{13,}/.test(c.en) ? ' snap-en-long' : '') + '"' : '') + '>' + esc(eo ? c.en : c.short) + '</span></button>';
+            var face = eo ? enFace(c) : c.short;
+            var enCls = eo ? ' lang="en" class="snap-en-name' + (face === c.enShort ? ' snap-en-short' : '') + (/\S{13,}/.test(face) ? ' snap-en-long' : '') + '"' : '';
+            return '<button type="button" class="snap-card' + cl + '" id="snap-c' + i + '" data-id="' + id + '" onclick="SNAP.tap(' + i + ')" title="' + K.tt(c.en, c.th, '') + '">' + art(c) + '<span' + enCls + '>' + esc(face) + '</span></button>';
         }).join('') + '</div>';
     }
     function playHtml() {
@@ -321,6 +328,11 @@
         });
     }
 
+    if (window.matchMedia) {
+        var mqEn = window.matchMedia('(max-width: 320px)');
+        var onEnNarrow = function () { if (g && g.phase !== 'over') K.render(); };
+        if (mqEn.addEventListener) mqEn.addEventListener('change', onEnNarrow); else if (mqEn.addListener) mqEn.addListener(onEnNarrow);
+    }
     window.snapOpen = function () { K.open(); };
     window.SNAP = {
         K: K, tap: tap, next: next, pile: pile, art: art,

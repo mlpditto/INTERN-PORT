@@ -335,6 +335,57 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
       return out; }, lv);
     assert.deepEqual(over, [], 'S15 + S19b: every English card name fits its card at ' + w + ' px, level ' + lv);
   }
+  // Owner 2026-12-26: at ≤320px an English round shows enShort on these four cards, with no mid-word cut. 390px and up keep en.
+  // The tap still scores the card id. Thai `short` is not used on an English round and is not edited.
+  const EN_SHORT = { 'inh-ster': 'Steroid inhaler', ntg: 'Sublingual GTN', 'ec-pill': 'Morning-after pill', cpm: 'Drowsy antihistamine' };
+  const EN_FULL = { 'inh-ster': 'Steroid inhaler (preventer)', ntg: 'Sublingual nitroglycerin', 'ec-pill': 'Emergency contraception', cpm: 'Sedating antihistamine' };
+  for (const lv of [1, 3]) for (const w of [320, 390]) {
+    await p.setViewportSize({ width: w, height: 844 });
+    const face = await p.evaluate((l) => {
+      SNAP.K.set('lv', l); SNAP.K.start(4);
+      const g = SNAP._g(), want = ['inh-ster', 'ntg', 'ec-pill', 'cpm'];
+      const deckIds = SnapCards.deck(l).map((c) => c.id);
+      want.forEach((id) => { if (!g.by[id]) g.by[id] = SnapCards.get(id); });
+      const ids = want.concat(['para-tab']).concat(deckIds.filter((id) => want.indexOf(id) < 0 && id !== 'para-tab')).slice(0, g.board.length);
+      ids.forEach((id, i) => { g.board[i] = id; });
+      g.round.card = 'inh-ster'; g.round.en = true; g.round.enOpt = true; g.phase = 'clue';
+      SNAP._at(g.round.sharp + 10); SNAP.K.render();
+      const rows = [...document.querySelectorAll('#snap-board button.snap-card')].filter((b) => want.concat(['para-tab']).indexOf(b.dataset.id) >= 0).map((b) => {
+        const s = b.querySelector('span'), text = s.textContent, node = s.firstChild;
+        let cut = text.indexOf('\u00ad') >= 0 ? 'shy' : '';
+        if (node && node.nodeType === 3) text.split(/\s+/).forEach((word) => {
+          const at = text.indexOf(word); if (at < 0 || !word) return;
+          const range = document.createRange(); range.setStart(node, at); range.setEnd(node, at + word.length);
+          const rects = range.getClientRects(), parts = word.split('-').filter(Boolean).length || 1;
+          if (rects.length > parts) cut = cut || ('mid:' + word);
+        });
+        const br = b.getBoundingClientRect(), sr = s.getBoundingClientRect();
+        if (s.scrollWidth > b.clientWidth + 1 || sr.left < br.left - 1 || sr.right > br.right + 1 || sr.bottom > br.bottom + 1) cut = cut || 'clip';
+        return { id: b.dataset.id, text, cut };
+      });
+      g.round.en = false; g.round.enOpt = false; SNAP.K.render();
+      const thai = [...document.querySelectorAll('#snap-board button.snap-card')].filter((b) => want.indexOf(b.dataset.id) >= 0).map((b) => b.dataset.id + '=' + b.querySelector('span').textContent);
+      g.round.en = true; g.round.enOpt = true; SNAP.K.render();
+      const before = g.seats[0].score, slot = g.board.indexOf('inh-ster');
+      SNAP.tap(slot);
+      const after = SNAP._g();
+      return { rows, scored: after.last && after.last.id, score: after.seats[0].score, before, phase: after.phase, thai };
+    }, lv);
+    const expect = w <= 320 ? EN_SHORT : EN_FULL;
+    for (const id of Object.keys(expect)) {
+      const row = face.rows.find((r) => r.id === id);
+      assert.ok(row, id + ' is on the English board at ' + w + ' px, level ' + lv);
+      assert.equal(row.text, expect[id], id + ' English face at ' + w + ' px, level ' + lv);
+      if (w <= 320) assert.equal(row.cut, '', id + ' is not cut mid-word at 320 px, level ' + lv + ' (' + row.cut + ')');
+    }
+    const para = face.rows.find((r) => r.id === 'para-tab');
+    assert.equal(para && para.text, 'Paracetamol tablet', 'a card with no enShort keeps its full English name at ' + w + ' px');
+    assert.equal(face.scored, 'inh-ster', 'the scored answer stays the card id at ' + w + ' px, level ' + lv);
+    assert.equal(face.score, face.before + 1, 'a right tap still scores +1 at ' + w + ' px, level ' + lv);
+    assert.equal(face.phase, 'back', 'a right tap still opens the card back');
+    assert.deepEqual(face.thai.sort(), ['cpm=แก้แพ้ ง่วง', 'ec-pill=ยาคุมฉุกเฉิน', 'inh-ster=สูดพ่น ป้องกัน', 'ntg=อมใต้ลิ้น'], 'a Thai round still shows the Thai short name at ' + w + ' px');
+    await shot('en-' + (lv === 1 ? 'easy' : 'hard') + '-' + w);
+  }
   await p.setViewportSize({ width: 390, height: 844 });
 
   // ---- 🥄🥄🥄 Hard deals 36 (the 12 special cards too, abx-dry with its pair metro); a special card's back with the badge at 390 px ------
