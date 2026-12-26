@@ -66,8 +66,8 @@ assert.ok(!/<img|\.png|\.jpg|\.webp/i.test(read('public/snap.js')), 'S17: our ow
   assert.equal(tiles.length, 23); const last = tiles[19];
   assert.equal(last.id, 'sch-snap-btn', 'user POV 1: Games row ▸ 💊 Label Snap (the 20th tile, after 🎤)'); assert.equal(tiles[18].id, 'sch-karaoke-btn'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
-  assert.ok(tip.length === 3 && /^Label Snap · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 4', 'S16 + user POV 1: hover = English · Thai, Korean, 👥 🤖 4');
-  assert.equal(await p.$eval('#sch-snap-btn .bot-n', (e) => e.dataset.seats), '4', 'user POV 1: a 🤖 badge, like the other games with bots');
+  assert.ok(tip.length === 3 && /^Label Snap · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 4–9', 'S16 + user POV 1: hover = English · Thai, Korean, 👥 🤖 4–9');
+  assert.equal(await p.$eval('#sch-snap-btn .bot-n', (e) => e.dataset.seats), '9', 'user POV 1: a 🤖 badge, up to 9 at the table');
   assert.deepEqual(await p.$eval('#u-snap-chip', (b) => b.getAttribute('onclick')), 'snapOpen()', 'user POV 1: 🎮 menu ▸ 💊 Label Snap');
   assert.deepEqual(await p.$eval('#gs-snap', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick')]), ['💊LabelSnapreadthelabelfast', 'snapOpen()'], 'user POV 1: 🎮 Games ▸ 💊 Label Snap');
   assert.equal(await p.evaluate(() => GameLock.need('snap')), 1, 'user POV 1: opens at LV.1');

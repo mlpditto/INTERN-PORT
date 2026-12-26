@@ -15,7 +15,7 @@ The 🎬 step tutorial and its Thai voice come after stage 1 (script to the owne
 ## How to get to it (user POV)
 
 1. Games grid / 🎮 Games / 🎮 menu ▸ **⛵ Tide Vault** (17th tile, after ◈). Below LV.6: `🔒 LV.6` and the lock sheet (owner 2026-12-07, Open #1 = A).
-2. **Lobby**: 2-line EN rule summary (TH/KR on hover), seats `3 · 4 · 5 · 6`, bot level `🥄 · 🥄🥄 · 🥄🥄🥄`, 🏆 Top 5 line; ❓ tutorial; last row `📄 Rules │ ▸ Start` side by side, Rules left, Start wider (owner 2026-12-07, V101.484).
+2. **Lobby**: 2-line EN rule summary (TH/KR on hover), seats `3 · 4 · 5 · 6 · 7 · 8 · 9`, bot level `🥄 · 🥄🥄 · 🥄🥄🥄`, 🏆 Top 5 line; ❓ tutorial; last row `📄 Rules │ ▸ Start` side by side, Rules left, Start wider (owner 2026-12-07, V101.484).
 3. **Start of a dive** (4 dives total): everyone automatically enters **Chamber 1**, splits Chamber 1's pearls into their unbanked pouch (`🎒`), remainder drops to the cave floor, and the 1st Tide Surge is drawn from the 8-token bag.
 4. **Choose simultaneously** (Depth 2 → 6, ⏱ 15 s per step): tap `🤿 Push`, `⚓ Anchor`, or `🫧 Vent` (once per game). The seat strip shows `⏳` / `✅` (never what others chose) plus each seat's banked pearls (`🏦`), pouch (`🎒`), and whether `🫧` is still available.
 5. **Step reveal** (~2.5 s, or `▸ Next` with bots): shows who Anchored (and floor / lone bonus banked), whether anyone Vented, the surge token drawn, the new `🌊 Tide` bar, and either the next chamber's pearl split or `🌊 FLOODED!` (unbanked pouches lost).
@@ -25,7 +25,7 @@ The 🎬 step tutorial and its Thai voice come after stage 1 (script to the owne
 
 ### The game
 1. 1 game = **4 dives (rounds)**; each dive runs up to **6 chambers (Depth 1 → 6)**, ~4–6 minutes in total.
-2. **3–6 seats** (default **4**: You + 🤖 Fox · Owl · Cat · Bear · Duck). Bots fill every seat that is not you.
+2. **3–9 seats** (default **4**: You + 🤖 Fox · Owl · Cat · Bear · Duck). Owner 2026-12-26: the bot table holds up to 9. Bots fill every seat that is not you.
 3. Every seat starts the game with **`🏦 0` banked pearls** and **`🫧 1` Vent charge** (for the whole game — it does **not** refill between dives).
 4. Each dive resets: `🌊 Tide = 0` (flood threshold = **10**), loose floor pearls = **0**, every seat's unbanked pouch `🎒 = 0`, and a fresh **8-token public Tide Bag**:
    `+1, +1, +2, +2, +3, +3, +4, 🌀` (where `🌀 Undertow` repeats the **raw** surge value of the previous step; on Depth 1 it counts as **`+2`**).

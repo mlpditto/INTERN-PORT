@@ -16,7 +16,7 @@
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.TideRules = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var DIVES = 4, DEPTHS = 6, SEATS = [3, 6], SEC = { step: 15 }, FLOOD = 10, LONE = 3, VENT = 2;
+    var DIVES = 4, DEPTHS = 6, SEATS = [3, 9], SEC = { step: 15 }, FLOOD = 10, LONE = 3, VENT = 2;   // owner 2026-12-26: a bot table holds up to 9
     var POOLS = [6, 8, 10, 12, 16, 20];                  // rule 5: Depth 1 … 6
     var BAG = [1, 1, 2, 2, 3, 3, 4, 0];                  // rule 4: 0 = 🌀 Undertow
     var PICKS = ['push', 'anchor', 'vent'];
@@ -33,7 +33,7 @@
     // ---- a new game (rules 1–3) ---------------------------------------------------------------------------------------------------
     /** players = [{ id, name, bot, level }], 3–6 seats (seat 0 = me); seed = any whole number */
     function create(players, seed) {
-        var n = players.length; if (n < SEATS[0] || n > SEATS[1]) throw new Error('3–6 seats');
+        var n = players.length; if (n < SEATS[0] || n > SEATS[1]) throw new Error('3–9 seats');
         var g = { n: n, D: DIVES, rs: (seed >>> 0) || 1, d: 0, phase: 'choose', over: null };
         g.players = players.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot, level: p.level || 2 }; });
         g.banked = g.players.map(function () { return 0; });       // rule 3: 🏦 0

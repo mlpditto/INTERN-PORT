@@ -27,7 +27,7 @@
     var CSS = '#mosModal .mos-rcard{display:flex;flex-direction:column;gap:6px;padding:8px 12px;background:#172a39;border:1px solid #2a4257;border-radius:14px;min-width:0;align-items:stretch;text-align:left}#mosModal .mos-rcard>*{width:100%;box-sizing:border-box}'   // V101.536: Round · phase · ⏱ in ONE padded card, so the Coach outline (outside it) never touches the text
         + '#mosModal .mos-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:900;color:#f5d0a9;font-size:.92em;min-width:0}#mosModal .mos-head small{color:#9fb8cc;font-weight:800;font-size:.82em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
         + '#mosModal .mos-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'
-        + '#mosModal .mos-seat .st{font-size:1.05em;line-height:1.1;min-height:1.1em}#mosModal .mos-seat .bs{font-size:.86em;color:#9fb8cc;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}#mosModal .mos-seat .bs.ok{color:#b7e59a}'
+        + '#mosModal .mos-pick{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}#mosModal .mos-seat .st{font-size:1.05em;line-height:1.1;min-height:1.1em}#mosModal .mos-seat .bs{font-size:.86em;color:#9fb8cc;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}#mosModal .mos-seat .bs.ok{color:#b7e59a}'
         + '#mosModal .sh0{color:' + SHC[0] + '}#mosModal .sh1{color:' + SHC[1] + '}#mosModal .sh2{color:' + SHC[2] + '}'
         + '#mosModal .mos-shapes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#mosModal .mos-shapes button{min-height:76px;border:2px solid #2a4257;border-radius:16px;background:#172a39;color:#eef4fa;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0}'
         + '#mosModal .mos-shapes button b{font-size:1.9em;line-height:1}#mosModal .mos-shapes button small{font-size:.72em;color:#9fb8cc;white-space:nowrap}#mosModal .mos-shapes button.on{border-color:#f5b981;background:#24323a;box-shadow:0 0 0 2px rgba(245,185,129,.35)}#mosModal .mos-shapes button:disabled{opacity:.55;cursor:default}'
@@ -56,8 +56,8 @@
         rule: ['7 rounds · pick ● ▲ ■ · bid coins in secret<br>every coin is paid · most lines wins',
             'เจ็ดรอบ เลือกทรงแล้วประมูลปิดซอง · จ่ายทุกเหรียญ · เส้นมากสุดชนะ', '7라운드 · 도형 선택 후 비밀 입찰 · 모든 코인 지불 · 줄이 가장 많으면 승리'],
         tour: TOUR, voice: 'mosaic-voice/t', music: 'assets/sounds/mosaic-bgm.mp3', musicBtn: true,
-        seats: [6, 8], seat: 6, level: 2, turn: SEC.choose, unit: 'round', back: 'lobby', backName: 'Lobby',
-        bots: [['Ivy', '1320211'], ['Ash', '0102031'], ['Oak', '3211102'], ['Elm', '1111111'], ['Fern', '0000000'], ['Sage', '1203021'], ['Moss', '0312120']],
+        seats: [6, 9], seat: 6, level: 2, turn: SEC.choose, unit: 'round', back: 'lobby', backName: 'Lobby',
+        bots: [['Ivy', '1320211'], ['Ash', '0102031'], ['Oak', '3211102'], ['Elm', '1111111'], ['Fern', '0000000'], ['Sage', '1203021'], ['Moss', '0312120'], ['Hen', '2103012']],
         cues: { lock: [[520, .05], [700, .07]], reveal: [[440, .08], [554, .08], [659, .12]] },
         css: CSS,
         note: function (K) { return '<div class="mos-note" id="mos-clock" title="' + K.tt('', 'เลือกทรง 20 วินาที · ประมูล 25 วินาที · 7 รอบ ราว 6 นาที', '도형 20초 · 입찰 25초 · 7라운드 약 6분') + '">⏱ choose 20 s · bid 25 s · 7 rounds · about 6 min</div>'; },
