@@ -22,7 +22,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
     var ROOMS = 9, LEAKS = 4, LUNGS = 3, FILTERS = 2, BONUS = 3, TRUE = 0.7, OWN = 0.7, POOL = 12,   // rules 2, 3, 6
-        WING = 3, SEATS = [3, 6], SEC = { room: 12, fork: 15 };
+        WING = 3, SEATS = [3, 9], SEC = { room: 12, fork: 15 };   // owner 2026-12-26: a bot table holds up to 9
     var PICKS = ['mask', 'none'];
     var FORKS = [3, 6, 9], DOORS = ['left', 'right'], GAIN = 3, COST = 3, AIM = [0.55, 0.75, 0.95];   // F1, F4, F7 (Easy · Medium · Hard)
 
@@ -36,7 +36,7 @@
     // ---- a new game (rules 1–3) ---------------------------------------------------------------------------------------------------
     /** players = [{ id, name, bot, level }], 3–6 seats (seat 0 = me); seed = any whole number; opts = { rooms, leaks, lungs, filters, truth } (the sims) */
     function create(players, seed, opts) {
-        var n = players.length; if (n < SEATS[0] || n > SEATS[1]) throw new Error('3–6 seats');
+        var n = players.length; if (n < SEATS[0] || n > SEATS[1]) throw new Error('3–9 seats');
         var o = opts || {};
         var g = { n: n, W: o.wing != null ? o.wing : WING, O: o.own != null ? o.own : OWN, R: o.rooms || ROOMS, L: o.leaks || LEAKS, T: o.truth || TRUE, rs: (seed >>> 0) || 1, room: 0, phase: 'scout', over: null };
         g.players = players.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot, level: p.level || 2 }; });

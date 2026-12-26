@@ -33,7 +33,7 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) asser
   const last = tiles[11];   // V101.455 🔦 Half-Lit Room is the 13th, after 🎲
   assert.equal(tiles.length, 23); assert.equal(last.id, 'sch-house-btn', 'House Rule is the 12th tile'); assert.equal(last.t, '🎲House'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
-  assert.ok(tip.length === 3 && /^House Rule · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 2–4', 'hover: Thai, Korean, 👥');
+  assert.ok(tip.length === 3 && /^House Rule · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 2–9', 'hover: Thai, Korean, 👥');
   assert.deepEqual(await p.$eval('#u-house-chip', (b) => [b.textContent, b.getAttribute('onclick')]), ['🎲House Ruleguess the rule', 'houseOpen()']);
   assert.deepEqual(await p.$eval('#gs-house', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick')]), ['🎲HouseRuleguesstherule', 'houseOpen()']);
   assert.equal(await p.evaluate(() => GameLock.need('house')), 8, 'opens at LV.8');
@@ -57,7 +57,7 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) asser
   await H.music(t, { key: 'hr', src: 'assets/sounds/house-bgm.mp3' });
 
   // the lobby: 👥 2–4, 🥄 1–3 (one picker = rule + bots), kept; the clock note; the 🏆 line
-  assert.deepEqual(await p.$$eval('#hrModal .hr-pick button', (b) => b.map((x) => x.id)), ['hr-n2', 'hr-n3', 'hr-n4', 'hr-lv1', 'hr-lv2', 'hr-lv3']);
+  assert.deepEqual(await p.$$eval('#hrModal .hr-pick button', (b) => b.map((x) => x.id)), ['hr-n2', 'hr-n3', 'hr-n4', 'hr-n5', 'hr-n6', 'hr-n7', 'hr-n8', 'hr-n9', 'hr-lv1', 'hr-lv2', 'hr-lv3']);
   await p.click('#hr-n3'); await p.click('#hr-lv3');
   assert.deepEqual(await p.evaluate(() => [localStorage.getItem('hrSeats'), localStorage.getItem('hrLevel')]), ['3', '3'], 'both kept');
   assert.match(await p.textContent('#hr-lvnote'), /^🥄 sets both: the rule and the bots$/);

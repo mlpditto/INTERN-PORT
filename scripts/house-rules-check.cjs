@@ -10,7 +10,7 @@ const P = (lv) => lv.map((l, i) => ({ id: 'p' + i, name: 'P' + i, bot: true, lev
 const F = (c, n) => c * 9 + n - 1;   // a face as a card number (the first copy)
 
 // the table
-assert.throws(() => R.create(P([1]), 1)); assert.throws(() => R.create(P([1, 1, 1, 1, 1]), 1));
+assert.throws(() => R.create(P([1]), 1)); assert.throws(() => R.create(P([1, 1, 1, 1, 1, 1, 1, 1, 1, 1]), 1)); assert.doesNotThrow(() => R.create(P([1, 1, 1, 1, 1, 1, 1, 1, 1]), 1));
 let g = R.create(P([2, 2, 2, 2]), 7, 2);
 assert.equal(g.deck.length + g.players.reduce((a, p) => a + p.hand.length, 0) + 1, 72, '72 cards');
 assert.deepEqual([...Array(72).keys()].map(R.face).filter((f) => f.c === 0 && f.n === 5).length, 2, 'two copies of each face');

@@ -35,7 +35,7 @@
         + '#tvModal .tv-ch{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}#tvModal .tv-ch>div{border:1px solid #1f4a6b;border-radius:10px;background:#12304a;text-align:center;padding:3px 0;font-size:.74em;font-weight:800;color:#93c5fd;min-width:0;white-space:nowrap}'
         + '#tvModal .tv-ch>div b{display:block;color:#f0f9ff;font-size:1.15em}#tvModal .tv-ch>div.done{opacity:.45}#tvModal .tv-ch>div.next{border-color:#38bdf8;box-shadow:0 0 0 1px #38bdf8}#tvModal .tv-ch>div.here{background:#164e63}'
         + '#tvModal .tv-floor{display:flex;justify-content:space-between;gap:8px;font-size:.78em;font-weight:800;color:#93c5fd}'
-        + '#tvModal .tv-seats.wrap{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}#tvModal .tv-seat .st{font-size:1em;line-height:1.15;min-height:1.15em}#tvModal .tv-seat .bk{color:#f0f9ff;font-weight:900;white-space:nowrap}#tvModal .tv-seat .pc{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}'
+        + '#tvModal .tv-pick{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}#tvModal .tv-seats.wrap{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}#tvModal .tv-seat .st{font-size:1em;line-height:1.15;min-height:1.15em}#tvModal .tv-seat .bk{color:#f0f9ff;font-weight:900;white-space:nowrap}#tvModal .tv-seat .pc{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}'
         + '#tvModal .tv-seat.out{opacity:.7}#tvModal .tv-seat.fl{border-color:#7f1d1d}'
         + '#tvModal .tv-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#tvModal .tv-picks button{min-height:64px;border:2px solid #1f4a6b;border-radius:16px;background:#12304a;color:#f0f9ff;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;padding:4px 2px}'
         + '#tvModal .tv-picks button b{font-size:1.6em;line-height:1}#tvModal .tv-picks button small{font-size:.76em;white-space:nowrap}#tvModal .tv-picks button:disabled{opacity:.4;cursor:default}#tvModal .tv-picks button.on{border-color:#38bdf8;background:#164e63}'
@@ -58,8 +58,8 @@
         rule: ['4 dives · 🤿 Push · ⚓ Anchor · 🫧 Vent in secret<br>the Tide hits 10 = pouches lost · most banked wins',
             'ดำน้ำสี่รอบ · เลือกดำต่อ ทอดสมอ หรือระบายฟองแบบลับ · น้ำถึงสิบเสียถุง · เก็บเข้าคลังมากสุดชนะ', '4번 잠수 · 계속 / 닻 / 배출을 비밀로 · 조류 10이면 주머니 잃음 · 가장 많이 보관하면 승리'],
         tour: TOUR, voice: 'tide-voice/t', music: 'assets/sounds/tide-bgm.mp3', musicBtn: true,
-        seats: [3, 6], seat: 4, level: 2, turn: SEC.step, unit: 'step', back: 'lobby', backName: 'Lobby',
-        bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000']],
+        seats: [3, 9], seat: 4, level: 2, turn: SEC.step, unit: 'step', back: 'lobby', backName: 'Lobby',
+        bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000'], ['Hen', '2103012'], ['Frog', '0312120'], ['Mole', '3021201']],
         cues: { lock: [[520, .05], [700, .07]], reveal: [[392, .07], [494, .09]], flood: [[220, .12], [165, .22]], safe: [[523, .06], [784, .12]] },
         css: CSS,
         note: function (K) { return '<div class="tv-note" id="tv-clock" title="' + K.tt('', 'ขั้นละ 15 วินาที · หมดเวลาทอดสมอให้ · ดำน้ำ 4 รอบ ราว 4–6 นาที', '단계당 15초 · 시간 초과 = 닻 · 4번 잠수 약 4–6분') + '">⏱ 15 s a step · out of time = ⚓ Anchor · 4 dives · about 4–6 min</div>'; },
@@ -163,7 +163,7 @@
         return ['🤿', 'inside'];
     }
     function seatsHtml(v) {
-        return '<div class="tv-seats' + (g.n >= 5 ? ' wrap' : '') + '" id="tv-seats">' + v.seats.map(function (x, s) {
+        return '<div class="tv-seats" id="tv-seats"' + (g.n >= 5 ? ' style="grid-auto-flow:row;grid-template-columns:repeat(' + Math.ceil(g.n / 2) + ',minmax(0,1fr))"' : '') + '>' + v.seats.map(function (x, s) {
             var st = seatState(x);
             var lab = nm(s) + ': ' + st[1] + ', banked ' + x.banked + ', pouch ' + x.pouch + (x.vent ? ', vent ready' : ', vent used');
             return '<div class="tv-seat' + (s ? '' : ' me') + (x.state === 'in' ? '' : ' out') + (x.state === 'flooded' ? ' fl' : '') + '" id="tv-seat' + s + '" aria-label="' + esc(lab) + '">' + K.face(s, 20, g.players) + K.seatName(s, g.players)

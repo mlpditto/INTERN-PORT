@@ -8,14 +8,14 @@ Owner 2026-12-06 "เอาตามที่แนะนำ": the five open que
 
 ## Scope (ขอบเขต)
 
-Stage 1 (this doc, one PR): ▸ play **you + 🤖 bots** on the 🧰 game kit, **6 seats** (lobby chips 6 · 7 · 8), 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard.
+Stage 1 (this doc, one PR): ▸ play **you + 🤖 bots** on the 🧰 game kit, **6 seats** by default (lobby chips 6 · 7 · 8 · 9; owner 2026-12-26: up to 9), 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard.
 Stage 2 (own PR, after the owner tries stage 1): 🌐 **friends rooms** (2+ people, the host fills the rest with bots) with the secrets kept server-side.
 The 🎬 step tutorial and its voice come after stage 1 (script to the owner for ✓ first, as the other games).
 
 ## How to get to it (user POV)
 
 1. Games grid / 🎮 Games / 🎮 menu ▸ **◈ Mosaic Auction** (16th tile). Below LV.5: `🔒 LV.5` and the lock sheet (owner 2026-12-06).
-2. Lobby: seats 6 · 7 · 8, bot level; ❓ how to play; last row `📄 Rules │ ▸ Play with bots` side by side, Rules left (owner 2026-12-07, V101.484).
+2. Lobby: seats 6 · 7 · 8 · 9, bot level; ❓ how to play; last row `📄 Rules │ ▸ Play with bots` side by side, Rules left (owner 2026-12-07, V101.484).
 3. **Choose a shape** (20 s): tap ● ▲ ■, `Lock ●`. Each seat's shape shows on the seat row as soon as that seat locks.
 4. **Place your bid** (25 s): tap coins (tap again to take back, `Clear`), `Seal bid · n`. The row shows `Bidding` / `Sealed` per seat.
 5. **Round reveal** (5 s, or `Next round` with bots): per shape the number who chose it and the winning price, `Secret`, or `No bids`.
@@ -26,7 +26,7 @@ The 🎬 step tutorial and its voice come after stage 1 (script to the owner for
 
 ### The game
 1. 1 game = **7 rounds**; each round = choose (20 s) → bid (25 s) → reveal (5 s). About 6 minutes to the result.
-2. **6 seats** by default (6 · 7 · 8); bots fill every seat that is not you.
+2. **6 seats** by default (6 · 7 · 8 · 9); bots fill every seat that is not you.
 3. Every seat starts with the same coins: **1 ×3 · 2 ×3 · 3 ×2 · 5 ×1 · 10 ×1 = 30**. A coin is whole: no change is given (to pay 4 you may need 5).
 
 ### The board (same for everyone)

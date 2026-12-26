@@ -55,7 +55,7 @@
         + '#fhModal .fh-sum{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:.78em;font-weight:800;color:#86efac}'
         + '#fhModal .fh-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:12px;padding:6px 10px;font-weight:900;font-size:.88em;border:1px solid #1f4d42;background:#16302a;color:#f0fdf4}#fhModal .fh-strip.f{background:#3b1d2e;border-color:#a21caf}#fhModal .fh-strip.c{background:#123828;border-color:#16a34a}#fhModal .fh-strip small{font-weight:700;color:#cbd5e1;font-size:.82em;white-space:nowrap}'
         + '#fhModal .fh-scout{text-align:center;font-weight:900;font-size:.88em;color:#f0fdf4}'
-        + '#fhModal .fh-seats.wrap{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}#fhModal .fh-seat .st{font-size:1em;line-height:1.15;min-height:1.15em}#fhModal .fh-seat .rs{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:800}#fhModal .fh-seat .sm{color:#f0fdf4;font-weight:900;white-space:nowrap}'
+        + '#fhModal .fh-pick{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}#fhModal .fh-seats.wrap{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}#fhModal .fh-seat .st{font-size:1em;line-height:1.15;min-height:1.15em}#fhModal .fh-seat .rs{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:800}#fhModal .fh-seat .sm{color:#f0fdf4;font-weight:900;white-space:nowrap}'
         + '#fhModal .fh-seat.out{opacity:.6}#fhModal .fh-seat.sc{border-color:#34d399}'
         + '#fhModal .fh-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#fhModal .fh-picks button{min-height:64px;border:2px solid #1f4d42;border-radius:16px;background:#16302a;color:#f0fdf4;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;padding:4px 2px}'
         + '#fhModal .fh-picks button b{font-size:1.6em;line-height:1}#fhModal .fh-picks button small{font-size:.76em;white-space:nowrap}#fhModal .fh-picks button:disabled{opacity:.4;cursor:default}#fhModal .fh-picks button.on{border-color:#34d399;background:#134e4a;opacity:1}'
@@ -87,7 +87,7 @@
             'ห้องแล็บเก้าห้องในสามปีก รั่วสี่ห้อง · ดูแถบตรวจของตัวเองและหน้ากากของหัวหน้าสำรวจ · ไม่ไปห้องพยาบาลและเก็บตัวอย่างได้มากสุดชนะ', '실험실 9곳, 구역 3개 · 4곳 누출 · 내 검사지 + 🧭 정찰대장의 마스크 · 진료소에 안 가고 🧪 가장 많으면 승리'],
         tour: TOUR, voice: 'fume-voice/t', get voices() { return isTh() ? 7 : 6; },   // V101.538: t7 (Kore, Thai) is read in Thai mode only; English keeps t1–t6 as before
         music: 'assets/sounds/fume-bgm.mp3', musicBtn: true,
-        seats: [3, 6], seat: 4, level: 2, turn: SEC.room, unit: 'room', back: 'lobby', backName: 'Lobby',
+        seats: [3, 9], seat: 4, level: 2, turn: SEC.room, unit: 'room', back: 'lobby', backName: 'Lobby',
         bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000']],
         cues: { lock: [[520, .05], [700, .07]], reveal: [[392, .07], [494, .09]], fumes: [[233, .12], [175, .2]], clean: [[523, .06], [784, .12]], clinic: [[196, .12], [147, .24]] },
         css: CSS,
@@ -273,7 +273,7 @@
         var k = v.last && v.last.picks[s]; return k ? [pe(k), pn(k)] : ['·', ''];
     }
     function seatsHtml(v) {
-        return '<div class="fh-seats' + (g.n >= 5 ? ' wrap' : '') + '" id="fh-seats">' + v.seats.map(function (x, s) {
+        return '<div class="fh-seats" id="fh-seats"' + (g.n >= 5 ? ' style="grid-auto-flow:row;grid-template-columns:repeat(' + Math.ceil(g.n / 2) + ',minmax(0,1fr))"' : '') + '>' + v.seats.map(function (x, s) {
             var st = seatState(x, s, v), sc = s === v.scout && x.state === 'in' && !v.fork && !v.lfork;   // F2: no Scout turn at a fork
             var lab = isTh() ? nm(s) + (sc ? ' (หัวหน้าสำรวจ)' : '') + ': ' + st[1] + ', ปอด ' + x.lungs + ', ไส้กรอง ' + x.filters + ', ตัวอย่าง ' + x.samples
                 : nm(s) + (sc ? ' (Scout)' : '') + ': ' + st[1] + ', lungs ' + x.lungs + ', filters ' + x.filters + ', samples ' + x.samples;

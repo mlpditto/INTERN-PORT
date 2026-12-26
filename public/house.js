@@ -44,7 +44,7 @@
         + '#hrModal .hr-mine{display:flex;align-items:center;gap:8px;font-size:.78em;font-weight:800;color:#a7f3d0}#hrModal .hr-mine .hr-tm{flex:1}'
         + '#hrModal .hr-hand{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}#hrModal .hr-hand button.hr-cd{cursor:pointer;transition:transform .12s}#hrModal .hr-hand button.hr-cd.on{transform:translateY(-5px);box-shadow:0 0 0 3px #fbbf24}#hrModal .hr-hand button.hr-cd:disabled{cursor:default;opacity:.8}'
         + '#hrModal .hr-acts{display:flex;gap:8px}#hrModal .hr-acts>button{flex:1;min-width:0}#hrModal .hr-alt{border:1px solid #23533d;border-radius:14px;background:#143326;color:#ecfdf5;font-weight:900;padding:10px 8px;min-height:48px;white-space:nowrap;font-size:.95em}#hrModal .hr-alt:disabled{opacity:.45;cursor:default}'
-        + '#hrModal .hr-acts .hr-go{padding:10px 6px;font-size:.95em;overflow:hidden;text-overflow:ellipsis}'
+        + '#hrModal .hr-pick{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}#hrModal .hr-acts .hr-go{padding:10px 6px;font-size:.95em;overflow:hidden;text-overflow:ellipsis}'
         + '@media (max-width:359px){#hrModal .hr-cd{width:31px;height:42px}#hrModal .hr-hand{gap:4px}#hrModal .hr-panel .hr-rl{font-size:.68em;padding:2px 5px;min-height:21px}}';
 
     var K = GameKit.create({
@@ -58,9 +58,9 @@
             ['หรือทายกฎจากแปดข้อ ถูกชนะทันที ผิดเสียหัวใจ มีสองดวง', '💡 Or name the rule from 8 · right = win · wrong = lose ❤ (you have 2)'],
             ['ไพ่หมดมือก็ชนะ ตาละสามสิบวินาที หมดเวลาสุ่มไพ่ให้', 'Empty your hand to win too · ⏱ 30 s a turn, out of time = a random card']],
         voice: 'house-voice/t', music: 'assets/sounds/house-bgm.mp3',
-        seats: [2, 4], seat: 4, level: 2, turn: 30, botMs: [700, 1700], back: 'lobby',
+        seats: [2, 9], seat: 4, level: 2, turn: 30, botMs: [700, 1700], back: 'lobby',
         timeout: ['out of time = a random card is played', 'หมดเวลา = สุ่มไพ่ในมือให้หนึ่งใบ', '시간 초과 = 손패에서 무작위 카드'],
-        bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102']],
+        bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000'], ['Hen', '2103012'], ['Frog', '0312120'], ['Mole', '3021201']],
         css: CSS,
         lobby: function (K) { return '<div class="hr-note" id="hr-lvnote" title="' + K.tt('🥄 one condition · 🥄🥄 two · 🥄🥄🥄 number + colour', 'ระดับ 🥄 ตั้งทั้งความยากของกฎและฝีมือบอท', '🥄 단계가 규칙 난이도와 봇 실력을 함께 정해요') + '">🥄 sets both: the rule and the bots</div>'
             + '<button type="button" class="hr-alt" id="hr-pod" style="width:100%;font-size:.85em" onclick="HR.pod()" title="' + K.tt('Listen to the 5-minute podcast about this game (Thai)', 'ฟังพอดแคสต์ของเกมนี้ 5 นาที', '이 게임의 5분 팟캐스트 듣기 (태국어)') + '">' + podLabel() + '</button>'; },

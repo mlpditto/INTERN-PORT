@@ -47,7 +47,7 @@ assert.match(read('public/tide.js'), /tide-voice\/t/, 'the tour voice tide-voice
   assert.equal(tiles.length, 23); const last = tiles[16];
   assert.equal(last.id, 'sch-tide-btn', 'user POV 1: Games grid ▸ ⛵ Tide Vault (17th tile, after ◈)'); assert.equal(last.t, '⛵Tide'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
-  assert.ok(tip.length === 3 && /^Tide Vault · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 3–6', 'rule 21: hover = English · Thai, Korean, 👥 🤖 3–6');
+  assert.ok(tip.length === 3 && /^Tide Vault · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 3–9', 'rule 21: hover = English · Thai, Korean, 👥 🤖 3–9');
   assert.deepEqual(await p.$eval('#u-tide-chip', (b) => [b.textContent, b.getAttribute('onclick')]), ['⛵Tide Vaultdive & bank pearls', 'tideOpen()'], 'user POV 1: 🎮 menu ▸ ⛵ Tide Vault');
   assert.deepEqual(await p.$eval('#gs-tide', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick')]), ['⛵TideVaultdive&bankpearls', 'tideOpen()'], 'user POV 1: 🎮 Games ▸ ⛵ Tide Vault');
   assert.equal(await p.evaluate(() => GameLock.need('tide')), 6, 'user POV 1: Below LV.6: 🔒 (owner 2026-12-07 — Open #1 = A, LV.6)');
@@ -83,7 +83,7 @@ assert.match(read('public/tide.js'), /tide-voice\/t/, 'the tour voice tide-voice
   assert.equal(await p.evaluate(() => localStorage.getItem('tvMusic')), 'off'); await p.click('#tv-mus');
 
   // ---- the lobby (rule 2 + user POV 2) -----------------------------------------------------------------------------------------------
-  assert.deepEqual(await p.$$eval('#tvModal .tv-pick button', (b) => b.map((x) => x.id)), ['tv-n3', 'tv-n4', 'tv-n5', 'tv-n6', 'tv-lv1', 'tv-lv2', 'tv-lv3'], 'rule 2: seats 3 · 4 · 5 · 6 + 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard');
+  assert.deepEqual(await p.$$eval('#tvModal .tv-pick button', (b) => b.map((x) => x.id)), ['tv-n3', 'tv-n4', 'tv-n5', 'tv-n6', 'tv-n7', 'tv-n8', 'tv-n9', 'tv-lv1', 'tv-lv2', 'tv-lv3'], 'rule 2: seats 3 · 4 · 5 · 6 · 7 · 8 · 9 + 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard');
   assert.equal(await p.$eval('#tv-n4', (e) => e.classList.contains('on')), true, 'rule 2: 4 seats by default');
   assert.equal(await p.textContent('#tv-start'), '▸ Start', 'user POV 2: ▸ Start');
   await p.click('#tv-n6'); await p.click('#tv-lv3');
@@ -259,7 +259,7 @@ assert.match(read('public/tide.js'), /tide-voice\/t/, 'the tour voice tide-voice
   assert.ok(await p.evaluate(() => JSON.parse(localStorage.getItem('tvStats'))['4p-l2'].n === 1), '🏆 won X of Y at this table (tvStats)');
 
   // ---- rule 22: 320 / 360 px, 3–4 seats on one row, 5–6 on two rows -------------------------------------------------------------------
-  for (const n of [3, 4, 5, 6]) {
+  for (const n of [3, 4, 5, 6, 9]) {
     await p.evaluate((k) => { TV.K.set('n', k); TV.K._clock(999, 1e7); TV.K._bots(60000, 60001); TV.K.start(5); }, n);
     for (const [w, hh] of [[320, 568], [360, 640]]) {
       await p.setViewportSize({ width: w, height: hh });

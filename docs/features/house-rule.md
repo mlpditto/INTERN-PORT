@@ -25,7 +25,7 @@ Stage 1 (2026-12-03) settled the open ❓: all 24 drafted rules kept (none dropp
 ## Scope: Lite (ขอบเขตรุ่นแรก)
 
 In this release:
-- ▸ play **you + 1–3 🤖** (2–4 seats), 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard 🧠
+- ▸ play **you + 1–8 🤖** (2–9 seats, default 4), 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard 🧠. Owner 2026-12-26: the bot table holds up to 9. There is still no friends room.
 - ❓ How to play: **one page, 5 lines, voiced**, silent until 🔈 Listen
 - 🎵 background music, the 🃏 / 🌙 pattern
 - 🔒 LV.8, the grid tile, `game_plays`, admin 🎮 chip

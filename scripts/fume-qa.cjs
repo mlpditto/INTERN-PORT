@@ -51,7 +51,7 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
   assert.equal(tiles.length, 23); const last = tiles[17];
   assert.equal(last.id, 'sch-fume-btn', 'user POV 1: Games grid ▸ 🧪 Fume Hall (18th tile, after ⛵)'); assert.equal(tiles[16].id, 'sch-tide-btn'); assert.equal(last.t, '🧪Fume'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
-  assert.ok(tip.length === 3 && /^Fume Hall · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 3–6', 'rule 17: hover = English · Thai, Korean, 👥 🤖 3–6');
+  assert.ok(tip.length === 3 && /^Fume Hall · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 3–9', 'rule 17: hover = English · Thai, Korean, 👥 🤖 3–9');
   assert.deepEqual(await p.$eval('#u-fume-chip', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick')]), ['🧪FumeHallmasks&teststrips', 'fumeOpen()'], 'user POV 1: 🎮 menu ▸ 🧪 Fume Hall');
   assert.deepEqual(await p.$eval('#gs-fume', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick')]), ['🧪FumeHallmasks&teststrips', 'fumeOpen()'], 'user POV 1: 🎮 Games ▸ 🧪 Fume Hall');
   assert.equal(await p.evaluate(() => GameLock.need('fume')), 6, 'user POV 1: Below LV.6: 🔒 (owner 2026-12-08, LV.6)');
@@ -110,7 +110,7 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
   await p.click('#fh-snd'); assert.equal(await p.textContent('#fh-snd'), '🔇'); assert.equal((await sndLabels())[1].cap, 'All sound', 'the caption survives 🔊 → 🔇'); await p.click('#fh-snd');
 
   // ---- the lobby (rule 1 + user POV 2) -----------------------------------------------------------------------------------------------
-  assert.deepEqual(await p.$$eval('#fhModal .fh-pick button', (b) => b.map((x) => x.id)), ['fh-n3', 'fh-n4', 'fh-n5', 'fh-n6', 'fh-lv1', 'fh-lv2', 'fh-lv3'], 'rule 1 + user POV 2: seats 3 · 4 · 5 · 6 + 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard');
+  assert.deepEqual(await p.$$eval('#fhModal .fh-pick button', (b) => b.map((x) => x.id)), ['fh-n3', 'fh-n4', 'fh-n5', 'fh-n6', 'fh-n7', 'fh-n8', 'fh-n9', 'fh-lv1', 'fh-lv2', 'fh-lv3'], 'rule 1 + user POV 2: seats 3 · 4 · 5 · 6 · 7 · 8 · 9 + 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard');
   assert.equal(await p.$eval('#fh-n4', (e) => e.classList.contains('on')), true, 'rule 1: 4 seats by default');
   assert.equal(await p.textContent('#fh-start'), '▸ Start', 'user POV 2: ▸ Start');
   await p.click('#fh-n6'); await p.click('#fh-lv3');
@@ -373,7 +373,7 @@ assert.ok(!/alice|borderland|tv show|game show/i.test(src), 'our own mechanics, 
   assert.ok(await p.evaluate(() => JSON.parse(localStorage.getItem('fhStats'))['4p-l2'].n === 1), '🏆 won X of Y at this table (fhStats)');
 
   // ---- rule 18: 320 / 360 px, 3–6 seats, the 9 doors on one row ---------------------------------------------------------------------
-  for (const n of [3, 4, 5, 6]) {
+  for (const n of [3, 4, 5, 6, 9]) {
     await p.evaluate((k) => { FH.K.set('n', k); FH.K._clock(999, 1e7); FH.K._bots(60000, 60001); FH.K.start(5); }, n);
     for (const [w, hh] of [[320, 568], [360, 640]]) {
       await p.setViewportSize({ width: w, height: hh });

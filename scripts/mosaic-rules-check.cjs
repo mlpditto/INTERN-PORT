@@ -22,9 +22,9 @@ function round(g, shapes, bids) {
 assert.equal(M.ROUNDS, 7, 'rule 1: 1 game = 7 rounds');
 assert.deepEqual(M.SEC, { choose: 20, bid: 25, reveal: 5 }, 'rule 1: choose 20 s → bid 25 s → reveal 5 s');
 assert.ok(7 * (20 + 25 + 5) >= 5.5 * 60 && 7 * 50 <= 6.5 * 60, 'rule 1: about 6 minutes to the result');
-assert.deepEqual(M.SEATS, [6, 8], 'rule 2: 6 · 7 · 8 seats');
-assert.throws(() => game(5), 'rule 2: fewer than 6 seats is refused'); assert.throws(() => game(9), 'rule 2: more than 8 is refused');
-for (const n of [6, 7, 8]) assert.equal(game(n).n, n, 'rule 2: ' + n + ' seats');
+assert.deepEqual(M.SEATS, [6, 9], 'rule 2: 6 · 7 · 8 · 9 seats');
+assert.throws(() => game(5), 'rule 2: fewer than 6 seats is refused'); assert.throws(() => game(10), 'rule 2: more than 9 is refused');
+for (const n of [6, 7, 8, 9]) assert.equal(game(n).n, n, 'rule 2: ' + n + ' seats');
 {
   const g = game(6);
   assert.deepEqual(M.COINS, [1, 1, 1, 2, 2, 2, 3, 3, 5, 10], 'rule 3: 1 ×3 · 2 ×3 · 3 ×2 · 5 ×1 · 10 ×1');

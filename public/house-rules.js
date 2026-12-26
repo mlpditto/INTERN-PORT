@@ -1,5 +1,5 @@
 /* 🎲 House Rule — the rules, pure (owner 2026-12-02/03, docs/features/house-rule.md; our own rules, not a commercial game's).
-   A hidden house rule decides which cards may join the row. 4 colours (🔴 🟡 🟢 🔵) × 1–9, two copies = 72 cards; 2–4 seats,
+   A hidden house rule decides which cards may join the row. 4 colours (🔴 🟡 🟢 🔵) × 1–9, two copies = 72 cards; 2–9 seats,
    7 cards each; one card from the deck starts the row (always ✓). A turn: ▶ play a card — it fits → it joins the row ✓; it does
    not → it lies ✗ under the last ✓ card and you draw 1 (none from an empty deck) — or 💡 name the rule from 8 rule cards (the
    secret + the 7 other rules of the level, shuffled, the same for everyone): right = you win, wrong = ❤ −1 (2 each) and that card
@@ -21,7 +21,7 @@
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.HouseRules = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var HAND = 7, HEARTS = 2, CAP = 40, MIN = 2, MAX = 4;
+    var HAND = 7, HEARTS = 2, CAP = 40, MIN = 2, MAX = 9;   // owner 2026-12-26: a bot table holds up to 9 (72 cards, 7 each)
     var COLORS = ['🔴', '🟡', '🟢', '🔵'], CNAME = ['red', 'yellow', 'green', 'blue'];
     // V101.492 colour-blind (docs/features/house-rule.md rule 29): one fixed shape a colour, next to every colour on screen
     var SHAPES = ['●', '▲', '■', '◆'], THC = ['แดง', 'เหลือง', 'เขียว', 'น้ำเงิน'];
@@ -79,9 +79,9 @@
     /** does card k fit rule id after the last ✓ card lk? */
     function fits(id, k, lk) { return !!BY[id].f(face(k), face(lk)); }
 
-    /** a new game: players = [{ id, name, bot, level }], 2–4 seats; level 1–3 = the rule level (and the bots'); seed = any whole number */
+    /** a new game: players = [{ id, name, bot, level }], 2–9 seats; level 1–3 = the rule level (and the bots'); seed = any whole number */
     function create(players, seed, level) {
-        var n = players.length; if (n < MIN || n > MAX) throw new Error('2–4 seats');
+        var n = players.length; if (n < MIN || n > MAX) throw new Error('2–9 seats');
         var lv = level >= 1 && level <= 3 ? level : 1;
         var g = { n: n, rs: (seed >>> 0) || 1, level: lv, turn: 0, turns: 0, over: null, last: null, hist: [] };
         var deck = []; for (var k = 0; k < 72; k++) deck.push(k);
