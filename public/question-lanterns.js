@@ -41,8 +41,9 @@
     function $(sel) { return ov.querySelector(sel); }
     // a phone, ID or HN: 7 or more digits (Thai and full-width too), up to 3 spaces / dashes / dots / brackets between them. Not "/": blood pressures (120/80 130/85)
     function looksPersonal(s) { return /\d(?:[\s.\-()]{0,3}\d){6,}/.test(String(s).normalize('NFKC').replace(/[๐-๙]/g, function (c) { return c.charCodeAt(0) - 0x0E50; })); }
-    // LINE on a slow network: the sign-in may not be linked to its user yet, and the rules would refuse everything (index.html; never rejects)
-    function linked() { return Promise.resolve(typeof window.ensureAuthLink === 'function' ? window.ensureAuthLink() : null); }
+    // LINE on a slow network: the sign-in may not be linked to its user yet, and the rules would refuse everything (index.html; never rejects).
+    // Not in a LIFF preview: there the sign-in is the admin's, and linking it would write to the real database
+    function linked() { return Promise.resolve(!S.present && !viewOnly() && typeof window.ensureAuthLink === 'function' ? window.ensureAuthLink() : null); }
     function sorted(list, st) { return list.filter(function (q) { return q.status === st; }).sort(function (a, b) { return (b.votes || 0) - (a.votes || 0) || (a.ms || 0) - (b.ms || 0); }); }
 
     // ── the four writes: each is one batch, so the count and the vote docs never drift apart ──
@@ -177,11 +178,11 @@
         if (text.length > MAX || name.length > NAME) { var long = text.length > MAX; err.textContent = long ? text.length + '/' + MAX : name.length + '/' + NAME; (long ? ta : nm).focus(); return; }   // an IME can pass maxlength
         if (looksPersonal(text) || looksPersonal(name)) { err.textContent = L.digits; (looksPersonal(text) ? ta : nm).focus(); return; }
         if (go.disabled || !canWrite()) return;
-        S.sending = go.disabled = true; go.textContent = L.sending;
+        var bad = false; S.sending = go.disabled = true; go.textContent = L.sending;
         return linked().then(function () { return saveAsk(store(), person(), text, name); }).then(function (id) {
             S.votes[id] = S.mine[id] = true; S.tab = 'open'; S.msg = ''; ta.value = ''; ta.oninput(); $('.ql-dlg').close(); paint(); fly();
-        }).catch(function (e) { console.warn('question lanterns:', e && (e.code || e.message)); err.textContent = t().fail; })
-            .then(function () { S.sending = go.disabled = false; go.textContent = t().send; if (go.isConnected && L !== t()) relang(); });
+        }).catch(function (e) { console.warn('question lanterns:', e && (e.code || e.message)); err.textContent = t().fail; bad = true; })
+            .then(function () { S.sending = go.disabled = false; go.textContent = t().send; if (go.isConnected && L !== t()) { relang(); if (bad) $('.ql-err').textContent = t().fail; } });
     }
     function click(e) {
         var b = e.target.closest('button'), q = e.target.closest('.ql-q'), id = q && q.dataset.id;
