@@ -27,12 +27,13 @@ async function run(browser, w) {
     const seen = () => page.evaluate(() => ['doors', 'food', 'watch'].filter(v => document.getElementById('expl-' + v).getClientRects().length).join());
     const over = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     const shot = async t => { if (SHOT) await page.locator('#pane-mission-explore').screenshot({ path: path.join(SHOT, `explore-doors-${t}-${w}.png`) }); };
+    const backOnMore = () => page.waitForFunction(() => document.activeElement.dataset.k === 'more-a', null, { timeout: 3000 }).then(() => true, () => false);   // the dialog's close event comes a moment later
     const focus = () => page.evaluate(() => document.activeElement.dataset.door || document.activeElement.className);
     const tap = sel => (w < 900 ? page.tap(sel) : page.click(sel));
 
     ok(await seen() === 'doors', `D1 ${w}: Explore opens on the two doors only (${await seen()})`);
     const doors = await page.locator('#expl-doors .expl-door').allInnerTexts();
-    ok(doors.length === 2 && /Food\s+5 to open/.test(doors[0]) && /Watch\s+2 channels/.test(doors[1]), `D2 ${w}: food counts the shops not opened yet, watch the channels (${JSON.stringify(doors)})`);
+    ok(doors.length === 2 && /Food\s+5 to earn/.test(doors[0]) && /Watch\s+2 channels/.test(doors[1]), `D2 ${w}: food counts the shops not earned yet, watch the channels (${JSON.stringify(doors)})`);
     ok(await over() <= 0, `D7 ${w}: no side scroll on the doors`); await shot('home');
 
     await tap('[data-door="food"]');
@@ -40,15 +41,17 @@ async function run(browser, w) {
     ok(await page.locator('#expl-food a.expl-yt-card').count() === 0 && await page.locator('#expl-watch .expl-shop-card').count() === 0, `D3 ${w}: shops and channels never share a view`);
     const f = await page.evaluate(() => ({ names: [...document.querySelectorAll('#explore-links-list > .expl-shop-card .expl-name')].map(e => e.textContent), cols: getComputedStyle(document.getElementById('explore-links-list')).gridTemplateColumns.split(' ').length,
         small: [...document.querySelectorAll('#expl-food button, #expl-food summary')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect()).filter(b => b.height < 44 || b.width < 44).length }));
-    ok(f.names.join('|') === 'Moo Yang House|Suki Dry|Iced Tea Lab|Emily Bakes|A Very Long Restaurant Name That Wraps', `D4 ${w}: not opened yet, best reward first (${f.names.join('|')})`);
+    ok(f.names.join('|') === 'Moo Yang House|Suki Dry|Iced Tea Lab|Emily Bakes|A Very Long Restaurant Name That Wraps', `D4 ${w}: not earned yet, best reward first (${f.names.join('|')})`);
     ok(w < 700 ? f.cols === 2 : f.cols >= 4, `D4 ${w}: 2 cards a row on a phone, 4+ on a PC (${f.cols})`);
+    const hs = await page.evaluate(() => [...document.querySelectorAll('#explore-links-list > .expl-shop-card')].map(c => Math.round(c.getBoundingClientRect().height)));
+    ok(new Set(hs).size === 1, `D4 ${w}: every card has the same height, long name or not (${hs.join()})`);
     ok(f.small === 0, `D7 ${w}: every button is at least 44 px (${f.small} smaller)`);
     ok(await over() <= 0, `D7 ${w}: no side scroll in Food`); await shot('food');
 
     await tap('.expl-done > summary');
-    ok(await page.locator('.expl-done .expl-shop-card:visible').count() === 2, `D5 ${w}: ✓ Opened 2 unfolds the opened shops`);
+    ok(await page.locator('.expl-done .expl-shop-card:visible').count() === 2, `D5 ${w}: ✓ Earned 2 unfolds the opened shops`);
     await page.evaluate(() => { reviewLinkClicksCache = { ...reviewLinkClicksCache, d: { linkId: 'd' } }; renderExploreLinks(); });
-    ok(await page.locator('.expl-done .expl-shop-card:visible').count() === 3 && /4 to open/.test(await page.locator('[data-door="food"]').textContent()), `D5 ${w}: a live update moves the shop into the fold, keeps the fold open and updates the door`);
+    ok(await page.locator('.expl-done .expl-shop-card:visible').count() === 3 && /4 to earn/.test(await page.locator('[data-door="food"]').textContent()), `D5 ${w}: a live update moves the shop into the fold, keeps the fold open and updates the door`);
 
     await tap('#explore-links-list > .expl-shop-card >> nth=0 >> .expl-open');
     ok((await page.evaluate(() => window.__opened.join())) === 'a', `D6 ${w}: one tap on the card opens the shop`);
@@ -58,6 +61,23 @@ async function run(browser, w) {
     if (SHOT) await page.screenshot({ path: path.join(SHOT, `explore-doors-sheet-${w}.png`) });
     await page.keyboard.press('Escape');
     ok(!(await page.evaluate(() => document.getElementById('expl-sheet').open)), `D6 ${w}: Esc closes the sheet`);
+    ok(await backOnMore(), `D6 ${w}: Esc returns focus to the ⋯ it came from`);
+    // live updates: the list is redrawn while the keyboard is in it, and while the sheet is open
+    const k = () => page.evaluate(() => document.activeElement.dataset.k || document.activeElement.className);
+    await page.evaluate(() => { document.querySelector('.expl-done > summary').focus(); renderExploreLinks(); });
+    ok(await k() === 'done', `D5 ${w}: a live update keeps focus on the fold (${await k()})`);
+    await page.evaluate(() => { document.querySelector('[data-k="open-g"]').focus(); reviewLinksCache = reviewLinksCache.filter(l => l.id !== 'g'); renderExploreLinks(); });
+    ok(await k() === 'expl-back', `D3 ${w}: the focused shop is taken away → focus on back (${await k()})`);
+    await tap('[data-k="more-a"]');
+    await page.evaluate(() => { document.querySelector('#expl-sheet [data-k="copy"]').focus(); myExploreReviewsCache = { ...myExploreReviewsCache, a: { status: 'approved' } }; exploreReviewsCache = [...exploreReviewsCache, { linkId: 'a', displayName: 'Bua', rating: 5, text: 'new one' }]; renderExploreLinks(); });
+    ok(/✅ Reviewed/.test(await page.locator('#expl-sheet').innerText()) && /new one/.test(await page.locator('#expl-sheet').innerText()) && await k() === 'copy', `D6 ${w}: the open sheet follows live updates and keeps focus`);
+    const cp = await page.evaluate(() => { let got = '', said = ''; const ex = document.execCommand; document.execCommand = () => { const a = document.activeElement; got = a.tagName + ':' + String(a.value || '').slice(a.selectionStart, a.selectionEnd); return true; }; explCopyLinkFallback('https://e.com/a', () => { said = 'ok'; }, () => { said = 'fail'; }); document.execCommand = ex; return { got, said, left: document.querySelectorAll('#expl-sheet textarea').length }; });
+    ok(cp.got === 'TEXTAREA:https://e.com/a' && cp.said === 'ok' && !cp.left && await k() === 'copy', `D6 ${w}: the old-webview copy works inside the sheet (${JSON.stringify(cp)})`);
+    await tap('#expl-sheet .expl-x');
+    ok(!(await page.evaluate(() => document.getElementById('expl-sheet').open)) && await backOnMore(), `D6 ${w}: × closes the sheet, focus back on ⋯ although the list was redrawn (${await k()})`);
+    await tap('[data-k="more-a"]');
+    await page.evaluate(() => { reviewLinksCache = reviewLinksCache.filter(l => l.id !== 'a'); renderExploreLinks(); });
+    ok(!(await page.evaluate(() => document.getElementById('expl-sheet').open)), `D6 ${w}: the shop is taken away → its sheet closes`);
     await page.evaluate(() => explMore('c'));
     ok(/⏳ Pending/.test(await page.locator('#expl-sheet').innerText()) && await page.locator('#expl-sheet').getByRole('button', { name: /Review/ }).count() === 0, `D6 ${w}: a sent review shows its state instead of the button`);
     await page.mouse.click(5, 5);
@@ -72,7 +92,7 @@ async function run(browser, w) {
     await page.evaluate(() => { switchMissionTab('journal'); switchMissionTab('explore'); });
     ok(await seen() === 'doors', `D1 ${w}: coming back to Explore starts at the doors again`);
     await page.evaluate(() => { reviewLinkClicksCache = Object.fromEntries(reviewLinksCache.map(l => [l.id, {}])); renderExploreLinks(); });
-    ok(/✓ All opened/.test(await page.locator('[data-door="food"]').textContent()), `D2 ${w}: all opened`);
+    ok(/✓ All earned/.test(await page.locator('[data-door="food"]').textContent()), `D2 ${w}: all earned`);
     await page.evaluate(() => { reviewLinksCache = []; renderExploreLinks(); explGo('food'); });
     ok(/No links yet/.test(await page.locator('[data-door="food"]').textContent()) && await page.locator('#explore-links-empty').isVisible(), `D2 ${w}: no shops → "No links yet"`);
     ok(!errors.filter(e => !/firebase\.|Cannot read properties of undefined/.test(e)).length, `${w}: no page errors (${errors.join(' | ').slice(0, 200)})`);
@@ -81,5 +101,5 @@ async function run(browser, w) {
 (async () => {
     const browser = await chromium.launch();
     try { await Promise.all([320, 390, 1024].map(w => run(browser, w))); } finally { await browser.close(); }
-    console.log('PASS: Explore doors, 🍜 Food | 📺 Watch, best reward first, ✓ Opened fold, ⋯ sheet, back + focus, 320 / 390 / 1024 · ' + n + ' checks');
+    console.log('PASS: Explore doors, 🍜 Food | 📺 Watch, best reward first, ✓ Earned fold, ⋯ sheet, back + focus, 320 / 390 / 1024 · ' + n + ' checks');
 })().catch(e => { console.error('FAIL: ' + e.message); process.exit(1); });

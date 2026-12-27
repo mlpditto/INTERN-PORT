@@ -3,7 +3,7 @@
 
 <head>
     <script src="quiz-revision.js?v=V100.07"></script>
-    <title>Internship Portfolio (V101.624)</title>
+    <title>Internship Portfolio (V101.627)</title>
     <script>document.addEventListener('touchstart', function () {}, { passive: true }); /* V101.337: lets iOS show :active on tap */</script>
     <link rel="stylesheet" href="nika-ask.css?v=V101.308">
     <link rel="stylesheet" href="daily-canvas.css?v=V101.266">
@@ -627,7 +627,7 @@
         }
         /* V101.154: Explore shop = ONE tinted tile. Colour comes from the shop's category (--bg / --st / --tx set inline), the name and category sit
            straight on that background (no footer band), the whole tile is the Open button (.expl-open overlay), the small tools sit above it. */
-        .expl-shop-card { position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:16px 10px 14px; min-height:150px; min-width:0; overflow:hidden; border:1px solid var(--st, #e2e8f0); border-radius:16px; background:linear-gradient(160deg, var(--st, #eef2f7), var(--bg, #f8fafc) 72%); }
+        .expl-shop-card { position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:16px 10px 14px; min-height:204px; box-sizing:border-box; min-width:0; overflow:hidden; border:1px solid var(--st, #e2e8f0); border-radius:16px; background:linear-gradient(160deg, var(--st, #eef2f7), var(--bg, #f8fafc) 72%); }
         /* two doors, then one view: 2 big cards a row on a phone, more on a PC */
         #pane-mission-explore [hidden] { display:none; }
         #expl-doors { display:grid; gap:12px; }
@@ -638,11 +638,13 @@
         .expl-door-pics { display:flex; gap:8px; height:52px; margin-top:14px; overflow:hidden; flex-wrap:wrap; }
         .expl-door.w .expl-door-pics { height:auto; flex-wrap:nowrap; } .expl-door .expl-yt-cover { flex:1; max-width:200px; }
         .expl-back { display:inline-flex; align-items:center; gap:8px; width:auto; min-height:44px; margin:0 0 8px; padding:0 14px 0 4px; border:0; background:none; box-shadow:none; color:#334155; font:inherit; font-size:1.1em; font-weight:800; cursor:pointer; } .expl-back > span { font-size:1.5em; line-height:1; }
+        .expl-shop-card .expl-name { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }   /* the full name is in the button label and the ⋯ sheet */
         #explore-links-list, .expl-done-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
         .expl-more { position:absolute; top:0; right:0; z-index:3; width:44px; height:44px; min-height:0; margin:0; padding:0; border:0; background:none; box-shadow:none; color:var(--tx, #64748b); font-size:20px; line-height:1; cursor:pointer; }
         .expl-done { grid-column:1 / -1; } .expl-done > summary { display:flex; align-items:center; gap:8px; min-height:48px; list-style:none; color:#15803d; font-weight:800; cursor:pointer; } .expl-done > summary::-webkit-details-marker { display:none; }
         .expl-done > summary > span:last-child { margin-left:auto; display:flex; gap:4px; } .expl-done[open] > summary > span:last-child { display:none; } .expl-done-grid { padding-top:4px; }
-        #expl-sheet { width:min(100%, 440px); max-width:none; margin:auto auto 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom, 0px)); border:0; border-radius:20px 20px 0 0; background:#fff; color:#1f2937; text-align:center; max-height:80vh; overflow-y:auto; box-sizing:border-box; } #expl-sheet::backdrop { background:rgba(15,23,42,.5); }
+        #expl-sheet { width:min(100%, 440px); max-width:none; margin:auto auto 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom, 0px)); border:0; border-radius:20px 20px 0 0; background:#fff; color:#1f2937; text-align:center; max-height:80vh; max-height:80dvh; overflow-y:auto; box-sizing:border-box; } #expl-sheet::backdrop { background:rgba(15,23,42,.5); }
+        .expl-x { position:absolute; top:4px; right:4px; width:44px; height:44px; min-height:0; margin:0; padding:0; border:0; background:none; box-shadow:none; color:#64748b; font-size:24px; line-height:1; cursor:pointer; }
         #expl-sheet h3 { margin:8px 0 14px; font-size:1.1em; overflow-wrap:anywhere; }
         .expl-sheet-row { display:flex; gap:8px; } .expl-sheet-row > * { flex:1; display:flex; align-items:center; justify-content:center; min-height:46px; margin:0; padding:0 8px; border:1px solid #e2e8f0; border-radius:12px; background:#fff; box-shadow:none; color:#334155; font:inherit; font-size:0.9em; font-weight:700; box-sizing:border-box; } .expl-sheet-row > button { cursor:pointer; }
         #expl-sheet .expl-peer-list { margin-top:12px; text-align:left; }
@@ -5170,7 +5172,7 @@
                                     No links yet
                                 </div>
                                 </div>
-                                <dialog id="expl-sheet" class="lang-no-toggle" aria-labelledby="expl-sheet-t" onclick="if (event.target === this) this.close()"></dialog>
+                                <dialog id="expl-sheet" class="lang-no-toggle" aria-labelledby="expl-sheet-t" onclick="if (event.target === this) this.close()" onclose="explSheetClosed()"></dialog>
 
                                 <!-- V96.64: "Link ที่ฉันเสนอ · My suggested links" used to have its
                                      own collapsible section here — moved into the Work tab's unified
@@ -11797,14 +11799,30 @@
                 const own = EXPLORE_YT.includes(l) && /^https:\/\/yt3\.googleusercontent\.com\/[A-Za-z0-9_-]+=s88-c-k-c0x00ffffff-no-rj$/.test(l.avatar || '')   // built-in list only
                     ? `<img class="expl-yt-avatar" src="${l.avatar}" alt="" width="44" height="44" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
                 const handle = explYtKey(at) && explYtKey(at) !== explYtKey(title) ? `<span class="expl-cat">${escapeHtml(at)}</span>` : '';   // the @handle only when it is not just the name again
-                return `<a class="expl-yt-card" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" data-yt="${escapeHtml(l.id || '')}" aria-label="Open the YouTube channel ${name} (new tab)" title="Opens YouTube in a new tab · no Beri" data-th-title="เปิด YouTube ในแท็บใหม่ · ไม่ได้ Beri" data-kr-title="새 탭에서 YouTube 열기 · Beri 없음">`
+                return `<a class="expl-yt-card" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" data-yt="${escapeHtml(l.id || '')}" data-k="yt-${escapeHtml(l.id || '')}" aria-label="Open the YouTube channel ${name} (new tab)" title="Opens YouTube in a new tab · no Beri" data-th-title="เปิด YouTube ในแท็บใหม่ · ไม่ได้ Beri" data-kr-title="새 탭에서 YouTube 열기 · Beri 없음">`
                     + `<span class="expl-yt-cover" style="--h:${explYtHue(title)}"><span class="expl-yt-letter" aria-hidden="true">${letter}</span>${cover}${own}<span class="expl-yt-play" aria-hidden="true">▶</span></span><span class="expl-name">${name}</span>${handle}</a>`;
             }).join('');
         }
 
         document.addEventListener('DOMContentLoaded', () => { try { renderExploreChannels(); renderExploreDoors(); } catch (e) { console.warn('explore channels', e); } });   // V101.602: shown before the links load
 
+        // a live update redraws the lists: put the keyboard back on the same control (data-k), or on ‹ Back when that control is gone
+        function explFocusKey() { const a = document.activeElement, p = a && a.closest('#expl-food, #expl-watch'); return p && a.dataset.k ? { k: a.dataset.k, p } : null; }
+        function explFocusBack(was) {
+            if (!was || !was.p.getClientRects().length) return;
+            const to = [...was.p.querySelectorAll('[data-k]')].find(e => e.dataset.k === was.k && e.getClientRects().length) || was.p.querySelector('.expl-back');
+            to.focus({ preventScroll: true });
+        }
+
         function renderExploreLinks() {
+            const at = explFocusKey();
+            explDrawLinks();
+            explFocusBack(at);
+            const box = document.getElementById('expl-sheet');
+            if (box && box.open) explSheetPaint();
+        }
+
+        function explDrawLinks() {
             const container = document.getElementById('explore-links-list');
             const empty = document.getElementById('explore-links-empty');
             renderExploreChannels();   // V101.602
@@ -11838,8 +11856,8 @@
                     <div class="expl-shop-card${clicked ? ' expl-earned' : ''}" style="${tint}">
                         <!-- V101.154: the whole tile opens the shop (this overlay is the real button — keeps the earn / daily-cap tooltip); ⋯ (review · copy · others' reviews) sits above it.
                              Only explOpenLink earns Beri. -->
-                        <button type="button" class="expl-open" onclick="explOpenLink('${link.id}')" aria-label="Open ${safeTitle}" title="Earn once per shop · Daily cap applies (${REVIEW_LINK_DAILY_BERI_CAP} Beri/day)" data-th-title="กดเปิดลิงก์ครั้งแรก รับ Beri ทันที (แต่ละร้านได้ครั้งเดียว จำกัดวันละ ${REVIEW_LINK_DAILY_BERI_CAP} Beri)"></button>
-                        <button type="button" class="expl-more" onclick="explMore('${link.id}')" aria-haspopup="dialog" aria-label="More: ${safeTitle}" title="Review · copy link" data-th-title="รีวิว · คัดลอกลิงก์" data-kr-title="리뷰 · 링크 복사">⋯</button>
+                        <button type="button" class="expl-open" data-k="open-${link.id}" onclick="explOpenLink('${link.id}')" aria-label="Open ${safeTitle}" title="Earn once per shop · Daily cap applies (${REVIEW_LINK_DAILY_BERI_CAP} Beri/day)" data-th-title="กดเปิดลิงก์ครั้งแรก รับ Beri ทันที (แต่ละร้านได้ครั้งเดียว จำกัดวันละ ${REVIEW_LINK_DAILY_BERI_CAP} Beri)"></button>
+                        <button type="button" class="expl-more" data-k="more-${link.id}" onclick="explMore('${link.id}')" aria-haspopup="dialog" aria-label="More: ${safeTitle}" title="Review · copy link" data-th-title="รีวิว · คัดลอกลิงก์" data-kr-title="리뷰 · 링크 복사">⋯</button>
                         <div class="expl-hero">${logoHtml}</div>
                         <div class="expl-name">${safeTitle}</div>
                         ${cat ? `<div class="expl-cat">${cat[0]} ${cat[1]}</div>` : ''}
@@ -11848,10 +11866,10 @@
             };
             const left = explToOpen(), done = shops.filter(l => reviewLinkClicksCache[l.id]);
             const was = container.querySelector('.expl-done');
-            container.innerHTML = left.map(card).join('') + (done.length ? `<details class="expl-done"${(was ? was.open : !left.length) ? ' open' : ''}><summary>✓ Opened <span>${done.length}</span><span aria-hidden="true">${done.slice(0, 4).map(l => explLogoHtml(l, 28)).join('')} ▾</span></summary><div class="expl-done-grid">${done.map(card).join('')}</div></details>` : '');
+            container.innerHTML = left.map(card).join('') + (done.length ? `<details class="expl-done"${(was ? was.open : !left.length) ? ' open' : ''}><summary data-k="done" title="Beri earned" data-th-title="ได้ Beri แล้ว" data-kr-title="Beri 받음">✓ Earned <span>${done.length}</span><span aria-hidden="true">${done.slice(0, 4).map(l => explLogoHtml(l, 28)).join('')} ▾</span></summary><div class="expl-done-grid">${done.map(card).join('')}</div></details>` : '');
         }
 
-        // shops this intern has not opened yet, best reward first (ties: list order)
+        // shops that have not paid this intern Beri yet (a shop opened over the daily cap stays here, it can still pay tomorrow), best reward first (ties: list order)
         function explToOpen() {
             return reviewLinksCache.filter(l => l.type !== 'youtube' && !reviewLinkClicksCache[l.id]).sort((a, b) => (b.beriReward || 0) - (a.beriReward || 0));
         }
@@ -11860,8 +11878,8 @@
             const box = document.getElementById('expl-doors'); if (!box) return;
             const left = explToOpen(), any = reviewLinksCache.some(l => l.type !== 'youtube'), ch = explYtList();
             const at = box.contains(document.activeElement) && document.activeElement.dataset.door;   // a live update must not drop the keyboard's place
-            box.innerHTML = `<button type="button" class="expl-door" data-door="food" onclick="explGo('food')"><b>🍜 Food</b><small>${left.length ? left.length + ' to open' : any ? '✓ All opened' : 'No links yet'}</small><span class="expl-door-pics" aria-hidden="true">${left.slice(0, 5).map(l => explLogoHtml(l, 48)).join('')}</span></button>`
-                + `<button type="button" class="expl-door w" data-door="watch" onclick="explGo('watch')"><b>📺 Watch</b><small>${ch.length} ${ch.length === 1 ? 'channel' : 'channels'}</small><span class="expl-door-pics" aria-hidden="true">${ch.slice(0, 2).map(l => `<span class="expl-yt-cover" style="--h:${explYtHue(l.title)}">${EXPLORE_YT.includes(l) ? `<img src="${l.cover}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span>`).join('')}</span></button>`;
+            box.innerHTML = `<button type="button" class="expl-door" data-door="food" onclick="explGo('food')" title="Shops that still give Beri" data-th-title="ร้านที่ยังรับ Beri ได้" data-kr-title="아직 Beri를 받을 수 있는 가게"><b>🍜 Food</b><small>${left.length ? left.length + ' to earn' : any ? '✓ All earned' : 'No links yet'}</small><span class="expl-door-pics" aria-hidden="true">${left.slice(0, 5).map(l => explLogoHtml(l, 48)).join('')}</span></button>`
+                + `<button type="button" class="expl-door w" data-door="watch" onclick="explGo('watch')" title="YouTube channels" data-th-title="ช่อง YouTube" data-kr-title="YouTube 채널"><b>📺 Watch</b><small>${ch.length} ${ch.length === 1 ? 'channel' : 'channels'}</small><span class="expl-door-pics" aria-hidden="true">${ch.slice(0, 2).map(l => `<span class="expl-yt-cover" style="--h:${explYtHue(l.title)}">${EXPLORE_YT.includes(l) ? `<img src="${l.cover}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span>`).join('')}</span></button>`;
             if (at) box.querySelector('[data-door="' + at + '"]').focus({ preventScroll: true });
         }
 
@@ -11875,15 +11893,34 @@
 
         // ⋯ on a shop card: write a review (or its state) · copy the link · other people's approved reviews. None of these earns Beri by itself.
         function explMore(linkId) {
-            const link = reviewLinksCache.find(l => l.id === linkId), box = document.getElementById('expl-sheet');
-            if (!link || !box) return;
+            const box = document.getElementById('expl-sheet');
+            if (!box || !reviewLinksCache.some(l => l.id === linkId)) return;
+            box.dataset.link = linkId; box.innerHTML = '';
+            explSheetPaint();
+            if (!box.open) box.showModal();
+        }
+
+        // Esc / × / outside: back to the ⋯ it came from (the list may have been redrawn meanwhile)
+        function explSheetClosed() {
+            const a = document.activeElement, food = document.getElementById('expl-food'), box = document.getElementById('expl-sheet');
+            if (!a || a === document.body || food.contains(a) || box.contains(a)) explFocusBack({ k: 'more-' + box.dataset.link, p: food });
+        }
+
+        // also runs on every live update while the sheet is open
+        function explSheetPaint() {
+            const box = document.getElementById('expl-sheet'), linkId = box.dataset.link, link = reviewLinksCache.find(l => l.id === linkId);
+            if (!link) { box.close(); return; }   // the admin took the shop away
+            const at = box.contains(document.activeElement) && document.activeElement.dataset.k;
             const mine = myExploreReviewsCache[linkId], st = mine && ({ pending: ['⏳ Pending', 'title="Review waiting for a check" data-th-title="รีวิวรอตรวจ" data-kr-title="검토 대기 중인 리뷰"'], approved: ['✅ Reviewed', 'title="Review approved" data-th-title="รีวิวผ่านแล้ว" data-kr-title="승인된 리뷰"'] }[mine.status] || ['❌ Not accepted', 'title="Review not accepted" data-th-title="รีวิวไม่ผ่าน" data-kr-title="반려된 리뷰"']);
             const peers = exploreReviewsCache.filter(r => r.linkId === linkId);
             const review = st ? `<span ${st[1]}>${st[0]}</span>`
-                : `<button type="button" onclick="document.getElementById('expl-sheet').close(); openExploreReviewModal('${linkId}')" title="Write a review, +1 Beri" data-th-title="เขียนรีวิว ได้ 1 Beri" data-kr-title="리뷰 작성 시 1 Beri">✍️ Review · 🪙 +1</button>`;
-            box.innerHTML = `${explLogoHtml(link, 64)}<h3 id="expl-sheet-t">${escapeHtml(link.title || 'Untitled')}</h3><div class="expl-sheet-row">${review}<button type="button" onclick="explCopyLink('${linkId}')" title="Copy link" data-th-title="คัดลอกลิงก์" data-kr-title="링크 복사">📋 Copy link</button></div>`
+                : `<button type="button" data-k="review" onclick="document.getElementById('expl-sheet').close(); openExploreReviewModal('${linkId}')" title="Write a review, +1 Beri once approved" data-th-title="เขียนรีวิว รับ 1 Beri หลังแอดมินอนุมัติ" data-kr-title="리뷰 작성, 관리자 승인 후 1 Beri 지급">✍️ Review · 🪙 +1</button>`;
+            const html = `<button type="button" class="expl-x" data-k="x" onclick="this.closest('dialog').close()" aria-label="Close" title="Close" data-th-title="ปิด" data-kr-title="닫기">×</button>${explLogoHtml(link, 64)}<h3 id="expl-sheet-t">${escapeHtml(link.title || 'Untitled')}</h3><div class="expl-sheet-row">${review}<button type="button" data-k="copy" onclick="explCopyLink('${linkId}')" title="Copy link" data-th-title="คัดลอกลิงก์" data-kr-title="링크 복사">📋 Copy link</button></div>`
                 + (peers.length ? `<div class="expl-peer-list">${peers.map(r => `<div style="padding:6px 0; font-size:13px; color:#475569;"><strong>${escapeHtml(r.displayName || 'Anonymous')}</strong>${r.rating ? ` <span style="color:#f59e0b; font-weight:800;">★${Number(r.rating) || ''}</span>` : ''}${Array.isArray(r.tags) ? ' ' + EXPLORE_REVIEW_TAGS.filter(t => r.tags.includes(t[0])).map(t => t[1]).join('') : ''}${r.text ? ': ' + escapeHtml(r.text) : ''}</div>`).join('')}</div>` : '');
-            box.showModal();
+            if (box._html === html && box.innerHTML) return;   // nothing changed
+            const y = box.scrollTop;
+            box.innerHTML = box._html = html; box.scrollTop = y;
+            if (at) (box.querySelector('[data-k="' + at + '"]') || box.querySelector('.expl-x')).focus({ preventScroll: true });
         }
 
         // Plain clipboard copy — no Beri credit (copying isn't opening/viewing the
@@ -11909,11 +11946,13 @@
                 ta.value = url;
                 ta.style.position = 'fixed';
                 ta.style.opacity = '0';
-                document.body.appendChild(ta);
+                const was = document.activeElement;
+                (document.querySelector('dialog[open]') || document.body).appendChild(ta);   // an open modal keeps focus inside itself, so the box must be in it
                 ta.focus();
                 ta.select();
                 const ok = document.execCommand('copy');
-                document.body.removeChild(ta);
+                ta.remove();
+                if (was && was.focus) was.focus({ preventScroll: true });
                 ok ? done() : fail();
             } catch (e) { fail(); }
         }

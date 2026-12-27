@@ -1,5 +1,5 @@
 // V101.154 / V102.241 — Explore shop tiles: ONE tinted surface (name + category sit on the background), whole tile opens the shop,
-// every tile the same size, best reward first, opened shops in the closed fold "✓ Opened N", no category = neutral tile. The REAL public/index.html + renderExploreLinks in Chromium.
+// every tile the same size, best reward first, opened shops in the closed fold "✓ Earned N", no category = neutral tile. The REAL public/index.html + renderExploreLinks in Chromium.
 // Also: admin RL_CATEGORIES and index EXPLORE_CATS carry the same keys.
 const path = require('node:path'), fs = require('node:fs'), assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
@@ -62,7 +62,7 @@ assert.ok(/id="rl-category"/.test(adm) && /rlPaintCats\(\);/.test(adm) && /data\
         assert.equal(r.n, 6);
         assert.deepEqual(r.names, ['BEARHOUSE', 'สุกี้แห้ง 100 ปี', 'Weird', 'Emily', 'PRE&PRO PnP', 'Solsot'], 'best reward first (ties keep the list order), the opened shop last');
         assert.deepEqual(r.earned, [false, false, false, false, false, true]);
-        assert.ok(!r.fold.open && r.fold.n === 1 && /^✓ Opened 1/.test(r.fold.sum) && r.fold.h >= 44, 'opened shops sit in a closed fold: ' + JSON.stringify(r.fold));
+        assert.ok(!r.fold.open && r.fold.n === 1 && /^✓ Earned 1/.test(r.fold.sum) && r.fold.h >= 44, 'opened shops sit in a closed fold: ' + JSON.stringify(r.fold));
         assert.equal(r.cols, 2, 'two columns on a phone');
         assert.ok(r.widths.slice(0, 5).every(w => w === r.widths[0] && w > 120), 'every tile has the same width: ' + r.widths.join(','));
         assert.ok(r.cats[0].includes('Grill') && r.cats[5].includes('Healthy') && r.cats[2] === '' && r.cats[4] === '', 'category label only for a known category: ' + JSON.stringify(r.cats));
