@@ -36,16 +36,17 @@ Pictures (made-up questions): ![Home, list, ask, EN, KO, presenter](img/question
 - Anyone with the Firebase console can see who asked and voted. In a very small group people may guess.
 - Membership is as strong as `users` is today: not tamper-proof (see the note above `match /users`).
 - No limit on how many questions one person sends. Removing a question leaves its vote docs (question id, person, time) behind.
+- The latest 100 questions are read, answered ones included: past that, old waiting questions drop off the board without a notice. Remove old answered ones now and then.
 - A typed nickname is not checked against the profile.
 
 ## Go live and roll back (each step needs the owner's yes)
 
 1. Take the V101.x (game side) and V102.x numbers, set both titles and the four `?v=` values, merge production in again, CI green.
-2. Read the live rules and check they still equal `production:firestore.rules` (they did on 2026-12-27). If not, stop.
+2. Read the live rules and check they still equal `production:firestore.rules` (they did on 2026-12-27). If not, stop. Keep a copy of the live rules file. Check that `git diff origin/production -- firestore.rules` only adds lines, all of them lantern blocks.
 3. Rules first, from this branch: `firebase deploy --only firestore:rules --project intern-port-edfa7`. Always name the project: the CLI default on a PC can be another app, and its rules would be replaced. This adds 3 collections and changes no existing line; nothing on the live site uses them yet.
-4. Merge the PR (web). Then one admin and one intern open the board in LINE on a phone; ask, vote, answer, remove a test question.
+4. Merge the PR (web) and wait for the Pages deploy; LINE can keep the old page until it is closed and opened again. Real sign-in can only be tried after this step; before it, the trial page (#2798, made-up data) is the phone test. Then one admin and one intern open the board in LINE on a phone; ask, vote, answer, remove a test question.
 
-Roll back: revert the web merge first (the Home row and the ⋯ button go away). The rules can stay, unused; to take them out, deploy `firestore.rules` from production before this PR with the same command. Questions already sent stay in the database until an admin deletes them.
+Roll back: revert the web merge first (the Home row and the ⋯ button go away). The rules can stay, unused; to take them out, remove only the lantern blocks from the production file of that day and deploy it with the same command. Never deploy an older file: it would undo rules that went live later. Questions already sent stay in the database until an admin deletes them.
 
 ## Scripts that drive it
 

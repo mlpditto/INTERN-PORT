@@ -58,7 +58,7 @@ const votes = async id => +(await get({ token: 'owner' }, 'lantern_questions', i
     await ok('control: the hand-made batch is valid', ask(a, nid()));
     await no('not enrolled', Q.saveAsk(db(out), out.pid, 'hello there', '')); await no('an unproven link', Q.saveAsk(db(forged), linked.pid, 'hello there', ''));
     await no('signed out', commit(null, [write('set', names('z', a).q, good)]));
-    for (const [w, q] of [['201 characters', { text: 'x'.repeat(201) }], ['4 characters', { text: 'abcd' }], ['only spaces', { text: ' '.repeat(20) }], ['a long name', { name: 'n'.repeat(31) }], ['starts with 50 votes', { votes: 50 }], ['starts answered', { status: 'done' }], ['an extra field (uid)', { uid: a.uid }]])
+    for (const [w, q] of [['201 characters', { text: 'x'.repeat(201) }], ['4 characters', { text: 'abcd' }], ['only spaces', { text: ' '.repeat(20) }], ['a long name', { name: 'n'.repeat(31) }], ['a name of spaces', { name: '   ' }], ['starts with 50 votes', { votes: 50 }], ['starts answered', { status: 'done' }], ['an extra field (uid)', { uid: a.uid }]])
         await no('ask: ' + w, ask(a, nid(), { q }));
     await no('no asker doc', ask(a, nid(), {}, 'a')); await no('no vote doc', ask(a, nid(), {}, 'v')); await no('asker + vote without a question', ask(a, nid(), {}, 'q'));
     await no('someone else named as asker', ask(a, nid(), { a: { pid: b.pid } }));
@@ -86,5 +86,14 @@ const votes = async id => +(await get({ token: 'owner' }, 'lantern_questions', i
     await no('a member removes another’s question', Q.saveRemove(db(b), q1)); await no('the asker drops only the asker doc', commit(a, [write('delete', names(q1, a).a)]));
     await ok('the asker removes their own', Q.saveRemove(db(a), q1)); await ok('an admin removes any', Q.saveRemove(db(adm), q2));
     assert.strictEqual((await get(owner, 'lantern_questions', q1)).status, 404); assert.strictEqual((await get(owner, 'lantern_askers', q2)).status, 404);
+    // 5. a removed question leaves nothing that can be used (review 2026-12-27)
+    const q3 = await ok('ask again', Q.saveAsk(db(a), a.pid, 'a question to remove', '')), n3 = u => names(q3, u); await ok('b votes', Q.saveVote(db(b), b.pid, q3, true));
+    await no('the asker removes the question but leaves the asker doc', commit(a, [write('delete', n3(a).q)])); await no('…an admin neither', commit(adm, [write('delete', n3(a).q)]));
+    await ok('console: only the question is gone', commit(owner, [write('delete', n3(a).q)]));
+    await no('a new question under the old asker', commit(linked, [write('set', n3(linked).q, good), write('set', n3(linked).v, { qid: q3, pid: linked.pid, at: NOW })]));
+    await ok('console: the asker doc is gone too', commit(owner, [write('delete', n3(a).a)]));
+    await no('an old vote doc counts as the first vote', commit(b, [write('set', n3(b).q, good), write('set', n3(b).a, { pid: b.pid, createdAt: NOW })]));
+    await ok('the same id again, all docs new', ask(linked, q3)); await no('an old vote is taken back from the new question', Q.saveVote(db(b), b.pid, q3, false)); await no('…by the first asker', Q.saveVote(db(a), a.pid, q3, false)); assert.strictEqual(await votes(q3), 1);
+    await ok('the new vote can be taken back', Q.saveVote(db(linked), linked.pid, q3, false)); assert.strictEqual(await votes(q3), 0);
     console.log(`PASS: question lanterns rules — ${n} checks: enrolled members only, no asker on the board, one vote a person with the count tied to it, answered / remove`);
 })().catch(e => { console.error('FAIL:', e.message); process.exit(1); });

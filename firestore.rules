@@ -1325,16 +1325,18 @@ service cloud.firestore {
         let d = request.resource.data;
         return d.keys().hasOnly(['text', 'name', 'status', 'votes', 'createdAt']) && d.keys().hasAll(['text', 'name', 'status', 'votes', 'createdAt'])
           && d.text is string && d.text.size() <= 200 && d.text.trim().size() >= 5
-          && d.name is string && d.name.size() <= 30
+          && d.name is string && d.name.size() <= 30 && d.name == d.name.trim()
           && d.status == 'open' && d.votes == 1 && d.createdAt == request.time;
       }
       allow read: if isAdmin() || lanternMember();
-      allow create: if validQuestion() && lanternMember() && existsAfter(asker()) && existsAfter(myVote());
+      // asker and vote docs must be new and the writer's own: a removed question's id cannot be reused with what it left behind
+      allow create: if validQuestion() && lanternMember() && !exists(asker()) && existsAfter(asker()) && getAfter(asker()).data.pid == lanternPid()
+        && !exists(myVote()) && existsAfter(myVote());
       allow update: if (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status in ['open', 'done'])
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes']) && resource.data.status == 'open' && lanternMember()
           && ((request.resource.data.votes == resource.data.votes + 1 && !exists(myVote()) && existsAfter(myVote()))
-            || (request.resource.data.votes == resource.data.votes - 1 && exists(myVote()) && !existsAfter(myVote()))));
-      allow delete: if isAdmin() || (isSignedIn() && exists(asker()) && get(asker()).data.pid == lanternPid());
+            || (request.resource.data.votes == resource.data.votes - 1 && request.resource.data.votes >= 0 && exists(myVote()) && !existsAfter(myVote()))));
+      allow delete: if !existsAfter(asker()) && (isAdmin() || (isSignedIn() && exists(asker()) && get(asker()).data.pid == lanternPid()));
     }
     match /lantern_askers/{qid} {
       function question() { return /databases/$(database)/documents/lantern_questions/$(qid); }
@@ -1356,6 +1358,7 @@ service cloud.firestore {
         && getAfter(q(request.resource.data.qid)).data.votes == (exists(q(request.resource.data.qid)) ? get(q(request.resource.data.qid)).data.votes : 0) + 1;
       allow update: if false;
       allow delete: if isSignedIn() && resource.data.pid == lanternPid() && existsAfter(q(resource.data.qid))
+        && resource.data.at >= get(q(resource.data.qid)).data.createdAt   // not a vote left from a removed question with the same id
         && getAfter(q(resource.data.qid)).data.votes == get(q(resource.data.qid)).data.votes - 1;
     }
     // zine_issues: written by admins only. An intern reads an issue once it is published and their user id is in `readers`

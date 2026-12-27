@@ -46,7 +46,7 @@ async function open(browser, file, w, h, lang) {
     await page.evaluate(({ QS, lang }) => {
         QS.forEach((q, i) => { __D.lantern_questions[q[0]] = { text: q[1], votes: q[2], name: q[3], status: q[4], createdAt: { toMillis: () => 1e9 + i } }; });
         document.body.classList.toggle('lang-th-on', lang === 'th'); document.body.classList.toggle('lang-kr-on', lang === 'ko');
-        window.ensureFirebaseAuthReady = () => Promise.resolve({ uid: 'A1' });
+        window.ensureFirebaseAuthReady = () => Promise.resolve({ uid: 'A1' }); window.__links = []; window.ensureAuthLink = () => { __links.push(__reads.length + '/' + __W.length); return Promise.resolve(); };
     }, { QS, lang });
     return { page, errors, ctx };
 }
@@ -74,6 +74,7 @@ const contrast = page => page.evaluate(() => {   // text against its nearest sol
             await page.waitForSelector('#ql-ov .ql-q'); eq(await order(page), ['a', 'b', 'c', 'd', 'e'], tag + 'waiting, most votes first');
             eq(await page.evaluate(() => __reads), [['lantern_votes', ['pid', 'U1']], ['lantern_askers', ['pid', 'U1']]], tag + 'reads only own votes / own askers');
             eq(await page.locator('#ql-ov [data-st], #ql-ov [data-del]').count(), 0, tag + 'an intern has no Answered and no 🗑 on others’ questions');
+            eq(await page.evaluate(() => __links), ['0/0'], tag + 'the sign-in is linked before the first read');
             const f = await fits(page); ok(!f.wide && !f.bad.length, tag + 'no sideways scroll, targets ≥ 44 px ' + JSON.stringify(f)); eq(await contrast(page), [], tag + 'contrast ≥ 4.5');
             const vb = page.locator('#ql-ov [data-id=b] .ql-vote'); await vb.click(); await page.waitForFunction(() => __W.length === 1);
             await vb.click({ trial: true }); eq(await count(page, 'b'), 12, tag + 'a vote counts'); eq(await vb.getAttribute('aria-pressed'), 'true'); await shot(page, `list-${w}-${lang}.png`);
@@ -88,9 +89,15 @@ const contrast = page => page.evaluate(() => {   // text against its nearest sol
             await page.fill('#ql-ov textarea', 'x'.repeat(250)); eq(await page.inputValue('#ql-ov textarea').then(s => s.length) <= 250 && await page.getAttribute('#ql-ov textarea', 'maxlength'), '200', tag + '200 characters');
             await page.fill('#ql-ov textarea', { th: 'อาหารเสริมกินคู่กับยาความดันได้ไหม', en: 'Can this supplement go with blood pressure pills?', ko: '혈압약과 영양제를 같이 먹어도 되나요?' }[lang]);
             const d = await fits(page); ok(!d.bad.length, tag + 'ask sheet fits, targets ≥ 44 px ' + JSON.stringify(d.bad)); eq(await contrast(page), [], tag + 'ask contrast'); await shot(page, `ask-${w}-${lang}.png`);
+            // a phone in the nickname, then a language change with the sheet open: the draft stays, every word changes
+            await page.uncheck('#ql-ov input[type=checkbox]'); await page.fill('#ql-ov input[type=text]', '๐๘๑-๒๓๔-๕๖๗๘'); await page.click('#ql-ov .go'); ok(await page.textContent('#ql-ov .ql-err') && await page.$eval('#ql-ov input[type=text]', e => e === document.activeElement), tag + 'a phone in the nickname: said, focus there');
+            await page.fill('#ql-ov input[type=text]', 'Nick'); eq(await page.textContent('#ql-ov .ql-err'), '', tag + 'fixing it clears the message');
+            const words = () => page.evaluate(() => ['h1', '.ql-new', '[data-tab=open]', '.go', '.ql-note.warn'].map(s => document.querySelector('#ql-ov ' + s).textContent)), w0 = await words(), draft = await page.inputValue('#ql-ov textarea'), other = lang === 'ko' ? 'en' : 'ko', set = l => page.evaluate(l => { document.body.classList.toggle('lang-th-on', l === 'th'); document.body.classList.toggle('lang-kr-on', l === 'ko'); document.dispatchEvent(new CustomEvent('lang-changed')); }, l);
+            await set(other); const w1 = await words(); ok(w0.every((x, i) => x !== w1[i]), tag + 'the open board changes language'); eq(await page.evaluate(() => [document.querySelector('.ql-dlg').open, document.querySelector('#ql-ov textarea').value, document.querySelector('#ql-ov input[type=text]').value]), [true, draft, 'Nick'], tag + 'the draft stays'); await set(lang); eq(await words(), w0);
             await page.evaluate(() => { __fail = true; }); await page.click('#ql-ov .go'); await page.waitForFunction(() => document.querySelector('#ql-ov .ql-err').textContent); ok(await page.inputValue('#ql-ov textarea'), tag + 'a failed send keeps the text'); await page.evaluate(() => { __fail = false; });
             await page.click('#ql-ov .go'); await page.waitForFunction(() => __W.length === 3);
             eq(await page.evaluate(() => __W[2]), [['set', 'lantern_questions', 'createdAt,name,status,text,votes'], ['set', 'lantern_askers', 'createdAt,pid'], ['set', 'lantern_votes', 'at,pid,qid']], tag + 'the public doc holds no person');
+            await page.waitForFunction(() => !document.querySelector('.ql-dlg').open); await page.click('#ql-ov .ql-new'); eq(await page.evaluate(() => [document.querySelector('#ql-ov input[type=checkbox]').checked, document.querySelector('#ql-ov input[type=text]').hidden, document.querySelector('#ql-ov input[type=text]').value]), [true, true, ''], tag + 'the next question starts without the nickname'); await page.click('#ql-ov .no');
             eq((await order(page)).length, 6, tag + 'the question is on the board'); const del = page.locator('#ql-ov [data-del]'); eq(await del.count(), 1, tag + 'only the own question has 🗑');
             await del.click(); eq(await page.evaluate(() => __W.length), 3, tag + '1st tap asks'); await del.click(); await page.waitForFunction(() => __W.length === 4); eq((await order(page)).length, 5, tag + '2nd tap removes');
             await page.click('#ql-ov [data-tab=done]'); eq(await order(page), ['f'], tag + 'answered tab'); eq(await page.locator('#ql-ov button.ql-vote').count(), 0, tag + 'no vote on an answered one');
@@ -100,8 +107,15 @@ const contrast = page => page.evaluate(() => {   // text against its nearest sol
             await page.click('#ql-ov .ql-x'); await page.evaluate(() => { isPreview = false; __noread = true; }); await card.click(); await page.waitForFunction(() => document.querySelector('#ql-ov .ql-msg').textContent); ok(true, tag + 'a refused read says so');
             eq(errors, [], tag + 'no errors'); await ctx.close();
         }
+        {
+            const { page, ctx } = await open(browser, 'index.html', 390, 844, 'en'), P = s => page.evaluate(s => QuestionLanterns.looksPersonal(s), s);
+            for (const s of ['081-234-5678', '๐๘๑-๒๓๔-๕๖๗๘', '０８１２３４５６７８', '081  234  5678', '(081) 234 5678']) eq(await P(s), true, 'stopped: ' + s);
+            for (const s of ['BP 120/80 130/85', 'Paracetamol 500 mg x 10', 'อายุ ๖๕ ปี ๒ โรค']) eq(await P(s), false, 'allowed: ' + s);
+            await ctx.close();
+        }
         for (const [w, h] of [[390, 844], [1024, 700]]) {
             const tag = `presenter ${w}: `, { page, errors, ctx } = await open(browser, 'admin.html', w, h, 'th');
+            await page.evaluate(() => { document.getElementById('nika-tools').open = true; for (let e = document.getElementById('btn-lanterns').parentElement; e; e = e.parentElement) if (getComputedStyle(e).display === 'none') e.style.setProperty('display', 'block', 'important'); }); const bh = await page.$eval('#btn-lanterns', e => [e.getBoundingClientRect().height, e.hasAttribute('title')]); ok(bh[0] > 0 && bh[0] <= 52 && !bh[1], tag + 'one line in the ⋯ menu ' + bh);
             await page.evaluate(() => document.getElementById('btn-lanterns').click()); await page.waitForSelector('#ql-ov .ql-q'); await shot(page, `presenter-${w}-th.png`);
             eq(await page.evaluate(() => [__reads.length, document.querySelectorAll('#ql-ov button.ql-vote, #ql-ov .ql-ask').length]), [0, 0], tag + 'never reads who asked or voted; no vote, no ask'); eq(await page.$eval('#ql-ov .ql-b p', e => getComputedStyle(e).fontSize), '22px', tag + 'big text');
             const f = await fits(page); ok(!f.wide && !f.bad.length, tag + 'fits ' + JSON.stringify(f)); eq(await contrast(page), [], tag + 'contrast');

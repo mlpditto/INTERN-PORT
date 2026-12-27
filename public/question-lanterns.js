@@ -39,8 +39,10 @@
     function stamp() { return firebase.firestore.FieldValue.serverTimestamp(); }
     function plus(n) { return firebase.firestore.FieldValue.increment(n); }
     function $(sel) { return ov.querySelector(sel); }
-    // a phone, ID or HN: 7 or more digits, spaces / dashes / dots between them allowed
-    function looksPersonal(s) { return /\d(?:[\s.\-]?\d){6,}/.test(String(s)); }
+    // a phone, ID or HN: 7 or more digits (Thai and full-width too), up to 3 spaces / dashes / dots / brackets between them. Not "/": blood pressures (120/80 130/85)
+    function looksPersonal(s) { return /\d(?:[\s.\-()]{0,3}\d){6,}/.test(String(s).normalize('NFKC').replace(/[๐-๙]/g, function (c) { return c.charCodeAt(0) - 0x0E50; })); }
+    // LINE on a slow network: the sign-in may not be linked to its user yet, and the rules would refuse everything (index.html; never rejects)
+    function linked() { return Promise.resolve(typeof window.ensureAuthLink === 'function' ? window.ensureAuthLink() : null); }
     function sorted(list, st) { return list.filter(function (q) { return q.status === st; }).sort(function (a, b) { return (b.votes || 0) - (a.votes || 0) || (a.ms || 0) - (b.ms || 0); }); }
 
     // ── the four writes: each is one batch, so the count and the vote docs never drift apart ──
@@ -64,23 +66,24 @@
     // ── data ──
     function load() {
         var run = ++S.run, d = store(), pid = person();
-        Promise.resolve(typeof ensureFirebaseAuthReady === 'function' ? ensureFirebaseAuthReady(10000) : null).then(function () {
+        Promise.resolve(typeof ensureFirebaseAuthReady === 'function' ? ensureFirebaseAuthReady(10000) : null).then(linked).then(function () {
             if (run !== S.run) return;
             if (!d || typeof d.collection !== 'function') throw new Error('no db');
-            S.off = d.collection('lantern_questions').orderBy('createdAt', 'desc').limit(LIMIT).onSnapshot(function (snap) {
-                S.qs = snap.docs.map(function (x) {
-                    var q = x.data({ serverTimestamps: 'estimate' }) || {}, c = q.createdAt;
-                    return { id: x.id, text: q.text, name: q.name, status: q.status, votes: q.votes || 0, ms: c && c.toMillis ? c.toMillis() : 0 };
-                });
-                paint();
-            }, failed);
             if (S.present || !pid || viewOnly()) return;
             return Promise.all(['lantern_votes', 'lantern_askers'].map(function (c) { return d.collection(c).where('pid', '==', pid).get(); })).then(function (r) {
                 if (run !== S.run) return;
                 r[0].docs.forEach(function (x) { S.votes[x.data().qid] = true; });
                 r[1].docs.forEach(function (x) { S.mine[x.id] = true; });
-                paint();
             });
+        }).then(function () {   // own votes first, then the board: a question never shows "Vote" when this person already voted
+            if (run !== S.run) return;
+            S.off = d.collection('lantern_questions').orderBy('createdAt', 'desc').limit(LIMIT).onSnapshot(function (snap) {
+                S.qs = snap.docs.map(function (x) {
+                    var q = x.data({ serverTimestamps: 'estimate' }) || {}, c = q.createdAt;
+                    return { id: x.id, text: q.text, name: q.name, status: q.status, votes: Number(q.votes) || 0, ms: c && c.toMillis ? c.toMillis() : 0 };
+                });
+                paint();
+            }, failed);
         }).catch(function (e) { if (run === S.run) failed(e); });
     }
     function failed(e) { console.warn('question lanterns:', e && (e.code || e.message)); S.msg = t().load; if (!S.qs) S.qs = []; paint(); }
@@ -92,7 +95,7 @@
         var n = q.votes + '<span>' + (canVote ? (mine ? L.voted : L.vote) : L.votes) + '</span>';
         var acts = (S.present ? '<button type="button" class="ql-act' + (open ? ' ok' : '') + '" data-st="' + (open ? 'done' : 'open') + '">' + (open ? L.mark : L.back) + '</button>' : '') +
             (S.present || S.mine[q.id] ? '<button type="button" class="ql-act' + (S.sure === q.id ? ' sure' : '') + '" data-del title="' + L.del + '" aria-label="' + (S.sure === q.id ? L.sure : L.del) + '">🗑' + (S.sure === q.id ? ' ' + L.sure : '') + '</button>' : '');
-        return '<article class="ql-q' + (top ? ' top' : '') + '" data-id="' + esc(q.id) + '">' +
+        return '<article class="ql-q' + (top ? ' top' : '') + '"' + (S.busy[q.id] ? ' aria-busy="true"' : '') + ' data-id="' + esc(q.id) + '">' +
             (canVote ? '<button type="button" class="ql-vote" data-vote aria-pressed="' + mine + '" aria-label="' + L.vote + ' · ' + q.votes + ' ' + L.votes + '">' + n + '</button>' : '<div class="ql-vote off">' + n + '</div>') +
             '<div class="ql-b"><p>' + esc(q.text) + '</p><div class="ql-meta"><span class="ql-who">' + esc(q.name || L.anon) + '</span>' + (top ? '<span>' + L.first + '</span>' : '') + acts + '</div></div></article>';
     }
@@ -120,10 +123,28 @@
             '<p class="ql-note">' + L.privacy + '</p><p class="ql-err" role="alert"></p>' +
             '<div class="ql-row"><button type="button" class="no">' + L.cancel + '</button><button type="button" class="go">' + L.send + '</button></div></dialog>');
         if (!S.present) {
-            var ta = $('textarea'), box = $('input[type=checkbox]');
+            var ta = $('textarea'), box = $('input[type=checkbox]'), nm = $('input[type=text]');
             ta.oninput = function () { $('.ql-n').textContent = ta.value.length + '/' + MAX; $('.ql-err').textContent = ''; };
-            box.onchange = function () { $('input[type=text]').hidden = box.checked; };
+            nm.oninput = function () { $('.ql-err').textContent = ''; };
+            box.onchange = function () { nm.hidden = box.checked; $('.ql-err').textContent = ''; };
         }
+    }
+    function ask() {   // the draft text stays after Cancel, the nickname never does: each ask starts without a name
+        var box = $('input[type=checkbox]'), nm = $('input[type=text]');
+        box.checked = true; nm.value = ''; nm.hidden = true; $('.ql-err').textContent = ''; S.msg = ''; paint();
+        $('.ql-dlg').showModal(); $('textarea').focus();
+    }
+    function relang() {   // the language changed while the board is open: same board, same draft, new words
+        card();
+        if (!ov || !ov.open || S.sending) return;
+        var dlg = $('.ql-dlg'), was = dlg && { open: dlg.open, text: $('textarea').value, anon: $('input[type=checkbox]').checked, name: $('input[type=text]').value };
+        build();
+        if (was) {
+            var ta = $('textarea'), box = $('input[type=checkbox]');
+            ta.value = was.text; ta.oninput(); $('input[type=text]').value = was.name; box.checked = was.anon; box.onchange();
+            if (was.open) { $('.ql-dlg').showModal(); ta.focus(); }
+        }
+        paint();
     }
     function fly() { var f = document.createElement('div'); f.className = 'ql-fly'; f.style.left = (10 + Math.random() * 80) + 'vw'; ov.appendChild(f); setTimeout(function () { f.remove(); }, 5200); }
 
@@ -136,7 +157,7 @@
     function run(key, job, undo) {   // one write at a time per question
         if (S.busy[key]) return Promise.resolve(false);
         S.busy[key] = true; S.msg = ''; paint();
-        return Promise.resolve().then(job).then(function () { return true; }, function (e) { console.warn('question lanterns:', e && (e.code || e.message)); if (undo) undo(); S.msg = t().fail; return false; })
+        return linked().then(job).then(function () { return true; }, function (e) { console.warn('question lanterns:', e && (e.code || e.message)); if (undo) undo(); S.msg = t().fail; return false; })
             .then(function (ok) { delete S.busy[key]; paint(); return ok; });
     }
     function vote(qid) {
@@ -153,13 +174,14 @@
         var ta = $('textarea'), nm = $('input[type=text]'), go = $('.go'), err = $('.ql-err'), L = t();
         var text = ta.value.trim(), name = $('input[type=checkbox]').checked ? '' : nm.value.trim();
         if (text.length < MIN) { err.textContent = L.short; ta.focus(); return; }
-        if (looksPersonal(text) || looksPersonal(name)) { err.textContent = L.digits; ta.focus(); return; }
+        if (text.length > MAX || name.length > NAME) { var long = text.length > MAX; err.textContent = long ? text.length + '/' + MAX : name.length + '/' + NAME; (long ? ta : nm).focus(); return; }   // an IME can pass maxlength
+        if (looksPersonal(text) || looksPersonal(name)) { err.textContent = L.digits; (looksPersonal(text) ? ta : nm).focus(); return; }
         if (go.disabled || !canWrite()) return;
-        go.disabled = true; go.textContent = L.sending;
-        return saveAsk(store(), person(), text, name).then(function (id) {
+        S.sending = go.disabled = true; go.textContent = L.sending;
+        return linked().then(function () { return saveAsk(store(), person(), text, name); }).then(function (id) {
             S.votes[id] = S.mine[id] = true; S.tab = 'open'; S.msg = ''; ta.value = ''; ta.oninput(); $('.ql-dlg').close(); paint(); fly();
         }).catch(function (e) { console.warn('question lanterns:', e && (e.code || e.message)); err.textContent = t().fail; })
-            .then(function () { go.disabled = false; go.textContent = t().send; });
+            .then(function () { S.sending = go.disabled = false; go.textContent = t().send; if (go.isConnected && L !== t()) relang(); });
     }
     function click(e) {
         var b = e.target.closest('button'), q = e.target.closest('.ql-q'), id = q && q.dataset.id;
@@ -167,8 +189,8 @@
         if (!b) return;
         if (b.matches('.ql-x')) close();
         else if (b.matches('.ql-moon')) fly();   // Easter egg: tap the moon
-        else if (b.dataset.tab) { S.tab = b.dataset.tab; paint(); }
-        else if (b.matches('.ql-new')) { if (canWrite()) { $('.ql-dlg').showModal(); $('textarea').focus(); } }
+        else if (b.dataset.tab) { S.tab = b.dataset.tab; S.msg = ''; paint(); }
+        else if (b.matches('.ql-new')) { if (canWrite()) ask(); }
         else if (b.matches('.no')) $('.ql-dlg').close();
         else if (b.matches('.go')) send();
         else if ('vote' in b.dataset) vote(id);
@@ -193,7 +215,7 @@
         box.firstChild.onclick = function () { open(); };
     }
     card();
-    document.addEventListener('lang-changed', card);
+    document.addEventListener('lang-changed', relang);
 
     window.QuestionLanterns = { open: open, close: close, api: api, saveAsk: saveAsk, saveVote: saveVote, saveStatus: saveStatus, saveRemove: saveRemove, looksPersonal: looksPersonal };
 })();
