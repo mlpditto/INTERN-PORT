@@ -40,6 +40,23 @@ jobs:
           printf '/*\n  X-Robots-Tag: noindex, nofollow\n' >> _preview/_headers
           touch _preview/.nojekyll
 
+      # Astro pilot (experiment, owner 2026-12-13): the small Thai/English intro page in astro-pilot/ is built and added to the
+      # PREVIEW only, at /intro/. deploy.yml does not build it, so the real site never gets it. Can never fail the preview.
+      # docs/features/astro-pilot.md
+      - name: Set up Node for the Astro pilot
+        if: hashFiles('astro-pilot/package-lock.json') != ''
+        continue-on-error: true
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Build the Astro pilot into the preview
+        if: hashFiles('astro-pilot/package-lock.json') != ''
+        continue-on-error: true
+        run: |
+          cd astro-pilot && npm ci --no-audit --no-fund && npm run build
+          mkdir -p ../_preview/intro && cp -r dist/. ../_preview/intro/
+
       - name: Deploy to Cloudflare Pages
         id: cf
         env:

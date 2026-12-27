@@ -1,0 +1,25 @@
+---
+// Astro pilot: one solo game on its own page. Loads the real game files (copied by copy-games.mjs) and opens the game.
+// No Firebase, no LINE: scores stay on this device (localStorage), no Top 3 board, no rooms.
+const { title, files, open } = Astro.props;
+---
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} · INTERN-PORT (Astro pilot)</title>
+  </head>
+  <body>
+    <a class="back" href="../../">← Guide</a>
+    {files.map((f) => <script is:inline src={f} defer></script>)}
+    <script is:inline define:vars={{ open }}>
+      document.addEventListener('DOMContentLoaded', function () { if (typeof window[open] === 'function') window[open](); });
+    </script>
+  </body>
+</html>
+<style is:global>
+  body { margin: 0; min-height: 100vh; font-family: system-ui, 'Sarabun', sans-serif; background: #0f1424; }
+  .back { position: fixed; left: 10px; bottom: 10px; z-index: 2147483647; font-size: 13px; padding: 6px 10px; border-radius: 999px; background: #fff; color: #1d2433; text-decoration: none; }
+</style>
