@@ -627,8 +627,8 @@
         }
         /* V101.154: Explore shop = ONE tinted tile. Colour comes from the shop's category (--bg / --st / --tx set inline), the name and category sit
            straight on that background (no footer band), the whole tile is the Open button (.expl-open overlay), the small tools sit above it. */
-        .expl-shop-card { position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:16px 10px 14px; min-height:204px; box-sizing:border-box; min-width:0; overflow:hidden; border:1px solid var(--st, #e2e8f0); border-radius:16px; background:linear-gradient(160deg, var(--st, #eef2f7), var(--bg, #f8fafc) 72%); }
-        /* two doors, then one view: 2 big cards a row on a phone, more on a PC */
+        .expl-shop-card { position:relative; isolation:isolate; display:grid; grid-template-columns:auto minmax(0, 1fr); align-items:center; column-gap:8px; padding:6px 20px 6px 8px; height:64px; box-sizing:border-box; min-width:0; overflow:hidden; border:1px solid var(--st, #e2e8f0); border-radius:14px; background:linear-gradient(160deg, var(--st, #eef2f7), var(--bg, #f8fafc) 72%); }
+        /* two doors, then one view. Shop card (owner 2026-12-27 "Card ใน Food เล็กลง … line น้อยกว่านี้"): a low strip, logo with the 🪙 on it | name | ⋮. The category is the colour; its word is in the button label and the sheet */
         #pane-mission-explore [hidden] { display:none; }
         #expl-doors { display:grid; gap:12px; }
         .expl-door { display:block; width:100%; min-height:150px; margin:0; padding:16px; border:1px solid #fde3a7; border-radius:20px; background:linear-gradient(140deg,#fef3c7,#fed7aa); color:#3b2412; font:inherit; text-align:left; cursor:pointer; box-shadow:none; }
@@ -638,21 +638,25 @@
         .expl-door-pics { display:flex; gap:8px; height:52px; margin-top:14px; overflow:hidden; flex-wrap:wrap; }
         .expl-door.w .expl-door-pics { height:auto; flex-wrap:nowrap; } .expl-door .expl-yt-cover { flex:1; max-width:200px; }
         .expl-back { display:inline-flex; align-items:center; gap:8px; width:auto; min-height:44px; margin:0 0 8px; padding:0 14px 0 4px; border:0; background:none; box-shadow:none; color:#334155; font:inherit; font-size:1.1em; font-weight:800; cursor:pointer; } .expl-back > span { font-size:1.5em; line-height:1; }
-        .expl-shop-card .expl-name { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }   /* the full name is in the button label and the ⋯ sheet */
-        #explore-links-list, .expl-done-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
-        .expl-more { position:absolute; top:0; right:0; z-index:3; width:44px; height:44px; min-height:0; margin:0; padding:0; border:0; background:none; box-shadow:none; color:var(--tx, #64748b); font-size:20px; line-height:1; cursor:pointer; }
+        .expl-shop-card .expl-name { text-align:left; font-size:0.82em; line-height:1.3; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+        .expl-shop-card .expl-hero { align-self:start; }
+        .expl-shop-card .expl-egg-slot { position:absolute; left:4px; bottom:4px; z-index:2; min-width:48px; text-align:center; pointer-events:none; line-height:1; }
+        .expl-shop-card .expl-coin, .expl-shop-card .expl-egg-pop { display:inline-block; font-size:0.68em; line-height:1.3; padding:1px 5px; white-space:nowrap; }   /* the full name is in the button label and the ⋮ sheet */
+        #explore-links-list, .expl-done-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+        .expl-more { position:absolute; top:0; bottom:0; right:0; z-index:3; width:44px; height:auto; min-height:0; margin:0; padding:0 6px 0 0; display:flex; align-items:center; justify-content:flex-end; border:0; background:none; box-shadow:none; color:var(--tx, #64748b); font-size:20px; line-height:1; cursor:pointer; }
         .expl-done { grid-column:1 / -1; } .expl-done > summary { display:flex; align-items:center; gap:8px; min-height:48px; list-style:none; color:#15803d; font-weight:800; cursor:pointer; } .expl-done > summary::-webkit-details-marker { display:none; }
         .expl-done > summary > span:last-child { margin-left:auto; display:flex; gap:4px; } .expl-done[open] > summary > span:last-child { display:none; } .expl-done-grid { padding-top:4px; }
         #expl-sheet { width:min(100%, 440px); max-width:none; margin:auto auto 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom, 0px)); border:0; border-radius:20px 20px 0 0; background:#fff; color:#1f2937; text-align:center; max-height:80vh; max-height:80dvh; overflow-y:auto; box-sizing:border-box; } #expl-sheet::backdrop { background:rgba(15,23,42,.5); }
         .expl-x { position:absolute; top:4px; right:4px; width:44px; height:44px; min-height:0; margin:0; padding:0; border:0; background:none; box-shadow:none; color:#64748b; font-size:24px; line-height:1; cursor:pointer; }
-        #expl-sheet h3 { margin:8px 0 14px; font-size:1.1em; overflow-wrap:anywhere; }
+        #expl-sheet h3 { margin:8px 0 14px; font-size:1.1em; overflow-wrap:anywhere; } #expl-sheet h3 small { display:block; margin-top:2px; font-size:0.75em; font-weight:600; color:#64748b; }
         .expl-sheet-row { display:flex; gap:8px; } .expl-sheet-row > * { flex:1; display:flex; align-items:center; justify-content:center; min-height:46px; margin:0; padding:0 8px; border:1px solid #e2e8f0; border-radius:12px; background:#fff; box-shadow:none; color:#334155; font:inherit; font-size:0.9em; font-weight:700; box-sizing:border-box; } .expl-sheet-row > button { cursor:pointer; }
         #expl-sheet .expl-peer-list { margin-top:12px; text-align:left; }
+        @media (max-width:360px) { .expl-shop-card { column-gap:7px; padding:6px 14px 6px 6px; } .expl-shop-card .expl-name { font-size:0.74em; } .expl-shop-card .expl-egg-slot { left:2px; } .expl-more { padding-right:4px; } #explore-links-list, .expl-done-grid { gap:6px; } }
         @media (min-width:700px) { #expl-doors { grid-template-columns:1fr 1fr; } #explore-links-list, .expl-done-grid { grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); } #expl-watch .expl-yt-list { grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); } #expl-sheet { margin:auto; border-radius:20px; } }
         .expl-shop-card.expl-earned { opacity:.62; border-color:#86efac; }
         .expl-open { position:absolute; inset:0; z-index:1; width:100%; height:100%; min-height:0; margin:0; padding:0; border:0; border-radius:inherit; background:transparent; cursor:pointer; }
         .expl-open:focus-visible { outline:2px solid #ea580c; outline-offset:-3px; }
-        .expl-hero { position:relative; z-index:2; pointer-events:none; margin-top:2px; }
+        .expl-hero { position:relative; z-index:2; pointer-events:none; display:flex; }
         .expl-hero > [role="button"] { pointer-events:auto; }
         .expl-name { position:relative; z-index:2; pointer-events:none; max-width:100%; text-align:center; font-weight:800; font-size:0.92em; line-height:1.25; color:var(--tx, #334155); overflow-wrap:anywhere; }
         .expl-cat { position:relative; z-index:2; pointer-events:none; font-size:0.72em; font-weight:700; color:var(--tx, #64748b); opacity:.85; }
@@ -2812,6 +2816,7 @@
 <link rel="stylesheet" href="day-log.css?v=V101.616">
 <link rel="stylesheet" href="schedule-b2.css?v=V101.619">   <!-- V101.619 🗓 Schedule B2 layout -->
 <link rel="stylesheet" href="intern-zine.css?v=V101.615">
+<link rel="stylesheet" href="question-lanterns.css?v=V101.626">
 <script defer src="submit-system-grid.js?v=V101.133"></script>
 <script defer src="case-extras.js?v=V101.551"></script>
 <link rel="stylesheet" href="case-daily-log-export.css?v=V101.271">
@@ -4847,6 +4852,9 @@
                             <div id="pane-mission-reflection" class="mission-tab-pane">
                                 <!-- V101.232: My Writing Profile → the Journal progress card (writing-progress.js fills #mwp-body: chips · insight · 10-week calendar · mentor grade strip; tap the header for the old stats) -->
                                 <div id="my-writing-profile" style="display:none; background:#fcfdff; padding:14px; border-radius:15px; border:1px solid #eef2f7; margin-bottom:14px;"><div id="mwp-body" class="lang-no-toggle"></div></div>
+
+                                <!-- 🏮 Question Lanterns (question-lanterns.js, docs/features/question-lanterns.md): one row on top of the Journal, opens the board (owner 2026-12-27: moved here from Home) -->
+                                <div id="section-lanterns"></div>
 
                                 <div id="rl-integrated-area" style="margin-bottom: 20px;">
                                     <div id="rl-form-area" style="padding-top: 0;">
@@ -11847,21 +11855,20 @@
                     ? ''
                     : `<span class="expl-coin">🪙 +${link.beriReward || 0}</span>`;
                 const logoHtml = clicked
-                    ? `<span role="button" tabindex="0" aria-label="Beri earned" onclick="explEgg(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();explEgg(this);}" style="display:inline-flex; border-radius:50%; cursor:pointer; transition:box-shadow .2s;">${explLogoHtml(link, 72)}</span>`
-                    : explLogoHtml(link, 72);
+                    ? `<span role="button" tabindex="0" aria-label="Beri earned" onclick="explEgg(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();explEgg(this);}" style="display:inline-flex; border-radius:50%; cursor:pointer; transition:box-shadow .2s;">${explLogoHtml(link, 40)}</span>`
+                    : explLogoHtml(link, 40);
 
                 const cat = EXPLORE_CATS[link.category];
                 const tint = cat ? `--bg:${cat[2]}; --st:${cat[3]}; --tx:${cat[4]};` : '';
                 return `
                     <div class="expl-shop-card${clicked ? ' expl-earned' : ''}" style="${tint}">
-                        <!-- V101.154: the whole tile opens the shop (this overlay is the real button — keeps the earn / daily-cap tooltip); ⋯ (review · copy · others' reviews) sits above it.
+                        <!-- V101.154: the whole tile opens the shop (this overlay is the real button — keeps the earn / daily-cap tooltip); ⋮ (review · copy · others' reviews) sits above it.
                              Only explOpenLink earns Beri. -->
-                        <button type="button" class="expl-open" data-k="open-${link.id}" onclick="explOpenLink('${link.id}')" aria-label="Open ${safeTitle}" title="Earn once per shop · Daily cap applies (${REVIEW_LINK_DAILY_BERI_CAP} Beri/day)" data-th-title="กดเปิดลิงก์ครั้งแรก รับ Beri ทันที (แต่ละร้านได้ครั้งเดียว จำกัดวันละ ${REVIEW_LINK_DAILY_BERI_CAP} Beri)"></button>
-                        <button type="button" class="expl-more" data-k="more-${link.id}" onclick="explMore('${link.id}')" aria-haspopup="dialog" aria-label="More: ${safeTitle}" title="Review · copy link" data-th-title="รีวิว · คัดลอกลิงก์" data-kr-title="리뷰 · 링크 복사">⋯</button>
+                        <button type="button" class="expl-open" data-k="open-${link.id}" onclick="explOpenLink('${link.id}')" aria-label="Open ${safeTitle}${cat ? ', ' + cat[1] : ''}" title="Earn once per shop · Daily cap applies (${REVIEW_LINK_DAILY_BERI_CAP} Beri/day)" data-th-title="กดเปิดลิงก์ครั้งแรก รับ Beri ทันที (แต่ละร้านได้ครั้งเดียว จำกัดวันละ ${REVIEW_LINK_DAILY_BERI_CAP} Beri)"></button>
+                        <button type="button" class="expl-more" data-k="more-${link.id}" onclick="explMore('${link.id}')" aria-haspopup="dialog" aria-label="More: ${safeTitle}" title="Review · copy link" data-th-title="รีวิว · คัดลอกลิงก์" data-kr-title="리뷰 · 링크 복사">⋮</button>
                         <div class="expl-hero">${logoHtml}</div>
                         <div class="expl-name">${safeTitle}</div>
-                        ${cat ? `<div class="expl-cat">${cat[0]} ${cat[1]}</div>` : ''}
-                        <div class="expl-egg-slot">${beriBadge}</div>
+                        <span class="expl-egg-slot">${beriBadge}</span>
                     </div>`;
             };
             const left = explToOpen(), done = shops.filter(l => reviewLinkClicksCache[l.id]);
@@ -11891,7 +11898,7 @@
             if (to) { to.focus({ preventScroll: true }); const y = to.getBoundingClientRect().top; if (y < 0 || y > innerHeight) to.scrollIntoView({ block: 'center' }); }
         }
 
-        // ⋯ on a shop card: write a review (or its state) · copy the link · other people's approved reviews. None of these earns Beri by itself.
+        // ⋮ on a shop card: write a review (or its state) · copy the link · other people's approved reviews. None of these earns Beri by itself.
         function explMore(linkId) {
             const box = document.getElementById('expl-sheet');
             if (!box || !reviewLinksCache.some(l => l.id === linkId)) return;
@@ -11900,7 +11907,7 @@
             if (!box.open) box.showModal();
         }
 
-        // Esc / × / outside: back to the ⋯ it came from (the list may have been redrawn meanwhile)
+        // Esc / × / outside: back to the ⋮ it came from (the list may have been redrawn meanwhile)
         function explSheetClosed() {
             const a = document.activeElement, food = document.getElementById('expl-food'), box = document.getElementById('expl-sheet');
             if (!a || a === document.body || food.contains(a) || box.contains(a)) explFocusBack({ k: 'more-' + box.dataset.link, p: food });
@@ -11912,10 +11919,10 @@
             if (!link) { box.close(); return; }   // the admin took the shop away
             const at = box.contains(document.activeElement) && document.activeElement.dataset.k;
             const mine = myExploreReviewsCache[linkId], st = mine && ({ pending: ['⏳ Pending', 'title="Review waiting for a check" data-th-title="รีวิวรอตรวจ" data-kr-title="검토 대기 중인 리뷰"'], approved: ['✅ Reviewed', 'title="Review approved" data-th-title="รีวิวผ่านแล้ว" data-kr-title="승인된 리뷰"'] }[mine.status] || ['❌ Not accepted', 'title="Review not accepted" data-th-title="รีวิวไม่ผ่าน" data-kr-title="반려된 리뷰"']);
-            const peers = exploreReviewsCache.filter(r => r.linkId === linkId);
+            const peers = exploreReviewsCache.filter(r => r.linkId === linkId), cat = EXPLORE_CATS[link.category];
             const review = st ? `<span ${st[1]}>${st[0]}</span>`
                 : `<button type="button" data-k="review" onclick="document.getElementById('expl-sheet').close(); openExploreReviewModal('${linkId}')" title="Write a review, +1 Beri once approved" data-th-title="เขียนรีวิว รับ 1 Beri หลังแอดมินอนุมัติ" data-kr-title="리뷰 작성, 관리자 승인 후 1 Beri 지급">✍️ Review · 🪙 +1</button>`;
-            const html = `<button type="button" class="expl-x" data-k="x" onclick="this.closest('dialog').close()" aria-label="Close" title="Close" data-th-title="ปิด" data-kr-title="닫기">×</button>${explLogoHtml(link, 64)}<h3 id="expl-sheet-t">${escapeHtml(link.title || 'Untitled')}</h3><div class="expl-sheet-row">${review}<button type="button" data-k="copy" onclick="explCopyLink('${linkId}')" title="Copy link" data-th-title="คัดลอกลิงก์" data-kr-title="링크 복사">📋 Copy link</button></div>`
+            const html = `<button type="button" class="expl-x" data-k="x" onclick="this.closest('dialog').close()" aria-label="Close" title="Close" data-th-title="ปิด" data-kr-title="닫기">×</button>${explLogoHtml(link, 64)}<h3 id="expl-sheet-t">${escapeHtml(link.title || 'Untitled')}${cat ? `<small>${cat[0]} ${cat[1]}</small>` : ''}</h3><div class="expl-sheet-row">${review}<button type="button" data-k="copy" onclick="explCopyLink('${linkId}')" title="Copy link" data-th-title="คัดลอกลิงก์" data-kr-title="링크 복사">📋 Copy link</button></div>`
                 + (peers.length ? `<div class="expl-peer-list">${peers.map(r => `<div style="padding:6px 0; font-size:13px; color:#475569;"><strong>${escapeHtml(r.displayName || 'Anonymous')}</strong>${r.rating ? ` <span style="color:#f59e0b; font-weight:800;">★${Number(r.rating) || ''}</span>` : ''}${Array.isArray(r.tags) ? ' ' + EXPLORE_REVIEW_TAGS.filter(t => r.tags.includes(t[0])).map(t => t[1]).join('') : ''}${r.text ? ': ' + escapeHtml(r.text) : ''}</div>`).join('')}</div>` : '');
             if (box._html === html && box.innerHTML) return;   // nothing changed
             const y = box.scrollTop;
@@ -29730,6 +29737,7 @@ async function archiveDoneCard(cardId) {
 <script src="complete-moments.js?v=V101.212" defer></script>
 <script src="articles.js?v=V101.487" defer></script><script src="daily-quiz.js?v=V101.584" defer></script>   <!-- V101.487 🧠 Daily Quiz replaces the 📰 daily popup (docs/features/daily-quiz.md) -->
 <script src="intern-zine.js?v=V101.624" defer></script>
+<script src="question-lanterns.js?v=V101.626" defer></script>
 <script src="cafe-content.js?v=V101.525" defer></script>
 <script src="intern-messages.js?v=V101.247"></script><script src="ln-plan.js?v=V101.298"></script><script src="history-lean.js?v=V101.589"></script><script src="history-compact.js?v=V101.189"></script><script src="delete-requests.js?v=V101.114"></script>
 <script>   /* V101.378 🎮 PC games menu (owner pick A) */

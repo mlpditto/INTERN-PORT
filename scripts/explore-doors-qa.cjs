@@ -45,6 +45,9 @@ async function run(browser, w) {
     ok(w < 700 ? f.cols === 2 : f.cols >= 4, `D4 ${w}: 2 cards a row on a phone, 4+ on a PC (${f.cols})`);
     const hs = await page.evaluate(() => [...document.querySelectorAll('#explore-links-list > .expl-shop-card')].map(c => Math.round(c.getBoundingClientRect().height)));
     ok(new Set(hs).size === 1, `D4 ${w}: every card has the same height, long name or not (${hs.join()})`);
+    ok(hs[0] <= 66, `D4 ${w}: a low card (${hs[0]} px)`);
+    const ln = await page.evaluate(() => [...document.querySelectorAll('#explore-links-list > .expl-shop-card')].filter(c => { const n = c.querySelector('.expl-name'), m = c.querySelector('.expl-coin').getBoundingClientRect(), b = c.getBoundingClientRect(); const t = n.getBoundingClientRect(); return t.height > parseFloat(getComputedStyle(n).lineHeight) * 2.2 || t.width < 50 || t.right > b.right - 13 || m.left < b.left || m.right > t.left || m.bottom > b.bottom; }).length);
+    ok(ln === 0, `D4 ${w}: name at most 2 lines and clear of ⋮, the 🪙 on the logo and clear of the name (${ln} wrong)`);
     ok(f.small === 0, `D7 ${w}: every button is at least 44 px (${f.small} smaller)`);
     ok(await over() <= 0, `D7 ${w}: no side scroll in Food`); await shot('food');
 
@@ -57,11 +60,11 @@ async function run(browser, w) {
     ok((await page.evaluate(() => window.__opened.join())) === 'a', `D6 ${w}: one tap on the card opens the shop`);
     await tap('#explore-links-list > .expl-shop-card >> nth=0 >> .expl-more');
     const s = await page.evaluate(() => { const d = document.getElementById('expl-sheet'), b = d.getBoundingClientRect(); return { open: d.open, t: d.innerText.replace(/\s+/g, ' ').trim(), inj: !!d.querySelector('.expl-peer-list b b, h3 b'), fit: b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight + 1, small: [...d.querySelectorAll('button')].filter(e => e.getBoundingClientRect().height < 44).length, opened: window.__opened.length }; });
-    ok(s.open && /Moo Yang House/.test(s.t) && /Review · 🪙 \+1/.test(s.t) && /Copy link/.test(s.t) && /<b>Nid<\/b>/.test(s.t) && !s.inj && s.fit && !s.small && s.opened === 1, `D6 ${w}: ⋯ opens the sheet (review, copy, others' reviews as plain text), not the shop (${JSON.stringify(s)})`);
+    ok(s.open && /Moo Yang House/.test(s.t) && /Review · 🪙 \+1/.test(s.t) && /Copy link/.test(s.t) && /<b>Nid<\/b>/.test(s.t) && !s.inj && s.fit && !s.small && s.opened === 1, `D6 ${w}: ⋮ opens the sheet (review, copy, others' reviews as plain text), not the shop (${JSON.stringify(s)})`);
     if (SHOT) await page.screenshot({ path: path.join(SHOT, `explore-doors-sheet-${w}.png`) });
     await page.keyboard.press('Escape');
     ok(!(await page.evaluate(() => document.getElementById('expl-sheet').open)), `D6 ${w}: Esc closes the sheet`);
-    ok(await backOnMore(), `D6 ${w}: Esc returns focus to the ⋯ it came from`);
+    ok(await backOnMore(), `D6 ${w}: Esc returns focus to the ⋮ it came from`);
     // live updates: the list is redrawn while the keyboard is in it, and while the sheet is open
     const k = () => page.evaluate(() => document.activeElement.dataset.k || document.activeElement.className);
     await page.evaluate(() => { document.querySelector('.expl-done > summary').focus(); renderExploreLinks(); });
@@ -74,7 +77,7 @@ async function run(browser, w) {
     const cp = await page.evaluate(() => { let got = '', said = ''; const ex = document.execCommand; document.execCommand = () => { const a = document.activeElement; got = a.tagName + ':' + String(a.value || '').slice(a.selectionStart, a.selectionEnd); return true; }; explCopyLinkFallback('https://e.com/a', () => { said = 'ok'; }, () => { said = 'fail'; }); document.execCommand = ex; return { got, said, left: document.querySelectorAll('#expl-sheet textarea').length }; });
     ok(cp.got === 'TEXTAREA:https://e.com/a' && cp.said === 'ok' && !cp.left && await k() === 'copy', `D6 ${w}: the old-webview copy works inside the sheet (${JSON.stringify(cp)})`);
     await tap('#expl-sheet .expl-x');
-    ok(!(await page.evaluate(() => document.getElementById('expl-sheet').open)) && await backOnMore(), `D6 ${w}: × closes the sheet, focus back on ⋯ although the list was redrawn (${await k()})`);
+    ok(!(await page.evaluate(() => document.getElementById('expl-sheet').open)) && await backOnMore(), `D6 ${w}: × closes the sheet, focus back on ⋮ although the list was redrawn (${await k()})`);
     await tap('[data-k="more-a"]');
     await page.evaluate(() => { reviewLinksCache = reviewLinksCache.filter(l => l.id !== 'a'); renderExploreLinks(); });
     ok(!(await page.evaluate(() => document.getElementById('expl-sheet').open)), `D6 ${w}: the shop is taken away → its sheet closes`);
@@ -101,5 +104,5 @@ async function run(browser, w) {
 (async () => {
     const browser = await chromium.launch();
     try { await Promise.all([320, 390, 1024].map(w => run(browser, w))); } finally { await browser.close(); }
-    console.log('PASS: Explore doors, 🍜 Food | 📺 Watch, best reward first, ✓ Earned fold, ⋯ sheet, back + focus, 320 / 390 / 1024 · ' + n + ' checks');
+    console.log('PASS: Explore doors, 🍜 Food | 📺 Watch, best reward first, ✓ Earned fold, ⋮ sheet, back + focus, 320 / 390 / 1024 · ' + n + ' checks');
 })().catch(e => { console.error('FAIL: ' + e.message); process.exit(1); });

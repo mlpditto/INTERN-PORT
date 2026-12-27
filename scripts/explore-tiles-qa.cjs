@@ -53,6 +53,7 @@ assert.ok(/id="rl-category"/.test(adm) && /rlPaintCats\(\);/.test(adm) && /data\
                 nameInsideTile: (() => { const t = cards[0].getBoundingClientRect(), n = q(cards[0], '.expl-name').getBoundingClientRect(); return n.left >= t.left && n.right <= t.right && n.bottom <= t.bottom; })(),
                 footerBand: !!cards[0].querySelector('.expl-shop-actions, .expl-shop-heading'),
                 openBtns: cards.map(c => !!q(c, 'button.expl-open[onclick^="explOpenLink"]')),
+                labels: cards.map(c => q(c, 'button.expl-open').getAttribute('aria-label')),
                 openText: cards.map(c => q(c, 'button.expl-open').textContent.trim()),
                 allText: grid.innerText,
                 coin: cards.map(c => (q(c, '.expl-coin') || {}).textContent || ''),
@@ -65,14 +66,14 @@ assert.ok(/id="rl-category"/.test(adm) && /rlPaintCats\(\);/.test(adm) && /data\
         assert.ok(!r.fold.open && r.fold.n === 1 && /^✓ Earned 1/.test(r.fold.sum) && r.fold.h >= 44, 'opened shops sit in a closed fold: ' + JSON.stringify(r.fold));
         assert.equal(r.cols, 2, 'two columns on a phone');
         assert.ok(r.widths.slice(0, 5).every(w => w === r.widths[0] && w > 120), 'every tile has the same width: ' + r.widths.join(','));
-        assert.ok(r.cats[0].includes('Grill') && r.cats[5].includes('Healthy') && r.cats[2] === '' && r.cats[4] === '', 'category label only for a known category: ' + JSON.stringify(r.cats));
+        assert.ok(r.cats.join('') === '' && r.labels[0] === 'Open BEARHOUSE, Grill' && r.labels[5] === 'Open Solsot, Healthy' && r.labels[2] === 'Open Weird' && r.labels[4] === 'Open PRE&PRO PnP', 'the category is colour + button label, only for a known category: ' + JSON.stringify(r.labels));
         assert.ok(/--bg:#fff1eb/.test(r.tint[0]) && r.tint[2].trim() === '' && r.tint[4].trim() === '', 'tinted by category; none / unknown = neutral');
         assert.equal(r.nameBg, 'rgba(0, 0, 0, 0)', 'the name sits straight on the tile (no band behind it)');
         assert.ok(r.nameInsideTile && !r.footerBand, 'no footer band / heading row any more');
         assert.ok(r.openBtns.every(Boolean) && r.openText.every(t => t === ''), 'the whole-tile Open overlay is a real button with no "Open ↗" label');
         assert.ok(!/Open ↗/.test(r.allText), 'no Open label printed');
         assert.deepEqual(r.coin, ['🪙 +10', '🪙 +10', '🪙 +9', '🪙 +8', '🪙 +8', ''], 'earned shop shows no badge (the missing +N is the signal)');
-        assert.ok(r.logoSize.slice(0, 5).every(x => x === 72), 'logo 72 px on every tile: ' + r.logoSize.join(','));
+        assert.ok(r.logoSize.slice(0, 5).every(x => x === 40), 'logo 40 px on every tile: ' + r.logoSize.join(','));
 
         // clicks: the tile opens; the tools do not. Real mouse clicks at the point where a finger would land (and the hit element is checked first).
         const hit = async (cardIdx, sel, fx, fy) => page.evaluate(([i, sel, fx, fy]) => {
@@ -89,14 +90,14 @@ assert.ok(/id="rl-category"/.test(adm) && /rlPaintCats\(\);/.test(adm) && /data\
         assert.deepEqual(afterTile, ['d'], 'tapping the tile opens that shop');
         await page.evaluate(() => { window.__opened = []; window.explCopyLink = () => { window.__copied = 1; }; window.openExploreReviewModal = () => { window.__rev = 1; }; });
         h = await hit(3, 'button.expl-more', 0.5, 0.5);
-        assert.ok(h.isTarget, 'the ⋯ button is hit-testable above the overlay: ' + JSON.stringify(h));
+        assert.ok(h.isTarget, 'the ⋮ button is hit-testable above the overlay: ' + JSON.stringify(h));
         await page.mouse.click(h.x, h.y);
-        assert.equal(await page.locator('#expl-sheet h3').textContent(), 'Emily', '⋯ opens the sheet of that shop');
+        assert.equal(await page.locator('#expl-sheet h3').textContent(), 'Emily🍰 Dessert', '⋮ opens the sheet of that shop');
         await page.locator('#expl-sheet').getByRole('button', { name: 'Copy link' }).click();
         await page.locator('#expl-sheet').getByRole('button', { name: /Review/ }).click();
         assert.ok(!(await page.evaluate(() => document.getElementById('expl-sheet').open)), 'the review button closes the sheet first');
         const tools = await page.evaluate(() => ({ opened: window.__opened.slice(), copied: window.__copied, rev: window.__rev }));
-        assert.deepEqual(tools.opened, [], '⋯, copy and review never open the shop');
+        assert.deepEqual(tools.opened, [], '⋮, copy and review never open the shop');
         assert.ok(tools.copied === 1 && tools.rev === 1, 'the tools still work');
 
         // tooltip kept on the overlay (explore-open-tooltip-qa asserts the wording)
@@ -112,6 +113,6 @@ assert.ok(/id="rl-category"/.test(adm) && /rlPaintCats\(\);/.test(adm) && /data\
         assert.ok(wide >= 4, 'desktop: 4+ columns, got ' + wide);
 
         assert.deepEqual(errors.filter(e => !/firebase\.|Cannot read properties of undefined/.test(e)), [], 'no page errors: ' + errors.join(' | '));
-        console.log('PASS: Explore tiles — one tinted surface, whole tile opens, same size, best reward first, opened in a fold, ⋯ sheet, neutral without category, 2 / 4+ columns');
+        console.log('PASS: Explore tiles — one tinted surface, whole tile opens, same size, best reward first, opened in a fold, ⋮ sheet, neutral without category, 2 / 4+ columns');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

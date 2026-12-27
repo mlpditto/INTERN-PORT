@@ -9,7 +9,7 @@ Intern: home ▸ Mission ▸ Explore ▸ 🍜 Food or 📺 Watch. Admin: Dashboa
 ## Scripts that drive it
 
 - `explore-tiles-qa` — one tinted tile, whole tile opens, all the same size, best reward first, earned shops in a fold
-- `explore-doors-qa` — the two doors, back + focus, the ✓ Earned fold, the ⋯ sheet, 320 / 390 / 1024
+- `explore-doors-qa` — the two doors, back + focus, the ✓ Earned fold, the ⋮ sheet, 320 / 390 / 1024
 - `explore-open-tooltip-qa` — the cap note is the Open button tooltip (Thai in data-th-title)
 - `review-stars-qa` — lean review sheet: ★ rating, quick tags, counter, ฿ + Send
 - `review-links-lean-qa` — admin cards: 48 px logo, icon-only pause + delete
@@ -32,9 +32,9 @@ Owner 2026-12-27: "ควรแยกการดู YouTube กับการ�
 - D1. Explore always opens on two big doors: 🍜 Food and 📺 Watch. Switching tabs and coming back starts there again.
 - D2. The Food door says how many shops can still pay Beri ("5 to earn", "✓ All earned", "No links yet"). A shop opened over the daily cap still counts: it can pay another day; the Watch door says how many channels.
 - D3. Each door opens its own view with a back button; shops and channels never share a view. Focus goes to back, and on return to the door it came from.
-- D4. Shops: 2 cards a row on a phone, 4+ on a PC, all the same size (a name is cut at 2 lines; the full name is in the ⋯ sheet), best reward first.
+- D4. Shops: 2 cards a row on a phone, 4+ on a PC, all the same low size, 64 px (owner 2026-12-27: "Card ใน Food เล็กลง … line น้อยกว่านี้"): the logo with the 🪙 on it, the name (2 lines at most) and ⋮, nothing else. The colour is the category; the category word and the full name are in the ⋮ sheet, best reward first.
 - D5. Shops that already paid sit in a fold "✓ Earned N", closed unless no shop is left. A live update keeps the fold and the keyboard focus as they were.
-- D6. One tap on a card opens the shop (and earns Beri once, as before). ⋯ opens a sheet with review (or its state), copy link and other people's reviews. The open sheet follows live updates and closes when the shop is taken away; ×, Esc or a tap outside closes it and focus returns to ⋯.
+- D6. One tap on a card opens the shop (and earns Beri once, as before). ⋮ opens a sheet with review (or its state), copy link and other people's reviews. The open sheet follows live updates and closes when the shop is taken away; ×, Esc or a tap outside closes it and focus returns to ⋮.
 - D7. No side scroll at 320 / 390 / 1024 px; every button is at least 44 px.
 
 No change to data, database rules or how Beri is counted.
