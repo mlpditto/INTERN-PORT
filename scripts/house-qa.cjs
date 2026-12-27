@@ -73,6 +73,10 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) asser
   assert.ok(await p.$('#hrModal [data-gtop="house"]'), 'the 🏆 Top 5 line');
   const rule = await p.$eval('#hr-rule1', (e) => [e.innerText, e.title]);
   assert.match(rule[0], /^A secret house rule decides which cards may join the row\n/); assert.ok(H.TH.test(rule[1]) && H.KO.test(rule[1]));
+  await p.setViewportSize({ width: 320, height: 568 });
+  const startIn = await p.evaluate(() => { const b = document.getElementById('hr-start').getBoundingClientRect(), c = document.querySelector('#hrModal .modal-content').getBoundingClientRect(); return { top: b.top, bottom: b.bottom, box: c.bottom, vh: innerHeight }; });
+  assert.ok(startIn.top >= 0 && startIn.bottom <= startIn.box + 1 && startIn.bottom <= startIn.vh + 1, '320×568 lobby: ▸ Start stays inside the box ' + JSON.stringify(startIn));
+  await p.setViewportSize({ width: 390, height: 844 });
   await p.click('#hr-n4'); await p.click('#hr-lv2');
 
   // a seeded game: 4 seats, 🥄🥄; the bots cannot 💡 (❤ 0) so the game stays on; the secret is fixed
@@ -188,6 +192,23 @@ for (const f of ['public/game-top-rank.js', 'functions/game-top-rank.js']) asser
   assert.equal(await p.$$eval('#hr-rules .hr-rl.my', (r) => r.length), 0, 'rule 27: a new game starts with no notes'); assert.equal(await p.textContent('#hr-left'), '8/8 left');
   const rv = await p.$eval('#hr-row', (r) => [r.scrollLeft, r.clientWidth, r.scrollWidth]); assert.ok(rv[0] + rv[1] >= rv[2] - 2, 'the newest card is in view ' + rv);
   await H.fit(t, { key: 'hr', cut: '.hr-seat .nm, .hr-go, .hr-alt, .hr-top h3' });
+  // Short screens: the open rules list scrolls inside the panel. Hand and Play / Guess are in the viewport before any scroll.
+  for (const [w, h, mustScroll] of [[320, 568, true], [390, 844, false], [768, 1024, true], [1024, 768, true]]) {
+    await p.setViewportSize({ width: w, height: h });
+    await p.evaluate(() => { if (window.GameTablet) GameTablet.fit(); const c = document.querySelector('#hrModal .modal-content'); if (c) c.scrollTop = 0; const r = document.getElementById('hr-rules'); if (r) r.scrollTop = 0; });
+    const fit = await p.evaluate(() => {
+      const vh = innerHeight, one = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.top >= -1 && r.bottom <= vh + 1 && r.height > 8; };
+      const rules = document.getElementById('hr-rules'), modal = document.querySelector('#hrModal .modal-content');
+      return { hand: one('hr-hand'), play: one('hr-play'), guess: one('hr-guess'), open: document.getElementById('hr-fold').getAttribute('aria-expanded'), rulesScroll: rules.scrollHeight > rules.clientHeight + 2, modalDown: modal.scrollHeight - modal.clientHeight };
+    });
+    assert.equal(fit.open, 'true', w + '×' + h + ': the rules panel stays open');
+    assert.ok(fit.hand && fit.play && fit.guess && fit.modalDown <= 1, w + '×' + h + ': hand and Play/Guess are in view before scroll ' + JSON.stringify(fit));
+    if (mustScroll) assert.ok(fit.rulesScroll, w + '×' + h + ': the rules list scrolls inside the panel');
+  }
+  await p.setViewportSize({ width: 320, height: 568 });
+  await p.click('#hr-r7');
+  assert.equal(await p.textContent('#hr-left'), '7/8 left', 'a note still counts on a short screen');
+  assert.ok(await p.$eval('#hr-r7', (b) => b.classList.contains('my') && getComputedStyle(b.querySelector('span')).textDecorationLine === 'line-through'), 'the note is still a strike-through');
   await p.click('#hr-close');
   assert.equal(await p.isVisible('#hrModal'), false); assert.equal((await t.music('hr')).on, false, '✕ stops the music');
   await t.done('house-qa: OK — 12th tile (EN + TH + KR + 👥 2–4 hover, PC tile + menu), 🔒 LV.8; one-page tour 5 lines, silent until 🔈 Listen; 🔊 ❓ ✕; music 0.25/0.08/🔇/hidden/✕; 👥 2–4 · 🥄 1–3 kept; ✓ joins, ✗ under the last ✓ + draw 1, wrong 💡 ❤ −1 + struck for all, time-out plays a card, right 💡 wins; secret shown, Top 5, ⬅ Players · ↻; game_plays house 4p-l2 p x m o g; won 1 of 1; 12 cards fit 320/360 px');
