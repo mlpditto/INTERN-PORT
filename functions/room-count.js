@@ -1,14 +1,14 @@
 // 🧊 Count Fast with friends — the referee for game 'count' in the roomAct callable (owner 2026-12-02: every game gets 🌐 friends,
 // order Liar → Count Fast → Werewolf). Everyone races on the SAME 5 pictures at the same time: the referee picks a seed per question,
 // every phone draws the picture from it with count-rules.js (the same file the solo game runs, copied next to this one;
-// scripts/room-count-check.cjs checks the two match). 2–6 people, no bots (a race needs people). The host picks 🟥 / 🧊 and 🥄 1–3.
+// scripts/room-count-check.cjs checks the two match). 2–9 people, no bots (a race needs people). Owner 2026-12-26: a friends room holds up to 9. The host picks 🟥 / 🧊 and 🥄 1–3.
 // A question: ⏱ 30 s by the server clock. My answer goes to rooms/{id}/secret/answers (nobody reads it) and rooms/{id}/hand/{login}
 // (only me); the room shows only WHO has answered. When everyone still in has answered, or the time is up (anyone may `claim`), the
 // answers go public (the reveal): each one, ✓ / ✗, and the points — right = 100 + 5 a second left (as solo), wrong / none = 0.
 // The host goes on, or anyone 10 s later. After 5 questions: the ranking (points, then the less time spent on right answers).
 // 🏳 leaving: that seat is no longer waited for; nobody left → the room ends. Takes its I/O as `deps`.
 const C = require('./count-rules.js');
-const SEATS = 6, MIN_PEOPLE = 2, ASK_MS = C.SEC * 1000, SHOW_MS = 10 * 1000, MODES = ['rect', 'cube'];
+const SEATS = 9, MIN_PEOPLE = 2, ASK_MS = C.SEC * 1000, SHOW_MS = 10 * 1000, MODES = ['rect', 'cube'];
 function code(rand) { let s = ''; for (let i = 0; i < 4; i++) s += Math.floor(rand() * 10); return s; }
 const seedOf = (rand) => Math.floor(rand() * 2147483646) + 1;
 /** the right answer of the question in play */

@@ -14,7 +14,7 @@ function set(g, hands, fence, bin) {
 }
 
 // the decks: seats + 4 cards, 4 kinds + 📡
-for (let n = 4; n <= 7; n++) {
+for (let n = 4; n <= 9; n++) {
     const d = R.deck(n); assert.equal(d.length, n + 4, n + ' seats: seats + 4 cards');
     assert.equal(new Set(d.map(key)).size, d.length, 'every card is one of a kind');
     assert.deepEqual([...new Set(d.map((c) => c.k))].sort(), ['A', 'G', 'J', 'T'], 'V101.403 deck C: 3 kinds of loot + 📡');
@@ -22,7 +22,7 @@ for (let n = 4; n <= 7; n++) {
     assert.ok(d.filter((c) => c.k === 'T').every((c) => c.n < 0) && d.filter((c) => c.k !== 'T').every((c) => c.n > 0), '📡 minus, loot plus');
     assert.equal(d.filter((c) => c.k === 'T').length, n === 4 ? 1 : 2);
 }
-assert.throws(() => R.create(P(3), 1)); assert.throws(() => R.create(P(8), 1));
+assert.throws(() => R.create(P(3), 1)); assert.throws(() => R.create(P(10), 1)); assert.doesNotThrow(() => R.create(P(9), 1));
 
 // the deal: one each, 3 at the Fence, 1 in the Bin; you know your own card only; one ring of partners through all seats
 let g = R.create(P(5), 42);

@@ -1,5 +1,5 @@
 /* V101.402 · deck V101.403 🌙 Midnight Market — the rules, pure (owner 2026-11-29, docs/VAULT-SWAP-PLAN.md PR 1: a game-show mechanic of swapping
-   face-down cards, our own name, heist mood and drawings). 4–7 seats. The deck is seats + 4 cards: loot of 3 kinds 💎 Jewels ·
+   face-down cards, our own name, heist mood and drawings). 4–9 seats. The deck is seats + 4 cards: loot of 3 kinds 💎 Jewels ·
    🪙 Gold · 🖼 Art with a number, and 📡 Trackers with a minus number. 3 heists. A heist: one card each, face down (you see
    yours), 3 cards to the 🕴 Fence, 1 to the 🗑 Bin. Everyone MUST swap twice: ➡ pass 1 clockwise from the starter, ⬅ pass 2 the other
    way round. You swap your card with another player's, a Fence slot or the Bin; all see who swapped with what, never the faces.
@@ -17,12 +17,14 @@
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.MidnightRules = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var KINDS = ['J', 'G', 'A'], HEISTS = 3, MIN = 4, MAX = 7, FENCE = 3, BONUS = 3;
+    var KINDS = ['J', 'G', 'A'], HEISTS = 3, MIN = 4, MAX = 9, FENCE = 3, BONUS = 3;   // owner 2026-12-26: a friends room holds up to 9
     var DECKS = {
         4: 'J5 J6 G3 G4 A1 A2 A3 T-3',
         5: 'J5 J6 G3 G4 A1 A2 A3 T-3 T-2',
         6: 'J5 J6 G3 G4 G5 A1 A2 A3 T-3 T-2',
-        7: 'J5 J6 G3 G4 G5 A1 A2 A3 A4 T-3 T-2'
+        7: 'J5 J6 G3 G4 G5 A1 A2 A3 A4 T-3 T-2',
+        8: 'J4 J5 J6 G3 G4 G5 A1 A2 A3 A4 T-3 T-2',
+        9: 'J4 J5 J6 G3 G4 G5 G6 A1 A2 A3 A4 T-3 T-2'
     };
     function deck(n) { return DECKS[n].split(' ').map(function (s) { return { k: s.charAt(0), n: +s.slice(1) }; }); }
     function rand(g) {   // mulberry32; the state is one number in g.rs, so a game can be stored and go on
@@ -34,9 +36,9 @@
     function pk(s) { return 'p' + s; }
     function same(a, b) { return !!a && !!b && a.k === b.k && a.n === b.n; }
 
-    /** a new game: players = [{ id, name, bot, level }] clockwise, 4–7 of them; seed = any whole number */
+    /** a new game: players = [{ id, name, bot, level }] clockwise, 4–9 of them; seed = any whole number */
     function create(players, seed) {
-        var n = players.length; if (n < MIN || n > MAX) throw new Error('4–7 seats');
+        var n = players.length; if (n < MIN || n > MAX) throw new Error('4–9 seats');
         var g = { n: n, rs: (seed >>> 0) || 1, heists: HEISTS, heist: 0, phase: '', players: players.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot, level: p.level || 1, total: 0, peek: 1 }; }) };
         var ring = shuffle(g, players.map(function (p, i) { return i; }));
         g.partner = []; ring.forEach(function (s, i) { g.partner[s] = ring[(i + 1) % n]; });   // partner[s]: the seat whose total multiplies s's

@@ -6,7 +6,7 @@
 // its carrier). Bots act inside the same call. Time out (anyone may `claim` after 60 s): a missing pick is drawn at random, a late
 // turn places without passing and 🌈 goes to the lightest carrier. 🏳 leaving turns that seat into a 🤖. Takes its I/O as `deps`.
 const R = require('./rock13-rules.js');
-const SEATS = 7, MIN_SEATS = 3, LIVE_MS = 60 * 1000;
+const SEATS = 9, MIN_SEATS = 3, LIVE_MS = 60 * 1000;   // owner 2026-12-26: a friends room holds up to 9
 function code(rand) { let s = ''; for (let i = 0; i < 4; i++) s += Math.floor(rand() * 10); return s; }
 const clone = (x) => JSON.parse(JSON.stringify(x));
 

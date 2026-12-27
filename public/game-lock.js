@@ -31,7 +31,7 @@
     var TILES = '#u-games-row .u-game, #section-games .gs-tile, #u-games-menu .btn-sm';
     // V101.425 friends badge E (owner 2026-12-02): the games with a friends room and the most players it takes (functions/room-*.js SEATS;
     // ⚫ is a duel, 🥣 2–3). Painted on the phone row and the PC section; a game gets it when its room ships.
-    var ROOM = { sn: 6, bw: 2, r13: 7, cereal: 3, spot: 7, mm: 7, sb: 6, liar: 6, count: 6, wolf: 12, esc: 4, grid: 2, party: 6 };   // V101.428 + 🃏 · V101.429 + 🧊 · V101.430 + 🐺 · V101.431 🐺 12 · V101.456 + 🔦 4 · V101.507 + ♟ 2 · V101.509 + 🎪 6
+    var ROOM = { sn: 9, bw: 2, r13: 9, cereal: 3, spot: 9, mm: 9, sb: 9, liar: 9, count: 9, wolf: 12, esc: 4, grid: 2, party: 9 };   // owner 2026-12-26: friends rooms that grow with the table hold 9. bw 2, cereal 3, wolf 12, esc 4, grid 2 stay.
     var FB_SVG = '<svg viewBox="0 0 24 16" aria-hidden="true"><circle cx="6" cy="5" r="2.6" fill="#a78bfa"/><path d="M1.5 14.5c0-2.8 2-4.6 4.5-4.6s4.5 1.8 4.5 4.6" fill="#a78bfa"/><circle cx="18" cy="5" r="2.6" fill="#a78bfa"/><path d="M13.5 14.5c0-2.8 2-4.6 4.5-4.6s4.5 1.8 4.5 4.6" fill="#a78bfa"/><circle cx="12" cy="4.2" r="3" fill="#7c3aed"/><path d="M6.8 15.5c0-3.3 2.3-5.4 5.2-5.4s5.2 2.1 5.2 5.4" fill="#7c3aed"/></svg>';
     // V101.512 (owner: "ยังมีเกม ที่ไม่ได้บอกจำนวนผู้เล่นอยู่ครับ"): the games without a friends room get a grey 🤖 badge with the most seats at the
     // bots table (the 👥 🤖 a–b hover line), so every door says how many play — and a grey 🤖 never claims a room

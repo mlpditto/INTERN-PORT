@@ -15,7 +15,7 @@ const R = require(path.join(root, 'functions', 'room-act.js'));
 const RS = require(path.join(root, 'functions', 'room-sealed.js'));
 const S = require(path.join(root, 'public', 'sealed-rules.js'));
 assert.equal(fs.readFileSync(path.join(root, 'functions', 'sealed-rules.js'), 'utf8').replace(/\r/g, ''), fs.readFileSync(path.join(root, 'public', 'sealed-rules.js'), 'utf8').replace(/\r/g, ''), 'functions/sealed-rules.js = public/sealed-rules.js (copy it after a change)');
-assert.deepEqual([RS.SEATS, RS.MIN_PEOPLE, RS.MIN_SEATS, RS.BID_MS, RS.SHOW_MS], [6, 2, 3, 20000, 30000], '2–6 people, 🤖 up to 3 seats, 20 s a round, 30 s at the reveal');
+assert.deepEqual([RS.SEATS, RS.MIN_PEOPLE, RS.MIN_SEATS, RS.BID_MS, RS.SHOW_MS], [9, 2, 3, 20000, 30000], '2–9 people, 🤖 up to 3 seats, 20 s a round, 30 s at the reveal');
 
 function fakeDb() {
   const store = new Map(); let auto = 0;
@@ -113,13 +113,14 @@ function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { ass
   await refused(call('A', { action: 'bid', roomId: id, v: 0 }), 'not-playing');
   sound(id);
 
-  // 6 people fill the room, the 7th is refused; the last person leaving ends it; the host cancels a waiting room
+  // 9 people fill the room, the 10th is refused; the last person leaving ends it; the host cancels a waiting room
   const c2 = await call('C', { action: 'create' });
-  for (const x of ['D', 'E', 'F', 'G', 'H']) await call(x, { action: 'join', code: c2.code });
+  for (const x of ['I', 'J', 'K']) { db.store.set('user_auth_links/auth' + x, { effectiveUserId: 'U' + x, verified: true, verifiedUserId: 'U' + x }); db.store.set('users/U' + x, { nickName: 'N' + x }); }
+  for (const x of ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K']) await call(x, { action: 'join', code: c2.code });
   await refused(call('B', { action: 'join', code: c2.code }), 'full');
   await call('C', { action: 'start', roomId: c2.roomId });
-  assert.deepEqual(pub(c2.roomId).order, ['authC', 'authD', 'authE', 'authF', 'authG', 'authH'], 'no 🤖 with 6 people');
-  for (const x of ['C', 'D', 'E', 'F', 'G', 'H']) if (pub(c2.roomId).status === 'playing') await call(x, { action: 'resign', roomId: c2.roomId });
+  assert.deepEqual(pub(c2.roomId).order, ['authC', 'authD', 'authE', 'authF', 'authG', 'authH', 'authI', 'authJ', 'authK'], 'no 🤖 with 9 people');
+  for (const x of ['C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K']) if (pub(c2.roomId).status === 'playing') await call(x, { action: 'resign', roomId: c2.roomId });
   assert.deepEqual([pub(c2.roomId).status, pub(c2.roomId).result.reason], ['done', 'left']);
   const c3 = await call('D', { action: 'create' });
   await refused(call('E', { action: 'cancel', roomId: c3.roomId }), 'permission-denied');

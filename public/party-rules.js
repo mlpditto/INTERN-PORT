@@ -30,7 +30,7 @@
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.PartyRules = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var ROUNDS = 5, MIN = 3, MAX = 6, PTS = [3, 2, 1], DOUBLE = 5;
+    var ROUNDS = 5, MIN = 3, MAX = 9, PTS = [3, 2, 1], DOUBLE = 5;
     var GAMES = ['b', 'g', 't', 'p'];   // 🎈 Pop Last · 🐑 Lonely Gate · ⏱ Ten Seconds · 🎯 Point Eight
     var INFO = {
         b: { icon: '🎈', name: 'Pop Last', sec: 25, en: 'Pump · stop before it pops · biggest wins', th: 'สูบลูกโป่ง หยุดก่อนแตก ลูกใหญ่สุดชนะ' },
@@ -86,9 +86,9 @@
     }
 
     // ---- a new night ----------------------------------------------------------------------------------------------------------------
-    /** players = [{ id, name, bot, level }], 3–6 seats; seed = any whole number */
+    /** players = [{ id, name, bot, level }], 3–9 seats; seed = any whole number */
     function create(players, seed) {
-        var n = players.length; if (n < MIN || n > MAX) throw new Error('3–6 seats');
+        var n = players.length; if (n < MIN || n > MAX) throw new Error('3–9 seats');
         var g = { n: n, rs: (seed >>> 0) || 1, r: 0, pts: [], rounds: [], over: null };
         g.players = players.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot, level: p.level || 2 }; });
         g.pts = g.players.map(function () { return 0; });

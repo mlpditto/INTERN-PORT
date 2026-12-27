@@ -42,9 +42,10 @@ class HttpsError extends Error { constructor(code, msg, details) { super(msg); t
   assert.match(c1.code, /^\d{4}$/); assert.notEqual(c1.roomId, sec.roomId);
   assert.equal(pub(c1.roomId).rounds, 7); assert.equal(pub(c1.roomId).live, true, 'every Carry 13 room is live (pick ค)');
   assert.equal((await call('A', { action: 'create', rounds: 7 })).roomId, c1.roomId, 'one open room per host');
-  // 7 seats, the 8th refused
-  for (const x of ['B', 'C', 'D', 'E', 'F', 'G']) await call(x, { action: 'join', code: c1.code });
-  await refused(call('H', { action: 'join', code: c1.code }), 'full');
+  // 9 seats, the 10th refused. H stays out: H hosts the next room.
+  for (const x of ['I', 'J', 'K']) { db.store.set('user_auth_links/auth' + x, { effectiveUserId: 'U' + x, verified: true, verifiedUserId: 'U' + x }); db.store.set('users/U' + x, { nickName: 'N' + x }); }
+  for (const x of ['B', 'C', 'D', 'E', 'F', 'G', 'I', 'J']) await call(x, { action: 'join', code: c1.code });
+  await refused(call('K', { action: 'join', code: c1.code }), 'full');
   await refused(call('B', { action: 'start', roomId: c1.roomId }), 'not-host');
   // 2 people → 🤖 fill to 3
   const c2 = await call('H', { action: 'create', rounds: 14 });
@@ -74,7 +75,7 @@ class HttpsError extends Error { constructor(code, msg, details) { super(msg); t
   // the big room: play all 7 rounds, people choosing, checking each step against rock13-rules
   await call('A', { action: 'start', roomId: c1.roomId });
   const id = c1.roomId, ids = pub(id).order;
-  assert.equal(ids.length, 7, 'no 🤖 when there are 3+');
+  assert.equal(ids.length, 9, 'no 🤖 when there are 3+');
   let passes = 0, rainbows = 0, guard = 0;
   while (pub(id).status === 'playing' && guard++ < 400) {
     const r = pub(id), G = full(id);

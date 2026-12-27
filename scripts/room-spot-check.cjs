@@ -59,8 +59,9 @@ class HttpsError extends Error { constructor(code, msg, details) { super(msg); t
   assert.deepEqual([pub(c1.roomId).level, pub(c1.roomId).live, pub(c1.roomId).rounds], [3, true, 3]);
   assert.equal((await call('A', { action: 'create', level: 1 })).roomId, c1.roomId, 'one open room per host'); assert.equal(pub(c1.roomId).level, 1, 'the level follows the host\'s pick');
   await call('A', { action: 'create', level: 9 }); assert.equal(pub(c1.roomId).level, 2, 'an unknown level = 🥄🥄');
-  for (const x of ['B', 'C', 'D', 'E', 'F', 'G']) await call(x, { action: 'join', code: c1.code });
-  await refused(call('H', { action: 'join', code: c1.code }), 'full');
+  for (const x of ['I', 'J', 'K']) { db.store.set('user_auth_links/auth' + x, { effectiveUserId: 'U' + x, verified: true, verifiedUserId: 'U' + x }); db.store.set('users/U' + x, { nickName: 'N' + x }); }
+  for (const x of ['B', 'C', 'D', 'E', 'F', 'G', 'I', 'J']) await call(x, { action: 'join', code: c1.code });
+  await refused(call('K', { action: 'join', code: c1.code }), 'full');   // H stays free to host the next room. level: 9 above is a spoon, not a seat cap.
   await refused(call('B', { action: 'start', roomId: c1.roomId }), 'not-host');
   const c2 = await call('H', { action: 'create', level: 2 });
   await refused(call('H', { action: 'start', roomId: c2.roomId }), 'alone');

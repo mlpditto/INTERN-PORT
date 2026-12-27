@@ -8,7 +8,7 @@ const R = require(path.resolve('public/liar-rules.js'));
 const P = (lv) => lv.map((l, i) => ({ id: 'p' + i, name: 'P' + i, bot: true, level: l }));
 
 // the table
-assert.throws(() => R.create(P([1]), 1)); assert.throws(() => R.create(P([1, 1, 1, 1, 1, 1, 1]), 1));
+assert.throws(() => R.create(P([1]), 1)); assert.throws(() => R.create(P(Array(10).fill(1)), 1)); assert.doesNotThrow(() => R.create(P(Array(9).fill(1)), 1));
 assert.deepEqual([R.CARDS, R.MAXV, R.LIVES], [3, 5, 3]);
 let g = R.create(P([2, 2, 2]), 7);
 assert.equal(g.phase, 'talk'); assert.equal(g.round, 1);

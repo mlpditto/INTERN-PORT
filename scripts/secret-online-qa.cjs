@@ -223,6 +223,10 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 5000 });
   await D.waitForTimeout(300);
   assert.deepEqual(await D.evaluate(() => [window.__plays.length, window.__logs.length]), [0, 0], 'a guest writes no game_plays');
   assert.equal(await C.evaluate(() => window.__plays.length), cBefore + 1, 'the registered player still does');
+  // 9 people in one room on a small phone (scripts/lib/room-nine.cjs)
+  await require('./lib/room-nine.cjs')({ browser, phone, store, call: (uid, data) => R.handle({ auth: { uid }, data }, { db, HttpsError, now: Date.now(), rand }), game: 'secret', pre: 'sno', modal: '#snModal',
+    open: () => { secretOpen(); SN.multi(1); },
+    lobby: async (p, n) => assert.equal(await p.$eval('#snModal .sn-pill + .sn-pill', (e) => e.textContent), n + '/9', 'the room shows ' + n + '/9') });
   for (const X of [A, B, C, D]) assert.deepEqual(X.errors, []);
   await browser.close();
   console.log('secret-online-qa: OK — V101.387 ring round the turn holder, 👉 Your turn, 👋 Nudge in the header, English; 🤖 │ 🌐 rail; room by host, 📤 ?sn=<code>, join by code, only the host starts; each phone its own number; an answer crosses only the asker\'s grid, others see 🔒; a right guess +3 and out; same winner + all numbers on every phone, logged online; ⚡ late turn skipped; 🏳; 320 px; 🎵 music on in the room on every phone, 🔇 / 🔊 in the room header, ✕ stops it; 👥 a guest joins (· guest), the host ✕ (confirm, not on own row, host only), the removed phone back at the rooms with the message (room gone or unreadable), no rejoin; a guest writes no game_plays');

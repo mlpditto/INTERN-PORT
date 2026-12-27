@@ -1,12 +1,12 @@
 // V101.509 🎪 Party Night with friends (docs/features/party-room.md R1–R13) on the REAL index.html — phones playing through the REAL
 // referee (functions/room-act.js → room-party.js runs here in node on a small in-memory Firestore; the pages reach it through
 // exposeFunction and their listeners poll it). Proves: 🤖 Bots │ 🌐 Friends (the bots are still there); ＋ New room (code, 📤 ?party=<code>);
-// a friend joins by the code; the host picks the seats (3–6, 🤖 🥄🥄 fill the rest); each phone draws itself as seat 0 ("You");
+// a friend joins by the code; the host picks the seats (3–9, 🤖 🥄🥄 fill the rest); each phone draws itself as seat 0 ("You");
 // title card 5 s with no tap-to-skip (R11); 🎈 grows at once on my tap (R5); 🐑 a pick can change (R7), no pick = no gate (R9);
 // ⏱ ▶ Go / ✋ Stop; 🎯 the pad; no move = "⏳ no move", last, +0 (R9); round result → next on the server's clock; offline →
 // "Reconnecting…" in the header and the taps wait (R8); ✕ and back = my seat (R8); the podium on both, ⬅ Rooms, no 🏆 board,
-// each registered phone logs one game_plays party · room-4p (R12); a 6-seat room of long Thai names fits 320 px, the 7th phone is
-// refused "Room full (6)" (R1); 🏳 Leave game → my seat plays on as 🤖, the host leaving does not stop the night (R10).
+// each registered phone logs one game_plays party · room-4p (R12); a 9-seat room of long Thai names fits 320 px, the 10th phone is
+// refused "Room full (9)" (R1); 🏳 Leave game → my seat plays on as 🤖, the host leaving does not stop the night (R10).
 // PARTY_SHOTS=<dir> saves pictures.
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -26,8 +26,8 @@ function colRef(p, filters, lim) {
 let q = Promise.resolve();
 const db = { collection: (n) => colRef(n), runTransaction: (fn) => { const run = q.then(async () => { const w = []; const tx = { get: (r) => r.get(), set: (r, v) => w.push(() => r.set(v)), update: (r, v) => w.push(() => r.update(v)) }; const out = await fn(tx); for (const f of w) await f(); return out; }); q = run.then(() => {}, () => {}); return run; } };
 class HttpsError extends Error { constructor(code, msg, details) { super(msg); this.code = code; this.details = details; } }
-const THAI = ['ณัฐธิดาประเสริฐวงศ์ศรีสุข', 'พิมพ์ชนกเจริญรุ่งเรืองกิจ', 'กิตติพัฒน์วรวิทย์สกุลชัย', 'ธนวัฒน์ศักดิ์สิทธิ์มงคล', 'ปภาวรินทร์อัครเดชาวงศ์'];
-for (const [a, u, n] of [['authA', 'UA', 'Mint'], ['authB', 'UB', 'Poom'], ['authD', 'UD', THAI[0]], ['authE', 'UE', THAI[1]], ['authF', 'UF', THAI[2]], ['authG', 'UG', THAI[3]], ['authH', 'UH', THAI[4]]]) { store.set('user_auth_links/' + a, { effectiveUserId: u, verified: true, verifiedUserId: u }); store.set('users/' + u, { nickName: n }); }
+const THAI = ['ณัฐธิดาประเสริฐวงศ์ศรีสุข', 'พิมพ์ชนกเจริญรุ่งเรืองกิจ', 'กิตติพัฒน์วรวิทย์สกุลชัย', 'ธนวัฒน์ศักดิ์สิทธิ์มงคล', 'ปภาวรินทร์อัครเดชาวงศ์', 'ศิริพรจันทร์เพ็ญวงศ์สกุล', 'อภิชาติบุญส่งเจริญผล'];
+for (const [a, u, n] of [['authA', 'UA', 'Mint'], ['authB', 'UB', 'Poom'], ['authD', 'UD', THAI[0]], ['authE', 'UE', THAI[1]], ['authF', 'UF', THAI[2]], ['authG', 'UG', THAI[3]], ['authH', 'UH', THAI[4]], ['authI', 'UI', THAI[5]], ['authJ', 'UJ', THAI[6]]]) { store.set('user_auth_links/' + a, { effectiveUserId: u, verified: true, verifiedUserId: u }); store.set('users/' + u, { nickName: n }); }
 store.set('user_auth_links/authC', { effectiveUserId: 'UC', verified: true, verifiedUserId: 'UC', displayName: 'Fern' });   // a guest
 let seed = 7; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const ref = (auth, data) => R.handle({ auth: { uid: auth }, data: Object.assign({ game: 'party' }, data) }, { db, HttpsError, now: Date.now(), rand });
@@ -82,7 +82,7 @@ const overflow = (X) => X.evaluate(() => [...document.querySelectorAll('#ptModal
   assert.ok(await A.$('#pt-start'), 'bots ▸ Start is still there');
   await A.click('#pt-mode-1'); await until(A, () => !!document.getElementById('pto-new'));
   assert.equal(!!(await A.$('#pt-start')), false, 'no bots Start on the friends tab');
-  assert.match(await text(A, '#pto-key'), /👥 2–6 friends · 🤖 fill the table to 3/);
+  assert.match(await text(A, '#pto-key'), /👥 2–9 friends · 🤖 fill the table to 3/);
   assert.match(await text(A, '#pto-clock'), /no move = last place, 0 points/, 'R9 in the lobby');
   await A.click('#pto-new'); await until(A, () => !!document.getElementById('pto-roomcode'));
   const code = (await text(A, '#pto-roomcode')).replace(/\D/g, '');
@@ -99,7 +99,7 @@ const overflow = (X) => X.evaluate(() => [...document.querySelectorAll('#ptModal
   await until(B, () => !!document.getElementById('pto-wait'));
   await until(A, () => document.querySelectorAll('#pto-seats .pto-p:not(.free)').length === 2);
   assert.deepEqual(await A.$$eval('#pto-seats .pto-p:not(.free) .nm', (n) => n.map((x) => x.textContent.trim())), ['You (host)', 'Poom']);
-  assert.deepEqual(await A.$$eval('.pto-seats button', (b) => b.map((x) => x.id + (x.classList.contains('on') ? '*' : '') + (x.disabled ? '-' : ''))), ['pto-s3*', 'pto-s4', 'pto-s5', 'pto-s6'], 'R1 seats 3–6, 3 by default');
+  assert.deepEqual(await A.$$eval('.pto-seats button', (b) => b.map((x) => x.id + (x.classList.contains('on') ? '*' : '') + (x.disabled ? '-' : ''))), ['pto-s3*', 'pto-s4', 'pto-s5', 'pto-s6', 'pto-s7', 'pto-s8', 'pto-s9'], 'R1 seats 3–9, 3 by default');
   assert.equal(await B.$$eval('.pto-seats button', (b) => b.length), 0, 'only the host picks the seats');
   assert.ok(await fits(B), 'the waiting room fits 320 px');
   await A.click('#pto-s4'); assert.match(await text(A, '#pto-start'), /▸ Start \(2 \+ 2 🤖\)/);
@@ -206,27 +206,27 @@ const overflow = (X) => X.evaluate(() => [...document.querySelectorAll('#ptModal
   await shot(A, 'podium');
   await A.click('#pt-rooms'); await until(A, () => !!document.getElementById('pto-new'));
 
-  // ---- R1 a 6-seat room of long Thai names fits 320 px; the 7th phone is refused
+  // ---- R1 a 9-seat room of long Thai names fits 320 px; the 10th phone is refused
   await A.click('#pto-new'); await until(A, () => !!document.getElementById('pto-roomcode'));
   const code2 = (await text(A, '#pto-roomcode')).replace(/\D/g, '');
   await B.click('#pt-rooms').catch(() => {}); await until(B, () => !!document.getElementById('pto-code'));
   await B.fill('#pto-code', code2); await B.click('#pto-join'); await until(B, () => !!document.getElementById('pto-wait'));
-  for (const a of ['authD', 'authE', 'authF', 'authG']) await ref(a, { action: 'join', code: code2 });
-  await until(B, () => document.querySelectorAll('#pto-seats .pto-p:not(.free)').length === 6);
-  assert.ok(await fits(B), 'a waiting room of 6 long Thai names fits 320 px'); assert.deepEqual(await overflow(B), []);
-  await shot(B, 'waiting-6-320');
+  for (const a of ['authD', 'authE', 'authF', 'authG', 'authH', 'authI', 'authJ']) await ref(a, { action: 'join', code: code2 });
+  await until(B, () => document.querySelectorAll('#pto-seats .pto-p:not(.free)').length === 9);
+  assert.ok(await fits(B), 'a waiting room of 9 long Thai names fits 320 px'); assert.deepEqual(await overflow(B), []);
+  await shot(B, 'waiting-9-320');
   const C = await phone(browser, 'authC', 390);
   await C.evaluate((c) => { partyOpen(); PT.K.online(1); PTOnline.deepLink(c); }, code2);
-  await until(C, () => /Room full \(6\)/.test((document.getElementById('pto-msg') || {}).textContent || ''));
-  await until(A, () => !!document.getElementById('pto-s6') && !document.getElementById('pto-s5').disabled === false);
-  assert.deepEqual(await A.$$eval('.pto-seats button', (b) => b.map((x) => x.id + (x.disabled ? '-' : ''))), ['pto-s3-', 'pto-s4-', 'pto-s5-', 'pto-s6'], 'R1 6 people: 6 seats only');
+  await until(C, () => /Room full \(9\)/.test((document.getElementById('pto-msg') || {}).textContent || ''));
+  await until(A, () => !!document.getElementById('pto-s9') && !document.getElementById('pto-s8').disabled === false);
+  assert.deepEqual(await A.$$eval('.pto-seats button', (b) => b.map((x) => x.id + (x.disabled ? '-' : ''))), ['pto-s3-', 'pto-s4-', 'pto-s5-', 'pto-s6-', 'pto-s7-', 'pto-s8-', 'pto-s9'], 'R1 9 people: 9 seats only');
   await A.click('#pto-start');
   for (const X of [A, B]) await phaseOn(X, 'card');
   const rk2 = rooms().filter((x) => room(x).code === code2 && room(x).status === 'playing')[0];
   await timeUp(rk2);
   for (const X of [A, B]) await phaseOn(X, 'play');
-  assert.ok(await fits(B), '6 long Thai names in play fit 320 px'); assert.deepEqual(await overflow(B), []);
-  await shot(B, 'play-6-320');
+  assert.ok(await fits(B), '9 long Thai names in play fit 320 px'); assert.deepEqual(await overflow(B), []);
+  await shot(B, 'play-9-320');
 
   // ---- R10 🏳 B leaves: B sees the rooms, the seat plays on as 🤖; the host leaving does not stop the night
   await B.click('#pto-leave');
@@ -242,5 +242,5 @@ const overflow = (X) => X.evaluate(() => [...document.querySelectorAll('#ptModal
   for (const X of [A, B, C]) assert.deepEqual(X.errors, [], 'no page errors');
   for (const X of [A, B]) assert.equal(await X.evaluate(() => !!document.getElementById('pto-recon')), false, 'no Reconnecting… left over');
   await browser.close();
-  console.log('party-online-qa: OK — 🤖 Bots │ 🌐 Friends, ＋ New room + 📤 ?party=, join by code, seats 3–6 (R1), me = seat 0 on each phone, title card no skip (R11), 🎈 R5 · 🐑 R7/R9 · ⏱ · 🎯 R9, Reconnecting… + taps wait (R8), ✕ and back = my seat (R8), podium + ⬅ Rooms + no 🏆 board, game_plays room-4p each (R12), 6 long Thai names fit 320 px, 7th refused, 🏳 → 🤖 and the host leaving does not stop it (R10)');
+  console.log('party-online-qa: OK — 🤖 Bots │ 🌐 Friends, ＋ New room + 📤 ?party=, join by code, seats 3–9 (R1), me = seat 0 on each phone, title card no skip (R11), 🎈 R5 · 🐑 R7/R9 · ⏱ · 🎯 R9, Reconnecting… + taps wait (R8), ✕ and back = my seat (R8), podium + ⬅ Rooms + no 🏆 board, game_plays room-4p each (R12), 9 long Thai names fit 320 px, 10th refused, 🏳 → 🤖 and the host leaving does not stop it (R10)');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -74,7 +74,7 @@ const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 8000 });
   assert.ok(await A.$('#cg-rect'), 'solo is still there');
   await A.click('#cg-friends'); await until(A, () => !!document.getElementById('cgo-new'));
   assert.equal(!!(await A.$('#cg-rect')), false); assert.equal(await text(A, '#cgo-new'), '＋ New room · ⚡ live');
-  assert.deepEqual(await A.$eval('#cgo-key', (e) => [e.textContent, /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title)]), ['👥 2–6 · the same 5 pictures · ⏱ 30 s each', true]);
+  assert.deepEqual(await A.$eval('#cgo-key', (e) => [e.textContent, /[฀-๿]/.test(e.title) && /[가-힯]/.test(e.title)]), ['👥 2–9 · the same 5 pictures · ⏱ 30 s each', true]);
   await A.click('#cgo-new'); await until(A, () => !!document.getElementById('cgo-roomcode'));
   const code = (await text(A, '#cgo-roomcode')).replace(/\D/g, '');
   assert.match(code, /^\d{4}$/);

@@ -1,6 +1,6 @@
 /* 💰 Sealed Bid — the rules, pure (owner pick 2026-11-30, docs/NEXT-GAMES-PLAN.md §8: a game-show sealed-bid auction, our own
    name, rules and drawings). Rules only: the page and the room referee use this file in later PRs.
-   3–6 seats, empty seats get bots. Everyone starts with the same 💰 chips. 8 prizes ⭐ 1 1 2 3 3 4 5 6 in a shuffled order, one a
+   3–9 seats, empty seats get bots. Owner 2026-12-26: a friends room holds up to 9. Practice chips stay 3–6. Everyone starts with the same 💰 chips. 8 prizes ⭐ 1 1 2 3 3 4 5 6 in a shuffled order, one a
    round; everyone also sees the next one. Each round all seats bid in secret at the same time, 0 up to their chips (out of time = 0).
    The one top bid takes the prize (and anything rolled over) and pays its bid; the others pay nothing.
    💥 A tie at the top: every tied seat pays its bid, nobody takes it, the prize rolls over onto the next one.
@@ -21,7 +21,7 @@
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.SealedRules = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var PACE = 1.6, NEAR = 1, MIN = 3, MAX = 6, PRIZES = [1, 1, 2, 3, 3, 4, 5, 6], CHIPS = 25, BONUS = 3;
+    var PACE = 1.6, NEAR = 1, MIN = 3, MAX = 9, PRIZES = [1, 1, 2, 3, 3, 4, 5, 6], CHIPS = 25, BONUS = 3;
     function rand(g) {   // mulberry32; the state is one number in g.rs, so a game can be stored and go on
         g.rs = (g.rs + 0x6D2B79F5) >>> 0; var t = g.rs;
         t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -29,9 +29,9 @@
     }
     function shuffle(g, a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rand(g) * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
-    /** a new game: players = [{ id, name, bot, level }], 3–6 of them; seed = any whole number; opt = { chips, bonus } for tuning only */
+    /** a new game: players = [{ id, name, bot, level }], 3–9 of them; seed = any whole number; opt = { chips, bonus } for tuning only */
     function create(players, seed, opt) {
-        var n = players.length; if (n < MIN || n > MAX) throw new Error('3–6 seats');
+        var n = players.length; if (n < MIN || n > MAX) throw new Error('3–9 seats');
         opt = opt || {};
         var chips = opt.chips != null ? opt.chips : CHIPS;
         var g = { n: n, rs: (seed >>> 0) || 1, chips0: chips, bonusStars: opt.bonus != null ? opt.bonus : BONUS, round: 1, pot: 0, phase: 'bid', hist: [], res: null,

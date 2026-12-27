@@ -1,5 +1,5 @@
-/* V101.509 🎪 Party Night with friends (docs/features/party-room.md R1–R13, owner approved 2026-12-09). Rooms of 2–6 people; 🤖 🥄🥄
-   fill the table to 3 seats and the host may ask for up to 6 seats in all. Drawn inside the 🎪 popup through the kit's net hooks:
+/* V101.509 🎪 Party Night with friends (docs/features/party-room.md R1–R13, owner approved 2026-12-09). Rooms of 2–9 people (owner 2026-12-26); 🤖 🥄🥄
+   fill the table to 3 seats and the host may ask for up to 9 seats in all. Drawn inside the 🎪 popup through the kit's net hooks:
    party.js spec.net → window.PTOnline; the 🌐 Friends tab = lobbyHtml() (my rooms, ＋ New room, Join by code); a room open = view()
    (the waiting room here; a night in play / over is drawn by party.js's own screens through PT._live, from a copy of the room turned
    so that my seat is seat 0).
@@ -15,7 +15,7 @@
     'use strict';
     var st = { uid: null, list: [], err: '', msg: '', busy: false, open: null, room: null, hand: null, unList: null, unRoom: null, unHand: null, tick: null, pending: null, tried: false, skew: 0, sig: '', claimAt: 0, failAt: 0,
         off: false, roomErr: false, cache: false, fresh: true, seats: 0, key: '', loc: null, left: -1, tickCue: -1 };
-    var RETRY_MS = 5000, STALE_MS = 5000, SEATS = 6, FULL = { card: 5, result: 5, reveal: 3, b: 25, g: 11, t: 20, p: 25 };
+    var RETRY_MS = 5000, STALE_MS = 5000, SEATS = 9, FULL = { card: 5, result: 5, reveal: 3, b: 25, g: 11, t: 20, p: 25 };
     function K() { return window.PT && PT.K; }
     function R() { return window.PartyRules; }
     function rr() { var k = K(); if (k && k.shown()) k.render(); }
@@ -28,8 +28,8 @@
     }
     function msg(e) {
         var c = e && e.details && e.details.code;
-        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (6)', started: 'Already started', few: 'Needs 2 players',
-            'not-host': 'Only the host does that', 'not-yours': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game', 'bad-seats': '3–6 seats',
+        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (9)', started: 'Already started', few: 'Needs 2 players',
+            'not-host': 'Only the host does that', 'not-yours': 'Only the host does that', 'not-playing': 'The game is over', left: 'You left this game', 'bad-seats': '3–9 seats',
             early: 'Not yet', late: 'Out of time', 'not-now': 'Not now' }[c]
             || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
     }
@@ -96,12 +96,12 @@
                 + '<small>' + people.map(function (u) { return pname(x, u); }).join(' · ') + '</small></span>'
                 + (x.status === 'lobby' ? '<span class="wait">Waiting…</span>' : '<b class="go">▶ Round ' + ((x.g && x.g.round) || 1) + '/5</b>') + '</button>';
         });
-        return h + '<div class="pto-note" id="pto-key" title="2–6 คน · บอทเติมให้ครบ 3 ที่ · ทุกคนเล่นพร้อมกันบนมือถือของตัวเอง&#10;2–6명 · 봇이 3자리까지 채워요 · 각자 휴대폰으로 동시에">👥 2–6 friends · 🤖 fill the table to 3</div>'
+        return h + '<div class="pto-note" id="pto-key" title="2–9 คน · บอทเติมให้ครบ 3 ที่ · ทุกคนเล่นพร้อมกันบนมือถือของตัวเอง&#10;2–9명 · 봇이 3자리까지 채워요 · 각자 휴대폰으로 동시에">👥 2–9 friends · 🤖 fill the table to 3</div>'
             + '<div class="pto-note" id="pto-clock" title="หมดเวลาโดยไม่เล่น = ได้ที่สุดท้าย 0 คะแนนรอบนั้น&#10;시간 안에 안 하면 = 꼴찌 0점">⏱ the server keeps the time · no move = last place, 0 points</div>'
             + '<button type="button" class="pt-go" id="pto-new" onclick="PTOnline.create()"' + (st.busy ? ' disabled' : '') + '>＋ New room</button>'
             + '<div class="pto-join"><input id="pto-code" inputmode="numeric" maxlength="4" placeholder="Room code" aria-label="Room code"><button type="button" class="pt-go" id="pto-join" onclick="PTOnline.join()">Join</button></div>';
     }
-    /** R1 the host picks the seats: 3–6 and at least everyone here; the rest are 🤖 🥄🥄 */
+    /** R1 the host picks the seats: 3–9 and at least everyone here; the rest are 🤖 🥄🥄 */
     function seatsFor(n) { var s = st.seats || 3; return Math.max(3, n, Math.min(SEATS, s)); }
     function seatPick(g, host) {
         var n = g.order.length, on = seatsFor(n), b = '';

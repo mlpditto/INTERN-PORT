@@ -1,7 +1,7 @@
 // 🎪 Party Night with friends — the referee for game 'party' in the roomAct callable (V101.509, owner approved 2026-12-09,
 // docs/features/party-room.md R1–R13). The rules are party-rules.js — the same file the 🤖 practice runs on the page, copied next to
 // this one (scripts/room-party-check.cjs checks the two match).
-// R1 2–6 people; 🤖 🥄🥄 fill the table to 3 seats, the host may ask for up to 6 seats in all (`seats`); the 7th person is refused.
+// R1 2–9 people (owner 2026-12-26); 🤖 🥄🥄 fill the table to 3 seats, the host may ask for up to 9 seats in all (`seats`); the 10th person is refused.
 // R3 every phase has a server deadline (title card 5 s · 🎈 25 s · 🐑 3 × 11 s with a 2.5 s look at each opened pick · ⏱ 20 s ·
 //    🎯 25 s · round result 5 s); anyone may `claim` after it, the server checks now >= deadline. 🎈 and ⏱ close at once when every
 //    seat is done. R11: no tap-to-skip in a room.
@@ -15,7 +15,7 @@
 // R10 🏳 resign: the seat becomes a 🤖 🥄🥄 and the night goes on; the last person leaving ends it. The host closes a waiting room.
 // Bots decide inside the same call, on PartyRules.view (what that seat may see) only. Takes its I/O as `deps`.
 const P = require('./party-rules.js');
-const SEATS = 6, MIN_PEOPLE = 2, MIN_SEATS = 3, BOT_LEVEL = 2, GAP = 0.5;
+const SEATS = 9, MIN_PEOPLE = 2, MIN_SEATS = 3, BOT_LEVEL = 2, GAP = 0.5;
 const MS = { card: 5000, result: 5000, reveal: 2500, b: P.INFO.b.sec * 1000, g: P.INFO.g.sec * 1000, t: P.INFO.t.sec * 1000, p: P.INFO.p.sec * 1000 };
 function code(rand) { let s = ''; for (let i = 0; i < 4; i++) s += Math.floor(rand() * 10); return s; }
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -191,7 +191,7 @@ async function handle(request, deps, me) {
             if (room.creatorAuth !== authUid) fail('not-host', 'Only the host starts');
             if (room.order.length < MIN_PEOPLE) fail('few', 'Wait for ' + MIN_PEOPLE + ' players');
             const seats = d.seats == null ? Math.max(MIN_SEATS, room.order.length) : d.seats;
-            if (!Number.isInteger(seats) || seats < MIN_SEATS || seats > SEATS || seats < room.order.length) fail('bad-seats', '3–6 seats');
+            if (!Number.isInteger(seats) || seats < MIN_SEATS || seats > SEATS || seats < room.order.length) fail('bad-seats', '3–9 seats');
             const order = room.order.slice(), players = Object.assign({}, room.players);
             for (let i = 1; order.length < seats; i++) { order.push('bot' + i); players['bot' + i] = { name: '🤖' + i, pic: '', bot: true }; }
             const G = P.create(order.map((u) => ({ id: u, name: players[u].name, bot: !!players[u].bot, level: BOT_LEVEL })), Math.floor(deps.rand() * 2147483646) + 1);

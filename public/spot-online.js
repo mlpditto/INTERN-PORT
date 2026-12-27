@@ -17,7 +17,7 @@
     function call(data) { return Promise.resolve(window.ensureAuthLink && ensureAuthLink()).then(function () { return firebase.functions().httpsCallable('roomAct')(Object.assign({ game: 'spot' }, data)); }).then(function (r) { return r.data || {}; }); }
     function msg(e) {
         var c = e && e.details && e.details.code;
-        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (7)', started: 'Already started', alone: 'Need 1 more player', early: 'There is still time', 'bad-bet': 'Pick a bet you can pay', 'bad-taps': 'Tap slots on the shelf', sent: 'Already sent', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', left: 'You left this game' }[c]
+        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (9)', started: 'Already started', alone: 'Need 1 more player', early: 'There is still time', 'bad-bet': 'Pick a bet you can pay', 'bad-taps': 'Tap slots on the shelf', sent: 'Already sent', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', left: 'You left this game' }[c]
             || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
     }
     function face(p, sz) { sz = sz || 26; if (p && p.px && window.PixelAvatar && PixelAvatar.ok(p.px)) return PixelAvatar.face(p.px, sz, 'spo-av'); return p && p.pic ? '<img class="spo-av" style="width:' + sz + 'px;height:' + sz + 'px" src="' + esc(p.pic) + '" alt="" referrerpolicy="no-referrer">' : '<span class="spo-av" style="width:' + sz + 'px;height:' + sz + 'px">' + esc(((p && p.name) || '?').slice(0, 1)) + '</span>'; }
@@ -39,7 +39,9 @@
             + '#spModal .spo-err{color:#b91c1c;font-weight:800;text-align:center;font-size:.85em}#spModal .spo-k{font-size:.8em;color:#475569;text-align:center;font-weight:800}'
             + '#spModal .spo-rank{display:flex;flex-direction:column;gap:4px}#spModal .spo-rank>div{display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:12px;background:#f8fafc;font-size:.86em;font-weight:800}#spModal .spo-rank>div.me{background:#f5f3ff}'
             + '#spModal .spo-rank .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#spModal .spo-rank small{color:#64748b;font-weight:700;white-space:nowrap}#spModal .spo-rank b.g{color:#16a34a}#spModal .spo-rank b.r{color:#dc2626}'
-            + '#spModal .spo .sp-pic svg{max-height:calc(100dvh - 296px)}#spModal .spo .sp-gone svg{max-height:calc(100dvh - 322px)}#spModal .spo .sp-small svg{max-height:30dvh}';   /* the faces row and 🏳 take about 100 px of the timed steps */
+            + '#spModal .spo .sp-pic svg{max-height:calc(100dvh - 296px)}#spModal .spo .sp-gone svg{max-height:calc(100dvh - 322px)}#spModal .spo .sp-small svg{max-height:30dvh}'   /* the faces row and 🏳 take about 100 px of the timed steps */
+            + '#spModal .spo-row.many{gap:2px 4px}#spModal .many .spo-fr{width:26px;height:26px;border-width:2px}#spModal .many .spo-av{width:22px!important;height:22px!important}'
+            + '#spModal .many~.sp-pic svg{max-height:calc(100dvh - 324px)}#spModal .many~.sp-gone svg{max-height:calc(100dvh - 350px)}#spModal .many~.sp-small svg{max-height:30dvh}';   /* 7–9 people: two rows of smaller faces on a phone */
         document.head.appendChild(s);
     }
     // V101.408: no sign-in → the list says so and looks again RETRY_MS later, as long as it is still on screen. It used to ask again
@@ -90,7 +92,7 @@
     /** the faces: a green ring + ✓ on everyone who is ready / has sent in this step */
     function rowHtml(g) {
         var G = g.g, done = G.phase === 'look' ? G.ready : G.phase === 'show' ? {} : G.sent;
-        return '<div class="spo-row" id="spo-row">' + g.order.map(function (u, s) {
+        return '<div class="spo-row' + (g.order.length > 6 ? ' many' : '') + '" id="spo-row">' + g.order.map(function (u, s) {
             return '<div class="spo-f' + (u === st.uid ? ' me' : '') + (G.out[s] ? ' out' : done[s] ? ' ok' : '') + '" data-seat="' + s + '"><div class="spo-fr">' + face(g.players[u], 26) + '</div><span class="nm">' + name(g, u) + '</span><small>' + (G.out[s] ? '🏳' : '💎 ' + G.gem[s]) + '</small></div>';
         }).join('') + '</div>';
     }
@@ -109,7 +111,7 @@
             return '<div class="sp spo"><div class="sp-top"><h3>🪞 Room</h3>' + (host ? '<button type="button" class="spo-pill" id="spo-invite" onclick="SPOnline.invite()">📤 Invite</button>' : '') + X + '</div>'
                 + '<div class="spo-code" id="spo-roomcode">' + g.code.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>'
                 + '<div class="spo-row" id="spo-seats">' + g.order.map(function (u) { return '<div class="spo-f ok' + (u === st.uid ? ' me' : '') + '"><div class="spo-fr">' + face(g.players[u], 26) + '</div><span class="nm">' + name(g, u) + '</span><small>' + (u === g.creatorAuth ? 'host' : '✓') + gtag(g, u) + '</small>' + kickBtn(g, u) + '</div>'; }).join('') + '</div>'
-                + '<div class="spo-k" id="spo-key">' + '🥄'.repeat(g.level) + ' · ' + g.rounds + ' rounds · 💎 3 each · 2–7 players</div>' + note()
+                + '<div class="spo-k" id="spo-key">' + '🥄'.repeat(g.level) + ' · ' + g.rounds + ' rounds · 💎 3 each · 2–9 players</div>' + note()
                 + (host ? '<button type="button" class="sp-go" id="spo-start" onclick="SPOnline.startGame()"' + (n < 2 || st.busy ? ' disabled' : '') + '>▸ Start · ' + (n < 2 ? 'needs 2' : n) + '</button>'
                     + '<button type="button" class="sp-x" style="align-self:center;font-size:.8em" onclick="SPOnline.cancel()">✕ Close room</button>' : '<div class="sp-note">⏳ Waiting for the host</div>') + '</div>';
         }

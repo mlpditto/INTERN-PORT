@@ -16,7 +16,7 @@ const R = require(path.join(root, 'functions', 'room-act.js'));
 const RM = require(path.join(root, 'functions', 'room-midnight.js'));
 const M = require(path.join(root, 'public', 'midnight-rules.js'));
 assert.equal(fs.readFileSync(path.join(root, 'functions', 'midnight-rules.js'), 'utf8').replace(/\r/g, ''), fs.readFileSync(path.join(root, 'public', 'midnight-rules.js'), 'utf8').replace(/\r/g, ''), 'functions/midnight-rules.js = public/midnight-rules.js (copy it after a change)');
-assert.deepEqual([RM.SEATS, RM.MIN_PEOPLE, RM.MIN_SEATS, RM.SWAP_MS, RM.SHOW_MS], [7, 3, 4, 45000, 30000], '3–7 people, 🤖 up to 4 seats (owner), 45 s a swap, 30 s at the reveal');
+assert.deepEqual([RM.SEATS, RM.MIN_PEOPLE, RM.MIN_SEATS, RM.SWAP_MS, RM.SHOW_MS], [9, 3, 4, 45000, 30000], '3–9 people, 🤖 up to 4 seats (owner), 45 s a swap, 30 s at the reveal');
 
 function fakeDb() {
   const store = new Map(); let auto = 0;
@@ -35,7 +35,7 @@ class HttpsError extends Error { constructor(code, msg, details) { super(msg); t
 function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { assert.ok(!Array.isArray(x), 'an array inside an array at ' + where); noNestedArrays(x, where); }); else if (v && typeof v === 'object') Object.keys(v).forEach((k) => noNestedArrays(v[k], where + '.' + k)); }
 
 (async () => {
-  const db = fakeDb(); const U = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  const db = fakeDb(); const U = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
   U.forEach((x) => { db.store.set('user_auth_links/auth' + x, { effectiveUserId: 'U' + x, verified: true, verifiedUserId: 'U' + x }); db.store.set('users/U' + x, { nickName: 'N' + x }); });
   let T = 1e12, seed = 11; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const call = (x, data) => R.handle({ auth: { uid: 'auth' + x }, data: Object.assign({ game: 'midnight' }, data) }, { db, HttpsError, now: T, rand });
@@ -146,18 +146,18 @@ function noNestedArrays(v, where) { if (Array.isArray(v)) v.forEach((x) => { ass
   assert.deepEqual(r.result.rank, M.ranking(full(id)).map((s) => r.order[s])); assert.equal(r.result.rank.length, 4);
   await refused(call('A', { action: 'swap', roomId: id, to: 'b' }), 'not-playing'); sound(id);
 
-  // a full table: 7 people, no 🤖; the 8th is refused; 🏳 a leaver becomes a 🤖 and the game goes on; the last one leaving ends it
+  // a full table: 9 people, no 🤖; the 10th is refused; 🏳 a leaver becomes a 🤖 and the game goes on; the last one leaving ends it
   const c2 = await call('A', { action: 'create' });
-  for (const x of ['B', 'C', 'D', 'E', 'F', 'G']) await call(x, { action: 'join', code: c2.code });
-  await refused(call('H', { action: 'join', code: c2.code }), 'full');
+  for (const x of ['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']) await call(x, { action: 'join', code: c2.code });
+  await refused(call('J', { action: 'join', code: c2.code }), 'full');
   await call('A', { action: 'start', roomId: c2.roomId });
-  r = pub(c2.roomId); assert.deepEqual([r.g.n, r.order.length, Object.keys(sec(c2.roomId).at).length], [7, 7, 11]); assert.ok(r.order.every((u) => /^auth/.test(u)), '7 people: no 🤖');
+  r = pub(c2.roomId); assert.deepEqual([r.g.n, r.order.length, Object.keys(sec(c2.roomId).at).length], [9, 9, 13]); assert.ok(r.order.every((u) => /^auth/.test(u)), '9 people: no 🤖');
   t = who(c2.roomId);
   await call(t.x, { action: 'resign', roomId: c2.roomId });
   r = pub(c2.roomId);
   assert.equal(r.players['auth' + t.x].left, true); assert.equal(r.g.players[t.seat].bot, true); assert.equal(r.status, 'playing');
   assert.equal(r.g.log.filter((l) => l.by === t.seat).length, 1, 'the seat swaps as a 🤖 at once'); assert.notEqual(who(c2.roomId).seat, t.seat);
-  for (const x of U.slice(0, 7).filter((x) => x !== t.x)) if (pub(c2.roomId).status === 'playing') await call(x, { action: 'resign', roomId: c2.roomId });
+  for (const x of U.slice(0, 9).filter((x) => x !== t.x)) if (pub(c2.roomId).status === 'playing') await call(x, { action: 'resign', roomId: c2.roomId });
   assert.deepEqual([pub(c2.roomId).status, pub(c2.roomId).result.reason], ['done', 'left']);
 
   // the host cancels a waiting room; nobody else does

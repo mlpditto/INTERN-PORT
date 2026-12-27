@@ -5,7 +5,7 @@ Owner 2026-11-29. Plan: `docs/VAULT-SWAP-PLAN.md` (OneDrive copy, untracked; dra
 Owner picks:
 - heist mood; name **Midnight Market** (the owner asked for the show's name; we do not use it)
 - secret partner: the two totals are **multiplied**
-- rooms (PR 2): 3–7 people, 🤖 fill up to 4
+- rooms (PR 2): 3–9 people, 🤖 fill up to 4. Owner 2026-12-26: the friends cap is 9. The fill to 4 stays.
 - screen A, the dark table (`mock-vault/vault-swap-mockups.png` in the agent workspace)
 
 Entry points: the 8th tile in the games row (🌙 Midnight) and 🌙 in the PC 🎮 menu. With 8 games the phone row is 2 rows of 4 (it was one line of 7) — owner pick A, 2026-11-29 (options A 2 × 4 / B one line of 8 / C one line that scrolls, `shots-midnight/midnight-market-real.png` in the agent workspace).
@@ -18,7 +18,7 @@ Files:
 
 ## Rules
 
-- 4–7 seats (you + 3–6 🤖). The deck is **seats + 4** cards:
+- 4–9 seats (you + 3–8 🤖 in practice the chips stay 4–7; a friends room can hold 9). The deck is **seats + 4** cards:
 
   | Seats | 💎 Jewels | 🪙 Gold | 🖼 Art | 📡 Tracker |
   |---|---|---|---|---|
@@ -26,6 +26,8 @@ Files:
   | 5 | 5 6 | 3 4 | 1 2 3 | −3 −2 |
   | 6 | 5 6 | 3 4 5 | 1 2 3 | −3 −2 |
   | 7 | 5 6 | 3 4 5 | 1 2 3 4 | −3 −2 |
+  | 8 | 4 5 6 | 3 4 5 | 1 2 3 4 | −3 −2 |
+  | 9 | 4 5 6 | 3 4 5 6 | 1 2 3 4 | −3 −2 |
 
   Deck C, V101.403 (owner pick 2026-11-30). The first deck had 4 kinds (💵 Cash 1 2) and 📡 −6 −4 (−5 at 4 seats).
 
@@ -89,10 +91,10 @@ Owner 2026-11-30, after playing the live game: "ไม่ค่อยเข้�
 
 ## 🌐 Friends — the room referee (functions only)
 
-Owner 2026-11-30: "ห้องเล่นกับเพื่อนของ Midnight Market (3–7 คน เติมบอทให้ครบ 4)". Live rooms only, as 🪞 and 🪨.
+Owner 2026-11-30: "ห้องเล่นกับเพื่อนของ Midnight Market (3–7 คน เติมบอทให้ครบ 4)". Owner 2026-12-26: the same room holds up to 9. Live rooms only, as 🪞 and 🪨.
 
 - `functions/room-midnight.js` — game `midnight` in the `roomAct` callable (`functions/room-act.js` lists it). `functions/midnight-rules.js` is a copy of `public/midnight-rules.js`; the check fails when they differ.
-- **Seats**: 3–7 people (`MIN_PEOPLE`), 🤖 fill the table up to 4 (`MIN_SEATS`) so the ring of buddies stays a secret; a 🤖 plays at 🥄🥄.
+- **Seats**: 3–9 people (`MIN_PEOPLE` stays 3), 🤖 fill the table up to 4 (`MIN_SEATS`) so the ring of buddies stays a secret; a 🤖 plays at 🥄🥄.
 - **Who sees what**
 
   | Doc | Holds | Read by |
@@ -109,7 +111,7 @@ Owner 2026-11-30: "ห้องเล่นกับเพื่อนของ 
 
 ## 🌐 Friends — the screens (V101.404)
 
-- Lobby: `🤖 Practice │ 🌐 Friends` (`MM.online`). Friends shows `👥 3–7 · 🤖 fill to 4 · ⏱ 45 s a swap`, my rooms, `＋ New room · ⚡ live`, and a box for a 4-digit code.
+- Lobby: `🤖 Practice │ 🌐 Friends` (`MM.online`). Friends shows `👥 3–9 · 🤖 fill to 4 · ⏱ 45 s a swap`, my rooms, `＋ New room · ⚡ live`, and a box for a 4-digit code.
 - Waiting room: the code, who is in, 📤 Invite (LINE share target, else the system share sheet, else the clipboard; the link is `?mm=<code>`), `▸ Start · needs 3` for the host, ✕ Close room.
 - `public/midnight-online.js` (`window.MMOnline`) listens to `rooms/{id}` and `rooms/{id}/hand/{login}` and gives `midnight.js` **the game as I may see it, turned so that my seat is seat 0** (`MMOnline.view()` → `{ g, ui }`). The table, the reveal and the result are therefore the same code and look as practice: You + buddy colours, the turn box, the sum.
   - Faces come from the room (`px` pixel face, else the LINE picture, else the initial; 🤖 for a bot).

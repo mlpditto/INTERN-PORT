@@ -1,7 +1,7 @@
 // 🃏 Liar's Ledger with friends — the referee for game 'liar' in the roomAct callable (owner 2026-12-02: every game gets 🌐 friends,
 // order Liar → Count Fast → Werewolf; live rooms only, ⏱ 30 s a turn as in practice). The rules are liar-rules.js — the same file the
 // 🤖 practice runs on the page, copied next to this one (scripts/room-liar-check.cjs checks the two match).
-// 2–6 seats: the people in the room, plus 0–4 🤖 the host adds at the start (🥄 / 🥄🥄 / 🧠, the practice levels).
+// 2–9 seats (owner 2026-12-26): the people in the room, plus 0–7 🤖 the host adds at the start (🥄 / 🥄🥄 / 🧠, the practice levels).
 // What nobody may read sits in rooms/{id}/secret/deal: every hand of the round in progress, the dice and the bots' nerve. The room shows
 // the seats, ❤, whose turn it is, the claim and what everyone said this round; when 🤥 Liar is called the rules' result (every hand,
 // the total, who lost a ❤) goes public — that is the reveal. rooms/{id}/hand/{login} holds my seat and my own cards this round.
@@ -9,7 +9,7 @@
 // the seat to move says one more than the last claim (R.timeout); at the reveal the game goes on after 30 s if the host does not tap.
 // 🏳 leaving turns that seat into a 🤖. Takes its I/O as `deps`.
 const R = require('./liar-rules.js');
-const SEATS = 6, MIN_PEOPLE = 2, MAX_BOTS = 4, TURN_MS = 30 * 1000, SHOW_MS = 30 * 1000;
+const SEATS = 9, MIN_PEOPLE = 2, MAX_BOTS = 7, TURN_MS = 30 * 1000, SHOW_MS = 30 * 1000;
 function code(rand) { let s = ''; for (let i = 0; i < 4; i++) s += Math.floor(rand() * 10); return s; }
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
@@ -106,11 +106,11 @@ async function handle(request, deps, me) {
             tx.update(ref, up);
             return { ok: true, done: G.phase === 'end' };
         }
-        if (d.action === 'start') {   // the host adds 0–4 🤖 (2–6 seats in all) at 🥄 1 / 🥄🥄 2 / 🧠 3
+        if (d.action === 'start') {   // the host adds 0–7 🤖 (2–9 seats in all) at 🥄 1 / 🥄🥄 2 / 🧠 3
             if (room.status !== 'lobby') fail('started', 'Already started');
             if (room.creatorAuth !== authUid) fail('not-host', 'Only the host starts');
             const bots = d.bots == null ? 0 : d.bots, level = d.level == null ? 2 : d.level;
-            if (!Number.isInteger(bots) || bots < 0 || bots > MAX_BOTS || room.order.length + bots > SEATS) fail('bad-bots', 'Up to 6 seats');
+            if (!Number.isInteger(bots) || bots < 0 || bots > MAX_BOTS || room.order.length + bots > SEATS) fail('bad-bots', 'Up to 9 seats');
             if (![1, 2, 3].includes(level)) fail('bad-level', 'Bot level 1–3');
             if (room.order.length < MIN_PEOPLE) fail('few', 'Wait for ' + MIN_PEOPLE + ' players');
             const order = room.order.slice(), players = Object.assign({}, room.players);

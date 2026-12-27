@@ -18,7 +18,7 @@
     function call(data) { return Promise.resolve(window.ensureAuthLink && ensureAuthLink()).then(function () { return firebase.functions().httpsCallable('roomAct')(Object.assign({ game: 'midnight' }, data)); }).then(function (r) { return r.data || {}; }); }
     function msg(e) {
         var c = e && e.details && e.details.code;
-        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (7)', started: 'Already started', few: 'Needs 3 players', early: 'There is still time', 'not-your-turn': 'Not your turn', 'bad-swap': 'You cannot swap with that', 'no-peek': 'You cannot look at that', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over' }[c]
+        return { 'no-room': 'No open room with that code', kicked: 'The host removed you from this room', full: 'Room full (9)', started: 'Already started', few: 'Needs 3 players', early: 'There is still time', 'not-your-turn': 'Not your turn', 'bad-swap': 'You cannot swap with that', 'no-peek': 'You cannot look at that', 'not-now': 'Too late for that', 'not-host': 'Only the host does that', 'not-playing': 'The game is over' }[c]
             || (e && e.code === 'permission-denied' ? 'Open the app in LINE first' : 'Failed · try again');
     }
     function pface(p, sz) {
@@ -88,7 +88,7 @@
         return '<div class="mm mmo"><div class="mm-top"><h3>🌙 Room</h3>' + (host ? '<button type="button" class="mmo-pill" id="mmo-invite" onclick="MMOnline.invite()">📤 Invite</button>' : '') + BACK + '</div>'
             + '<div class="mmo-code" id="mmo-roomcode">' + g.code.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>'
             + '<div class="mmo-row" id="mmo-seats">' + g.order.map(function (u) { return '<div class="mmo-f' + (u === st.uid ? ' me' : '') + '"><div class="fr">' + pface(g.players[u], 28) + '</div><span class="nm">' + pname(g, u) + '</span><small>' + (u === g.creatorAuth ? 'host' : '✓') + gtag(g, u) + '</small>' + kickBtn(g, u) + '</div>'; }).join('') + '</div>'
-            + '<div class="mm-note" id="mmo-key">3 heists · 👥 3–7' + (n === 3 ? ' · + 🤖 1' : '') + ' · ⏱ 45 s a swap</div>' + note()
+            + '<div class="mm-note" id="mmo-key">3 heists · 👥 3–9' + (n === 3 ? ' · + 🤖 1' : '') + ' · ⏱ 45 s a swap</div>' + note()
             + (host ? '<button type="button" class="mm-go" id="mmo-start" onclick="MMOnline.startGame()"' + (n < 3 || st.busy ? ' disabled' : '') + '>▸ Start · ' + (n < 3 ? 'needs 3' : n) + '</button>'
                 + '<button type="button" class="mm-x" style="align-self:center;font-size:.8em" onclick="MMOnline.cancel()">✕ Close room</button>' : '<div class="mm-note" id="mmo-wait">⏳ Waiting for the host</div>') + '</div>';
     }
