@@ -5,11 +5,11 @@ One board where interns ask without a name and vote; a presenter answers from th
 
 Owner decisions (2026-12-25): who asked = admins agree to look it up only when a question breaks the rules (a habit, not a lock; the ask sheet does not promise it, 2026-12-27) · one board for all groups · only admin accounts present · no limit per person yet · try it on a phone before going live.
 
-Pictures (made-up questions): ![Home, list, ask, EN, KO, presenter](img/question-lanterns.png)
+Pictures (made-up questions): ![Journal, list, ask, presenter](img/question-lanterns.png)
 
 ## How to get to it (user POV)
 
-- Intern: Home ▸ the 🏮 **Question Lanterns** row. Vote, take the vote back, ＋ Release a lantern, 🗑 on an own question. Tap the moon = a lantern flies (Easter egg).
+- Intern: Home ▸ Mission ▸ **Journal** ▸ the 🏮 **Question Lanterns** row on top (owner 2026-12-27: "โคมคำถาม ย้ายไปอยู่ใน Journal"; nothing on Home). Vote, take the vote back, ＋ Release a lantern, 🗑 on an own question. Tap the moon = a lantern flies (Easter egg).
 - Admin: ⋯ ▸ **🏮 Lanterns** = the presenter view: 22 px questions, ✓ Answered, ↩ Not yet, 🗑 Remove (two taps). It never says who asked.
 
 ## Rules
@@ -51,7 +51,7 @@ The rules and the merge are two separate approvals. Rules first: without them th
 
 Roll back, web first:
 
-1. Revert the merge commit in a PR and merge it. The Home row and the ⋯ button go away. This is enough when only the page is wrong; the live rules can stay, unused.
+1. Revert the merge commit in a PR and merge it. The Journal row and the ⋯ button go away. This is enough when only the page is wrong; the live rules can stay, unused.
 2. To take the rules out too: the revert also took the lantern blocks out of `production:firestore.rules`. Check that the diff against live is only those 55 lines, then run the same command from `production`. Never deploy an older saved file: it would undo rules that went live later.
 3. If the rules are wrong before the merge: run the same command from `production`.
 

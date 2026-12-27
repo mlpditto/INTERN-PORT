@@ -1,5 +1,5 @@
 // 🏮 Question Lanterns (docs/features/question-lanterns.md; owner pick "B · big top" 2026-12-24) — one board of questions.
-// Intern (index.html): Home card → ask (≤ 200 characters, no name unless they type one), vote / take the vote back, remove an own question.
+// Intern (index.html): a row on top of Mission ▸ Journal → ask (≤ 200 characters, no name unless they type one), vote / take the vote back, remove an own question.
 // Admin (admin.html, ⋯ ▸ 🏮): the presenter view — big text, ✓ Answered, ↩ back, 🗑 remove. Same file, `present` = opened by the admin page.
 // Data (firestore.rules keeps every line of it, scripts/rules-question-lanterns.emu.cjs proves it with the batches built here):
 //   lantern_questions/{qid}      { text, name, status 'open' | 'done', votes, createdAt } — never who asked

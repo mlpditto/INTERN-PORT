@@ -9,7 +9,7 @@ let n = 0; const ok = (c, m) => { n++; assert.ok(c, m); }, eq = (a, b, m) => { n
 const idx = fs.readFileSync('public/index.html', 'utf8'), adm = fs.readFileSync('public/admin.html', 'utf8'), js = fs.readFileSync('public/question-lanterns.js', 'utf8');
 
 for (const [f, s, v] of [['index', idx, 'V101'], ['admin', adm, 'V102']]) ok(new RegExp(`question-lanterns\\.css\\?v=${v}\\.\\d+`).test(s) && new RegExp(`question-lanterns\\.js\\?v=${v}\\.\\d+" defer`).test(s), f + ': css + js loaded with ?v=');
-ok(/id="section-zine" hidden><\/div>[\s\S]{0,250}id="section-lanterns"/.test(idx) && !/present:\s*true/.test(idx), 'intern: the Home card sits after the Zine; no presenter view');
+ok(/id="pane-mission-reflection"[\s\S]{0,1200}id="section-lanterns"><\/div>\s*<div id="rl-integrated-area"/.test(idx) && idx.split('id="section-lanterns"').length === 2 && !/present:\s*true/.test(idx), 'intern: one row, on top of the Journal; no presenter view');
 ok(/id="btn-lanterns" onclick="QuestionLanterns\.open\(\{present:true\}\)"/.test(adm), 'admin: ⋯ ▸ 🏮 opens the presenter view');
 ok(!/httpsCallable|callAIProxy|awardAct|sendLine|fetch\(|storage\(\)/i.test(js.replace(/\/\/.*$/gm, '')), 'no AI, no points, no LINE, no Storage, no network call of its own');
 
@@ -37,7 +37,7 @@ async function open(browser, file, w, h, lang) {
     page.on('pageerror', e => { if (/question-lanterns/.test(e.stack || '')) errors.push(e.message); });
     await page.addInitScript(lang => {
         const p = () => new Proxy(function () {}, { get: (t, k) => k in t ? t[k] : k === 'then' ? undefined : k === Symbol.toPrimitive ? () => '' : (t[k] = p()), apply: () => p(), construct: () => p(), set: (t, k, v) => { t[k] = v; return true; } });
-        window.firebase = p(); try { localStorage.setItem('internGuideSeen', '1'); localStorage.setItem('uiLangTH', lang === 'th' ? '1' : '0'); localStorage.setItem('uiLangKR', lang === 'ko' ? '1' : '0'); } catch (e) {}
+        window.firebase = p(); try { localStorage.setItem('internGuideSeen', '1'); localStorage.setItem('journalTourSeen', '1'); localStorage.setItem('uiLangTH', lang === 'th' ? '1' : '0'); localStorage.setItem('uiLangKR', lang === 'ko' ? '1' : '0'); } catch (e) {}
     }, lang);
     await page.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
     await page.goto(pathToFileURL(path.resolve('public/' + file)).href, { waitUntil: 'load' });
@@ -69,8 +69,9 @@ const contrast = page => page.evaluate(() => {   // text against its nearest sol
             const tag = `${w} ${lang}: `, { page, errors, ctx } = await open(browser, 'index.html', w, w === 1024 ? 700 : 844, lang);
             await page.evaluate(() => { document.getElementById('main-app').style.setProperty('display', 'block', 'important'); const o = document.getElementById('loading-overlay'); if (o) o.style.setProperty('display', 'none', 'important'); userId = 'U1'; isPreview = false; window.myRegistered = true; document.dispatchEvent(new CustomEvent('lang-changed')); });
             const card = page.locator('#section-lanterns .ql-card'), title = { th: 'โคมคำถาม', en: 'Question Lanterns', ko: '질문 등불' }[lang];
-            ok((await card.innerText()).includes(title), tag + 'Home card in the page language'); ok((await card.boundingBox()).height <= 64, tag + 'the card is one row');
-            await card.scrollIntoViewIfNeeded(); await shot(page, `home-${w}-${lang}.png`); await card.click();
+            eq(await card.isVisible(), false, tag + 'not on Home'); await page.evaluate(() => { document.getElementById('kanban-content').style.display = 'block'; switchMissionTab('reflection'); }); ok(await page.evaluate(() => { const c = document.querySelector('#section-lanterns .ql-card').getBoundingClientRect(), j = document.getElementById('rl-integrated-area').getBoundingClientRect(); return c.height > 0 && c.bottom <= j.top; }), tag + 'Journal: the row is above the writing');
+            ok((await card.innerText()).includes(title), tag + 'the row in the page language'); ok((await card.boundingBox()).height <= 64, tag + 'the card is one row');
+            await card.scrollIntoViewIfNeeded(); await shot(page, `journal-${w}-${lang}.png`); await card.click();
             await page.waitForSelector('#ql-ov .ql-q'); eq(await order(page), ['a', 'b', 'c', 'd', 'e'], tag + 'waiting, most votes first');
             eq(await page.evaluate(() => __reads), [['lantern_votes', ['pid', 'U1']], ['lantern_askers', ['pid', 'U1']]], tag + 'reads only own votes / own askers');
             eq(await page.locator('#ql-ov [data-st], #ql-ov [data-del]').count(), 0, tag + 'an intern has no Answered and no 🗑 on others’ questions');
