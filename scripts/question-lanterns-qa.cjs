@@ -25,7 +25,7 @@ function fake() {   // window.db stand-in (runs in the page)
     const TS = { ts: 1 }, conv = (old, d) => { const o = Object.assign({}, old); for (const k in d) o[k] = d[k] === TS ? { toMillis: () => 1e12 + (++id) } : d[k] && d[k].inc ? (o[k] || 0) + d[k].inc : d[k]; return o; };
     const snap = (c, f) => ({ docs: Object.keys(D[c]).filter(k => !f || D[c][k][f[0]] === f[1]).map(k => ({ id: k, data: () => D[c][k] })) });
     const fire = () => subs.forEach(s => s(snap('lantern_questions'))); window.__fire = fire; window.__subs = subs;
-    const commit = ops => new Promise((res, rej) => setTimeout(() => { if (window.__fail) { rej(Object.assign(new Error('denied'), { code: 'permission-denied' })); return; } W.push(ops.map(o => [o[0], o[1].c, o[2] ? Object.keys(o[2]).sort().join() : ''])); ops.forEach(([op, r, d]) => { if (op === 'delete') delete D[r.c][r.id]; else D[r.c][r.id] = conv(op === 'update' ? D[r.c][r.id] : {}, d); }); fire(); res(); }, 60));
+    const commit = ops => new Promise((res, rej) => setTimeout(() => { if (window.__fail) { rej(Object.assign(new Error('denied'), { code: 'permission-denied' })); return; } W.push(ops.map(o => [o[0], o[1].c, o[2] ? Object.keys(o[2]).sort().join() : ''])); ops.forEach(([op, r, d]) => { if (op === 'delete') delete D[r.c][r.id]; else D[r.c][r.id] = conv(op === 'update' ? D[r.c][r.id] : {}, d); }); fire(); res(); }, window.__ms || 60));
     const q = (c, f) => ({ orderBy: () => q(c, f), limit: () => q(c, f), where: (k, op, v) => q(c, [k, v]), get: () => { window.__reads.push([c, f]); return Promise.resolve(snap(c, f)); },
         onSnapshot: (cb, bad) => { if (window.__noread) { setTimeout(() => bad({ code: 'permission-denied' }), 5); return () => {}; } subs.add(cb); setTimeout(() => cb(snap(c)), 5); return () => subs.delete(cb); },
         doc: k => { const r = { c, id: k || 'n' + (++id) }; r.update = d => commit([['update', r, d]]); return r; } });
@@ -114,6 +114,22 @@ const contrast = page => page.evaluate(() => {   // text against its nearest sol
             for (const s of ['081-234-5678', '๐๘๑-๒๓๔-๕๖๗๘', '０８１２３４５６７８', '081  234  5678', '(081) 234 5678']) eq(await P(s), true, 'stopped: ' + s);
             for (const s of ['BP 120/80 130/85', 'Paracetamol 500 mg x 10', 'อายุ ๖๕ ปี ๒ โรค']) eq(await P(s), false, 'allowed: ' + s);
             await ctx.close();
+        }
+        {   // a slow send, the board closed and opened again; a language change after an error; closed before the sign-in is ready
+            const { page, errors, ctx } = await open(browser, 'index.html', 390, 844, 'th'), Q = '#ql-ov ', err = () => page.textContent(Q + '.ql-err');
+            await page.evaluate(() => { userId = 'U1'; isPreview = false; window.myRegistered = true; QuestionLanterns.open(); }); await page.waitForSelector(Q + '.ql-q');
+            const set = l => page.evaluate(l => { document.body.classList.toggle('lang-th-on', l === 'th'); document.dispatchEvent(new CustomEvent('lang-changed')); }, l);
+            await page.click(Q + '.ql-new'); await page.click(Q + '.go'); const short = await err(); await set('en'); eq([short, await err()], ['พิมพ์อย่างน้อย 5 ตัวอักษร', 'Write at least 5 characters.'], 'an error stays after a language change'); await set('th');
+            const again = async fail => {
+                await page.fill(Q + 'textarea', 'คำถามเก่า'); await page.evaluate(f => { __ms = 700; __fail = f; }, fail); await page.click(Q + '.go');
+                await page.evaluate(() => QuestionLanterns.close()); await page.waitForFunction(() => __subs.size === 0); await page.evaluate(() => QuestionLanterns.open()); await page.waitForSelector(Q + '.ql-q'); await page.click(Q + '.ql-new'); await page.fill(Q + 'textarea', 'คำถามใหม่');
+                await set('en'); eq(await page.textContent(Q + 'h1').then(s => s.startsWith('Question Lanterns')), true, 'the language still changes while the old send runs'); await set('th');
+            }, now = () => page.evaluate(() => [document.querySelector('.ql-dlg').open, document.querySelector('#ql-ov textarea').value, document.querySelector('#ql-ov .go').disabled]);
+            await again(false); await page.waitForFunction(() => __W.length === 1); await page.waitForTimeout(50); eq(await now(), [true, 'คำถามใหม่', false], 'an old send that ends does not close or clear the new sheet'); eq(await page.locator(Q + '[data-del]').count(), 1, 'the old question is there, as an own one');
+            await again(true); await page.waitForFunction(() => document.querySelector('#ql-ov .ql-msg').textContent); eq(await now(), [true, 'คำถามใหม่', false], 'an old send that fails is said on the board, the new sheet stays');
+            await page.evaluate(() => QuestionLanterns.close()); await page.waitForFunction(() => __subs.size === 0);
+            await page.evaluate(() => { __links.length = 0; window.ensureFirebaseAuthReady = () => new Promise(r => setTimeout(r, 150)); QuestionLanterns.open(); QuestionLanterns.close(); }); await page.waitForTimeout(300); eq(await page.evaluate(() => __links), [], 'closed before the sign-in is ready: no link');
+            eq(errors, [], 'reopen: no errors'); await ctx.close();
         }
         for (const [w, h] of [[390, 844], [1024, 700]]) {
             const tag = `presenter ${w}: `, { page, errors, ctx } = await open(browser, 'admin.html', w, h, 'th');

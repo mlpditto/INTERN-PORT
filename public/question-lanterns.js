@@ -17,7 +17,7 @@
             mark: '✓ Answered', back: '↩ Not yet', del: 'Remove', sure: 'Remove for good?', close: 'Close', moon: 'Release a lantern into the sky', view: 'Preview: nothing is saved.', lines: 'Questions' },
         th: { title: 'โคมคำถาม', sub: 'ถามได้ โหวตได้ ไม่ต้องบอกชื่อ', open: 'รอตอบ', done: 'ตอบแล้ว', vote: 'โหวต', voted: 'โหวตแล้ว', votes: 'คะแนน', first: 'ตอบข้อนี้ก่อน', anon: 'ไม่ระบุชื่อ',
             ask: '＋ ปล่อยโคมคำถาม', h: 'ถามอะไรก็ได้', ph: 'เช่น เคสไหนที่ยังไม่มั่นใจเรื่องการแนะนำยา', noname: 'ถามแบบไม่ระบุชื่อ', name: 'ชื่อเล่น (ถ้าอยากบอก)',
-            privacy: 'เพื่อนจะไม่เห็นชื่อผู้ถาม แต่แอดมินตรวจสอบได้ว่าใครถาม', named: 'เพื่อนจะเห็นเฉพาะชื่อเล่นที่พิมพ์ แต่แอดมินตรวจสอบได้ว่าใครถาม', warn: 'อย่าใส่ชื่อ เบอร์โทร หรือข้อมูลของคนไข้และลูกค้าในคำถาม',
+            privacy: 'คนอื่นจะไม่เห็นชื่อผู้ถาม แต่แอดมินตรวจสอบได้ว่าใครถาม', named: 'คนอื่นจะเห็นเฉพาะชื่อเล่นที่พิมพ์ แต่แอดมินตรวจสอบได้ว่าใครถาม', warn: 'อย่าใส่ชื่อ เบอร์โทร หรือข้อมูลของคนไข้และลูกค้าในคำถาม',
             cancel: 'ยกเลิก', send: 'ปล่อยโคม', sending: 'กำลังส่ง…', short: 'พิมพ์อย่างน้อย 5 ตัวอักษร', digits: 'มีตัวเลขคล้ายเบอร์โทร เลขบัตร หรือ HN กรุณาลบออก',
             fail: 'บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่', load: 'เปิดกระดานไม่ได้ ลองใหม่ภายหลัง', loading: 'กำลังโหลด…', none: 'ยังไม่มีโคมรอตอบ ปล่อยโคมแรกได้เลย', noDone: 'ยังไม่มีคำถามที่ตอบแล้ว',
             mark: '✓ ตอบแล้ว', back: '↩ ยังไม่ตอบ', del: 'ลบ', sure: 'ลบถาวร?', close: 'ปิด', moon: 'ปล่อยโคมขึ้นฟ้า', view: 'โหมดดูตัวอย่าง: ไม่บันทึกอะไร', lines: 'คำถาม' },
@@ -67,7 +67,7 @@
     // ── data ──
     function load() {
         var run = ++S.run, d = store(), pid = person();
-        Promise.resolve(typeof ensureFirebaseAuthReady === 'function' ? ensureFirebaseAuthReady(10000) : null).then(linked).then(function () {
+        Promise.resolve(typeof ensureFirebaseAuthReady === 'function' ? ensureFirebaseAuthReady(10000) : null).then(function () { return run === S.run ? linked() : null; }).then(function () {
             if (run !== S.run) return;
             if (!d || typeof d.collection !== 'function') throw new Error('no db');
             if (S.present || !pid || viewOnly()) return;
@@ -138,11 +138,12 @@
     function relang() {   // the language changed while the board is open: same board, same draft, new words
         card();
         if (!ov || !ov.open || S.sending) return;
-        var dlg = $('.ql-dlg'), was = dlg && { open: dlg.open, text: $('textarea').value, anon: $('input[type=checkbox]').checked, name: $('input[type=text]').value };
+        var dlg = $('.ql-dlg'), was = dlg && { open: dlg.open, text: $('textarea').value, anon: $('input[type=checkbox]').checked, name: $('input[type=text]').value,
+            err: ['short', 'digits', 'fail'].filter(function (k) { return Object.keys(T).some(function (l) { return T[l][k] === $('.ql-err').textContent; }); })[0] };
         build();
         if (was) {
             var ta = $('textarea'), box = $('input[type=checkbox]');
-            ta.value = was.text; ta.oninput(); $('input[type=text]').value = was.name; box.checked = was.anon; box.onchange();
+            ta.value = was.text; ta.oninput(); $('input[type=text]').value = was.name; box.checked = was.anon; box.onchange(); if (was.err) $('.ql-err').textContent = t()[was.err];
             if (was.open) { $('.ql-dlg').showModal(); ta.focus(); }
         }
         paint();
@@ -178,11 +179,12 @@
         if (text.length > MAX || name.length > NAME) { var long = text.length > MAX; err.textContent = long ? text.length + '/' + MAX : name.length + '/' + NAME; (long ? ta : nm).focus(); return; }   // an IME can pass maxlength
         if (looksPersonal(text) || looksPersonal(name)) { err.textContent = L.digits; (looksPersonal(text) ? ta : nm).focus(); return; }
         if (go.disabled || !canWrite()) return;
-        var bad = false; S.sending = go.disabled = true; go.textContent = L.sending;
+        S.sending = go.disabled = true; go.textContent = L.sending;
         return linked().then(function () { return saveAsk(store(), person(), text, name); }).then(function (id) {
-            S.votes[id] = S.mine[id] = true; S.tab = 'open'; S.msg = ''; ta.value = ''; ta.oninput(); $('.ql-dlg').close(); paint(); fly();
-        }).catch(function (e) { console.warn('question lanterns:', e && (e.code || e.message)); err.textContent = t().fail; bad = true; })
-            .then(function () { S.sending = go.disabled = false; go.textContent = t().send; if (go.isConnected && L !== t()) { relang(); if (bad) $('.ql-err').textContent = t().fail; } });
+            S.votes[id] = S.mine[id] = true; if (!go.isConnected) { paint(); return; }   // closed and opened again while sending: the new sheet is not this one
+            S.tab = 'open'; S.msg = ''; ta.value = ''; ta.oninput(); $('.ql-dlg').close(); paint(); fly();
+        }).catch(function (e) { console.warn('question lanterns:', e && (e.code || e.message)); if (go.isConnected) err.textContent = t().fail; else { S.msg = t().fail; paint(); } })
+            .then(function () { if (!go.isConnected) return; S.sending = go.disabled = false; go.textContent = t().send; if (L !== t()) relang(); });
     }
     function click(e) {
         var b = e.target.closest('button'), q = e.target.closest('.ql-q'), id = q && q.dataset.id;
@@ -207,7 +209,7 @@
             document.body.appendChild(ov);
         }
         if (ov.open) return;
-        Object.assign(S, { present: !!(opts && opts.present), tab: 'open', qs: null, votes: {}, mine: {}, busy: {}, sure: '', msg: '' });
+        Object.assign(S, { present: !!(opts && opts.present), tab: 'open', qs: null, votes: {}, mine: {}, busy: {}, sure: '', msg: '', sending: false });
         build(); ov.showModal(); ov.focus(); document.documentElement.style.overflow = 'hidden'; paint(); load();
     }
     function card() {

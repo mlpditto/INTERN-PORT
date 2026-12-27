@@ -59,7 +59,7 @@ Questions already sent stay in the database until an admin deletes them.
 
 ## Scripts that drive it
 
-- `question-lanterns-qa` — the real index.html at 320 / 390 / 1024 px (TH · EN · KO) and the real admin.html at 390 / 1024 px, in-memory db: vote, undo, failure, ask, remove, answered, focus, contrast ≥ 4.5, targets ≥ 44 px, no sideways scroll. `SHOT=<dir>` writes the pictures.
+- `question-lanterns-qa` — the real index.html at 320 / 390 / 1024 px (TH · EN · KO) and the real admin.html at 390 / 1024 px, in-memory db: vote, undo, failure, ask, a slow send with the board opened again, remove, answered, focus, contrast ≥ 4.5, targets ≥ 44 px, no sideways scroll. `SHOT=<dir>` writes the pictures.
 - `rules-question-lanterns.emu` — the rules on the emulator with the page's own batches.
 
 ## What usually lies
