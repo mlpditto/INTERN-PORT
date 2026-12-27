@@ -48,7 +48,7 @@ assert.match(read('public/mosaic.js'), /mosaic-voice\/t/, 'the tour voice mosaic
   assert.equal(tiles.length, 23); const last = tiles[15];   // V101.478 ⛵ is the 17th
   assert.equal(last.id, 'sch-mosaic-btn', 'Games grid ▸ ◈ Mosaic Auction (16th tile, after 📈)'); assert.equal(last.t, '◈Mosaic'); assert.ok(tiles.every((x) => x.w), 'no tile name is cut');
   const tip = last.title.split('\n');
-  assert.ok(tip.length === 3 && /^Mosaic Auction · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 6–8', 'rule 25: hover = English · Thai, Korean, 👥 🤖 6–8');
+  assert.ok(tip.length === 3 && /^Mosaic Auction · /.test(tip[0]) && H.TH.test(tip[0]) && H.KO.test(tip[1]) && tip[2] === '👥 🤖 6–9', 'rule 25: hover = English · Thai, Korean, 👥 🤖 6–9');
   assert.deepEqual(await p.$eval('#u-mosaic-chip', (b) => [b.textContent, b.getAttribute('onclick')]), ['◈Mosaic Auctionsealed tile auction', 'mosaicOpen()'], '🎮 menu ▸ ◈ Mosaic Auction');
   assert.deepEqual(await p.$eval('#gs-mosaic', (b) => [b.textContent.replace(/\s+/g, ''), b.getAttribute('onclick')]), ['◈MosaicAuctionsealedtileauction', 'mosaicOpen()'], '🎮 Games ▸ ◈ Mosaic Auction');
   assert.equal(await p.evaluate(() => GameLock.need('mosaic')), 5, 'Below LV.5: 🔒 (owner 2026-12-06)');
@@ -85,7 +85,7 @@ assert.match(read('public/mosaic.js'), /mosaic-voice\/t/, 'the tour voice mosaic
   assert.equal(await p.evaluate(() => localStorage.getItem('mosMusic')), 'off'); await p.click('#mos-mus');
 
   // ---- the lobby (rule 2 + user POV 2) -----------------------------------------------------------------------------------------------
-  assert.deepEqual(await p.$$eval('#mosModal .mos-pick button', (b) => b.map((x) => x.id)), ['mos-n6', 'mos-n7', 'mos-n8', 'mos-lv1', 'mos-lv2', 'mos-lv3'], 'rule 2: seats 6 · 7 · 8 + 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard');
+  assert.deepEqual(await p.$$eval('#mosModal .mos-pick button', (b) => b.map((x) => x.id)), ['mos-n6', 'mos-n7', 'mos-n8', 'mos-n9', 'mos-lv1', 'mos-lv2', 'mos-lv3'], 'rule 2: seats 6 · 7 · 8 · 9 + 🥄 Easy · 🥄🥄 Medium · 🥄🥄🥄 Hard');
   assert.equal(await p.$eval('#mos-n6', (e) => e.classList.contains('on')), true, 'rule 2: 6 seats by default');
   assert.equal(await p.textContent('#mos-start'), '▸ Play with bots', 'Lobby: ▸ Play with bots');
   await p.click('#mos-n8'); await p.click('#mos-lv3');
@@ -289,7 +289,7 @@ assert.match(read('public/mosaic.js'), /mosaic-voice\/t/, 'the tour voice mosaic
   assert.ok(!g.zero.slice(1).some(Boolean), 'rule 22: the bots kept a coin for the round');
 
   // ---- rule 26: 320 / 360 px, 6 seats on one line, 7–8 seats on 2 rows --------------------------------------------------------------
-  for (const n of [6, 7, 8]) {
+  for (const n of [6, 7, 8, 9]) {
     await p.evaluate((k) => { MOS.K.set('n', k); MOS.K._clock(999, 1e7); MOS.K._bots(60000, 60001); MOS.K.start(5); }, n);
     for (const [w, hh] of [[320, 568], [360, 640]]) {
       await p.setViewportSize({ width: w, height: hh });

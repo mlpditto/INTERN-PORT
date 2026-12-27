@@ -1,9 +1,9 @@
 /* 🎲 House Rule — the rules, pure (owner 2026-12-02/03, docs/features/house-rule.md; our own rules, not a commercial game's).
-   A hidden house rule decides which cards may join the row. 4 colours (🔴 🟡 🟢 🔵) × 1–9, two copies = 72 cards; 2–4 seats,
+   A hidden house rule decides which cards may join the row. 4 colours (🔴 🟡 🟢 🔵) × 1–9, two copies = 72 cards; 2–9 seats,
    7 cards each; one card from the deck starts the row (always ✓). A turn: ▶ play a card — it fits → it joins the row ✓; it does
    not → it lies ✗ under the last ✓ card and you draw 1 (none from an empty deck) — or 💡 name the rule from 8 rule cards (the
    secret + the 7 other rules of the level, shuffled, the same for everyone): right = you win, wrong = ❤ −1 (2 each) and that card
-   is crossed out for everyone. ❤ 0 = no more guesses. An empty hand wins. After 40 turns in all, fewest cards wins (a tie is
+   is crossed out for everyone. ❤ 0 = no more guesses. An empty hand wins. After 40 turns in all (6–9 seats: 8 a seat), fewest cards wins (a tie is
    shared). "The last card" is always the last ✓ card in the row; ✗ cards never count. Out of time = the tapped card, else a
    random card. No pts, no beri. The bots see only what a person sees (view(): the row, the 8 rule cards, the crossed ones, their
    own hand) — never g.secret. The same file can later run in functions/ for a room.
@@ -21,7 +21,9 @@
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.HouseRules = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var HAND = 7, HEARTS = 2, CAP = 40, MIN = 2, MAX = 4;
+    var HAND = 7, HEARTS = 2, CAP = 40, MIN = 2, MAX = 9;   // owner 2026-12-26: a bot table holds up to 9 (72 cards, 7 each)
+    /** the turn cap of an n-seat table: 40 up to 5 seats (as before), then 8 turns a seat (6 → 48 … 9 → 72), so every seat can still empty its 7 cards */
+    function capFor(n) { return Math.max(CAP, 8 * n); }
     var COLORS = ['🔴', '🟡', '🟢', '🔵'], CNAME = ['red', 'yellow', 'green', 'blue'];
     // V101.492 colour-blind (docs/features/house-rule.md rule 29): one fixed shape a colour, next to every colour on screen
     var SHAPES = ['●', '▲', '■', '◆'], THC = ['แดง', 'เหลือง', 'เขียว', 'น้ำเงิน'];
@@ -79,9 +81,9 @@
     /** does card k fit rule id after the last ✓ card lk? */
     function fits(id, k, lk) { return !!BY[id].f(face(k), face(lk)); }
 
-    /** a new game: players = [{ id, name, bot, level }], 2–4 seats; level 1–3 = the rule level (and the bots'); seed = any whole number */
+    /** a new game: players = [{ id, name, bot, level }], 2–9 seats; level 1–3 = the rule level (and the bots'); seed = any whole number */
     function create(players, seed, level) {
-        var n = players.length; if (n < MIN || n > MAX) throw new Error('2–4 seats');
+        var n = players.length; if (n < MIN || n > MAX) throw new Error('2–9 seats');
         var lv = level >= 1 && level <= 3 ? level : 1;
         var g = { n: n, rs: (seed >>> 0) || 1, level: lv, turn: 0, turns: 0, over: null, last: null, hist: [] };
         var deck = []; for (var k = 0; k < 72; k++) deck.push(k);
@@ -99,7 +101,7 @@
     function next(g) {
         g.turns++;
         if (g.over) return;
-        if (g.turns >= CAP) {   // ❓ the cap: fewest cards in hand wins, a tie is shared
+        if (g.turns >= capFor(g.n)) {   // ❓ the cap: fewest cards in hand wins, a tie is shared
             var lo = Math.min.apply(null, g.players.map(function (p) { return p.hand.length; }));
             end(g, g.players.map(function (p, s) { return p.hand.length === lo ? s : -1; }).filter(function (s) { return s >= 0; }), 'cap');
             return;
@@ -111,7 +113,8 @@
         var p = g.players[s]; if (g.over || s !== g.turn || !p || i < 0 || i >= p.hand.length) return { ok: false };
         var k = p.hand.splice(i, 1)[0], lk = lastK(g.row), fit = fits(g.secret, k, lk), drew = null;
         if (fit) g.row.push({ k: k, x: [] });
-        else { g.row[g.row.length - 1].x.push(k); if (g.deck.length) { drew = g.deck.pop(); p.hand.push(drew); } }
+        else { g.row[g.row.length - 1].x.push(k); if (g.deck.length) { drew = g.deck.pop(); p.hand.push(drew); }
+            else if (!p.hand.length) p.hand.push(k); }   // no cards left to draw: the last card comes back, a hand empties only on a ✓ (else a 6–9 seat game could stop)
         g.last = { s: s, act: 'play', k: k, fit: fit, drew: drew !== null, why: why || '' };
         g.hist.push(g.last);
         if (fit && !p.hand.length) end(g, [s], 'empty');
@@ -183,5 +186,5 @@
     }
     function rule(id) { return BY[id]; }
     return { create: create, play: play, guess: guess, timeout: timeout, view: view, possible: possible, botMove: botMove, botTurn: botTurn, fits: fits, face: face, label: label,
-        rule: rule, LIB: LIB, BOT: BOT, COLORS: COLORS, CNAME: CNAME, SHAPES: SHAPES, dot: dot, tag: tag, HAND: HAND, HEARTS: HEARTS, CAP: CAP, MIN: MIN, MAX: MAX, rand: rand, seen: seen };
+        rule: rule, LIB: LIB, BOT: BOT, COLORS: COLORS, CNAME: CNAME, SHAPES: SHAPES, dot: dot, tag: tag, HAND: HAND, HEARTS: HEARTS, CAP: CAP, capFor: capFor, MIN: MIN, MAX: MAX, rand: rand, seen: seen };
 });

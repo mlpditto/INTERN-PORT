@@ -27,9 +27,9 @@ assert.equal(F.LEAKS, 4, 'rule 2: 4 rooms leak'); assert.equal(F.LUNGS, 3, 'rule
 assert.equal(F.TRUE, 0.7, 'rule 3: the Scout strip is right 70 %'); assert.equal(F.OWN, 0.7, 'rule 3: every own strip is right 70 %'); assert.equal(F.POOL, 12, 'rule 6: a clean room holds 12 🧪');
 assert.equal(F.SEC.room, 12, 'rule 5: ⏱ 12 s a room');
 assert.ok(9 * (12 + 6) <= 4 * 60 && 9 * (12 + 8) >= 3 * 60, 'rule 1: ~3–4 min (9 rooms × 12 s + the reveal)');
-assert.deepEqual(F.SEATS, [3, 6], 'rule 1: 3–6 seats');
-assert.throws(() => game(2), 'rule 1: fewer than 3 seats is refused'); assert.throws(() => game(7), 'rule 1: more than 6 is refused');
-for (const n of [3, 4, 5, 6]) assert.equal(game(n).n, n, 'rule 1: ' + n + ' seats');
+assert.deepEqual(F.SEATS, [3, 9], 'rule 1: 3–9 seats');
+assert.throws(() => game(2), 'rule 1: fewer than 3 seats is refused'); assert.throws(() => game(10), 'rule 1: more than 9 is refused');
+for (const n of [3, 4, 5, 6, 9]) assert.equal(game(n).n, n, 'rule 1: ' + n + ' seats');
 {
   const g = game(4, 5);
   assert.deepEqual(g.lungs, [3, 3, 3, 3], 'rule 2: every seat starts with 🫁 3');

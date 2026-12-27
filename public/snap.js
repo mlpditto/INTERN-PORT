@@ -21,7 +21,7 @@
         ['แตะผิดเสียหนึ่งแต้ม และถูกล็อกสองวินาที', 'A wrong tap = −1 and you are locked for 2 s 🔒.', '틀리면 −1, 2초 잠김 🔒'],
         ['การ์ดละสิบวินาที ไม่มีใครถูกการ์ดนั้นกลับไปต่อท้าย การ์ดหมดแล้วแต้มมากสุดชนะ', '10 s a card: nobody right → its clue goes to the back. All cards taken → most points wins.', '카드마다 10초 · 아무도 못 맞히면 뒤로 · 카드를 다 가져가면 점수 최고가 승리']];
     var CSS = '#snapModal .snap-banner{background:#7c2d12;border:1px solid #f97316;color:#ffedd5;border-radius:12px;padding:6px 10px;font-size:.8em;font-weight:800;text-align:center;line-height:1.35}'
-        + '#snapModal .snap-seats{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row}#snapModal .snap-seat b{font-size:1.25em;color:#fde68a;line-height:1.1}#snapModal .snap-seat .lk{min-height:1.1em;font-size:.95em}#snapModal .snap-seat.locked{opacity:.6}#snapModal .snap-seat.got{border-color:#22c55e;box-shadow:0 0 0 2px #22c55e}'
+        + '#snapModal .snap-pick{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}#snapModal .snap-seats{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row}#snapModal .snap-seat b{font-size:1.25em;color:#fde68a;line-height:1.1}#snapModal .snap-seat .lk{min-height:1.1em;font-size:.95em}#snapModal .snap-seat.locked{opacity:.6}#snapModal .snap-seat.got{border-color:#22c55e;box-shadow:0 0 0 2px #22c55e}'
         + '#snapModal .snap-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:900;font-size:.8em;color:#7dd3fc;white-space:nowrap}'
         + '#snapModal .snap-bar{height:6px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}#snapModal .snap-bar u{display:block;height:100%;background:#fbbf24;border-radius:999px}#snapModal .snap-bar.low u{background:#ef4444}'
         + '#snapModal .snap-frame{position:relative;border:3px solid #d4a017;border-radius:14px;background:linear-gradient(#fffbea,#fef3c7);color:#3b2a06;min-height:104px;box-sizing:border-box;padding:8px 10px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;text-align:center;box-shadow:inset 0 0 0 2px #fde68a,0 0 0 1px #7c5a0a}'
@@ -50,8 +50,8 @@
         theme: { bg: '#0f1b24', card: '#16283a', line: '#24425c', accent: '#0e7490', hi: '#fbbf24', title: '#fde68a', text: '#e2e8f0', soft: '#7dd3fc', mute: '#64a3c4', ink: '#f0f9ff' },
         rule: ['Read the label piece · tap its medicine card first<br>Right first = +1 · wrong = −1 + 🔒 2 s',
             'อ่านชิ้นส่วนฉลาก แตะการ์ดยาให้ไวกว่าบอท · ถูกก่อนได้ +1 · ผิด −1 และล็อก 2 วินาที', '라벨 조각을 보고 약 카드를 먼저 눌러요 · 먼저 맞히면 +1 · 틀리면 −1 + 2초 잠김'],
-        tour: TOUR, seats: [4, 4], seat: 4, level: 1, levelLab: 'Level',
-        bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102']],
+        tour: TOUR, seats: [4, 9], seat: 4, level: 1, levelLab: 'Level',
+        bots: [['Fox', '1320211'], ['Owl', '0102031'], ['Cat', '3211102'], ['Bear', '1111111'], ['Duck', '0000000'], ['Hen', '2102012'], ['Frog', '0312120'], ['Mole', '3021201']],
         cues: { grab: [[784, .05], [1047, .1]], wrong: [[196, .16]], lost: [[440, .05], [349, .08]], miss: [[300, .08], [250, .12]] },
         css: CSS,
         board: function (K) { return 'snap' + (g ? g.lv : K.cfg.lv); },
@@ -61,7 +61,7 @@
         onClose: function () { halt(); if (g && g.phase !== 'over') { g = null; ui = null; } },   // S13: left early = no log
         start: function (K, seed) {
             halt();
-            g = R().create(C().deck(K.cfg.lv), K.cfg.lv, seed, 4);
+            g = R().create(C().deck(K.cfg.lv), K.cfg.lv, seed, K.players().length);
             ui = { id: K.newId(), gt: 0, msg: '', mcls: '', bad: -1, rec: false, pick: -1, players: K.players(), flag: {}, rep: repNew(null) };
             R().start(g, 0);
             run();
@@ -154,13 +154,13 @@
     }
     function preview() {
         var ps = K.players();
-        return '<div class="snap-prev" id="snap-prev" title="' + K.tt('You + 3 bots', 'คุณ + บอท 3 ตัว', '나 + 봇 3') + '">' + ps.map(function (p, s) { return '<span>' + K.face(s, 26, ps) + K.name(s, ps) + '</span>'; }).join('') + '</div>';
+        return '<div class="snap-prev" id="snap-prev" title="' + K.tt('You + ' + (ps.length - 1) + ' bots', 'คุณ + บอท ' + (ps.length - 1) + ' ตัว', '나 + 봇 ' + (ps.length - 1)) + '">' + ps.map(function (p, s) { return '<span>' + K.face(s, 26, ps) + K.name(s, ps) + '</span>'; }).join('') + '</div>';
     }
 
     // ---- the play screen -----------------------------------------------------------------------------------------------------------
     function seatsHtml() {
         var t = ui.gt, R0 = g.round;
-        return '<div class="snap-seats" id="snap-seats">' + g.seats.map(function (S, s) {
+        return '<div class="snap-seats" id="snap-seats"' + (g.seats.length > 4 ? ' style="grid-template-columns:repeat(' + Math.ceil(g.seats.length / 2) + ',minmax(0,1fr))"' : '') + '>' + g.seats.map(function (S, s) {
             var lk = S.lock > t, got = g.phase === 'back' && R0 && R0.by === s;
             return '<div class="snap-seat' + (s === 0 ? ' me' : '') + (lk ? ' locked' : '') + (got ? ' got' : '') + '" id="snap-s' + s + '">' + K.face(s, 22, ui.players) + K.seatName(s, ui.players)
                 + '<b id="snap-sc' + s + '">' + S.score + '</b><span class="lk" id="snap-lk' + s + '">' + (lk ? '🔒' : '') + '</span></div>';
@@ -251,7 +251,7 @@
             + (extra.length ? '<div class="snap-h" id="snap-flagh" title="' + K.tt('Cards you marked that a bot took · tap to report', 'การ์ดที่จดไว้แต่บอทได้ไป · แตะเพื่อแจ้ง', '표시했지만 봇이 가져간 카드 · 눌러서 보고') + '">🚩 จดไว้ (' + extra.length + ') · tap to report</div><div class="snap-pile" id="snap-flagged">' + extra.map(function (id, j) { return tile(id, mine.length + j); }).join('') + '</div>' : '')
             + pback;
         var me = pl[0];
-        var inner = '<div class="snap-res' + (me === 1 ? ' win' : '') + '" id="snap-res">' + (me === 1 ? '🏆 You win!' : 'Place ' + me + ' of 4') + '<small>' + LVN[g.lv - 1] + ' · ' + g.seats[0].score + ' points</small></div>'
+        var inner = '<div class="snap-res' + (me === 1 ? ' win' : '') + '" id="snap-res">' + (me === 1 ? '🏆 You win!' : 'Place ' + me + ' of ' + g.seats.length) + '<small>' + LVN[g.lv - 1] + ' · ' + g.seats[0].score + ' points</small></div>'
             + '<div class="snap-rev" id="snap-rev">' + rows + '</div>' + pile + banner('snap-banner2', g.lv);
         return K.endHtml('💊 ' + (me === 1 ? 'All cards taken 🎉' : 'All cards taken'), inner);
     }

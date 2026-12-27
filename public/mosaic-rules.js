@@ -19,7 +19,7 @@
     if (typeof module === 'object' && module.exports) module.exports = factory(); else root.MosaicRules = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    var ROUNDS = 7, SEATS = [6, 8], SEC = { choose: 20, bid: 25, reveal: 5 };
+    var ROUNDS = 7, SEATS = [6, 9], SEC = { choose: 20, bid: 25, reveal: 5 };   // owner 2026-12-26: a bot table holds up to 9
     var COINS = [1, 1, 1, 2, 2, 2, 3, 3, 5, 10];   // rule 3: 30 in whole coins
     var SHAPES = [{ k: 'circle', icon: '●', name: 'Circle', th: 'วงกลม', ko: '원' }, { k: 'triangle', icon: '▲', name: 'Triangle', th: 'สามเหลี่ยม', ko: '삼각형' },
         { k: 'square', icon: '■', name: 'Square', th: 'สี่เหลี่ยม', ko: '사각형' }];
@@ -74,7 +74,7 @@
     // ---- a new game (rules 1–3) ---------------------------------------------------------------------------------------------------
     /** players = [{ id, name, bot, level }], 6–8 seats (seat 0 = me); seed = any whole number */
     function create(players, seed) {
-        var n = players.length; if (n < SEATS[0] || n > SEATS[1]) throw new Error('6–8 seats');
+        var n = players.length; if (n < SEATS[0] || n > SEATS[1]) throw new Error('6–9 seats');
         var g = { n: n, R: ROUNDS, rs: (seed >>> 0) || 1, r: 0, phase: 'choose', over: null };
         g.players = players.map(function (p) { return { id: p.id, name: p.name, bot: !!p.bot, level: p.level || 2 }; });
         g.purse = g.players.map(function () { return COINS.slice(); });

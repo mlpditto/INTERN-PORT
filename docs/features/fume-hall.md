@@ -52,7 +52,7 @@ The 🎬 step tutorial and its Thai voice come after stage 1 (script to the owne
 
 ## How to get to it (user POV)
 1. Games grid / 🎮 Games / 🎮 menu ▸ **🧪 Fume Hall** (18th tile, after ⛵). Below LV.6: `🔒 LV.6` and the lock sheet.
-2. **Lobby**: 2-line EN rule summary (TH/KR on hover), seats `3 · 4 · 5 · 6`, bot level `🥄 · 🥄🥄 · 🥄🥄🥄`, 🏆 Top 5 line, ❓ tutorial; last row `📄 Rules │ ▸ Start`.
+2. **Lobby**: 2-line EN rule summary (TH/KR on hover), seats `3 · 4 · 5 · 6 · 7 · 8 · 9`, bot level `🥄 · 🥄🥄 · 🥄🥄🥄`, 🏆 Top 5 line, ❓ tutorial; last row `📄 Rules │ ▸ Start`.
 3. **The hall**: a row of 9 doors in **3 wings** `A │ B │ C` (opened ones show `🟢` or `☣`); each wing shows its sign `☣ 1` once you reach it (`☣ ?` before); the top line says `Room 3 of 9 · Wing A ☣ 1 in 1 room left · ☣ 3 leaks in 7 rooms left`. Every seat card shows `🫁` lungs, `🧯` filters and `🧪` samples.
 4. **Each room**: your private strip shows `🟢 clean` or `🟣 fumes` ("right 7 times in 10"). The `🧭` badge marks the Scout.
    - When **you** are Scout: tap `😷 Mask` or `🙂 No mask` — everyone then sees your choice.
@@ -63,7 +63,7 @@ The 🎬 step tutorial and its Thai voice come after stage 1 (script to the owne
 ## Rules (กติกา) — each line is checked by a script
 
 ### The game
-1. 1 game = **1 run of 9 rooms**, ~3–4 min. **3–6 seats** (default 4: You + 🤖 Fox · Owl · Cat · Bear · Duck). Bots fill every seat that is not you.
+1. 1 game = **1 run of 9 rooms**, ~3–4 min. **3–9 seats** (default 4: You + 🤖 Fox · Owl · Cat · Bear · Duck). Owner 2026-12-26: the bot table holds up to 9. The 👀 watch table stays 6. Bots fill every seat that is not you.
 2. Every seat starts with **`🫁 3` lungs**, **`🧯 2` filters** and **`🧪 0` samples**. Exactly **4 of the 9 rooms leak** (a seeded shuffle); the count is public, which rooms is hidden.
 3. **Each room**, every seat still in gets its own **private test strip**: `🟣 fumes` or `🟢 clean`, the truth with **70 %** probability (drawn per seat, per room).
 2b. **Wing signs (clue B1)**: the 9 rooms are **3 wings of 3** (A = 1–3, B = 4–6, C = 7–9). On entering a wing its sign shows, **to all**, how many of its 3 rooms leak (0–3; the 4 leaks are shuffled over all 9 rooms, so any split such as `2 · 1 · 1` or `3 · 0 · 1` can happen). Room 1 shows wing A; room 4 shows wing B **and** wing C (C = 4 − A − B, so it is shown rather than left for players to work out). Which room inside a wing leaks stays hidden. When a wing's leaks left = 0 or = its rooms left, the room is certain — that is part of the game.

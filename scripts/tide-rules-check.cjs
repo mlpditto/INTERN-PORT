@@ -32,9 +32,9 @@ assert.ok(4 * 5 * (15 + 3) <= 6 * 60 && 4 * 3 * (15 + 5) >= 4 * 60 * 0.9, 'rule 
   assert.equal(g.dives.length, 4, 'rule 1: 4 dives, then the end'); assert.ok(g.over && g.phase === 'over');
   assert.ok(g.dives.every((d) => d.reach >= 1 && d.reach <= 6), 'rule 1: each dive runs Depth 1 → at most 6');
 }
-assert.deepEqual(T.SEATS, [3, 6], 'rule 2: 3–6 seats');
-assert.throws(() => game(2), 'rule 2: fewer than 3 seats is refused'); assert.throws(() => game(7), 'rule 2: more than 6 is refused');
-for (const n of [3, 4, 5, 6]) assert.equal(game(n).n, n, 'rule 2: ' + n + ' seats');
+assert.deepEqual(T.SEATS, [3, 9], 'rule 2: 3–9 seats');
+assert.throws(() => game(2), 'rule 2: fewer than 3 seats is refused'); assert.throws(() => game(10), 'rule 2: more than 9 is refused');
+for (const n of [3, 4, 5, 6, 9]) assert.equal(game(n).n, n, 'rule 2: ' + n + ' seats');
 {
   const g = game(4);
   assert.deepEqual(g.banked, [0, 0, 0, 0], 'rule 3: every seat starts with 🏦 0');
@@ -50,7 +50,7 @@ assert.deepEqual(T.BAG.slice().sort(), [0, 1, 1, 2, 2, 3, 3, 4], 'rule 4: the 8-
 assert.equal(T.FLOOD, 10, 'rule 4: the flood threshold is 10');
 assert.deepEqual(T.POOLS, [6, 8, 10, 12, 16, 20], 'rule 5: chambers 6 · 8 · 10 · 12 · 16 · 20 pearls');
 assert.equal(T.LONE, 3, 'rule 9: 🐚 +3 lone Anchor bonus'); assert.equal(T.VENT, 2, 'rule 7: 🫧 +2 priority pearls');
-for (const n of [3, 4, 5, 6]) {
+for (const n of [3, 4, 5, 6, 9]) {
   for (let sd = 1; sd <= 40; sd++) {
     const g = game(n, sd);
     assert.deepEqual(g.pouch, Array(n).fill(Math.floor(6 / n)), 'rule 6: Chamber 1 splits floor(6 / n) into every 🎒 (n = ' + n + ')');
