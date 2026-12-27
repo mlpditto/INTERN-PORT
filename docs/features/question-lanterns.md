@@ -1,7 +1,9 @@
 # 🏮 Question Lanterns (draft, not live)
 
 One board where interns ask without a name and vote; a presenter answers from the top. Owner picked the look "B · big top" and asked for a draft PR on 2026-12-24.
-**Needs a rules deploy before it can work**, and the owner has not approved the merge, the rules or any write to the real database yet.
+**Needs a rules deploy before it can work**, and the owner has not approved the merge, the rules or any write to the real database yet (2026-12-27: "get it ready", then ask again).
+
+Owner decisions (2026-12-25): who asked = looked up only when a question breaks the rules · one board for all groups · only admin accounts present · no limit per person yet · try it on a phone before going live.
 
 Pictures (made-up questions): ![Home, list, ask, EN, KO, presenter](img/question-lanterns.png)
 
@@ -30,10 +32,20 @@ Pictures (made-up questions): ![Home, list, ask, EN, KO, presenter](img/question
 
 ## Known limits
 
+- "Only when a question breaks the rules" is a promise, not a lock: the rules let an admin read `lantern_askers` at any time. No screen shows it.
 - Anyone with the Firebase console can see who asked and voted. In a very small group people may guess.
 - Membership is as strong as `users` is today: not tamper-proof (see the note above `match /users`).
 - No limit on how many questions one person sends. Removing a question leaves its vote docs (question id, person, time) behind.
 - A typed nickname is not checked against the profile.
+
+## Go live and roll back (each step needs the owner's yes)
+
+1. Take the V101.x (game side) and V102.x numbers, set both titles and the four `?v=` values, merge production in again, CI green.
+2. Read the live rules and check they still equal `production:firestore.rules` (they did on 2026-12-27). If not, stop.
+3. Rules first, from this branch: `firebase deploy --only firestore:rules --project intern-port-edfa7`. Always name the project: the CLI default on a PC can be another app, and its rules would be replaced. This adds 3 collections and changes no existing line; nothing on the live site uses them yet.
+4. Merge the PR (web). Then one admin and one intern open the board in LINE on a phone; ask, vote, answer, remove a test question.
+
+Roll back: revert the web merge first (the Home row and the ⋯ button go away). The rules can stay, unused; to take them out, deploy `firestore.rules` from production before this PR with the same command. Questions already sent stay in the database until an admin deletes them.
 
 ## Scripts that drive it
 

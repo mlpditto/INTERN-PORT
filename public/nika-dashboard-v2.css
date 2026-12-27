@@ -307,49 +307,9 @@ body.dark-mode .ndv2-dlg .ndv2-btn.violet {
   padding-top: 18px;
 }
 
-/* Hero + 5 Metric cards */
+/* The number cards, first on the page (V102.806: no heading box) */
 .ndv2-hero {
-  display: grid;
-  grid-template-columns: minmax(200px, 0.82fr) 2.6fr;
-  gap: 14px;
-  align-items: stretch;
   margin-bottom: 16px;
-}
-
-.ndv2-hello {
-  padding: 16px 18px;
-  border-radius: var(--nd-r);
-  background: linear-gradient(120deg, #fff3e6, #fffafa 55%, #efe5fe);
-  border: 1px solid #f0e3ea;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-}
-
-body.dark-mode .ndv2-hello {
-  background: linear-gradient(120deg, #332018, #1e192b 55%, #2b1d45);
-  border-color: #3f3154;
-}
-
-.ndv2-eyebrow {
-  font-size: 0.8rem;
-  color: var(--nd-muted);
-  font-weight: 650;
-}
-
-.ndv2-hello h1 {
-  font-size: 1.4rem;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-  color: var(--nd-ink);
-  background: none;
-  -webkit-text-fill-color: currentColor;
-}
-
-.ndv2-hello .ndv2-sub {
-  font-size: 0.84rem;
-  color: var(--nd-muted);
 }
 
 .ndv2-metrics {
@@ -1329,9 +1289,6 @@ body.dark-mode .ndv2-chip.c-human {
 }
 
 @media (max-width: 1080px) {
-  .ndv2-hero {
-    grid-template-columns: 1fr;
-  }
   .ndv2-metrics {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
@@ -1360,12 +1317,6 @@ body.dark-mode .ndv2-chip.c-human {
   }
   .ndv2-metric .m-val {
     font-size: 1.35rem;
-  }
-  .ndv2-hello {
-    padding: 12px 14px;
-  }
-  .ndv2-hello h1 {
-    font-size: 1.2rem;
   }
   .ndv2-p-head {
     padding: 13px 12px 8px;

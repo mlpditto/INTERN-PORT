@@ -1,6 +1,7 @@
 // V102.804: the admin Dashboard says each thing once (owner 2026-12-24 "UI บางส่วนดูซ้ำซ้อน"). The REAL admin.html over HTTP, network stubbed, made-up data:
 // no empty white bar under the tools row, no second LINE count or Patch notes button, the board search only while the board has cards (or a search is typed),
 // the fold buttons are an arrow with a name for screen readers, and the full LINE card (digest preview / send) still opens from the quota panel and stays open.
+// V102.806: no heading box above the number cards; today's small date sits in the calendar strip (button, beside ทั้งหมด, or on the bottom edge) and adds no height; the six numbers are named buttons that still jump.
 //   SHOT=dir saves before/after pictures · PUB=dir reads another copy of public/ (pictures only)
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http'), assert = require('node:assert/strict');
 const PUB = path.resolve(process.env.PUB || 'public'), SHOT = process.env.SHOT, TAG = process.env.TAG || 'after';
@@ -53,16 +54,27 @@ const server = http.createServer((q, r) => {
             window.loadLineUsage = async () => { document.getElementById('line-usage-panel').style.display = 'block'; };
             sideQuestsCache = {}; reflectiveLogsCache = []; drawKanban(); window.scrollTo(0, 0);
         }, used);
+        // the calendar strip as after sign-in: its own loader, with the lists kept in the app and no database
+        await page.evaluate(async () => {
+            const y = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date()).slice(0, 4), th = (await (await fetch('th-holidays.json')).json()).years;
+            db = { collection: () => ({ get: async () => ({ docs: [{ id: 'TH_' + y, data: () => ({ items: th[y] || Object.values(th)[0] }) }] }) }) };
+            await Holidays.boot();
+        });
         await page.waitForTimeout(250);
         return { page, errs };
     };
     const vis = (page, s) => page.$eval(s, e => !!e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
+    // today in Bangkok, written the way the page writes it
+    const today = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Bangkok', weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+        return `${{ Sun: 'อา.', Mon: 'จ.', Tue: 'อ.', Wed: 'พ.', Thu: 'พฤ.', Fri: 'ศ.', Sat: 'ส.' }[p.weekday]} ${p.day} ${['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][p.month - 1]} ${String(+p.year + 543).slice(-2)}`; };
     try {
-        if (SHOT) for (const w of [390, 1280]) {
-            const { page } = await open(w); await page.screenshot({ path: path.join(SHOT, `${TAG}-${w}.png`), fullPage: true }); await page.close();
+        if (SHOT) for (const w of (process.env.W || '320,390,768,1024,1280').split(',').map(Number)) for (const dark of [false, true]) {
+            const { page } = await open(w); if (dark) await page.evaluate(() => document.body.classList.add('dark-mode')); await page.waitForTimeout(400);
+            await page.screenshot({ path: path.join(SHOT, `${TAG}-${w}${dark ? '-dark' : ''}.png`) });
+            console.log(TAG, w, dark ? 'dark' : 'light', JSON.stringify(await page.evaluate(() => { const b = s => { const e = document.querySelector(s); return e && Math.round(e.getBoundingClientRect().height); }, t = Math.round(document.querySelector('.ndv2-metric').getBoundingClientRect().top + scrollY); return { firstCardTop: t, cardsEnd: Math.round(document.querySelector('#ndv2-metrics').getBoundingClientRect().bottom + scrollY), strip: b('#hol-strip'), page: document.documentElement.scrollHeight }; }))); await page.close();
         }
         if (process.env.PUB) return;
-        await Promise.all([320, 390, 768, 1280, 1785].map(async w => {
+        await Promise.all([320, 360, 390, 430, 600, 768, 1024, 1280, 1785].map(async w => {
             const { page, errs } = await open(w);
             assert.equal(await vis(page, '#quiz-dash'), false, w + ': no empty bar');
             assert.equal(await vis(page, '#board-tools'), false, w + ': no search for an empty board');
@@ -72,6 +84,46 @@ const server = http.createServer((q, r) => {
             assert.deepEqual(folds.map(f => f.name), ['เปิด Up next', 'เปิด ตรวจการแก้โปรไฟล์', 'เปิด สถิติเกม', 'เปิด Patch notes', 'เปิด โควตาข้อความ LINE'], w + ': each arrow has a name');
             for (const f of folds) { assert.ok(f.w >= 44 && f.h >= 43.5 && !f.seen && f.title === 'เปิด', w + ': arrow only, 44 px: ' + JSON.stringify(f)); assert.ok(f.row < 12, w + ': the arrow sits beside the heading: ' + JSON.stringify(f)); }
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, w + ': nothing sticks out sideways');
+            // V102.806: the six numbers come first, the box above them is gone, today's date is on the calendar button
+            const head = await page.evaluate(() => {
+                const c = document.querySelector('#nika-dash-v2'), m = [...document.querySelectorAll('.ndv2-metric')], cal = document.querySelector('.hol-calbtn'), d = document.querySelector('#hol-strip .hol-today'), strip = document.getElementById('hol-strip'), h = () => strip.getBoundingClientRect().height;
+                const out = { old: /ภาพรวม Nika วันนี้|กดตัวเลขเพื่อ/.test(c.innerText) || !!c.querySelector('.ndv2-hello,#ndv2-today-label'), h1: c.querySelectorAll('h1').length, first: document.querySelector('.ndv2-main').firstElementChild.contains(m[0]), region: m[0].closest('section').getAttribute('aria-label'),
+                    cards: m.map(b => [b.tagName, b.disabled, b.innerText.replace(/\s+/g, ' ').trim(), b.getBoundingClientRect().height >= 44]), date: d.textContent, name: cal.getAttribute('aria-label'), small: parseFloat(getComputedStyle(d).fontSize), btn: cal.getBoundingClientRect().height, wide: cal.scrollWidth > cal.clientWidth + 1, h: h() };
+                d.style.display = 'none'; out.without = h(); d.style.display = ''; return out;
+            });
+            assert.deepEqual([head.old, head.h1, head.first, head.region], [false, 0, true, 'ภาพรวมวันนี้'], w + ': the number cards are first, with no box above them');
+            assert.equal(head.cards.length, 6, w + ': six numbers'); for (const c of head.cards) assert.ok(c[0] === 'BUTTON' && !c[1] && /[ก-๙A-Z]/.test(c[2]) && c[3], w + ': a named button: ' + c);
+            assert.equal(head.date, today(), w + ': today in the calendar strip'); assert.ok(head.name.includes(today()) && head.name.startsWith('ปฏิทิน') && head.small <= 12.5 && !head.wide, w + ': small, whole and read aloud: ' + JSON.stringify(head));
+            assert.equal(head.h, head.without, w + ': the date adds no height to the strip');
+            // other days: no pill, one long pill, several pills, a birthday month; the strip is never taller than without the date
+            const grew = await page.evaluate(async w => {
+                const S = Holidays._S, keep = S.saved, t = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date()), day = n => new Date(Date.parse(t + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10), bad = [], where = {};
+                for (const names of [[], ['Tet'], ['A day with a rather long holiday name'], ['One Day', 'Two Day'], ['One', 'Two', 'Three', 'Four'], ['Substitute day for something', 'B', 'C']]) {
+                    S.saved = { TH_1: names.map((en, i) => ({ d: day(i * 3 + 1), en, local: '' })) }; Holidays.renderStrip(); await new Promise(r => requestAnimationFrame(r));
+                    const s = document.getElementById('hol-strip'), d = s.querySelector('.hol-today'), a = s.offsetHeight; where[d.parentElement.id || d.parentElement.className] = 1; d.style.display = 'none'; const b = s.offsetHeight; d.style.display = ''; if (a !== b) bad.push([names.length, a, b]);
+                    const r = d.getBoundingClientRect(); if (r.left < 0 || r.right > innerWidth || [...s.querySelectorAll('.hol-pill,.hol-all-btn,.hol-kinds button,.hol-summary')].some(x => { const q = x.getBoundingClientRect(); return q.left < r.right - 1 && q.right > r.left + 1 && q.top < r.bottom - 2 && q.bottom > r.top + 2; })) bad.push([names.length, 'covered']);
+                }
+                S.saved = keep; Holidays.renderStrip(); return { bad, where: Object.keys(where) };
+            }, w);
+            if (process.env.SHOW) console.log(w, JSON.stringify(grew));
+            assert.deepEqual(grew.bad, [], w + ': the date adds no height on other days either');
+            // EN, KO and TH: the switch hides nothing here, all six names, the numbers and the date stay
+            const seen = () => page.evaluate(() => [...document.querySelectorAll('.ndv2-metric'), document.querySelector('.hol-today')].map(e => e.innerText.replace(/\s+/g, ' ').trim()).join('|')), modes = [], base = await seen();
+            for (let i = 0; i < 3; i++) { await page.evaluate(() => cycleLang()); await page.waitForTimeout(60); modes.push(await page.textContent('#lang-toggle-cycle')); assert.equal(await seen(), base, w + ': same cards and date in ' + modes[i]); }
+            assert.equal(new Set(modes).size, 3, w + ': three languages tried: ' + modes);
+            for (const dark of [false, true]) {
+                const ratio = await page.evaluate(dark => {
+                    document.body.classList.toggle('dark-mode', dark); const e = document.querySelector('.hol-today'), rgb = s => s.match(/[\d.]+/g).slice(0, 3).map(Number), lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+                    const btn = e.closest('button') || document.getElementById('hol-strip'); btn.style.transition = 'none'; const a = lum(rgb(getComputedStyle(e).color)), b = lum(rgb(getComputedStyle(btn).backgroundColor)); document.body.classList.remove('dark-mode'); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+                }, dark);
+                assert.ok(ratio >= 4.5, w + (dark ? ' dark' : ' light') + ': the date is easy to read: ' + ratio.toFixed(2));
+            }
+            // every number still leads to its own place: it opens a closed part, or the page moves
+            for (let i = 0; i < 6; i++) {
+                const went = await page.evaluate(async i => { const f = window.scrollTo, g = Element.prototype.scrollIntoView; let n = 0; window.scrollTo = () => { n++; }; Element.prototype.scrollIntoView = function () { n++; }; document.querySelectorAll('.ndv2-metric')[i].click(); await new Promise(r => setTimeout(r, 200)); window.scrollTo = f; Element.prototype.scrollIntoView = g; return n; }, i);
+                assert.ok(went > 0, w + ': number ' + (i + 1) + ' still jumps');
+            }
+            await page.evaluate(() => { document.querySelectorAll('#nika-dash-v2 [id$="-fold"]').forEach(b => { if (b.getAttribute('aria-expanded') === 'true') b.click(); }); window.scrollTo(0, 0); });
             await page.click('#ndv2-patch-fold');
             assert.deepEqual(await page.$eval('#ndv2-patch-fold', b => [b.textContent, b.title, b.getAttribute('aria-expanded'), getComputedStyle(b.querySelector('.ndv2-chev')).transform !== 'none']), ['พับ Patch notes', 'พับ', 'true', true], w + ': open = the arrow turns');
             // the number card leads to the panel, the panel to the full card, and that card stays open
@@ -98,6 +150,6 @@ const server = http.createServer((q, r) => {
         }));
         const { page } = await open(1280, 246);
         assert.equal(await page.textContent('#ndv2-quota-sum'), '⚠️ 246/300 (82%)'); assert.equal(await vis(page, '#ndv2-quota-sum'), true, 'from 80 % the folded head warns');
-        console.log('PASS: dashboard-dedupe-qa: 320 to 1785 px, no empty bar, one LINE count, one Patch notes button, arrow-only folds, LINE card reachable and stays open, board search follows the cards');
+        console.log('PASS: dashboard-dedupe-qa: number cards first, date in the calendar strip without added height; 320 to 1785 px, no empty bar, one LINE count, one Patch notes button, arrow-only folds, LINE card reachable and stays open, board search follows the cards');
     } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

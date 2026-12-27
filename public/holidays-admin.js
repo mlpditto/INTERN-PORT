@@ -16,6 +16,8 @@
     var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
     var bkkToday = function () { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date()); };
     var dayNum = function (d) { return Math.round(Date.parse(d + 'T00:00:00Z') / 86400000); };
+    // today, small, on the calendar button (V102.806: the Dashboard has no heading box any more)
+    var todayLabel = function (d) { var x = new Date(d + 'T00:00:00Z'), f = function (o) { o.timeZone = 'UTC'; return x.toLocaleDateString('th-TH-u-ca-buddhist', o); }; return ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'][x.getUTCDay()] + ' ' + x.getUTCDate() + ' ' + f({ month: 'short' }) + ' ' + String(x.getUTCFullYear() + 543).slice(-2); };
     var shortDate = function (d) { return new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); };
     var docId = function (cc, y) { return cc + '_' + y; };
     var flagOf = function (cc) { var c = COUNTRIES.find(function (x) { return x[0] === cc; }); return c ? c[1] : cc; };
@@ -64,7 +66,7 @@
             '.hol-list{max-height:300px;overflow:auto;border:1px solid #f1f5f9;border-radius:10px;margin-bottom:60px}.hol-list table{width:100%;border-collapse:collapse}.hol-list td{padding:4px 6px;border-bottom:1px solid #f1f5f9;font-size:13.5px}.hol-list td.d{color:#64748b;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12.5px;width:48px}.hol-list td.c{width:26px}.hol-list input{width:auto;margin:0}.hol-list small{color:#94a3b8}' +
             '.hol-fab{position:absolute;right:20px;bottom:6px;width:48px;height:48px;min-height:0;padding:0;margin:0;border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 12px rgba(15,23,42,.2);transition:background .3s}.hol-fab i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#fff;font-style:normal;font-size:18px}' +
             '.hol-fab[data-state="saving"] i{animation:holSpin 1s linear infinite}@keyframes holSpin{to{transform:rotate(360deg)}}.hol-fab[data-state="saved"] i{color:#16a34a;font-weight:900}.hol-fab[data-state="error"] i{color:#dc2626}' +
-            '#hol-strip{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 auto 10px;max-width:1680px;padding:6px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:12px}#hol-strip[hidden]{display:none}.hol-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 6px 4px 10px;border-radius:999px;border:1px solid;font-size:12.5px;font-weight:700;white-space:nowrap}.hol-pill em{font-style:normal;font-weight:800;opacity:.7}' +
+            '#hol-strip{position:relative;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 auto 10px;max-width:1680px;padding:6px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:12px}#hol-strip[hidden]{display:none}.hol-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 6px 4px 10px;border-radius:999px;border:1px solid;font-size:12.5px;font-weight:700;white-space:nowrap}.hol-pill em{font-style:normal;font-weight:800;opacity:.7}' +
             '.hol-summary{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#475569;padding:3px 8px;border-radius:999px;background:#f8fafc;border:1px dashed #e2e8f0;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hol-summary:hover{border-color:#c4b5fd;color:#5b21b6;background:#f5f3ff}.hol-summary b{color:#1e293b;font-weight:700}' +
             '.hol-ok{display:inline-grid;place-items:center;width:22px;height:22px;min-height:0;padding:0;margin:0 0 0 2px;border-radius:50%;font-size:12px;font-weight:900;cursor:pointer;border:1.5px dashed #cbd5e1;background:#fff;color:#94a3b8;flex:none}.hol-ok.on{background:#16a34a;color:#fff;border:0}.hol-ok.fixed{cursor:default}' +
             '.hol-filter-wrap{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;margin-left:auto}' +
@@ -78,6 +80,7 @@
         document.head.appendChild(s);
         var c = document.createElement('style'); c.id = 'hol-cal-css';
         c.textContent = '.hol-calbtn{display:inline-flex;align-items:center;gap:5px;width:auto;min-height:30px;margin:0;padding:2px 10px;border-radius:8px;border:1px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}' +
+            '.hol-today{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.hol-filter-wrap>.hol-today{color:#475569;padding:0 4px}body.dark-mode .hol-filter-wrap>.hol-today,body.dark-mode #hol-strip>.hol-today{color:#cbd5e1}#hol-strip>.hol-today{position:absolute;right:12px;bottom:-8px;z-index:1;padding:0 6px;font-size:11px;line-height:14px;border-radius:7px;background:#fff;color:#475569}body.dark-mode #hol-strip>.hol-today{background:#1e192b}' +
             '#hol-cal{margin:-4px auto 12px;max-width:1680px;padding:12px 14px;background:#fff;border:1px solid #ddd6fe;border-radius:14px;box-shadow:0 4px 16px rgba(42,18,72,.05)}#hol-cal[hidden]{display:none}#hol-cal img.emoji,#hol-strip img.emoji{width:1.1em;height:1.1em;vertical-align:-.15em}' +
             '.hol-split{display:grid;grid-template-columns:minmax(320px,356px) minmax(0,1fr);gap:16px;align-items:start}' +
             '.hol-cal-pane{min-width:0}.hol-side-pane{min-width:0;border-left:1px solid #ede9fe;padding-left:16px;display:flex;flex-direction:column;gap:8px}' +
@@ -178,7 +181,7 @@
         if (!el) { el = document.createElement('div'); el.id = 'hol-strip'; el.className = 'lang-no-toggle'; host.insertBefore(el, host.firstChild); }
         var today = bkkToday(), ty = Number(today.slice(0, 4)), tm = Number(today.slice(5, 7)) - 1;
         var all = windowItems(S.saved, S.obsList, S.obs, today), items = all.filter(function (i) { return !S.hide[i.k]; });
-        el.hidden = false;
+        el.hidden = false; S.day = today;
         var bd = S.hide.b ? [] : birthdays(ty, tm + 1);
         var bdPills = bd.map(function (i) {
             var diff = dayNum(i.d) - dayNum(today), tail = diff === 0 ? 'today' : diff > 0 ? '+' + diff : String(diff), on = diff === 0;
@@ -216,9 +219,18 @@
             return '<button type="button" aria-pressed="' + !S.hide[k] + '" title="' + x.name + '" style="background:' + x.bg + ';border-color:' + x.bd + ';color:' + x.fg + '" onclick="Holidays.toggleKind(\'' + k + '\')"><span class="hol-ki">' + x.ic + '</span><span class="hol-kl">' + x.th + '</span><span class="hol-kc">' + mc[k] + '</span></button>';
         }).join('');
         var allBtn = '<button type="button" class="hol-all-btn" aria-pressed="' + allOn + '" title="แสดงทุกหมวด · Show all" onclick="Holidays.showAllKinds()">ทั้งหมด<span class="hol-kc">' + totalAll + '</span></button>';
-        el.innerHTML = '<button type="button" class="hol-calbtn" onclick="Holidays.toggleCal()" aria-expanded="' + open + '" aria-controls="hol-cal" title="Month view">🗓 <span class="hol-calbtn-lbl">ปฏิทิน</span> ' + (open ? '▴' : '▾') + '</button>' + pills + summary + '<span class="hol-filter-wrap">' + allBtn + '<span class="hol-kinds">' + kinds + '</span></span>';
+        el.innerHTML = '<button type="button" class="hol-calbtn" onclick="Holidays.toggleCal()" aria-expanded="' + open + '" aria-controls="hol-cal" aria-label="ปฏิทิน ' + todayLabel(today) + ' วันนี้" title="Month view">🗓 <span class="hol-calbtn-lbl">ปฏิทิน</span> <span class="hol-today">' + todayLabel(today) + '</span> ' + (open ? '▴' : '▾') + '</button>' + pills + summary + '<span class="hol-filter-wrap">' + allBtn + '<span class="hol-kinds">' + kinds + '</span></span>';
         renderCal();
         if (window.twemoji) twemoji.parse(el, { folder: 'svg', ext: '.svg' });
+        fitToday(el);
+        if (!S.fit && window.ResizeObserver) { S.fit = new ResizeObserver(function () { if (el.clientWidth !== S.fitW) fitToday(el); }); S.fit.observe(el); }
+    }
+    // the date never adds a line to the strip: on a narrow phone it moves from the calendar button to the free space beside ทั้งหมด, or onto the bottom edge when both lines are full
+    function fitToday(el) {
+        var d = el.querySelector('.hol-today'), btn = el.querySelector('.hol-calbtn'), all = el.querySelector('.hol-all-btn');
+        S.fitW = el.clientWidth; if (!d || !S.fitW) return;
+        btn.insertBefore(d, btn.lastChild); d.style.display = 'none'; var h = el.offsetHeight; d.style.display = '';
+        if (el.offsetHeight > h) { all.after(d); if (el.offsetHeight > h) el.appendChild(d); }
     }
     // ---- V102.276 / V102.750: Split Card month view (compact calendar left + month/day list right)
     function calState() { if (!S.cal) { var t = bkkToday(); S.cal = { open: false, y: Number(t.slice(0, 4)), m: Number(t.slice(5, 7)) - 1, sel: '' }; } return S.cal; }
@@ -285,6 +297,8 @@
         var before = S.obs[y]; S.obs[y] = items; renderStrip();
         return db.collection('holidays').doc('OBS_' + y).set({ kind: 'obs', year: Number(y), items: items, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(function (e) { S.obs[y] = before || []; renderStrip(); if (typeof showToast === 'function') showToast('⚠️ ' + ((e && e.message) || 'save failed')); });
     }
+    // a page left open over midnight shows the new day when the admin comes back to it
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && S.day && S.day !== bkkToday()) renderStrip(); });
     function boot() { css(); return loadDocs().then(renderStrip); }
     window.Holidays = { init: init, boot: boot, pick: pick, setYear: setYear, load: load, tick: tick, tickAll: tickAll, save: save, toggleKind: toggleKind, showAllKinds: showAllKinds, toggleObs: toggleObs, renderStrip: renderStrip, toggleCal: toggleCal, openDay: openDay, rowPick: rowPick, pickDay: pickDay, clearDay: clearDay, calMove: calMove, calToday: calToday, openManager: openManager, _monthItems: monthItems, _S: S, _windowItems: windowItems, _expandObs: expandObs };
 })();
