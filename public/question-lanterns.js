@@ -11,19 +11,19 @@
     var T = {
         en: { title: 'Question Lanterns', sub: 'Ask, vote, no name needed', open: 'Waiting', done: 'Answered', vote: 'Vote', voted: 'Voted', votes: 'votes', first: 'Answer this first', anon: 'No name',
             ask: '＋ Release a lantern', h: 'Ask anything', ph: 'e.g. Which case are you still unsure how to advise on?', noname: 'Ask without a name', name: 'Nickname (if you want)',
-            privacy: 'No name on the board. An admin can look up who asked only if a question breaks the rules.', warn: 'Do not put a patient’s or customer’s name, phone number or other details in the question.',
+            privacy: 'Others will not see your name, but an admin can check who asked.', named: 'Others see only the nickname you type, but an admin can check who asked.', warn: 'Do not put a patient’s or customer’s name, phone number or other details in the question.',
             cancel: 'Cancel', send: 'Release', sending: 'Sending…', short: 'Write at least 5 characters.', digits: 'This looks like a phone, ID or HN number. Please take it out.',
             fail: 'Not saved. Check the connection and try again.', load: 'Could not open the board. Try again later.', loading: 'Loading…', none: 'No lanterns waiting. Release the first one.', noDone: 'No answered questions yet.',
             mark: '✓ Answered', back: '↩ Not yet', del: 'Remove', sure: 'Remove for good?', close: 'Close', moon: 'Release a lantern into the sky', view: 'Preview: nothing is saved.', lines: 'Questions' },
         th: { title: 'โคมคำถาม', sub: 'ถามได้ โหวตได้ ไม่ต้องบอกชื่อ', open: 'รอตอบ', done: 'ตอบแล้ว', vote: 'โหวต', voted: 'โหวตแล้ว', votes: 'คะแนน', first: 'ตอบข้อนี้ก่อน', anon: 'ไม่ระบุชื่อ',
             ask: '＋ ปล่อยโคมคำถาม', h: 'ถามอะไรก็ได้', ph: 'เช่น เคสไหนที่ยังไม่มั่นใจเรื่องการแนะนำยา', noname: 'ถามแบบไม่ระบุชื่อ', name: 'ชื่อเล่น (ถ้าอยากบอก)',
-            privacy: 'ชื่อไม่ขึ้นบนกระดาน แอดมินดูได้ว่าใครถามเฉพาะเมื่อคำถามผิดกติกา', warn: 'อย่าใส่ชื่อ เบอร์โทร หรือข้อมูลของคนไข้และลูกค้าในคำถาม',
+            privacy: 'เพื่อนจะไม่เห็นชื่อผู้ถาม แต่แอดมินตรวจสอบได้ว่าใครถาม', named: 'เพื่อนจะเห็นเฉพาะชื่อเล่นที่พิมพ์ แต่แอดมินตรวจสอบได้ว่าใครถาม', warn: 'อย่าใส่ชื่อ เบอร์โทร หรือข้อมูลของคนไข้และลูกค้าในคำถาม',
             cancel: 'ยกเลิก', send: 'ปล่อยโคม', sending: 'กำลังส่ง…', short: 'พิมพ์อย่างน้อย 5 ตัวอักษร', digits: 'มีตัวเลขคล้ายเบอร์โทร เลขบัตร หรือ HN กรุณาลบออก',
             fail: 'บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่', load: 'เปิดกระดานไม่ได้ ลองใหม่ภายหลัง', loading: 'กำลังโหลด…', none: 'ยังไม่มีโคมรอตอบ ปล่อยโคมแรกได้เลย', noDone: 'ยังไม่มีคำถามที่ตอบแล้ว',
             mark: '✓ ตอบแล้ว', back: '↩ ยังไม่ตอบ', del: 'ลบ', sure: 'ลบถาวร?', close: 'ปิด', moon: 'ปล่อยโคมขึ้นฟ้า', view: 'โหมดดูตัวอย่าง: ไม่บันทึกอะไร', lines: 'คำถาม' },
         ko: { title: '질문 등불', sub: '이름 없이 질문하고 투표하기', open: '답변 대기', done: '답변 완료', vote: '투표', voted: '투표함', votes: '표', first: '먼저 답할 질문', anon: '이름 없음',
             ask: '＋ 질문 등불 띄우기', h: '무엇이든 물어보세요', ph: '예: 복약 지도가 아직 자신 없는 케이스는?', noname: '이름 없이 질문', name: '닉네임 (원하면)',
-            privacy: '게시판에 이름이 보이지 않아요. 규칙을 어긴 질문만 관리자가 작성자를 확인할 수 있어요.', warn: '환자나 고객의 이름, 전화번호 등 개인 정보를 쓰지 마세요.',
+            privacy: '다른 사람에게는 이름이 보이지 않지만, 관리자는 누가 질문했는지 확인할 수 있어요.', named: '다른 사람에게는 입력한 닉네임만 보이지만, 관리자는 누가 질문했는지 확인할 수 있어요.', warn: '환자나 고객의 이름, 전화번호 등 개인 정보를 쓰지 마세요.',
             cancel: '취소', send: '띄우기', sending: '보내는 중…', short: '5자 이상 써 주세요.', digits: '전화번호, 신분증 번호 또는 HN 같은 숫자가 있어요. 지워 주세요.',
             fail: '저장하지 못했어요. 연결을 확인하고 다시 시도하세요.', load: '게시판을 열 수 없어요. 나중에 다시 시도하세요.', loading: '불러오는 중…', none: '대기 중인 등불이 없어요. 첫 등불을 띄워 보세요.', noDone: '아직 답변한 질문이 없어요.',
             mark: '✓ 답변 완료', back: '↩ 아직', del: '삭제', sure: '완전히 삭제할까요?', close: '닫기', moon: '하늘로 등불 띄우기', view: '미리보기: 저장되지 않아요.', lines: '질문' }
@@ -121,18 +121,18 @@
             (S.present ? '' : '<div class="ql-ask"><button type="button" class="ql-new">' + L.ask + '</button></div>' +
             '<dialog class="ql-dlg" aria-labelledby="ql-h"><h2 id="ql-h">' + L.h + '</h2><textarea maxlength="' + MAX + '" aria-label="' + L.h + '" placeholder="' + esc(L.ph) + '"></textarea><div class="ql-n">0/' + MAX + '</div>' +
             '<p class="ql-note warn">⚠️ ' + L.warn + '</p><label><input type="checkbox" checked> ' + L.noname + '</label><input type="text" maxlength="' + NAME + '" placeholder="' + L.name + '" aria-label="' + L.name + '" hidden>' +
-            '<p class="ql-note">' + L.privacy + '</p><p class="ql-err" role="alert"></p>' +
+            '<p class="ql-note who">' + L.privacy + '</p><p class="ql-err" role="alert"></p>' +
             '<div class="ql-row"><button type="button" class="no">' + L.cancel + '</button><button type="button" class="go">' + L.send + '</button></div></dialog>');
         if (!S.present) {
             var ta = $('textarea'), box = $('input[type=checkbox]'), nm = $('input[type=text]');
             ta.oninput = function () { $('.ql-n').textContent = ta.value.length + '/' + MAX; $('.ql-err').textContent = ''; };
             nm.oninput = function () { $('.ql-err').textContent = ''; };
-            box.onchange = function () { nm.hidden = box.checked; $('.ql-err').textContent = ''; };
+            box.onchange = function () { nm.hidden = box.checked; $('.ql-note.who').textContent = box.checked ? L.privacy : L.named; $('.ql-err').textContent = ''; };
         }
     }
     function ask() {   // the draft text stays after Cancel, the nickname never does: each ask starts without a name
         var box = $('input[type=checkbox]'), nm = $('input[type=text]');
-        box.checked = true; nm.value = ''; nm.hidden = true; $('.ql-err').textContent = ''; S.msg = ''; paint();
+        box.checked = true; nm.value = ''; box.onchange(); S.msg = ''; paint();
         $('.ql-dlg').showModal(); $('textarea').focus();
     }
     function relang() {   // the language changed while the board is open: same board, same draft, new words

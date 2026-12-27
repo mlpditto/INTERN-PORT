@@ -1,9 +1,9 @@
-# 🏮 Question Lanterns (draft, not live)
+# 🏮 Question Lanterns (V101.626 · V102.807, draft, not live)
 
 One board where interns ask without a name and vote; a presenter answers from the top. Owner picked the look "B · big top" and asked for a draft PR on 2026-12-24.
 **Needs a rules deploy before it can work**, and the owner has not approved the merge, the rules or any write to the real database yet (2026-12-27: "get it ready", then ask again).
 
-Owner decisions (2026-12-25): who asked = looked up only when a question breaks the rules · one board for all groups · only admin accounts present · no limit per person yet · try it on a phone before going live.
+Owner decisions (2026-12-25): who asked = admins agree to look it up only when a question breaks the rules (a habit, not a lock; the ask sheet does not promise it, 2026-12-27) · one board for all groups · only admin accounts present · no limit per person yet · try it on a phone before going live.
 
 Pictures (made-up questions): ![Home, list, ask, EN, KO, presenter](img/question-lanterns.png)
 
@@ -16,7 +16,7 @@ Pictures (made-up questions): ![Home, list, ask, EN, KO, presenter](img/question
 
 - One board for everyone. 5–200 characters, no name unless one is typed (≤ 30). EN · TH · KO. The latest 100 questions are read, most votes first.
 - The no-patient-data warning always shows in the ask sheet; 7 or more digits in a row (phone, ID, HN) are stopped before sending.
-- "No name" means no name on the board. Who asked is kept apart, for the asker (to remove it) and admins (a question that breaks the rules); the ask sheet says so.
+- "No name" means no name on the board. Who asked is kept apart; the asker and any admin can read it at any time. The ask sheet says so: others do not see the name (or see only the typed nickname), an admin can check who asked.
 - A LIFF preview opened by an admin can look but writes nothing.
 - No AI, no points, no LINE message, no callable function, no index.
 
@@ -32,7 +32,7 @@ Pictures (made-up questions): ![Home, list, ask, EN, KO, presenter](img/question
 
 ## Known limits
 
-- "Only when a question breaks the rules" is a promise, not a lock: the rules let an admin read `lantern_askers` at any time. No screen shows it.
+- Nothing limits or logs an admin who reads `lantern_askers`: the rules let them at any time. No screen shows it.
 - Anyone with the Firebase console can see who asked and voted. In a very small group people may guess.
 - Membership is as strong as `users` is today: not tamper-proof (see the note above `match /users`).
 - No limit on how many questions one person sends. Removing a question leaves its vote docs (question id, person, time) behind.
@@ -41,12 +41,21 @@ Pictures (made-up questions): ![Home, list, ask, EN, KO, presenter](img/question
 
 ## Go live and roll back (each step needs the owner's yes)
 
-1. Take the V101.x (game side) and V102.x numbers, set both titles and the four `?v=` values, merge production in again, CI green.
-2. Read the live rules and check they still equal `production:firestore.rules` (they did on 2026-12-27). If not, stop. Keep a copy of the live rules file. Check that `git diff origin/production -- firestore.rules` only adds lines, all of them lantern blocks.
-3. Rules first, from this branch: `firebase deploy --only firestore:rules --project intern-port-edfa7`. Always name the project: the CLI default on a PC can be another app, and its rules would be replaced. This adds 3 collections and changes no existing line; nothing on the live site uses them yet.
-4. Merge the PR (web) and wait for the Pages deploy; LINE can keep the old page until it is closed and opened again. Real sign-in can only be tried after this step; before it, the trial page (#2798, made-up data) is the phone test. Then one admin and one intern open the board in LINE on a phone; ask, vote, answer, remove a test question.
+The rules and the merge are two separate approvals. Rules first: without them the page can only say it cannot open the board.
 
-Roll back: revert the web merge first (the Home row and the ⋯ button go away). The rules can stay, unused; to take them out, remove only the lantern blocks from the production file of that day and deploy it with the same command. Never deploy an older file: it would undo rules that went live later. Questions already sent stay in the database until an admin deletes them.
+1. **Before.** Production merged in, CI green. `node scripts/owner-status.cjs` on `production` says `firestore.rules` is identical to live (it was on 2026-12-27; live since 2026-12-23). If not, stop. Keep a copy of the live rules file. `git diff origin/production -- firestore.rules` shows only added lines, all lantern blocks (+55 −0).
+2. **Rules**, from this branch: `firebase deploy --only firestore:rules --project intern-port-edfa7`. Always name the project: the CLI default on a PC can be another app, and its rules would be replaced.
+3. **Check the rules.** `node scripts/owner-status.cjs` on this branch says identical; the intern page and admin.html still open as before. Nothing on the live site uses the 3 new collections yet.
+4. **Web**, soon after: merge the PR, wait for the Pages deploy. Until the merge, a rules deploy from `production` would take the lantern blocks out again.
+5. **Check the web.** Both titles show the new versions. LINE can keep the old page until it is closed and opened again. Real sign-in can only be tried now: one intern and one admin open the board in LINE on a phone; ask, vote, take it back, mark answered, remove the test question.
+
+Roll back, web first:
+
+1. Revert the merge commit in a PR and merge it. The Home row and the ⋯ button go away. This is enough when only the page is wrong; the live rules can stay, unused.
+2. To take the rules out too: the revert also took the lantern blocks out of `production:firestore.rules`. Check that the diff against live is only those 55 lines, then run the same command from `production`. Never deploy an older saved file: it would undo rules that went live later.
+3. If the rules are wrong before the merge: run the same command from `production`.
+
+Questions already sent stay in the database until an admin deletes them.
 
 ## Scripts that drive it
 
