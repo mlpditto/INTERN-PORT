@@ -88,7 +88,8 @@ assert.ok(/\$\{r\.rating \?/.test(adm) && /ER_TAGS\.find/.test(adm), 'admin queu
             reviewLinkClicksCache = {}; myExploreReviewsCache = {};
             exploreReviewsCache = [{ linkId: 'L1', displayName: 'Nid', rating: 4, tags: ['tasty', 'fast'], text: 'อร่อย' }, { linkId: 'L1', displayName: 'Bua', rating: 5, tags: [], text: '' }, { linkId: 'L1', displayName: 'Old', text: 'older review' }];
             renderExploreLinks();
-            return [...document.querySelector('.expl-peer-list').children].map(d => d.textContent.replace(/\s+/g, ' ').trim()).join(' | ');
+            explMore('L1');   // the ⋯ sheet of the card holds other people's reviews
+            return [...document.querySelector('#expl-sheet .expl-peer-list').children].map(d => d.textContent.replace(/\s+/g, ' ').trim()).join(' | ');
         });
         assert.equal(peer, 'Nid ★4 😋⚡: อร่อย | Bua ★5 | Old: older review', 'peer list: ' + peer);
 

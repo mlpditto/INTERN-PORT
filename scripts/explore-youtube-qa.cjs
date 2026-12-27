@@ -45,7 +45,7 @@ async function run(browser, w, links, tag, avatarOk = true) {
         const shops = [...document.querySelectorAll('#explore-links-list .expl-shop-card')], ytShopClass = tiles.some(t => t.classList.contains('expl-shop-card'));
         return {
             ytShopClass,
-            head: document.querySelector('#explore-yt .expl-yt-head').textContent.trim(), boxHidden: document.getElementById('explore-yt').hidden,
+            head: document.querySelector('#expl-watch .expl-back').textContent.replace(/\s+/g, ' ').trim(), boxHidden: document.getElementById('explore-yt').hidden,
             names: tiles.map(t => t.querySelector('.expl-name').textContent), hrefs: tiles.map(t => t.getAttribute('href')), handles: tiles.map(t => (t.querySelector('.expl-cat') || {}).textContent || ''),
             target: tiles.every(t => t.target === '_blank'), rel: tiles.every(t => /\bnoopener\b/.test(t.rel) && /\bnoreferrer\b/.test(t.rel)),
             text: tiles.map(t => { const c = t.cloneNode(true); c.querySelectorAll('[aria-hidden="true"]').forEach(e => e.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); }), coin: tiles.some(t => t.querySelector('.expl-coin, .expl-tools, button, iframe')),
@@ -91,7 +91,7 @@ async function run(browser, w, links, tag, avatarOk = true) {
         ];
         for (const w of [390, 320]) {
             const a = await run(browser, w, SHOPS, 'test-admin-link');
-            ok(a.head === '📺 YouTube channels' && !a.boxHidden, `Y1 ${w}: the row "📺 YouTube channels" shows`);
+            ok(a.head === '‹ 📺 Watch' && !a.boxHidden, `Y1 ${w}: the 📺 Watch view holds the channels`);
             ok(a.names.join('|') === '9arm|SundayBoyInvest|Admin channel|Pharma Talk', `Y1 + Y4 ${w}: built-in 9arm, SundayBoyInvest, then the admin's YouTube link; the same URL once; a non-YouTube URL dropped (${a.names.join('|')})`);
             ok(a.hrefs[0] === 'https://www.youtube.com/@9arm.' && a.hrefs[1] === 'https://www.youtube.com/@SundayboyInvest', `Y1 ${w}: real channel URLs`);
             ok(a.handles.join('|') === '|||@RxDailyTH', `Y7 ${w}: the @handle shows only when it is not just the name again (9arm / @9arm., SundayBoyInvest / @SundayboyInvest, Admin channel / @AdminChannel hidden; Pharma Talk / @RxDailyTH shown) (${a.handles.join('|')})`);
@@ -119,7 +119,7 @@ async function run(browser, w, links, tag, avatarOk = true) {
             const f = await run(browser, w, [], 'picture-fails', false);
             ok(f.av.every(v => v === null) && f.imgs.slice(0, 2).every(x => x.length === 1 && x[0].ok) && !f.errors.length, `Y8 ${w}: when the channel picture does not load, the circle is removed and the cover stays`);
             const m = await run(browser, w, SHOPS.filter(l => l.type !== 'youtube'), 'mockup');
-            ok(m.names.join('|') === '9arm|SundayBoyInvest' && m.shopTitles.join('|') === 'BEARHOUSE|Solsot', `mockup ${w}: the 2 channels above the shops`);
+            ok(m.names.join('|') === '9arm|SundayBoyInvest' && m.shopTitles.join('|') === 'BEARHOUSE|Solsot', `mockup ${w}: the 2 channels in 📺 Watch, the shops in 🍜 Food`);
             ok(b.names.join('|') === '9arm|SundayBoyInvest' && b.emptyShown, `Y5 ${w}: the channels show even with no shop links (the shop empty note stays)`);
         }
     } finally { await browser.close(); }

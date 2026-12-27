@@ -4,11 +4,12 @@ Explore tiles, the Open tooltip, the review sheet, and the admin Explore Links c
 
 ## How to get to it (user POV)
 
-Intern: home ▸ Explore. Admin: Dashboard ▸ Review Links.
+Intern: home ▸ Mission ▸ Explore ▸ 🍜 Food or 📺 Watch. Admin: Dashboard ▸ Review Links.
 
 ## Scripts that drive it
 
-- `explore-tiles-qa` — one tinted tile, whole tile opens, two best unearned double-width
+- `explore-tiles-qa` — one tinted tile, whole tile opens, all the same size, best reward first, opened shops in a fold
+- `explore-doors-qa` — the two doors, back + focus, the ✓ Opened fold, the ⋯ sheet, 320 / 390 / 1024
 - `explore-open-tooltip-qa` — the cap note is the Open button tooltip (Thai in data-th-title)
 - `review-stars-qa` — lean review sheet: ★ rating, quick tags, counter, ฿ + Send
 - `review-links-lean-qa` — admin cards: 48 px logo, icon-only pause + delete
@@ -23,13 +24,28 @@ Intern: home ▸ Explore. Admin: Dashboard ▸ Review Links.
 
 - Jev / logo callables are stubbed; a stub that always succeeds hides the "failures isolated" paths — keep one shop failing.
 
+## 🚪 Two doors (Draft)
+
+Owner 2026-12-27: "ควรแยกการดู YouTube กับการสั่งอาหาร", then picked option 2 of the mockups.
+
+### Rules (each line checked by `explore-doors-qa`)
+- D1. Explore always opens on two big doors: 🍜 Food and 📺 Watch. Switching tabs and coming back starts there again.
+- D2. The Food door says how many shops are not opened yet ("✓ All opened", "No links yet"); the Watch door says how many channels.
+- D3. Each door opens its own view with a back button; shops and channels never share a view. Focus goes to back, and on return to the door it came from.
+- D4. Shops: 2 cards a row on a phone, 4+ on a PC, all the same size, not opened yet first, best reward first.
+- D5. Opened shops sit in a closed fold "✓ Opened N". A live update keeps the fold as the person left it.
+- D6. One tap on a card opens the shop (and earns Beri once, as before). ⋯ opens a sheet with review (or its state), copy link and other people's reviews.
+- D7. No side scroll at 320 / 390 / 1024 px; every button is at least 44 px.
+
+No change to data, database rules or how Beri is counted.
+
 ## 📺 YouTube channels (V101.602; cover tiles V101.605, Draft)
 
 Owner 2026-12-23 via PO: "แบบ ก: เพิ่มการ์ด "ช่อง YouTube" ใน Explore" with https://www.youtube.com/@9arm. and https://www.youtube.com/@SundayboyInvest.
 V101.605, owner via PO: "ทำปก ลด text ซ้ำ" (a cover per channel, less repeated text), then "ภาพจริงของช่องทำเป็นเล็กๆ มุมซ้ายล่าง ทับภาพที่เราวาด" (the channel's real picture, small, bottom-left, over our cover).
 
 ### How to get to it (user POV)
-1. Home ▸ Mission ▸ Explore. Above the shop tiles: a row **📺 YouTube channels**.
+1. Home ▸ Mission ▸ Explore. Tap the door **📺 Watch**.
 2. One tile per channel: a 16:9 cover with the channel's own picture in a small circle at the bottom-left and a small ▶ badge at the bottom-right, then the channel name on one line. The @handle shows under it only when it is not just the name again.
 3. Tap the tile → YouTube opens in a new tab. Nothing else happens in the app.
 
@@ -38,7 +54,7 @@ V101.605, owner via PO: "ทำปก ลด text ซ้ำ" (a cover per channe
 - Y2. A tile is a plain link: `target="_blank"`, `rel="noopener noreferrer"`, https `youtube.com/@…` only. No embedded player (no iframe), no YouTube logo, no channel banner, no YouTube API. Pictures: our own cover (Y7) and, for built-in channels only, the channel's profile picture (Y8).
 - Y3. No Beri: no 🪙 coin, no review / copy / reviews buttons, no `explOpenLink` call, no Firestore write.
 - Y4. Admin-only adding: the built-in list is code; a `review_links` doc the admin saves with type **▶️ YouTube** (the admin form already has it) also shows here as a channel tile (same rules, no Beri) and is left out of the shop grid. The same URL twice shows once.
-- Y5. The channel row shows even when there are no shop links.
+- Y5. The channels show even when there are no shop links.
 - Y6. Phone: no side scroll at 320 / 390 px; tiles ≥ 44 px tall; no name or @handle cut off.
 - Y7. Covers (V101.605): each built-in channel has its own cover file `public/explore-yt/<id>.webp` (320×180, under 30 KB, with alt text). The covers are AI drawings (Gemini web, Nano Banana) of the channel's topic: no logo, profile picture, banner, face or text from the channel. A channel the admin adds has no cover file, so it gets a gradient and its first letter, with a colour made from its name; a cover field in the link data is ignored. If a cover file fails to load, the same gradient + letter shows. No text is repeated on a tile: no "Open channel" words; the @handle only when it differs from the name (compared without case, dots or spaces). The whole tile is one link with the label "Open the YouTube channel <name> (new tab)"; the ▶ badge is hidden from screen readers.
 - Y8. Channel picture (V101.605): the 2 built-in channels show their own profile picture, round, 40 px (36 px at ≤ 360 px), white edge, bottom-left of the cover, not over the ▶ badge. It is loaded when shown from the URL written in `EXPLORE_YT` (YouTube's image server `yt3.googleusercontent.com`, 88 px size), with no Referer, and is not changed. No copy is kept in this repo. If it does not load, the circle is removed and the cover stays. An admin-added channel gets no picture (an `avatar` field in link data is ignored).
