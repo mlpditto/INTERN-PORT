@@ -3,4 +3,4 @@ firebase-functions==0.7.0
 iapp-ai[nlp]==2.1.1
 openthai2.0-nlp-core-lite==0.2.2
 onnxruntime==1.32.0
-numpy==2.5.5
+numpy==2.6.0
